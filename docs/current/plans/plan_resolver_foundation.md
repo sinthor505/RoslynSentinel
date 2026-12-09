@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-7 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be); baseline `1c083d5f`.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-9 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca); baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -274,6 +274,7 @@ Everything else is sequential.
 - Defaults: no other member changes.
 
 ### Step 8 - exact container matcher (D9, D29)
+- Done: 8cba13d3 (also moved `LeakDetectorSetUp` in `TR` to the global namespace, as in `TEA`)
 - Lane: implementer-senior; effort M
 - Files: `EC/Resolution/SyntaxTargetResolver.cs`, `EB/SyntaxTargetMessages.cs`, `EB/MemberNotFoundDetail.cs`,
   `EB/SnippetSymbolLocator.cs`, `SB/Navigation/WorkspaceReadNavigationService.cs`,
@@ -329,6 +330,7 @@ Everything else is sequential.
   schema budget failure raises the constant to measured + 300 rounded up to 500.
 
 ### Step 9 - Member(replace) and the enum probe respect the container (D9, D10, D22)
+- Done: cc86a00a, c6cdcdca (a Tools.Basic test relied on the removed pick)
 - Lane: implementer-senior; effort M
 - Files: `EB/MemberEditEngine.cs`, `EB/SymbolNavigationEngine.cs`,
   `SB/Refactoring/RefactoringStructuralService.cs`, `TEB/MemberRefactoringTests.cs`,
