@@ -288,8 +288,8 @@ public static class ToolErrorCode
 
 // ── Envelope ──────────────────────────────────────────────────────────────────
 
-/// <summary>Non-generic view of a <see cref="SentinelCallToolResult{TSuccess, TError}"/>, so a caller holding the result as an object can add findings to an error without reflection.</summary>
-public interface IFindingsEnvelope
+/// <summary>Non-generic view of a <see cref="SentinelCallToolResult{TSuccess, TError}"/>, so a caller holding the result as an object can add items to an error without reflection.</summary>
+public interface IErrorItemsEnvelope
 {
     /// <summary>True when the operation did not succeed.</summary>
     bool IsError { get; }
@@ -302,9 +302,6 @@ public interface IFindingsEnvelope
 
     /// <summary>True when success data is present (a failure may still carry it, e.g. Build).</summary>
     bool HasSuccessData { get; }
-
-    /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its findings.</summary>
-    object WithAddedFindings(IReadOnlyList<OtherDataItem> extra);
 
     /// <summary>
     /// A copy of this result, of the same runtime type, with <paramref name="items"/> appended to <c>errorData.otherData</c>.
@@ -333,7 +330,7 @@ public interface IFindingsEnvelope
 /// <see cref="ResultError"/> and is what nearly every tool method actually returns. A tool opts into
 /// a structured, non-ResultError error shape by returning this base type directly instead.
 /// </remarks>
-public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFindingsEnvelope, IDetachedPayloadSource
+public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErrorItemsEnvelope, IDetachedPayloadSource
 {
     // Fails closed: an envelope nobody marked successful is an error, so a construction site that forgets to
     // set a flag reports failure rather than success.
@@ -399,7 +396,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
         get; init;
     }
 
-    /// <summary><see cref="IFindingsEnvelope.HasSuccessData"/>: true when <see cref="SuccessData"/> is present. Not serialized.</summary>
+    /// <summary><see cref="IErrorItemsEnvelope.HasSuccessData"/>: true when <see cref="SuccessData"/> is present. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasSuccessData => SuccessData is not null;
 
@@ -444,7 +441,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
         get; init;
     }
 
-    /// <summary><see cref="IFindingsEnvelope.HasErrorData"/>: true when <see cref="ErrorData"/> is present. Not serialized.</summary>
+    /// <summary><see cref="IErrorItemsEnvelope.HasErrorData"/>: true when <see cref="ErrorData"/> is present. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasErrorData => ErrorData is not null;
 
@@ -455,24 +452,11 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ErrorCode => ErrorData is null ? Code : null;
 
-    /// <summary>Non-fatal observations surfaced alongside the result. Empty when there are none.</summary>
-    private IReadOnlyList<OtherDataItem>? _findings;
-
-    // Only what was set on the envelope itself: the lists on a payload or a ResultError serialize where they are.
-    public IReadOnlyList<OtherDataItem> Findings
-    {
-        get => _findings ?? [];
-        init => _findings = value;
-    }
-
     /// <summary>
     /// Typed advice for the caller, kept apart from SuccessData; null when none; serialized inline, never paged or stored;
     /// text must not embed absolute paths (WirePathRewriter leaves the <c>text</c> key verbatim).
     /// </summary>
     public IReadOnlyList<ResponseHint>? Hints { get; init; }
-
-    /// <inheritdoc />
-    public object WithAddedFindings(IReadOnlyList<OtherDataItem> extra) => this with { Findings = [.. Findings, .. extra] };
 
     /// <inheritdoc />
     public object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items)
@@ -517,20 +501,6 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IFind
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? NextOffset
-    {
-        get; init;
-    }
-
-    /// <summary>
-    /// Optional non-fatal hint surfaced alongside a successful result (e.g. a likely-mistaken
-    /// argument value). Null when there is nothing noteworthy to flag.
-    /// </summary>
-    public string? WarningDetails
-    {
-        get; init;
-    }
-
-    public string? StatusMessage
     {
         get; init;
     }

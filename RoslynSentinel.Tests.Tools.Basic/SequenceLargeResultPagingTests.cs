@@ -28,7 +28,12 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     protected override string TempDirPrefix => "SequencePaging_";
 
     // Test-only payload shapes (DTO-EXEMPT: fixture data, never on the wire in production). Declared order alpha, beta = the interleave order.
-    private sealed record TwoLists(List<string> Alpha, List<string> Beta);
+    private sealed record TwoLists(
+        List<string> Alpha,
+        List<string> Beta,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null);
+
+    private static string? FirstItemSource(JsonNode? envelope) => envelope?["successData"]?["otherData"]?[0]?["source"]?.GetValue<string>();
 
     private sealed record SourceText(string Source, int StartLine);
 
@@ -508,26 +513,22 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     }
 
     [Test]
-    public async Task SequencePage_CarriesOneConsistentCursor_AndNoReQueryHintFromTheStoredTool()
+    public async Task SequencePage_CarriesOneConsistentCursor_AndNoPagingFieldsFromTheStoredTool()
     {
-        const string toolHint = "File is 9000 lines, over the inline limit. For a slice call ReadFile(reason: \"<why you call this>\", startLine: 1, endLine: 200).";
         var original = new SentinelCallToolResult<TwoLists>
         {
             IsError = false,
-            SuccessData = BigTwoLists(),
+            SuccessData = BigTwoLists() with { OtherData = [new("KeptWarning", "keep this warning", FindingSeverity.Caution)] },
             HasMoreData = false,
-            StatusMessage = toolHint,
-            WarningDetails = "keep this warning",
+            NextOffset = 999,
         };
         var (resultId, first) = await MarshalAsync(original);
 
-        // First response: the tool's re-query hint is gone, its warning stays, and the one hasMoreData agrees with largeResult.nextOffset.
-        Assert.That(first["statusMessage"], Is.Null);
+        // First response: the tool's own paging fields are gone, its item stays, and the one hasMoreData agrees with largeResult.nextOffset.
         Assert.That(first["nextOffset"], Is.Null);
-        Assert.That(first["warningDetails"]!.GetValue<string>(), Is.EqualTo("keep this warning"));
+        Assert.That(FirstItemSource(first), Is.EqualTo("KeptWarning"));
         Assert.That(Occurrences(first, "hasMoreData").Select(n => n!.GetValue<bool>()), Is.All.True);
         Assert.That(first["largeResult"]!["nextOffset"], Is.Not.Null);
-        Assert.That(first.ToJsonString(), Does.Not.Contain("ReadFile(reason"));
 
         // A middle page: every hasMoreData in the whole response is equal, exactly one nextOffset, nothing of the tool's own paging inside.
         int nextOffset = first["largeResult"]!["nextOffset"]!.GetValue<int>();
@@ -540,9 +541,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
         Assert.That(flags.Distinct().Count(), Is.EqualTo(1), "all hasMoreData flags agree");
         Assert.That(Occurrences(wire, "nextOffset"), Has.Count.EqualTo(1), "exactly one nextOffset");
         JsonObject inner = page.Envelope!;
-        Assert.That(inner["statusMessage"], Is.Null, "the stored tool's re-query hint is dropped");
-        Assert.That(inner["warningDetails"]!.GetValue<string>(), Is.EqualTo("keep this warning"));
-        Assert.That(wire.ToJsonString(), Does.Not.Contain("ReadFile(reason"));
+        Assert.That(FirstItemSource(inner), Is.EqualTo("KeptWarning"));
 
         // The last page: still consistent (all false, no nextOffset at all).
         // The final record is the last page: its offset is the stored count minus one.
@@ -553,19 +552,18 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     }
 
     [Test]
-    public async Task StatusMessageWithoutACallHint_IsKeptOnTheCutPages()
+    public async Task OtherDataItems_AreKeptOnTheCutPages()
     {
         var original = new SentinelCallToolResult<TwoLists>
         {
             IsError = false,
-            SuccessData = BigTwoLists(),
-            StatusMessage = "3 hidden test hits were not counted.",
+            SuccessData = BigTwoLists() with { OtherData = [new(OtherDataItem.Sources.Search, "3 hidden test hits were not counted.", FindingSeverity.Info)] },
         };
         var (resultId, first) = await MarshalAsync(original);
-        Assert.That(first["statusMessage"]!.GetValue<string>(), Is.EqualTo("3 hidden test hits were not counted."));
+        Assert.That(FirstItemSource(first), Is.EqualTo(OtherDataItem.Sources.Search));
 
         var page = PageOf(await PageAsync(resultId, first["largeResult"]!["nextOffset"]!.GetValue<int>()));
-        Assert.That(page.Envelope!["statusMessage"]!.GetValue<string>(), Is.EqualTo("3 hidden test hits were not counted."));
+        Assert.That(FirstItemSource(page.Envelope), Is.EqualTo(OtherDataItem.Sources.Search));
     }
 
     [Test]

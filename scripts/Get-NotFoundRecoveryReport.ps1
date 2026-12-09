@@ -33,7 +33,8 @@
 .PARAMETER AllErrors     Ignore -CodePattern and report every errorData failure (InvalidArgument, Exception, ...),
                          e.g. to see which codes the not-found family is missing.
 .PARAMETER ErrorsOnly   Skip zero-result SUCCESSES. By default a success envelope (isError false) whose
-                         statusMessage says "No matches / 0 results / not found ..." is reported with
+                         note (successData.otherData, or statusMessage in older transcripts) says
+                         "No matches / 0 results / not found ..." is reported with
                          Code = ZeroResult, because that is where a misleading "0 matches" can hide.
                          Its "Recov%" is "next call was the same tool and ok" -- a retried query, not proof
                          the first answer was wrong.
@@ -41,7 +42,7 @@
 .PARAMETER AgentLogRoot  Folder searched recursively for model-eval agent.log files (the runner's transcript of a
                          model under test). Each file is parsed by scripts\Parse-AgentLog.ps1 and its tool results are
                          checked the same way: a failed call whose error code matches -CodePattern, or a successful call
-                         whose statusMessage / warning reports "no matches / 0 results / not found". Rows join the same
+                         whose note / warning reports "no matches / 0 results / not found". Rows join the same
                          report (Session = test name + run timestamp). When -AgentLogRoot or -AgentLog is given the
                          Claude Code transcripts are NOT scanned unless -ProjectsRoot is also passed explicitly.
 .PARAMETER AgentLog      One agent.log file (same handling as -AgentLogRoot). May be combined with it.
@@ -88,6 +89,14 @@ $useRx = [regex]'"type":"tool_use","id":"(?<id>toolu_[^"]+)","name":"(?<n>[^"]+)
 $idRx = [regex]'"tool_use_id":"(?<id>toolu_[^"]+)"'
 $tsRx = [regex]'"timestamp":"(?<ts>[^"]+)"'
 
+# The text a result says about itself: statusMessage in older transcripts, the successData.otherData messages now.
+function Get-ResultNote($envelope) {
+    if ($envelope.PSObject.Properties['statusMessage'] -and $envelope.statusMessage) { return [string]$envelope.statusMessage }
+    $data = $envelope.successData
+    if ($data -and $data.PSObject.Properties['otherData']) { return (@($data.otherData | ForEach-Object { [string]$_.message }) -join ' ') }
+    return ''
+}
+
 function Get-Template([string]$m) {
     $t = $m -replace "'[^']*'", "'<x>'" -replace '"[^"]*"', '"<x>"' -replace '[A-Za-z]:\\[^\s,;)]*', '<path>' -replace '\d+', 'N'
     if ($t.Length -gt 400) { $t = $t.Substring(0, 400) }
@@ -124,7 +133,7 @@ foreach ($f in $files) {
         if ($idm.Success -and -not $seenIds.Add($idm.Groups['id'].Value)) { continue }
         # Cheap text pre-filter; it matches a nested and a top-level errorCode alike.
         $isErr = $line.Contains('errorCode\":\"')
-        $maybeZero = -not $ErrorsOnly -and $line.Contains('isError\":false') -and $line.Contains('statusMessage\":\"')
+        $maybeZero = -not $ErrorsOnly -and $line.Contains('isError\":false') -and ($line.Contains('statusMessage\":\"') -or $line.Contains('otherData\":['))
         if (-not $isErr -and -not $maybeZero) { continue }
         try {
             $obj = $line | ConvertFrom-Json
@@ -137,11 +146,11 @@ foreach ($f in $files) {
         $code = [string](Get-ResponseErrorCode $e)
         if ($e.errorData -or $code) {
             if (-not $AllErrors -and $code -notmatch $CodePattern) { continue }
-            # A failure without errorData describes itself in statusMessage.
-            $msg = if ($e.errorData) { [string]$e.errorData.message } else { [string]$e.statusMessage }
+            # A failure without errorData describes itself in its payload note.
+            $msg = if ($e.errorData) { [string]$e.errorData.message } else { Get-ResultNote $e }
         } else {
-            # Success envelope (isError false) whose statusMessage reports an empty result.
-            $msg = [string]$e.statusMessage
+            # Success envelope (isError false) whose note reports an empty result.
+            $msg = Get-ResultNote $e
             if ($e.isError -or -not $zeroRx.IsMatch($msg)) { continue }
             $code = 'ZeroResult'
         }
@@ -196,7 +205,7 @@ if ($AgentLogRoot -or $AgentLog) {
                 if (-not $code) { $code = [string]$errObj.errorCode }   # older envelopes carry it under 'error'
                 $msg = [string]$errObj.message
             }
-            elseif ($code) { $msg = [string]$(if ($o.PSObject.Properties['message']) { $o.message } else { $o.statusMessage }) }
+            elseif ($code) { $msg = [string]$(if ($o.PSObject.Properties['message']) { $o.message } else { Get-ResultNote $o }) }
             elseif ($o.PSObject.Properties['message'] -and $c.Success -eq $false) { $msg = [string]$o.message }
             elseif ($raw -and $c.Success -eq $false) { $msg = $raw }   # plain-text refusals (e.g. orientation breaker)
 
@@ -207,8 +216,9 @@ if ($AgentLogRoot -or $AgentLog) {
                     $code = 'ZeroResult'
                 } elseif (-not $AllErrors -and $code -notmatch $CodePattern) { continue }
             } elseif ($c.Success -ne $false -and -not $ErrorsOnly) {
-                # Success whose statusMessage (current) or warning (older envelopes) reports an empty result.
-                $msg = if ($o.PSObject.Properties['statusMessage'] -and $o.statusMessage) { [string]$o.statusMessage }
+                # Success whose note (see Get-ResultNote) or warning (older envelopes) reports an empty result.
+                $note = Get-ResultNote $o
+                $msg = if ($note) { $note }
                        elseif ($o.PSObject.Properties['warning'] -and $o.warning) { [string]$o.warning }
                        else { $null }
                 if (-not $msg -or $o.isError -or -not $zeroRx.IsMatch($msg)) { continue }

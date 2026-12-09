@@ -60,7 +60,7 @@ public class ToolResultMarshallerPassthroughTests
     public async Task MarshalAsync_OtherShapes_AreSerializedOnce_ExactlyLikeTheSdkDefaultBranch()
     {
         var marshaller = new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance);
-        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new List<int> { 1, 2, 3 }, StatusMessage = "caf\u00e9 <b> & 'q'" };
+        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new { items = new List<int> { 1, 2, 3 }, note = "caf\u00e9 <b> & 'q'" } };
 
         object? marshalled = await marshaller.MarshalAsync(
             "Probe", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
@@ -156,11 +156,10 @@ public class ToolResultMarshallerPassthroughTests
                         Preview = $"var s = \"caf\u00e9 <{i}> & 'x' \\ \u2192 \ud83d\ude00\";",
                         EnclosingMember = i % 3 == 0 ? null : "Member" + i,
                     }).ToList(),
+                    Note = "caf\u00e9 <warn> & 'q'",
                 },
                 HasMoreData = true,
                 NextOffset = 50,
-                StatusMessage = "300 matches across 300 files.",
-                WarningDetails = "caf\u00e9 <warn> & 'q'",
             });
 
         [McpServerTool(Name = "FixtureListAll")]
@@ -194,7 +193,6 @@ public class ToolResultMarshallerPassthroughTests
             {
                 IsError = false,
                 SuccessData = new DiagnosticSummary(2, 1, []),
-                StatusMessage = "Build Succeeded: 0 error(s), 1 warning(s).",
             });
 
         [McpServerTool(Name = "FixtureError")]

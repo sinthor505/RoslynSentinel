@@ -1,2 +1,2 @@
 isError=null
-{"isError":false,"successData":{"projects":["Contoso.Core"],"placementCandidates":["Contoso.Core"]},"findings":[],"workspaceVersion":0}
+{"isError":false,"successData":{"projects":["Contoso.Core"],"placementCandidates":["Contoso.Core"]},"workspaceVersion":0}

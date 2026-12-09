@@ -49,7 +49,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var result = await call(BatteryToolFactory.CreateIntelligenceTools(workspace.Manager), workspace);
-        Assert.That(result.IsError, Is.True, result.StatusMessage);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return result.ErrorData?.Message ?? string.Empty;

@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests.Server;
 /// <summary>
 /// Coverage for the inline budget classes: the configurable default budget, the Whole class floor and
 /// multiplier, the offload threshold, the startup setting's minimum, the class a tool method declares, the
-/// error-only body detection, and <see cref="IFindingsEnvelope.HasSuccessData"/>. Tests that set the process-wide
+/// error-only body detection, and <see cref="IErrorItemsEnvelope.HasSuccessData"/>. Tests that set the process-wide
 /// budget setting are <see cref="NonParallelizableAttribute"/> and <see cref="TearDown"/> restores the stock budget.
 /// </summary>
 [TestFixture]
@@ -120,7 +120,7 @@ public class LargeResultHelperBudgetTests
         var failure = new SentinelCallToolResult<string> { IsError = true };
         var success = new SentinelCallToolResult<string> { IsError = false, SuccessData = "payload" };
 
-        Assert.That(((IFindingsEnvelope)failure).HasSuccessData, Is.False, "A failure with no success data reports none.");
-        Assert.That(((IFindingsEnvelope)success).HasSuccessData, Is.True, "A success carrying data reports it.");
+        Assert.That(((IErrorItemsEnvelope)failure).HasSuccessData, Is.False, "A failure with no success data reports none.");
+        Assert.That(((IErrorItemsEnvelope)success).HasSuccessData, Is.True, "A success carrying data reports it.");
     }
 }

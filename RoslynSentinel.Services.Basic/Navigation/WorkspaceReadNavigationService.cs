@@ -1918,7 +1918,9 @@ public class WorkspaceReadNavigationService
                 break;
             }
 
-            innerBudget -= excess;
+            // Shrink from the size the page actually has, not from the budget it was given: the page stops up to one unit
+            // short of that budget, so a small excess taken off the budget can leave the same units on every retry.
+            innerBudget = page.EstimatedChars - excess;
             page = SequencePager.BuildPage(full, sequence, offset, unitLimit, innerBudget, wire);
             response = Wrap(page);
         }

@@ -59,7 +59,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var result = await call(workspace);
-        Assert.That(result.IsError, Is.True, result.StatusMessage);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         return result.ErrorData?.Message ?? string.Empty;
     }
 
@@ -70,8 +70,8 @@ public sealed class SymbolNavigationSurfaceHintTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var byDefault = await call(workspace, null);
         var everything = await call(workspace, Everything);
-        Assert.That(byDefault.IsError, Is.True, byDefault.StatusMessage);
-        Assert.That(everything.IsError, Is.True, everything.StatusMessage);
+        Assert.That(byDefault.IsError, Is.True, byDefault.ErrorData?.Message);
+        Assert.That(everything.IsError, Is.True, everything.ErrorData?.Message);
         return (byDefault.ErrorData?.Message ?? string.Empty, everything.ErrorData?.Message ?? string.Empty);
     }
 

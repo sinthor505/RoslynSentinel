@@ -20,7 +20,7 @@ public static class WirePathRewriter
     /// </summary>
     public static readonly IReadOnlySet<string> MessageKeys = new[]
     {
-        "statusMessage", "message", "detail", "warningDetails",
+        "message", "detail",
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>

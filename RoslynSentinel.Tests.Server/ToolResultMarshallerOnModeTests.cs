@@ -93,10 +93,13 @@ public class ToolResultMarshallerOnModeTests
                 regexResults = Enumerable.Range(1, count)
                     .Select(i => new { filePath = $"RoslynSentinel.Common/File{i}.cs", line = i, preview = $"var value{i} = Compute({i}); // café" })
                     .ToList(),
+                otherData = new List<OtherDataItem>
+                {
+                    new("PinnedStatus", "pinned status message", FindingSeverity.Info),
+                    new("PinnedWarning", "pinned warning", FindingSeverity.Caution),
+                },
             },
             HasMoreData = false,
-            StatusMessage = "pinned status message",
-            WarningDetails = "pinned warning",
         };
 
     private string? StoredFileFor(string resultId) =>
@@ -160,8 +163,10 @@ public class ToolResultMarshallerOnModeTests
         var envelope = JsonNode.Parse(text)!.AsObject();
         Assert.That(envelope.First().Key, Is.EqualTo("largeResult"), "the pointer leads the envelope so a model reads it first");
         Assert.That(envelope["isError"]!.GetValue<bool>(), Is.False);
-        Assert.That(envelope["statusMessage"]!.GetValue<string>(), Is.EqualTo("pinned status message"));
-        Assert.That(envelope["warningDetails"]!.GetValue<string>(), Is.EqualTo("pinned warning"));
+        Assert.That(
+            envelope["successData"]!["otherData"]!.AsArray().Select(i => i!["source"]!.GetValue<string>()),
+            Is.EqualTo(new[] { "PinnedStatus", "PinnedWarning" }),
+            "the items outside the cut list stay whole");
 
         var pointer = envelope["largeResult"]!.AsObject();
         Assert.That(pointer["resultType"]!.GetValue<string>(), Is.EqualTo("Envelope"));
@@ -221,7 +226,7 @@ public class ToolResultMarshallerOnModeTests
             Notes = Enumerable.Range(1, 100).Select(i => "note " + i).ToList(),
             Records = Enumerable.Range(1, 300).Select(i => "record number " + i + " with some padding text" + new string('-', 40)).ToList(),
         };
-        var result = new SentinelCallToolResult<OnModeProbeData> { IsError = false, SuccessData = data, StatusMessage = "s" };
+        var result = new SentinelCallToolResult<OnModeProbeData> { IsError = false, SuccessData = data };
         Assert.That(FullText(result).Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
 
         object? marshalled = await MarshalAsync(On(_root), result);
@@ -261,7 +266,7 @@ public class ToolResultMarshallerOnModeTests
             StdoutTail: null,
             StderrTail: null,
             Duration: TimeSpan.FromSeconds(3));
-        var result = new SentinelCallToolResult<object> { IsError = true, SuccessData = build, StatusMessage = "Build failed" };
+        var result = new SentinelCallToolResult<object> { IsError = true, SuccessData = build };
         Assert.That(FullText(result).Length, Is.GreaterThan(500_000), "fixture sanity: a build of this size is far over the budget");
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -297,7 +302,8 @@ public class ToolResultMarshallerOnModeTests
         Assert.That(pointer.ContainsKey("omitted"), Is.False);
         Assert.That(pointer["returned"]!.GetValue<int>(), Is.InRange(1, 399));
         Assert.That(pointer["totalRecords"]!.GetValue<int>(), Is.EqualTo(400));
-        Assert.That(envelope["warningDetails"]!.GetValue<string>(), Does.StartWith("pinned warning").And.Contain("not retrievable"));
+        Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain("not retrievable"));
+        Assert.That(envelope["successData"]!["otherData"]!.AsArray(), Has.Count.EqualTo(2), "the tool's own items are kept");
         Assert.That(envelope["successData"]!["regexResults"]!.AsArray().Count, Is.LessThan(400));
     }
 
@@ -314,7 +320,7 @@ public class ToolResultMarshallerOnModeTests
         var envelope = JsonNode.Parse((string)marshalled!)!.AsObject();
         Assert.That(envelope["largeResult"]!.AsObject().ContainsKey("resultId"), Is.False);
         Assert.That(envelope["largeResult"]!["returned"]!.GetValue<int>(), Is.GreaterThan(0));
-        Assert.That(envelope["warningDetails"]!.GetValue<string>(), Does.Contain("could not be written"));
+        Assert.That(envelope["largeResult"]!["message"]!.GetValue<string>(), Does.Contain("could not be written"));
         Assert.That(logger.Entries.Count(e => e.Level == LogLevel.Error), Is.EqualTo(1));
         Assert.That(((string)marshalled!), Does.Not.Contain(fileAsRoot), "no internal path in tool-visible output");
     }

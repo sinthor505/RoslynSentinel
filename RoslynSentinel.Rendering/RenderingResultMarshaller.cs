@@ -38,7 +38,7 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
         JsonSerializerOptions serializerOptions,
         CancellationToken cancellationToken)
     {
-        if (result is IFindingsEnvelope envelope && result is IHasFacts { Facts.Count: > 0 } hasFacts)
+        if (result is IErrorItemsEnvelope envelope && result is IHasFacts { Facts.Count: > 0 } hasFacts)
         {
             var context = new RenderContext(toolName, _surface is null ? _ => true : _surface.IsCallable);
             var hints = _dispatcher.Render(hasFacts.Facts, context);

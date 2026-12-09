@@ -88,10 +88,12 @@ public class ToolResultMarshallerDetachedTests
             SuccessData = new
             {
                 passed = 120,
-                padding = new string('x', padChars)
+                padding = new string('x', padChars),
+                otherData = PinnedItems(),
             },
-            StatusMessage = "pinned status message",
         };
+
+    private static List<OtherDataItem> PinnedItems() => [new("PinnedStatus", "pinned status message", FindingSeverity.Info)];
 
     private static string FullText(object result) =>
         JsonSerializer.Serialize(result, Wire.GetTypeInfo(typeof(object)));
@@ -101,8 +103,7 @@ public class ToolResultMarshallerDetachedTests
         new()
         {
             IsError = false,
-            SuccessData = new { passed = 120, failed = 7, results = new List<string> { "projected row" } },
-            StatusMessage = "pinned status message",
+            SuccessData = new { passed = 120, failed = 7, results = new List<string> { "projected row" }, otherData = PinnedItems() },
         };
 
     private static List<object> Rows(int count) =>
@@ -120,8 +121,8 @@ public class ToolResultMarshallerDetachedTests
                 regexResults = Enumerable.Range(1, count)
                     .Select(i => new { filePath = $"RoslynSentinel.Common/File{i}.cs", line = i, preview = $"var value{i} = Compute({i});" })
                     .ToList(),
+                otherData = PinnedItems(),
             },
-            StatusMessage = "pinned status message",
         };
 
     private IEnumerable<string> StoredFiles() =>
@@ -148,7 +149,7 @@ public class ToolResultMarshallerDetachedTests
         Assert.That(envelope["successData"]!.AsObject().ContainsKey(Name), Is.False, "no empty shell is left behind");
         Assert.That(envelope["successData"]!["passed"]!.GetValue<int>(), Is.EqualTo(120));
         Assert.That(envelope["successData"]!["results"]!.AsArray(), Has.Count.EqualTo(1), "the inline projection is untouched");
-        Assert.That(envelope["statusMessage"]!.GetValue<string>(), Is.EqualTo("pinned status message"));
+        Assert.That(envelope["successData"]!["otherData"]![0]!["source"]!.GetValue<string>(), Is.EqualTo("PinnedStatus"));
 
         var pointer = envelope["largeResult"]!.AsObject();
         Assert.That(pointer["resultType"]!.GetValue<string>(), Is.EqualTo("Envelope"));
@@ -196,7 +197,7 @@ public class ToolResultMarshallerDetachedTests
             StderrTail: null,
             Duration: TimeSpan.FromSeconds(1));
         var projected = RoslynSentinel.Engines.Basic.TestRunResultProjector.Project(unprojected, TestResultsFilter.failed, includeOutput: false);
-        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected, StatusMessage = "1 of 1 tests failed" };
+        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected };
         result.Detach(Name, unprojected.Results.ToList());
 
         string text = await MarshalAsync(Marshaller(_root), result);
@@ -256,7 +257,7 @@ public class ToolResultMarshallerDetachedTests
             DryRun: false,
             ChangedContent: null,
             Validated: true);
-        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = summary, StatusMessage = "applied" };
+        var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
         string text;
         string note;
         try
@@ -447,7 +448,7 @@ public class ToolResultMarshallerDetachedTests
         Assert.That(pointer.ContainsKey("resultId"), Is.False);
         Assert.That(pointer["writtenToFile"]!.GetValue<bool>(), Is.False);
         Assert.That(pointer["omitted"]![0]!["path"]!.GetValue<string>(), Is.EqualTo("successData." + Name));
-        Assert.That(envelope["warningDetails"]!.GetValue<string>(), Does.Contain("no solution is loaded").And.Contain("not retrievable"));
+        Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain("no solution is loaded").And.Contain("not retrievable"));
         Assert.That(envelope["successData"]!["passed"]!.GetValue<int>(), Is.EqualTo(120));
     }
 
@@ -467,7 +468,7 @@ public class ToolResultMarshallerDetachedTests
         Assert.That(text, Does.Not.Contain(fileAsRoot), "no internal path in tool-visible output");
         var envelope = JsonNode.Parse(text)!.AsObject();
         Assert.That(envelope["largeResult"]!.AsObject().ContainsKey("resultId"), Is.False);
-        Assert.That(envelope["warningDetails"]!.GetValue<string>(), Does.Contain("could not be written"));
+        Assert.That(envelope["largeResult"]!["message"]!.GetValue<string>(), Does.Contain("could not be written"));
         Assert.That(envelope["successData"]!["failed"]!.GetValue<int>(), Is.EqualTo(7));
         Assert.That(logger.Entries.Count(e => e.Level == LogLevel.Error), Is.EqualTo(1));
     }

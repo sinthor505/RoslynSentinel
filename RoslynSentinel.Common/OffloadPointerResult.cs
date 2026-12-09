@@ -27,9 +27,6 @@ public sealed record OffloadPointerResult
     /// <summary>Whether the offloaded body reports an error.</summary>
     public bool? IsError { get; init; }
 
-    /// <summary>Status message carried by the offloaded body, when present.</summary>
-    public string? StatusMessage { get; init; }
-
     /// <summary>Human-readable pointer text for the caller.</summary>
     public string Message { get; init; } = string.Empty;
 

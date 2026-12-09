@@ -357,9 +357,9 @@ public class WirePathRewriterTests
     }
 
     [Test]
-    public void RewriteJsonText_StatusMessage_SubstringRewritten()
+    public void RewriteJsonText_Message_SubstringRewritten()
     {
-        var json = "{\"statusMessage\":\"Failed in C:\\\\repo\\\\Sol\\\\x\\\\A.cs and C:\\\\repo\\\\Sol\\\\y\\\\B.cs\"}";
+        var json = "{\"message\":\"Failed in C:\\\\repo\\\\Sol\\\\x\\\\A.cs and C:\\\\repo\\\\Sol\\\\y\\\\B.cs\"}";
 
         var result = WirePathRewriter.RewriteJsonText(json, Root, out var rewrites);
 
@@ -367,16 +367,16 @@ public class WirePathRewriterTests
         var parsed = JsonNode.Parse(result)?.AsObject();
         Assert.That(parsed, Is.Not.Null);
 
-        var message = parsed["statusMessage"]?.GetValue<string>();
+        var message = parsed["message"]?.GetValue<string>();
         Assert.That(message, Is.EqualTo("Failed in x\\A.cs and y\\B.cs"),
             "Root prefixes in message values must be removed.");
         Assert.That(rewrites, Is.GreaterThan(0));
     }
 
     [Test]
-    public void RewriteJsonText_StatusMessageWithSibling_SiblingUntouched()
+    public void RewriteJsonText_MessageWithSiblingRoot_SiblingUntouched()
     {
-        var json = "{\"statusMessage\":\"Failed in C:\\\\repo\\\\Sol\\\\x\\\\A.cs and C:\\\\repo\\\\Sol2\\\\a.cs\"}";
+        var json = "{\"message\":\"Failed in C:\\\\repo\\\\Sol\\\\x\\\\A.cs and C:\\\\repo\\\\Sol2\\\\a.cs\"}";
 
         var result = WirePathRewriter.RewriteJsonText(json, Root, out _);
 
@@ -384,7 +384,7 @@ public class WirePathRewriterTests
         var parsed = JsonNode.Parse(result)?.AsObject();
         Assert.That(parsed, Is.Not.Null);
 
-        var message = parsed["statusMessage"]?.GetValue<string>();
+        var message = parsed["message"]?.GetValue<string>();
         Assert.That(message, Is.EqualTo("Failed in x\\A.cs and C:\\repo\\Sol2\\a.cs"),
             "Only the matching root prefix should be removed; sibling should stay.");
     }

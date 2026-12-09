@@ -398,7 +398,7 @@ public static class SequencePager
                 : $"{firstUnit} is {used - baseSize} chars serialized but only {budgetChars - baseSize} are available; returned alone";
         }
 
-        return new SequencePage(page, offset, returned, total, nextOffset, violation, detail, baseSize > budgetChars);
+        return new SequencePage(page, offset, returned, total, nextOffset, violation, detail, baseSize > budgetChars, used);
     }
 
     private static SequencePage BuildListsPage(
@@ -567,6 +567,7 @@ public sealed record SequenceDescriptor(SequenceKind Kind, IReadOnlyList<string>
 /// <param name="ContractViolation">True when the page is over budget even with one unit (an oversize unit, or parts outside the sequence that are too large).</param>
 /// <param name="ViolationDetail">What is oversize and where (path and unit index), for the server log; null when there is no violation.</param>
 /// <param name="PartsOutsideOverBudget">True when the parts outside the sequence alone exceed the budget, so no choice of units can make the page fit; the caller then cuts with <c>ResultPager.Fit</c> instead.</param>
+/// <param name="EstimatedChars">Serialized size of <paramref name="Page"/> as built (usually below the budget by up to one unit); a caller that must shrink the page subtracts its excess from this, not from the budget it asked for.</param>
 public sealed record SequencePage(
     JsonObject Page,
     int Offset,
@@ -575,4 +576,5 @@ public sealed record SequencePage(
     int? NextOffset,
     bool ContractViolation,
     string? ViolationDetail,
-    bool PartsOutsideOverBudget = false);
+    bool PartsOutsideOverBudget = false,
+    int EstimatedChars = 0);

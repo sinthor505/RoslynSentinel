@@ -157,11 +157,7 @@ public static class LargeResultOffloadFilter
                 // rather than any tool-specific DTO. itemCount comes from
                 // LargeResultHelper.CountResultItems, which sums every array found under
                 // successData (recursing through nested objects).
-                // statusMessage is relayed whenever the tool already populated one (e.g.
-                // FindReferencesTool/SearchSolutionTextTool's SummarizeListResult-based summary) so
-                // that hint survives the offload instead of being silently dropped.
                 int? itemCount = null;
-                string? statusMessage = null;
                 bool? isError = null;
                 ResultError? errorData = null;
                 int? errorMessageTotalChars = null;
@@ -181,13 +177,6 @@ public static class LargeResultOffloadFilter
                         if (rootObject.TryGetPropertyValue(LargeResultHelper.SuccessDataKey, out var successDataNode) && successDataNode != null)
                         {
                             itemCount = LargeResultHelper.CountResultItems(successDataNode);
-                        }
-
-                        if (rootObject.TryGetPropertyValue("statusMessage", out var statusMessageNode) &&
-                            statusMessageNode != null &&
-                            statusMessageNode.GetValueKind() == System.Text.Json.JsonValueKind.String)
-                        {
-                            statusMessage = statusMessageNode.GetValue<string>();
                         }
 
                         // An error-only body keeps its error code and message in the pointer (message capped at the
@@ -248,7 +237,6 @@ public static class LargeResultOffloadFilter
                     SizeChars = text.Length,
                     ItemCount = itemCount,
                     IsError = isError,
-                    StatusMessage = statusMessage,
                     Message = $"Result is {text.Length} chars (threshold: {threshold}).{hint} Use {LargeResultHints.FetchCall(stored.resultId!)} to page through results.",
                     ErrorData = errorData,
                     ErrorMessageTotalChars = errorMessageTotalChars,

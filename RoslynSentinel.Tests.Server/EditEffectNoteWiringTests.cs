@@ -223,7 +223,7 @@ public class EditEffectNoteWiringTests
         JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
         Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
         Assert.That(item["message"]!.GetValue<string>(), Does.EndWith("moved `Foo.Bar` to `Target` in `Target.cs`."));
-        Assert.That(body["findings"]!.AsArray(), Is.Empty);
+        Assert.That(body.ContainsKey("findings"), Is.False);
     }
 
     [Test]
@@ -249,7 +249,7 @@ public class EditEffectNoteWiringTests
             "LocateSymbol", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
 
         JsonObject envelope = JsonNode.Parse((string)marshalled!)!.AsObject();
-        Assert.That(envelope["findings"]!.AsArray(), Is.Empty);
+        Assert.That(envelope.ContainsKey("findings"), Is.False);
         JsonObject finding = envelope["errorData"]!["otherData"]![0]!.AsObject();
         Assert.That(finding["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
         Assert.That(finding["message"]!.GetValue<string>(), Does.StartWith("`Bar` was not found. Call `a76e9f1c` (`RenameSymbol`, this agent, "));
@@ -267,7 +267,7 @@ public class EditEffectNoteWiringTests
         JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
         Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditEffect"));
         Assert.That(item["message"]!.GetValue<string>(), Does.Contain("renamed `Foo.Bar` to `Foo.Baz`"));
-        Assert.That(body["findings"]!.AsArray(), Is.Empty);
+        Assert.That(body.ContainsKey("findings"), Is.False);
         Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("NotFound"));
     }
 
@@ -278,12 +278,12 @@ public class EditEffectNoteWiringTests
         AgentIdentityCapture.Enter("LocateSymbol", arguments, () => 0, null, IndexWithRename);
 
         JsonObject otherSession = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such symbol"), "LocateSymbol")))!.AsObject();
-        Assert.That(otherSession["findings"]!.AsArray(), Is.Empty);
+        Assert.That(otherSession.ContainsKey("findings"), Is.False);
         Assert.That(OtherDataOf(otherSession), Is.Null);
 
         EnterAs("LocateSymbol", IndexWithRename(), ("symbolName", "Bar"));
         JsonObject otherCode = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new InvalidOperationException("boom"), "LocateSymbol")))!.AsObject();
-        Assert.That(otherCode["findings"]!.AsArray(), Is.Empty);
+        Assert.That(otherCode.ContainsKey("findings"), Is.False);
         Assert.That(OtherDataOf(otherCode), Is.Null);
     }
 

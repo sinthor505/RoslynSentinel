@@ -287,7 +287,7 @@ public class ZeroHitSearchHintToolTests
 
         // The shape FindReferences returns for a zero-reference success: empty lists and a zero Summary.
         SetMe(); var summary = SummarizeListResult.Build(new List<string>(), p => p);
-        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new ReferencesSearchResult([], [], summary), StatusMessage = summary.ToSummaryMessage("hit") };
+        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new ReferencesSearchResult([], [], summary) };
         var result = readNav.AddZeroHitEvidence(SearchMode.references, "Zorblax", input);
 
         var notes = NotesOf(result, "EditAttribution");

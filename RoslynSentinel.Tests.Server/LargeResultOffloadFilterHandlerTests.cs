@@ -144,11 +144,9 @@ public class LargeResultOffloadFilterHandlerTests
     [Test]
     public async Task PointerWireNames()
     {
-        const string statusMessage = "Found 'two' <items>";
         var body = BodyOfLength(DefaultThreshold + 1000, pad => new JsonObject
         {
             ["isError"] = false,
-            ["statusMessage"] = statusMessage,
             ["successData"] = new JsonObject { ["items"] = new JsonArray(1, 2), ["text"] = pad },
         });
 
@@ -156,12 +154,11 @@ public class LargeResultOffloadFilterHandlerTests
 
         var text = TextOf(result);
         var pointer = ParsePointer(result);
-        Assert.That(pointer.StatusMessage, Is.EqualTo(statusMessage));
         Assert.That(pointer.ItemCount, Is.EqualTo(2));
         Assert.That(TopLevelKeys(text), Is.EquivalentTo(new[]
         {
             "solutionRoot", "offloaded", "resultId", "sizeBytes", "sizeChars",
-            "itemCount", "isError", "statusMessage", "message",
+            "itemCount", "isError", "message",
         }));
         Assert.That(NullValueKeys(text), Is.Empty);
         Assert.That(text, Does.Not.Contain("\\u00"));

@@ -28,8 +28,8 @@ namespace RoslynSentinel.Common;
 /// the offload threshold of its budget class (<see cref="LargeResultHelper.OffloadThresholdChars"/>), it is parsed, fitted
 /// with <see cref="ResultPager"/>, the FULL text is stored as an <see cref="ResultWrapperType.Envelope"/> file, and the fitted
 /// envelope is returned with a <c>largeResult</c> pointer (<c>resultType: "Envelope"</c>, <c>resultId</c>, <c>omitted[]</c>, the
-/// fetch hint). If the store fails the fitted envelope is returned with <c>largeResult.omitted</c> and a
-/// <c>warningDetails</c> note but no <c>resultId</c>. There is no echo reserve: the pointer, echo and stamps are added on top and never counted, a cut body fills its class budget, and the tolerance (threshold = budget x ToleranceFactor, 25%)
+/// fetch hint). If the store fails the fitted envelope is returned with <c>largeResult.omitted</c> and the reason in
+/// <c>largeResult.message</c> but no <c>resultId</c>. There is no echo reserve: the pointer, echo and stamps are added on top and never counted, a cut body fills its class budget, and the tolerance (threshold = budget x ToleranceFactor, 25%)
 /// covers the pointer. A result whose JSON root is not an object, or that the pager cannot cut, is returned
 /// as the full text for the offload filter to handle.
 /// </para>
@@ -95,7 +95,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         result = WithNotFoundNotes(result);
         try
         {
-            var budgetClass = LargeResultHelper.ClassFor(method, errorOnly: result is IFindingsEnvelope { IsError: true, HasSuccessData: false });
+            var budgetClass = LargeResultHelper.ClassFor(method, errorOnly: result is IErrorItemsEnvelope { IsError: true, HasSuccessData: false });
             var threshold = LargeResultHelper.OffloadThresholdChars(budgetClass);
             var budget = LargeResultHelper.BudgetChars(budgetClass);
             InlineBudgetSignal.SetThreshold(threshold);
@@ -168,7 +168,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     {
         try
         {
-            if (result is IFindingsEnvelope { IsError: true } envelope
+            if (result is IErrorItemsEnvelope { IsError: true } envelope
                 && NotFoundEvidence.ForCurrentCall(envelope.Code) is { Count: > 0 } notes)
             {
                 return envelope.WithAddedErrorItems(notes);
@@ -301,10 +301,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                     returned = page.Returned,
                 },
                 options)!;
-            JsonObject shown = page.Page;
-            shown["warningDetails"] = shown["warningDetails"] is JsonValue existing && existing.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
-                ? previous + " " + warning
-                : warning;
         }
 
         return WithPointerFirst(page.Page, pointerNode, options);
@@ -376,9 +372,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
                     omitted,
                 },
                 options)!;
-            fitted["warningDetails"] = fitted["warningDetails"] is JsonValue existing && existing.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
-                ? previous + " " + warning
-                : warning;
         }
 
         return WithPointerFirst(fitted, pointerNode, options);
@@ -397,12 +390,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
         return fromResult.Count == 0 ? fromContext : [.. fromResult, .. fromContext];
     }
-
-    // Appends a sentence to the envelope's warningDetails (kept, not replaced, when the tool already set one).
-    private static void AddWarning(JsonObject envelope, string warning) =>
-        envelope["warningDetails"] = envelope["warningDetails"] is JsonValue existing && existing.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
-            ? previous + " " + warning
-            : warning;
 
     // Stage 1 of a detached result (proposal_side_stores_never_inline.md slice 2): each payload is serialized with the wire options,
     // grafted into the parsed tree at successData.<name>, and the FULL grafted tree is stored as one Envelope (a path-addressable
@@ -516,6 +503,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     // two files on purpose: a stored sequence is read by offset and ignores GetLargeResult's path, so the payload could not be
     // addressed by path inside a sequence file. The detached pointer is then appended to the existing pointer's message (its
     // omitted/returned fields keep describing the remainder's file), or becomes the pointer when the usual flow added none.
+    // A failed store has its reason in the detached pointer's message, so it travels the same way.
     private async Task<string> FinishDetachedAsync(
         string toolName,
         object? result,
@@ -529,11 +517,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         string remainderText = remainder.ToJsonString(options);
         if (remainderText.Length <= thresholdChars)
         {
-            if (!detachment.Stored)
-            {
-                AddWarning(remainder, detachment.Message);
-            }
-
             return WithPointerFirst(remainder, detachment.PointerNode, options);
         }
 
@@ -545,26 +528,13 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
         if (final["largeResult"] is JsonObject existing)
         {
-            if (detachment.Stored)
-            {
-                existing["message"] = existing["message"] is JsonValue current && current.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
-                    ? previous + " " + detachment.Message
-                    : detachment.Message;
-            }
-            else
-            {
-                AddWarning(final, detachment.Message);
-            }
-
+            existing["message"] = existing["message"] is JsonValue current && current.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
+                ? previous + " " + detachment.Message
+                : detachment.Message;
             return final.ToJsonString(options);
         }
 
         // The usual flow could not cut the remainder (nothing cuttable) and added no pointer: the detached pointer leads.
-        if (!detachment.Stored)
-        {
-            AddWarning(final, detachment.Message);
-        }
-
         return WithPointerFirst(final, detachment.PointerNode, options);
     }
 
