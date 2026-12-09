@@ -29,7 +29,7 @@ public class AdminTools
     private readonly ToolsetService? _toolsetService;
 
     // Property names are the wire contract: camelCase, nulls omitted.
-    private static readonly System.Text.Json.JsonSerializerOptions TestInstanceJson = new(SharedJsonOptions.Default)
+    internal static readonly System.Text.Json.JsonSerializerOptions TestInstanceJson = new(SharedJsonOptions.Default)
     {
         PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
@@ -439,11 +439,25 @@ public class AdminTools
     }, TestInstanceJson);
 
     /// <summary>
-    /// LaunchTestInstance / StopTestInstance / ListTestInstances. Returns JSON text: the launch payload, a
-    /// stopped/instances list, or <c>{ isError, errorData }</c> carrying a <see cref="ResultError"/>. Public so tests
-    /// can drive it without a tool-call round trip.
+    /// String form of <see cref="ControlTestInstancesResultAsync"/>: the success payload at the root, or
+    /// <c>{ isError, errorData }</c> carrying a <see cref="ResultError"/>. Drops facts. Public so tests can drive it.
     /// </summary>
+    // TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)
     public async Task<string> ControlTestInstancesAsync(
+        McpServerControlOperation operation, TestInstanceBuildMode? build, string? mode, string? includeTools, int? pid, CancellationToken cancellationToken, string? toolsets = null)
+    {
+        var result = await ControlTestInstancesResultAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets);
+        return result.IsError
+            ? TestInstanceError(result.ErrorData ?? new ResultError(ToolErrorCode.Exception, "McpServerControl returned an error without details."))
+            : System.Text.Json.JsonSerializer.Serialize(result.SuccessData, TestInstanceJson);
+    }
+
+    /// <summary>
+    /// LaunchTestInstance / StopTestInstance / ListTestInstances as an envelope. A <see cref="ToolException"/> keeps
+    /// the <see cref="ResultError"/> (Facts intact); the launch success carries the typed <see cref="LaunchedTestInstance"/>
+    /// (Facts readable by the marshaller); Stop and List succeed with the parsed JSON projection.
+    /// </summary>
+    public async Task<SentinelCallToolResult<object>> ControlTestInstancesResultAsync(
         McpServerControlOperation operation, TestInstanceBuildMode? build, string? mode, string? includeTools, int? pid, CancellationToken cancellationToken, string? toolsets = null)
     {
         try
@@ -455,26 +469,26 @@ public class AdminTools
                         ? mode.Trim()
                         : string.IsNullOrWhiteSpace(_activeToolSurface?.ModeArg) ? "claude-lean" : _activeToolSurface!.ModeArg;
                     var launched = await _testInstances.LaunchAsync(build ?? TestInstanceBuildMode.Auto, effectiveMode, includeTools, toolsets, cancellationToken);
-                    return System.Text.Json.JsonSerializer.Serialize(launched, TestInstanceJson);
+                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = launched };
 
                 case McpServerControlOperation.StopTestInstance:
                     var stopped = _testInstances.Stop(pid);
-                    return System.Text.Json.JsonSerializer.Serialize(new
+                    return FromTestInstanceText(System.Text.Json.JsonSerializer.Serialize(new
                     {
                         stopped,
                         note = stopped.Count == 0 ? "No test instances were running." : $"Stopped {stopped.Count} test instance(s).",
-                    }, TestInstanceJson);
+                    }, TestInstanceJson));
 
                 case McpServerControlOperation.ListTestInstances:
                     var instances = _testInstances.List();
-                    return System.Text.Json.JsonSerializer.Serialize(new
+                    return FromTestInstanceText(System.Text.Json.JsonSerializer.Serialize(new
                     {
                         instances,
                         note = instances.Count == 0 ? $"No test instances are running. Start one with {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"))}." : null,
-                    }, TestInstanceJson);
+                    }, TestInstanceJson));
 
                 default:
-                    return $"Unknown operation '{operation}'.";
+                    return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'.") };
             }
         }
         catch (OperationCanceledException)
@@ -483,12 +497,12 @@ public class AdminTools
         }
         catch (ToolException ex)
         {
-            return TestInstanceError(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}"));
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}") };
         }
         catch (Exception ex)
         {
             // Never leak the raw exception text or a stack trace: name the type only.
-            return TestInstanceError(new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details."));
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details.") };
         }
     }
 
@@ -563,7 +577,7 @@ public class AdminTools
     {
         if (operation is McpServerControlOperation.LaunchTestInstance or McpServerControlOperation.StopTestInstance or McpServerControlOperation.ListTestInstances)
         {
-            return FromTestInstanceText(await ControlTestInstancesAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets: toolsets));
+            return await ControlTestInstancesResultAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets: toolsets);
         }
 
         // Children are killed before the exit so a stopped server never leaves test instances behind. requestContext is

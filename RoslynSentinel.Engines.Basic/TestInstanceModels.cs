@@ -40,7 +40,12 @@ public sealed record LaunchedTestInstance(
     string WorkingDir,
     TestInstanceBuildSource BuildSource,
     TestInstanceLogPaths LogPaths,
-    TestInstanceHowToCall HowToCall);
+    TestInstanceHowToCall HowToCall) : RoslynSentinel.Common.EngineHints.IHasFacts
+{
+    /// <summary>Facts the launcher reports for the renderer; never serialized (the marshaller reads them off SuccessData).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+}
 
 /// <summary>One row of ListTestInstances (and the element StopTestInstance reports).</summary>
 /// <param name="IsAlive">False when the process has exited; such rows are reported once and then pruned.</param>
