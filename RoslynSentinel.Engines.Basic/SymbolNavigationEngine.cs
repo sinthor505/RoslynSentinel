@@ -2900,10 +2900,10 @@ public class SymbolNavigationEngine
             return null;
         }
 
-        var candidates = SyntaxTargetResolver.PreferConstructorOverType(SyntaxTargetResolver.FilterByContainingTypeStrict(
+        var candidates = SyntaxTargetResolver.FilterByContainingTypeStrict(
             SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken)
                 .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
-                .ToList(), containerName));
+                .ToList(), containerName);
         try
         {
             var target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
