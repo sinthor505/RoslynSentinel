@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Git;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -92,13 +91,13 @@ public class BuildEngine
         if (projectsCompiled.Count == 0)
         {
             var zeroProjectsMessage =
-                $"Quick build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to nothing -- no compile verdict is available.{ListingSentence(ListingCall(isCallable), "to see valid project/file names.")}";
+                $"Quick build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to nothing -- no compile verdict is available.";
             if (scope == ToolScope.solution)
             {
-                throw new NoProjectsException(zeroProjectsMessage);
+                throw new NoProjectsException(zeroProjectsMessage) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
             }
 
-            throw new ToolNotFoundException(zeroProjectsMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName);
+            throw new ToolNotFoundException(zeroProjectsMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
         }
 
         // The engine returns every diagnostic: solution scope fetched the uncapped list (int.MaxValue) and
@@ -185,44 +184,8 @@ public class BuildEngine
     /// layer treats a detail that is only this note as clean (it drops the stdout/stderr tails).</summary>
     public const string ThrowawayDetailPrefix = "fullBuildThrowaway: output went to ";
 
-    /// <summary>Names the listing tool for a zero-project message: ListAll when callable, else ListSolutionItems, else null.</summary>
-    private static string? ListingCall(Func<string, bool>? isCallable)
-    {
-        if (isCallable is null || isCallable("ListAll"))
-        {
-            return ToolCallHint.Call("ListAll", ("kind", "all"));
-        }
-
-        return isCallable("ListSolutionItems") ? ToolCallHint.Call("ListSolutionItems", ("kind", "all")) : null;
-    }
-
-    /// <summary>Returns " Call {listing} {tail}", or an empty string when no listing tool is callable.</summary>
-    private static string ListingSentence(string? listing, string tail) =>
-        listing is null ? string.Empty : " Call " + listing + " " + tail;
-
     /// <summary>Zero-project full build message; names LoadSolution and the listing tool only when they are callable.</summary>
-    private static string NoProjectsMessage(Func<string, bool>? isCallable)
-    {
-        const string Head = "Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available.";
-        var listing = ListingCall(isCallable);
-        var loadSolutionCallable = isCallable is null || isCallable("LoadSolution");
-        if (loadSolutionCallable && listing is not null)
-        {
-            return Head + " Call " + ToolCallHint.Call("LoadSolution") + " with a populated .slnx/.sln, or " + listing + " to inspect the current workspace.";
-        }
-
-        if (loadSolutionCallable)
-        {
-            return Head + " Call " + ToolCallHint.Call("LoadSolution") + " with a populated .slnx/.sln.";
-        }
-
-        if (listing is not null)
-        {
-            return Head + " Call " + listing + " to inspect the current workspace.";
-        }
-
-        return Head;
-    }
+    private const string NoProjectsHead = "Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available.";
 
     /// <summary>The paths the competing-build probe matches: the loaded solution's own, or (worktree build) their counterparts under <paramref name="repoRoot"/>; a path with no counterpart is left out.</summary>
     private static IEnumerable<string> ProbeTargets(IEnumerable<string> loadedPaths, string? repoRoot) =>
@@ -252,7 +215,7 @@ public class BuildEngine
         var projectNames = currentSolution?.Projects.Select(p => p.Name).ToList() ?? [];
         if (projectNames.Count == 0)
         {
-            throw new NoProjectsException(NoProjectsMessage(isCallable));
+            throw new NoProjectsException(NoProjectsHead) { Facts = [new BuildHint(BuildHintKey.SolutionHasNoProjects)] };
         }
 
         // A worktree build targets the worktree's copy of the solution; everything below (target, working directory,
@@ -293,9 +256,9 @@ public class BuildEngine
             if (scopedProject is null)
             {
                 throw new ToolNotFoundException(
-                    $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.{ListingSentence(ListingCall(isCallable), "to see valid project/file names.")}",
+                    $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.",
                     missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project,
-                    missingTargetName: scopeName);
+                    missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
             }
 
             if (string.IsNullOrEmpty(scopedProject.FilePath))

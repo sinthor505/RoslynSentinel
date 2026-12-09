@@ -37,7 +37,6 @@ RoslynSentinel.Engines.Advanced/MappingEngine.cs
 RoslynSentinel.Engines.Advanced/ModernizationEngine.cs
 RoslynSentinel.Engines.Advanced/TestingEngine.cs
 RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/BuildEngine.cs
 RoslynSentinel.Engines.Basic/CallBindingCheck.cs
 RoslynSentinel.Engines.Basic/ChangeSignatureWrapper.cs
 RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs

@@ -465,7 +465,7 @@ public class WorkspaceBuildTestService
         catch (ToolException ex)
         {
             // The exception names its own cause (BuildNotRun, NoProjects, InvalidArgument, SolutionNotLoaded, TimedOut). No "Build failed: " prefix: it would misdescribe a build that never ran.
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) };
+            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts } };
         }
         catch (Exception ex)
         {
@@ -574,7 +574,7 @@ public class WorkspaceBuildTestService
         catch (ToolException ex)
         {
             // The exception names its own cause (TestRunNotRun, NoProjects, InvalidArgument, SolutionNotLoaded). No "RunTest failed: " prefix: it would misdescribe a run that never started.
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) };
+            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts } };
         }
         catch (Exception ex)
         {
