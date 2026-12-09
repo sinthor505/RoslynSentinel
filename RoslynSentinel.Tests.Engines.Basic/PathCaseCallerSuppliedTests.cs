@@ -43,7 +43,7 @@ public class PathCaseCallerSuppliedTests
         // Same text, same file, but the tree arrives with the path spelled in upper case.
         var root = CSharpSyntaxTree.ParseText(source, path: path.ToUpperInvariant()).GetRoot();
 
-        var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, "Order", CancellationToken.None);
+        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, "Order", CancellationToken.None);
 
         Assert.That(message, Does.Not.Contain("is declared in"));
     }

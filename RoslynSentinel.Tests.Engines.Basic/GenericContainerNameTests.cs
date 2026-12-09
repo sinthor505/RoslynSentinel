@@ -84,7 +84,7 @@ public class GenericContainerNameTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("A.cs", "public class Other {}"), ("B.cs", "public class Target {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root!, "Target", CancellationToken.None);
+        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "Target", CancellationToken.None);
         Assert.That(message, Does.Contain("No type named 'Target' was found in this file"));
         Assert.That(message, Does.Contain("B.cs"));
     }
@@ -97,7 +97,7 @@ public class GenericContainerNameTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "public class PlainType {}\npublic class OrderPricingCalculator {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root!, "OrderPricingCalculater", CancellationToken.None);
+        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "OrderPricingCalculater", CancellationToken.None);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("Types declared here: OrderPricingCalculator, PlainType"));
@@ -115,7 +115,7 @@ public class GenericContainerNameTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "public class PlainType {}\npublic class OrderPricingCalculator {}")]);
         var root = await solution.Projects.First().Documents.First().GetSyntaxRootAsync();
 
-        var message = await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root!, "ShippingLabelPrinter", CancellationToken.None);
+        var message = await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root!, "ShippingLabelPrinter", CancellationToken.None);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(message, Does.Contain("No type declared in this file has a similar name."));
@@ -360,7 +360,7 @@ public class SyntaxTargetResolverTests
         var document = compilation.Projects.First().Documents.First();
         var root = document.GetSyntaxRootAsync().Result!;
 
-        var message = SyntaxTargetResolver.BuildContainerNotFoundMessage(root, "Foo");
+        var message = SyntaxTargetMessages.BuildContainerNotFoundMessage(root, "Foo");
         Assert.That(message, Does.Contain("No type named 'Foo' was found"));
         Assert.That(message, Does.Contain("this file declares no types at all"));
     }
@@ -368,7 +368,7 @@ public class SyntaxTargetResolverTests
     [Test]
     public void BuildContainerNotFoundMessage_TypesInFile_ListsAvailableTypes()
     {
-        var message = SyntaxTargetResolver.BuildContainerNotFoundMessage(
+        var message = SyntaxTargetMessages.BuildContainerNotFoundMessage(
             TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", TestSource)]).Projects.First().Documents.First().GetSyntaxRootAsync().Result!,
             "NonExistent");
         Assert.That(message, Does.Contain("No type named 'NonExistent' was found in this file"));
@@ -567,7 +567,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "Missing", "Sample.cs",
             "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
 
@@ -585,7 +585,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "B", "Sample.cs",
             "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
 
@@ -608,7 +608,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Nope", "A", "Sample.cs",
             "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
 
@@ -628,7 +628,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Value", "C", "Sample.cs",
             "GetMethodSource(filePath: '{file}', methodName: '{member}', containerName: '{container}')", methodsOnly: true);
 
@@ -646,7 +646,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "B", "Sample.cs",
             "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
 
@@ -665,7 +665,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "B", "Sample.cs",
             "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')", methodsOnly: false);
 
@@ -694,7 +694,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, _) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, _) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "B", "Sample.cs",
             "GetMethodSource(filePath: \"{file}\", methodName: \"{member}\", containerName: \"{container}\")", methodsOnly: false);
 
@@ -713,7 +713,7 @@ public class SyntaxTargetResolverTests
         var root = document.GetSyntaxRootAsync().Result!;
         var sourceText = document.GetTextAsync().Result;
 
-        var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "Missing", "Sample.cs",
             "ReadFile(filePath: \"{file}\", memberName: \"{member}\", containerName: \"{container}\")", methodsOnly: false, includeTypeKinds: true);
 
@@ -736,14 +736,14 @@ public class SyntaxTargetResolverTests
         var sourceText = document.GetTextAsync().Result;
         const string template = "ReadFile(filePath: '{file}', memberName: '{member}', containerName: '{container}')";
 
-        var (withoutTypes, withoutCandidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (withoutTypes, withoutCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "Holder", "Sample.cs", template, methodsOnly: false, includeTypeKinds: false);
 
         Assert.That(withoutCandidates, Is.Empty);
         Assert.That(withoutTypes, Does.Contain("Type 'Holder' declares no member named 'Run'"));
         Assert.That(withoutTypes, Does.Contain("No type in this file declares 'Run'"));
 
-        var (withTypes, withCandidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(compilation,
+        var (withTypes, withCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(compilation,
             root, sourceText, "Run", "Holder", "Sample.cs", template, methodsOnly: false, includeTypeKinds: true);
 
         Assert.That(withCandidates, Has.Count.EqualTo(1));

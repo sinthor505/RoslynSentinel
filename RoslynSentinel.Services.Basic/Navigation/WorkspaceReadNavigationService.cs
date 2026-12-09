@@ -412,7 +412,7 @@ public class WorkspaceReadNavigationService
                 }
 
                 var sourceText = await document.GetTextAsync(cancellationToken);
-                var (missMessage, missCandidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
+                var (missMessage, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
                     retryCallTemplate: ToolCallHint.Call("GetMethodSource", ("filePath", "{file}"), ("methodName", "{member}"), ("containerName", "{container}")), methodsOnly: true, cancellationToken: cancellationToken);
                 return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                 {

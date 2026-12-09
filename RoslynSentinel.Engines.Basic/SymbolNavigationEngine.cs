@@ -3099,7 +3099,7 @@ public class SymbolNavigationEngine
             var narrowed = SyntaxTargetResolver.FilterByContainingTypeStrict(memberCandidates, containerName);
             if (narrowed.Count == 0 && (memberCandidates.Count > 0 || allNameCandidates.Count == 0))
             {
-                var (message, candidates) = await SyntaxTargetResolver.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, ToolCallHint.Call("ReadFile", ("filePath", "{file}"), ("memberName", "{member}"), ("containerName", "{container}")), methodsOnly: false, cancellationToken: cancellationToken);
+                var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, document.FilePath ?? string.Empty, ToolCallHint.Call("ReadFile", ("filePath", "{file}"), ("memberName", "{member}"), ("containerName", "{container}")), methodsOnly: false, cancellationToken: cancellationToken);
                 if (memberCandidates.Count == 0)
                 {
                     // The member is in no type of the file: add what the file does declare, similar names and the next call.
@@ -3172,7 +3172,7 @@ public class SymbolNavigationEngine
                 }
                 else
                 {
-                    hint = SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "view", memberName);
+                    hint = SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "view", memberName);
                 }
 
                 if (failureMode == "ambiguous" && candidates.All(c => c.Kind == CandidateKind.Constructor) && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))

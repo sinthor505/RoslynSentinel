@@ -36,7 +36,7 @@ public class OverloadAmbiguityHintTests
         var candidates = SyntaxTargetResolver.FilterByContainingType(members, containerName);
         var error = Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
             candidates, text, contextSnippet: null, lineBefore: null, lineAfter: null,
-            (c, m, mode) => SyntaxTargetResolver.BuildOverloadHintForCandidates(c, m, mode, text, Path, operation, name), filePath: Path));
+            (c, m, mode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(c, m, mode, text, Path, operation, name), filePath: Path));
         return error!.Message;
     }
 
@@ -118,7 +118,7 @@ public class OverloadAmbiguityHintTests
         var root = CSharpSyntaxTree.ParseText(TwoOverloads).GetRoot();
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, "Foo");
 
-        var hint = SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, [], "not found", text, Path, "replace", "Foo");
+        var hint = SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, [], "not found", text, Path, "replace", "Foo");
 
         Assert.That(hint, Is.EqualTo(SyntaxTargetResolver.BuildHintForCandidates(candidates, [], "not found")));
     }

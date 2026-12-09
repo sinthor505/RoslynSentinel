@@ -62,7 +62,7 @@ RoslynSentinel.Engines.Basic/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
 RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs
 RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs
-RoslynSentinel.Engines.Basic/SyntaxTargetResolver.cs
+RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs
 RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs
 RoslynSentinel.Engines.Basic/TestSuiteFilter.cs

@@ -44,7 +44,7 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -91,7 +91,7 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -434,7 +434,7 @@ public class MemberEditEngine
         var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(combined);
         var memberCandidates = memberMatches.Where(kept.Contains).ToList();
         var resolved = SyntaxTargetResolver.ResolveBySnippetWithWarning(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), trustSingleCandidate: true, filePath: document.FilePath ?? string.Empty);
+            (candidates, matches, failureMode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), trustSingleCandidate: true, filePath: document.FilePath ?? string.Empty);
         var member = resolved.Candidate?.Node;
         if (member == null)
         {
@@ -596,7 +596,7 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetResolver.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is EnumDeclarationSyntax)
@@ -731,7 +731,7 @@ public class MemberEditEngine
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
         var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, memberName, containerName, sourceText);
         member = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetResolver.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "remove", memberName))?.Node;
+            (candidates, matches, failureMode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "remove", memberName))?.Node;
 
         // Member(remove) only ever operates on class-level members (methods, properties,
         // fields, etc.) -- Class/Interface/Struct/Record/Enum/EnumMember are excluded from
