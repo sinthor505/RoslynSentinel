@@ -305,6 +305,52 @@ public sealed class MoveMemberSuccessTests
     }
 
     [Test]
+    public async Task MoveMember_ToBaseClass_FileHoldsSameNamedTypeInAnotherNamespace_InsertsIntoTheRealBase()
+    {
+        // The file's first Animal (namespace Other) is not the base of Dog (namespace App); the member must go into App.Animal.
+        var original = "namespace Other\n{\n    public class Animal\n    {\n    }\n}\n\nnamespace App\n{\n    public class Animal\n    {\n    }\n\n    public class Dog : Animal\n    {\n        public string Bark() => \"woof\";\n    }\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Dog", ["Bark"], "Animal");
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var text = Lf(workspace.ReadText("Refactor.cs"));
+        Assert.That(Before(text, "namespace App"), Does.Not.Contain("Bark()"), "The same-named type in the other namespace must not receive the member.");
+        Assert.That(From(text, "namespace App"), Does.Contain("public virtual string Bark()"), "The member must land in the real base, App.Animal.");
+        Assert.That(From(text, "class Dog"), Does.Not.Contain("Bark()"), "The member must be removed from the derived class.");
+    }
+
+    [Test]
+    public async Task MoveMember_ToBaseClass_GenericAndNonGenericBase_InsertsIntoTheRightOne()
+    {
+        // Derived : Box<int> is the generic Box<T>; the non-generic Box declared earlier in the same file must not receive the member.
+        var original = "public class Box\n{\n}\n\npublic class Box<T>\n{\n}\n\npublic class Derived : Box<int>\n{\n    public string Bark() => \"woof\";\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original.ReplaceLineEndings("\r\n")));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Derived", ["Bark"], "Box");
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        var text = Lf(workspace.ReadText("Refactor.cs"));
+        Assert.That(Before(text, "class Box<T>"), Does.Not.Contain("Bark()"), "The non-generic Box must not receive the member.");
+        Assert.That(From(text, "class Box<T>"), Does.Contain("public virtual string Bark()"), "The member must land in the generic base Box<T>.");
+        Assert.That(From(text, "class Derived"), Does.Not.Contain("Bark()"), "The member must be removed from the derived class.");
+    }
+
+    [Test]
+    public async Task MoveMember_TargetFilePathNamesOtherSameNamedClass_MovesIntoThatClass()
+    {
+        // The base Animal lives in Source.cs; targetFilePath names Other.cs, whose same-named Animal is the requested target.
+        var source = "public class Animal\n{\n}\n\npublic class Dog : Animal\n{\n    public string Bark() => \"woof\";\n}\n";
+        var other = "namespace Elsewhere\n{\n    public class Animal\n    {\n    }\n}\n";
+        using var workspace = InMemoryWorkspace.Create(("Source.cs", source.ReplaceLineEndings("\r\n")), ("Other.cs", other.ReplaceLineEndings("\r\n")));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Dog", ["Bark"], "Animal", workspace.PathOf("Other.cs"));
+        Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
+        Assert.That(Lf(workspace.ReadText("Other.cs")), Does.Contain("Bark()"), "The member must land in the Animal declared in the named target file.");
+        var sourceText = Lf(workspace.ReadText("Source.cs"));
+        Assert.That(Before(sourceText, "class Dog"), Does.Not.Contain("Bark()"), "The base Animal in Source.cs must not receive the member.");
+        Assert.That(From(sourceText, "class Dog"), Does.Not.Contain("Bark()"), "The member must be removed from the derived class.");
+    }
+
+    [Test]
         public async Task MoveMember_KeepDelegator_InstanceToStaticClass_LeavesForwarder()
     {
         var original = "public class Source\n{\n    public int Foo(int x) { return x + 1; }\n}\n\npublic static class Target\n{\n}\n";

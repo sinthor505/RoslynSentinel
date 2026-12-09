@@ -312,7 +312,10 @@ public class MemberMoveEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         var classSymbol = semanticModel?.GetDeclaredSymbol(classNode, cancellationToken) as INamedTypeSymbol;
         var baseType = classSymbol?.BaseType;
-        bool targetIsBaseType = baseType != null && baseType.SpecialType != SpecialType.System_Object && baseType.Name == targetClassName;
+        // A same-named base is the target only when targetFilePath (if given) is a file that declares it; otherwise the target is the
+        // same-named class in targetFilePath, resolved below.
+        bool targetIsBaseType = baseType != null && baseType.SpecialType != SpecialType.System_Object && baseType.Name == targetClassName
+            && (!targetFilePath.HasValue || baseType.OriginalDefinition.DeclaringSyntaxReferences.Any(r => r.SyntaxTree.FilePath == targetFilePath.Value.ToString()));
         RequireKeepModeEligible(oldMember, forwarderReceiver, membersToMove, className, targetClassName, targetIsBaseType, classSymbol, semanticModel, cancellationToken);
         await RequireNoReducedExtensionCallsAsync(solution, oldMember, membersToMove, semanticModel, cancellationToken);
         // Resolved BEFORE RequireNoUnmovedDependencies so that guardrail can tell "must move with
@@ -606,6 +609,7 @@ public class MemberMoveEngine
                 }
 
                 var symbolInfo = semanticModel.GetSymbolInfo(identifier);
+                // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
                 var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
                 // A name shared with a moved overload stays in siblingsByName when another overload stays behind, so the symbol itself decides.
                 // Only real members count: a parameter, local or local function that shares a sibling's name also has ContainingType == classSymbol.
@@ -692,6 +696,7 @@ public class MemberMoveEngine
             foreach (var identifier in syntax.DescendantNodes().OfType<SimpleNameSyntax>())
             {
                 var symbolInfo = model.GetSymbolInfo(identifier);
+                // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
                 var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
                 if (resolved != null)
                 {
@@ -766,7 +771,8 @@ public class MemberMoveEngine
     private static string CompanionDisplayName(ISymbol companion, INamedTypeSymbol classSymbol)
     {
         if (companion is IMethodSymbol && classSymbol.GetMembers(companion.Name).Length > 1
-            && companion.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is MethodDeclarationSyntax declaration)
+                // TODO: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.
+                && companion.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is MethodDeclarationSyntax declaration)
         {
             return MemberSelection.SignatureOf(declaration);
         }
@@ -920,6 +926,7 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Class, baseType.Name, $"Base class '{baseType.Name}' is declared in an external assembly, so it has no source in the loaded solution to move members into.", filePath.ToString());
         }
 
+        // TODO: baseFile takes the first declaration's file; a partial base split across files still uses only that one (Step 10 left it).
         var baseFile = baseType.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree.FilePath;
         if (baseFile == null)
         {
@@ -938,7 +945,17 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("syntax root", baseFile);
         }
 
-        var baseClassNode = FindClassOrRecords(baseRoot, baseType.Name).FirstOrDefault();
+        // The base's own declaration in baseFile: a same-named type elsewhere in the file (another namespace or generic arity) is not it.
+        // OriginalDefinition covers a constructed generic base; a partial base is matched by its file.
+        TypeDeclarationSyntax? baseClassNode = null;
+        foreach (var declaration in baseType.OriginalDefinition.DeclaringSyntaxReferences)
+        {
+            if (declaration.SyntaxTree.FilePath == baseFile && declaration.GetSyntax(cancellationToken) is TypeDeclarationSyntax declared)
+            {
+                baseClassNode = declared;
+                break;
+            }
+        }
         if (baseClassNode == null)
         {
             throw MemberRefactoringNotFound.Class(baseType.Name, baseRoot, baseFile, "targetClassName");
