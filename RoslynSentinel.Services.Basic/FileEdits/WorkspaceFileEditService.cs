@@ -1298,7 +1298,7 @@ public class WorkspaceFileEditService
 
     /// <summary>
     /// The findings of a successful ReplaceSnippet: those of the apply, plus one advisory line when the write was a lifted rename (step 3: advisory entries on a
-    /// successful write go to <c>findings</c>). The line is <c>edit-impact verdict=lifted kind=renamed ...</c> so a harness can match on it.
+    /// successful write go to <c>otherData</c>). The line is <c>edit-impact verdict=lifted kind=renamed ...</c> so a harness can match on it.
     /// </summary>
     private static List<OtherDataItem> WithLiftFinding(IEnumerable<OtherDataItem>? findings, IEnumerable<ImpactVerdict>? liftVerdicts)
     {

@@ -79,7 +79,7 @@ public class LocateSymbolIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    // The exclusion note is a payload OtherData item (Source Search), not StatusMessage text.
+    // The exclusion note is a payload OtherData item (Source Search).
     private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result) => result.SuccessData switch
     {
         SymbolSearchResult located => located.OtherData ?? [],

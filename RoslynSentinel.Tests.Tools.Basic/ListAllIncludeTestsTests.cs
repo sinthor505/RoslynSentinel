@@ -1,7 +1,7 @@
 // Coverage for the includeTests parameter of WorkspaceReadNavigationService.ListAllTool.
 // With includeTests: false and no projectName, declarations of projects whose .csproj references
-// Microsoft.NET.Test.Sdk (TestProjectDetector.IsTestProject) are hidden and the StatusMessage says how
-// many were hidden, as a Search note in SymbolListResult.OtherData. An explicit projectName naming a test project always lists it.
+// Microsoft.NET.Test.Sdk (TestProjectDetector.IsTestProject) are hidden and a Search note in
+// SymbolListResult.OtherData says how many were hidden. An explicit projectName naming a test project always lists it.
 
 using System.IO;
 

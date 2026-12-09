@@ -87,7 +87,7 @@ public class BatteryTwentyTests
         _workspaceManager.SetTestSolution(solution);
     }
 
-    // Search notes moved from the envelope StatusMessage and WarningDetails into the payload's OtherData (Source Search, or EditAttribution etc.).
+    // Search notes are in the payload's OtherData (Source Search, or EditAttribution etc.).
     private static IEnumerable<OtherDataItem> OtherItemsOf(SentinelCallToolResult<object> result) =>
         result.SuccessData switch
         {

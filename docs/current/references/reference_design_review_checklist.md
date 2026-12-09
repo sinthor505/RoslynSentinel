@@ -78,6 +78,12 @@ criterion, justification if heavy (items 9-10).
     a contract skeleton first for new interdependent code, disjoint files for steps meant to pair,
     text-neutral steps before behaviour-changing ones (`plan-writer` skill, `templates/plan.md`).
 
+### Wire envelope
+
+13. **No new envelope key without an explicit owner decision; content with no clear home goes on the payload as
+    `otherData`.** Pass: the design adds no top-level response key, or the plan's `## Decision` log records the
+    owner's decision for it.
+
 ## Gotchas
 
 - Items 2, 6 and 11 are one rule seen from three sides; failing one usually means failing all three.

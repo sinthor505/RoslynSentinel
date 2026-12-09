@@ -58,12 +58,11 @@ public record ListSummary(int TotalCount, int FileCount, IReadOnlyList<FileHitCo
     public IReadOnlyList<ProjectHitCount>? ByProject { get; init; }
 
     /// <summary>
-    /// Renders a single human-readable line of counts only, e.g. "12 hits across 5 files.". Meant for a
-    /// tool's top-level StatusMessage so a caller sees the shape of the result (1 big hit vs. many small
-    /// ones) without opening the payload. The per-file paths are deliberately not repeated here: they
-    /// already travel in <see cref="ByFile"/> of the summary in the same response, and repeating
-    /// them only doubled the file paths in every list response.
+    /// Renders a single human-readable line of counts only, e.g. "12 hits across 5 files.", showing the shape
+    /// of a result (1 big hit vs. many small ones). The per-file paths are deliberately not repeated here: they
+    /// already travel in <see cref="ByFile"/> of the summary.
     /// </summary>
+    // TODO: ToSummaryMessage has had no production caller since the envelope status message was removed; delete it and its tests.
     public string ToSummaryMessage(string itemNoun = "hit")
     {
         if (TotalCount == 0)

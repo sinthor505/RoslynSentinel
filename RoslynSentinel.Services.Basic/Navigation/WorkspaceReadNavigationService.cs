@@ -845,7 +845,7 @@ public class WorkspaceReadNavigationService
     }
 
     // Cap on hidden (test-project) match lines counted per project when includeTests is false. These
-    // counts only feed the status-message hint and never consume maxResults.
+    // counts only feed the hidden-test-projects note and never consume maxResults.
     private const int HiddenTestMatchCapPerProject = 1000;
 
     private static string BuildHiddenTestMatchHint(IReadOnlyDictionary<string, int> hiddenCounts, bool hasVisibleHits)
@@ -1099,7 +1099,7 @@ public class WorkspaceReadNavigationService
 
             // Every project (test projects included) is scanned in one flattened pass over documents;
             // includeTests is only a view filter. Test-project matches are counted per project (hidden
-            // when includeTests is false) so the status message can say exactly what to rerun with.
+            // when includeTests is false) so the otherData note can say exactly what to rerun with.
             var projectScans = solution.Projects
                 .Select(p => (Project: p, IsTest: TestProjectDetector.IsTestProject(p)))
                 .ToList();
@@ -1860,8 +1860,8 @@ public class WorkspaceReadNavigationService
         SentinelCallToolResult<object> Wrap(SequencePage built)
         {
             bool more = built.NextOffset is not null;
-            // The page record is the only cursor: the stored tool's own hasMoreData/nextOffset and any re-query hint
-            // in its statusMessage would contradict it, so the inner envelope copy carries none of them.
+            // The page record is the only cursor: the stored tool's own hasMoreData/nextOffset would contradict it,
+            // so the inner envelope copy carries neither.
             SequenceMessages.StripToolPaging(built.Page);
             SequenceMessages.MarkPartialPage(full, sequence, built);
             string message = SequenceMessages.ForPage(full, sequence, built, built.NextOffset is { } next ? FetchHint(next) : null);

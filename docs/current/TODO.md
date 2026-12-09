@@ -55,6 +55,7 @@ Committed, not started.
 
 Parked items, ideas and low priority.
 
+- [OPEN] `otherData` and payload pruning review (2026-12-08) - decide per `otherData` source and side-channel-like payload member whether it stays, becomes a typed field or goes, including typed fields for the SIGNAL-GAP items in [INBOX.md](./INBOX.md) whose content now lives only in `otherData` message text; input is the plan's "Slot census" section; effort DS - [plan](plans/plan_result_envelope_status_message_warnings_findings.md)
 - [OPEN] Exception facts dropped on the bare-string route (2026-12-02) - `ToolErrorMapper.ToErrorMessage` drops them (code TODO in Services.Core/ToolErrorMapper.cs; no fact producer reaches it today); the ValidateAndApplyService half is fixed (c8118859); effort S
 - [PARKED] Stale confirmationCode line in the eval agent prompt (2026-12-07) - no tool takes a confirmationCode (AgentSystemPrompts.cs:50), and three ModelEval BlockedToolNames lists still name ApplyDiffWithConfirmationCode; owner: remove both at the next eval re-baseline, which unparks it; effort S
 - [OPEN] Namespace moves do not report stale string-literal type names (2026-12-01) - only RenameSymbol runs ResidualMentionSummarizer; effort M

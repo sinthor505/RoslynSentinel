@@ -85,7 +85,7 @@ public class ZeroHitSearchHintToolTests
 
     private static void SetMe() => ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1" });
 
-    // Evidence notes (EditAttribution, EditEffect) moved from the envelope Findings into the payload's OtherData; this reads them back by Source.
+    // Evidence notes (EditAttribution, EditEffect) are in the payload's OtherData; this reads them back by Source.
     private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result, string source)
     {
         var items = result.SuccessData switch

@@ -18,6 +18,13 @@ internal static class HaltStamp
     /// <summary>Property name that marks a body as already stamped (and is the skip key).</summary>
     internal const string IsSessionHaltedKey = "isSessionHalted";
 
+    internal const string SessionHaltKindKey = "sessionHaltKind";
+    internal const string SessionHaltReasonKey = "sessionHaltReason";
+    internal const string SessionHaltRecoveryKey = "sessionHaltRecovery";
+
+    /// <summary>Holds the original text when a non-JSON body is wrapped.</summary>
+    internal const string MessageKey = "message";
+
     /// <summary>
     /// Stamps <paramref name="info"/> onto the result's first text block: inserted as the first four
     /// properties when the text is a JSON object, otherwise the text is wrapped as
@@ -60,9 +67,9 @@ internal static class HaltStamp
                     }
 
                     body.Insert(0, IsSessionHaltedKey, true);
-                    body.Insert(1, "sessionHaltKind", info.Kind);
-                    body.Insert(2, "sessionHaltReason", info.Reason);
-                    body.Insert(3, "sessionHaltRecovery", info.Recovery);
+                    body.Insert(1, SessionHaltKindKey, info.Kind);
+                    body.Insert(2, SessionHaltReasonKey, info.Reason);
+                    body.Insert(3, SessionHaltRecoveryKey, info.Recovery);
                     return body.ToJsonString(SharedJsonOptions.Compact);
                 }
             }
@@ -75,10 +82,10 @@ internal static class HaltStamp
         return new JsonObject
         {
             [IsSessionHaltedKey] = true,
-            ["sessionHaltKind"] = info.Kind,
-            ["sessionHaltReason"] = info.Reason,
-            ["sessionHaltRecovery"] = info.Recovery,
-            ["message"] = text,
+            [SessionHaltKindKey] = info.Kind,
+            [SessionHaltReasonKey] = info.Reason,
+            [SessionHaltRecoveryKey] = info.Recovery,
+            [MessageKey] = text,
         }.ToJsonString(SharedJsonOptions.Compact);
     }
 }

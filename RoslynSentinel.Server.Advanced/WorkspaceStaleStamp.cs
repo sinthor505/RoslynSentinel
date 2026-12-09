@@ -17,6 +17,12 @@ internal static class WorkspaceStaleStamp
     /// <summary>Property name that marks a body as already stamped (and is the skip key).</summary>
     internal const string IsWorkspaceStaleKey = "workspaceStale";
 
+    internal const string WorkspaceStaleReasonKey = "workspaceStaleReason";
+    internal const string WorkspaceStaleRecoveryKey = "workspaceStaleRecovery";
+
+    /// <summary>Holds the original text when a non-JSON body is wrapped.</summary>
+    internal const string MessageKey = "message";
+
     /// <summary>
     /// Stamps the reason and recovery onto the result's first text block: inserted as the first three
     /// properties when the text is a JSON object, otherwise the text is wrapped as
@@ -59,8 +65,8 @@ internal static class WorkspaceStaleStamp
                     }
 
                     body.Insert(0, IsWorkspaceStaleKey, true);
-                    body.Insert(1, "workspaceStaleReason", reason);
-                    body.Insert(2, "workspaceStaleRecovery", recovery);
+                    body.Insert(1, WorkspaceStaleReasonKey, reason);
+                    body.Insert(2, WorkspaceStaleRecoveryKey, recovery);
                     return body.ToJsonString(SharedJsonOptions.Compact);
                 }
             }
@@ -73,9 +79,9 @@ internal static class WorkspaceStaleStamp
         return new JsonObject
         {
             [IsWorkspaceStaleKey] = true,
-            ["workspaceStaleReason"] = reason,
-            ["workspaceStaleRecovery"] = recovery,
-            ["message"] = text,
+            [WorkspaceStaleReasonKey] = reason,
+            [WorkspaceStaleRecoveryKey] = recovery,
+            [MessageKey] = text,
         }.ToJsonString(SharedJsonOptions.Compact);
     }
 }

@@ -1,6 +1,6 @@
 # Reference: how a tool's return value becomes the response (result marshaller and call-tool filters)
 
-**Status:** CURRENT 2026-12-08. Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
+**Status:** CURRENT 2026-12-08. Wire shape, `otherData`, not-found notes and bare offload pointers updated 2026-12-08 (envelope step 6, plan 2). Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
 
 ## Purpose
 
@@ -15,6 +15,17 @@ call-tool filter. Two mechanisms touch a response, and picking the wrong one is 
 Tools and engines return DTOs. They do not measure, store or trim a result.
 
 ## How it works
+
+### Wire shape and `otherData`
+
+- Success: `{"isError":false,"successData":{...,"otherData":[{"source","message","severity"}]},"hints":[...]}`.
+- Failure: `{"isError":true,"errorData":{"errorCode","message",...,"otherData":[...]},"hints":[...]}`.
+- The envelope has no `statusMessage`, `warningDetails` or `findings` key. Free-text notes are `OtherDataItem`s on the
+  payload (`successData.otherData`) or the error (`errorData.otherData`), omitted when empty. `findings` inside a payload
+  is that tool's own domain data.
+- `otherData` is cuttable by `ResultPager` but is never chosen as the paged sequence and is not counted in `itemCount`.
+- No new envelope key without an explicit owner decision; content with no clear home goes on the payload as `otherData`.
+  `EnvelopeKeyRegistryTests` (`Tests.Server`) pins the envelope and stamp keys.
 
 ### Path of one call
 
@@ -54,7 +65,7 @@ Echo and stamps are added on top by outer filters and never counted, so a model 
 or off. `LargeResultHelper` resolves it:
 
 - Class: `ClassFor(method, errorOnly)` returns `InlineBudgetClass.Whole` for an error-only failure (`isError` true and no
-  success data: `IFindingsEnvelope.HasSuccessData` in the marshaller, `IsErrorOnlyBody` on text in the filter) or for a
+  success data: `IErrorItemsEnvelope.HasSuccessData` in the marshaller, `IsErrorOnlyBody` on text in the filter) or for a
   method tagged `[InlineBudget(InlineBudgetClass.Whole)]` (today only `McpServerStatus`); otherwise `Default`. A Build or
   RunTest failure carries `successData` and stays `Default`, so its error list still pages.
 - Budget: `BudgetChars(Default)` = `DefaultBudgetChars` = `InlineBudgetOptions.BudgetChars` (setting
@@ -69,8 +80,8 @@ In order:
 
 0. Before this method, `RenderingResultMarshaller` (`RoslynSentinel.Rendering`, the registered `IToolResultMarshaller`) renders the
    envelope's `Facts`: `NextCall` entries into a success envelope's `hints`, sentences appended to an error message.
-1. `WithNotFoundNotes` adds any `NotFoundEvidence` findings to a not-found error, through `IFindingsEnvelope` (filter 8 below covers
-   the thrown form).
+1. `WithNotFoundNotes` adds any `NotFoundEvidence` items to a not-found error's `errorData.otherData`, through
+   `IErrorItemsEnvelope.WithAddedErrorItems` (filter 8 below covers the thrown form).
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
    `McpJsonUtilities.DefaultOptions` (camelCase, nulls omitted), not `SharedJsonOptions`.
@@ -83,11 +94,13 @@ In order:
    non-empty arrays directly under it (records). A chosen list with a row too large to fit the page is replaced by the
    nested arrays of its rows (`<list>[i].<property>`, one level, order `Linear`; not done when what stays outside them is
    itself over budget). If a sequence is found, the response is the page at offset 0, and `largeResult` carries `returned`
-   and `nextOffset`. `SequenceMessages.StripToolPaging` removes any envelope `hasMoreData` and `nextOffset` and a
-   `statusMessage` that holds a call hint, then the marshaller sets `hasMoreData: true`.
+   and `nextOffset`. `SequenceMessages.StripToolPaging` removes any envelope `hasMoreData` and `nextOffset` (data,
+   `otherData` and hints are untouched), then the marshaller sets `hasMoreData: true`.
 7. No sequence, or the parts outside it are over budget alone: `ResultPager.Fit` cuts arrays and strings at any depth and
    `largeResult.omitted[]` lists each cut (`path`, `returned`, `total`, `unit`, `inferred`). Nothing cuttable: full text.
-8. Store failure: the cut result goes out with a warning and no `resultId`.
+   A cut response that is still over the threshold with its `largeResult` block (some part no cut can reach) is dropped
+   and the full text is returned, so the offload filter stores the whole result and not an emptied copy.
+8. Store failure: the cut result goes out with the reason in `largeResult.message` and no `resultId`.
 9. Any exception: the original object is returned for the SDK to serialize, logged at error level, nothing tool-visible.
 
 `largeResult` (`LargeResultInfo`, `resultType: "Envelope"`) is written as the first key of the response.
@@ -116,9 +129,8 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
 `hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
-never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop (`OffloadPointerResult`) keeps only
-`statusMessage`, `errorData`, `errorCode` and `isError` of the body (plus its own `itemCount`), so a hint on an exception
-body or string return is dropped there.
+never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop copies the body's root `hints`
+into its pointer (filter 10), so they stay inline there too.
 `WirePathRewriter` skips the key `text`, so hint text is not path-relativized: never embed an absolute path in it. The envelope
 has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconnect.
 
@@ -224,7 +236,7 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
 8. `AddWorkspaceNotLoadedFilter` exception catch-all (`CallToolFailureHandler`): an escaped exception becomes a structured
    failure body (`ToolErrorMapper.ToResultError`: `SolutionNotLoadedException` keeps its actionable message, a typed
    `ToolException` keeps its code) with `IsError=true`; a client abort is rethrown. A thrown error never reaches the
-   marshaller, so `ToFailureResult` adds the `NotFoundEvidence` findings itself.
+   marshaller, so `ToFailureResult` adds the `NotFoundEvidence` items itself.
 9. Post-call drift diagnostic (`AddDriftFilter`, `GetContentExternalFileChangesAsync`, log only).
 10. `AddLargeResultOffloadFilter` (`Server.Advanced/LargeResultOffloadFilter.cs`; the logic is the public static
     `InvokeAsync`, unit-tested by `LargeResultOffloadFilterHandlerTests`): the backstop for text the marshaller did not cut
@@ -233,11 +245,13 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
     `OffloadThresholdChars(Whole)` when the body is error-only (`IsErrorOnlyBody`). A text block over it is stored as
     an `Envelope` file via `StoreEnvelopeAsync` (no omitted list, no sequence; `GetLargeResult` pages the largest array or
     string, inferred), and the caller gets an `OffloadPointerResult` (`Common/OffloadPointerResult.cs`, serialized with
-    `SentinelToolFactory.WireSerializerOptions`, null fields omitted) with a `resultId`. For an error-only body the pointer
-    keeps `errorData.errorCode` and `errorData.message`, the message capped at `DefaultBudgetChars` with
-    `errorMessageTotalChars` set when cut. A response the marshaller already stored is offloaded again only when it is
-    still over the threshold (an error whose pinned message is huge): the "Result marshaller miss" log flags that second
-    store, and the capped pointer is small, so it cannot cycle. A body that is not JSON cannot be stored and goes
+    `SentinelToolFactory.WireSerializerOptions`, null fields omitted) with a `resultId`. The pointer keeps what the caller
+    cannot do without: `isError`, `changeId` (from `successData.changeId` or `successData.result.changeId`),
+    `successData.status` as `status`, and the root `hints`. For an error-only body it also keeps `errorData.errorCode` and
+    `errorData.message`, the message capped at `DefaultBudgetChars` with `errorMessageTotalChars` set when cut; another
+    failed body keeps a top-level `errorCode`. A result the marshaller cut but could not bring within the threshold
+    arrives here as its full text (step 7), so it is stored whole; the "Result marshaller miss" log flags it, and the
+    pointer is small, so it cannot cycle. A body that is not JSON cannot be stored and goes
     out whole. Skips any response that raised `OversizeUnitSignal`, to avoid a re-offload loop. Two raisers: the marshaller
     (mode On, for an oversize-unit result it returns whole) and `PagingHints.ForAlreadyPagedPage()` (`Common/PagingHints.cs`),
     the only producer of the `AlreadyPaged` mark, which the `GetLargeResult` page builders call while building the page.
@@ -263,7 +277,10 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
   the `SentinelCallToolResult`, or `ToolCallContext` (`ValidateAndApplyHelper.DetachChangedFiles`). It is stored as its
   own `Envelope` before the budget check and reached with `GetLargeResult(resultId, path: "successData.<name>")`. The
   payload must be an array or string and is dropped in `off`/`passthrough` mode. Build has no side store: it returns
-  every error and the marshaller pages `errors`. `ReplaceSnippet`, `CreateFile`, `WriteFile`, `DeleteFile` and `ApplyDiff`
+  every error and the marshaller pages `errors`. When the remainder plus its `largeResult` block is within the threshold,
+  that is the whole response and `largeResult.message` says "The result is complete" with the stored size in characters;
+  otherwise the remainder is paged or cut as usual and the "Stored, not inline" text is appended to that pointer's message.
+  `ReplaceSnippet`, `CreateFile`, `WriteFile`, `DeleteFile` and `ApplyDiff`
   return their own small result and detach nothing (pinned by `WholeFileApplyResultShapeTests`).
 - `ResidualMentionSummarizer` also writes an `Envelope`, outside the marshaller (its `detailResultId`).
 - `ResultPager.Fit` and `SequencePager` are both live; retiring `Fit`, `omitted` and `path` is a proposal slice
@@ -317,8 +334,8 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
 - **The stored text is the marshaller's, not the final wire text:** no echo or stamps, and paths not yet relativized.
   Pages are relativized on their way out like any other response. A page carries the `workspaceVersion` of the
   `GetLargeResult` call, not of the original call.
-- **Two offload paths still exist.** `largeResult.resultType` tells them apart: `Envelope` is the marshaller, `Raw` is the
-  backstop or a side store.
+- **Two offload paths still exist.** The marshaller returns the fitted envelope with a `largeResult` block; the backstop
+  replaces the body with an `OffloadPointerResult` (`offloaded: true`). Both store an `Envelope` file.
 - **`sizeBytes` in the pointer is UTF-8 bytes**, while the budget is chars. Do not compare the two.
 - **Domain totals are not offload facts.** A cap or native paging is reported in the payload (`summary`, `nextOffset`,
   `totalItems`), not on the envelope. On a cut result, `largeResult` is the source for what was cut.

@@ -43,7 +43,7 @@ public class SearchSolutionTextRecoveryHintTests
                 filePath: Path.Combine(dir, projectName, docName));
     }
 
-    // The zero-hit notes moved from the envelope StatusMessage into TextSearchResult.OtherData: Source Search, or OrientationBreaker when tripped.
+    // The zero-hit notes are in TextSearchResult.OtherData: Source Search, or OrientationBreaker when tripped.
     // The hint's counts and candidate names exist only in the item text, so the wording checks below stay (this class is the wording subject).
     private static List<OtherDataItem> NoteItems(SentinelCallToolResult<object> result) =>
         ((TextSearchResult)result.SuccessData!).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];

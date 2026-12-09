@@ -260,9 +260,9 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             OversizeUnitSignal.Raise();
         }
 
-        // The sequence pager cut this result, so the tool's own re-query hint (ReadFile's "call ReadFile(startLine..endLine)")
-        // and its paging fields must not sit beside the largeResult offset call; the envelope-level hasMoreData is set to
-        // true to agree with largeResult.nextOffset. The stored full text keeps the tool's original fields.
+        // The sequence pager cut this result, so the tool's own paging fields must not sit beside the largeResult offset
+        // call; the envelope-level hasMoreData is set to true to agree with largeResult.nextOffset. The stored full text
+        // keeps the tool's original fields.
         SequenceMessages.StripToolPaging(page.Page);
         SequenceMessages.MarkPartialPage(parsed, sequence, page);
         page.Page["hasMoreData"] = true;

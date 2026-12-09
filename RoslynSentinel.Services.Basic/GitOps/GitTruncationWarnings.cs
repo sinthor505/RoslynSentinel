@@ -2,11 +2,11 @@ using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Services.Basic.GitOps;
 
-/// <summary>The envelope warning for list results the Git engine cut short.</summary>
+/// <summary>The warning for list results the Git engine cut short.</summary>
 internal static class GitTruncationWarnings
 {
     /// <summary>
-    /// The envelope <c>warningDetails</c> text for a list result the engine cut short (status, tag list, stash list, hunks):
+    /// The text of the Caution <c>otherData</c> item for a list result the engine cut short (status, tag list, stash list, hunks):
     /// what was returned, the totals and the parameter that raises the cap. Null when the result is complete or has no cap.
     /// </summary>
     internal static string? TruncationWarning(GitResult result)

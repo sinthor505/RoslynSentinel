@@ -580,18 +580,18 @@ Rules for sites (D54):
 | --- | --- | --- | --- |
 | `isError` | derived | envelope getter, from the payload (`IOperationResult`) or the error | D1, D6, D9, D28 |
 | `errorCode` (top level) | domain | envelope getter: `IOperationResult.Code` or `ResultError.ErrorCode`; the writer places it (top level in the end shape) | D7, D29, D43, D44 |
-| `message`, `detail`, `structuredDetail`, `findings` (error body) | domain, error-only | `ResultError` (service or `CallToolFailureHandler`); `findings` typed (source, message, severity) | D10, D16, D40 |
+| `message`, `detail`, `structuredDetail`, `otherData` (error body) | domain, error-only | `ResultError` (service or `CallToolFailureHandler`); `otherData` typed (source, message, severity), also holds not-found evidence | D10, D16, D40; item 76 |
 | payload properties | domain | the tool's DTO (any JSON value; the 8 anonymous objects become named DTOs; no `ResultError` member) | D2, D37, D53 |
-| `hints` | transport | Rendering from facts (success side; error side from step 6); also not-found and zero-hit evidence, caveats, cut and offload warnings | D15, D16, D17, D20, D35 |
+| `hints` | transport | Rendering from facts (success side; error side from step 8); zero-hit and other `Caveat` hints set by tools. Evidence notes and free text are in `otherData`, not here | D15, D16, D35; item 76 |
 | `hasMoreData`, `nextOffset` | transport | the marshaller's cut and `GetLargeResult` only (item 74, settled 2026-12-08); omitted when there is no more | D19, D62 |
 | `largeResult` | transport | marshaller and offload (node phase; also carries the cut's own counts) | D16, D18, D48 |
 | `workspaceVersion` | transport | a stage, `IWorkspaceManager.WorkspaceVersion` after the call, on every response | D21 |
 | `isServerBinaryStale`, `launchWarning` | transport | a stage, taken at send time | D16 |
 | halt and stale stamps, `toolCall`, `solutionRoot` | transport | typed `Transport` fields set by stages (pipeline proposal) | D16, D47 |
-| `findings` (top level) | removed | payload-owned findings stay in their DTOs; write-safety findings serialized as typed `Finding` records on `AppliedChangeSummary`; refusal findings in the error body | D5, D34, D40 |
-| `statusMessage` | removed | caveats become Caveat hints; repeated counts dropped | D17 |
+| `findings` (top level) | removed | analysis findings stay in their DTOs; write-safety items are `OtherDataItem`s in the payload's `otherData`; refusal items in `errorData.otherData` | D5, D34, D40; item 76 |
+| `statusMessage` | removed | text that did not repeat a field is an `otherData` item; repeated counts dropped | D17; item 76 |
 | `totalRecords`, `listSummary` | removed | counts live in the payload through one shared DTO (reuse-first, Q30) | D18 |
-| `warningDetails` | removed | free-text caveats become Caveat hints; domain warning lists stay on their DTOs | D20 |
+| `warningDetails` | removed | free-text warnings are `Caution` items in `otherData`; domain warning lists stay on their DTOs | D20; item 76 |
 
 ### 3. The end wire shape (D44; produced by the writer, D47)
 

@@ -80,7 +80,7 @@ public sealed record EditImpactResult(
 
 /// <summary>
 /// What the compile gate concluded about one symbol change of an edit, as an item of <c>errorData.structuredDetail</c> on a rejected ReplaceSnippet (and as
-/// text in the findings of a lifted write): lets a harness assert on the verdict instead of on message text. Property names are the wire contract.
+/// text in the otherData of a lifted write): lets a harness assert on the verdict instead of on message text. Property names are the wire contract.
 /// </summary>
 /// <param name="Kind">"renamed", "removed", "signatureChanged", "accessibilityChanged" or "unapplied" (a name only a rejected sibling edit declares).</param>
 /// <param name="DeclarationKind">"class", "method", "property", "local", "local function", "name", ... as in <see cref="SymbolChange.DeclarationKind"/>.</param>

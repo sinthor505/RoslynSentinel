@@ -206,7 +206,7 @@ public class BatteryTwentyTwoTests
             : payload.BroadenedKinds!.Values.Sum(kind => ((System.Collections.ICollection)kind).Count);
     }
 
-    // Excluded-test and hidden-hit notes are payload OtherData items (Source QuerySymbolRelationships), not StatusMessage or WarningDetails text.
+    // Excluded-test and hidden-hit notes are payload OtherData items (Source QuerySymbolRelationships).
     // TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).
     private static bool HasRelationshipNote(object? successData) =>
         ((SymbolRelationshipsResult)successData!).OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships);

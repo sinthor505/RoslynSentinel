@@ -81,7 +81,7 @@ public class SearchSolutionTextIncludeTestsTests
     private static IEnumerable<string> PathsOf(TextSearchResult payload) =>
         payload.Matches.Select(m => m.FilePath.Absolute);
 
-    // The search notes moved from the envelope StatusMessage into TextSearchResult.OtherData (Source Search, or OrientationBreaker).
+    // The search notes are in TextSearchResult.OtherData (Source Search, or OrientationBreaker).
     private static List<OtherDataItem> NoteItems(SentinelCallToolResult<object> result) =>
         ((TextSearchResult)result.SuccessData!).OtherData?.Where(i => i.Source is OtherDataItem.Sources.Search or "OrientationBreaker").ToList() ?? [];
 

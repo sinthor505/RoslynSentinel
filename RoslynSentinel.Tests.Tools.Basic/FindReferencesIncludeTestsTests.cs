@@ -1,6 +1,6 @@
 // Coverage for the includeTests parameter of SymbolRelationshipService.FindReferencesTool. With includeTests:
 // false, callers whose file lies in a test project (TestProjectDetector.IsTestProject) are dropped before
-// the summary is built and the StatusMessage ends with a dropped-hits note. A filePath that itself lies
+// the summary is built and a dropped-hits note is added to the payload's OtherData. A filePath that itself lies
 // in a test project disables the filter. The test project references AppProj so its caller binds to Svc.
 
 using System.Collections;
@@ -94,7 +94,7 @@ public class FindReferencesIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    // Search notes (excluded test projects, zero-hit scope) are payload OtherData items, not StatusMessage text.
+    // Search notes (excluded test projects, zero-hit scope) are payload OtherData items.
     private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result) => result.SuccessData switch
     {
         CallersSearchResult callers => callers.OtherData ?? [],

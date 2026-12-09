@@ -19,7 +19,7 @@ namespace RoslynSentinel.Common;
 /// <remarks>
 /// <para>
 /// <b>Pinned</b> (never cut): everything outside <c>successData</c> and <c>errorData</c> (top-level scalars,
-/// <c>statusMessage</c>, <c>warningDetails</c>, <c>findings</c>, stamp keys), and
+/// <c>hints</c>, stamp keys), and
 /// <c>errorData.errorCode</c> / <c>errorData.message</c>.
 /// <b>Bulk</b>: every array and string under <c>successData</c> and <c>errorData</c>, at any depth (the data node
 /// itself counts when it is an array or string).

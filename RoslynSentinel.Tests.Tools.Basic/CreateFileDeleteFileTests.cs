@@ -1325,8 +1325,7 @@ public class CreateFileDeleteFileTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyUnifiedDiff_MixedPreImageUnderCrlf_ChokepointAndHunkFindingsBothReachToolResponseAsync()
     {
-        // ApplyUnifiedDiff sets explicit envelope findings (hunk analyzer); that list replaces the AppliedChangeSummary lift,
-        // so the chokepoint finding must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
+        // ApplyUnifiedDiff adds its own hunk-analyzer items to the payload, so the chokepoint finding must be merged in too, not replaced. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
@@ -1350,7 +1349,7 @@ public class CreateFileDeleteFileTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_DiffFormat_MixedPreImageUnderCrlf_FindingReachesToolResponseAsync()
     {
-        // ApplyDiff's diff branch returns an ApplyChangesResult payload (not an AppliedChangeSummary), so the envelope Findings must be set explicitly from result.Findings.
+        // ApplyDiff's diff branch returns an ApplyChangesResult payload (not an AppliedChangeSummary), so the chokepoint items must reach that payload's OtherData.
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
@@ -1371,7 +1370,7 @@ public class CreateFileDeleteFileTests
     [Category("WholeFileWriteTools")] // sentinel:auto-category
     public async Task ApplyDiff_DiffFormat_UnrecognizedHunkLine_HunkWarningReachesToolResponseAsync()
     {
-        // ApplyDiff's diff branch builds its envelope Findings from the diff engine report too, so the DiffHunkAnalyzer warning must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
+        // ApplyDiff's diff branch also reports the diff engine's warnings, so the DiffHunkAnalyzer warning must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
         using var solution = new TempSolution(("HunkWarningSource.cs", "namespace MyApp.Eol;\npublic class Foo\n{\n}\n"));
         var wholeFileWriteTools = BuildWholeFileWriteTools(solution.Manager);
         var sourceFile = solution.PathOf("HunkWarningSource.cs");

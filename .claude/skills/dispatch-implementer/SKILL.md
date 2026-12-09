@@ -153,7 +153,7 @@ collided), drop back to one subagent and continue. Do not write a blocker doc or
 
 The server now names the other agent. `ConcurrentEditRefused` means another agent wrote a target file, or wrote elsewhere in a
 way that breaks this change, while the call ran; nothing was written. Tell the agent to re-read and retry; a conflict between
-slices comes back as `MULTI-AGENT:` plus the writer named in the error, and you re-slice. `Findings` with source
+slices comes back as `MULTI-AGENT:` plus the writer named in the error, and you re-slice. `otherData` items with source
 `EditAttribution` on `Build`, `GetDiagnostics`, `Git(status)` and not-found errors are evidence about the last writer, not a cause.
 
 ## Briefing an orchestrator

@@ -108,7 +108,7 @@ public static class ToolErrorCode
     public const string SessionHalted = "SessionHalted";
 
     /// <summary>
-    /// Legacy code: a search that matches nothing is now a successful, empty result (isError false, empty payload, a statusMessage with guidance). Kept for compatibility; no tool returns it.
+    /// Legacy code: a search that matches nothing is now a successful, empty result (isError false, empty payload, guidance in the payload's otherData). Kept for compatibility; no tool returns it.
     /// </summary>
     public const string NoMatches = "NoMatches";
 

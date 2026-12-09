@@ -235,7 +235,7 @@ public class WorkspaceBuildTestService
         return dot >= 0 ? name[..dot] : name;
     }
 
-    // Appends Info findings for error files whose latest edit attribution ledger entry was written by another agent.
+    // Appends Info otherData items for error files whose latest edit attribution ledger entry was written by another agent.
     // Returns existing unchanged (same reference) when there are none, so single-agent output stays byte-identical.
     private IReadOnlyList<OtherDataItem> WithForeignWriterFindings(IReadOnlyList<OtherDataItem> existing, IEnumerable<DiagnosticInfo> diagnostics)
     {

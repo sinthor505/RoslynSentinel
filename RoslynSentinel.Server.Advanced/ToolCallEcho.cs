@@ -31,6 +31,15 @@ public static class ToolCallEcho
     /// <summary>If the serialized arguments still exceed this, every object/array-valued top-level argument is replaced by an "omitted" marker.</summary>
     public const int MaxArgumentsChars = 2048;
 
+    /// <summary>Top-level key of the echo, and the skip key for an already stamped body.</summary>
+    internal const string ToolCallKey = "toolCall";
+
+    /// <summary>Top-level key of the ReplaceSnippet limits added to the first response after startup.</summary>
+    internal const string ReplaceSnippetLimitsKey = "ReplaceSnippetLimits";
+
+    /// <summary>Holds the original text when a non-JSON body is wrapped.</summary>
+    internal const string MessageKey = "message";
+
     /// <summary>Returns a fresh short call id: the first <see cref="ToolCallIdLength"/> hex chars of a GUID.</summary>
     public static string NewToolCallId() => Guid.NewGuid().ToString("N")[..ToolCallIdLength];
 
@@ -105,9 +114,9 @@ public static class ToolCallEcho
         {
             try
             {
-                if (JsonNode.Parse(text) is JsonObject body && !body.ContainsKey("toolCall"))
+                if (JsonNode.Parse(text) is JsonObject body && !body.ContainsKey(ToolCallKey))
                 {
-                    body.Insert(0, "toolCall", echo.DeepClone());
+                    body.Insert(0, ToolCallKey, echo.DeepClone());
 
                     if (Program.isFreshStartup)
                     {
@@ -120,7 +129,7 @@ public static class ToolCallEcho
 
                         };
 
-                        body.Insert(1, "ReplaceSnippetLimits", replaceSnippetLimits);
+                        body.Insert(1, ReplaceSnippetLimitsKey, replaceSnippetLimits);
 
                         Program.isFreshStartup = false;
                     }
@@ -136,8 +145,8 @@ public static class ToolCallEcho
 
         return new JsonObject
         {
-            ["toolCall"] = echo.DeepClone(),
-            ["message"] = text,
+            [ToolCallKey] = echo.DeepClone(),
+            [MessageKey] = text,
         }.ToJsonString(SharedJsonOptions.Compact);
     }
 

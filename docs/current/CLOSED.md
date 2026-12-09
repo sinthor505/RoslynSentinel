@@ -8,6 +8,24 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## RenameSymbol success dropped the write-safety findings - resolved (2026-12-08)
+
+INBOX 2026-12-08 20:30: RenameSymbol success return appears to put apply.Findings (write-safety findings) in neither the envelope nor the payload - code reading, not tested - RefactoringSignatureService.cs:304-322.
+
+Evidence: fixed by d1ffdfcf (result envelope plan 2, step 6)
+
+## Bare offload pointer for a successful write with many findings - resolved (2026-12-08)
+
+INBOX 2026-12-08 19:10: A successful write with many findings returns a bare offload pointer with no changeId or status, and its resultId holds an emptied successData - 3 ChangeNamespace calls in session transcripts.
+
+Evidence: fixed by 726233c2 (step 15); ToolResultMarshallerOnModeTests.ManyItems_KeepsChangeIdAndStatus and ManyItems_StillOverThresholdAfterTheCut_ReturnsTheFullTextForTheBackstop
+
+## Side-payload response just under the threshold became a bare pointer - resolved (2026-12-08)
+
+INBOX 2026-12-08 19:10: A side-payload response just under the threshold is pushed over it by the largeResult block added after the size check - 1 RunTest call, 19283 chars against 19200.
+
+Evidence: fixed by 726233c2 (step 15); ToolResultMarshallerDetachedTests.AtThreshold_StaysInline
+
 ## Plan: Move the 9 unwrapped [McpServerTool] methods to SentinelCallToolResult<T> - resolved (2026-12-08)
 
 Plan: Move the 9 unwrapped [McpServerTool] methods to SentinelCallToolResult<T> - [doc](plans/closed/plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md)

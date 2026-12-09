@@ -153,7 +153,7 @@ public class WorkspaceReadNavigationTools
     => DispatchSearch(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     /// <summary>
-    /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in the payload's summary and flagged via warningDetails.
+    /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in the payload's summary and flagged by a payload otherData note.
     /// </summary>
     public const int KindListingMaxItems = 30;
 
