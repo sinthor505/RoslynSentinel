@@ -1,6 +1,7 @@
 # Finding: symbol lookups can act on the wrong target through first-match picks and silent fallbacks
 
-**Status:** OPEN 2026-12-08. Direction decided (one shared resolver); slicing and the deliberate fallbacks are not.
+**Status:** APPROVED 2026-12-08. Plan: plans/plan_resolver_foundation.md (1 of 3; parent
+plans/plan_shared_symbol_resolver_refuses_wrong_targets.md). The writing-tools and selectors-and-reads plans are not written.
 
 ## Context
 

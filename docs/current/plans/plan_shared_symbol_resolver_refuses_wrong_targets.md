@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** DRAFT 2026-12-08. plan-design phase 7: 0 of 24 owner questions open; parent of three plans, see Progress.
+**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plan 1 approved, plans 2 and 3 not written (see Progress).
 
 ## Problem
 
@@ -77,22 +77,49 @@ All entries are owner decisions dated 2026-12-08.
   behind this question was wrong. `OptimizeToValueTaskAsync` changes one method only
   (`AsyncOptimizationEngine.cs:65-130`), so the rule applies to `IntroduceParameterObject` alone.
 
+- **D31 (Q25): `ChangeSignature` on an interface-and-implementation pair gives its refusal directly,** with no
+  Ambiguous round trip. Changing both together is a TODO.md entry.
+
+- **D32: no new selectors for the low-use tools** (code transforms, `AnalyzeMethod`, `GetMethodComplexity`,
+  asyncify). Owner: "F13 is unused/experimental - so we can just ignore that (leave it how it is)". Their
+  lookups keep today's behaviour through an `[Obsolete]` helper, so removing the preference elsewhere does not
+  wait for them. This replaces the foundation plan's Step F13 and narrows D24's source-text selectors.
+  Usage per `finding_tool_surface_usage_review`: Low (transforms: Very low). The asyncify tools write.
+  Clarified by the owner: these four tool groups are unused and are not moved at all by this work, so the
+  foundation plan's async container-filter step (F12) is dropped too.
+
+- **D33 (Q26): `Member(remove)` honours `preferredTarget` in the foundation plan,** so a caller who says
+  class or constructor is not refused as ambiguous.
+- **D34 (Q27): D25 (engines throw facts, the tool layer writes the text) belongs to plan 3.**
+- **D35 (Q28): the `Member(remove)` caller precheck that ignores `containerName` is fixed in plan 3.** It can
+  refuse a correct removal but cannot cause a wrong write.
+- **D36 (Q29): a selector for `InlineParameter` belongs to plan 2.** Until then it keeps today's pick through
+  the `[Obsolete]` helper.
+- **D37 (Q30): `SummaryComment` add and remove have no `preferredTarget` default,** in the foundation plan. A
+  type plus its own constructor is Ambiguous until the caller says class or constructor, or selects with the
+  container or snippet; a type with no declared constructor still resolves. View keeps the constructor default
+  (D14).
+- **D38: an explicit `preferredTarget: constructor` on a type that declares no constructor is refused** (NotFound,
+  naming the type and `preferredTarget: class`) for the writes `Member(remove)` and `SummaryComment` add/remove.
+  This is an application of D2 (never widen or fall back); the owner accepted it when approving plan 1. An
+  omitted `preferredTarget` still resolves the type; view and `ReadFile` are unchanged.
+
 ## Progress
 
 | Plan | Content | State |
 | --- | --- | --- |
-| 1 [plan_resolver_foundation](./plan_resolver_foundation.md) | test project, move, containers, preference, selectors | draft |
-| 2 writing tools | wrong-target write paths, D11-D21, side defects | not written |
-| 3 selectors and reads | hidden `selectedHash` (D26), read sites, ratchet | not written |
+| 1 [plan_resolver_foundation](./plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | approved, not started |
+| 2 writing tools | wrong-target write paths, D11-D21, D36, side defects | not written |
+| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet | not written |
 
 ## Current design
 
 Built: a strict "exactly one" layer in `Engines.Core` over a candidate query that never throws; exact
 container matching; no preference or fallback picks except D12, D13, D14 (reads), D17 and D18's family
-rewrite; source-text selectors where missing; a hidden `selectedHash`; a resolver test project with a shared
-ambiguity corpus; a wider ratchet.
+rewrite; source-text selectors where missing (not for the four low-use tool groups, D32); a hidden
+`selectedHash`; a resolver test project with a shared ambiguity corpus; a wider ratchet.
 Left out: project, document and snippet-text lookups (except D13); harmless `First()` uses; the eval itself.
-Exceptions: none. Still open: Q20.
+Exceptions: none. Still open: none.
 
 ## Execution rules
 
@@ -127,13 +154,6 @@ See D3.
 - Constraint: `RemoveMemberAsync` relies on a null return for an empty candidate list to reach type deletion,
   and `TryApplyStaticConversionAsync` is safe only while both its paths resolve the same way.
 - Side defect for a step: ExtractLocalVariable's summary reports the requested name even after suffixing it.
-
-- Q22: split into three plans (foundation; writing tools; selectors, hash, reads and ratchet). Recommended:
-  split, with the selectors for tools that lack them moved into the foundation plan.
-- Q23: is a namespace a valid `containerName` for a type target? Recommended: yes.
-- Q24: tools that must change an interface and its implementations together (`OptimizeToValueTaskAsync`; test
-  `BUG_55_OptimizeToValueTask_InterfaceMethod_BothUpdated`). Recommended: treat the family as one target, as
-  D18 does.
 
 Foundation inventory (2026-12-08, from source, nothing built): steps 5c-5g are not in source (4a-5b are);
 `ReadFile` still widens a wrong container (`SymbolNavigationEngine.cs:3090-3095`, `:3138-3143`); more
