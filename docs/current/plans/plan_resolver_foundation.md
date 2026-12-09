@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-4 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a); baseline `1c083d5f`.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-7 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be); baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -192,6 +192,7 @@ Everything else is sequential.
   accessibility error is fixed by widening only the named member. Baselines are edited only for these entries.
 
 ### Step 5 - resolver test project
+- Done: dea629c2
 - Lane: implementer-senior; effort S
 - Files: `RoslynSentinel.Tests.Resolution/` (new): `RoslynSentinel.Tests.Resolution.csproj` (shape of
   `RoslynSentinel.Tests.Engines.Advanced.csproj`), `AssemblyInfo.cs`, `LeakDetectorSetUp.cs` (both as there),
@@ -207,6 +208,7 @@ Everything else is sequential.
 - Defaults: check with `git check-ignore` that no new path is ignored.
 
 ### Step 6 - shared ambiguity corpus (D7)
+- Done: c1761350 (19 rows; the interface cases wait for Step 16, the wrong-case and wrong-qualifier cases for Step 8)
 - Lane: test-writer; effort M
 - Files: `TR/Corpus/AmbiguityCorpus.cs`, `TR/Corpus/ResolverAdapters.cs`, `TR/ResolverConformanceTests.cs` (all new)
 - Depends on: 4, 5
@@ -237,6 +239,7 @@ Everything else is sequential.
 - Defaults: a case that fails today is left out and named in the report with the step that adds it.
 
 ### Step 7 - skeleton: new resolver signatures
+- Done: ad9b17be
 - Lane: implementer; effort S
 - Files: `EC/Resolution/SyntaxTargetResolver.cs`, `EC/Resolution/NameTargetLookup.cs`
 - Depends on: 4
