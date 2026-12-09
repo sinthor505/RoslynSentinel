@@ -1,6 +1,6 @@
 # Plan: resolver foundation - shared home, test corpus, exact containers, no silent preference
 
-**Status:** IN PROGRESS 2026-12-08. Steps 1-9 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca); baseline `1c083d5f`.
+**Status:** IN PROGRESS 2026-12-08. Steps 1-11, 15 and 17 done (26f7aba9, 4d52c0fb, 0fc0405e, e9039df0, 2ae2fc5a, dea629c2, c1761350, ad9b17be, 8cba13d3, cc86a00a, c6cdcdca, 643cab6b, 15353340, c26f6592, 66dd2e86); baseline `1c083d5f`.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 1 of 3.
 
@@ -53,6 +53,10 @@ Run mode: Batched - 19 steps over several projects.
   runs the "Done when" tests, one `Build`/`RunTest` at a time, regenerates files under `docs/generated/` when a
   freshness test asks, and edits the `docs/current/` files a step lists.
 - After Step 5 the dispatcher reloads the solution (`LoadSolution`) before Step 6.
+- Tool-description and schema changes (Steps 8, 10, 12, 18) change the tool-surface goldens in `Tests.Harness` and
+  `Tests.ModelEval` (28 cases red from Step 8 on). The dispatcher regenerates them once after Step 13 and again after
+  Step 18 per `reference_changing_claude_lean_tools.md` (`ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1`, then
+  re-run without it) and commits the golden files with `Plan:`.
 - New `CS0618` warnings are expected from Step 7 on; compare other warnings with
   `docs/known-build-warnings.*.txt`.
 - Additions to files over 1500 lines (checklist 4): `SymbolNavigationEngine`, `BasicRefactoringEngine`,
@@ -377,6 +381,7 @@ Everything else is sequential.
   RESCOPE.
 
 ### Step 10 - Member(remove): exact container, no preference, type against constructor (D9, D10, D15, D33, D38)
+- Done: 643cab6b
 - Lane: implementer-senior; effort M
 - Files: `EB/MemberEditEngine.cs`, `EB/MemberEditEffectFacts.cs`, `EC/Resolution/SyntaxTargetResolver.cs`,
   `SB/Refactoring/RefactoringStructuralService.cs`, `RoslynSentinel.Tools.Basic/RefactoringStructuralTools.cs`,
@@ -472,6 +477,7 @@ Everything else is sequential.
   that relied on a removed pick gets a `containerName`. A schema budget failure follows the Step 8 rule.
 
 ### Step 11 - Member(view) and ReadFile strict (D22)
+- Done: c26f6592
 - Lane: implementer; effort S
 - Files: `EB/SymbolNavigationEngine.cs`, `SB/Refactoring/RefactoringStructuralService.cs`,
   `TEB/MemberRefactoringTests.cs`
@@ -610,6 +616,7 @@ Everything else is sequential.
 - Defaults: changing both together stays the TODO.md entry (D31).
 
 ### Step 15 - callers without a selector move to the obsolete helper (D32)
+- Done: 15353340 (42 sites in 16 files; a text `Search` omits the generic definition)
 - Lane: implementer-sweep; effort S
 - Files (42 sites, 16 files):
   - EA: `AdvancedStructuralEngine` (`InlineParameterAsync`, `ConvertMethodToIndexerAsync`,
@@ -658,6 +665,7 @@ Everything else is sequential.
   test.
 
 ### Step 17 - InlineMethod removes the method it inlined
+- Done: 66dd2e86
 - Lane: implementer; effort S
 - Files: `EA/AdvancedStructuralEngine.cs` (class `StructuralRefactoringEngine`), `TEA/BugFixTests.cs`,
   `TEB/FirstMatchRatchetTests.cs`
