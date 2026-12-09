@@ -172,11 +172,58 @@ public class StructuralRefactoringEngine
             : SyntaxRemoveOptions.KeepExteriorTrivia;
 
     /// <summary>
-    /// Inlines a class by moving all its members into the first class of the target file,
-    /// then removes the source class declaration. Also renames all type references to the
-    /// inlined class across the solution to point to the target class name.
+    /// Picks the class an inlined class merges into: the classes of <paramref name="root"/> (minus, when
+    /// <paramref name="excludedSource"/> is given, that class and the classes nested in it), narrowed by
+    /// <paramref name="targetClassName"/> when given. Several distinct names are ambiguous; never picks by position.
     /// </summary>
-    public async Task<DocumentChangeSet> InlineClassAsync(string sourceFilePath, string targetFilePath, string className, CancellationToken cancellationToken = default)
+    private static ClassDeclarationSyntax ResolveInlineTargetClass(CompilationUnitSyntax? root, ClassDeclarationSyntax? excludedSource, string sourceFilePath, string targetFilePath, string className, string? targetClassName)
+    {
+        var candidates = root == null
+            ? new List<ClassDeclarationSyntax>()
+            : root.DescendantNodes().OfType<ClassDeclarationSyntax>()
+                .Where(c => excludedSource == null || (c != excludedSource && !c.Ancestors().Contains(excludedSource)))
+                .ToList();
+        var allNames = candidates.Select(c => c.Identifier.Text).ToList();
+        if (targetClassName != null)
+        {
+            candidates = candidates.Where(c => string.Equals(c.Identifier.Text, targetClassName, StringComparison.Ordinal)).ToList();
+        }
+
+        if (candidates.Count == 0)
+        {
+            if (targetClassName != null)
+            {
+                throw new ToolNotFoundException($"Class '{targetClassName}' not found in '{Path.GetFileName(targetFilePath)}' as a merge target. " + DeclarationNotFoundDetail.Build("class", nameof(targetClassName), targetClassName, allNames, targetFilePath), MissingTargetKinds.Class, targetClassName);
+            }
+
+            throw new ToolTargetIneligibleException(excludedSource != null
+                ? $"No target class found in '{Path.GetFileName(sourceFilePath)}' to inline '{className}' into."
+                : $"No class found in target file '{Path.GetFileName(targetFilePath)}'.");
+        }
+
+        var distinctNames = candidates.Select(c => c.Identifier.Text).Distinct(StringComparer.Ordinal).ToList();
+        if (distinctNames.Count > 1)
+        {
+            var text = root!.SyntaxTree.GetText();
+            var described = candidates.Select(c => RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeNode(c, c.Identifier.Text, text)).ToList();
+            var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, targetFilePath);
+            throw new ToolAmbiguousMatchException(
+                $"'{Path.GetFileName(targetFilePath)}' holds {distinctNames.Count} classes that '{className}' could merge into: {string.Join(", ", distinctNames)}. "
+                + $"Next: {ToolCallHint.Call("InlineClass", ("rawSourceFilePath", sourceFilePath), ("rawTargetFilePath", targetFilePath), ("className", className), ("targetClassName", distinctNames[0]))}",
+                typed);
+        }
+
+        return RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Class", distinctNames[0])!;
+    }
+
+    /// <summary>
+    /// Inlines a class by moving all its members into the one other class of the target file
+    /// (<paramref name="targetClassName"/> names it when the file holds several), then removes the
+    /// source class declaration. Also renames all type references to the inlined class across the
+    /// solution to point to the target class name. With several candidate classes and no name the
+    /// call is ambiguous and never picks one.
+    /// </summary>
+    public async Task<DocumentChangeSet> InlineClassAsync(string sourceFilePath, string targetFilePath, string className, CancellationToken cancellationToken = default, string? targetClassName = null)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         bool sameFile = string.Equals(Path.GetFullPath(sourceFilePath), Path.GetFullPath(targetFilePath), StringComparison.OrdinalIgnoreCase);
@@ -200,18 +247,11 @@ public class StructuralRefactoringEngine
         var classSymbol = semanticModel?.GetDeclaredSymbol(sourceClass, cancellationToken) as INamedTypeSymbol;
         var membersToInline = sourceClass.Members;
         var result = new DocumentChangeSet();
-        string targetClassName;
+        string resolvedTargetName;
         if (sameFile)
         {
-            // Find the first class in the file that is NOT the class being inlined
-            // TODO: InlineClass picks the target class by position here and in the other-file branch; require a named target
-            var targetClass = sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.Text != className);
-            if (targetClass == null)
-            {
-                throw new ToolTargetIneligibleException($"No target class found in '{Path.GetFileName(sourceFilePath)}' to inline '{className}' into.");
-            }
-
-            targetClassName = targetClass.Identifier.Text;
+            var targetClass = ResolveInlineTargetClass(sourceRoot, sourceClass, sourceFilePath, sourceFilePath, className, targetClassName);
+            resolvedTargetName = targetClass.Identifier.Text;
             var expandedTarget = targetClass.AddMembers(PrepareInlinedMembers(targetClass, membersToInline));
             var intermediate = (CompilationUnitSyntax)sourceRoot.ReplaceNode(targetClass, expandedTarget);
             var classToRemove = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(intermediate.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
@@ -220,7 +260,7 @@ public class StructuralRefactoringEngine
             // Update type references in all other files
             if (classSymbol != null)
             {
-                await UpdateTypeReferencesAsync(solution, classSymbol, className, targetClassName, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sourceFilePath }, result, cancellationToken);
+                await UpdateTypeReferencesAsync(solution, classSymbol, className, resolvedTargetName, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sourceFilePath }, result, cancellationToken);
             }
         }
         else
@@ -228,13 +268,8 @@ public class StructuralRefactoringEngine
             var targetDoc = DocumentLookup.RequireDocument(solution, targetFilePath);
 
             var targetRoot = await targetDoc.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-            var targetClass = targetRoot?.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault();
-            if (targetClass == null)
-            {
-                throw new ToolTargetIneligibleException($"No class found in target file '{Path.GetFileName(targetFilePath)}'.");
-            }
-
-            targetClassName = targetClass.Identifier.Text;
+            var targetClass = ResolveInlineTargetClass(targetRoot, null, sourceFilePath, targetFilePath, className, targetClassName);
+            resolvedTargetName = targetClass.Identifier.Text;
             var expandedTarget = targetClass.AddMembers(PrepareInlinedMembers(targetClass, membersToInline));
             var newTargetRoot = (CompilationUnitSyntax)targetRoot!.ReplaceNode(targetClass, expandedTarget);
             var newSourceRoot = (CompilationUnitSyntax)sourceRoot.RemoveNode(sourceClass, RemoveOptionsKeepingComments(sourceClass))!;
@@ -243,7 +278,7 @@ public class StructuralRefactoringEngine
             // Update type references in all other files
             if (classSymbol != null)
             {
-                await UpdateTypeReferencesAsync(solution, classSymbol, className, targetClassName, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sourceFilePath, targetFilePath }, result, cancellationToken);
+                await UpdateTypeReferencesAsync(solution, classSymbol, className, resolvedTargetName, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { sourceFilePath, targetFilePath }, result, cancellationToken);
             }
         }
 

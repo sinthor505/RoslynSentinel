@@ -249,7 +249,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
             UntouchedLine,
             "}")));
 
-        var result = await _engine.InlineClassAsync("Test.cs", "Test.cs", "Helper");
+        var result = await _engine.InlineClassAsync("Test.cs", "Test.cs", "Helper", targetClassName: "Owner");
 
         Assert.That(result.Keys.Select(k => k.ToString()), Is.EquivalentTo(new[] { "Test.cs" }));
         AssertPinned(result["Test.cs"], Build(eol,

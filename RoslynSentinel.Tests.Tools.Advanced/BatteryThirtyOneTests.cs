@@ -201,6 +201,31 @@ public class Recipient { public int Existing; }";
         Assert.That(updatedContent, Does.Not.Contain("class Empty"));
     }
 
+    [Test]
+    public async Task InlineClass_TwoTargetCandidates_NoName_IsAmbiguous()
+    {
+        SetMultiFile(("Source.cs", "namespace App; public class Helper { public int Value; }"), ("Target.cs", "namespace App;\npublic class Alpha {}\npublic class Beta {}\n"));
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _advancedStructuralEngine.InlineClassAsync("Source.cs", "Target.cs", "Helper"));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.Candidates, Is.Not.Null);
+        Assert.That(ex.Candidates!.Any(c => c.Signature.Contains("Alpha")), Is.True, "Alpha is a typed candidate");
+        Assert.That(ex.Candidates!.Any(c => c.Signature.Contains("Beta")), Is.True, "Beta is a typed candidate");
+        // The engine returns the changes instead of writing them; the throw means no change set exists.
+    }
+
+    [Test]
+    public async Task InlineClass_TargetClassName_MergesIntoThatClass()
+    {
+        SetMultiFile(("Source.cs", "namespace App; public class Helper { public int Value; }"), ("Target.cs", "namespace App;\npublic class Alpha {}\npublic class Beta {}\n"));
+        var result = await _advancedStructuralEngine.InlineClassAsync("Source.cs", "Target.cs", "Helper", targetClassName: "Beta");
+        var root = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(result["Target.cs"]).GetRoot();
+        var classes = root.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax>().ToList();
+        var beta = classes.Single(c => c.Identifier.Text == "Beta");
+        var alpha = classes.Single(c => c.Identifier.Text == "Alpha");
+        Assert.That(beta.Members.OfType<Microsoft.CodeAnalysis.CSharp.Syntax.FieldDeclarationSyntax>().Any(f => f.Declaration.Variables.Any(v => v.Identifier.Text == "Value")), Is.True, "Value lands under Beta");
+        Assert.That(alpha.Members, Is.Empty, "Alpha is untouched");
+    }
+
     // ======================================================================
     // inline_class -> Cross-file type reference updates (⭐⭐⭐⭐⭐)
     // ======================================================================
