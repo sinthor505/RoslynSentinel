@@ -919,7 +919,7 @@ public class MemberEditEngine
     /// throws <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
     /// preference, or no matching type, returns.
     /// </summary>
-    private static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget)
+    internal static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget, string toolName = "Member", string operation = "remove", string nameParameter = "memberName")
     {
         if (preferredTarget != PreferredTarget.constructor)
         {
@@ -942,7 +942,7 @@ public class MemberEditEngine
         var why = declaresConstructor
             ? $"it declares a constructor, but containerName filtered it out (the constructor's container is the type name '{type.Name}')"
             : "it declares no constructor";
-        var next = ToolCallHint.Call("Member", ("operation", "remove"), ("memberName", memberName), ("preferredTarget", "class"));
+        var next = ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, memberName), ("preferredTarget", "class"));
         throw new ToolNotFoundException(
             $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. {next} targets the type.",
             MissingTargetKinds.Constructor, memberName);
@@ -1066,7 +1066,7 @@ public class MemberEditEngine
     }
 
 
-    private static bool IsTypeKind(CandidateKind kind) =>
+    internal static bool IsTypeKind(CandidateKind kind) =>
         kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum;
 
     /// <summary>

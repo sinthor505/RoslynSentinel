@@ -1261,7 +1261,7 @@ public class BasicRefactoringEngine
         return root.Usings.Select(u => new UsingDirectiveInfo(Name: u.Name?.ToString() ?? "", IsStatic: u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword), Alias: u.Alias?.Name.ToString())).ToList();
     }
 
-    public async Task<DocumentEditResult> AddSummaryCommentAsync(FilePathWrapper filePath, string targetName, string summaryText, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingTypeName = null, CancellationToken cancellationToken = default, PreferredTarget preferredTarget = PreferredTarget.constructor)
+    public async Task<DocumentEditResult> AddSummaryCommentAsync(FilePathWrapper filePath, string targetName, string summaryText, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingTypeName = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1301,7 +1301,7 @@ public class BasicRefactoringEngine
     /// (e.g. <c>CommentingEngine</c> commenting several members in the same file before a single
     /// disk write) reuse this logic without each call reading back the workspace's committed state.
     /// </summary>
-    public async Task<DocumentEditResult> AddSummaryCommentCoreAsync(Document document, FilePathWrapper filePath, string targetName, string summaryText, string? contextSnippet, string? lineBefore, string? lineAfter, string? containingTypeName, CancellationToken cancellationToken, PreferredTarget preferredTarget = PreferredTarget.constructor)
+    public async Task<DocumentEditResult> AddSummaryCommentCoreAsync(Document document, FilePathWrapper filePath, string targetName, string summaryText, string? contextSnippet, string? lineBefore, string? lineAfter, string? containingTypeName, CancellationToken cancellationToken, PreferredTarget? preferredTarget = null)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -1310,11 +1310,7 @@ public class BasicRefactoringEngine
             throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
-        SyntaxNode? target = null;
-        var candidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.PreferKind(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken), preferredTarget));
-        candidates = SyntaxTargetResolver.FilterByContainingType(candidates, containingTypeName);
-        target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node;
+        var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "add", cancellationToken);
 
         if (target == null)
         {
@@ -1443,7 +1439,7 @@ public class BasicRefactoringEngine
         return joined.Trim();
     }
 
-    public async Task<DocumentEditResult> RemoveSummaryCommentAsync(FilePathWrapper filePath, string targetName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingTypeName = null, CancellationToken cancellationToken = default, PreferredTarget preferredTarget = PreferredTarget.constructor)
+    public async Task<DocumentEditResult> RemoveSummaryCommentAsync(FilePathWrapper filePath, string targetName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingTypeName = null, CancellationToken cancellationToken = default, PreferredTarget? preferredTarget = null)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1456,11 +1452,7 @@ public class BasicRefactoringEngine
             throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
-        SyntaxNode? target;
-        var candidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.PreferKind(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken), preferredTarget));
-        candidates = SyntaxTargetResolver.FilterByContainingType(candidates, containingTypeName);
-        target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node;
+        var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "remove", cancellationToken);
 
         if (target == null)
         {
@@ -1501,11 +1493,7 @@ public class BasicRefactoringEngine
             throw new ToolInvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file is a plain .cs source file with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
-        SyntaxNode? target;
-        var candidates = SyntaxTargetResolver.PreferNonInterfaceMember(SyntaxTargetResolver.PreferKind(SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken), preferredTarget));
-        candidates = SyntaxTargetResolver.FilterByContainingType(candidates, containingTypeName);
-        target = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node;
+        var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "view", cancellationToken);
 
         if (target == null)
         {
@@ -1526,6 +1514,53 @@ public class BasicRefactoringEngine
             .Where(l => l.Length > 0)
             .ToList();
         return (EditOutcome.Modified, null, string.Join(" ", lines));
+    }
+
+    /// <summary>
+    /// Resolves the declaration a summary-comment operation targets. A <paramref name="containingTypeName"/> that holds no declaration of the name
+    /// throws NotFound with typed candidates (the container may also name the type itself). For add and remove, <c>preferredTarget: constructor</c>
+    /// on a type with no matching constructor throws NotFound (D38). With a preference <see cref="SyntaxTargetResolver.PreferKind"/> narrows; without
+    /// one, a type and its own constructor are both candidates (constructors first, so a snippet inside the constructor selects it) and the
+    /// result is Ambiguous until a snippet selects one. No implementation-over-interface pick.
+    /// </summary>
+    private static async Task<SyntaxNode?> ResolveSummaryTargetAsync(Document document, SyntaxNode root, Microsoft.CodeAnalysis.Text.SourceText sourceText, string targetName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containingTypeName, PreferredTarget? preferredTarget, string operation, CancellationToken cancellationToken)
+    {
+        var filePath = document.FilePath ?? string.Empty;
+        var all = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken);
+        var candidates = all;
+        if (!string.IsNullOrWhiteSpace(containingTypeName) && all.Count > 0)
+        {
+            candidates = SyntaxTargetResolver.FilterByContainerKeepingNamedType(all, containingTypeName, preferType: preferredTarget == PreferredTarget.@class);
+            if (candidates.Count == 0)
+            {
+                var (message, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(document.Project.Solution, root, sourceText, targetName, containingTypeName, filePath,
+                    ToolCallHint.Call("SummaryComment", ("filePath", "{file}"), ("operation", operation), ("targetName", "{member}"), ("containingTypeName", "{container}")),
+                    methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
+                throw new ToolNotFoundException(message, MissingTargetKinds.Declaration, targetName, candidates: missCandidates);
+            }
+        }
+
+        if (operation != "view")
+        {
+            MemberEditEngine.RequireDeclaredConstructor(all, targetName, containingTypeName, preferredTarget, "SummaryComment", operation, "targetName");
+        }
+
+        candidates = preferredTarget is { } preferred
+            ? SyntaxTargetResolver.PreferKind(candidates, preferred)
+            : candidates.OrderBy(c => MemberEditEngine.IsTypeKind(c.Kind) ? 1 : 0).ToList();
+        return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (c, matches, failureMode) => BuildSummaryTargetHint(c, matches, failureMode, targetName), filePath: filePath)?.Node;
+    }
+
+    private static string BuildSummaryTargetHint(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, string targetName)
+    {
+        var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
+        if (failureMode == "ambiguous" && candidates.Any(c => c.Kind == CandidateKind.Constructor) && candidates.Any(c => MemberEditEngine.IsTypeKind(c.Kind)))
+        {
+            hint += $" Type '{targetName}' and its constructor both match; preferredTarget: class or preferredTarget: constructor selects one.";
+        }
+
+        return hint;
     }
 
     /// <summary>

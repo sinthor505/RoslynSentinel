@@ -38,7 +38,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "Order", "Represents an order.");
+        var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.add, "Order", "Represents an order.", preferredTarget: PreferredTarget.@class);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Does.Contain("Represents an order."));
     }
@@ -49,7 +49,7 @@ public sealed class UsingDocsTypedMemberTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringExtractionDocsTools(workspace.Manager);
-        var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order");
+        var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Order.cs"), AddRemoveViewAction.remove, "Order", preferredTarget: PreferredTarget.@class);
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
         var summary = result.SuccessData as AppliedChangeSummary;
@@ -221,29 +221,29 @@ public sealed class UsingDocsTypedMemberTests
     // --- SummaryComment preferredTarget default (W15 part B) ---
     [Test]
     [Category("RefactoringExtractionDocsTools")]
-    public void SummaryCommentTool_PreferredTargetParameter_IsEnumDefaultingToConstructor()
+    public void SummaryCommentTool_PreferredTargetParameter_IsNullableDefaultingToNull()
     {
         var parameter = typeof(RefactoringExtractionDocsTools).GetMethod(nameof(RefactoringExtractionDocsTools.SummaryCommentTool))!
             .GetParameters().Single(p => p.Name == "preferredTarget");
-        Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget)));
+        Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget?)));
         Assert.That(parameter.HasDefaultValue, Is.True);
-        Assert.That(parameter.DefaultValue, Is.EqualTo(PreferredTarget.constructor));
+        Assert.That(parameter.DefaultValue, Is.Null);
     }
 
     [Test]
     [Category("RefactoringExtractionDocsTools")]
-    public void SummaryCommentImpl_PreferredTargetParameter_IsEnumDefaultingToConstructor()
+    public void SummaryCommentImpl_PreferredTargetParameter_IsNullableDefaultingToNull()
     {
         var parameter = typeof(RefactoringExtractionDocsService).GetMethod(nameof(RefactoringExtractionDocsService.SummaryComment))!
             .GetParameters().Single(p => p.Name == "preferredTarget");
-        Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget)));
+        Assert.That(parameter.ParameterType, Is.EqualTo(typeof(PreferredTarget?)));
         Assert.That(parameter.HasDefaultValue, Is.True);
-        Assert.That(parameter.DefaultValue, Is.EqualTo(PreferredTarget.constructor));
+        Assert.That(parameter.DefaultValue, Is.Null);
     }
 
     [Test]
     [Category("RefactoringExtractionDocsTools")]
-    public async Task SummaryComment_PreferredTargetOmitted_AddsToConstructor()
+    public async Task SummaryComment_PreferredTargetOmitted_OnTypeWithConstructor_IsAmbiguous()
     {
         var source = "namespace N;\npublic class Foo\n{\n    public Foo(int x) { }\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Foo.cs", source));
@@ -251,9 +251,9 @@ public sealed class UsingDocsTypedMemberTests
 
         var result = await tools.SummaryCommentTool(reason: "test message", workspace.PathOf("Foo.cs"), AddRemoveViewAction.add, "Foo", "Foo summary text.");
 
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var text = workspace.ReadText("Foo.cs");
-        Assert.That(text.IndexOf("Foo summary text.", StringComparison.Ordinal), Is.GreaterThan(text.IndexOf("public class Foo", StringComparison.Ordinal)).And.LessThan(text.IndexOf("public Foo(", StringComparison.Ordinal)));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(workspace.ReadText("Foo.cs"), Is.EqualTo(source));
     }
 
     [Test]

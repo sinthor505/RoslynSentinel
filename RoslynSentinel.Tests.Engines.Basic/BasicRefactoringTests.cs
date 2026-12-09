@@ -361,7 +361,8 @@ public class Widget
 
         var result = await _basicRefactoringEngine.AddSummaryCommentAsync(
             "Widget.cs", "Widget",
-            "Initializes a new instance of the Widget class.");
+            "Initializes a new instance of the Widget class.",
+            preferredTarget: PreferredTarget.constructor);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(result.UpdatedText?.Replace("\r\n", "\n"), Does.Contain(
@@ -583,16 +584,16 @@ public class Foo
     }
 
     [Test]
-    public async Task AddSummaryComment_PreferredTargetConstructor_NoConstructor_TargetsClass()
+    public async Task AddSummaryComment_PreferredTargetConstructor_NoConstructor_IsNotFound()
     {
         SetSource(@"
 public class Widget { }
 ", "Widget.cs");
 
-        var result = await _basicRefactoringEngine.AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.", preferredTarget: PreferredTarget.constructor);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+            await _basicRefactoringEngine.AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.", preferredTarget: PreferredTarget.constructor));
 
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(DeclarationFollowingSummary(result.UpdatedText, "A reusable widget."), Does.StartWith("public class Widget"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
     }
 
     [TestCase(PreferredTarget.@class, "Class summary.", "Ctor summary.")]

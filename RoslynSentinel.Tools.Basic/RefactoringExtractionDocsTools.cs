@@ -54,7 +54,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
         [Description(ToolParams.ContainingTypeName)] string? containingTypeName = null,
-        PreferredTarget preferredTarget = PreferredTarget.constructor,
+        [Description("Picks between a type and its same-named constructor. view: constructor when omitted. add/remove: ambiguous when omitted.")] PreferredTarget? preferredTarget = null,
         // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
         // [Description(ToolParams.AutoStage)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,

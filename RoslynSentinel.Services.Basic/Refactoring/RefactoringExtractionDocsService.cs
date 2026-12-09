@@ -166,7 +166,7 @@ public class RefactoringExtractionDocsService
         string? lineBefore = null,
         string? lineAfter = null,
         string? containingTypeName = null,
-        PreferredTarget preferredTarget = PreferredTarget.constructor,
+        PreferredTarget? preferredTarget = null,
         bool autoStage = true,
         bool dryRun = false,
         bool returnDiff = false,
@@ -177,7 +177,7 @@ public class RefactoringExtractionDocsService
         {
             if (operation == AddRemoveViewAction.view)
             {
-                var (_, message, text) = await _refactoringEngine.GetSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget: preferredTarget);
+                var (_, message, text) = await _refactoringEngine.GetSummaryCommentAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, cancellationToken, preferredTarget: preferredTarget ?? PreferredTarget.constructor);
                 return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new SummaryCommentViewResult(text, message) };
             }
 
