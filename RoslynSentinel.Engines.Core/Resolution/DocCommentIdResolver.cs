@@ -23,7 +23,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
     {
         if (Declarations.Count == 0)
         {
-            throw new ToolNotFoundException($"No declaration found for docCommentId '{DocCommentId}'.", "docCommentId", DocCommentId);
+            throw new ToolNotFoundException($"No declaration found for docCommentId '{DocCommentId}'.", MissingTargetKinds.Declaration, DocCommentId);
         }
 
         if (Declarations.Count == 1)
