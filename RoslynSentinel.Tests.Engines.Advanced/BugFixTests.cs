@@ -3603,7 +3603,8 @@ public class Service
     }
 }";
                 SetSource(code, "Service.cs");
-                var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync("Service.cs", "UnusedHelper", contextSnippet: "UnusedHelper", lineBefore: "private string UnusedHelper", lineAfter: null);
+                // lineBefore must be the real preceding line; the snippet is resolved even with a single declaration
+                var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync("Service.cs", "UnusedHelper", contextSnippet: "UnusedHelper", lineBefore: null, lineAfter: null);
                 // Should not refuse for a truly unused symbol
                 Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified), "Should not error for truly unused symbol");
             }
