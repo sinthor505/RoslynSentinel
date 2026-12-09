@@ -206,7 +206,9 @@ public class RefactoringStructuralService
     /// from a bare name; unchanged for an error, a payload without an other-data list, or a path used as given.
     /// </summary>
     private static SentinelCallToolResult<T> WithFileFinding<T>(SentinelCallToolResult<T> result, WriteTargetPath target) where T : class
-        => target.WithResultFinding(result);
+        => result.IsError || target.Finding is null || result.SuccessData is not IOtherDataResult payload
+            ? result
+            : result with { SuccessData = (T)payload.WithOtherData([target.Finding]) };
 
     /// <summary>Resolves every batch item's wire path the way a single-file write does; the result is index-aligned with <paramref name="filePaths"/>.</summary>
     private async Task<WriteTargetPath[]> ResolveBatchTargetsAsync(IEnumerable<string?> filePaths, CancellationToken cancellationToken)
