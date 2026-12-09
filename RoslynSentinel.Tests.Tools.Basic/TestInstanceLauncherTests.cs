@@ -141,12 +141,13 @@ public class TestInstanceLauncherTests
     // ---- build decision ----
 
     [Test]
-    public void DecideRebuild_SkipWithoutOutput_ThrowsNotFoundNamingBuild()
+    public void DecideRebuild_SkipWithoutOutput_ThrowsToolNotFoundWithBuildOutputKindAndFact()
     {
-        var ex = Assert.Throws<TestInstanceException>(() => TestInstanceLauncher.DecideRebuild(TestInstanceBuildMode.Skip, _dir));
+        var ex = Assert.Throws<ToolNotFoundException>(() => TestInstanceLauncher.DecideRebuild(TestInstanceBuildMode.Skip, _dir));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("Build"));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.BuildOutput));
+        Assert.That(ex.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.BuildOutputMissing }));
     }
 
     [Test]
@@ -268,7 +269,7 @@ public class TestInstanceLauncherTests
     // ---- howToCall ----
 
     [Test]
-    public void BuildHowToCall_CarriesUrlBothAcceptValuesContentTypeSseRecipeAndStopHint()
+    public void BuildHowToCall_CarriesUrlBothAcceptValuesContentTypeAndSseRecipe()
     {
         const string url = "http://127.0.0.1:51234/mcp";
 
@@ -289,7 +290,6 @@ public class TestInstanceLauncherTests
 
         Assert.That(how.ToolsList, Does.Contain("tools/list"));
         Assert.That(how.ToolsCall, Does.Contain("tools/call").And.Contain("McpServerStatus").And.Contain("reason"));
-        Assert.That(how.Note, Does.Contain("StopTestInstance").And.Contain("pid: 777"));
         Assert.That(how.Note, Does.Contain("406").And.Contain("text/event-stream").And.Contain("data:"));
         Assert.That(how.Note, Does.Contain("out of band"));
         Assert.That(how.ToolsList, Does.Not.Contain("Mcp-Name"), "only tools/call names the tool");
@@ -327,17 +327,17 @@ public class TestInstanceLauncherTests
     }
 
     [Test]
-    public async Task StopTestInstance_UnknownPid_ReturnsNotFoundNamingListTestInstances()
+    public async Task StopTestInstance_UnknownPid_ReturnsNotFoundWithInstanceNotTrackedFact()
     {
         var (tools, workspace) = NewTools();
         using var _ = workspace;
 
-        var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, mode: null, includeTools: null, pid: 99999991, CancellationToken.None));
+        var result = await tools.ControlTestInstancesResultAsync(
+            AdminTools.McpServerControlOperation.StopTestInstance, build: null, mode: null, includeTools: null, pid: 99999991, CancellationToken.None);
 
-        Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
-        Assert.That(json.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(json.GetProperty("errorData").GetProperty("message").GetString(), Does.Contain("ListTestInstances"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
     }
 
     [Test]
@@ -467,6 +467,9 @@ public class TestInstanceLauncherTests
         {
             var launched = await launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, "claude-lean", null, buildSource, CancellationToken.None);
             pid = launched.Pid;
+            var stopHint = launched.Facts.OfType<TestInstanceHint>().Single();
+            Assert.That(stopHint.Key, Is.EqualTo(TestInstanceHintKey.StopWhenDone));
+            Assert.That(stopHint.Pid, Is.EqualTo(launched.Pid));
             TestContext.Out.WriteLine($"launched pid={launched.Pid} url={launched.Url} workingDir={launched.WorkingDir}");
 
             Assert.That(launched.Url, Does.StartWith("http://127.0.0.1:").And.EndWith("/mcp"));
@@ -477,8 +480,9 @@ public class TestInstanceLauncherTests
             Assert.That(listed.Single(r => r.Pid == launched.Pid).IsAlive, Is.True);
 
             // An unknown pid names the pid the server does track (plan_not_found_error_orientation, Step 5e slice 4).
-            var unknownPid = Assert.Throws<TestInstanceException>(() => launcher.Stop(99999991));
-            Assert.That(unknownPid!.Message, Does.Contain($"Tracked pids: {launched.Pid}."));
+            var unknownPid = Assert.Throws<ToolNotFoundException>(() => launcher.Stop(99999991));
+            Assert.That(unknownPid!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.TestInstance));
+            Assert.That(unknownPid.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
 
             // tools/list over HTTP with both Accept values; the reply is a Server-Sent Events body.
             using var http = new HttpClient();

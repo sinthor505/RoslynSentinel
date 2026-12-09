@@ -22,23 +22,16 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 public class TestInstanceStopMissTests
 {
     [Test]
-    public async Task StopTestInstance_UnknownPidAndNothingTracked_StatesThePidAndTheEmptyFactAsync()
+    public async Task StopTestInstance_UnknownPidAndNothingTracked_ReturnsNotFoundWithInstanceNotTrackedFactAsync()
     {
         using var workspace = FakeWorkspaceManager.ReadWrite();
         var tools = new AdminTools(workspace);
 
-        var json = await tools.ControlTestInstancesAsync(
+        var result = await tools.ControlTestInstancesResultAsync(
             AdminTools.McpServerControlOperation.StopTestInstance, build: null, mode: null, includeTools: null, pid: 99999991, CancellationToken.None);
 
-        using var document = JsonDocument.Parse(json);
-        Assert.That(document.RootElement.GetProperty("isError").GetBoolean(), Is.True);
-        var error = document.RootElement.GetProperty("errorData");
-        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.NotFound));
-        var message = error.GetProperty("message").GetString()!;
-        Assert.That(message, Does.Contain("No test instance with pid 99999991 is tracked by this server."));
-        Assert.That(message, Does.Contain("No test instance is tracked at all."));
-        Assert.That(message, Does.Contain("ListTestInstances"), "the orientation option is kept");
-        Assert.That(message, Does.Not.Contain("You MUST"));
-        Assert.That(message, Does.Not.Contain("tell the user"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
     }
 }

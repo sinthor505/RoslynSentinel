@@ -1,13 +1,17 @@
 // AdminTools -> tests for the "Admin"-mode-gated reconciliation tools.
 // See docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
 
+using System.Text.Json;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -252,6 +256,54 @@ public class AdminToolsTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("ListTestInstances"));
+    }
+
+    [Test]
+    public void LaunchedTestInstance_EnvelopeAndLegacySerialization_HaveTheSamePropertyNames()
+    {
+        // Every nullable field is set, so null omission is exercised on both serializers too.
+        var sample = new LaunchedTestInstance(
+            Url: "http://127.0.0.1:51234/mcp",
+            Pid: 777,
+            Mode: "claude-lean",
+            SolutionPath: @"C:\repo\RoslynSentinel.slnx",
+            WorkingDir: @"C:\repo\.roslynsentinel\test-instances\777",
+            BuildSource: new TestInstanceBuildSource(@"C:\repo\.roslynsentinel\build\out", DateTime.UtcNow, "abc1234", false, true),
+            LogPaths: new TestInstanceLogPaths(@"C:\repo\out.txt", @"C:\repo\err.txt", @"C:\repo\logs"),
+            HowToCall: new TestInstanceHowToCall("note", "tools/list", "tools/call"));
+
+        var wire = JsonSerializer.Serialize(sample, SentinelToolFactory.WireSerializerOptions);
+        var legacy = JsonSerializer.Serialize(sample, AdminTools.TestInstanceJson);
+
+        using var wireDocument = JsonDocument.Parse(wire);
+        using var legacyDocument = JsonDocument.Parse(legacy);
+        var wireNames = new SortedSet<string>(StringComparer.Ordinal);
+        var legacyNames = new SortedSet<string>(StringComparer.Ordinal);
+        CollectPropertyPaths(wireDocument.RootElement, string.Empty, wireNames);
+        CollectPropertyPaths(legacyDocument.RootElement, string.Empty, legacyNames);
+
+        Assert.That(wireNames, Is.EquivalentTo(legacyNames));
+    }
+
+    private static void CollectPropertyPaths(JsonElement element, string path, ISet<string> into)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    var child = path + "." + property.Name;
+                    into.Add(child);
+                    CollectPropertyPaths(property.Value, child, into);
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    CollectPropertyPaths(item, path + "[]", into);
+                }
+                break;
+        }
     }
 
     [Test]
