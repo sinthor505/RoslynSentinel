@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
@@ -117,6 +118,7 @@ public class UndoChangeTests
     }
 
     [Test]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs:564 UndoChangeResult has only Message; suggest typed counts (reverted, deleted, no-op, already absent) and a typed skipped-item list on OtherData
     public async Task UndoChange_AllRevertibleItemsOutsideSolutionRoot_SkipsAllAndReturnsSuccessWithFailuresAsync()
     {
         var changeId = "change-outside-root";
@@ -132,8 +134,8 @@ public class UndoChangeTests
         // ApplyProposedChangesAsync is never called -> reaches the tool's success path with 0
         // reverted files and a recorded failure, entirely on the fake.
         Assert.That(!result.IsError, Is.True);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 0 files"));
-        Assert.That((string)result.SuccessData!, Does.Contain("outside solution root, skipped"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 0 files"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("outside solution root, skipped"));
     }
 
     [Test]
@@ -178,7 +180,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent));
     }
 
@@ -220,7 +222,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent), "the first (oldest) item's BeforeSource is the file's original text");
     }
 
@@ -266,9 +268,9 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 0 files"));
-        Assert.That((string)result.SuccessData!, Does.Contain("already matched pre-apply state"));
-        Assert.That((string)result.SuccessData!, Does.Contain(targetFile));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 0 files"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("already matched pre-apply state"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain(targetFile));
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(currentContent));
     }
 
@@ -366,7 +368,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
         Assert.That(
             await File.ReadAllBytesAsync(targetFile),
             Is.EqualTo(System.Text.Encoding.UTF8.GetBytes(MixedEolSource)),
@@ -404,7 +406,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
         Assert.That(await File.ReadAllBytesAsync(targetFile), Is.EqualTo(originalBytes), "undo must restore the exact pre-image bytes");
     }
 
@@ -435,7 +437,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files").And.Not.Contain("Failures"));
         Assert.That(await File.ReadAllBytesAsync(targetFile), Is.EqualTo(originalBytes), "undo must restore the exact BOM-prefixed pre-image bytes");
     }
 
@@ -507,7 +509,7 @@ public class UndoChangeTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target");
 
         Assert.That(result.IsError, Is.False);
-        Assert.That((string)result.SuccessData!, Does.Contain("Reverted 1 files"));
+        Assert.That(((UndoChangeResult)result.SuccessData!).Message, Does.Contain("Reverted 1 files"));
         Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(originalContent));
     }
 

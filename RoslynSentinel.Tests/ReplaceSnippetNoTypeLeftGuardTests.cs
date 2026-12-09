@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -189,7 +190,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             using (Assert.EnterMultipleScope())
             {
                 Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-                Assert.That(result.StatusMessage, Does.Contain("already existed but was empty"));
+                Assert.That(((ApplyChangesResult)result.SuccessData!).OtherData?.Count(item => item.Source == OtherDataItem.Sources.CreateFile), Is.EqualTo(1));
             }
             Assert.That(await workspaceManager.ReadCommittedTextAsync(emptyPath), Is.EqualTo(content));
         }
@@ -212,6 +213,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     // The warning naming the moved types is the behaviour under test and Finding has no typed field for them;
     // the category sits on this helper because the message check is here.
     [Category("MessageTextSubject")]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/TypeDeclarationEditGuard.cs:16 the NamespaceRemoved item has no typed field for the moved type names; suggest a typed MovedTypes list on the item
     private static void AssertNamespaceWarning(IEnumerable<OtherDataItem> findings, params string[] typeNames)
     {
         var warnings = findings.Where(finding => finding.Source == "NamespaceRemoved").ToList();
@@ -295,7 +297,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             newContent: "");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(result.Findings, "First", "Second");
+        var payload = (ReplaceSnippetResult)result.SuccessData!;
+        var items = action == ProposedChangeAction.apply ? payload.ReplacementResult!.OtherData : payload.OtherData;
+        AssertNamespaceWarning(items ?? [], "First", "Second");
     }
 
     [Test]
@@ -310,7 +314,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(TwoTypesRelativePath), OldContent = NamespaceLine, NewContent = "" }]);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(result.Findings, "First", "Second");
+        AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
     }
 
     [Test]
@@ -327,7 +331,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             newContent: "");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        AssertNamespaceWarning(result.Findings, "First", "Second");
+        AssertNamespaceWarning(((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [], "First", "Second");
     }
 
     [Test]
@@ -344,7 +348,9 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             newContent: "");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.Findings.Select(finding => finding.Source), Does.Not.Contain("NamespaceRemoved"));
+        var nested = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!;
+        Assert.That(nested.SucceededFiles, Has.Count.EqualTo(1));
+        Assert.That((nested.OtherData ?? []).Select(finding => finding.Source), Does.Not.Contain("NamespaceRemoved"));
     }
 
     // A fake with one empty project rooted at the directory; the files under test stay real files on disk.

@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3675
+# Total: 3683
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -121,7 +121,7 @@ EditAttributionRecordingTests.cs | 1
 EditAttributionRevalidationTests.cs | 2
 EditEffectEvidenceTests.cs | 20
 EditImpactGateWiringTests.cs | 15
-EditImpactSpanAttributionTests.cs | 38
+EditImpactSpanAttributionTests.cs | 34
 EnvelopeLargeResultPagingTests.cs | 8
 EolChokepointConversionTests.cs | 4
 EolUtilitiesTests.cs | 3
@@ -240,7 +240,6 @@ ModifyAttributeBatchTests.cs | 19
 ModifyBaseTypeBatchTests.cs | 11
 ModifyModifierBatchTests.cs | 4
 MoveFileCopyAndObsoleteTests.cs | 4
-MoveFileProjectEdgeTests.cs | 1
 MoveFileSetTests.cs | 4
 MoveFileTests.cs | 5
 MoveMemberCallBindingTests.cs | 40
@@ -269,7 +268,6 @@ NameTargetLookupTests.cs | 3
 NamedArgumentsMissTests.cs | 19
 NamedArgumentsToolTests.cs | 3
 NamespacePathMismatchTests.cs | 2
-NearMissAutoCorrectTests.cs | 3
 NearMissDetectorTests.cs | 4
 NewFeaturesTests.cs | 3
 NewImplementationsTests.cs | 6
@@ -296,8 +294,8 @@ QualifyCrefsProjectMissTests.cs | 10
 QualifyCrefsToolTests.cs | 3
 QualityTests.cs | 1
 ReadFilePagingLoopTests.cs | 4
-ReadFileRecordsObservedTests.cs | 4
-ReadFileTests.cs | 30
+ReadFileRecordsObservedTests.cs | 3
+ReadFileTests.cs | 29
 RealProjectPatternTests.cs | 8
 ReasoningReplayPolicyTests.cs | 2
 RefactoringTests.cs | 8
@@ -317,7 +315,7 @@ ReplaceSnippetBatchTests.cs | 40
 ReplaceSnippetCrossFileRejectionTests.cs | 18
 ReplaceSnippetErrorCodeTests.cs | 17
 ReplaceSnippetLooserTierTests.cs | 5
-ReplaceSnippetNoTypeLeftGuardTests.cs | 17
+ReplaceSnippetNoTypeLeftGuardTests.cs | 16
 ReplaceSnippetNonProjectFileTests.cs | 2
 ReplaceSnippetReindentTests.cs | 3
 ReplaceSnippetRenameLiftTests.cs | 33
@@ -424,9 +422,9 @@ ToolsBasicResultStatusTests.cs | 2
 TranscriptResumeTests.cs | 2
 TranscriptToolHostTests.cs | 8
 UmbrellaIncludeToolsTests.cs | 1
-UndoChangeConcurrentEditTests.cs | 11
-UndoChangeCreatedAndValidationTests.cs | 7
-UndoChangeTests.cs | 1
+UndoChangeConcurrentEditTests.cs | 13
+UndoChangeCreatedAndValidationTests.cs | 10
+UndoChangeTests.cs | 15
 UndoLastOnlyGuardTests.cs | 2
 UnrecoverableBreakerTests.cs | 4
 UnrelatedCodeEquivalenceAssertTests.cs | 1

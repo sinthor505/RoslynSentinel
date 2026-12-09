@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 
@@ -434,7 +435,7 @@ public class StaleReadWriteToolsTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Edited));
-            var finding = (result.Findings ?? []).Single(f => f.Message.Contains("read them first"));
+            var finding = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData!.Single(f => f.Source == "WriteChokepoint");
             Assert.That(finding.Source, Is.EqualTo("WriteChokepoint"));
             Assert.That(finding.Message, Does.Contain(Path.GetFileName(file)));
         }

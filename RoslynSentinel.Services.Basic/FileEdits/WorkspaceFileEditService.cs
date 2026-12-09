@@ -561,8 +561,8 @@ public class WorkspaceFileEditService
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = $"Reverted {reverted.Count} files{deletedPart}{noOpPart}{absentPart}. Files: {string.Join(", ", reverted.Concat(deleted))}{lineChangePart}{failedPart}",
-                Findings = revertResult?.OtherData ?? []
+                SuccessData = new UndoChangeResult($"Reverted {reverted.Count} files{deletedPart}{noOpPart}{absentPart}. Files: {string.Join(", ", reverted.Concat(deleted))}{lineChangePart}{failedPart}",
+                    revertResult?.OtherData is { Count: > 0 } revertItems ? revertItems : null)
             };
         }
         catch (Exception ex)
@@ -1551,7 +1551,8 @@ public class WorkspaceFileEditService
         var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, operationKind, result, blobChangeId: changeId, cancellationToken: cancellationToken);
         var summaryBody = liftNote is null ? result.Summary : $"{liftNote} {result.Summary}";
         var appliedSummary = string.Join(" ", summaryPrefixNotes.Append(summaryBody).Where(part => part is not null));
-        var strippedResult = result with { PreImages = null, Summary = blobWrite.Written ? $"{appliedSummary} Call {ToolCallHint.Call("UndoChange", ("changeId", changeId))} to revert." : appliedSummary };
+        List<OtherDataItem> envelopeFindings = [.. WithLiftFinding(result.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []];
+        var strippedResult = result with { PreImages = null, OtherData = envelopeFindings.Count > 0 ? envelopeFindings : null, Summary = blobWrite.Written ? $"{appliedSummary} Call {ToolCallHint.Call("UndoChange", ("changeId", changeId))} to revert." : appliedSummary };
         string? diffContent = returnDiff
             ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, result.PreImages)
             : null;
@@ -1560,7 +1561,6 @@ public class WorkspaceFileEditService
             IsError = false,
             SuccessData = new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null),
             Hints = liftHints,
-            Findings = [.. WithLiftFinding(result.OtherData, liftVerdicts), .. nearMissFindings ?? [], .. result.IsError ? [] : extraFindings ?? []]
         };
     }
 
@@ -1829,8 +1829,7 @@ public class WorkspaceFileEditService
                         return !validationResult.IsError ? new SentinelCallToolResult<ReplaceSnippetResult>()
                         {
                             IsError = false,
-                            SuccessData = new ReplaceSnippetResult(null, validationResult, null),
-                            Findings = namespaceFindings
+                            SuccessData = new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null }
                         }
                         : new SentinelCallToolResult<ReplaceSnippetResult>()
                         {
@@ -2452,7 +2451,7 @@ public class WorkspaceFileEditService
             // validate returns here, before the apply summary, so no selector note is reported on this path.
             var validationResult = await _validationEngine.ValidateChangesAsync(finalContents, cancellationToken: cancellationToken);
             return !validationResult.IsError
-                ? new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = false, SuccessData = new ReplaceSnippetResult(null, validationResult, null), Findings = namespaceFindings }
+                ? new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = false, SuccessData = new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null } }
                 : new SentinelCallToolResult<ReplaceSnippetResult>()
                 {
                     IsError = true,
@@ -2586,16 +2585,12 @@ public class WorkspaceFileEditService
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-            var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
-            var createFileFindings = new List<OtherDataItem>();
-            createFileFindings.AddRange(result.OtherData ?? []);
+            // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
+            var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, existedEmpty ? [new OtherDataItem(OtherDataItem.Sources.CreateFile, $"'{DisplayPath(filePathResolved)}' already existed but was empty; its content was written.")] : null) };
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = strippedResult,
-                Findings = createFileFindings,
-                // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
-                StatusMessage = existedEmpty ? $"'{DisplayPath(filePathResolved)}' already existed but was empty; its content was written." : null
+                SuccessData = strippedResult
             };
         }
         catch (Exception ex)

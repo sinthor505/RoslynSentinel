@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic;
 
 #pragma warning disable CS8618
@@ -111,7 +112,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId!);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        Assert.That((string)undo.SuccessData!, Does.Contain("Reverted 0 files; deleted 1 created files"));
+        Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("Reverted 0 files; deleted 1 created files"));
         Assert.That(File.Exists(created), Is.False, "undo of a created file must delete it");
         Assert.That(OperationBlobWriter.IsUndone(OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory)!), Is.True);
     }
@@ -177,7 +178,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-mixed");
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        Assert.That((string)undo.SuccessData!, Does.Contain("Reverted 1 files; deleted 1 created files"));
+        Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("Reverted 1 files; deleted 1 created files"));
         Assert.That(await File.ReadAllTextAsync(edited), Is.EqualTo(before));
         Assert.That(File.Exists(created), Is.False);
     }
@@ -211,6 +212,7 @@ public class UndoChangeCreatedAndValidationTests
 
     [Test]
     [Description("A created file that is already gone from disk is not drift: the undo succeeds, names it as already absent and marks the blob undone")]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs:564 UndoChangeResult has only Message; suggest a typed alreadyAbsent count or list on the result
     public async Task UndoChange_CreatedFileAlreadyAbsent_SucceedsAndReportsAlreadyAbsentAsync()
     {
         using var seeded = SeededContosoOrders.Create();
@@ -220,7 +222,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-absent");
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        Assert.That((string)undo.SuccessData!, Does.Contain("already absent"));
+        Assert.That(((UndoChangeResult)undo.SuccessData!).Message, Does.Contain("already absent"));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "there is nothing to apply");
         Assert.That(OperationBlobWriter.IsUndone(blobPath), Is.True);
     }

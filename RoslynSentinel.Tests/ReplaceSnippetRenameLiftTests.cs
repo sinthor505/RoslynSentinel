@@ -521,6 +521,8 @@ public class ReplaceSnippetRenameLiftTests
 
     // H2(c): the lift's wire verdict covers every rename (it used to carry only the first), each with its own rewritten-use count.
     [Test]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs:1307 the lifted EditImpact verdict is one text line with no typed fields; suggest typed OldName/NewName/BrokenUseCount on the item
+    [Category("MessageTextSubject")]
     public async Task FlagOn_TwoMethodsRenamedInOneEdit_BothLiftedWithOneVerdictEach()
     {
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
@@ -535,7 +537,8 @@ public class ReplaceSnippetRenameLiftTests
             newContent: "public decimal CalculateDiscountedTotal(decimal a) => a;\n    public decimal ComputeTax(decimal a, decimal rate) => a * rate;");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var verdicts = result.Findings.Select(f => f.Message).Where(m => m.Contains("verdict=lifted")).ToList();
+        var items = ((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? [];
+        var verdicts = items.Where(f => f.Source == "EditImpact").Select(f => f.Message).ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("c.CalculateDiscountedTotal(1m) + c.ComputeTax(1m, 2m)"));

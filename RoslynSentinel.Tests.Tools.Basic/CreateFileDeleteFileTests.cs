@@ -1259,7 +1259,7 @@ public class CreateFileDeleteFileTests
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(File.Exists(newFile), Is.True);
-        AssertOneUncheckedWarning(result.Findings, newFile);
+        AssertOneUncheckedWarning(PayloadOtherData(result.SuccessData), newFile);
     }
 
     [Test]
@@ -1276,7 +1276,8 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: "public class Inside { }\n");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(UncheckedFindings(result.Findings), Is.Empty);
+        Assert.That(result.SuccessData, Is.InstanceOf<ApplyChangesResult>());
+        Assert.That(UncheckedFindings(PayloadOtherData(result.SuccessData)), Is.Empty);
     }
 
     [Test]

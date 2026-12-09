@@ -3,6 +3,7 @@
 // edit declares (pattern B: parallel calls) is attributed to that unapplied edit. Runs on InMemoryWorkspace (real compile gate, no disk writes).
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -460,6 +461,8 @@ public class EditImpactSpanAttributionTests
     }
 
     [Test]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs:1307 the lifted EditImpact verdict is one text line with no typed fields; suggest typed Verdict/Kind/OldName/NewName/BrokenUseCount on the item
+    [Category("MessageTextSubject")]
     public async Task LiftedRename_ReportsVerdictLiftedInTheFindings()
     {
         using var _ = LiftRenamesOptions.OverrideForCurrentContext(true);
@@ -473,7 +476,7 @@ public class EditImpactSpanAttributionTests
             newContent: "CalculateTotal(decimal amount, decimal rate)");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var finding = result.Findings.SingleOrDefault(f => f.Source == "EditImpact");
+        var finding = (((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).SingleOrDefault(f => f.Source == "EditImpact");
         Assert.That(finding, Is.Not.Null, "a lifted write carries its verdict as a finding");
         Assert.That(finding!.Message, Does.Contain("verdict=lifted").And.Contain("kind=renamed").And.Contain("old=CalcDisc").And.Contain("new=CalculateTotal"));
     }
@@ -491,6 +494,6 @@ public class EditImpactSpanAttributionTests
             newContent: "var discount = amount * rate * 2m;");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.Findings.Any(f => f.Source == "EditImpact"), Is.False);
+        Assert.That((((ReplaceSnippetResult)result.SuccessData!).ReplacementResult!.OtherData ?? []).Any(f => f.Source == "EditImpact"), Is.False);
     }
 }

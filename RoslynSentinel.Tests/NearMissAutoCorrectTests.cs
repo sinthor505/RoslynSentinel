@@ -79,6 +79,7 @@ public class NearMissAutoCorrectTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task AutoCorrectOn_UniqueNearMiss_AppliesTheCorrectedLineAsync()
     {
         using var workspace = CreateWorkspace();
@@ -96,7 +97,9 @@ public class NearMissAutoCorrectTests
         {
             Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written instead of rejected");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Does.Contain("ShippingKinds.Overnight").And.Not.Contain("Oovernight"));
-            Assert.That(result.Findings?.Any(f => f.Message.Contains("Oovernight") && f.Message.Contains("Overnight")) ?? false, Is.True,
+            Assert.That(NearMissItemsOf(result.SuccessData), Has.Count.EqualTo(1), "one NearMiss item per replaced token");
+            Assert.That(NearMissItemsOf(result.SuccessData).Any(f => f.Severity == FindingSeverity.Caution), Is.True);
+            Assert.That(NearMissItemsOf(result.SuccessData).Any(f => f.Message.Contains("Oovernight") && f.Message.Contains("Overnight")), Is.True,
                 "Show mode: a finding names both the wrong and the corrected spelling");
             Assert.That(scope.Records, Has.Count.EqualTo(1), "the substitution is recorded once");
             Assert.That(scope.Records[0].Tool, Is.EqualTo("ReplaceSnippet"));
@@ -195,13 +198,15 @@ public class NearMissAutoCorrectTests
         {
             Assert.That(result.IsError, Is.True, "with the option off the slip is rejected as before");
             Assert.That(DetailOf(result.ErrorData).NearMisses![0].Replacement, Is.EqualTo("ShippingKinds.Overnight"));
-            Assert.That(result.Findings?.Any(f => f.Message.Contains("Corrected a misspelled name")) ?? false, Is.False,
+            Assert.That(result.SuccessData, Is.Null,
                 "no substitution finding when the option is off");
             Assert.That(workspace.ReadText(CheckoutRelativePath), Is.EqualTo(CheckoutSource), "the rejected edit wrote nothing");
         }
     }
 
     [Test]
+    [Category("MessageTextSubject")]
+    // TODO: SIGNAL-GAP: RoslynSentinel.Engines.Basic/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text
     public async Task AutoCorrectOn_HideMode_FindingNamesOnlyTheCorrectedLineAsync()
     {
         using var workspace = CreateWorkspace();
@@ -215,11 +220,15 @@ public class NearMissAutoCorrectTests
             newContent: SlippedLine);
 
         Assert.That(result.IsError, Is.False, "a unique near miss is corrected and written");
-        var messages = result.Findings?.Select(f => f.Message).ToList() ?? [];
+        var messages = NearMissItemsOf(result.SuccessData).Select(f => f.Message).ToList();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(messages, Has.Some.Contains("ShippingKinds.Overnight"), "Hide mode states the corrected line");
             Assert.That(messages.Any(m => m.Contains("Oovernight")), Is.False, "Hide mode never names the wrong spelling");
         }
     }
+
+    // Near-miss findings ride on the nested ApplyChangesResult.OtherData of a ReplaceSnippet apply; a refused edit has no success payload, so this yields none.
+    private static List<OtherDataItem> NearMissItemsOf(object? successData) =>
+        ((successData as ReplaceSnippetResult)?.ReplacementResult?.OtherData ?? []).Where(item => item.Source == "NearMiss").ToList();
 }

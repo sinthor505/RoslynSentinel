@@ -187,7 +187,7 @@ public class UndoChangeConcurrentEditTests
         var undo = await editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId);
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
-        var text = undo.SuccessData?.ToString();
+        var text = ((UndoChangeResult)undo.SuccessData!).Message;
         Assert.That(text, Does.Contain("Lines changed by the revert:"));
         Assert.That(text, Does.Contain("Consumers.cs"));
     }
