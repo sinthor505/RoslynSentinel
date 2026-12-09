@@ -3,130 +3,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
-using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Pins the zero-project and unknown-project messages of BuildEngine to HEAD text on the full tool surface.
-// Expected hints are rendered with ToolCallHint.Call so the goldens follow the schema catalog the
-// production code uses; the surrounding sentence is copied verbatim from HEAD.
+// Pins the typed BuildHint facts that BuildEngine attaches to its zero-project and unknown-project exceptions.
 [TestFixture]
 [Category("BuildEngine")]
 public class SurfaceAwareHintsBuildTestingTests
 {
-    [Test]
-    public async Task RunQuickBuildAsync_ZeroProjects_FullSurfaceMessageMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
-
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Quick build compiled zero projects. Scope 'solution' with scopeName '' resolved to nothing -- no compile verdict is available. Call "
-            + listAll + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_NoProjects_FullSurfaceMessageMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
-
-        var loadSolution = ToolCallHint.Call("LoadSolution");
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available. Call "
-            + loadSolution + " with a populated .slnx/.sln, or " + listAll + " to inspect the current workspace.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_UnknownProjectScope_FullSurfaceMessageMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
-            "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
-        workspaceManager.SolutionPath = "C:/fake/Real.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope"));
-
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Full build compiled zero projects. Scope 'project' with scopeName 'Nope' resolved to no project in the loaded solution -- no compile verdict is available. Call "
-            + listAll + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunQuickBuildAsync_ZeroProjects_AllCallablePredicateMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None, isCallable: _ => true));
-
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Quick build compiled zero projects. Scope 'solution' with scopeName '' resolved to nothing -- no compile verdict is available. Call "
-            + listAll + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_NoProjects_AllCallablePredicateMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, isCallable: _ => true));
-
-        var loadSolution = ToolCallHint.Call("LoadSolution");
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available. Call "
-            + loadSolution + " with a populated .slnx/.sln, or " + listAll + " to inspect the current workspace.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_UnknownProjectScope_AllCallablePredicateMatchesHead()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
-            "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
-        workspaceManager.SolutionPath = "C:/fake/Real.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope", isCallable: _ => true));
-
-        var listAll = ToolCallHint.Call("ListAll", ("kind", "all"));
-        var expected = "Full build compiled zero projects. Scope 'project' with scopeName 'Nope' resolved to no project in the loaded solution -- no compile verdict is available. Call "
-            + listAll + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-
-        workspaceManager.Dispose();
-    }
 
     private static readonly HashSet<string> LeanSurface = new(StringComparer.Ordinal)
     {
@@ -135,163 +22,10 @@ public class SurfaceAwareHintsBuildTestingTests
         "UndoChange", "ChangeSignature", "ChangeAccessibility", "ModifyModifier", "UsingDirective",
     };
 
-    private static bool LeanPredicate(string toolName) => LeanSurface.Contains(toolName);
-
-    private static void AssertOnlyLeanCalls(string message)
-    {
-        Assert.That(message, Does.Not.Contain("ListAll"));
-        Assert.That(message, Does.Not.Contain("LoadSolution"));
-        foreach (System.Text.RegularExpressions.Match call in System.Text.RegularExpressions.Regex.Matches(message, @"\b([A-Z][A-Za-z]+)\(reason:"))
-        {
-            Assert.That(LeanSurface, Does.Contain(call.Groups[1].Value), message);
-        }
-    }
-
-    private static void AssertNoCallableHint(string message)
-    {
-        Assert.That(message, Does.EndWith("is available."));
-        Assert.That(message, Does.Not.Contain("(reason:"));
-    }
-
-    [Test]
-    public async Task RunQuickBuildAsync_ZeroProjects_LeanSurfaceNamesOnlyCallableListing()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None, isCallable: LeanPredicate));
-
-        var listing = ToolCallHint.Call("ListSolutionItems", ("kind", "all"));
-        var expected = "Quick build compiled zero projects. Scope 'solution' with scopeName '' resolved to nothing -- no compile verdict is available. Call "
-            + listing + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-        AssertOnlyLeanCalls(ex.Message);
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_NoProjects_LeanSurfaceNamesOnlyCallableListing()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, isCallable: LeanPredicate));
-
-        var listing = ToolCallHint.Call("ListSolutionItems", ("kind", "all"));
-        var expected = "Full build compiled zero projects. The loaded solution contains no projects -- no compile verdict is available. Call "
-            + listing + " to inspect the current workspace.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-        AssertOnlyLeanCalls(ex.Message);
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunFullBuildAsync_UnknownProjectScope_LeanSurfaceNamesOnlyCallableListing()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
-            "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
-        workspaceManager.SolutionPath = "C:/fake/Real.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
-
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope", isCallable: LeanPredicate));
-
-        var listing = ToolCallHint.Call("ListSolutionItems", ("kind", "all"));
-        var expected = "Full build compiled zero projects. Scope 'project' with scopeName 'Nope' resolved to no project in the loaded solution -- no compile verdict is available. Call "
-            + listing + " to see valid project/file names.";
-        Assert.That(ex.Message, Is.EqualTo(expected));
-        AssertOnlyLeanCalls(ex.Message);
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task RunBuildAsync_ZeroProjects_NothingCallableEndsWithoutListingCall()
-    {
-        var quickManager = FakeWorkspaceManager.ReadWrite();
-        quickManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var quickEngine = TestEngines.BuildEngine(quickManager, TestEngines.DiagnosticEngine(quickManager));
-        var quickEx = await Assert.ThrowsAsync<NoProjectsException>(async () => await quickEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None, isCallable: _ => false));
-        AssertNoCallableHint(quickEx.Message);
-        quickManager.Dispose();
-
-        var emptyManager = FakeWorkspaceManager.ReadWrite();
-        emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        emptyManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var emptyEngine = TestEngines.BuildEngine(emptyManager, TestEngines.DiagnosticEngine(emptyManager));
-        var noProjectsEx = await Assert.ThrowsAsync<NoProjectsException>(async () => await emptyEngine.RunFullBuildAsync(CancellationToken.None, isCallable: _ => false));
-        AssertNoCallableHint(noProjectsEx.Message);
-        emptyManager.Dispose();
-
-        var projectManager = FakeWorkspaceManager.ReadWrite();
-        projectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
-            "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
-        projectManager.SolutionPath = "C:/fake/Real.slnx";
-        var projectEngine = TestEngines.BuildEngine(projectManager, TestEngines.DiagnosticEngine(projectManager));
-        var unknownEx = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await projectEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
-            scope: ToolScope.project, scopeName: "Nope", isCallable: _ => false));
-        AssertNoCallableHint(unknownEx.Message);
-        projectManager.Dispose();
-    }
-
-    [Test]
-    public async Task Build_QuickBuildZeroProjectsNoSurface_NamesListAll()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
-            TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance);
-
-        var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain(ToolCallHint.Call("ListAll", ("kind", "all"))));
-
-        workspaceManager.Dispose();
-    }
-
-    [Test]
-    public async Task Build_QuickBuildZeroProjectsLeanSurface_NamesOnlyCallableListing()
-    {
-        var workspaceManager = FakeWorkspaceManager.ReadWrite();
-        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-
-        var none = new HashSet<string>();
-        var assemblies = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
-            .ToArray();
-        var activeClasses = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (_, className) in McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies))
-        {
-            activeClasses.Add(className);
-        }
-
-        var surface = new ActiveToolSurface("test", none, none, none, activeClasses, classModes: null, allowedToolNames: LeanSurface);
-        var impl = new WorkspaceBuildTestService(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager),
-            TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager)),
-            TestEngines.TestRunEngine(workspaceManager), NullLogger<WorkspaceBuildTestService>.Instance, surface);
-
-        var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all"))));
-        Assert.That(result.ErrorData!.Message, Does.Not.Contain("ListAll"));
-
-        workspaceManager.Dispose();
-    }
-
     [Test]
     public async Task GetWorkspaceHealth_QuickBuildLeanSurface_OneProjectBuildsAndEmptySolutionSkipsBuild()
     {
-        // The zero-project message text is pinned by the engine-level lean-surface tests above; the isCallable
-        // pass-through in WorkspaceHealthMiscService is defensive, so this test pins only the verification gate.
+        // Pins only the verification gate; the zero-project facts are pinned by the engine-level tests above.
         var none = new HashSet<string>();
         var assemblies = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true)
@@ -329,5 +63,58 @@ public class SurfaceAwareHintsBuildTestingTests
 
         withProjectManager.Dispose();
         emptyManager.Dispose();
+    }
+
+    [Test]
+    public async Task RunQuickBuildAsync_ZeroProjectsSolutionScope_ThrowsNoProjectsWithScopeResolvedNothingFact()
+    {
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
+        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+
+        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
+
+        Assert.That(ex.Facts, Has.Count.EqualTo(1));
+        Assert.That(ex.Facts[0], Is.InstanceOf<BuildHint>());
+        Assert.That(((BuildHint)ex.Facts[0]).Key, Is.EqualTo(BuildHintKey.ScopeResolvedNothing));
+
+        workspaceManager.Dispose();
+    }
+
+    [Test]
+    public async Task RunFullBuildAsync_NoProjects_ThrowsNoProjectsWithSolutionHasNoProjectsFact()
+    {
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
+        workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
+        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+
+        var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
+
+        Assert.That(ex.Facts, Has.Count.EqualTo(1));
+        Assert.That(ex.Facts[0], Is.InstanceOf<BuildHint>());
+        Assert.That(((BuildHint)ex.Facts[0]).Key, Is.EqualTo(BuildHintKey.SolutionHasNoProjects));
+
+        workspaceManager.Dispose();
+    }
+
+    [Test]
+    public async Task RunFullBuildAsync_UnknownProjectScope_ThrowsToolNotFoundWithScopeResolvedNothingFact()
+    {
+        var workspaceManager = FakeWorkspaceManager.ReadWrite();
+        workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
+        workspaceManager.SolutionPath = "C:/fake/Real.slnx";
+        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+            scope: ToolScope.project, scopeName: "Nope"));
+
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
+        Assert.That(ex.Facts, Has.Count.EqualTo(1));
+        Assert.That(ex.Facts[0], Is.InstanceOf<BuildHint>());
+        Assert.That(((BuildHint)ex.Facts[0]).Key, Is.EqualTo(BuildHintKey.ScopeResolvedNothing));
+
+        workspaceManager.Dispose();
     }
 }
