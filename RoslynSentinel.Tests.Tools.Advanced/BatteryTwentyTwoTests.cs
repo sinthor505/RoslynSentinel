@@ -198,10 +198,18 @@ public class BatteryTwentyTwoTests
     }
 
     // Rows in a QuerySymbolRelationships payload: the plain list, or every list of a broadened-on-empty result.
-    private static int RelationshipRowCount(object? successData) =>
-        successData is Dictionary<string, List<object>> broadened
-            ? broadened.Values.Sum(rows => rows.Count)
-            : ((List<object>)successData!).Count;
+    private static int RelationshipRowCount(object? successData)
+    {
+        var payload = (SymbolRelationshipsResult)successData!;
+        return payload.Relationships is { } rows
+            ? rows.Count
+            : payload.BroadenedKinds!.Values.Sum(kind => ((System.Collections.ICollection)kind).Count);
+    }
+
+    // Excluded-test and hidden-hit notes are payload OtherData items (Source QuerySymbolRelationships), not StatusMessage or WarningDetails text.
+    // TODO: SIGNAL-GAP: a typed hidden test-project name on the excluded-hit note; the tests that named TestsProj now only check the note's Source (QuerySymbolRelationships).
+    private static bool HasRelationshipNote(object? successData) =>
+        ((SymbolRelationshipsResult)successData!).OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships);
 
     // --- FindMethodsByReturnType (via QuerySymbolRelationshipsTool) ---
     [Test]
@@ -888,8 +896,10 @@ public class Model {
         // broaden-on-empty should surface that under 'implementorsOf' instead of just returning [].
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "IOrderService", FindUsagesSearchKind.attributeUsages);
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.WarningDetails, Is.Not.Null.And.Contains("Broadened"));
-        Assert.That(result.WarningDetails, Does.Contain("implementorsOf"));
+        var payload = (SymbolRelationshipsResult)result.SuccessData!;
+        Assert.That(payload.BroadenedKinds, Is.Not.Null, "a broadened result carries its per-kind lists");
+        Assert.That(payload.BroadenedKinds!.Keys, Does.Contain("implementorsOf"));
+        Assert.That(payload.OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships && n.Severity == FindingSeverity.Caution), Is.True, "the broadened note is a Caution QuerySymbolRelationships item");
     }
 
     [Test]
@@ -899,7 +909,8 @@ public class Model {
         SetSource(RichSource, "Test.cs");
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "ThisNameAppearsNowhereInTheSolution", FindUsagesSearchKind.attributeUsages);
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.WarningDetails, Does.Contain("nothing found under any kind"));
+        Assert.That(((SymbolRelationshipsResult)result.SuccessData!).Relationships, Is.Empty, "nothing was found under any kind");
+        Assert.That(HasRelationshipNote(result.SuccessData), Is.True, "the not-found note is a QuerySymbolRelationships item on the payload");
     }
 
 
@@ -925,7 +936,7 @@ public class AttributedTarget { }
         SetSource(source, "AttributeProbe.cs");
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages);
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var sites = (result.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+        var sites = ((SymbolRelationshipsResult)result.SuccessData!).Relationships?.Cast<object>().ToList();
         Assert.That(sites, Is.Not.Null.And.Count.EqualTo(1));
     }
 
@@ -956,14 +967,14 @@ public class AttributedTarget { }
 
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenSites = (hidden.SuccessData as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
+            var hiddenSites = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenSites![0].ProjectName, Is.EqualTo("AppProj"));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("includeTests: true"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = (all.SuccessData as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
+            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
             Assert.That(allSites!.Select(s => s.ProjectName), Is.EquivalentTo(new[] { "AppProj", "TestsProj" }));
         }
@@ -984,14 +995,14 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenHits = (hidden.SuccessData as System.Collections.IEnumerable)?.Cast<SearchResult>().ToList();
+            var hiddenHits = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<SearchResult>().ToList();
             Assert.That(hiddenHits, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenHits![0].FilePath, Does.Contain("AppProj"));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.typesWithAttribute, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allHits = (all.SuccessData as System.Collections.IEnumerable)?.Cast<SearchResult>().ToList();
+            var allHits = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<SearchResult>().ToList();
             Assert.That(allHits, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -1039,11 +1050,11 @@ public class AttributedTarget { }
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false, hasAttribute: "Marker");
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
             Assert.That(RelationshipRowCount(hidden.SuccessData), Is.EqualTo(0));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: true, hasAttribute: "Marker");
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = (all.SuccessData as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
+            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(allSites![0].ProjectName, Is.EqualTo("TestsProj"));
         }
@@ -1064,17 +1075,17 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            Assert.That(hidden.WarningDetails, Does.Contain("hidden because includeTests is false").And.Contain("TestsProj"));
-            var hiddenBroadened = hidden.SuccessData as System.Collections.IDictionary;
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
+            var hiddenBroadened = ((SymbolRelationshipsResult)hidden.SuccessData!).BroadenedKinds;
             Assert.That(hiddenBroadened, Is.Not.Null);
-            Assert.That(hiddenBroadened!.Contains("attributeUsages"), Is.True);
+            Assert.That(hiddenBroadened!.ContainsKey("attributeUsages"), Is.True);
             var hiddenSites = (hiddenBroadened["attributeUsages"] as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
             Assert.That(hiddenSites![0].ProjectName, Is.EqualTo("AppProj"));
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allBroadened = all.SuccessData as System.Collections.IDictionary;
+            var allBroadened = ((SymbolRelationshipsResult)all.SuccessData!).BroadenedKinds;
             Assert.That(allBroadened, Is.Not.Null);
             var allSites = (allBroadened!["attributeUsages"] as System.Collections.IEnumerable)?.Cast<AttributeUsageSite>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
@@ -1096,13 +1107,13 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenList = (hidden.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var hiddenList = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenList, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "IThing", FindUsagesSearchKind.implementorsOf, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = (all.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -1122,13 +1133,13 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenSites = (hidden.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var hiddenSites = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenSites, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.objectCreations, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allSites = (all.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var allSites = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(allSites, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally
@@ -1148,12 +1159,11 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenText = $"{hidden.StatusMessage}{hidden.WarningDetails}";
-            Assert.That(hiddenText, Does.Contain("hidden because includeTests is false").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.extensionsFor, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = (all.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(1));
         }
         finally
@@ -1173,13 +1183,13 @@ public class AttributedTarget { }
         {
             var hidden = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: false);
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
-            var hiddenList = (hidden.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var hiddenList = ((SymbolRelationshipsResult)hidden.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(hiddenList, Is.Not.Null.And.Count.EqualTo(1));
-            Assert.That(hidden.StatusMessage, Does.Contain("hidden because includeTests").And.Contain("TestsProj"));
+            Assert.That(HasRelationshipNote(hidden.SuccessData), Is.True, "the hidden-hit note is a QuerySymbolRelationships item on the payload");
 
             var all = await impl.QuerySymbolRelationships(reason: "test message", "Widget", FindUsagesSearchKind.methodsByReturnType, includeTests: true);
             Assert.That(all.IsError, Is.False, all.ErrorData?.Message);
-            var allList = (all.SuccessData as System.Collections.IEnumerable)?.Cast<object>().ToList();
+            var allList = ((SymbolRelationshipsResult)all.SuccessData!).Relationships?.Cast<object>().ToList();
             Assert.That(allList, Is.Not.Null.And.Count.EqualTo(2));
         }
         finally

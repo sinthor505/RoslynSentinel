@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -379,8 +380,10 @@ public class SearchModeTests
         var json = Serialize(result.SuccessData);
         Assert.That(json, Does.Not.Contain("CoBothMarked"));
         Assert.That(json, Does.Not.Contain("CoFooOnly"));
-        Assert.That(result.StatusMessage, Does.Contain("Broaden-on-empty was skipped"),
-            "An empty hasAttribute result must say broaden-on-empty was skipped, because it cannot honor the filter.");
+        var payload = (SymbolRelationshipsResult)result.SuccessData!;
+        Assert.That(payload.Relationships, Is.Empty, "an empty hasAttribute result is an empty list, not null");
+        Assert.That(payload.BroadenedKinds, Is.Null, "an empty hasAttribute result must skip broaden-on-empty, because it cannot honor the filter");
+        Assert.That(payload.OtherData!.Any(n => n.Source == OtherDataItem.Sources.QuerySymbolRelationships), Is.True, "the broaden-skipped note is a QuerySymbolRelationships item on the payload");
     }
 
     [Test]
@@ -622,7 +625,7 @@ public class SearchModeTests
             symbolKind: SymbolKindFilter.method);
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(result.StatusMessage, Does.Contain("symbolKind is ignored"));
+        Assert.That(((ReferencesSearchResult)result.SuccessData!).OtherData!.Any(n => n.Source == OtherDataItem.Sources.Search), Is.True, "the symbolKind-ignored note is a Search item on the payload");
     }
 
     [Test]

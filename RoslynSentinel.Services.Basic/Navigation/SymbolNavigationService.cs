@@ -120,17 +120,17 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = result,
+                    SuccessData = new SymbolSearchResult(result, OtherDataItem.Merge(null, ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot))),
                     Hints = [new ResponseHint(ResponseHintKind.Caveat, RelativizeHintText(message + hiddenNote, solutionRoot))],
-                    Findings = [.. ZeroHitEvidence.For(SearchMode.symbol, symbolName, solutionRoot)],
                 };
             }
 
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = result,
-                StatusMessage = excluded > 0 ? $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them." : null,
+                SuccessData = new SymbolSearchResult(result, excluded > 0
+                    ? [new OtherDataItem(OtherDataItem.Sources.Search, $"{excluded} test project(s) were excluded because includeTests is false; pass includeTests: true to include them.")]
+                    : null),
             };
         }
         catch (Exception ex)
@@ -246,7 +246,6 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    Findings = result.OtherData ?? [],
                     SuccessData = result
                 };
             }
@@ -320,14 +319,13 @@ public class SymbolNavigationService
             }
             if (include == TypeInfoInclude.members)
             {
-                var warning = members!.Count == 0
-                    ? $"No members found for '{typeName}'. This can mean the type doesn't exist in the solution - retry with include=hierarchy or include=both to confirm - or that it genuinely has no members."
+                List<OtherDataItem>? notes = members!.Count == 0
+                    ? [new OtherDataItem(OtherDataItem.Sources.GetTypeInfo, $"No members found for '{typeName}'. This can mean the type doesn't exist in the solution - retry with include=hierarchy or include=both to confirm - or that it genuinely has no members.", FindingSeverity.Caution)]
                     : null;
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = members!,
-                    WarningDetails = warning
+                    SuccessData = new TypeMembersResult(members, notes)
                 };
             }
             if (include == TypeInfoInclude.both)

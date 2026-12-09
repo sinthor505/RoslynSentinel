@@ -97,12 +97,11 @@ public class SymbolRelationshipService
             var results = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, cancellationToken);
             if (results.Count > 0)
             {
-                var listResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = results };
-                if (hiddenTestProjects.Count == 0)
+                return new SentinelCallToolResult<object>
                 {
-                    return listResult;
-                }
-                return listResult with { StatusMessage = HiddenTestHitsHint(hiddenTestProjects).TrimStart() };
+                    IsError = false,
+                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects)))
+                };
             }
 
             if (!string.IsNullOrWhiteSpace(hasAttribute))
@@ -111,8 +110,8 @@ public class SymbolRelationshipService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = results,
-                    StatusMessage = $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)
+                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info,
+                        $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)))
                 };
             }
 
@@ -147,17 +146,22 @@ public class SymbolRelationshipService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = results,
-                    WarningDetails = $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote
+                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
+                        $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote))
                 };
             }
 
             var totalFound = broadened.Sum(kv => kv.Value.Count);
             var summary = string.Join("; ", broadened.Select(kv => $"{kv.Value.Count} under '{kv.Key}'"));
-            var broadenedResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = broadened };
-            return broadenedResult with
+            return new SentinelCallToolResult<object>
             {
-                WarningDetails = $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)
+                IsError = false,
+                // Relationships stays null: the per-kind lists are written as arrays beside it.
+                SuccessData = new SymbolRelationshipsResult(null, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
+                    $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
+                {
+                    BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value)
+                }
             };
         }
         catch (Exception ex)
@@ -330,7 +334,11 @@ public class SymbolRelationshipService
         return $" Searched {scope} for the declaration resolved from '{symbolName}'. If you expected hits, pin the right declaration with filePath and contextSnippet, or scan text with {ToolCallHint.Call("Search", ("mode", "text"), ("query", symbolName))}.";
     }
 
-    // Hint for attributeUsages hits hidden by includeTests: false. Leading space so it appends to a status message.
+    // otherData items for the non-empty notes; null when there are none, so the member is omitted from the payload.
+    private static List<OtherDataItem>? Notes(string source, FindingSeverity severity, params string[] notes)
+        => OtherDataItem.Merge(null, [.. notes.Where(n => n.Length > 0).Select(n => new OtherDataItem(source, n.Trim(), severity))]);
+
+    // Hint for attributeUsages hits hidden by includeTests: false. Leading space so it appends to a note.
     private static string HiddenTestHitsHint(List<string> hiddenTestProjects)
     {
         if (hiddenTestProjects.Count == 0)
@@ -358,9 +366,12 @@ public class SymbolRelationshipService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    Findings = await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)),
-                    SuccessData = new CallersSearchResult(result, summary),
-                    StatusMessage = summary.ToSummaryMessage("caller") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
+                    SuccessData = new CallersSearchResult(result, summary)
+                    {
+                        OtherData = OtherDataItem.Merge(
+                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests)),
+                            await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                    }
                 };
             }
 
@@ -372,8 +383,10 @@ public class SymbolRelationshipService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = new ImplementationsSearchResult(result, summary),
-                    StatusMessage = summary.ToSummaryMessage("implementation") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
+                    SuccessData = new ImplementationsSearchResult(result, summary)
+                    {
+                        OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests))
+                    }
                 };
             }
 
@@ -402,10 +415,13 @@ public class SymbolRelationshipService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    Findings = await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)),
-                    SuccessData = new ReferencesSearchResult(callers, implementations, summary),
-                    StatusMessage = summary.ToSummaryMessage("hit") + DroppedTestHitsNote(droppedProjectNames) + ZeroResultScopeNote(summary, symbolName, includeTests)
-                        + (implementationsSkipped ? " Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty)
+                    SuccessData = new ReferencesSearchResult(callers, implementations, summary)
+                    {
+                        OtherData = OtherDataItem.Merge(
+                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                                implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
+                            await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                    }
                 };
             }
 

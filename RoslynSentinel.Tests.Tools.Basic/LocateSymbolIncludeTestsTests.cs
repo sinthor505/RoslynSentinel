@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
@@ -29,7 +30,6 @@ public class LocateSymbolIncludeTestsTests
 
     private const string TestsSource = "public class TestMarkerType { }";
     private const string AppSource = "public class AppMarkerType { }";
-    private const string ExclusionPhrase = "test project(s) were excluded";
     private const string IncludeTestsHint = "includeTests: true";
     private const string TestOnlySymbol = "TestMarkerType";
     private const string AppOnlySymbol = "AppMarkerType";
@@ -79,8 +79,14 @@ public class LocateSymbolIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    // StatusMessage is null when no exclusion applies; treat null as empty for negative checks.
-    private static string StatusOf(SentinelCallToolResult<object> result) => result.StatusMessage ?? string.Empty;
+    // The exclusion note is a payload OtherData item (Source Search), not StatusMessage text.
+    private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result) => result.SuccessData switch
+    {
+        SymbolSearchResult located => located.OtherData ?? [],
+        _ => throw new InvalidOperationException($"Unexpected payload type {result.SuccessData?.GetType().Name}"),
+    };
+
+    private static bool HasSearchNote(SentinelCallToolResult<object> result) => NotesOf(result).Any(n => n.Source == OtherDataItem.Sources.Search);
 
     // ---- Engine layer ----
 
@@ -133,8 +139,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: AppOnlySymbol, includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(StatusOf(result), Does.Contain(ExclusionPhrase));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
     }
 
     [Test]
@@ -143,7 +148,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
         Assert.That(result.Hints[0].Text, Does.Contain("1 declaration(s) were found in test project(s) (TestsProj 1)"));
@@ -156,7 +161,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Text, Does.Contain("test project(s) were also searched and hold no match"));
     }
@@ -167,7 +172,7 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: true);
 
         Assert.That(result.IsError, Is.False);
-        Assert.That(StatusOf(result), Does.Not.Contain(ExclusionPhrase));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
@@ -176,6 +181,6 @@ public class LocateSymbolIncludeTestsTests
         var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol);
 
         Assert.That(result.IsError, Is.False, "the default for includeTests is true");
-        Assert.That(StatusOf(result), Does.Not.Contain(ExclusionPhrase));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 }

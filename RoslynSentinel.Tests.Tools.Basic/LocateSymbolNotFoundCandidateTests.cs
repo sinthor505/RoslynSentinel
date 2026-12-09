@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -53,7 +54,7 @@ public class LocateSymbolNotFoundCandidateTests
     private static string GuidanceOf(SentinelCallToolResult<object> result)
     {
         Assert.That(result.IsError, Is.False);
-        Assert.That(result.SuccessData as System.Collections.IEnumerable, Is.Empty);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
         Assert.That(result.Hints, Has.Exactly(1).Items);
         Assert.That(result.Hints![0].Kind, Is.EqualTo(ResponseHintKind.Caveat));
         return result.Hints[0].Text;
@@ -277,7 +278,7 @@ public class LocateSymbolNotFoundCandidateTests
             var hint = GuidanceOf(result);
             Assert.That(hint, Does.Not.Contain(root).IgnoreCase);
             Assert.That(hint, Does.Not.Contain(root.Replace("\\", "\\\\")).IgnoreCase, "paths inside a rendered tool call have doubled backslashes");
-            Assert.That(result.Findings!.Count(f => f.Source == EditEffectEvidence.FindingSource), Is.EqualTo(1));
+            Assert.That(((SymbolSearchResult)result.SuccessData!).OtherData!.Count(f => f.Source == EditEffectEvidence.FindingSource), Is.EqualTo(1));
         }
         finally
         {

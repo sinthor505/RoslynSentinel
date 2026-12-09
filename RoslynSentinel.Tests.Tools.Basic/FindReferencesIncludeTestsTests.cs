@@ -11,6 +11,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
@@ -42,8 +43,6 @@ public class FindReferencesIncludeTestsTests
     private const string DoWorkSnippet = "public void DoWork()";
     private const string OnlyFromTestsSnippet = "public void OnlyFromTests()";
     private const string AssistSnippet = "public void Assist()";
-    private const string NoteFragment = "test project(s) excluded because includeTests is false";
-    private const string IncludeTestsHint = "includeTests: true";
 
     private string _dir = string.Empty;
     private string _appDocPath = string.Empty;
@@ -95,8 +94,15 @@ public class FindReferencesIncludeTestsTests
             Directory.Delete(_dir, recursive: true);
     }
 
-    // StatusMessage is null when nothing is excluded; treat null as empty for negative checks.
-    private static string StatusOf(SentinelCallToolResult<object> result) => result.StatusMessage ?? string.Empty;
+    // Search notes (excluded test projects, zero-hit scope) are payload OtherData items, not StatusMessage text.
+    private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result) => result.SuccessData switch
+    {
+        CallersSearchResult callers => callers.OtherData ?? [],
+        ReferencesSearchResult references => references.OtherData ?? [],
+        _ => throw new InvalidOperationException($"Unexpected payload type {result.SuccessData?.GetType().Name}"),
+    };
+
+    private static bool HasSearchNote(SentinelCallToolResult<object> result) => NotesOf(result).Any(n => n.Source == OtherDataItem.Sources.Search);
 
     // SuccessData is typed object; read a named list property and its FilePath values by reflection.
     private static List<string> PathsIn(SentinelCallToolResult<object> result, string listProperty)
@@ -120,8 +126,7 @@ public class FindReferencesIncludeTestsTests
         var paths = PathsIn(result, "callers");
         Assert.That(paths.Any(IsInAppDoc), Is.True, "the app project caller must be kept");
         Assert.That(paths.Any(IsInTestDoc), Is.False, "the test project caller must be dropped when includeTests is false");
-        Assert.That(StatusOf(result), Does.Contain(NoteFragment));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
     }
 
     [Test]
@@ -134,7 +139,7 @@ public class FindReferencesIncludeTestsTests
         var paths = PathsIn(result, "callers");
         Assert.That(paths.Any(IsInAppDoc), Is.True);
         Assert.That(paths.Any(IsInTestDoc), Is.True, "includeTests: true must keep the test project caller");
-        Assert.That(StatusOf(result), Does.Not.Contain(NoteFragment));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
@@ -146,7 +151,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
         Assert.That(paths.Any(IsInTestDoc), Is.True, "the default for includeTests is true");
-        Assert.That(StatusOf(result), Does.Not.Contain(NoteFragment));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
@@ -159,8 +164,7 @@ public class FindReferencesIncludeTestsTests
         var callerPaths = PathsIn(result, "callers");
         Assert.That(callerPaths.Any(IsInAppDoc), Is.True);
         Assert.That(callerPaths.Any(IsInTestDoc), Is.False);
-        Assert.That(StatusOf(result), Does.Contain(NoteFragment));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
     }
 
     [Test]
@@ -173,7 +177,7 @@ public class FindReferencesIncludeTestsTests
         var callerPaths = PathsIn(result, "callers");
         Assert.That(callerPaths.Any(IsInAppDoc), Is.True);
         Assert.That(callerPaths.Any(IsInTestDoc), Is.True);
-        Assert.That(StatusOf(result), Does.Not.Contain(NoteFragment));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
@@ -186,7 +190,7 @@ public class FindReferencesIncludeTestsTests
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
         Assert.That(paths.Any(IsInTestDoc), Is.True, "a filePath inside the test project must disable the test-hit filter");
-        Assert.That(StatusOf(result), Does.Not.Contain(NoteFragment));
+        Assert.That(HasSearchNote(result), Is.False);
     }
 
     [Test]
@@ -198,8 +202,7 @@ public class FindReferencesIncludeTestsTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(PathsIn(result, "callers"), Is.Empty);
-        Assert.That(StatusOf(result), Does.Contain(NoteFragment));
-        Assert.That(StatusOf(result), Does.Contain(IncludeTestsHint));
+        Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
     }
 
     [Test]
@@ -211,8 +214,7 @@ public class FindReferencesIncludeTestsTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(PathsIn(result, "callers"), Is.Empty);
-        Assert.That(StatusOf(result), Does.Contain("0 callers."));
-        Assert.That(StatusOf(result), Does.Contain("Searched"));
-        Assert.That(StatusOf(result), Does.Contain("Search("));
+        Assert.That(((CallersSearchResult)result.SuccessData!).Summary.TotalCount, Is.Zero);
+        Assert.That(HasSearchNote(result), Is.True, "the zero-hit scope note is a Search item on the payload");
     }
 }

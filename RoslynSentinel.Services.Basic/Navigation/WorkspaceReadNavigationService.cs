@@ -1413,7 +1413,8 @@ public class WorkspaceReadNavigationService
         return result with { Findings = [.. (result.Findings ?? []), .. notes] };
     }
 
-    // A relationship result is a zero hit when its Summary counts none; a dictionary is never one; any other collection is one when empty.
+    // A relationship result is a zero hit when its Summary counts none, a wrapper when it has no rows; a broadened
+    // relationship result (null Relationships) and a dictionary are never one; any other collection is one when empty.
     private static bool IsZeroHit(object? data)
     {
         return data switch
@@ -1422,6 +1423,9 @@ public class WorkspaceReadNavigationService
             ImplementationsSearchResult implementations => implementations.Summary.TotalCount == 0,
             ReferencesSearchResult references => references.Summary.TotalCount == 0,
             SymbolListResult symbolList => symbolList.Symbols.Count == 0,
+            SymbolSearchResult symbols => symbols.Matches.Count == 0,
+            SymbolRelationshipsResult relationships => relationships.Relationships is { Count: 0 },
+            TypeMembersResult typeMembers => typeMembers.Members.Count == 0,
             System.Collections.IDictionary => false,
             System.Collections.ICollection collection => collection.Count == 0,
             _ => false,

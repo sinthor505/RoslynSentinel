@@ -151,8 +151,8 @@ public class WirePathRelativizeFilterTests
             $"solutionRoot must equal fixture directory. Expected: {expectedRoot}, Got: {actualRoot}");
 
         // Check that all filePaths in successData are relative (not rooted) and use forward slashes.
-        var successArray = responseBody["successData"] as JsonArray;
-        Assert.That(successArray, Is.Not.Null, "Search successData must be an array of symbol hits.");
+        var successArray = responseBody["successData"]?["matches"] as JsonArray;
+        Assert.That(successArray, Is.Not.Null, "Search successData.matches must be an array of symbol hits.");
         Assert.That(successArray!.Count, Is.GreaterThan(0), "the probe symbol must produce at least one hit");
         foreach (var item in successArray)
         {
@@ -179,7 +179,7 @@ public class WirePathRelativizeFilterTests
         Assert.That(searchResult.IsError, Is.Not.True, "Search must succeed.");
 
         var responseBody = JsonNode.Parse(searchText)!.AsObject();
-        var successData = responseBody["successData"];
+        var successData = responseBody["successData"]?["matches"];
         var filePath = string.Empty;
 
         if (successData is JsonArray successArray && successArray.Count > 0)
@@ -255,8 +255,8 @@ public class WirePathRelativizeFilterTests
                 "When ROSLYNSENTINEL_RELATIVE_PATHS=0, response must not have solutionRoot.");
 
             // Check that filePaths are absolute (rooted).
-            var successArray = responseBody["successData"] as JsonArray;
-            Assert.That(successArray, Is.Not.Null, "Search successData must be an array of symbol hits.");
+            var successArray = responseBody["successData"]?["matches"] as JsonArray;
+            Assert.That(successArray, Is.Not.Null, "Search successData.matches must be an array of symbol hits.");
             Assert.That(successArray!.Count, Is.GreaterThan(0), "the probe symbol must produce at least one hit");
             foreach (var item in successArray)
             {

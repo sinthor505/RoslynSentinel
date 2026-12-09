@@ -241,7 +241,8 @@ public class WorkspaceReadNavigationTools
         if (mode is SearchMode.references or SearchMode.callers or SearchMode.implementations && symbolKind != SymbolKindFilter.any)
         {
             const string symbolKindNote = "Note: symbolKind is ignored in modes references, callers and implementations (it only filters mode symbol).";
-            searchResult = searchResult with { StatusMessage = string.IsNullOrEmpty(searchResult.StatusMessage) ? symbolKindNote : searchResult.StatusMessage + " " + symbolKindNote };
+            // Lands in errorData.otherData on a failure, else in the payload's otherData.
+            searchResult = (SentinelCallToolResult<object>)searchResult.WithAddedErrorItems([new OtherDataItem(OtherDataItem.Sources.Search, symbolKindNote)]);
         }
 
         // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
