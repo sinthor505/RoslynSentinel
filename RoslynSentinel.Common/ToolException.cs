@@ -147,9 +147,14 @@ public sealed class BuildNotRunException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.BuildNotRun;
 
-    public BuildNotRunException(string message) : base(message)
+    private readonly IReadOnlyList<object>? _structuredDetail;
+
+    public BuildNotRunException(string message, IReadOnlyList<object>? structuredDetail = null) : base(message)
     {
+        _structuredDetail = structuredDetail;
     }
+
+    public override IReadOnlyList<object>? StructuredDetail => _structuredDetail;
 }
 
 /// <summary>
@@ -160,9 +165,14 @@ public sealed class TestRunNotRunException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.TestRunNotRun;
 
-    public TestRunNotRunException(string message) : base(message)
+    private readonly IReadOnlyList<object>? _structuredDetail;
+
+    public TestRunNotRunException(string message, IReadOnlyList<object>? structuredDetail = null) : base(message)
     {
+        _structuredDetail = structuredDetail;
     }
+
+    public override IReadOnlyList<object>? StructuredDetail => _structuredDetail;
 }
 
 /// <summary>
