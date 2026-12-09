@@ -13,6 +13,7 @@ using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 
 #pragma warning disable CS8618
@@ -67,9 +68,6 @@ public class FoldOnReadToolTests
         return manager;
     }
 
-    private static object? GetProp(object data, string name) =>
-        data.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)!.GetValue(data);
-
     [Test]
     [CancelAfter(30000)]
     public async Task ReadFile_WholeFile_ChangedOnDiskInsideWindow_ReturnsNewTextRecordsItsHashAndFollowingWriteIsNotRefused()
@@ -82,7 +80,7 @@ public class FoldOnReadToolTests
         var read = await tools.ReadFileTool(reason: "test fold whole file read", file);
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That((string?)GetProp(read.SuccessData!, "source"), Is.EqualTo(Variant(3)));
+        Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
         Assert.That(manager.TryGetObservedHash(new FilePathWrapper(file), out var hash), Is.True);
         Assert.That(hash, Is.EqualTo(ContentFingerprint.Compute(Variant(3))));
 
@@ -106,7 +104,7 @@ public class FoldOnReadToolTests
         var read = await tools.ReadFileTool(reason: "test fold line range read", file, startLine: 4, endLine: 4);
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That((string?)GetProp(read.SuccessData!, "source"), Does.Contain("=> 3"));
+        Assert.That(((FileSourceResult)read.SuccessData!).Source, Does.Contain("=> 3"));
     }
 
     [Test]
@@ -171,7 +169,7 @@ public class FoldOnReadToolTests
         var read = await tools.ReadFileTool(reason: "test fold queued pending read", file);
 
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
-        Assert.That((string?)GetProp(read.SuccessData!, "source"), Is.EqualTo(Variant(3)));
+        Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
         Assert.That(manager.IsPendingChangeForTest(file), Is.False);
     }
 

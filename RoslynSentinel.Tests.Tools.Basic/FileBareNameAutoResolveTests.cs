@@ -1,8 +1,7 @@
-using System.Reflection;
-
 using RoslynSentinel.Common;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -41,18 +40,16 @@ public class FileBareNameAutoResolveTests
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();
 
-    private static object? GetProp(object data, string name) =>
-        data.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)!.GetValue(data);
-
     [Test]
     public async Task ReadFile_UniqueBareName_ResolvesToTheLoadedFileAndCarriesFileResolvedFinding()
     {
         var result = await _tools.ReadFileTool(reason: "test message", "Unique.cs");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That((string)GetProp(result.SuccessData!, "filePath")!, Does.EndWith(Path.Combine("Helpers", "Unique.cs")));
-        Assert.That((string)GetProp(result.SuccessData!, "source")!, Does.Contain("class Unique"));
-        Assert.That(result.Findings, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.FilePath, Does.EndWith(Path.Combine("Helpers", "Unique.cs")));
+        Assert.That(data.Source, Does.Contain("class Unique"));
+        Assert.That(data.OtherData, Has.Some.Matches<OtherDataItem>(f => f.Source == "FileResolved" && f.Message.Contains("Unique.cs")));
     }
 
     [Test]

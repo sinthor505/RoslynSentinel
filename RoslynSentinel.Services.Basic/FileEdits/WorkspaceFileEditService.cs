@@ -799,53 +799,17 @@ public class WorkspaceFileEditService
                     slice = EolUtilities.AnnotateLineEndings(slice);
                 }
 
-                object rangeData = showLineEndings == LineEndingDisplay.None
-                    ? new
-                    {
-                        filePath = absolutePath,
-                        startLine = from,
-                        endLine = to,
-                        totalLines,
-                        source = slice
-                    }
-                    : new
-                    {
-                        filePath = absolutePath,
-                        startLine = from,
-                        endLine = to,
-                        totalLines,
-                        lineEndings = rangeLineEndings,
-                        source = slice
-                    };
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = rangeData,
-                    StatusMessage = statusMessage,
+                    SuccessData = new FileSourceResult(absolutePath, from, to, totalLines, rangeLineEndings, slice, [new OtherDataItem("ReadFile", statusMessage)]),
                 };
             }
 
             var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
             var wholeSource = showLineEndings == LineEndingDisplay.All ? EolUtilities.AnnotateLineEndings(diskContent) : diskContent;
             var textChars = wholeSource.Length;
-            object wholeData = showLineEndings == LineEndingDisplay.None
-                ? new
-                {
-                    filePath = absolutePath,
-                    startLine = 1,
-                    endLine = totalLines,
-                    totalLines,
-                    source = diskContent
-                }
-                : new
-                {
-                    filePath = absolutePath,
-                    startLine = 1,
-                    endLine = totalLines,
-                    totalLines,
-                    lineEndings = wholeLineEndings,
-                    source = wholeSource
-                };
+            var wholeData = new FileSourceResult(absolutePath, 1, totalLines, totalLines, wholeLineEndings, wholeSource, [new OtherDataItem("ReadFile", statusMessage)]);
             if (textChars > LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default))
             {
                 return new SentinelCallToolResult<object>()
@@ -860,7 +824,6 @@ public class WorkspaceFileEditService
             {
                 IsError = false,
                 SuccessData = wholeData,
-                StatusMessage = statusMessage,
             };
         }
         catch (Exception ex)
@@ -913,7 +876,7 @@ public class WorkspaceFileEditService
                 var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, preferredTarget: preferredTarget, callingTool: "ReadFile", cancellationToken: cancellationToken);
                 // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
                 await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!), Findings = message is null ? [] : [new OtherDataItem("MemberSource", message)] };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!) { OtherData = message is null ? null : [new OtherDataItem("MemberSource", message)] } };
             }
             catch (Exception ex)
             {
@@ -1004,78 +967,40 @@ public class WorkspaceFileEditService
                     slice = EolUtilities.AnnotateLineEndings(slice);
                 }
 
-                object rangeData = showLineEndings == LineEndingDisplay.None
-                    ? new
-                    {
-                        filePath = (string)filePathResolved,
-                        startLine = from,
-                        endLine = to,
-                        totalLines,
-                        source = slice
-                    }
-                    : new
-                    {
-                        filePath = (string)filePathResolved,
-                        startLine = from,
-                        endLine = to,
-                        totalLines,
-                        lineEndings = rangeLineEndings,
-                        source = slice
-                    };
+                if (sliceMixedEol is not null)
+                {
+                    readFindings.Add(new OtherDataItem("ReadFile", sliceMixedEol));
+                }
+                if (showLineEndings == LineEndingDisplay.All)
+                {
+                    readFindings.Add(new OtherDataItem("ReadFile", "source is annotated with line-ending markers and is not verbatim."));
+                }
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = rangeData,
-                    Findings = sliceMixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", sliceMixedEol)],
-                    StatusMessage = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null,
+                    SuccessData = new FileSourceResult((string)filePathResolved, from, to, totalLines, rangeLineEndings, slice, readFindings.Count > 0 ? readFindings : null),
                 };
             }
 
             var fullText = sourceText.ToString();
             _workspaceManager.RecordObserved(filePathResolved, fullText);
             var mixedEol = EolUtilities.DescribeMixedLineEndings(fullText);
-            var textChars = fullText.Length;
-            var thresholdChars = LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default);
             var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(fullText);
             var wholeSource = showLineEndings == LineEndingDisplay.All ? EolUtilities.AnnotateLineEndings(fullText) : fullText;
             var statusNote = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null;
-            object wholeData = showLineEndings == LineEndingDisplay.None
-                ? new
-                {
-                    filePath = (string)filePathResolved,
-                    startLine = 1,
-                    endLine = totalLines,
-                    totalLines,
-                    source = fullText
-                }
-                : new
-                {
-                    filePath = (string)filePathResolved,
-                    startLine = 1,
-                    endLine = totalLines,
-                    totalLines,
-                    lineEndings = wholeLineEndings,
-                    source = wholeSource
-                };
-            if (textChars > thresholdChars)
+            if (mixedEol is not null)
             {
-                // Over the threshold the marshaller cuts the payload and stores the rest; the source gets the
-                // whole inline budget, so no outline is attached here (GetFileOutline is a separate call).
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = wholeData,
-                    Findings = mixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", mixedEol)],
-                    StatusMessage = $"File is {totalLines} lines ({textChars} chars), over the inline limit: the first part is returned and the rest is stored (see largeResult). For a structure overview call {ToolCallHint.Call("GetFileOutline")}; for a slice call {ToolCallHint.Call("ReadFile", ("startLine", "1"), ("endLine", "200"))}." + (statusNote is null ? string.Empty : " " + statusNote),
-                };
+                readFindings.Add(new OtherDataItem("ReadFile", mixedEol));
             }
-
+            if (statusNote is not null)
+            {
+                readFindings.Add(new OtherDataItem("ReadFile", statusNote));
+            }
+            // An over-budget source is cut and stored by the result marshaller, so one success return covers every size.
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = wholeData,
-                Findings = mixedEol is null ? readFindings : [.. readFindings, new OtherDataItem("ReadFile", mixedEol)],
-                StatusMessage = statusNote,
+                SuccessData = new FileSourceResult((string)filePathResolved, 1, totalLines, totalLines, wholeLineEndings, wholeSource, readFindings.Count > 0 ? readFindings : null),
             };
         }
         catch (Exception ex)

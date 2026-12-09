@@ -1,16 +1,13 @@
 // ReadFileTool -> WorkspaceTools. Zero coverage before this file (GetTestCoverageMap flagged
 // branches: document == null, startLine/endLine slicing, out-of-range slice, offload threshold).
-// Data is returned as an anonymous object (not a named record) for the non-offload paths. Anonymous
-// type properties are internal to the declaring assembly, so `dynamic` binding fails cross-assembly
-// here -> use reflection (GetProperty) instead.
-
-using System.Reflection;
+// Whole-file and line-range success data is FileSourceResult; a member read returns MemberSourceViewResult.
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -51,22 +48,16 @@ public class ReadFileTests
         _workspaceManager?.Dispose();
     }
 
-    private static object? GetProp(object data, string name) =>
-        data.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)!.GetValue(data);
-
-    private static bool HasProp(object data, string name) =>
-    data.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance) != null;
-
     [Test]
     public async Task ReadFile_WholeFile_ReturnsFullSourceAsync()
     {
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath);
 
         Assert.That(!result.IsError, Is.True);
-        var data = result.SuccessData!;
-        Assert.That((string)GetProp(data, "source")!, Does.Contain("line1"));
-        Assert.That((string)GetProp(data, "source")!, Does.Contain("line5"));
-        Assert.That((int)GetProp(data, "totalLines")!, Is.EqualTo(6));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("line1"));
+        Assert.That(data.Source, Does.Contain("line5"));
+        Assert.That(data.TotalLines, Is.EqualTo(6));
     }
 
     [Test]
@@ -96,7 +87,7 @@ public class ReadFileTests
             var result = await _tools.ReadFileTool(reason: "test message", onDiskOnlyPath);
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-            Assert.That((string)GetProp(result.SuccessData!, "source")!, Is.EqualTo(content));
+            Assert.That(((FileSourceResult)result.SuccessData!).Source, Is.EqualTo(content));
         }
         finally
         {
@@ -110,12 +101,12 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3);
 
         Assert.That(!result.IsError, Is.True);
-        var data = result.SuccessData!;
-        Assert.That((string)GetProp(data, "source")!, Does.Contain("line2"));
-        Assert.That((string)GetProp(data, "source")!, Does.Contain("line3"));
-        Assert.That((string)GetProp(data, "source")!, Does.Not.Contain("line4"));
-        Assert.That((int)GetProp(data, "startLine")!, Is.EqualTo(2));
-        Assert.That((int)GetProp(data, "endLine")!, Is.EqualTo(3));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("line2"));
+        Assert.That(data.Source, Does.Contain("line3"));
+        Assert.That(data.Source, Does.Not.Contain("line4"));
+        Assert.That(data.StartLine, Is.EqualTo(2));
+        Assert.That(data.EndLine, Is.EqualTo(3));
     }
 
     [Test]
@@ -124,9 +115,9 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath);
 
         Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
-        Assert.That(HasProp(data, "lineEndings"), Is.False);
-        Assert.That((string)GetProp(data, "source")!, Is.EqualTo("line1\nline2\nline3\nline4\nline5\n"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.LineEndings, Is.Null);
+        Assert.That(data.Source, Is.EqualTo("line1\nline2\nline3\nline4\nline5\n"));
     }
 
     [Test]
@@ -135,9 +126,9 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.Summary);
 
         Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
-        Assert.That(GetProp(data, "lineEndings") as string, Does.Contain("uniform LF"));
-        Assert.That((string)GetProp(data, "source")!, Is.EqualTo("line1\nline2\nline3\nline4\nline5\n"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.LineEndings, Does.Contain("uniform LF"));
+        Assert.That(data.Source, Is.EqualTo("line1\nline2\nline3\nline4\nline5\n"));
     }
 
     [Test]
@@ -146,9 +137,9 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.Summary);
 
         Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
-        Assert.That(GetProp(data, "lineEndings") as string, Does.Contain("LF=5"));
-        Assert.That((string)GetProp(data, "source")!, Is.EqualTo("line2\nline3\n"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.LineEndings, Does.Contain("LF=5"));
+        Assert.That(data.Source, Is.EqualTo("line2\nline3\n"));
     }
 
     [Test]
@@ -157,10 +148,13 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.All);
 
         Assert.That(result.IsError, Is.False);
-        var data = result.SuccessData!;
-        Assert.That(GetProp(data, "lineEndings"), Is.Not.Null);
-        Assert.That((string)GetProp(data, "source")!, Does.Contain("line1<LF>").And.Contain("line5<LF>"));
-        Assert.That(result.StatusMessage, Does.Contain("not verbatim"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.LineEndings, Is.Not.Null);
+        Assert.That(data.Source, Does.Contain("line1<LF>").And.Contain("line5<LF>"));
+        var readNotes = data.OtherData!.Where(item => item.Source == "ReadFile").ToList();
+        Assert.That(readNotes, Has.Count.EqualTo(1));
+        // TODO SIGNAL-GAP: ReadFile note has no typed kind; the 'not verbatim' text is its only marker (WorkspaceFileEditService.cs:976)
+        Assert.That(readNotes[0].Message, Does.Contain("not verbatim"));
     }
 
     [Test]
@@ -169,7 +163,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 2, endLine: 3, showLineEndings: LineEndingDisplay.All);
 
         Assert.That(result.IsError, Is.False);
-        var source = (string)GetProp(result.SuccessData!, "source")!;
+        var source = ((FileSourceResult)result.SuccessData!).Source;
         Assert.That(source, Does.Contain("line2<LF>").And.Contain("line3<LF>"));
         Assert.That(source, Does.Not.Contain("line1").And.Not.Contain("line4"));
     }
@@ -210,11 +204,9 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", bigDocPath);
 
         Assert.That(!result.IsError, Is.True);
-        var data = result.SuccessData!;
-        var source = (string)data.GetType().GetProperty("source")!.GetValue(data)!;
-        Assert.That(source.Length, Is.EqualTo(bigSource.Length));
-        Assert.That(data.GetType().GetProperty("fileOutline"), Is.Null);
-        Assert.That(result.StatusMessage, Does.Contain("GetFileOutline"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.Source.Length, Is.EqualTo(bigSource.Length));
+        Assert.That(data.OtherData, Is.Null);
     }
 
     [Test]
@@ -240,19 +232,19 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 800);
 
         Assert.That(!result.IsError, Is.True);
-        var data = result.SuccessData!;
-        var startLine = (int)GetProp(data, "startLine")!;
-        var endLine = (int)GetProp(data, "endLine")!;
-        var source = (string)GetProp(data, "source")!;
+        var data = (FileSourceResult)result.SuccessData!;
+        var startLine = data.StartLine;
+        var endLine = data.EndLine;
+        var source = data.Source;
 
         // The whole requested range, no shortened status that would point at a re-query, no offload at the tool level.
         Assert.That(startLine, Is.EqualTo(1));
         Assert.That(endLine, Is.EqualTo(800));
         Assert.That(source.Count(c => c == '\n'), Is.EqualTo(800));
-        Assert.That(result.StatusMessage, Is.Null);
+        Assert.That(data.OtherData, Is.Null);
         // Only delivery sets the envelope flag; a ranged read reports what remains through endLine and totalLines.
         Assert.That(result.HasMoreData, Is.False);
-        Assert.That(endLine, Is.LessThan((int)GetProp(data, "totalLines")!));
+        Assert.That(endLine, Is.LessThan(data.TotalLines));
     }
 
     [Test]
@@ -275,13 +267,11 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 20);
 
         Assert.That(!result.IsError, Is.True);
-        var data = result.SuccessData!;
-        var endLine = (int)GetProp(data, "endLine")!;
-        var statusMessage = result.SuccessData?.GetType().GetProperty("StatusMessage", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)?.GetValue(result.SuccessData);
+        var data = (FileSourceResult)result.SuccessData!;
 
         // Should not be shortened (range fits easily).
-        Assert.That(endLine, Is.EqualTo(20));
-        Assert.That(statusMessage, Is.Null);
+        Assert.That(data.EndLine, Is.EqualTo(20));
+        Assert.That(data.OtherData, Is.Null);
     }
 
     [Test]
@@ -306,9 +296,9 @@ public class ReadFileTests
         // First call: request 1-800, should be shortened.
         var result1 = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 800);
         Assert.That(!result1.IsError, Is.True);
-        var data1 = result1.SuccessData!;
-        var firstEndLine = (int)GetProp(data1, "endLine")!;
-        var source1 = (string)GetProp(data1, "source")!;
+        var data1 = (FileSourceResult)result1.SuccessData!;
+        var firstEndLine = data1.EndLine;
+        var source1 = data1.Source;
 
         // Extract line numbers from first result's last content line (e.g., "// Line 295: ...")
         var lines1 = source1.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -320,8 +310,8 @@ public class ReadFileTests
         // Second call: request from firstEndLine + 1 onwards.
         var result2 = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: firstEndLine + 1, endLine: 820);
         Assert.That(!result2.IsError, Is.True);
-        var data2 = result2.SuccessData!;
-        var source2 = (string)GetProp(data2, "source")!;
+        var data2 = (FileSourceResult)result2.SuccessData!;
+        var source2 = data2.Source;
 
         // Extract the first line's line number from second result.
         var lines2 = source2.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -354,12 +344,13 @@ public class ReadFileTests
             var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", filePath);
 
             Assert.That(!result.IsError, Is.True);
-            var data = result.SuccessData!;
-            var source = (string)GetProp(data, "source")!;
-            var statusMessage = result.StatusMessage;
+            var data = (FileSourceResult)result.SuccessData!;
+            var explanations = data.OtherData!.Where(item => item.Source == "ReadFile").ToList();
 
-            Assert.That(source, Is.EqualTo(content));
-            Assert.That(statusMessage, Does.Contain("No solution is loaded"));
+            Assert.That(data.Source, Is.EqualTo(content));
+            Assert.That(explanations, Has.Count.EqualTo(1));
+            // TODO SIGNAL-GAP: no-solution explanation has no typed kind; the 'No solution is loaded' text is its only marker (WorkspaceFileEditService.cs:765)
+            Assert.That(explanations[0].Message, Does.Contain("No solution is loaded"));
         }
         finally
         {
@@ -387,9 +378,9 @@ public class ReadFileTests
             var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", filePath, showLineEndings: LineEndingDisplay.Summary);
 
             Assert.That(result.IsError, Is.False);
-            var data = result.SuccessData!;
-            Assert.That(GetProp(data, "lineEndings") as string, Does.Contain("CRLF"));
-            Assert.That((string)GetProp(data, "source")!, Is.EqualTo("line1\r\nline2\r\n"));
+            var data = (FileSourceResult)result.SuccessData!;
+            Assert.That(data.LineEndings, Does.Contain("CRLF"));
+            Assert.That(data.Source, Is.EqualTo("line1\r\nline2\r\n"));
         }
         finally
         {
@@ -417,11 +408,14 @@ public class ReadFileTests
             var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", filePath, showLineEndings: LineEndingDisplay.All);
 
             Assert.That(result.IsError, Is.False);
-            var data = result.SuccessData!;
-            Assert.That(GetProp(data, "lineEndings"), Is.Not.Null);
-            Assert.That((string)GetProp(data, "source")!, Does.Contain("line1<CRLF>").And.Contain("line2<CRLF>"));
-            Assert.That(result.StatusMessage, Does.Contain("not verbatim"));
-            Assert.That(result.StatusMessage, Does.Contain("No solution is loaded"));
+            var data = (FileSourceResult)result.SuccessData!;
+            Assert.That(data.LineEndings, Is.Not.Null);
+            Assert.That(data.Source, Does.Contain("line1<CRLF>").And.Contain("line2<CRLF>"));
+            var readNotes = data.OtherData!.Where(item => item.Source == "ReadFile").ToList();
+            Assert.That(readNotes, Has.Count.EqualTo(1));
+            // TODO SIGNAL-GAP: the no-solution explanation and the line-ending note are one ReadFile item; only their text tells them apart (WorkspaceFileEditService.cs:765-768)
+            Assert.That(readNotes[0].Message, Does.Contain("not verbatim"));
+            Assert.That(readNotes[0].Message, Does.Contain("No solution is loaded"));
         }
         finally
         {
@@ -449,9 +443,9 @@ public class ReadFileTests
             var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", filePath);
 
             Assert.That(result.IsError, Is.False);
-            var data = result.SuccessData!;
-            Assert.That(HasProp(data, "lineEndings"), Is.False);
-            Assert.That((string)GetProp(data, "source")!, Is.EqualTo("line1\r\nline2\r\n"));
+            var data = (FileSourceResult)result.SuccessData!;
+            Assert.That(data.LineEndings, Is.Null);
+            Assert.That(data.Source, Is.EqualTo("line1\r\nline2\r\n"));
         }
         finally
         {
@@ -501,7 +495,7 @@ public class ReadFileTests
             var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", filePath);
 
             Assert.That(result.IsError, Is.False);
-            Assert.That((string)GetProp(result.SuccessData!, "source")!, Is.EqualTo(content));
+            Assert.That(((FileSourceResult)result.SuccessData!).Source, Is.EqualTo(content));
         }
         finally
         {
@@ -620,7 +614,7 @@ public class ReadFileTests
 
         var rangeRetry = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: start, endLine: end);
         Assert.That(rangeRetry.IsError, Is.False);
-        Assert.That(rangeRetry.SuccessData!.ToString(), Does.Contain("Value()"));
+        Assert.That(((FileSourceResult)rangeRetry.SuccessData!).Source, Does.Contain("Value()"));
     }
 
     [Test]
@@ -780,9 +774,10 @@ public class ReadFileTests
             var result = await _tools.ReadFileTool(reason: "test message", path);
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-            Assert.That(result.Findings?.Count ?? 0, Is.EqualTo(1));
-            Assert.That(result.Findings![0].Source, Is.EqualTo("ReadFile"));
-            Assert.That(result.Findings![0].Message, Does.Contain("(CRLF): 2"));
+            var readNotes = ((FileSourceResult)result.SuccessData!).OtherData!.Where(item => item.Source == "ReadFile").ToList();
+            Assert.That(readNotes, Has.Count.EqualTo(1));
+            // TODO SIGNAL-GAP: mixed-ending item has no count field; its '(CRLF): 2' text is the only carrier (WorkspaceFileEditService.cs:976)
+            Assert.That(readNotes[0].Message, Does.Contain("(CRLF): 2"));
         }
         finally
         {
@@ -799,7 +794,7 @@ public class ReadFileTests
             var result = await _tools.ReadFileTool(reason: "test message", path);
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-            Assert.That(result.Findings?.Count ?? 0, Is.Zero);
+            Assert.That(((FileSourceResult)result.SuccessData!).OtherData, Is.Null);
         }
         finally
         {
@@ -816,8 +811,8 @@ public class ReadFileTests
             var result = await _tools.ReadFileTool(reason: "test message", path, startLine: 1, endLine: 2);
 
             Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-            Assert.That(result.Findings?.Count ?? 0, Is.EqualTo(1));
-            Assert.That(result.Findings![0].Source, Is.EqualTo("ReadFile"));
+            var readNotes = ((FileSourceResult)result.SuccessData!).OtherData!.Where(item => item.Source == "ReadFile").ToList();
+            Assert.That(readNotes, Has.Count.EqualTo(1));
         }
         finally
         {
@@ -864,7 +859,8 @@ public class ReadFileTests
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
         Assert.That(view.Member.Kind, Is.EqualTo("constructor"));
-        Assert.That(result.Findings.Any(f => f.Message.Contains("preferredTarget: class")), Is.True);
+        // TODO SIGNAL-GAP: the preferredTarget hint has no typed field; only the MemberSource note text carries it (Engines.Basic production)
+        Assert.That(((MemberSourceViewResult)result.SuccessData!).OtherData!.Any(item => item.Source == "MemberSource" && item.Message.Contains("preferredTarget: class")), Is.True);
     }
 
     [Test]

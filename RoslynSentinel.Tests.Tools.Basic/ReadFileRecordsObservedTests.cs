@@ -1,9 +1,8 @@
-using System.Reflection;
-
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
@@ -54,9 +53,6 @@ public class ReadFileRecordsObservedTests
         Assert.That(TryObserved(path, out var hash), Is.True, $"No observed entry was recorded for '{path}'.");
         return hash;
     }
-
-    private static object? GetProp(object data, string name) =>
-        data.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance)!.GetValue(data);
 
     [Test]
     public async Task WholeFileRead_SolutionDocument_RecordsHashOfFullText()
@@ -152,8 +148,9 @@ public class ReadFileRecordsObservedTests
         var result = await _tools.ReadFileTool(reason: "test observed large file read", path);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(result.StatusMessage, Does.Contain("over the inline limit"));
-        Assert.That((string)GetProp(result.SuccessData!, "source")!, Does.StartWith("// line 00001"));
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.StartWith("// line 00001"));
+        Assert.That(data.OtherData, Is.Null);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(text)));
     }
 

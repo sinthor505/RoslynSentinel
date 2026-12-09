@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -204,8 +205,7 @@ public class CreateFileDeleteFileTests
         var readResult = await workspaceTools.ReadFileTool(reason: "test message", newFile);
 
         Assert.That(!readResult.IsError, Is.True, readResult.ErrorData?.Message);
-        var data = readResult.SuccessData!;
-        var source = (string)data.GetType().GetProperty("source")!.GetValue(data)!;
+        var source = ((FileSourceResult)readResult.SuccessData!).Source;
         Assert.That(source, Is.EqualTo(content));
     }
 

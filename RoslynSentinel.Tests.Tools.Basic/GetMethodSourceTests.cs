@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -409,7 +410,7 @@ public class GetMethodSourceTests
         var read = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: startLine, endLine: endLine);
 
         Assert.That(!read.IsError, Is.True);
-        var source = (string)read.SuccessData!.GetType().GetProperty("source")!.GetValue(read.SuccessData)!;
+        var source = ((FileSourceResult)read.SuccessData!).Source;
         Assert.That(source, Does.Contain("Run(int x)"));
         Assert.That(source, Does.Not.Contain("Run(string s)"));
     }
