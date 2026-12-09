@@ -1742,7 +1742,9 @@ public class StructuralRefactoringEngine
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, memberName, cancellationToken).Where(c => c.Kind is CandidateKind.Method or CandidateKind.Property or CandidateKind.Constructor).ToList();
         MemberDeclarationSyntax? target;
         string? snippetWarning;
-        var resolved = SyntaxTargetResolver.ResolveBySnippetWithWarning(candidates, text, contextSnippet, lineBefore, lineAfter, (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode), trustSingleCandidate: true, filePath: document.FilePath ?? string.Empty);
+        #pragma warning disable CS0618 // D32: code-transform tools keep the single-candidate shortcut
+        var resolved = SyntaxTargetResolver.ResolveBySnippetTrustingSingleCandidate(candidates, text, contextSnippet, lineBefore, lineAfter, (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode), filePath: document.FilePath ?? string.Empty);
+#pragma warning restore CS0618
         target = resolved.Candidate?.Node as MemberDeclarationSyntax;
         snippetWarning = resolved.Warning;
 

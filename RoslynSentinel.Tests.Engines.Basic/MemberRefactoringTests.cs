@@ -2951,37 +2951,30 @@ public class OrderService
                  + "agent nonetheless passed a defensive contextSnippet that didn't match the file "
                  + "(a formatting/indentation mismatch unrelated to which member was targeted), and "
                  + "the call failed twice with 'contextSnippet not found' even though there was "
-                 + "nothing to disambiguate. A contextSnippet that doesn't match must not block "
-                 + "resolution when the name alone is already unambiguous.")]
+                 + "nothing to disambiguate. D11 reverses the original fix: a contextSnippet that "
+                 + "matches nothing is now NotFound even when the name alone is unambiguous.")]
     public async Task ReplaceMember_SingleNonOverloadedMember_MismatchedContextSnippetIsIgnored()
     {
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
-            contextSnippet: "this text does not appear anywhere in the file");
-
-        Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
-        Assert.That(result.UpdatedText, Does.Contain("DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage)"));
-        Assert.That(result.UpdatedText, Does.Not.Contain("ContosoOrders.Core.Discounts.DiscountCalculator"));
+        var before = await CurrentTextAsync("Order.cs");
+        await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
+            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
+        Assert.That(await CurrentTextAsync("Order.cs"), Is.EqualTo(before));
     }
 
     [Test]
-    [Description("The single-candidate shortcut still succeeds on a mismatched contextSnippet, but now reports one "
-             + "non-fatal warning naming the member so the caller can verify the edit hit the intended target.")]
+    [Description("A contextSnippet that matches nothing in the single candidate is NotFound (D11): no write and no warning item.")]
     public async Task ReplaceMember_SingleNonOverloadedMember_MismatchedContextSnippetWarnsOnce()
     {
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var result = await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
-            contextSnippet: "this text does not appear anywhere in the file");
-
-        Assert.That(result.UpdatedText, Is.Not.Empty, result.Message);
-        Assert.That(result.Warnings, Is.Not.Null);
-        Assert.That(result.Warnings!, Has.Count.EqualTo(1));
-        Assert.That(result.Warnings![0], Does.Contain("ApplyDiscount"));
-        Assert.That(result.Warnings![0], Does.Contain("exactly one candidate"));
+        var before = await CurrentTextAsync("Order.cs");
+        await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
+            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
+        Assert.That(await CurrentTextAsync("Order.cs"), Is.EqualTo(before));
     }
 
     [Test]

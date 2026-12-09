@@ -76,8 +76,8 @@ namespace RoslynSentinel.Common
         }
 
         /// <summary>
-        /// Non-fatal notes about a successful edit (for example a contextSnippet that was ignored because exactly one
-        /// candidate existed). Null when there are none. Not serialized: ToJsonSummary has 13 callers whose output shape
+        /// Non-fatal notes about a successful edit (for example a shadowed local function hint, or the ConvertExpressionBody
+        /// single-candidate contextSnippet warning). Null when there are none. Not serialized: ToJsonSummary has 13 callers whose output shape
         /// must not change; the tool layer surfaces these through its own response payload instead.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]

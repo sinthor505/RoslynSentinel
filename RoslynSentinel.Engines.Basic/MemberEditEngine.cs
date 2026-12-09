@@ -270,7 +270,7 @@ public class MemberEditEngine
     /// Member(replace) for a local-function target: newMemberSource must be exactly one local function statement (nothing after it, no
     /// access modifiers, no diagnostics). Replaces through the same formatting path and AlreadyInTargetState check as members.
     /// </summary>
-    private async Task<DocumentEditResult> ReplaceLocalFunctionAsync(FilePathWrapper filePath, Document document, SyntaxNode root, LocalFunctionStatementSyntax target, string newSource, string memberName, string? snippetWarning, string? shadowedLocalFunctionHint, CancellationToken cancellationToken)
+    private async Task<DocumentEditResult> ReplaceLocalFunctionAsync(FilePathWrapper filePath, Document document, SyntaxNode root, LocalFunctionStatementSyntax target, string newSource, string memberName, string? shadowedLocalFunctionHint, CancellationToken cancellationToken)
     {
         var owner = DescribeLocalFunctionOwner(target);
         var trimmed = newSource.Trim();
@@ -303,7 +303,7 @@ public class MemberEditEngine
             FilePath = filePath,
             Message = $"// Replaced with {description}.",
             UpdatedText = replacedText,
-            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+            Warnings = ReplaceWarnings(shadowedLocalFunctionHint)
         };
     }
 
@@ -316,23 +316,20 @@ public class MemberEditEngine
         return string.Join(".", new[] { ownerType?.Identifier.ValueText, memberName }.Where(part => !string.IsNullOrEmpty(part)));
     }
 
-    /// <summary>Warnings for a Member(replace) response: the snippet-resolution warning and the shadowed local function hint, when present.</summary>
-    private static string[]? ReplaceWarnings(string? snippetWarning, string? shadowedLocalFunctionHint)
+    /// <summary>Warnings for a Member(replace) response: the shadowed local function hint, when present.</summary>
+    private static string[]? ReplaceWarnings(string? shadowedLocalFunctionHint)
     {
-        var warnings = new List<string>();
-        if (snippetWarning != null) warnings.Add(snippetWarning);
-        if (shadowedLocalFunctionHint != null) warnings.Add(shadowedLocalFunctionHint);
-        return warnings.Count == 0 ? null : warnings.ToArray();
+        return shadowedLocalFunctionHint == null ? null : [shadowedLocalFunctionHint];
     }
 
     public async Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        var (_, document, root, member, snippetWarning, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var (_, document, root, member, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
         // A local function has its own grammar (one local function statement), so it is checked before the member-shaped rules below.
         if (member is LocalFunctionStatementSyntax localFunction)
         {
-            return await ReplaceLocalFunctionAsync(filePath, document, root, localFunction, newSource, memberName, snippetWarning, shadowedLocalFunctionHint, cancellationToken);
+            return await ReplaceLocalFunctionAsync(filePath, document, root, localFunction, newSource, memberName, shadowedLocalFunctionHint, cancellationToken);
         }
 
         // Must run before the ContainsDiagnostics check below: a multi-member source always has
@@ -393,7 +390,7 @@ public class MemberEditEngine
             FilePath = filePath,
             Message = $"// Replaced with {MemberSnippetParser.DescribeParsedMember(newMember)}.",
             UpdatedText = replacedText,
-            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+            Warnings = ReplaceWarnings(shadowedLocalFunctionHint)
         };
     }
 
@@ -446,7 +443,7 @@ public class MemberEditEngine
     /// contextSnippet/lineBefore/lineAfter), shared by <see cref="ReplaceMemberAsync"/> and <see cref="ReplaceMemberWithAdditionsAsync"/>.
     /// The anchor is resolved against the file as it is now, so it can only ever name an existing member, never one being added.
     /// </summary>
-    private async Task<(Solution Solution, Document Document, SyntaxNode Root, SyntaxNode Member, string? SnippetWarning, string? ShadowedLocalFunctionHint)> ResolveReplaceTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, CancellationToken cancellationToken)
+    private async Task<(Solution Solution, Document Document, SyntaxNode Root, SyntaxNode Member, string? ShadowedLocalFunctionHint)> ResolveReplaceTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, CancellationToken cancellationToken)
     {
         // excludeInterfaceMembers: false -- replace must be able to target an interface's own
         // member declaration (e.g. ISolutionProvider.CurrentSolution), not just implementers.
@@ -478,14 +475,14 @@ public class MemberEditEngine
         var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(combined);
         var memberCandidates = memberMatches.Where(kept.Contains).ToList();
         var resolved = SyntaxTargetResolver.ResolveBySnippetWithWarning(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
-            (candidates, matches, failureMode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), trustSingleCandidate: true, filePath: document.FilePath ?? string.Empty);
+            (candidates, matches, failureMode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), filePath: document.FilePath ?? string.Empty);
         var member = resolved.Candidate?.Node;
         if (member == null)
         {
             throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
-        return (solution, document, root, member, resolved.Warning, shadowedLocalFunctionHint);
+        return (solution, document, root, member, shadowedLocalFunctionHint);
     }
 
     /// <summary>
@@ -506,7 +503,7 @@ public class MemberEditEngine
             return await ReplaceMemberAsync(filePath, memberName, newSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         }
 
-        var (solution, document, root, resolvedTarget, snippetWarning, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        var (solution, document, root, resolvedTarget, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
 
         if (resolvedTarget is LocalFunctionStatementSyntax localTarget)
         {
@@ -579,7 +576,7 @@ public class MemberEditEngine
             FilePath = filePath,
             Message = $"// Replaced with {MemberSnippetParser.DescribeParsedMember(replacement)}; added {MemberSnippetParser.DescribeAddedMembers(additions)} after it.",
             UpdatedText = updatedText,
-            Warnings = ReplaceWarnings(snippetWarning, shadowedLocalFunctionHint)
+            Warnings = ReplaceWarnings(shadowedLocalFunctionHint)
         };
     }
 

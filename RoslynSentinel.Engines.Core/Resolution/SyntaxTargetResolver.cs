@@ -708,10 +708,7 @@ public static class SyntaxTargetResolver
     /// Throws ToolNotFoundException (snippet matched nothing) or ToolAmbiguousMatchException (2+ snippet
     /// matches, a null snippet with 2+ candidates, or the single match fell outside every candidate), each carrying the hintBuilder-produced
     /// message. Callers catch ToolException and copy ex.ErrorCode onto their result.
-    /// trustSingleCandidate: true keeps the single-candidate shortcut (a lone candidate is returned without
-    /// requiring contextSnippet to select it); this wrapper discards the warning that
-    /// <see cref="ResolveBySnippetWithWarning"/> produces for a snippet the shortcut ignored. It is unrelated to the
-    /// whitespace tolerance tier. Default false validates every supplied snippet.
+    /// Every supplied non-blank snippet is validated, including against a lone candidate.
     /// </summary>
     public static SyntaxNodeCandidate? ResolveBySnippetOrThrow(
         List<SyntaxNodeCandidate> candidates,
@@ -719,17 +716,15 @@ public static class SyntaxTargetResolver
         string? contextSnippet,
         string? lineBefore,
         string? lineAfter,
-        Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, bool trustSingleCandidate = false, string? filePath = null)
+        Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
     {
         return ResolveBySnippetWithWarning(
-            candidates, sourceText, contextSnippet, lineBefore, lineAfter, hintBuilder, trustSingleCandidate, filePath).Candidate;
+            candidates, sourceText, contextSnippet, lineBefore, lineAfter, hintBuilder, filePath).Candidate;
     }
 
     /// <summary>
-    /// Same resolution and exceptions as <see cref="ResolveBySnippetOrThrow"/>, but also returns a non-fatal warning.
-    /// The warning is non-null only when trustSingleCandidate is true, exactly one candidate exists, and a non-blank
-    /// contextSnippet does not match anywhere inside that candidate's declaration (so the shortcut ignored a snippet
-    /// that the validating path would have rejected or resolved elsewhere). Candidate is null only when there are no candidates.
+    /// Same resolution and exceptions as <see cref="ResolveBySnippetOrThrow"/>; the Warning slot is always null here
+    /// (kept for the tuple shape). Candidate is null only when there are no candidates.
     /// A null contextSnippet with more than one candidate throws ToolAmbiguousMatchException instead of returning the first candidate.
     /// </summary>
     public static (SyntaxNodeCandidate? Candidate, string? Warning) ResolveBySnippetWithWarning(
@@ -738,7 +733,7 @@ public static class SyntaxTargetResolver
         string? contextSnippet,
         string? lineBefore,
         string? lineAfter,
-        Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, bool trustSingleCandidate = false, string? filePath = null)
+        Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
     {
         if (contextSnippet == null && candidates.Count > 1)
         {
@@ -748,19 +743,6 @@ public static class SyntaxTargetResolver
         if (contextSnippet == null || candidates.Count == 0)
         {
             return (candidates.FirstOrDefault(), null);
-        }
-
-        // trustSingleCandidate: true keeps the single-candidate shortcut for the two tool paths (ReplaceMember and
-        // ConvertExpressionBody). A blank snippet is silent; a non-blank one that does not match inside the candidate warns.
-        if (trustSingleCandidate && candidates.Count == 1)
-        {
-            var only = candidates[0];
-            if (string.IsNullOrWhiteSpace(contextSnippet) || SnippetMatchesInside(sourceText, contextSnippet, lineBefore, lineAfter, only.Node.Span))
-            {
-                return (only, null);
-            }
-
-            return (only, $"contextSnippet did not match inside the only candidate declaration '{only.Name}'; it was ignored because there is exactly one candidate. Verify the edit targeted the member you intended.");
         }
 
         // A blank snippet cannot be validated against anything; with one candidate it is the same as no snippet.
@@ -835,6 +817,34 @@ public static class SyntaxTargetResolver
             lead: null,
             scope: outside > 0 ? $"{outside} further match(es) of contextSnippet lie outside the candidate declarations and are not listed." : null,
             hintBuilder(candidates, matchStarts, "ambiguous"), survivorCandidates);
+    }
+
+    /// <summary>
+    /// The old single-candidate shortcut for the code-transform tools: with exactly one candidate and a non-null snippet, the
+    /// candidate is returned without the snippet having to select it. A blank snippet is silent; a non-blank one that does not match
+    /// inside the candidate returns a warning. Every other case takes the strict <see cref="ResolveBySnippetWithWarning"/> path.
+    /// </summary>
+    [Obsolete("D32: code-transform tools keep the single-candidate shortcut; remove with the tool")]
+    public static (SyntaxNodeCandidate? Candidate, string? Warning) ResolveBySnippetTrustingSingleCandidate(
+        List<SyntaxNodeCandidate> candidates,
+        SourceText sourceText,
+        string? contextSnippet,
+        string? lineBefore,
+        string? lineAfter,
+        Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
+    {
+        if (contextSnippet != null && candidates.Count == 1)
+        {
+            var only = candidates[0];
+            if (string.IsNullOrWhiteSpace(contextSnippet) || SnippetMatchesInside(sourceText, contextSnippet, lineBefore, lineAfter, only.Node.Span))
+            {
+                return (only, null);
+            }
+
+            return (only, $"contextSnippet did not match inside the only candidate declaration '{only.Name}'; it was ignored because there is exactly one candidate. Verify the edit targeted the member you intended.");
+        }
+
+        return ResolveBySnippetWithWarning(candidates, sourceText, contextSnippet, lineBefore, lineAfter, hintBuilder, filePath);
     }
 
     /// <summary>

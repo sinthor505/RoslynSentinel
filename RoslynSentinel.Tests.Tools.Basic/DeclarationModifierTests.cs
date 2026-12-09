@@ -105,10 +105,9 @@ public sealed class DeclarationModifierTests
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = BuildStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true);
-        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
-        var summary = (AppliedChangeSummary)result.SuccessData!;
-        Assert.That(summary.OtherData?.Any(item => item.Source == OtherDataItem.Sources.Member) ?? false, Is.True);
-        // dryRun must not write anything.
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        // A mismatching snippet is an error now (D11), so there is no Member warning item; nothing is written.
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
 
         var matching = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)", dryRun: true);
@@ -121,15 +120,15 @@ public sealed class DeclarationModifierTests
     [Category("RefactoringStructuralTools")]
     public async Task ChokepointAndOwnItems_BothKept()
     {
-        // ApplyOtherData stands in for the write chokepoint item; the Member replace with a mismatched contextSnippet adds its own Member item in the same result.
+        // ApplyOtherData stands in for the write chokepoint item; Member replace no longer adds its own warning item (D11), so only the chokepoint item remains.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         workspace.Manager.ApplyOtherData = [new OtherDataItem("WriteChokepoint", "chokepoint item")];
         var tools = BuildStructuralTools(workspace.Manager);
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "if (OrderId == 1)");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         var sources = ((AppliedChangeSummary)result.SuccessData!).OtherData?.Select(item => item.Source).ToList() ?? [];
         Assert.That(sources, Does.Contain("WriteChokepoint"));
-        Assert.That(sources, Does.Contain(OtherDataItem.Sources.Member));
+        Assert.That(sources, Does.Not.Contain(OtherDataItem.Sources.Member));
     }
 
     [Test]

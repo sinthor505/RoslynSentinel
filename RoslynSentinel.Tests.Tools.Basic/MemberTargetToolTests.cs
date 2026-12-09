@@ -109,6 +109,50 @@ public sealed class MemberTargetToolTests
         Assert.That(text, Does.Contain("public enum Mode { Name, Other }"));
     }
 
+    private static readonly string SingleTargetWithNeighbour = Crlf("""
+        namespace TestProj;
+
+        public class Worker
+        {
+            public int Target()
+            {
+                return 1;
+            }
+
+            public int Neighbour()
+            {
+                var marker = 2;
+                return marker;
+            }
+        }
+        """);
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Replace_SingleCandidate_SnippetMatchesNothing_IsNotFoundAndWritesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, SingleTargetWithNeighbour));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(SingleTargetWithNeighbour));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Replace_SingleCandidate_SnippetElsewhereInFile_IsAmbiguousWithCandidates()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, SingleTargetWithNeighbour));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "var marker = 2;");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
+        Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(SingleTargetWithNeighbour));
+    }
+
     private static readonly string TypeAndConstructor = Crlf("""
         namespace TestProj;
 
