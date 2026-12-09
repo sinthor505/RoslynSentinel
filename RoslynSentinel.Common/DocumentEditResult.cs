@@ -56,6 +56,10 @@ namespace RoslynSentinel.Common
         [JsonIgnore]
         public bool BackingFieldRemoved { get; init; }
 
+        /// <summary>ExtractLocalVariable only: the name of the variable actually created (after any collision suffix); null for other operations. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
+        [JsonIgnore]
+        public string? ExtractedVariableName { get; init; }
+
         public DocumentChangeSet Changes { get; init; } = new DocumentChangeSet();
 
         // DEFERRED (accepted 2026-10-22, finding #22): UpdatedText is excluded from JSON summaries, so generate-style tools do not show the generated text.

@@ -251,8 +251,9 @@ public class RefactoringExtractionDocsService
                 return guardResult;
             }
 
+            var createdName = result.ExtractedVariableName ?? variableName;
             var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
-            var apply = await ValidateAndApplyAsync(changes, $"Extract local variable '{variableName}'.", "ExtractLocalVariable", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var apply = await ValidateAndApplyAsync(changes, $"Extract local variable '{createdName}'.", "ExtractLocalVariable", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
             // Not wired into MemberChangedContentResult: unlike MemberTool/ConstructorParameterTool, the new
@@ -260,7 +261,7 @@ public class RefactoringExtractionDocsService
             // returns the whole-file UpdatedText, so reconstructing just the new "var x = ..." line
             // here would mean duplicating ExtractLocalVariableAsync's formatting logic. Revisit only
             // if that engine method is changed to return the new declaration text alongside UpdatedText.
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{variableName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: false) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{createdName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: false) };
         }
         catch (Exception ex)
         {

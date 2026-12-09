@@ -435,4 +435,48 @@ public class Printer
         Assert.That(result.UpdatedText, Does.Contain("var sum"), "Should declare with the whole expression");
         Assert.That(result.UpdatedText, Does.Contain("return sum"), "Should replace the whole expression, not a sub-part of it");
     }
+
+    // D21: a snippet that is only part of an expression is refused (no nearest-enclosing-expression fallback);
+    // the engine returns text rather than writing, so "writes nothing" is the throw itself.
+    [Test]
+    public async Task ExtractLocalVariable_PartialExpressionText_IsRefusedAndWritesNothing()
+    {
+        const string source = @"
+public class Calc
+{
+    public int Sum(int a, int b, int c)
+    {
+        return a + b + c;
+    }
+}";
+        SetSource(source, "Test.cs");
+
+        // "b + c" is not a whole expression: the tree is (a + b) + c, so no expression spans exactly b..c.
+        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        {
+            await _refactoringEngine.ExtractLocalVariableAsync("Test.cs", "b + c", "tail");
+        });
+    }
+
+    // D21: the typed ExtractedVariableName carries the name actually created after a collision suffix.
+    [Test]
+    public async Task ExtractLocalVariable_NameCollision_ReportsTheActualVariableName()
+    {
+        const string source = @"
+public class Counter
+{
+    public void Count()
+    {
+        int result = 5;
+        int result1 = 10;
+        Console.WriteLine(2 + 3);
+    }
+}";
+        SetSource(source, "Test.cs");
+
+        var result = await _refactoringEngine.ExtractLocalVariableAsync("Test.cs", "2 + 3", "result");
+
+        Assert.That(result.ExtractedVariableName, Is.EqualTo("result2"));
+        Assert.That(result.ExtractedVariableName, Is.Not.EqualTo("result"));
+    }
 }

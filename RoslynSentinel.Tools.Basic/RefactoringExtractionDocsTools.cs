@@ -72,7 +72,7 @@ public class RefactoringExtractionDocsTools
     public Task<SentinelCallToolResult<object>> ExtractLocalVariableTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("The whole expression to extract, copied verbatim from a prior ReadFile/GetMethodSource result (whitespace differences are tolerated). Not a search anchor like contextSnippet: a partial expression may silently extract the wrong span.")]
+        [Description("The whole expression to extract, copied verbatim from a prior ReadFile/GetMethodSource result (whitespace differences are tolerated). Not a search anchor like contextSnippet: a partial expression is refused with the whole expressions at that position listed.")]
         [Consumes(DataTag.ContextSnippet, required: true)] string exactExpressionText,
         [Consumes(DataTag.SymbolName)] string variableName,
         [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null,

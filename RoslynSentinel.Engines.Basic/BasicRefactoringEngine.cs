@@ -839,21 +839,16 @@ public class BasicRefactoringEngine
         // of a complete one.
         var normalizedSnippet = System.Text.RegularExpressions.Regex.Replace(contextSnippet.Trim(), @"\s+", " ");
         var exactMatch = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == pos && System.Text.RegularExpressions.Regex.Replace(e.ToString().Trim(), @"\s+", " ") == normalizedSnippet).FirstOrDefault();
-        // Fallback: contextSnippet didn't match a whole expression's text at this position -> walk from
-        // the token at the position up to the nearest enclosing expression instead. This is inherently
-        // ambiguous (a partial/short contextSnippet can resolve to a larger expression than the caller
-        // intended), so it only ever kicks in when the exact match above fails, and never overrides it.
-        var expression = exactMatch ?? root.FindToken(pos).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
+        // No nearest-enclosing-expression fallback (D21): a snippet that is only part of an expression is
+        // refused, listing the whole expressions that start at the match or enclose its first token, so the
+        // caller picks one instead of silently extracting a larger expression than it named.
+        var expression = exactMatch;
         if (expression == null)
         {
-            // The snippet DID resolve to a text position (pos, above) -> the failure is that no
-            // ExpressionSyntax boundary aligns with it (e.g. the snippet spans a statement, a
-            // keyword, or crosses an expression boundary). Report where it landed instead of a
-            // bare "not found", since that position is real, already-available information -> a
-            // caller reading only "expression not found" has no way to tell its snippet was even
-            // located at all versus silently mismatched.
             var landedLine = text.Lines.GetLineFromPosition(pos).LineNumber + 1;
-            throw new ToolTargetIneligibleException($"Cannot convert: contextSnippet was found at line {landedLine}, but it does not " + "align to a single, whole extractable expression there (it may span a statement, a keyword, " + "or cross an expression boundary). Narrow the snippet to exactly one expression's text.");
+            var wholeExpressions = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == pos).Concat(root.FindToken(pos).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>() ?? Enumerable.Empty<ExpressionSyntax>()).Select(e => System.Text.RegularExpressions.Regex.Replace(e.ToString().Trim(), @"\s+", " ")).Where(s => s.Length > 0).Distinct().Take(8).Select(s => "'" + (s.Length > 120 ? s.Substring(0, 120) + "..." : s) + "'").ToList();
+            var listing = wholeExpressions.Count == 0 ? "No expression starts at or encloses that position." : "Whole expressions at that position: " + string.Join(", ", wholeExpressions) + ".";
+            throw new ToolInvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). {listing} exactExpressionText takes the full text of exactly one expression.");
         }
 
         // Find the containing method
@@ -950,6 +945,7 @@ public class BasicRefactoringEngine
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
+            ExtractedVariableName = varName,
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, newRoot, currentBlock, newBlock, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
         };
     }

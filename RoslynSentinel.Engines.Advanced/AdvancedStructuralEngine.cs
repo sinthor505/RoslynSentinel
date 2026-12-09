@@ -663,6 +663,7 @@ public class StructuralRefactoringEngine
         var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
         var position = snippetMatch.Start;
         var token = root.FindToken(position);
+        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
         var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
         if (expression == null)
         {
@@ -757,6 +758,7 @@ public class StructuralRefactoringEngine
         }
 
         var token = root.FindToken(position);
+        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
         var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
         if (expression == null)
         {
@@ -824,7 +826,8 @@ public class StructuralRefactoringEngine
         // the snippet -> handles compound expressions like "a + b".
         var trimmedSnippet = contextSnippet.Trim();
         var expression = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == position && e.ToString().Trim() == trimmedSnippet).FirstOrDefault() // Fallback: walk from the token at the position up to the first expression.
- ?? root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
+        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
+        ?? root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
         if (expression == null)
         {
             throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
