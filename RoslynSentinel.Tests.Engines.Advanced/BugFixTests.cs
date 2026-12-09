@@ -3830,8 +3830,8 @@ public class Calc
     }
 }";
                 SetSource(code, "Calc.cs");
-                var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.InlineMethodAsync("Calc.cs", "Twice"));
-                Assert.That(ex!.Message, Does.Contain("declared 2 times"));
+                var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _advancedStructuralEngine.InlineMethodAsync("Calc.cs", "Twice"));
+                Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
             }
 
             [Test]
@@ -3853,8 +3853,8 @@ public class Second
     }
 }";
                 SetSource(code, "Pair.cs");
-                var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.InlineMethodAsync("Pair.cs", "Helper"));
-                Assert.That(ex!.Message, Does.Contain("declared 2 times"));
+                var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _advancedStructuralEngine.InlineMethodAsync("Pair.cs", "Helper"));
+                Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
             }
 
             [Test]

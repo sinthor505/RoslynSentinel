@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -29,7 +30,7 @@ public class SemanticRefactoringEngine
     /// - No variable shadowing in nested scopes
     /// - Complex expressions will be parenthesized if needed
     /// </summary>
-    public async Task<string> InlineVariableAsync(FilePathWrapper filePath, string variableName, CancellationToken cancellationToken = default)
+    public async Task<string> InlineVariableAsync(FilePathWrapper filePath, string variableName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
@@ -45,9 +46,36 @@ public class SemanticRefactoringEngine
         }
 
         // Find the variable declaration
-        var variableMatches = root.DescendantNodes().OfType<VariableDeclaratorSyntax>()
+        var sameNameDeclarators = root.DescendantNodes().OfType<VariableDeclaratorSyntax>()
             .Where(v => v.Identifier.Text == variableName).ToList();
-        var variable = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(variableMatches, "Variable", variableName);
+        // The candidates are the file's local declarators; a field or event field is not a local variable.
+        var localDeclarators = sameNameDeclarators.Where(v => v.Parent?.Parent is not (FieldDeclarationSyntax or EventFieldDeclarationSyntax)).ToList();
+        if (localDeclarators.Count == 0 && sameNameDeclarators.Count > 0)
+        {
+            throw new ToolTargetIneligibleException($"'{variableName}' in '{Path.GetFileName(filePath)}' is a field, not a local variable. Inline a field with {ToolCallHint.Call("Inline", ("filePath", filePath.ToString()), ("targetName", variableName), ("kind", "field"))}.");
+        }
+
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var localCandidates = SyntaxTargetResolver.FilterByContainingTypeStrict(
+            localDeclarators.Select(v => SyntaxTargetResolver.DescribeNode(v.Parent?.Parent is LocalDeclarationStatementSyntax statement ? statement : v, variableName, sourceText)).ToList(), containerName);
+        // A candidate's node is the whole declaration statement (so a full-line contextSnippet selects it); a declarator elsewhere (for, using) is its own node.
+        SyntaxNode? variableNode;
+        try
+        {
+            variableNode = SyntaxTargetResolver.ResolveBySnippetOrThrow(
+                localCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+                (hintCandidates, matches, failureMode) => SyntaxTargetMessages.BuildInlineHint(hintCandidates, matches, failureMode, sourceText, document.FilePath ?? filePath.ToString(), "variable", variableName),
+                filePath: document.FilePath ?? filePath.ToString())?.Node;
+        }
+        catch (ToolAmbiguousMatchException ex) when (ex.Candidates is not null)
+        {
+            // The candidate record has no local kind; DescribeNode labels a declarator a field, so relabel it for the caller.
+            throw new ToolAmbiguousMatchException(ex.Message, ex.Candidates.Select(c => c with { Kind = "local" }).ToList(), ex.Snippet);
+        }
+
+        var variable = variableNode is LocalDeclarationStatementSyntax resolvedStatement
+            ? resolvedStatement.Declaration.Variables.Where(v => v.Identifier.Text == variableName).SingleOrDefault()
+            : variableNode as VariableDeclaratorSyntax;
 
         if (variable?.Initializer?.Value == null)
         {

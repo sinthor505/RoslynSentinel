@@ -20,14 +20,13 @@ public sealed class AmbiguousNameTargetToolTests
     [Category("AdvancedRefactoringTools")]
     public async Task InlineSymbol_MethodNameDeclaredTwice_ReturnsErrorNamingTargetAndWritesNothing()
     {
-        // InlineMethod reports >1 declaration as ToolTargetIneligible rather than Ambiguous; that is accepted here,
-        // so this test asserts only that the call is refused, names 'Calc', and leaves the file untouched.
         var original = "public class First\n{\n    public int Calc() => 1;\n}\n\npublic class Second\n{\n    public int Calc() => 2;\n    public int Use() => Calc();\n}\n".ReplaceLineEndings("\r\n");
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", InlineKind.method);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Does.Contain("Calc"));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.StructuredDetail, Has.Count.EqualTo(2), "Both declarations are listed as typed candidates.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 

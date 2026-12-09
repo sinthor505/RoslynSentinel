@@ -53,6 +53,10 @@ public static class ToolParams
     */
     public const string ContextSnippet = "Short verbatim line from the source, unique in the file; add lineBefore/lineAfter if still ambiguous.";
 
+    // The Member containerName text, shared by every tool that selects a declaration by its containing type.
+    public const string ContainerName =
+        "The type that holds the member (for a local function, its type or enclosing method).";
+
     public const string LineBefore =
         "Line before contextSnippet.";
 

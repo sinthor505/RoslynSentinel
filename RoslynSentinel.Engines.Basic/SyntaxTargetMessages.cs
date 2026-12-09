@@ -267,6 +267,81 @@ public static class SyntaxTargetMessages
         return $"{hint} These {candidates.Count} candidates are overloads of '{memberName}' that differ by signature. A signature in memberName is not matched, so select one by passing its declaration line as contextSnippet. {next}";
     }
 
+    /// <summary>
+    /// <see cref="SyntaxTargetResolver.BuildHintForCandidates"/> plus, for an "ambiguous" outcome, the working next call of the Inline tool: containerName
+    /// when every candidate sits in a differently named type, otherwise the declaration line of a candidate as contextSnippet (when the lines differ and
+    /// one is not contained in another). Falls back to the plain hint when neither picks out a single candidate.
+    /// </summary>
+    public static string BuildInlineHint(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, SourceText sourceText, string filePath, string kindWire, string targetName)
+    {
+        var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
+        if (failureMode != "ambiguous" || candidates.Count < 2)
+        {
+            return hint;
+        }
+
+        var containers = candidates.Select(c => c.ContainingTypeName).ToList();
+        if (containers.All(name => !string.IsNullOrEmpty(name)) && containers.Distinct().Count() == containers.Count)
+        {
+            var byContainer = ToolCallHint.Next("Inline", "to inline the declaration in that type; use another candidate's type as containerName for a different one.",
+                ("filePath", filePath), ("targetName", targetName), ("kind", kindWire), ("containerName", containers[0]!));
+            return $"{hint} {byContainer}";
+        }
+
+        // The snippet lookup ignores whitespace and case, so compare the declaration lines the same way.
+        var lines = candidates.Select(c => InlineDeclarationLine(c.Node, targetName, sourceText)).ToList();
+        var squeezed = lines.Select(l => string.Concat(l.Where(ch => !char.IsWhiteSpace(ch))).ToLowerInvariant()).ToList();
+        if (squeezed.Any(s => s.Length == 0) || squeezed.Distinct().Count() != squeezed.Count)
+        {
+            return hint;
+        }
+
+        for (var i = 0; i < squeezed.Count; i++)
+        {
+            var contained = false;
+            for (var j = 0; j < squeezed.Count; j++)
+            {
+                contained |= j != i && squeezed[j].Contains(squeezed[i], StringComparison.Ordinal);
+            }
+
+            if (!contained)
+            {
+                var bySnippet = ToolCallHint.Next("Inline", "to inline that declaration; use another candidate's declaration line as contextSnippet for a different one.",
+                    ("filePath", filePath), ("targetName", targetName), ("kind", kindWire), ("contextSnippet", lines[i]));
+                return $"{hint} {bySnippet}";
+            }
+        }
+
+        return hint;
+    }
+
+    private static string InlineDeclarationLine(SyntaxNode node, string name, SourceText sourceText)
+    {
+        SyntaxToken identifier = default;
+        switch (node)
+        {
+            case MethodDeclarationSyntax method:
+                identifier = method.Identifier;
+                break;
+            case VariableDeclaratorSyntax declarator:
+                identifier = declarator.Identifier;
+                break;
+            case FieldDeclarationSyntax or LocalDeclarationStatementSyntax:
+                var variables = node is FieldDeclarationSyntax field ? field.Declaration.Variables : ((LocalDeclarationStatementSyntax)node).Declaration.Variables;
+                foreach (var variable in variables)
+                {
+                    if (variable.Identifier.Text == name)
+                    {
+                        identifier = variable.Identifier;
+                    }
+                }
+
+                break;
+        }
+
+        return identifier == default ? string.Empty : sourceText.Lines.GetLineFromPosition(identifier.SpanStart).ToString().Trim();
+    }
+
     private static string DeclarationLine(SyntaxNode node, SourceText sourceText)
     {
         var identifier = node switch

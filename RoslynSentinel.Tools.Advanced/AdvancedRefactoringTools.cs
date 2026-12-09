@@ -648,7 +648,7 @@ public class AdvancedRefactoringTools
     [Produces(DataTag.ChangeId)]
     [Description("Inlines a symbol by replacing all usages with its definition.")]
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: methodName required for kind=parameter; not needed otherwise. Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> InlineSymbolTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("The symbol to inline.")][Consumes(DataTag.SymbolName, required: true)] string targetName, [Description("method: inline body at call sites (expression-body/single-return only). variable/field: inline into usages. parameter: NOT IMPLEMENTED yet; always refused with NotImplemented, do not use.")][Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Description("Only used by kind=parameter, which is not implemented yet; leave unset.")][Consumes(DataTag.SymbolName)] string? methodName = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<SentinelCallToolResult<object>> InlineSymbolTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("The symbol to inline.")][Consumes(DataTag.SymbolName, required: true)] string targetName, [Description("method: inline body at call sites (expression-body/single-return only). variable/field: inline into usages. parameter: NOT IMPLEMENTED yet; always refused with NotImplemented, do not use.")][Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Description("Only used by kind=parameter, which is not implemented yet; leave unset.")][Consumes(DataTag.SymbolName)] string? methodName = null, [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName)] string? containerName = null, [Description(ToolParams.ContextSnippet)][Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -658,7 +658,7 @@ public class AdvancedRefactoringTools
             {
                 try
                 {
-                    var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, cancellationToken: cancellationToken);
+                    var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                     var methodApply = await ValidateAndApplyAsync(methodChanges, $"Inline method '{targetName}'.", "Inline_method", dryRun, returnDiff, cancellationToken: cancellationToken);
                     if (methodApply.Error is not null)
                         return new SentinelCallToolResult<object>
@@ -685,7 +685,7 @@ public class AdvancedRefactoringTools
 
             if (kind == InlineKind.variable)
             {
-                var updated = await _semanticRefactoringEngine.InlineVariableAsync(resolvedFilePath, targetName, cancellationToken: cancellationToken);
+                var updated = await _semanticRefactoringEngine.InlineVariableAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 if (string.IsNullOrEmpty(updated))
                     return new SentinelCallToolResult<object>
                     {
@@ -712,7 +712,7 @@ public class AdvancedRefactoringTools
 
             if (kind == InlineKind.field)
             {
-                var fieldResult = await _advancedStructuralEngine.InlineFieldAsync(resolvedFilePath, targetName, cancellationToken: cancellationToken);
+                var fieldResult = await _advancedStructuralEngine.InlineFieldAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
                 var fieldChanges = new DocumentChangeSet
                 {
                     [resolvedFilePath] = fieldResult.UpdatedText

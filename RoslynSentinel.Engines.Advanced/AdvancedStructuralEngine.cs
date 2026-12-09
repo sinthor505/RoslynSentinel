@@ -524,16 +524,25 @@ public class StructuralRefactoringEngine
         return newRoot.ReplaceNode(newType, updatedType);
     }
 
-    public async Task<DocumentEditResult> InlineFieldAsync(FilePathWrapper filePath, string fieldName, CancellationToken cancellationToken = default)
+    public async Task<DocumentEditResult> InlineFieldAsync(FilePathWrapper filePath, string fieldName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var fieldMatches = root?.DescendantNodes().OfType<FieldDeclarationSyntax>()
-            .Where(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName))
-            .ToList();
-        var field = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(fieldMatches ?? new List<FieldDeclarationSyntax>(), "Field", fieldName);
+        FieldDeclarationSyntax? field = null;
+        var sameNameFieldCount = 0;
+        if (root != null)
+        {
+            var sourceText = await document.GetTextAsync(cancellationToken);
+            var sameNameFields = SyntaxTargetResolver.ResolveCandidates(root, sourceText, fieldName, cancellationToken).Where(c => c.Kind == CandidateKind.Field).ToList();
+            sameNameFieldCount = sameNameFields.Count;
+            var inContainer = SyntaxTargetResolver.FilterByContainingTypeStrict(sameNameFields, containerName);
+            field = (FieldDeclarationSyntax?)SyntaxTargetResolver.ResolveBySnippetOrThrow(
+                inContainer, sourceText, contextSnippet, lineBefore, lineAfter,
+                (hintCandidates, matches, failureMode) => SyntaxTargetMessages.BuildInlineHint(hintCandidates, matches, failureMode, sourceText, document.FilePath ?? filePath.ToString(), "field", fieldName),
+                filePath: document.FilePath ?? filePath.ToString())?.Node;
+        }
         // If field not found or has no initializer, return error
         if (field == null)
         {
@@ -546,9 +555,11 @@ public class StructuralRefactoringEngine
         }
 
         var value = field.Declaration.Variables[0].Initializer!.Value;
-        var usages = root!.DescendantNodes().OfType<IdentifierNameSyntax>().Where(i => i.Identifier.Text == fieldName).ToList();
-        var trackedRoot = root.TrackNodes(new SyntaxNode[] { field });
-        var usagesInTracked = trackedRoot.DescendantNodes().OfType<IdentifierNameSyntax>().Where(i => i.Identifier.Text == fieldName).ToList();
+        // With several same-named fields in the file, only the selected field's own type is rewritten; another type's field of that name is a different symbol.
+        var scope = sameNameFieldCount > 1 ? field.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault() : null;
+        var trackedRoot = root!.TrackNodes(new SyntaxNode[] { field }.Concat(scope is null ? [] : [scope]));
+        var trackedScope = scope is null ? null : trackedRoot.GetCurrentNode(scope);
+        var usagesInTracked = (trackedScope ?? trackedRoot).DescendantNodes().OfType<IdentifierNameSyntax>().Where(i => i.Identifier.Text == fieldName).ToList();
         var newRoot = trackedRoot.ReplaceNodes(usagesInTracked, (old, _) => value.WithTriviaFrom(old));
         var newField = newRoot.GetCurrentNode(field);
         if (newField != null)
@@ -2135,7 +2146,7 @@ public class StructuralRefactoringEngine
     /// solution-wide with the method's expression, then removing the method declaration.
     /// Returns a dictionary of filePath->updatedContent for every affected file.
     /// </summary>
-    public async Task<DocumentChangeSet> InlineMethodAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
+    public async Task<DocumentChangeSet> InlineMethodAsync(FilePathWrapper filePath, string methodName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -2147,27 +2158,24 @@ public class StructuralRefactoringEngine
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        var candidates = root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList();
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var inContainer = SyntaxTargetResolver.FilterByContainingTypeStrict(
+            SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken).Where(c => c.Kind == CandidateKind.Method).ToList(), containerName);
         // An interface declaration has no body to inline; narrow to the concrete declarations when any exist.
-        var inlinable = candidates.Where(m => m.Parent is not InterfaceDeclarationSyntax).ToList();
-        if (inlinable.Count > 0)
-        {
-            candidates = inlinable;
-        }
+        var inlinable = inContainer.Where(c => c.Node.Parent is not InterfaceDeclarationSyntax).ToList();
+        var candidates = inlinable.Count > 0 ? inlinable : inContainer;
         if (candidates.Count == 0 || semanticModel == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'." + (candidates.Count == 0 ? " " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : string.Empty), MissingTargetKinds.Method, methodName);
+            var containerNote = candidates.Count == 0 && !string.IsNullOrWhiteSpace(containerName) && root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName)
+                ? $" It is declared in the file, but not in container '{containerName}'."
+                : string.Empty;
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'." + containerNote + (candidates.Count == 0 ? " " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : string.Empty), MissingTargetKinds.Method, methodName);
         }
 
-        if (candidates.Count > 1)
-        {
-            var declarations = string.Join(", ", candidates.Select(c =>
-                (c.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "<global>") + "." + methodName
-                + "(" + string.Join(", ", c.ParameterList.Parameters.Select(p => p.Type?.ToString() ?? "?")) + ")"));
-            throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': it is declared {candidates.Count} times in '{Path.GetFileName(filePath)}' ({declarations}); Inline cannot tell which one to inline, so rename or move the others first.");
-        }
-
-        var method = candidates[0];
+        var method = (MethodDeclarationSyntax)SyntaxTargetResolver.ResolveBySnippetOrThrow(
+            candidates, sourceText, contextSnippet, lineBefore, lineAfter,
+            (hintCandidates, matches, failureMode) => SyntaxTargetMessages.BuildInlineHint(hintCandidates, matches, failureMode, sourceText, document.FilePath ?? filePath.ToString(), "method", methodName),
+            filePath: document.FilePath ?? filePath.ToString())!.Node;
 
         ExpressionSyntax? expressionToInline = null;
         if (method.ExpressionBody != null)
