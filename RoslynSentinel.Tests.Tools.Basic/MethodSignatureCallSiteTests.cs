@@ -96,7 +96,7 @@ public sealed class MethodSignatureCallSiteTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var result = await tools.MethodSignatureTool(reason: "test message", workspace.PathOf("Order.cs"), MethodParameterAction.view, "GetLabel");
+        var result = await tools.MethodSignatureTool(reason: "test message", workspace.PathOf("Order.cs"), MethodParameterAction.view, "GetLabel", contextSnippet: "public string GetLabel()");
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource), "A view must not modify the file.");
     }
