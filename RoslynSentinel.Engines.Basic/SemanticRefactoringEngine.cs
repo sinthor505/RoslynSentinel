@@ -173,6 +173,7 @@ public class SemanticRefactoringEngine
     /// <summary>
     /// Converts a simple property into a get/set method pair.
     /// </summary>
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
     public async Task<DocumentEditResult> ConvertPropertyToMethodsAsync(FilePathWrapper filePath, string className, string propertyName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

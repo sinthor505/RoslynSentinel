@@ -1714,6 +1714,7 @@ public class StructuralRefactoringEngine
         }
 
         SyntaxNode newTarget;
+        // TODO: the tool documents direction "ToExpression" but this compares "ToExpressionBody", so the documented value converts to a block
         if (direction == "ToExpressionBody")
         {
             if (target is MethodDeclarationSyntax meth && meth.Body != null)
@@ -2268,6 +2269,7 @@ public class StructuralRefactoringEngine
         return result;
     }
 
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
     public async Task<DocumentChangeSet> ConvertTupleToClassAsync(FilePathWrapper filePath, string methodName, string newClassName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -2324,6 +2326,7 @@ public class StructuralRefactoringEngine
         };
     }
 
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
     public async Task<DocumentChangeSet> ChangePropertyTypeAsync(FilePathWrapper filePath, string className, string propertyName, string newType, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

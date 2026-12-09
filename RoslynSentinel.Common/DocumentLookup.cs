@@ -235,6 +235,7 @@ public static class DocumentLookup
     /// </summary>
     public static DocumentLookupResult TryGetDocument(Solution solution, FilePathWrapper path)
     {
+        // TODO: when a bare name resolves elsewhere, some write tools key the change by the requested path and may create a new file there (not reproduced)
         var requested = path.Absolute;
         var projectCount = solution.Projects.Count();
         if (string.IsNullOrWhiteSpace(requested))
