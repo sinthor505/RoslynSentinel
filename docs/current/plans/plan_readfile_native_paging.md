@@ -122,6 +122,7 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 
 ### Step 5 - paging switch, docs, rule and eval scenarios
 
+- Done: 6e4342bd
 - Files: a startup setting (new, following `InlineBudgetOptions`),
   `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`, its tests,
   `docs/current/references/reference_tool_response_pipeline.md`, `CLAUDE.md` (Architecture, "Tool responses"),
