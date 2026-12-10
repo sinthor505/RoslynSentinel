@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** DRAFT 2026-12-10. plan-design phase 8: first readiness review folded into the steps, second review pending. Decisions Q1-Q15 are assumed (recommended option) and await owner review.
+**Status:** DRAFT 2026-12-10. plan-design phase 9: readiness review clean; only the owner's review of the assumed decisions Q1-Q15 is left before APPROVED.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -60,6 +60,8 @@ review.
   name Ambiguous.
 - **Q15: the call graph applies D10;** a callee that does not bind to exactly one symbol is left out.
 - **No selector eval or live run here** (parent D27).
+- **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
+  re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 
 ## Current design
 
@@ -189,7 +191,8 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
     the bare name, the entry and `symbolKind` on. `DispatchSearch` passes `symbolKind`, uses the bare name for
     `AddZeroHitEvidence`, and deletes the "symbolKind is ignored" note.
   - By name, `GetSymbolsWithName` never returns constructors (their name is `.ctor`): with a signature or `symbolKind: method`,
-    add the `InstanceConstructors` of the matched types to the candidates.
+    add the `InstanceConstructors` of the matched types to the candidates (skip a record's `IsImplicitlyDeclared` copy
+    constructor). A `ToolCallHint` use in the resolver needs its file in `docs/known-services-namespace-users.txt`.
   - Signature: keep candidates whose `DeclaringSyntaxReferences` contain a `BaseMethodDeclarationSyntax` that
     `MemberSelection.MatchesSignature` accepts, and skip type folding (`Foo(int)` is that constructor). A primary constructor cannot
     be selected; the not-found says so.
@@ -301,8 +304,8 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
   `CodeGenerationEngine` (derive generated names from `symbol.Name`). Add optional `containerName` to the engine methods Step 10
   forwards to. `CompilerErrorLookupHelper` (about `:447-600`) passes full names instead of the last segment and handles Ambiguous
   per candidate, so one clash does not empty the hint list. `SyncInterface` and `Generate` have no `containerName`: their
-  candidates' fully qualified names are the retry. The duplicate-hierarchy scan passes its project to `CloneDetectionEngine` when
-  the scope names one; otherwise two projects declaring the same full name stay Ambiguous (accepted limit).
+  candidates' fully qualified names are the retry. The duplicate-hierarchy scan has only a root type name, so two projects declaring the same
+  full name stay Ambiguous there (accepted limit).
 - Done when: `Build` 0 errors; `TypeNameLookupToolTests`, `CodeGenerationTypeLookupTests` and the existing compiler-error hint tests
   pass.
 - Defaults: a zero-match keeps each method's current empty or not-found result.
