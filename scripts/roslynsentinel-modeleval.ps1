@@ -31,19 +31,18 @@
                           Note: calling/exposing the helper is now the CORRECT plan (flipped
                           scoring, see WholeFileRewriteAgentTests.AssertFixApplied).
       LargeResultPaging - Model_PagesLargeResultToFindNeedle. Read-only: ReadFile on a generated
-                          300-method file (fixture adds ContosoOrders.Core/FixtureHelpers/TierRates.cs)
-                          overflows the inline cap, so the server returns a largeResult pointer and the
-                          model must page the rest with GetLargeResult to find one needle method. Asserts
-                          the marshaller was exercised, the pointer was followed, the answer is right, and
-                          no stack trace leaked; writes largeresult-summary.txt next to agent.log. Not
-                          [Explicit] - runs by default in the ModelEval project.
-      LargeResultPagingReadFileOnly - Model_PagesLargeResultToFindNeedle_ReadFileOnly. Same fixture and
-                          15 KB cap as LargeResultPaging, but Search, GetFileOutline, GetMethodSource,
-                          Member and ReadFile memberName lookups are blocked by a filter, so only whole-file
-                          ReadFile and GetLargeResult paging can reach the needle. Asserts the pointer was
-                          followed and a GetLargeResult page carried the needle, plus the same answer and
-                          leak checks. [Explicit]: not run by default (the loop is deterministic with
-                          every other tool hidden; Tests.Tools.Basic/ReadFilePagingLoopTests covers it).
+                          300-method file (fixture adds ContosoOrders.Core/FixtureHelpers/TierRates.cs),
+                          with ReadFile paging switched off (--disable-readfile-paging), overflows the
+                          inline cap, so the server returns a largeResult pointer and the model must page
+                          the rest with GetLargeResult to find one needle method. Asserts the marshaller was
+                          exercised, the pointer was followed, the answer is right, and no stack trace
+                          leaked; writes largeresult-summary.txt next to agent.log. [Explicit].
+      LargeResultPagingReadFileOnly - Model_PagesLargeResultToFindNeedle_ReadFileOnly. Same fixture with
+                          ReadFile paging on; only ReadFile is available (and memberName lookups are
+                          blocked), so the model must continue the read with startLine = nextStartLine to
+                          reach the needle. Asserts a ReadFile result carried the needle, plus the same
+                          answer and leak checks. [Explicit]: not run by default (the loop is deterministic
+                          with every other tool hidden; Tests.Tools.Basic/ReadFilePagingLoopTests covers it).
       PlanThenExecute   - Model_FixesWholeFileRewriteBug_PlanThenExecute. Same disambiguated
                           task and full toolset as MinimalGuidanceDisambiguated, but the prompt
                           also asks the model to state its complete plan in prose before making

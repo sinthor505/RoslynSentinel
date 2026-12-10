@@ -842,7 +842,7 @@ public class WorkspaceFileEditService
         }
 
         int reservedChars = 1024 + ContentBudget.WireLength(lineEndings ?? string.Empty) + findings.Sum(f => ContentBudget.WireLength(f.Message));
-        int count = ContentBudget.FitLineCount(lines, reservedChars);
+        int count = ReadFilePagingOptions.Disabled ? lines.Count : ContentBudget.FitLineCount(lines, reservedChars);
         int endLine = from + count - 1;
         return (string.Concat(lines.Take(count)), endLine, endLine < to ? endLine + 1 : null);
     }

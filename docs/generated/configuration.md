@@ -117,6 +117,12 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | OrientationBreakerOptions.TripThreshold | `--orientation-breaker-threshold` | `ROSLYNSENTINEL_ORIENTATION_BREAKER_THRESHOLD` | int | `10` | Server | Startup | Consecutive failures before the orientation circuit breaker trips. |
 
+## ReadFile paging
+
+| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ReadFilePagingOptions.Disabled | `--disable-readfile-paging` | `ROSLYNSENTINEL_DISABLE_READFILE_PAGING` | bool | `false` | Server | Startup | ReadFile returns whole-file and range reads uncut, so an over-budget one is stored and paged with GetLargeResult. |
+
 ## Rename lifting
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |

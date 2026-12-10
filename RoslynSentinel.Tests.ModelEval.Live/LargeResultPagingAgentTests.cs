@@ -17,17 +17,20 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Real-LM smoke test for the large-result marshaller (docs/current/plans/closed/plan_wire_result_marshaller.md).
-/// The fixture adds one generated 300-method file; ReadFile on it overflows the inline cap, so the server
-/// returns a largeResult pointer and the model must page the rest with GetLargeResult to find the needle.
-/// Read-only exercise: every mutating tool is blocked by a request filter. Same template and mode strings as
-/// PlanOnlyAgentTests.
+/// The fixture adds one generated 300-method file that is over the inline cap. Model_PagesLargeResultToFindNeedle
+/// turns ReadFile's own paging off (ReadFilePagingOptions), so the server returns a largeResult pointer and the model
+/// must page the rest with GetLargeResult; the ReadFile-only scenario leaves it on, and the model continues the read
+/// with startLine = nextStartLine. Read-only exercise: every mutating tool is blocked by a request filter. Same
+/// template and mode strings as PlanOnlyAgentTests.
 /// </summary>
 [TestFixture]
+[NonParallelizable] // ReadFilePagingOptions is process-wide static state
 public class LargeResultPagingAgentTests
 {
     // Needle is method number 137 (1-based) of 300. Every other constant is a 3-decimal literal, so the
@@ -51,25 +54,25 @@ public class LargeResultPagingAgentTests
         "WriteFile", "DeleteFile",
     };
 
-    // Same template, but the objective is the ReadFile tool itself: the model must page the whole file through
-    // GetLargeResult. Efficiency is explicitly irrelevant.
+    // Same template, but the objective is the ReadFile tool itself: the model must read through the whole file by
+    // following nextStartLine. Efficiency is explicitly irrelevant.
     private const string LargeResultReadFileOnlyPromptTemplate = """
-        Read the whole file `{0}/FixtureHelpers/TierRates.cs` with ReadFile (no line range). If the result says it is INCOMPLETE, follow its GetLargeResult call for the next page. Read each page carefully for the method that handles the Platinum annual contract tier. If it is not on the page, call the next page. Continue until you find it, then stop and report the method name, its rate value, and the offset of the page that contains it. Do not edit anything. The objective of this session is to test the ReadFile tool; efficiency is irrelevant and only ReadFile and GetLargeResult are available.
+        Read the file `{0}/FixtureHelpers/TierRates.cs` with ReadFile, starting with no line range. A long read stops early and returns nextStartLine: call ReadFile again with startLine set to that value. Read each page carefully for the method that handles the Platinum annual contract tier. If it is not on the page, read the next one. Continue until you find it, then stop and report the method name, its rate value, and the startLine of the page that contains it. Do not edit anything. The objective of this session is to test the ReadFile tool; efficiency is irrelevant and only ReadFile is available.
         """;
 
     // Read-only find-by-name tools, blocked on top of BlockedToolNames for the ReadFile-only scenario. That scenario also
     // passes ReadFileOnlyAllowedToolNames, which hides every other tool, so this set is only the call-time safety net there.
     // ReadFile stays available, but a ReadFile call that names a member (memberName) is refused too (see
-    // blockReadFileMemberLookup), so the whole-file read plus GetLargeResult paging is the only route to the needle.
+    // blockReadFileMemberLookup), so reading the file page by page is the only route to the needle.
     private static readonly HashSet<string> ReadFileOnlyBlockedToolNames = new(BlockedToolNames)
     {
         "Search", "GetFileOutline", "GetMethodSource", "Member", "ListAll", "FindReferences", "InspectSymbol",
         "LocateSymbol", "QuerySymbolRelationships",
     };
 
-    // The ReadFile-only scenario lists exactly these two tools (everything else is hidden from tools/list and refused at call time),
-    // so the prompt's "only ReadFile and GetLargeResult are available" is true.
-    private static readonly HashSet<string> ReadFileOnlyAllowedToolNames = new(StringComparer.Ordinal) { "ReadFile", "GetLargeResult" };
+    // The ReadFile-only scenario lists exactly this tool (everything else is hidden from tools/list and refused at call time),
+    // so the prompt's "only ReadFile is available" is true.
+    private static readonly HashSet<string> ReadFileOnlyAllowedToolNames = new(StringComparer.Ordinal) { "ReadFile" };
 
     private IHost _host = null!;
     private McpClient _mcpClient = null!;
@@ -178,7 +181,7 @@ public class LargeResultPagingAgentTests
     private static string ReadProperty(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value.ToString() : "?";
 
-    // True when a ReadFile call names a member (memberName), i.e. a find-by-name shortcut around GetLargeResult paging.
+    // True when a ReadFile call names a member (memberName), i.e. a find-by-name shortcut around paging.
     private static bool NamesMember(CallToolRequestParams? parameters) =>
         parameters?.Arguments is { } arguments
         && arguments.TryGetValue("memberName", out var member)
@@ -207,8 +210,8 @@ public class LargeResultPagingAgentTests
                             [
                                 new TextContentBlock
                                 {
-                                    Text = "ReadFile with memberName is unavailable in this session - read the whole " +
-                                        "file (no memberName, no line range) and page the INCOMPLETE result with GetLargeResult.",
+                                    Text = "ReadFile with memberName is unavailable in this session - read the " +
+                                        "file (no memberName) and continue with startLine set to nextStartLine.",
                                 },
                             ],
                             IsError = true,
@@ -316,6 +319,8 @@ public class LargeResultPagingAgentTests
         {
             ModelTestingResultsArchiver.ArchiveRunDirectory(_runDirectory);
         }
+
+        ReadFilePagingOptions.Configure([]); // undo a scenario's paging switch
 
         // Each scenario starts its own harness. Clear the handles so a test that ends in SetUp's Assert.Ignore
         // does not stop or archive the previous test's objects.
@@ -456,13 +461,15 @@ public class LargeResultPagingAgentTests
     }
 
     /// <summary>
-    /// Real-model smoke test of the large-result marshaller: ReadFile on the 300-method file is cut by the
-    /// server, and the model must follow the largeResult pointer with GetLargeResult to find the needle.
+    /// Real-model smoke test of the large-result marshaller: with ReadFile paging switched off, ReadFile on the
+    /// 300-method file is cut by the marshaller, and the model must follow the largeResult pointer with
+    /// GetLargeResult to find the needle.
     /// </summary>
     [Test]
     [Explicit("Requires loaded model. Manually run using roslynsentinel-modeleval.ps1")]
     public async Task Model_PagesLargeResultToFindNeedle()
     {
+        ReadFilePagingOptions.Configure([ReadFilePagingOptions.DisabledSetting.Flag!]);
         await StartHarnessAsync(BlockedToolNames, blockReadFileMemberLookup: false);
         var userPrompt = string.Format(LargeResultUserPromptTemplate, Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core"));
         var (result, calls, finalMessage) = await RunPagingScenarioAsync(userPrompt);
@@ -486,12 +493,12 @@ public class LargeResultPagingAgentTests
 
     /// <summary>
     /// ReadFile-only variant: Search, GetFileOutline, GetMethodSource and Member are blocked, and ReadFile refuses
-    /// memberName, so the model can only read the whole file, follow the largeResult pointer and page it with
-    /// GetLargeResult. Efficiency is irrelevant; the assertions check that a GetLargeResult page itself carried the needle.
+    /// memberName, so the model can only read the file and continue at nextStartLine. Efficiency is irrelevant; the
+    /// assertions check that a ReadFile result itself carried the needle.
     /// </summary>
-    // Explicit: with every other tool hidden and member/line reads refused, the only possible route is ReadFile then
-    // GetLargeResult following nextOffset, which makes this a deterministic test, not a model test. That loop now runs without a
-    // model as RoslynSentinel.Tests.Tools.Basic/ReadFilePagingLoopTests (pinned page offsets, one paging instruction per response).
+    // Explicit: with every other tool hidden and member reads refused, the only possible route is ReadFile following
+    // nextStartLine, which makes this a deterministic test, not a model test. That loop runs without a model as
+    // RoslynSentinel.Tests.Tools.Basic/ReadFilePagingLoopTests.
     // Run this one by hand only to see how a real model behaves under the same restrictions.
     [Test]
     [Explicit("Deterministic since all other tools are hidden: covered by ReadFilePagingLoopTests in Tests.Tools.Basic. Run by hand to watch a model do it.")]
@@ -501,19 +508,18 @@ public class LargeResultPagingAgentTests
         var userPrompt = string.Format(LargeResultReadFileOnlyPromptTemplate, Path.Combine(_fixture.SolutionDirectory, "ContosoOrders.Core"));
         var (result, calls, finalMessage) = await RunPagingScenarioAsync(userPrompt);
 
-        var pointerCount = AssertOverflowed(calls);
+        // (b) Precondition: a read was cut, or paging was not exercised.
+        if (!calls.Any(c => c.Call.ResultJson.Contains("nextStartLine", StringComparison.Ordinal)))
+        {
+            Assert.Inconclusive("no ReadFile result returned nextStartLine - paging was not exercised");
+        }
 
-        // (b) The model must follow the pointer with GetLargeResult.
-        Assert.That(calls.Any(c => c.Call.ToolName == "GetLargeResult"), Is.True,
-            $"The model never followed the largeResult pointer (no GetLargeResult call) even though " +
-            $"{pointerCount} result(s) overflowed. Transcript: {result.TranscriptPath}");
-
-        // (c) A GetLargeResult page itself must carry the needle name and its rate, not only the model's answer.
-        var pageCarriedNeedle = calls.Any(c => c.Call.ToolName == "GetLargeResult"
+        // (c) A ReadFile result itself must carry the needle name and its rate, not only the model's answer.
+        var pageCarriedNeedle = calls.Any(c => c.Call.ToolName == "ReadFile"
             && c.Call.ResultJson.Contains(NeedleMethodName, StringComparison.Ordinal)
             && c.Call.ResultJson.Contains(NeedleRate, StringComparison.Ordinal));
         Assert.That(pageCarriedNeedle, Is.True,
-            $"No GetLargeResult result contained {NeedleMethodName} and {NeedleRate}, so the needle was never paged in. " +
+            $"No ReadFile result contained {NeedleMethodName} and {NeedleRate}, so the needle was never paged in. " +
             $"Transcript: {result.TranscriptPath}");
 
         // (d) The final answer names the needle and its rate.

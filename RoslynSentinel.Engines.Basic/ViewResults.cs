@@ -13,7 +13,8 @@ public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMem
 /// (doc comment, attributes, body/initializer) plus its line range. Mirrors the record
 /// GetMemberSourceAsync returns (SymbolNavigationEngine.MemberSourceInfo), unchanged rather than
 /// reprojected. Source is capped at 200 lines and cut at a whole line when over the inline budget;
-/// Member.IsComplete is false when it was truncated either way, and NextStartLine is the file line to continue at.
+/// Member.IsComplete is false when it was truncated either way, and NextStartLine is the file line to continue at
+/// with ReadFile(startLine). The ReadFile paging switch (ReadFilePagingOptions) does not affect member reads.
 /// </summary>
 public record MemberSourceViewResult(
     SymbolNavigationEngine.MemberSourceInfo Member,

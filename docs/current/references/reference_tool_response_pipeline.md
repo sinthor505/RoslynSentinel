@@ -12,7 +12,25 @@ call-tool filter. Two mechanisms touch a response, and picking the wrong one is 
 - **The call-tool filters** (`Server.Advanced/ServiceRegistrationExtensionsBasic.cs`) wrap the invocation and see only
   the request and the serialized text. They own validation, refusals, exception mapping, stamps and telemetry.
 
-Tools and engines return DTOs. They do not measure, store or trim a result.
+Tools and engines return DTOs. They do not measure, store or page a result, with one exception: tools that read
+existing files from disk page their own content through `ContentBudget` (see "Disk-reading tools" below).
+
+## Disk-reading tools
+
+`ReadFile` (whole file, line range, `memberName`), `Member(operation: view)` and `GetMethodSource` cut their own source
+at a whole line (`Common/Paging/ContentBudget.cs`) and say where to continue. Nothing is stored: no `largeResult`, no
+`resultId`; the caller continues with `ReadFile(startLine)`.
+
+| Read | Continuation field |
+| --- | --- |
+| `ReadFile` whole file or range | `successData.nextStartLine` (pass `endLine` again for a range) |
+| Member views | `successData.nextStartLine` |
+| `GetMethodSource` | `successData.readScope.continuationOffset` |
+
+A single line over the budget is not cut by the tool; the marshaller stores and pages it. The startup switch
+`--disable-readfile-paging` / `ROSLYNSENTINEL_DISABLE_READFILE_PAGING` (`ReadFilePagingOptions`, off by default) makes
+whole-file, range and no-solution `ReadFile` reads return everything, so the marshaller stores and pages an over-budget
+one; member views and `GetMethodSource` ignore it.
 
 ## How it works
 
@@ -84,7 +102,7 @@ In order:
    `IErrorItemsEnvelope.WithAddedErrorItems` (filter 8 below covers the thrown form).
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
-   `McpJsonUtilities.DefaultOptions` (camelCase, nulls omitted), not `SharedJsonOptions`.
+   `SentinelToolFactory.WireSerializerOptions` (camelCase, nulls omitted), not `SharedJsonOptions`.
 3. Mode not `on`, or text within the class threshold: return the text.
 4. Page already built by `GetLargeResult` (`Paging.AlreadyPaged`) and still over the `Default` threshold: one unit is larger than a page,
    so it goes out unchanged, logged, with `OversizeUnitSignal` raised. Never a second cut or a new `resultId`.

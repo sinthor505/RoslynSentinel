@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Common.Configuration;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -46,6 +47,7 @@ public class ReadFileTests
     public void TearDown()
     {
         InlineBudgetOptions.Configure([]); // static state: restore the stock budget for whatever test runs next
+        ReadFilePagingOptions.Configure([]);
         _workspaceManager?.Dispose();
     }
 
@@ -238,6 +240,43 @@ public class ReadFileTests
 
             Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
             AssertCutAtWholeLine((FileSourceResult)result.SuccessData!, content, expectedStartLine: 1);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task ReadFile_PagingDisabled_OverBudgetRead_ReturnsWholeSourceWithoutNextStartLineAsync()
+    {
+        var lines = Enumerable.Range(0, 2000).Select(i => $"var line{i} = {i};\n").ToList();
+        var content = string.Concat(lines);
+        Assert.That(content.Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
+        UseDocumentSource(content);
+        var tempDir = Path.Combine(Path.GetTempPath(), "ReadFilePagingOff_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var diskPath = Path.Combine(tempDir, "Big.cs");
+
+        try
+        {
+            await File.WriteAllTextAsync(diskPath, content);
+            ReadFilePagingOptions.Configure([ReadFilePagingOptions.DisabledSetting.Flag!]);
+
+            var whole = await _tools.ReadFileTool(reason: "test message", _documentPath);
+            var range = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 11, endLine: 1500);
+            var noSolution = await BuildToolsWithoutSolution().ReadFileTool(reason: "test message", diskPath);
+
+            var wholeData = (FileSourceResult)whole.SuccessData!;
+            Assert.That(wholeData.Source, Is.EqualTo(content));
+            Assert.That(wholeData.NextStartLine, Is.Null);
+            var rangeData = (FileSourceResult)range.SuccessData!;
+            Assert.That(rangeData.Source, Is.EqualTo(string.Concat(lines.Skip(10).Take(1490))));
+            Assert.That(rangeData.EndLine, Is.EqualTo(1500));
+            Assert.That(rangeData.NextStartLine, Is.Null);
+            var noSolutionData = (FileSourceResult)noSolution.SuccessData!;
+            Assert.That(noSolutionData.Source, Is.EqualTo(content));
+            Assert.That(noSolutionData.NextStartLine, Is.Null);
         }
         finally
         {
