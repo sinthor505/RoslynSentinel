@@ -60,6 +60,25 @@ review.
   name Ambiguous.
 - **Q15: the call graph applies D10;** a callee that does not bind to exactly one symbol is left out.
 - **No selector eval or live run here** (parent D27).
+
+Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal path plan 4 touches lacks a per-candidate retry today):
+
+- **Q16: every refusal carries a checked recovery per candidate.** For each candidate (up to 10) the server offers selector values it has
+  verified pick exactly that candidate; when no selector can, the facts plus an orienting call (`Search`, `ReadFile`). Evidence from the
+  owner: refusals that say "supply contextSnippet" or "add lineBefore/lineAfter" make models guess the resolution rules and mis-fill
+  parameters; copy failures are slips, not inability.
+- **Q22: the shared hint in `SyntaxTargetResolver.BuildHintForCandidates` (`:489`, about 41 production callers) is replaced for every
+  caller.** No direction words ("more specific" reads as "shorter": evals showed models cutting snippets to one line or to other
+  subsets); only the checked values per candidate, taken from the identifier line, never an attribute line.
+- **Q23: engines emit facts, the tool layer renders.** Complexity the layering roadmap will handle later is deferred to it, not plumbed
+  in now. Interpretation (owner to confirm): in this plan, candidate rows carry the checked selector values and reach
+  `errorData.structuredDetail`; the engine text lists them tool-neutrally (`containerName: "A"`, `contextSnippet: "..."`), with no tool
+  names added in engines; rendering full ready calls at the tool boundary goes to roadmap Phase 5. Existing ready calls (plan 3's
+  `GetMethodSource` retries) stay.
+- **Q24: a target that does not resolve is never reported as zero results.** Rule plus a test per path this plan touches. Answer to
+  the owner's code question: no new code needed; `ToolNotFoundException` already maps to `ToolErrorCode.NotFound` with a
+  `MissingTargetKind`, wire-visible. A zero-result success names the resolved target (its doc-comment id) so the caller can see which
+  symbol had no hits.
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 

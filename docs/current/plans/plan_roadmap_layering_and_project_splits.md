@@ -335,7 +335,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   callable-check channel), then the concentrated files of Appendix A. No file is broken up first: converting about 20 lines in a 6,000-line file
   does not need it. A shared builder that no `Common` code calls moves to `Engines.Core` before it is converted, so its facts are born outside
   `Common` (layering proposal D-Q107). `RequireDocument` does not qualify: its throw point `DocumentLookupResult.GetDocumentOrThrow` has
-  `Common` callers, so it is converted in place.
+  `Common` callers, so it is converted in place. Added 2026-12-10 (owner, resolver plan 4 Q23): the tool layer renders one ready
+  retry call per `AmbiguousCandidate` row from the checked selector values engines attach (for the calling tool, or an orienting
+  `Search`/`ReadFile` call when no selector fits); until then engines list the values tool-neutrally
+  ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md)).
 - Done when: no `ToolCallHint` use and no callable check in `Engines.*` and `Git`; in `Common` only the tool-layer code that Phase 6 moves
   still names tools (for example `AppliedChangeSummary.Note`, D-Q54); the strict dead-end test of Phase 5.0 passes; `Engines.Advanced` no
   longer references `Engines.Basic` (helpers in `Engines.Core`, hubs behind interfaces, layering proposal D-Q43); `EngineError` folded into
