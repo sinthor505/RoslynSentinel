@@ -425,7 +425,7 @@ criterion: the assert holds; a row marked `*` fails before its step.
 | 3 | `.Callers_SymbolKindMethod_SelectsConstructor`* | FW | construction sites only |
 | 3 | `.FindReferences_SignatureInSymbolName`* | FW | same through `FindReferences` |
 | 4 | `MemberTargetToolTests.Remove_EventField_PrecheckResolves`* | IMW | not an error, member gone |
-| 4 | `MemberTargetToolTests.Remove_OneOfTwoVariables_SiblingUsed_IsRefused`* | IMW | `InvalidArgument`, file unchanged |
+| 4 | `MemberTargetToolTests.Remove_OneOfTwoVariables_SiblingUsed_IsRefused` | IMW | `InvalidArgument`, file unchanged |
 | 5 | `MemberRefactoringTests.View_InterfaceAndClassMember_IsAmbiguous`* | FW | `Ambiguous` |
 | 5 | `MemberRefactoringTests.View_TwoLocalFunctionsSameName_IsAmbiguous` | FW | `Ambiguous` |
 | 6 | `GetMethodSourceTests.WrongCase_IsNotFoundWithCandidate`*, `.InterfaceAndImplementation_IsAmbiguous`* | FW | code, candidates |
