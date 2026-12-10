@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 
@@ -614,5 +615,205 @@ public class GetMethodSourceTests
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "Inner", "Other" }));
+    }
+
+    [Test]
+    public async Task GetMethodSource_SignatureInMethodName_SelectsTheNamedOverloadAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x)\n    {\n        return x + 1;\n    }\n\n    public int Run(string s)\n    {\n        return s.Length;\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int x)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("return x + 1;"));
+        Assert.That(data.Source, Does.Not.Contain("return s.Length;"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_SignatureWithoutParameterNames_SelectsTheOverloadAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x)\n    {\n        return x + 1;\n    }\n\n    public int Run(string s)\n    {\n        return s.Length;\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(string)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("return s.Length;"));
+        Assert.That(data.Source, Does.Not.Contain("return x + 1;"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_SignatureMatchesNothing_ReturnsMethodNotFoundListingSignaturesAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x)\n    {\n        return x + 1;\n    }\n\n    public int Run(string s)\n    {\n        return s.Length;\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(double)");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MethodNotFound));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task GetMethodSource_SignatureForUnknownName_StaysMethodNotFoundAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x)\n    {\n        return x + 1;\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Missing(int)");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MethodNotFound));
+        Assert.That(result.ErrorData!.StructuredDetail?.Cast<object>().Count() ?? 0, Is.EqualTo(0));
+    }
+
+    [Test]
+    public async Task GetMethodSource_ConstructorSignature_SelectsOneOfTwoConstructorsAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class Svc\n{\n    public Svc(int n)\n    {\n    }\n\n    public Svc(string s)\n    {\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Svc(int)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("Svc(int n)"));
+        Assert.That(data.Source, Does.Not.Contain("Svc(string s)"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_SignatureWithContainerName_AppliesBothAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x) => 1;\n}\n\npublic class B\n{\n    public int Run(int x) => 2;\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(int)", containerName: "B");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("=> 2"));
+        Assert.That(data.Source, Does.Not.Contain("=> 1"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_DottedParameterType_SelectsTheOverloadAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(System.Text.StringBuilder sb) => sb.Length;\n\n    public int Run(int x) => x;\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(System.Text.StringBuilder)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("sb.Length"));
+        Assert.That(data.Source, Does.Not.Contain("Run(int x)"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_GenericMethodSignature_SelectsTheOverloadAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public int Run(int x) => x;\n\n    public T Run<T>(T value) => value;\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run<T>(T)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("Run<T>(T value)"));
+        Assert.That(data.Source, Does.Not.Contain("int x"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_InterfaceAndImplementationWithSignature_ReturnsTheImplementationAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public interface I\n{\n    int Get(int x);\n}\n\npublic class C : I\n{\n    public int Get(int x) => x + 3;\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get(int)");
+
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        Assert.That(data.Source, Does.Contain("=> x + 3"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_OverloadAmbiguity_OffersASignatureRetryCallAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public void Run(int x)\n    {\n    }\n\n    public void Run(string s)\n    {\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        var message = result.ErrorData!.Message;
+        Assert.That(message, Does.Contain("GetMethodSource("));
+        Assert.That(message, Does.Contain("methodName: \"Run(int)\""));
+        Assert.That(ToolCallHint.Validate("GetMethodSource", ("filePath", _documentPath), ("methodName", "Run(int)")), Is.Empty);
     }
 }
