@@ -71,7 +71,7 @@ Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal pat
   caller.** No direction words ("more specific" reads as "shorter": evals showed models cutting snippets to one line or to other
   subsets); only the checked values per candidate, taken from the identifier line, never an attribute line.
 - **Q23: engines emit facts, the tool layer renders.** Complexity the layering roadmap will handle later is deferred to it, not plumbed
-  in now. Interpretation (owner to confirm): in this plan, candidate rows carry the checked selector values and reach
+  in now. Interpretation (confirmed by the owner 2026-12-10): in this plan, candidate rows carry the checked selector values and reach
   `errorData.structuredDetail`; the engine text lists them tool-neutrally (`containerName: "A"`, `contextSnippet: "..."`), with no tool
   names added in engines; rendering full ready calls at the tool boundary goes to roadmap Phase 5. Existing ready calls (plan 3's
   `GetMethodSource` retries) stay.
@@ -79,6 +79,20 @@ Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal pat
   the owner's code question: no new code needed; `ToolNotFoundException` already maps to `ToolErrorCode.NotFound` with a
   `MissingTargetKind`, wire-visible. A zero-result success names the resolved target (its doc-comment id) so the caller can see which
   symbol had no hits.
+- **Q23 placement detail:** candidate rows and their checked selector values are built in the three shared lookups
+  (`SyntaxTargetResolver`'s row builder, `UsageTargetResolver`, `TypeNameLookup`), so the engines that use them add zero lines (one
+  for a new not-found). No per-method `suggestCandidates` overloads: a wrapper cannot tell an unresolved target from an empty result,
+  and would resolve twice.
+- **Q26: engine lookups separate "target not found" from "found, empty".** Owner: returning `[]` or null for both is a frequently
+  observed root cause; callers guess and tools report the wrong cause. Not found throws `ToolNotFoundException` (kind, name); found
+  returns its result, possibly empty; never `[]`, null or a default for an unresolved target. Applies to every engine method this plan
+  touches, each tested for both outcomes; callers that read empty as "not found" (the `QuerySymbolRelationships` broaden-on-empty
+  pass, `CompilerErrorLookupHelper`) handle the exception explicitly. This applies principle 1 of
+  [proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md).
+- **Q27: plan 4 is the last resolver plan; general follow-ups go to roadmap Phase 5.** Phase 5 absorbs the ~60 silent-empty lookups
+  (typed-throws proposal S2 survey), a redesign of
+  [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
+  ready-call rendering. Owner: these were waiting on the roadmap, which this resolver work has delayed.
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 

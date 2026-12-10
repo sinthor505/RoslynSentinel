@@ -338,7 +338,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `Common` callers, so it is converted in place. Added 2026-12-10 (owner, resolver plan 4 Q23): the tool layer renders one ready
   retry call per `AmbiguousCandidate` row from the checked selector values engines attach (for the calling tool, or an orienting
   `Search`/`ReadFile` call when no selector fits); until then engines list the values tool-neutrally
-  ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md)).
+  ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md)). Also absorbed 2026-12-10 (owner, resolver plan 4 Q27):
+  the about 60 silent-empty lookups that return `[]` or null for an unresolved target
+  ([proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md), S2
+  survey; rule: not found throws, found may be empty), and a redesign of
+  [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on the shared lookups plan 4
+  leaves in `Engines.Core` (`SyntaxTargetResolver`, `NameTargetLookup`, `TypeNameLookup`).
 - Done when: no `ToolCallHint` use and no callable check in `Engines.*` and `Git`; in `Common` only the tool-layer code that Phase 6 moves
   still names tools (for example `AppliedChangeSummary.Note`, D-Q54); the strict dead-end test of Phase 5.0 passes; `Engines.Advanced` no
   longer references `Engines.Basic` (helpers in `Engines.Core`, hubs behind interfaces, layering proposal D-Q43); `EngineError` folded into
