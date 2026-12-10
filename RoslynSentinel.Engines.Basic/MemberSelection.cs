@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
@@ -64,6 +65,9 @@ public static class MemberSelection
         return builder.ToString();
     }
 
+    // Why a second matcher exists: SignatureOf prints type parameters and NormalizeSignatureEntry keeps parameter names,
+    // which MoveMember/ExtractMembers entries and their pinned tests rely on; MatchesSignature accepts loose entries
+    // (Run(int x), Run(int)).
     /// <summary>
     /// The canonical printed signature of a method: identifier, type-parameter list, "(", parameters joined by ", ", ")".
     /// Each parameter is its modifiers in source order and its type text as written; names and defaults are omitted.
@@ -249,11 +253,88 @@ public static class MemberSelection
     private static string QuoteArray(IEnumerable<string> names) =>
         "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]";
 
-    // The name part of a member entry or printed signature: the text before '(' and before any type-parameter list.
-    private static string NameOf(string text)
+    /// <summary>
+    /// The bare-name part of a member entry or printed signature: the text before '(' and before any type-parameter list.
+    /// <c>Run(int x)</c>, <c>Run&lt;T&gt;(T)</c> and <c>Run</c> all give <c>Run</c>.
+    /// </summary>
+    public static string NameOf(string text)
     {
         var end = text.IndexOfAny(new[] { '(', '<' });
         return (end < 0 ? text : text.Substring(0, end)).Trim();
+    }
+
+    /// <summary>
+    /// Loose match of a memberNames signature entry against a method or constructor declaration. The text before '(' is
+    /// ignored (the caller already matched the bare name). Each parameter is compared as a key: its significant modifiers
+    /// (ref, out, in, params, this) plus its whitespace-normalized type text as written. Parameter names, default values and
+    /// the type parameters of a generic method are not compared, so <c>Run(int x)</c> and <c>Run(int)</c> both match
+    /// <c>int Run(int x)</c>, and <c>Run&lt;T&gt;(T)</c> or <c>Run(T)</c> match <c>void Run&lt;T&gt;(T value)</c>.
+    /// Operators, conversion operators, destructors and entries without both '(' and ')' never match.
+    /// </summary>
+    public static bool MatchesSignature(BaseMethodDeclarationSyntax declaration, string signatureEntry)
+    {
+        if (declaration is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or DestructorDeclarationSyntax)
+        {
+            return false;
+        }
+
+        var open = signatureEntry.IndexOf('(');
+        var close = signatureEntry.LastIndexOf(')');
+        if (open < 0 || close < open)
+        {
+            return false;
+        }
+
+        var inner = signatureEntry.Substring(open + 1, close - open - 1);
+        var entryParameters = SyntaxFactory.ParseParameterList("(" + inner + ")").Parameters;
+        var entryKeys = entryParameters.Select(ParameterKey).ToList();
+        var declaredKeys = declaration.ParameterList.Parameters.Select(ParameterKey).ToList();
+        return entryKeys.SequenceEqual(declaredKeys, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// The printed signature of a method or constructor in the form retry hints and not-found lists use:
+    /// <c>Name(key, key, ...)</c>, where Name is the identifier without type parameters and each key is built as in
+    /// <see cref="MatchesSignature"/>. Null for operators, conversion operators and destructors.
+    /// </summary>
+    public static string? SignatureEntryOf(BaseMethodDeclarationSyntax declaration)
+    {
+        string name;
+        switch (declaration)
+        {
+            case MethodDeclarationSyntax method:
+                name = method.Identifier.Text;
+                break;
+            case ConstructorDeclarationSyntax constructor:
+                name = constructor.Identifier.Text;
+                break;
+            default:
+                return null;
+        }
+
+        var keys = declaration.ParameterList.Parameters.Select(ParameterKey);
+        return name + "(" + string.Join(", ", keys) + ")";
+    }
+
+    // Significant modifiers (ref, out, in, params, this) plus the whitespace-normalised type text of one parameter.
+    private static string ParameterKey(ParameterSyntax parameter)
+    {
+        var modifiers = parameter.Modifiers
+            .Where(m => m.Text is "ref" or "out" or "in" or "params" or "this")
+            .Select(m => m.Text);
+        var type = Normalize(parameter.Type?.ToString() ?? parameter.Identifier.Text);
+        var prefix = string.Join(" ", modifiers);
+        return prefix.Length == 0 ? type : prefix + " " + type;
+    }
+
+    /// <summary>
+    /// Splits a memberNames entry: <paramref name="bareName"/> receives <see cref="NameOf"/> of the entry; the return value is
+    /// the entry itself when it is a signature (contains '('), otherwise null.
+    /// </summary>
+    public static string? TrySplitSignature(string memberName, out string bareName)
+    {
+        bareName = NameOf(memberName);
+        return IsSignatureEntry(memberName) ? memberName : null;
     }
 
     // Available members whose name is similar to a missing entry come first (nearest first); the rest keep their order.
