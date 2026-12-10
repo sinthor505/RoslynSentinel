@@ -17,10 +17,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 /// <summary>
 /// Tests for WorkspaceTools.GetLargeResultTool (file resolution, load, the Envelope branch and the old-file error):
-///   T1  - No resultId and no filePath -> error "Result file not found"
 ///   T2  - Unknown resultId (file doesn't exist) -> error
-///   T5  - FilePathWrapper inside largeresults directory -> envelope page returned
-///   T6  - FilePathWrapper outside largeresults directory -> error
 ///   T18-T20 - Envelope paging budget/limit behaviour
 ///   T21 - A file written by an older server (Raw or typed wrapper Type) -> structured "older server version" error
 /// </summary>
@@ -84,21 +81,6 @@ public class GetLargeResultTests
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // T1 – No resultId and no filePath -> error
-    // ══════════════════════════════════════════════════════════════════════════
-
-    [Test, CancelAfter(5000)]
-    public async Task T1_GetLargeResult_NoResultIdNoFilePath_ReturnsError()
-    {
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message");
-
-        Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Neither resultId nor filePath was given."),
-            "ErrorData should state that neither a resultId nor a filePath was given.");
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
     // T2 – Unknown resultId -> error
     // ══════════════════════════════════════════════════════════════════════════
 
@@ -144,42 +126,6 @@ public class GetLargeResultTests
                 unloadedWm.Dispose();
             }
         }
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // T5 – filePath (instead of resultId) inside the largeresults directory resolves the stored Envelope file
-    // ══════════════════════════════════════════════════════════════════════════
-
-    [Test, CancelAfter(10000)]
-    public async Task T5_GetLargeResult_ValidFilePath_InLargeResultsDir_ReturnsEnvelopePage()
-    {
-        var resultId = Guid.NewGuid().ToString("N");
-        var filePath = WriteLargeResultFile(new { successData = new { text = "one\ntwo\nthree\n" } }, ResultWrapperType.Envelope, resultId);
-
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", filePath: filePath);
-
-        Assert.That(result.IsError, Is.False);
-        var returned = (int)result.SuccessData!.GetType().GetProperty("Returned")!.GetValue(result.SuccessData)!;
-        Assert.That(returned, Is.EqualTo(3), "filePath must resolve the same stored file resultId would.");
-        Assert.That(result.HasMoreData, Is.False);
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // T6 – FilePathWrapper outside scans directory -> error
-    // ══════════════════════════════════════════════════════════════════════════
-
-    [Test, CancelAfter(5000)]
-    public async Task T6_GetLargeResult_FilePathOutsideScansDir_ReturnsError()
-    {
-        // Write a file that looks like a result file but is outside the largeresults directory.
-        var outsidePath = Path.Combine(_tempDir, "result_20260101T000000Z_fakeid.json");
-        await File.WriteAllTextAsync(outsidePath, "{}");
-
-        var result = await _workspaceTools.GetLargeResultTool(reason: "test message", filePath: outsidePath);
-
-        Assert.That(!result.IsError, Is.False,
-            "A result file outside .roslynsentinel/largeresults/ must be rejected.");
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound)); Assert.That(result.ErrorData!.Message, Does.Contain($"filePath '{outsidePath}' is not a stored result: it is outside the largeresults directory; its file name does not match largeresult_*.json.")); // the message now states both failed checks (outside the directory and the largeresult_ file-name pattern)
     }
 
     [Test, CancelAfter(10000)]

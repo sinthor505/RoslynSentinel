@@ -1891,7 +1891,7 @@ public class WorkspaceReadNavigationService
     // page budget reduced by the excess, so the marshaller finds the response within budget and neither re-pages it nor gives it
     // a new resultId. No ResultPager.Fit refit: the page is already built to the budget.
     private SentinelCallToolResult<object> PageSequence(
-        ResultWrapper stored, string? path, int offset, int? limit, string? resultId, string? filePath)
+        ResultWrapper stored, string? path, int offset, int? limit, string resultId)
     {
         const int maxAttempts = 6;
         JsonSerializerOptions wire = SentinelToolFactory.NullOmittingSdkOptions;
@@ -1901,10 +1901,7 @@ public class WorkspaceReadNavigationService
         int unitLimit = limit is > 0 ? limit.Value : 0;
         string unit = sequence.Kind == SequenceKind.Lines ? "lines" : "records";
 
-        string FetchHint(int nextOffset) =>
-            !string.IsNullOrEmpty(resultId)
-                ? LargeResultHints.FetchCall(resultId, offset: nextOffset)
-                : LargeResultHints.FetchCallForFile(filePath ?? string.Empty, offset: nextOffset);
+        string FetchHint(int nextOffset) => LargeResultHints.FetchCall(resultId, offset: nextOffset);
 
         SentinelCallToolResult<object> Wrap(SequencePage built)
         {
@@ -1980,7 +1977,7 @@ public class WorkspaceReadNavigationService
             // its own, so the server log gets it here (the marshaller logs the same page again when it sees it over budget).
             _logger.LogWarning(
                 "Tool GetLargeResult page of result {ResultId} breaks the paging unit contract: {Detail}",
-                resultId ?? filePath ?? "(unknown)",
+                resultId,
                 page.ViolationDetail);
         }
 
@@ -1992,17 +1989,14 @@ public class WorkspaceReadNavigationService
     // path. The page is fitted to LargeResultHelper.DefaultBudgetChars minus LargeResultHelper.PageSafetyMarginChars (no echo reserve; echo and stamps are added on top) with ResultPager, so
     // the marshaller, which uses the same budget, never cuts it again, and the offload filter never sees it over its threshold.
     private static SentinelCallToolResult<object> PageEnvelope(
-        ResultWrapper stored, string? path, int offset, int? limit, string? resultId, string? filePath)
+        ResultWrapper stored, string? path, int offset, int? limit, string resultId)
     {
         JsonSerializerOptions wire = SentinelToolFactory.NullOmittingSdkOptions;
         JsonNode root = stored.Data!;
         IReadOnlyList<string> available = EnvelopePagePaths(stored, root);
         string availableText = available.Count == 0 ? "none" : string.Join(", ", available);
 
-        string FetchHint(int? fromOffset, string forPath) =>
-            !string.IsNullOrEmpty(resultId)
-                ? LargeResultHints.FetchCall(resultId, offset: fromOffset, path: forPath)
-                : LargeResultHints.FetchCallForFile(filePath ?? string.Empty, offset: fromOffset, path: forPath);
+        string FetchHint(int? fromOffset, string forPath) => LargeResultHints.FetchCall(resultId, offset: fromOffset, path: forPath);
 
         string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstOrDefault() : path.Trim();
         if (effectivePath is null)
@@ -2153,44 +2147,15 @@ public class WorkspaceReadNavigationService
         return string.Join(" ", parts);
     }
 
-    // Facts for a GetLargeResult call that resolved to no stored result file: the resultId or filePath asked for and which check
-    // failed, the number of stored results, and a prefilled fetch call for the most recent one as an option.
-    private static string DescribeLargeResultMiss(string solutionRoot, string? resultId, string? filePath, string? absolutePath)
+    // Facts for a GetLargeResult call that resolved to no stored result file: the resultId asked for, the number of stored
+    // results, and a prefilled fetch call for the most recent one as an option.
+    private static string DescribeLargeResultMiss(string solutionRoot, string resultId)
     {
         var dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(solutionRoot, ".roslynsentinel", "largeresults"));
         var stored = Directory.Exists(dir)
             ? Directory.EnumerateFiles(dir, "largeresult_*.json").OrderByDescending(f => System.IO.Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList()
             : [];
-        var parts = new List<string>();
-        if (!string.IsNullOrEmpty(resultId))
-        {
-            parts.Add($"No stored result matches resultId '{resultId}'.");
-        }
-        else if (!string.IsNullOrEmpty(absolutePath))
-        {
-            var name = System.IO.Path.GetFileName(absolutePath);
-            var failed = new List<string>();
-            if (!System.IO.Path.GetFullPath(absolutePath).StartsWith(dir, StringComparison.OrdinalIgnoreCase))
-            {
-                failed.Add("it is outside the largeresults directory");
-            }
-
-            if (!name.StartsWith("largeresult_", StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
-            {
-                failed.Add("its file name does not match largeresult_*.json");
-            }
-
-            if (!File.Exists(absolutePath))
-            {
-                failed.Add("no file exists at that path");
-            }
-
-            parts.Add($"filePath '{filePath}' is not a stored result" + (failed.Count > 0 ? ": " + string.Join("; ", failed) : string.Empty) + ".");
-        }
-        else
-        {
-            parts.Add("Neither resultId nor filePath was given.");
-        }
+        var parts = new List<string> { $"No stored result matches resultId '{resultId}'." };
 
         var recentIds = stored.Take(3)
             .Select(f => System.IO.Path.GetFileNameWithoutExtension(f))
@@ -2219,17 +2184,16 @@ public class WorkspaceReadNavigationService
 
     public async Task<SentinelCallToolResult<object>> GetLargeResult(
         ToolCallReason reason,
-        string? resultId = null,
-        string? filePath = null,
+        string resultId,
         int? limitOrNull = null,
         int offset = 0,
         string? path = null,
         CancellationToken cancellationToken = default)
     {
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         string? resolvedPath = null;
 
+        // TODO: resultId goes into the file search pattern unchecked; a path or wildcard passed as an id can throw or match another result
         if (!string.IsNullOrEmpty(resultId) && !string.IsNullOrEmpty(solutionRoot))
         {
             var dir = System.IO.Path.Combine(solutionRoot, ".roslynsentinel", "largeresults");
@@ -2240,25 +2204,6 @@ public class WorkspaceReadNavigationService
                     .FirstOrDefault();
             }
         }
-        else if (!string.IsNullOrEmpty(filePathResolved.Absolute))
-        {
-            // Validate: path must be inside the largeresults directory and match the largeresult_*.json pattern.
-            var fileName = System.IO.Path.GetFileName(filePathResolved.Absolute);
-            if (!string.IsNullOrEmpty(solutionRoot))
-            {
-                var resultsDir = System.IO.Path.GetFullPath(
-                    System.IO.Path.Combine(solutionRoot, ".roslynsentinel", "largeresults"));
-                var candidate = System.IO.Path.GetFullPath(filePathResolved.Absolute);
-                if (candidate.StartsWith(resultsDir, StringComparison.OrdinalIgnoreCase)
-                    && fileName.StartsWith("largeresult_", StringComparison.OrdinalIgnoreCase)
-                    && fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-                    && File.Exists(candidate))
-                {
-                    resolvedPath = candidate;
-                }
-            }
-        }
-
         if (resolvedPath == null)
         {
             if (string.IsNullOrEmpty(solutionRoot))
@@ -2274,7 +2219,7 @@ public class WorkspaceReadNavigationService
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId, filePath, filePathResolved.Absolute))
+                ErrorData = new ResultError(ToolErrorCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId))
             };
         }
 
@@ -2302,21 +2247,21 @@ public class WorkspaceReadNavigationService
             // A stored sequence (marshaller sequence pager) is paged by unit; files without one (Fit-path results) keep the path flow.
             if (all.Sequence is { Kind: not SequenceKind.None } && all.Data is JsonObject)
             {
-                return PageSequence(all, path, offset, limitOrNull, resultId, filePath);
+                return PageSequence(all, path, offset, limitOrNull, resultId);
             }
 
-            return PageEnvelope(all, path, offset, limitOrNull, resultId, filePath);
+            return PageEnvelope(all, path, offset, limitOrNull, resultId);
         }
         catch (JsonException ex)
         {
             // An old file whose Type name was deleted (Raw, a typed list wrapper) cannot be deserialized. The exception text names
             // internal types and paths, so it goes to the server log only.
-            _logger.LogInformation(ex, "GetLargeResult could not deserialize stored result {ResultId}; treating it as written by an older server", resultId ?? filePath ?? "(unknown)");
+            _logger.LogInformation(ex, "GetLargeResult could not deserialize stored result {ResultId}; treating it as written by an older server", resultId);
             return StoredResultFromOlderServer();
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "GetLargeResult failed to read stored result {ResultId}", resultId ?? filePath ?? "(unknown)");
+            _logger.LogWarning(ex, "GetLargeResult failed to read stored result {ResultId}", resultId);
             return new SentinelCallToolResult<object>
             {
                 IsError = true,

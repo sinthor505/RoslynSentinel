@@ -42,29 +42,14 @@ public class LargeResultHintsTests
             .Select(p => p.Name!)
             .ToList();
         var idCall = LargeResultHints.FetchCall("abc123");
-        var fileCall = LargeResultHints.FetchCallForFile("abc123.json");
 
-        foreach (var name in parameters.Where(n => n != "resultId" && n != "filePath"))
+        foreach (var name in parameters)
         {
             Assert.That(idCall, Does.Contain($"{name}: "), $"GetLargeResult requires '{name}'; add it to LargeResultHints.FetchCall.");
-        }
-
-        foreach (var name in parameters.Where(n => n != "resultId"))
-        {
-            Assert.That(fileCall, Does.Contain($"{name}: "), $"GetLargeResult requires '{name}'; add it to LargeResultHints.FetchCallForFile.");
         }
 
         var reason = Regex.Match(idCall, "reason: \"([^\"]*)\"").Groups[1].Value.Trim();
         Assert.That(reason.Length, Is.GreaterThanOrEqualTo(ToolCallReasonJsonConverter.MinLength));
         Assert.That(reason, Does.Contain(" "));
-    }
-
-    [Test]
-    public void FetchCallForFile_EmitsReasonAndFilePath()
-    {
-        var call = LargeResultHints.FetchCallForFile("x.json");
-
-        Assert.That(call, Does.StartWith("GetLargeResult(").And.Contain("reason: \""));
-        Assert.That(call, Does.Contain("filePath: \"x.json\""));
     }
 }

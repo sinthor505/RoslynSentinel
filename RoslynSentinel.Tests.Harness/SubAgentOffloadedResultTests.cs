@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 using RoslynSentinel.Common.AgentLoop;
 
 namespace RoslynSentinel.Tests.Harness;
@@ -24,9 +26,13 @@ public class SubAgentOffloadedResultTests
     [TearDown]
     public void TearDown() => Directory.Delete(Path.GetDirectoryName(_worktree)!, recursive: true);
 
-    private static string LargeResultPointer(string filePath) =>
-        """{"isError":false,"largeResult":{"resultType":"BuildResult","writtenToFile":true,"filePath":"FILE"}}"""
-            .Replace("FILE", filePath.Replace("\\", "\\\\"));
+    private static string LargeResultPointer(string resultId, string? solutionRoot = null) =>
+        new JsonObject
+        {
+            ["solutionRoot"] = solutionRoot,
+            ["isError"] = false,
+            ["largeResult"] = new JsonObject { ["resultType"] = "BuildResult", ["writtenToFile"] = true, ["resultId"] = resultId },
+        }.ToJsonString();
 
     [Test]
     public void TypedLargeResult_IsResolvedToInlineSuccessData()
@@ -34,7 +40,7 @@ public class SubAgentOffloadedResultTests
         var file = Path.Combine(_largeResults, "largeresult_20261001T221837Z_9ec8361b2614411fa7c69d895dd5e5eb.json");
         File.WriteAllText(file, """{"Type":"Raw","Data":{"Outcome":"Succeeded","ErrorCount":0,"WarningCount":110}}""");
 
-        var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer(file), _worktree);
+        var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("9ec8361b2614411fa7c69d895dd5e5eb"), _worktree);
         var result = SubAgentEvalResult.Build(AgentRun(), resolved, null, []);
 
         using (Assert.EnterMultipleScope())
@@ -63,19 +69,34 @@ public class SubAgentOffloadedResultTests
     }
 
     [Test]
-    public void PointerToAFileOutsideTheWorktree_IsNotFollowed()
+    public void SolutionRootOutsideTheWorktree_IsNotFollowed()
     {
-        var outside = Path.Combine(Path.GetDirectoryName(_worktree)!, "outside.json");
-        File.WriteAllText(outside, """{"Type":"Raw","Data":{"Outcome":"Succeeded"}}""");
-        var pointer = LargeResultPointer(outside);
+        var outsideRoot = Path.GetDirectoryName(_worktree)!;
+        var outsideStore = Path.Combine(outsideRoot, ".roslynsentinel", "largeresults");
+        Directory.CreateDirectory(outsideStore);
+        File.WriteAllText(Path.Combine(outsideStore, "largeresult_20261001T221837Z_abc123.json"), """{"Type":"Raw","Data":{"Outcome":"Succeeded"}}""");
+        var pointer = LargeResultPointer("abc123", outsideRoot);
 
         Assert.That(SubAgentEvalResult.ResolveOffloadedResult(pointer, _worktree), Is.EqualTo(pointer));
     }
 
     [Test]
+    public void SolutionRootBelowTheWorktree_HoldsTheStoredResult()
+    {
+        var solutionRoot = Path.Combine(_worktree, "src");
+        var store = Path.Combine(solutionRoot, ".roslynsentinel", "largeresults");
+        Directory.CreateDirectory(store);
+        File.WriteAllText(Path.Combine(store, "largeresult_20261001T221837Z_abc123.json"), """{"Type":"Raw","Data":{"outcome":"Succeeded","errorCount":0}}""");
+
+        var resolved = SubAgentEvalResult.ResolveOffloadedResult(LargeResultPointer("abc123", solutionRoot), _worktree);
+
+        Assert.That(SubAgentEvalResult.Build(AgentRun(), resolved, null, []).BuildSucceeded, Is.True);
+    }
+
+    [Test]
     public void MissingFile_AndNonPointerText_AreReturnedUnchanged()
     {
-        var missing = LargeResultPointer(Path.Combine(_largeResults, "nope.json"));
+        var missing = LargeResultPointer("nope");
         const string inline = """{"successData":{"outcome":"Failed","errorCount":2}}""";
 
         using (Assert.EnterMultipleScope())

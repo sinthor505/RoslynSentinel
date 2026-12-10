@@ -152,16 +152,16 @@ public sealed record SubAgentEvalResult : IOperationResult
 
     /// <summary>
     /// A child tool result over the inline-size threshold (a full-solution Build or RunTest easily
-    /// is) arrives as a pointer, not data: either <c>largeResult.filePath</c> (a typed result) or
+    /// is) arrives as a pointer, not data: either <c>largeResult.resultId</c> (a typed result) or
     /// <c>offloaded</c> + <c>resultId</c> (the generic backstop). The child wrote the payload to a
-    /// <c>.roslynsentinel/largeresults</c> file inside its own worktree; this reads that file and
+    /// <c>.roslynsentinel/largeresults</c> file under its solution root; this finds that file by id and
     /// returns an envelope text with an inline <c>successData</c>, so <see cref="Build"/> can parse it
     /// exactly as it parses an inline result. Returns <paramref name="toolText"/> unchanged when it is
-    /// not a pointer, or when the file is missing, unreadable, or outside <paramref name="allowedRoot"/>
-    /// (the child worktree) - the caller then reports the result as unreadable rather than guessing.
+    /// not a pointer, or when the file is missing or unreadable - the caller then reports the result as
+    /// unreadable rather than guessing.
     /// </summary>
     /// <param name="toolText">Raw text of the child tool result, or null.</param>
-    /// <param name="allowedRoot">The child worktree; a pointer to any path outside it is not followed.</param>
+    /// <param name="allowedRoot">The child worktree. The pointer's <c>solutionRoot</c> is used only when inside it.</param>
     public static string? ResolveOffloadedResult(string? toolText, string allowedRoot)
     {
         if (toolText is null)
@@ -178,38 +178,32 @@ public sealed record SubAgentEvalResult : IOperationResult
                 return toolText;
             }
 
-            string? file = null;
+            string? resultId = null;
             if (TryGetPropertyIgnoreCase(root, "largeResult", out var large) && large.ValueKind == JsonValueKind.Object)
             {
-                file = ReadString(large, "filePath");
+                resultId = ReadString(large, "resultId");
             }
             else if (TryGetPropertyIgnoreCase(root, "offloaded", out var offloaded) && offloaded.ValueKind == JsonValueKind.True)
             {
-                var resultId = ReadString(root, "resultId");
-                if (resultId is not null && resultId.All(char.IsAsciiLetterOrDigit))
-                {
-                    var directory = Path.Combine(allowedRoot, ".roslynsentinel", "largeresults");
-                    if (Directory.Exists(directory))
-                    {
-                        file = Directory.EnumerateFiles(directory, $"largeresult_*_{resultId}.json").FirstOrDefault();
-                    }
-                }
+                resultId = ReadString(root, "resultId");
             }
 
+            // Letters and digits only: the id goes into a file search pattern.
+            if (string.IsNullOrEmpty(resultId) || !resultId.All(char.IsAsciiLetterOrDigit))
+            {
+                return toolText;
+            }
+
+            var directory = Path.Combine(ResultStoreRoot(root, allowedRoot), ".roslynsentinel", "largeresults");
+            var file = Directory.Exists(directory)
+                ? Directory.EnumerateFiles(directory, $"largeresult_*_{resultId}.json").FirstOrDefault()
+                : null;
             if (file is null)
             {
                 return toolText;
             }
 
-            var fullPath = Path.GetFullPath(file);
-            var rootPrefix = Path.GetFullPath(allowedRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
-            if (!fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
-            {
-                return toolText;
-            }
-
-            using var fileDocument = JsonDocument.Parse(File.ReadAllText(fullPath));
+            using var fileDocument = JsonDocument.Parse(File.ReadAllText(file));
             if (!TryGetPropertyIgnoreCase(fileDocument.RootElement, "data", out var data) || data.ValueKind != JsonValueKind.Object)
             {
                 return toolText;
@@ -233,6 +227,21 @@ public sealed record SubAgentEvalResult : IOperationResult
         {
             return toolText;
         }
+    }
+
+    // The child stores results under its solution root, which is below the worktree root when the solution is in a
+    // subfolder. The pointer states it; a stated root outside the worktree is ignored.
+    private static string ResultStoreRoot(JsonElement pointer, string allowedRoot)
+    {
+        var stated = ReadString(pointer, "solutionRoot");
+        if (string.IsNullOrEmpty(stated))
+        {
+            return allowedRoot;
+        }
+
+        var allowed = Path.GetFullPath(allowedRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var full = Path.GetFullPath(stated).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return full.StartsWith(allowed + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ? full : allowedRoot;
     }
 
     /// <summary>

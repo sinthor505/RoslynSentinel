@@ -13,8 +13,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Miss text of WorkspaceReadNavigationService: a page path that selects nothing in a stored result (PageEnvelope, ranked pageable paths with a
-// prefilled fetch call) and a GetLargeResult call that resolves to no stored result file (the resultId or filePath asked for, which check
-// failed, how many results are stored). Plan_not_found_error_orientation, Step 5e slice 5. The golden search_300_hits.json (embedded in this
+// prefilled fetch call) and a GetLargeResult call that resolves to no stored result file (the resultId asked for, how many results are stored). Plan_not_found_error_orientation, Step 5e slice 5. The golden search_300_hits.json (embedded in this
 // assembly) is stored through LargeResultHelper.StoreEnvelopeAsync into a temp solution root, exactly as EnvelopeLargeResultPagingTests does.
 [TestFixture]
 [Category("WorkspaceTools")]
@@ -138,45 +137,5 @@ public sealed class LargeResultMissTests
         Assert.That(message, Does.Contain(StoredFileCountText(0)));
         Assert.That(message, Does.Not.Contain("Most recent resultId"));
         AssertFactsAndOptionsOnly(message);
-    }
-
-    [Test]
-    public async Task GetLargeResult_FilePathOutsideTheDirectory_StatesWhichChecksFailedAsync()
-    {
-        var outside = Path.Combine(_tempDir, "result_20260101T000000Z_fakeid.json");
-        await File.WriteAllTextAsync(outside, "{}");
-
-        var result = await _tools.GetLargeResultTool(reason: "test message", filePath: outside);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
-        Assert.That(result.ErrorData.Message, Does.Contain($"filePath '{outside}' is not a stored result: it is outside the largeresults directory; its file name does not match largeresult_*.json."));
-        AssertFactsAndOptionsOnly(result.ErrorData.Message);
-        Assert.That(File.Exists(outside), Is.True, "A refused call must leave the file alone.");
-    }
-
-    [Test]
-    public async Task GetLargeResult_FilePathInTheDirectoryButMissing_StatesNoFileExistsAsync()
-    {
-        var dir = Path.Combine(_tempDir, ".roslynsentinel", "largeresults");
-        Directory.CreateDirectory(dir);
-        var missing = Path.Combine(dir, "largeresult_20260101T000000Z_deadbeef.json");
-
-        var result = await _tools.GetLargeResultTool(reason: "test message", filePath: missing);
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain($"filePath '{missing}' is not a stored result: no file exists at that path."));
-        Assert.That(result.ErrorData.Message, Does.Contain(StoredFileCountText(0)));
-        AssertFactsAndOptionsOnly(result.ErrorData.Message);
-    }
-
-    [Test]
-    public async Task GetLargeResult_NeitherResultIdNorFilePath_StatesNeitherWasGivenAsync()
-    {
-        var result = await _tools.GetLargeResultTool(reason: "test message");
-
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.Message, Does.Contain("Neither resultId nor filePath was given."));
-        AssertFactsAndOptionsOnly(result.ErrorData.Message);
     }
 }

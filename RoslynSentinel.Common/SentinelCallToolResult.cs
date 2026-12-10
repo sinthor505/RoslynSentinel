@@ -565,10 +565,6 @@ public record LargeResultInfo
     {
         get; init;
     }
-    public FilePathWrapper FilePath
-    {
-        get; init;
-    }
     public string ResultId
     {
         get; init;
@@ -631,7 +627,6 @@ public record LargeResultInfo
     public LargeResultInfo(
     string resultType,
     bool writtenToFile,
-    FilePathWrapper filePath,
     string resultId,
     long sizeBytes,
     int totalRecords,
@@ -640,7 +635,6 @@ public record LargeResultInfo
     {
         this.ResultType = resultType ?? throw new ArgumentNullException(nameof(resultType));
         this.WrittenToFile = writtenToFile;
-        this.FilePath = filePath;
         this.ResultId = resultId ?? throw new ArgumentNullException(nameof(resultId));
         this.SizeBytes = sizeBytes == 0 ? throw new ArgumentOutOfRangeException(nameof(sizeBytes)) : sizeBytes;
         this.TotalRecords = totalRecords < 0 ? throw new ArgumentOutOfRangeException(nameof(totalRecords)) : totalRecords;

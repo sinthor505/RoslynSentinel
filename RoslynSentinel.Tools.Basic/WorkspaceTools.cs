@@ -405,9 +405,9 @@ public class WorkspaceTools
     // Non-tool delegator: the GetLargeResult [McpServerTool] lives on WorkspaceReadNavigationTools.
     // limit null = fill the size budget (see GetLargeResult); a non-null value is an upper bound.
     public Task<SentinelCallToolResult<object>> GetLargeResultTool(
-        ToolCallReason reason, string? resultId = null, string? filePath = null, int? limit = null, int offset = 0,
+        ToolCallReason reason, string resultId, int? limit = null, int offset = 0,
         string? path = null, CancellationToken cancellationToken = default)
-        => _readNavTools.GetLargeResultTool(reason, resultId, filePath, limit, offset, path, cancellationToken);
+        => _readNavTools.GetLargeResultTool(reason, resultId, limit, offset, path, cancellationToken);
 
     private readonly SymbolNavigationService _symbolNavigation;
 

@@ -24,7 +24,7 @@ public class ToolSignatureCatalogReflectionTests
             Assert.That(RequireParameter(catalog, tool, "reason").Required, Is.True, $"{tool}.reason should be required");
         }
 
-        Assert.That(RequireParameter(catalog, "GetLargeResult", "resultId").Required, Is.False);
+        Assert.That(RequireParameter(catalog, "GetLargeResult", "resultId").Required, Is.True);
         Assert.That(RequireParameter(catalog, "Search", "mode").Required, Is.True);
     }
 

@@ -670,7 +670,9 @@ public class ToolResultMarshallerOnModeTests
         var big = BigSearch(400);
         object? marshalled = await MarshalAsync(On(_root), big);
         string toolText = (string)marshalled!;
-        Assert.That(JsonNode.Parse(toolText)!["largeResult"]!["filePath"], Is.Not.Null, "the pointer names the file");
+        var pointerBlock = JsonNode.Parse(toolText)!["largeResult"]!.AsObject();
+        Assert.That(pointerBlock["resultId"], Is.Not.Null, "the pointer names the stored result");
+        Assert.That(pointerBlock.ContainsKey("filePath"), Is.False, "stored results are addressed by resultId only");
 
         string? resolved = SubAgentEvalResult.ResolveOffloadedResult(toolText, _root);
 
@@ -691,8 +693,8 @@ public class ToolResultMarshallerOnModeTests
         var stored = await LargeResultHelper.StoreEnvelopeAsync(errorEnvelope, _root, CancellationToken.None);
         Assert.That(stored.offloaded, Is.True);
 
-        // Both pointer shapes the reader follows: the typed largeResult.filePath and the backstop's offloaded + resultId.
-        string typedPointer = new JsonObject { ["largeResult"] = new JsonObject { ["filePath"] = stored.filePath.ToString() } }.ToJsonString();
+        // Both pointer shapes the reader follows: the typed largeResult.resultId and the backstop's offloaded + resultId.
+        string typedPointer = new JsonObject { ["largeResult"] = new JsonObject { ["resultId"] = stored.resultId } }.ToJsonString();
         string backstopPointer = new JsonObject { ["offloaded"] = true, ["resultId"] = stored.resultId }.ToJsonString();
 
         foreach (string pointer in new[] { typedPointer, backstopPointer })

@@ -199,20 +199,20 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
     // Stores the full wire text as an Envelope file (with the cuts or the sequence, whichever applies). Never throws except
     // for cancellation: a failed store is reported as a short reason so the caller can degrade to a warning.
-    private async Task<(string? ResultId, FilePathWrapper FilePath, string? Failure)> TryStoreAsync(
+    private async Task<(string? ResultId, string? Failure)> TryStoreAsync(
         string toolName, string text, IReadOnlyList<OmittedPart>? omitted, SequenceDescriptor? sequence, CancellationToken cancellationToken)
     {
         try
         {
             var stored = await LargeResultHelper.StoreEnvelopeAsync(text, _solutionRoot(), cancellationToken, omitted, sequence).ConfigureAwait(false);
             return stored.offloaded
-                ? (stored.resultId, stored.filePath, null)
-                : (null, default, "no solution is loaded to hold the full result");
+                ? (stored.resultId, null)
+                : (null, "no solution is loaded to hold the full result");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "Storing the full result of tool {ToolName} failed; returning the fitted result without a resultId.", toolName);
-            return (null, default, "the full result could not be written to the result store");
+            return (null, "the full result could not be written to the result store");
         }
     }
 
@@ -267,7 +267,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         SequenceMessages.MarkPartialPage(parsed, sequence, page);
         page.Page["hasMoreData"] = true;
 
-        var (resultId, filePath, storeFailure) = await TryStoreAsync(toolName, text, omitted: null, sequence, cancellationToken).ConfigureAwait(false);
+        var (resultId, storeFailure) = await TryStoreAsync(toolName, text, omitted: null, sequence, cancellationToken).ConfigureAwait(false);
 
         JsonNode pointerNode;
         if (resultId is not null)
@@ -275,7 +275,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             var pointer = new LargeResultInfo(
                 resultType: nameof(ResultWrapperType.Envelope),
                 writtenToFile: true,
-                filePath: filePath,
                 resultId: resultId,
                 sizeBytes: Encoding.UTF8.GetByteCount(text),
                 totalRecords: page.Total,
@@ -336,7 +335,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         // The fitted copy must not still call itself complete; the stored full text keeps the tool's own fields.
         SequenceMessages.MarkFitCut(fitted, omitted);
 
-        var (resultId, filePath, storeFailure) = await TryStoreAsync(toolName, text, omitted, sequence: null, cancellationToken).ConfigureAwait(false);
+        var (resultId, storeFailure) = await TryStoreAsync(toolName, text, omitted, sequence: null, cancellationToken).ConfigureAwait(false);
 
         string summary = string.Join(
             "; ",
@@ -348,7 +347,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             var pointer = new LargeResultInfo(
                 resultType: nameof(ResultWrapperType.Envelope),
                 writtenToFile: true,
-                filePath: filePath,
                 resultId: resultId,
                 sizeBytes: Encoding.UTF8.GetByteCount(text),
                 totalRecords: omitted[0].Total,
@@ -463,7 +461,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             successData.Remove(name);
         }
 
-        var (resultId, filePath, failure) = await TryStoreAsync(toolName, fullText, omitted, sequence: null, cancellationToken).ConfigureAwait(false);
+        var (resultId, failure) = await TryStoreAsync(toolName, fullText, omitted, sequence: null, cancellationToken).ConfigureAwait(false);
         string summary = string.Join(
             ", ",
             omitted.Select(p => $"{p.Path[successPrefix.Length..]} ({p.Total} {(p.Unit == ResultPager.UnitLines ? "lines" : "records")})"));
@@ -475,7 +473,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             var pointer = new LargeResultInfo(
                 resultType: nameof(ResultWrapperType.Envelope),
                 writtenToFile: true,
-                filePath: filePath,
                 resultId: resultId,
                 sizeBytes: Encoding.UTF8.GetByteCount(fullText),
                 totalRecords: omitted[0].Total,

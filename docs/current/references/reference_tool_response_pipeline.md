@@ -103,7 +103,8 @@ In order:
 8. Store failure: the cut result goes out with the reason in `largeResult.message` and no `resultId`.
 9. Any exception: the original object is returned for the SDK to serialize, logged at error level, nothing tool-visible.
 
-`largeResult` (`LargeResultInfo`, `resultType: "Envelope"`) is written as the first key of the response.
+`largeResult` (`LargeResultInfo`, `resultType: "Envelope"`) is written as the first key of the response. A stored
+result is addressed by `resultId` only: the pointer carries no file path and `GetLargeResult` takes none.
 
 ### Paging back (`GetLargeResult`, `Services.Basic/Navigation/WorkspaceReadNavigationService.cs`)
 

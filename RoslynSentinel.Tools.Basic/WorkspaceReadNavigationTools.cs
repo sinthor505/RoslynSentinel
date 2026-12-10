@@ -98,17 +98,14 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
         => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
+    // TODO: not [UnrecoverableBreaker(Allowed)], so a halted session cannot page the offloaded results of ReadFile, Git and the other allowed tools.
     [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved, or lines); follow nextOffset until hasMoreData is false. path is only for results whose largeResult lists omitted.")]
     public Task<SentinelCallToolResult<object>> GetLargeResultTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of resultId/filePath must be supplied;
-        // neither is individually required but the tool fails if both are omitted.
-        [Description("The resultId from the original truncated result. Required if filePath is omitted.")]
-        [Consumes(DataTag.ResultId)] string? resultId = null,
-        [Description("Path to a largeresult_*.json file. Required if resultId is omitted.")]
-        [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
+        [Description("The resultId from the original truncated result.")]
+        [Consumes(DataTag.ResultId)] string resultId,
         [Description("Max units (records or lines) per page; omit to fill the size budget.")]
         [ToolOption(ToolOptionTag.ResultLimit)] int? limit = null,
         [Description("Units (records or lines) to skip: the previous nextOffset.")]
@@ -116,7 +113,7 @@ public class WorkspaceReadNavigationTools
         [Description("Only for results whose largeResult lists omitted: the omitted[].path to page (default first); ignored otherwise.")]
         string? path = null,
         CancellationToken cancellationToken = default)
-        => _service.GetLargeResult(reason, resultId, filePath, limit, offset, path: path, cancellationToken: cancellationToken);
+        => _service.GetLargeResult(reason, resultId, limit, offset, path: path, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "Search", ReadOnly = true)]
     [Produces(DataTag.Report)]
