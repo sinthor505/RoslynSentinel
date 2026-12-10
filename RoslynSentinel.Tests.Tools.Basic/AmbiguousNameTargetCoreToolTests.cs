@@ -115,4 +115,136 @@ public sealed class AmbiguousNameTargetCoreToolTests
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_SignatureInMethodName_ChangesOnlyThatOverload()
+    {
+        var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(string)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var updated = workspace.ReadText("Refactor.cs");
+        Assert.That(updated, Does.Contain("public int Run(int a) => a;"), "The int overload must be untouched.");
+        Assert.That(updated, Does.Contain("Run(string s, int t"), "The string overload must gain the new parameter.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_ContainerName_ChangesTheNamedTypesMethod()
+    {
+        // First.Calc and Second.Calc share their first line; only containerName separates them.
+        var original = "public class First\n{\n    public int Calc(int a)\n    {\n        return a;\n    }\n}\n\npublic class Second\n{\n    public int Calc(int a)\n    {\n        return a * 2;\n    }\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")], containerName: "Second");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var updated = workspace.ReadText("Refactor.cs");
+        var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
+        Assert.That(updated[..secondStart], Is.EqualTo(original[..secondStart]), "First.Calc must be untouched.");
+        Assert.That(updated[secondStart..], Does.Contain("Calc(int a, int b"), "Second.Calc must gain the new parameter.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_ContainerAndSignature_Combine()
+    {
+        var original = "public class First\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n\npublic class Second\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(string)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], containerName: "Second");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var updated = workspace.ReadText("Refactor.cs");
+        var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
+        Assert.That(updated[..secondStart], Is.EqualTo(original[..secondStart]), "First must be untouched.");
+        Assert.That(updated[secondStart..], Does.Contain("public int Run(int a) => a;"), "Second's int overload must be untouched.");
+        Assert.That(updated[secondStart..], Does.Contain("Run(string s, int t"), "Second's string overload must gain the new parameter.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_ContainerStillLeavesOverloads_IsAmbiguousAndWritesNothing()
+    {
+        var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Worker");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_SignatureMatchesNothing_IsNotFoundListingSignatures()
+    {
+        var original = "public class Worker\n{\n    public int Run(int a) => a;\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null);
+        Assert.That(result.ErrorData!.StructuredDetail!, Has.Count.EqualTo(2), "Both declared Run overloads must be listed as candidates.");
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_ConstructorSignature_ChangesThatConstructor()
+    {
+        var original = "public class Svc\n{\n    public Svc(int a) { }\n    public Svc(string s) { }\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Svc(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "b", Type: "int", DefaultValue: "0")]);
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var updated = workspace.ReadText("Refactor.cs");
+        Assert.That(updated, Does.Contain("Svc(int a, int b"), "The int constructor must gain the new parameter.");
+        Assert.That(updated, Does.Contain("public Svc(string s) { }"), "The string constructor must be untouched.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_ContainerPlusSnippet_NarrowsBoth()
+    {
+        var original = "public class First\n{\n    public int Calc(int a) => a;\n}\n\npublic class Second\n{\n    public int Calc(int a) => a;\n    public int Calc(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")], contextSnippet: "public int Calc(string s)", containerName: "Second");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        var updated = workspace.ReadText("Refactor.cs");
+        var secondStart = original.IndexOf("public class Second", StringComparison.Ordinal);
+        Assert.That(updated[..secondStart], Is.EqualTo(original[..secondStart]), "First must be untouched.");
+        Assert.That(updated[secondStart..], Does.Contain("public int Calc(int a) => a;"), "Second's int overload must be untouched.");
+        Assert.That(updated[secondStart..], Does.Contain("Calc(string s, int t"), "Only the selected overload must gain the new parameter.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_SignatureOnPrimaryConstructorType_IsNotFound()
+    {
+        var original = "public class Box(int a)\n{\n    public int Get() => a;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Box(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_MisspelledNameWithSignature_KeepsTheNearMissRefusal()
+    {
+        // Control: a signature on a misspelled name must get the same refusal code as the bare misspelled name.
+        var original = "public class Worker\n{\n    public int Run(int a) => a;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var bare = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Rnu", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
+        var withSignature = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Rnu(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
+        Assert.That(withSignature.IsError, Is.True);
+        Assert.That(withSignature.ErrorData?.ErrorCode, Is.EqualTo(bare.ErrorData?.ErrorCode));
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
 }

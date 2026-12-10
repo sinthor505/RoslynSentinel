@@ -272,6 +272,21 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
+    public async Task ChangeSignature_SignatureOnInterfacePair_StillRefusedAsTargetIneligible()
+    {
+        // Step 8: narrowing the interface member by signature must not bypass the D31 interface-pair refusal.
+        const string source = "public interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}\r\npublic class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
+        using var workspace = InMemoryWorkspace.Create(("ICalc.cs", source));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("ICalc.cs"), "Add(int, int)", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(workspace.ReadText("ICalc.cs"), Is.EqualTo(source));
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
     public async Task ChangeSignature_PairImplementationFirst_IsTargetIneligibleAndWritesNothing()
     {
         const string source = "public class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}\r\npublic interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}";
