@@ -2193,8 +2193,8 @@ public class WorkspaceReadNavigationService
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         string? resolvedPath = null;
 
-        // TODO: resultId goes into the file search pattern unchecked; a path or wildcard passed as an id can throw or match another result
-        if (!string.IsNullOrEmpty(resultId) && !string.IsNullOrEmpty(solutionRoot))
+        // resultId goes into a file search pattern: anything but letters and digits (a path, a wildcard) is a miss.
+        if (!string.IsNullOrEmpty(resultId) && resultId.All(char.IsAsciiLetterOrDigit) && !string.IsNullOrEmpty(solutionRoot))
         {
             var dir = System.IO.Path.Combine(solutionRoot, ".roslynsentinel", "largeresults");
             if (Directory.Exists(dir))

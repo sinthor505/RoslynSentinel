@@ -126,6 +126,18 @@ public sealed class LargeResultMissTests
         Assert.That(Directory.EnumerateFiles(Path.Combine(_tempDir, ".roslynsentinel", "largeresults")).ToList(), Is.EqualTo(stored), "A refused call must not touch the stored results.");
     }
 
+    [TestCase("*")]
+    [TestCase("../x")]
+    public async Task GetLargeResult_ResultIdThatIsNotLettersAndDigits_IsNotFoundAsync(string resultId)
+    {
+        await StoreGoldenAsync();
+
+        var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+    }
+
     [Test]
     public async Task GetLargeResult_UnknownResultIdWithNoStoredResults_StatesTheCountAndOffersNoRecentIdAsync()
     {
