@@ -108,6 +108,23 @@ Owner answers of 2026-12-10 (dialog 2):
   `lineBefore`.
 - **Reopened: Q2, Q3 (clarification), Q4.** The owner leans to Ambiguous for a type plus its constructor (Q2) and for any
   multi-identifier snippet (Q4), and asks for disclosure of every automatic pick and a resolver trace on candidates (Q28, Q29).
+
+Owner answers of 2026-12-10 (chat):
+
+- **Q2: in usage search a type name resolves to the type, disclosed (Q28);** a signature or `symbolKind: method` selects a
+  constructor.
+- **D14 reopened for reads: `ReadFile(memberName)` and `Member(view)` return the type by default.** Owner: the constructor is further
+  paging, while reading the constructor by default is a footgun. `preferredTarget: constructor` still selects it. Writes keep D15 and
+  D37 (Ambiguous without `preferredTarget`). Assumed to cover `Member(view)` as well as `ReadFile` (same D14 default); owner to
+  correct.
+- **Q4: a snippet resolves only when it declares exactly one name or holds exactly one distinct symbol-naming identifier;** otherwise
+  Ambiguous, each identifier with a checked snippet starting at it. Owner: automatic selection is a constant footgun; the band-aids
+  built a fragile structure of hidden behaviour not visible from the tool surface.
+- **Q28: every automatic pick is disclosed** (what was chosen, what else matched, how to select another), from a selection fact the
+  shared lookups return, rendered once in the service layer as a payload `otherData` note.
+- **Q29: a resolution trace record** (resolver function, path, criteria, candidate count, outcome, rule, per-candidate exclusion
+  rule). Only a subset reaches the model: that there were several candidates and which was chosen (the Q28 note) or the candidates
+  (refusals). Owner: resolver and rule names would confuse the model. Scope now pending the S-M proposal below.
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 
