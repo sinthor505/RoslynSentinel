@@ -1,6 +1,6 @@
 # Plan: resolver plan 3 - GetMethodSource and ChangeSignature pick an overload by signature, FindReferences takes a container, the Member(remove) precheck honours the container, selector gaps documented
 
-**Status:** IN PROGRESS 2026-12-10. Steps 1-5 and 7 done (5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, 6ae575ea). Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
+**Status:** IN PROGRESS 2026-12-10. Steps 1-10 done (5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, a133810a, 6ae575ea, c9bd996f, 6374f99d). Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 3 of 4
 (Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
@@ -279,6 +279,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: M
 
 ### Step 6 - ChangeSignature takes a container and a signature in methodName
+- Done: a133810a
 - Files: `RoslynSentinel.Services.Basic/Refactoring/CoreRefactoringService.cs`, `RoslynSentinel.Tools.Basic/CoreRefactoringTools.cs`
 - Depends on: Steps 3 (the `ToolParams.MethodNameWithSignature` const) and 5
 - Lane: implementer
@@ -327,6 +328,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 8 - tests for Steps 6 and 7
+- Done: c9bd996f, 7f25f9f7
 - Files: `RoslynSentinel.Tests.Tools.Basic/AmbiguousNameTargetCoreToolTests.cs`,
   `RoslynSentinel.Tests.Tools.Basic/ChangeSignatureDescriptionAndRefusalTests.cs` (the interface-pair test only),
   `RoslynSentinel.Tests.Tools.Basic/FindReferencesToolContainingTypeTests.cs` (new)
@@ -344,6 +346,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 9 - D35 tests first: the sibling-type precheck cases
+- Done: 6374f99d (committed with Step 10)
 - Files: `RoslynSentinel.Tests.Tools.Basic/MemberTargetToolTests.cs`
 - Depends on: none (pairs with Step 8)
 - Lane: test-writer
@@ -360,6 +363,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 10 - the Member(remove) precheck passes the container (D35)
+- Done: 6374f99d, 16d0889f
 - Files: `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs`
 - Depends on: Step 9
 - Lane: implementer
