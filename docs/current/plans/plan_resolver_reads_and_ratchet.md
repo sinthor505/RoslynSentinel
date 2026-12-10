@@ -15,7 +15,8 @@ Grounding at `f6670a40` (2026-12-10), read from source, nothing run:
   `SymbolNavigationEngine.cs:1519`, ignores the containing type) and takes the first. By-name search drops candidates by preference
   (`PreferClassMember`), compares `containingType` by simple name, and stops at the first document a snippet resolves in.
 - Seven type-name lookups take the first project's hit (`SymbolNavigationEngine.cs` about 646, 722, 822, 888, 2240, 3365, 3518),
-  plus `CloneDetectionEngine.cs:100` and `CodeGenerationEngine.cs:765` (writes). A dotted type name silently finds nothing.
+  plus `CloneDetectionEngine.cs:100` and `CodeGenerationEngine.cs:765` (code generation, returns text). A dotted type name
+  silently finds nothing.
 - `Search(references/callers)` gets the most recorded Ambiguous results (93 distinct cases in plan 3's probe P2) and has no way to
   name an overload; it ignores `symbolKind`.
 
@@ -36,8 +37,9 @@ review.
   search picks the constructor). A signature or `symbolKind: method` selects a constructor.
 - **Q3: `GetMethodSource` loses the case-insensitive fallbacks and the interface-yields-to-implementation rule;** the local-function
   fallback stays (an exact name of a different declaration kind), refusing several.
-- **Q4: symbol info and blast radius refuse a multi-identifier snippet.** The last-identifier fallback runs only when the snippet span
-  holds one distinct identifier; blast radius loses its walk up to the enclosing declaration.
+- **Q4: symbol info and blast radius stop guessing.** Declared name and node-at-snippet-start resolution stay (the response names the
+  symbol). When the start has no symbol, the last-identifier fallback runs only if the span holds one distinct identifier, else the
+  call is Ambiguous; blast radius loses its walk up to the enclosing declaration.
 - **Q5: variable trace uses the exact line.** Declarators and parameters on that line: one traces, several are Ambiguous, none is
   NotFound listing the lines that declare the name (no 5-line widening). `TraceVariableLifetime` gains an optional `contextSnippet`,
   because a line cannot split two same-named lambda parameters.
@@ -121,7 +123,9 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 - Lane: implementer-senior
 - Effect: text-neutral (same results, same message text)
 - Change: the target-resolution halves of `FindCallersWithTargetAsync` and `FindImplementationsForMemberAsync` move into one
-  `internal` class `UsageTargetResolver`, which takes the workspace manager and the callable-tool predicate the engine uses today.
+  `internal` class `UsageTargetResolver`, which takes the workspace manager, the logger and the callable-tool predicate the engine
+  uses today. If it names a `RoslynSentinel.Services.*` namespace (`ToolCallHint`), add the file to
+  `docs/known-services-namespace-users.txt` (`LayeringRatchetTests`).
   Contract: `record UsageTargetQuery(string? FilePath, string SymbolName, string? ContextSnippet, string? LineBefore, string?
   LineAfter, string? ContainingType, UsageTargetPurpose Purpose)` and `record UsageTarget(ISymbol? Symbol, Solution Solution, string?
   ScopedResolutionFailure, bool FailureNamesCandidates)`. NEW-DTO: in-process boundary types replacing seven parameters and a tuple;
@@ -135,7 +139,8 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 - Effort: M
 
 ### Step 2 - usage search refuses what D9 and D10 call ambiguous
-- Files: `UsageTargetResolver.cs`, `RoslynSentinel.Tests.Engines.Basic/UsageTargetSearchTests.cs` (new),
+- Files: `UsageTargetResolver.cs`, `SymbolNavigationEngine.cs`, `SnippetSymbolLocator.cs`,
+  `RoslynSentinel.Tests.Engines.Basic/UsageTargetSearchTests.cs` (new),
   `RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs`, `RoslynSentinel.Tests.Engines.Basic/MemberRefactoringTests.cs`,
   `RoslynSentinel.Tests.Resolution/Corpus/ResolverAdapters.cs`, `.../Corpus/AmbiguityCorpus.cs` and `ResolverConformanceTests`
 - Depends on: 1
@@ -143,8 +148,16 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 - Effect: behaviour-changing: searches that silently picked one of several now return Ambiguous with candidates.
 - Change:
   - File-scoped: remove the class-member preference set and the overload-key collapse. Candidates are distinct by declared symbol
-    (`SymbolEqualityComparer` on `PartialDefinitionPart ?? symbol`). A type plus its own constructors is the type (Q2, same split as
-    the by-name path). Positional parameters get no special case.
+    (`SymbolEqualityComparer` on `PartialDefinitionPart ?? symbol`). Any `BaseFieldDeclarationSyntax` (fields and field-like
+    events) maps to its symbol through the matching declarator, so none drops out. A type plus its own constructors is the type (Q2,
+    same split as the by-name path). Positional parameters get no special case.
+  - Implementations purpose, both paths: apply the eligibility filter (file-scoped has none today). An interface member beside a
+    non-virtual implementer therefore still resolves
+    (`FindImplementations_InterfaceAndImplementerSameSignatureNoSnippet_DoesNotThrow` stays green).
+  - Explicit implementations: `SnippetSymbolLocator`'s expected-name match compares the last segment of `symbol.Name`
+    (`IFoo.M` matches `M`), so a snippet can select either of `M()` and `IFoo.M()`.
+  - A container-miss NotFound lists full container names (with exact matching, simple names can read as "declared in Foo, not in
+    'Acme.Foo'").
   - File-scoped Ambiguous has its own text offering `containingType` or `contextSnippet` (never "across the solution" or "supply
     filePath"). A public `M()` beside an explicit `IFoo.M()` can only be split by snippet.
   - By name: de-duplicate candidates by (file path, span) so linked and multi-targeted files count once.
@@ -175,6 +188,8 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
   - `SymbolRelationshipService.FindReferences`: `MemberSelection.TrySplitSignature(symbolName, out var bareName)` at the top; pass
     the bare name, the entry and `symbolKind` on. `DispatchSearch` passes `symbolKind`, uses the bare name for
     `AddZeroHitEvidence`, and deletes the "symbolKind is ignored" note.
+  - By name, `GetSymbolsWithName` never returns constructors (their name is `.ctor`): with a signature or `symbolKind: method`,
+    add the `InstanceConstructors` of the matched types to the candidates.
   - Signature: keep candidates whose `DeclaringSyntaxReferences` contain a `BaseMethodDeclarationSyntax` that
     `MemberSelection.MatchesSignature` accepts, and skip type folding (`Foo(int)` is that constructor). A primary constructor cannot
     be selected; the not-found says so.
@@ -195,12 +210,14 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 - Depends on: 2
 - Lane: implementer
 - Effect: behaviour-changing: the precheck cannot fail to resolve, or count another symbol, after the removal target resolved.
-- Change: write the test `Remove_EventField_PrecheckResolves` first (hypothesis: the precheck's `GetDeclaredSymbol` returns null for
-  an `event EventHandler X;` and its fallback handles only `FieldDeclarationSyntax`, so the removal is refused). Add
-  `FindCallersOfDeclarationAsync(FilePathWrapper, TextSpan, CancellationToken)` and
-  `FindImplementationsOfDeclarationAsync(...)` that take the declared symbol of `removalNode` in the same committed snapshot (any
-  `BaseFieldDeclarationSyntax`: the variable declarator; positional parameter: the property; ineligible for implementations: empty).
-  `MemberRemoveAsync` uses them instead of the two by-name calls (about `:840-841`). The refusal text is unchanged.
+- Change: write the test `Remove_EventField_PrecheckResolves` first, without a `contextSnippet` (confirmed from source: the
+  precheck's `GetDeclaredSymbol` returns null for an `event EventHandler X;` and its fallback handles only `FieldDeclarationSyntax`,
+  so the removal is refused). Add `FindCallersOfDeclarationAsync(FilePathWrapper, TextSpan, CancellationToken)` and
+  `FindImplementationsOfDeclarationAsync(...)` that take the declared symbols of `removalNode` in the same committed snapshot. For any
+  `BaseFieldDeclarationSyntax` check **every** declarator, because the removal deletes the whole declaration and this precheck is the
+  only usage guard for fields (positional parameter: the property; ineligible for implementations: empty). `MemberRemoveAsync` uses
+  them instead of the two by-name calls (about `:840-841`). The refusal text is unchanged. Add
+  `Remove_OneOfTwoVariables_SiblingUsed_IsRefused`.
 - Done when: `Build` 0 errors; `MemberRemoveTests` and `MemberTargetToolTests` pass.
 - Defaults: if the new test passes before the change, report it and drop this step. If a symbol cannot be obtained, keep refusing,
   never skip the check.
@@ -219,7 +236,8 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
   ambiguity text (about `:3166`) offers `containerName`. Delete `PreferNonInterfaceMember` and `FilterByContainingType`, their tests
   and the comments naming them (`SyntaxTargetResolver.cs` about `:545`). The constructor default (D14) stays.
 - Done when: `Build` 0 errors; the listed test classes pass;
-  `Search(mode: text, query: "PreferNonInterfaceMember|requireContainerMatch")` finds nothing in `.cs` files.
+  `Search(mode: text, query: "PreferNonInterfaceMember|bool requireContainerMatch|requireContainerMatch:")` finds nothing in `.cs`
+  files (`RequireContainerMatchAsync` in `MemberEditEngine` is unrelated and stays).
 - Defaults: `MemberRefactoringTests` cases that pin "container names the type itself" stay green unchanged.
 - Effort: M
 
@@ -271,7 +289,9 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 ### Step 9 - the type-name picks use TypeNameLookup
 - Files: `SymbolNavigationEngine.cs`, `RoslynSentinel.Engines.Advanced/CloneDetectionEngine.cs`,
   `RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs`, `RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs`,
-  `RoslynSentinel.Tests.Tools.Basic/TypeNameLookupToolTests.cs` (new)
+  `RoslynSentinel.Tests.Tools.Basic/TypeNameLookupToolTests.cs` (new),
+  `RoslynSentinel.Tests.Engines.Advanced/CodeGenerationTypeLookupTests.cs` (new; `Tests.Tools.Basic` references neither
+  `Engines.Advanced` nor `Tools.Experimental`)
 - Depends on: 2, 8
 - Lane: implementer-senior
 - Effect: behaviour-changing: several same-named types are Ambiguous; a dotted name now resolves.
@@ -281,8 +301,10 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
   `CodeGenerationEngine` (derive generated names from `symbol.Name`). Add optional `containerName` to the engine methods Step 10
   forwards to. `CompilerErrorLookupHelper` (about `:447-600`) passes full names instead of the last segment and handles Ambiguous
   per candidate, so one clash does not empty the hint list. `SyncInterface` and `Generate` have no `containerName`: their
-  candidates' fully qualified names are the retry.
-- Done when: `Build` 0 errors; `TypeNameLookupToolTests` and the existing compiler-error hint tests pass.
+  candidates' fully qualified names are the retry. The duplicate-hierarchy scan passes its project to `CloneDetectionEngine` when
+  the scope names one; otherwise two projects declaring the same full name stay Ambiguous (accepted limit).
+- Done when: `Build` 0 errors; `TypeNameLookupToolTests`, `CodeGenerationTypeLookupTests` and the existing compiler-error hint tests
+  pass.
 - Defaults: a zero-match keeps each method's current empty or not-found result.
 - Effort: M
 
@@ -323,8 +345,9 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8.
 - Effect: behaviour-changing.
 - Change:
   - `SnippetSymbolLocator.ResolveForInspectionAsync(Document, string contextSnippet, string? lineBefore, string? lineAfter,
-    CancellationToken)`, used by symbol info and blast radius: declared name, else node at start, else the one distinct identifier
-    token text fully inside the span; several distinct ones throw `ToolAmbiguousMatchException` listing them.
+    CancellationToken)`, used by symbol info and blast radius: declared name, else the symbol of the node at the snippet start (both
+    as today); only when that gives nothing, the one distinct identifier token text fully inside the span; several distinct ones
+    throw `ToolAmbiguousMatchException` listing them.
   - `ImpactAnalyzer` loses the ancestor walk (about `:63-69`); its NotFound branch covers null; Ambiguous reaches the tool boundary
     as today.
   - `PreviewRenameImpact` (`DiscoveryEngine.cs` about `:566`): resolve with the `expectedName` overload of
@@ -390,6 +413,7 @@ criterion: the assert holds; a row marked `*` fails before its step.
 | 2 | `.ByName_SnippetMatchingTwoDocuments_IsAmbiguous`* | FW | `Ambiguous` |
 | 2 | `.ByName_LinkedFile_CountsOnce` | FW | resolves |
 | 2 | `.FileScoped_TypeWithOwnConstructor_ResolvesType`* | FW | references include non-`new` uses |
+| 2 | `.FileScoped_ExplicitImplementation_SnippetSelectsIt`* | FW | that member's references |
 | 2 | `ResolverConformanceTests` via `UsageTargetAsync` | FW | corpus outcomes |
 | 3 | `SearchUsageSelectorTests.Callers_SignatureInQuery_SelectsOverload`* | FW | only that overload's call sites |
 | 3 | `.Implementations_SignatureInQuery_SelectsOverload`* | FW | only that overload's implementations |
@@ -398,12 +422,14 @@ criterion: the assert holds; a row marked `*` fails before its step.
 | 3 | `.Callers_SymbolKindMethod_SelectsConstructor`* | FW | construction sites only |
 | 3 | `.FindReferences_SignatureInSymbolName`* | FW | same through `FindReferences` |
 | 4 | `MemberTargetToolTests.Remove_EventField_PrecheckResolves`* | IMW | not an error, member gone |
+| 4 | `MemberTargetToolTests.Remove_OneOfTwoVariables_SiblingUsed_IsRefused`* | IMW | `InvalidArgument`, file unchanged |
 | 5 | `MemberRefactoringTests.View_InterfaceAndClassMember_IsAmbiguous`* | FW | `Ambiguous` |
 | 5 | `MemberRefactoringTests.View_TwoLocalFunctionsSameName_IsAmbiguous` | FW | `Ambiguous` |
 | 6 | `GetMethodSourceTests.WrongCase_IsNotFoundWithCandidate`*, `.InterfaceAndImplementation_IsAmbiguous`* | FW | code, candidates |
 | 7 | `BugFixTests.CallGraph_InterfacePair_IsAmbiguous`*, `.CallGraph_TwoCandidateCallee_IsOmitted`* | FW | `Ambiguous`; no child node |
 | 8 | `TypeNameLookupTests` (two namespaces; two projects; linked file; partial; arity; dotted; global; container) | FW | symbol, null or candidates |
-| 9 | `TypeNameLookupToolTests.Hierarchy_TwoNamespaces_IsAmbiguous`*, `.Generate_TwoSameNamedInterfaces_WritesNothing`* | FW | `Ambiguous`; no change |
+| 9 | `TypeNameLookupToolTests.Hierarchy_TwoNamespaces_IsAmbiguous`* | FW | `Ambiguous` |
+| 9 | `CodeGenerationTypeLookupTests.Decorator_TwoSameNamedInterfaces_IsAmbiguous`* | FW | `ToolAmbiguousMatchException`, 2 candidates |
 | 9 | `TypeNameLookupToolTests.CompilerHint_OneClash_KeepsOtherCandidates` | FW | hint rows |
 | 10 | `.ContainerName_SelectsNamespace`*, `.ContainerName_WrongKind_IsInvalidArgument`* | FW | result; code |
 | 11 | `BatteryThirtyFiveTests.Trace_*` (off line*, two on one line*, parameter plus local*, snippet selects*) | FW | code, candidate lines |
@@ -427,6 +453,10 @@ graph; write-side picks outside the sites named here (Q9).
 - **Q1 raises the Ambiguous rate on the tool that already has the most.** Every by-name caller search of an interface member with an
   implementation or a test fake needs a `containingType` retry. D10 asked for this; no measurement says how often it happens.
 - **Step 1 is a large hand move** in a 3839-line class. Mitigation: text-neutral, full engine tests before Step 2.
-- Hypotheses to confirm in the steps: the type fallback near `:2240` is unreachable (Step 1); the event-field precheck refusal
-  (Step 4); `GetSymbolsWithName` finds nothing for a dotted name (Step 8).
+- Confirmed from source by the second readiness review (nothing run): the type fallback near `:2240` is unreachable (Step 1); the
+  precheck refuses an event field (Step 4); `GetSymbolsWithName` finds no type for a dotted name (Step 8).
+- Unprobed: constructor symbol naming (Step 3) and explicit-implementation naming (Step 2) rest on Roslyn's symbol names; their
+  tests settle them.
+- Possible write defect found by the review, not part of this plan: `Member(remove)` of one variable in `int a, b;` removes the
+  whole declaration (INBOX).
 - Ratchet noise was sampled (about 72 hits classified by line), not measured; Step 13 has a stop at 300.

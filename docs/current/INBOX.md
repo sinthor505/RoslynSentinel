@@ -10,6 +10,7 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-10 02:20 Member(remove) of one variable in a multi-variable field (`int a, b;`) may delete the whole declaration, and the engine's usage check is skipped for fields (read from source by a review agent, not reproduced) - RoslynSentinel.Engines.Basic/MemberEditEngine.cs RemoveMemberAsync (about :752-845) - no TODO marker yet (design session, no C# edits)
 - 2026-12-07 16:22 EvalRunReader drops the error code of an offload pointer (LargeResult shape returns before reading errorData/errorCode) - seen while adding Get-ResponseErrorCode (plan_result_envelope_status_rules Step 2c) - scripts/eval-review/EvalRunReader.ps1 ConvertTo-EvalShapeResult
 - 2026-12-07 16:35 The dog-fooding hook block message suggests `McpToolsetControl(toolSet: git, enabled: true)`, but the tool takes `names` and `git` is not a toolset name ("Not a tool, class or toolset name: 'git' (closest: Git)") - .claude/hooks/enforce-dogfood.ps1 - no code spot
 - 2026-12-07 16:50 Tool-comparison tasks M2 and N1 are stale: M2 targets the removed GitImpl.cs (setup measures 0, manifest 15), N1 baseline 188 now measures 335 - Invoke-ToolComparison.ps1 -SetupOnly at d08e1565 - scripts/tool-comparison/tasks.psd1
