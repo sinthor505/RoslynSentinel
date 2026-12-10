@@ -2,6 +2,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common.Paging;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>
@@ -501,7 +503,7 @@ public static class SequencePager
                 break;
             }
 
-            int size = JsonValue.Create(units[index])!.ToJsonString(wireOptions).Length - 2;
+            int size = ContentBudget.WireLength(units[index], wireOptions);
             if (returned > 0 && used + size > budgetChars)
             {
                 break;
