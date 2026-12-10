@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-08. Parent of three plans: plans 1 and 2 implemented 2026-12-09, plan 3 not written (see Progress).
+**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 approved 2026-12-09, plan 4 is a stub (see Progress).
 
 ## Problem
 
@@ -111,21 +111,38 @@ Plan 2 additions (2026-12-09, [plan_resolver_writing_tools](./closed/plan_resolv
   resolving. Plan 2 instead gave `Inline` optional `containerName`, `contextSnippet`, `lineBefore`, `lineAfter` for the kinds method,
   field and variable; `parameter` stays NotImplemented.
 
+Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./plan_resolver_selector_parameters.md)):
+
+- **D24 amended: the `selectedHash` half is dropped.** Owner: a hash selector system is "much more complex for and unproven success,
+  versus just giving the model more optional params for narrowing". The container and snippet selectors stay; signature selection
+  is a signature inside `methodName` (no separate parameter). The `candidateId` design is parked in
+  [idea_short_symbol_ids](../ideas/idea_short_symbol_ids.md) as an eval arm (D27).
+- **D26 removed:** no startup setting, hidden parameter, `Hash` field or hint text.
+- **D28 amended: four plans.** Plan 3 is narrowing parameters and D35; plan 4 is the read side, D19, helper deletion and the ratchet.
+- **D25 and D34 reopened:** the typed-facts message path is not built here and returns to roadmap Phase 5 ("no `ToolCallHint` in
+  `Engines.*`"). Owner: "I don't want to build a lot of complex machinery where it's not needed (i.e. repo-wide)."
+- **Selector gaps are a documented known issue:** a `CLAUDE.md` bullet and
+  [reference_selector_gap_options](../references/reference_selector_gap_options.md) (created by plan 3, Step 1). Tools get a
+  missing narrowing parameter when a gap bites; no surface-wide sweep. Evidence:
+  [finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md).
+
 ## Progress
 
 | Plan | Content | State |
 | --- | --- | --- |
 | 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
 | 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 |
-| 3 selectors and reads | hidden `selectedHash` (D26), D25, D35, read sites, ratchet, `TraceVariableLifetime` (D19) | **next**, not written |
+| 3 [plan_resolver_selector_parameters](./plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | **next**, approved 2026-12-09 |
+| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | stub, designed after plan 3 |
 
 ## Current design
 
 Built: a strict "exactly one" layer in `Engines.Core` over a candidate query that never throws; exact
 container matching; no preference or fallback picks except D12, D13, D14 (reads), D17 and D18's family
-rewrite; source-text selectors where missing (not for the four low-use tool groups, D32); a hidden
-`selectedHash`; a resolver test project with a shared ambiguity corpus; a wider ratchet.
-Left out: project, document and snippet-text lookups (except D13); harmless `First()` uses; the eval itself.
+rewrite; narrowing parameters on the frequent tools that lack them (container, signature inside `methodName`; the rest as
+gaps bite); a resolver test project with a shared ambiguity corpus; a wider ratchet.
+Left out: project, document and snippet-text lookups (except D13); harmless `First()` uses; the eval itself; the hash selector
+(parked); typed lookup facts and a renderer (Phase 5).
 Exceptions: none. Still open: none.
 
 ## Execution rules
