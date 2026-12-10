@@ -719,7 +719,7 @@ public class RefactoringStructuralService
             // TODO: remove requireContainerMatch and the lenient branch, no production caller passes false
             // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditService, 11 test sites in MemberRefactoringTests)
             var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, true, preferredTarget: preferredTarget, cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!) { OtherData = message is null ? null : [new OtherDataItem("MemberSource", message)] } };
+            return new SentinelCallToolResult<object>() { IsError = false, SuccessData = FileEdits.MemberSourcePaging.ToViewResult(source!, message) };
         }
 
         if (string.IsNullOrEmpty(containerName))

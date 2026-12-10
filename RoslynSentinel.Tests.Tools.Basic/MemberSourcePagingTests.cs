@@ -1,0 +1,84 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.Paging;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support;
+using RoslynSentinel.Tools.Basic;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// Both member-read entry points (ReadFile memberName, Member view) name the line to continue at when the source is cut.
+// NonParallelizable: the inline budget is static state that other fixtures reconfigure.
+[TestFixture]
+[NonParallelizable]
+public sealed class MemberSourcePagingTests
+{
+    // Line 1 is the class, line 2 its brace, so the method's declaration is on line 3.
+    private const int MethodStartLine = 3;
+
+    public enum EntryPoint
+    {
+        ReadFileMemberName,
+        MemberView,
+    }
+
+    [TestCase(EntryPoint.ReadFileMemberName)]
+    [TestCase(EntryPoint.MemberView)]
+    public async Task MemberRead_PastTheLineCap_NamesTheNextLineAsync(EntryPoint entryPoint)
+    {
+        const int bodyLines = 300;
+        var source = ClassWithMethod(bodyLines, "x++;");
+
+        var view = await ReadBigAsync(source, entryPoint);
+
+        var returnedLines = view.Member.Source.Split('\n').Length;
+        Assert.That(ContentBudget.WireLength(view.Member.Source), Is.LessThan(LargeResultHelper.BudgetChars(InlineBudgetClass.Default)), "fixture sanity: only the line cap cuts");
+        Assert.That(view.Member.IsComplete, Is.False);
+        Assert.That(view.Member.StartLine, Is.EqualTo(MethodStartLine));
+        Assert.That(view.NextStartLine, Is.EqualTo(MethodStartLine + returnedLines));
+        Assert.That(view.Member.EndLine, Is.EqualTo(MethodStartLine + bodyLines + 2));
+    }
+
+    [TestCase(EntryPoint.ReadFileMemberName)]
+    [TestCase(EntryPoint.MemberView)]
+    public async Task MemberRead_OverTheInlineBudget_CutsAtAWholeLineAndNamesTheNextLineAsync(EntryPoint entryPoint)
+    {
+        const int bodyLines = 150;
+        // Long enough that the 150 lines are twice the offload threshold, while staying under the line cap.
+        int lineLength = 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default) / bodyLines;
+        var source = ClassWithMethod(bodyLines, "// " + new string('a', lineLength));
+
+        var view = await ReadBigAsync(source, entryPoint);
+
+        var returnedLines = view.Member.Source.Count(c => c == '\n');
+        Assert.That(view.Member.IsComplete, Is.False);
+        Assert.That(view.Member.Source, Does.EndWith("\n"));
+        Assert.That(source.Substring(source.IndexOf("public void Big", StringComparison.Ordinal)), Does.StartWith(view.Member.Source));
+        Assert.That(ContentBudget.WireLength(view.Member.Source), Is.LessThanOrEqualTo(LargeResultHelper.BudgetChars(InlineBudgetClass.Default)));
+        Assert.That(returnedLines, Is.GreaterThan(0).And.LessThan(bodyLines));
+        Assert.That(view.NextStartLine, Is.EqualTo(MethodStartLine + returnedLines));
+        Assert.That(view.Member.EndLine, Is.EqualTo(MethodStartLine + bodyLines + 2));
+    }
+
+    private static string ClassWithMethod(int bodyLines, string bodyLine) =>
+        "public class Holder\n{\n    public void Big()\n    {\n"
+        + string.Concat(Enumerable.Repeat($"        {bodyLine}\n", bodyLines))
+        + "    }\n}\n";
+
+    private static async Task<MemberSourceViewResult> ReadBigAsync(string source, EntryPoint entryPoint)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Holder.cs", source));
+        var path = workspace.PathOf("Holder.cs");
+
+        if (entryPoint == EntryPoint.ReadFileMemberName)
+        {
+            var read = await TestTools.WorkspaceTools(workspace.Manager).ReadFileTool(reason: "test message", path, memberName: "Big");
+            Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
+            return (MemberSourceViewResult)read.SuccessData!;
+        }
+
+        var viewed = await Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager).MemberTool(reason: "test message", path, MemberAction.view, memberName: "Big");
+        Assert.That(viewed.IsError, Is.False, viewed.ErrorData?.Message);
+        return (MemberSourceViewResult)viewed.SuccessData!;
+    }
+}

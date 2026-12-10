@@ -12,11 +12,13 @@ public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMem
 /// Result shape for Member(operation: view, memberName: ...) - one member's declaration source
 /// (doc comment, attributes, body/initializer) plus its line range. Mirrors the record
 /// GetMemberSourceAsync returns (SymbolNavigationEngine.MemberSourceInfo), unchanged rather than
-/// reprojected. Source is capped at 200 lines; Member.IsComplete is false when it was truncated.
+/// reprojected. Source is capped at 200 lines and cut at a whole line when over the inline budget;
+/// Member.IsComplete is false when it was truncated either way, and NextStartLine is the file line to continue at.
 /// </summary>
 public record MemberSourceViewResult(
     SymbolNavigationEngine.MemberSourceInfo Member,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null) : RoslynSentinel.Common.IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null,
+    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? NextStartLine = null) : RoslynSentinel.Common.IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.OtherDataItem.Merge(OtherData, items) };
 }

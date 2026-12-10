@@ -61,6 +61,7 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 
 ### Step 2 - ReadFile pages whole-file and range reads
 
+- Done: 0257b2a4
 - Files: `RoslynSentinel.Services.Basic/FileEdits/FileSourceResult.cs`,
   `.../FileEdits/WorkspaceFileEditService.cs` (`ReadFile`, `ReadFileWithoutSolutionAsync`),
   `RoslynSentinel.Tools.Basic/WorkspaceTools.cs` (`ReadFileTool` description),

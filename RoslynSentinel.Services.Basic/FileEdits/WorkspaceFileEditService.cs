@@ -886,7 +886,7 @@ public class WorkspaceFileEditService
                 var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, preferredTarget: preferredTarget, callingTool: "ReadFile", cancellationToken: cancellationToken);
                 // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
                 await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MemberSourceViewResult(source!) { OtherData = message is null ? null : [new OtherDataItem("MemberSource", message)] } };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = MemberSourcePaging.ToViewResult(source!, message) };
             }
             catch (Exception ex)
             {
