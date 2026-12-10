@@ -795,7 +795,9 @@ public class GetMethodSourceTests
         Assert.That(data.Source, Does.Contain("=> x + 3"));
     }
 
+    // The call shape in this test's message is the behaviour under test; exempt from the long-message-pin ratchet.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task GetMethodSource_OverloadAmbiguity_OffersASignatureRetryCallAsync()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
