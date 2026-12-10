@@ -1,6 +1,6 @@
 # Plan: disk-reading tools page their own source, so a long read continues with ReadFile, not GetLargeResult
 
-**Status:** APPROVED 2026-12-10. Design agreed with the owner in session; no open decisions.
+**Status:** APPROVED 2026-12-10. Design agreed with the owner in session; one open decision, Step 5 only.
 
 ## Problem
 
@@ -132,6 +132,43 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
 
+## Review amendments (2026-12-10, source review at a81b7577; these override the step text above)
+
+All steps:
+- Done when also covers: `RunTest` with category `Ratchet` is green (run by the dispatcher), and tool surface
+  goldens are regenerated in BOTH `RoslynSentinel.Tests.Harness` and
+  `RoslynSentinel.Tests.ModelEval/ToolSurfaceGolden`.
+
+Step 1:
+- `ContentBudget` goes in `RoslynSentinel.Common/Paging/ContentBudget.cs`, namespace
+  `RoslynSentinel.Common.Paging` (the root-namespace file ratchet forbids a new root file).
+- When cutting, `FitLineCount` fills to `min(BudgetChars, OffloadThresholdChars - reservedChars)`, so the
+  marshaller never cuts the result a second time and leaves a stale continuation value. Callers measure
+  reserved parts with `WireLength`, not raw length.
+- Extra test: over budget with a large `reservedChars`.
+
+Step 2:
+- `NoSolutionGateFollowsConfiguredDefault` passes unchanged; do not invert it.
+- `ReadFile_LargerThanThreshold_ReturnsSourceInlineAsync` (`ReadFileTests.cs`) breaks; update it.
+- New tests: over-budget read with no solution, a cut with `showLineEndings: All`, a cut range read.
+
+Step 3:
+- The `Member` description (and goldens) says to continue with
+  `ReadFile(startLine: nextStartLine, endLine: member.endLine)`; `ReadFile` rejects `startLine` with
+  `memberName`. Mark the line `// hint-ok:` for `ToolHintRatchetTests`.
+
+Step 4:
+- `GetMethodSource_MethodLargerThanThreshold_ReturnsSourceInlineAsync` (`GetMethodSourceTests.cs`) breaks;
+  update it. Cover the local-function return too.
+- The description line needs `// hint-ok:` (`ToolHintRatchetTests.Scan_MatchesBaseline`).
+- Update the `ReadScope.BuildForMember` doc comment: the member is no longer always returned in full.
+
+Step 5:
+- Also update `scripts/roslynsentinel-modeleval.ps1` (the two scenario descriptions), the `ViewResults.cs` doc
+  comment, and the default-wire-options statement in `reference_tool_response_pipeline.md`
+  (`WireSerializerOptions`, not `McpJsonUtilities.DefaultOptions`).
+- Open: `Model_PagesLargeResultToFindNeedle` also reads with `ReadFile` and needs a pointer. See below.
+
 ## Out of scope
 
 - `GetLargeResult` paging of non-file results.
@@ -142,6 +179,10 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 - Decided (owner, 2026-12-10): `GetMethodSource` uses the existing `readScope.continuationOffset`, not a new
   `nextStartLine` field.
 - Order (owner, 2026-12-10): this plan is implemented before resolver plan 4.
+- **Open (Step 5 only): what `Model_PagesLargeResultToFindNeedle` tests once file reads give no pointer.**
+  (a, recommended) it follows `nextStartLine`, the `ReadFileOnly` variant is deleted, and the lost model
+  coverage of `GetLargeResult` is logged as a follow-up. (b) retarget it to a large non-file result (new
+  fixture, keeps the coverage). (c) leave it; it always ends Inconclusive.
 - A continuation reads the file as it is then, not a snapshot. `totalLines` shows a size change.
 - `reservedChars` is an estimate; a result with unusually large `otherData` can still reach the marshaller's
   threshold and be stored. That is the existing path, not a failure.
