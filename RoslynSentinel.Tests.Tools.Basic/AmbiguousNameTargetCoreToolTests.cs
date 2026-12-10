@@ -247,4 +247,38 @@ public sealed class AmbiguousNameTargetCoreToolTests
         Assert.That(withSignature.ErrorData?.ErrorCode, Is.EqualTo(bare.ErrorData?.ErrorCode));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
+    public async Task ChangeSignature_SignatureMissWithContainer_RetryKeepsTheContainer()
+    {
+        var original = "public class First\n{\n    public int Run(int a) => a;\n}\n\npublic class Second\n{\n    public int Run(string s) => s.Length;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Second");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var message = result.ErrorData?.Message ?? string.Empty;
+        Assert.That(message, Does.Contain("ChangeSignature(").And.Contain("containerName: \"Second\"").And.Contain("methodName: \"Run(string)\""), "The retry must keep the container and name the Second overload.");
+        Assert.That(message, Does.Not.Contain("methodName: \"Run(int)\""), "The retry must not offer the First overload.");
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
+    public async Task ChangeSignature_SignatureMissWithSharedSignature_RetryOffersNoSignature()
+    {
+        var original = "public class First\n{\n    public int Run(int a) => a;\n}\n\npublic class Second\n{\n    public int Run(int a) => a;\n}\n".ReplaceLineEndings("\r\n");
+        using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var message = result.ErrorData?.Message ?? string.Empty;
+        Assert.That(message, Does.Contain("ChangeSignature("), "The retry must still be a ChangeSignature call.");
+        Assert.That(message, Does.Not.Contain("methodName: \"Run(int)\""), "A signature shared by two declarations must not be offered.");
+        Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
+    }
 }

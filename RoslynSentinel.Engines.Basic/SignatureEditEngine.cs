@@ -1109,9 +1109,21 @@ public class SignatureEditEngine
         var primaryNote = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName) is not null
             ? " The primary constructor is not selectable by signature (the signatures listed are of declared constructors)."
             : string.Empty;
-        // TODO: the signature retry takes the first declared entry even when it is not unique or belongs to another container, and drops containerName; offer it only when unique and keep containerName (as GetMethodSource does)
-        var firstEntry = unfilteredMatches.Select(MemberSelection.SignatureEntryOf).OfType<string>().FirstOrDefault();
-        var next = ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", firstEntry ?? methodName));
+        var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+        var scoped = hasContainer
+            ? unfilteredMatches.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
+            : unfilteredMatches.ToList();
+        var pool = scoped.Count > 0 ? scoped : unfilteredMatches;
+        // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
+        var uniqueEntry = pool.Select(MemberSelection.SignatureEntryOf).OfType<string>()
+            .FirstOrDefault(entry => pool.Count(m => MemberSelection.MatchesSignature(m, entry)) == 1);
+        var retryPairs = new List<(string Name, string Value)> { ("filePath", filePath.ToString()) };
+        if (hasContainer && scoped.Count > 0)
+        {
+            retryPairs.Add(("containerName", containerName!));
+        }
+        retryPairs.Add(("methodName", uniqueEntry ?? methodName));
+        var next = ToolCallHint.Call("ChangeSignature", retryPairs.ToArray());
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
         var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
