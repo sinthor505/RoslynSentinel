@@ -10,7 +10,7 @@ namespace RoslynSentinel.Common.Configuration;
 public static class ReadFilePagingOptions
 {
     /// <summary>The startup setting backing <see cref="Disabled"/>.</summary>
-    public static readonly StartupSetting<bool> DisabledSetting = StartupSetting.Bool("--disable-readfile-paging", "ROSLYNSENTINEL_DISABLE_READFILE_PAGING", false, "ReadFile returns whole-file and range reads uncut, so an over-budget one is stored and paged with GetLargeResult.", SettingScope.Server);
+    public static readonly StartupSetting<bool> DisabledSetting = StartupSetting.Bool("--disable-readfile-paging", "ROSLYNSENTINEL_DISABLE_READFILE_PAGING", false, "ReadFile returns whole-file and range reads uncut, so an over-budget one is stored and paged with GetLargeResult.", SettingScope.Server); // hint-ok: setting help text, not a model hint
 
     /// <summary>True when ReadFile must not cut a read at the inline budget.</summary>
     public static bool Disabled => DisabledSetting.Value;
