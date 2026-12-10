@@ -10,6 +10,7 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-10 16:00 Two public records named `SymbolCandidate` with unrelated shapes (a not-found near-miss row in `Common`, a syntax-plus-semantic match set in `Engines.Basic`) - RoslynSentinel.Common/SymbolNotFoundDetail.cs:15, RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs:3835 - no TODO marker yet (design session, no C# edits)
 - 2026-12-10 12:00 GetLargeResult is not allowed through the unrecoverable breaker, so allowed tools (ReadFile, Git, ...) can return a resultId that a halted session cannot page - read from source, not reproduced - RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs GetLargeResultTool
 - 2026-12-10 02:20 Member(remove) of one variable in a multi-variable field (`int a, b;`) may delete the whole declaration, and the engine's usage check is skipped for fields (read from source by a review agent, not reproduced) - RoslynSentinel.Engines.Basic/MemberEditEngine.cs RemoveMemberAsync (about :752-845) - no TODO marker yet (design session, no C# edits)
 - 2026-12-07 16:22 EvalRunReader drops the error code of an offload pointer (LargeResult shape returns before reading errorData/errorCode) - seen while adding Get-ResponseErrorCode (plan_result_envelope_status_rules Step 2c) - scripts/eval-review/EvalRunReader.ps1 ConvertTo-EvalShapeResult

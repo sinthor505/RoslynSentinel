@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** DRAFT 2026-12-10. plan-design phase 7: 0 of 29 questions open; the Steps predate Q16-Q29 and must be rewritten per "Rewrite notes", then a fresh readiness review (the earlier clean review no longer holds), then plan 5.
+**Status:** DRAFT 2026-12-10. plan-design phase 7: 0 of 39 questions open; Steps to be rewritten next; the rename step waits on plan_parameter_rename; then the Steps are rewritten per "Rewrite notes" and "Re-grounding", then a fresh readiness review (the earlier clean review no longer holds), then plan 5.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -129,6 +129,51 @@ Owner answers of 2026-12-10 (chat):
   per-candidate exclusion rule is log-only). Deferred: a server knob for wire trace detail (needs the `structuredDetail` shape change;
   no user yet) and the trace for all other engine lookups (roadmap Phase 5). Verify whether log lines carry the tool-call id.
 
+Owner answers of 2026-12-10 (chat, after re-grounding):
+
+- **Q30: B. Every payload a selection note can reach can carry it.** `TypeHierarchyReport` gains `OtherData`
+  (`IOtherDataResult`); the bare `List<InterfaceImplementorCoverage>`, the anonymous `{Hierarchy, Members}` and the
+  code-generation string results are wrapped in named results (a wire change); the marshaller logs a Warning when it drops a
+  note. Owner: the gap comes from return types that break the return shape policy, which the roadmap is correcting.
+- **Q31: A. With `preferredTarget` omitted, `ReadFile(memberName)` and `Member(view)` resolve a type over its own constructors
+  only.** Any other same-named match (a member of another type, a nested type, `N` beside `N<T>`) is Ambiguous with a checked
+  one-call retry per candidate (Q16). `preferredTarget: class` keeps today's behaviour (the type beats any member);
+  `preferredTarget: constructor` selects the constructor. Supersedes the "D14 reopened for reads" line's `class` default. Owner: a
+  note can be overlooked; Ambiguous makes the choice unavoidable at the cost of one call. Scenario map: chat of 2026-12-10.
+- **Q32: B. Selection facts are returned, not ambient.** The shared lookups return them in their result records
+  (`UsageTarget`, a `TypeNameLookup` result, `GetMemberSourceAsync`'s message); the engine methods that use them carry a
+  `[JsonIgnore]` selection on their results; one service-layer renderer turns it into an `otherData` note. Internal callers
+  (precheck, `CompilerErrorLookupHelper`) ignore it. The 45 `BuildHintForCandidates` callers are refusal paths, untouched.
+- **Q34: build both read defaults, selected by a startup setting.** One `StartupSetting.Enum` (pattern:
+  `ErrorPolicyOptions.ModeSetting`), for example `--member-read-default` / `ROSLYNSENTINEL_MEMBER_READ_DEFAULT`, values `strict`
+  (default, Q31 A) and `class` (the type beats any same-named member, disclosed by the Q28 note). The service passes the setting's
+  value when `preferredTarget` is omitted; the engine never reads it. The `preferredTarget` descriptions must hold under both
+  values. Users (owner): A/B evals and strong callers such as Claude. Not on the tool surface.
+- **Q35: C. `select` keys are tool-neutral and `Search`/`FindReferences` rename `containingType` to `containerName`.**
+  Keys: `containerName` (full containing-type chain or namespace), `name` (the value for the tool's name parameter, with a
+  signature for overloads, `Run(int)`), `contextSnippet`. The rename is a wire change on the lean `Search` tool: goldens,
+  descriptions, evals and tests that name `containingType` move with it. Default: no alias for the old name (wire changes
+  accepted, no eval parity; memory "roadmap priority").
+- **Q33: A. Candidate rows gain a nested `select` object holding only values verified to pick that row** (absent when none
+  does). Wire part superseded by Q37: `select` stays in-process and the wire carries the rendered call.
+- **Q36: B. The record is `CandidateSelection`** (`RoslynSentinel.Common.Resolution`, Item role, plain noun per the DTO suffix
+  table). In-process only under Q37.
+- **Q37: A. One compact wire object per candidate with its exact retry call.** Reopens Q23 (ready-call rendering deferred), Q29
+  (wire keeps today's shape) and Q33 (wire `select`). Wire fields per row: `symbol` (full name with signature), `kind`,
+  `location` (`path:line`), `call`; `projectNames` only when two projects declare the same full name; `counted` only when false;
+  `selects: false` when `call` is an orienting call (no selector can pick the row, Q16). `containingType`,
+  `containingNamespace`, `isTopLevel`, `signature`, `contextSnippet` and `lineBefore` leave the wire but stay on the C# record
+  behind `[JsonIgnore]`, so tests keep asserting them. The message states facts only ("'Run' matches 3 declarations. Each
+  candidate's call selects it."), no list. Engines stay tool-neutral: they attach `CandidateSelection` values and the accepted
+  selector set; `ToolErrorMapper` renders each `call` with `ToolCallHint.Call` from the original arguments (stored on
+  `ToolCallContext` by the existing filter that reads them) plus the row's values, putting `name` into the parameter the
+  service named. Only rendering moves out of roadmap Phase 5; the rest of Phase 5 stays there. Owner: the same information was
+  repeated three or four ways.
+- **Q38: B. Keep the Q35 rename, on every tool.** `Search`, `FindReferences`, `LocateSymbol`, `GetFileOutline`,
+  `QualifyCrefs` (and the `WorkspaceTools` facade) rename `containingType`, and `SummaryComment` renames `containingTypeName`,
+  to `containerName` (owner, 2026-12-10). Owner: tools using
+  different terms for the same thing is a problem being eliminated.
+
 ## Rewrite notes (2026-12-10, for folding the decisions above into the steps)
 
 All owner questions are settled. The Steps below predate Q16-Q29 and must be rewritten, then a fresh readiness review run (plan-design
@@ -168,6 +213,49 @@ phase 8), then plan 5 (`plan_resolver_write_residue`) written. Expected about 16
   `MemberMoveEngine` :613/:700 TODOs. Five S slices, about 6 steps, refusals use the plan 4 helper.
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
+
+## Re-grounding for the rewrite (2026-12-10, at `03b6d314`; nothing built or run)
+
+- **Order:** [plan_readfile_native_paging](./closed/plan_readfile_native_paging.md) was implemented first and closed at
+  `a468b167` (session f9); its files are free. It shifted anchors in `WorkspaceFileEditService.cs`,
+  `WorkspaceReadNavigationService.cs` and `WorkspaceReadNavigationTools.cs` (Steps 3, 5 and 6): re-verify them at the
+  readiness review. It changed no resolution or ambiguity text, and no parameters. Goldens are regenerated in both `Tests.Harness` and
+  `Tests.ModelEval`, and the `Ratchet` test category runs.
+- Step anchors otherwise verified, except: `PreviewRenameImpact` pick is `DiscoveryEngine.cs:581`; the call-graph tests are
+  `BugFixTests.cs:1302` and `:1326` (`:1390` is a callers test), plus `CallGraphNullReturnRegressionTests`,
+  `AmbiguousNameTargetToolTests` and `BatteryTwentyTwoTests` (about `:678`).
+- `BuildHintForCandidates`: 45 production calls in 8 files (adds `StaticConversionEngine`, `AdvancedStructuralEngine`); text
+  asserted in `GenericContainerNameTests`, `MemberRefactoringTests` (about `:2056`, `:3045`), `OverloadAmbiguityHintTests`.
+- `Engines.Core` cannot see `SyntaxTargetMessages.DeclarationLine` (private, methods and constructors only) or the
+  `MemberSelection` signature helpers (both in `Engines.Basic`). Default: move what verification needs to `Engines.Core`.
+- `AmbiguousCandidate` has no selector fields (Q33).
+- `FindImplementationsForMemberAsync` returns no target, so a zero result cannot name it. Default: a `WithTarget` variant, as callers has.
+- `VariableLifetimeReport` has no carrier for rows. Default: the engine throws (Q26). `ImpactReport.Error` loses structured
+  detail; default: the `ToolException` propagates.
+- Q26 conflicts with Step 9's "keep the empty result": `[]` on a missing type or project must throw.
+  `QuerySymbolRelationships` broaden-on-empty (`SymbolRelationshipService` about `:99-165`, bare `catch`) and
+  `CompilerErrorLookupHelper` (one `catch` around a whole `foreach`) must handle it.
+- Schema budget (claude-lean): total 50555 of 51000; `Search` 2470 of its own 2550 cap, so Step 3's 66-character sentence leaves 14.
+- Q29: log lines carry neither tool name nor call id, stdio drops Debug, and the resolvers are static with no logger. Both
+  values are on `ToolCallContext.Current`, so the trace message includes them, at Information.
+
+Implementer defaults from the design review (2026-12-10; the owner may override):
+
+- **Trace and selection travel in-band:** the static lookups have no logger, so the `ResolutionTrace` rides on the thrown
+  exception (refusals) or the returned lookup result (picks) and is logged where a logger and `ToolCallContext` exist (the
+  service, or `ToolErrorMapper` for errors), at Information, with tool name and call id. No static logger.
+- **Placement:** `CandidateSelector`, `SelectionFact` and the trace record sit in `RoslynSentinel.Common.Resolution` (target
+  home `Engines.Core`), because `AmbiguousCandidate` and the result payloads are in `Common`. Never top-level `Common`.
+- **Verification helpers move down:** what `Engines.Core` row builders need from `SyntaxTargetMessages.DeclarationLine`
+  (extended to every declaration kind) and `MemberSelection` (`SignatureEntryOf`, `MatchesSignature`) moves to
+  `Engines.Core/Resolution`; `Engines.Basic` callers use the moved members.
+- **`select` shape:** a nullable `Select` property on `AmbiguousCandidate` (omitted when null) of a new record with nullable
+  `ContainerName`, `Name`, `ContextSnippet`, `PreferredTarget`, `SymbolKind` (omitted when null). A row's `select` is a complete
+  set: sending all its keys with the original call picks that row. The row builders take the selectors the calling tool accepts
+  (a flags value passed down by the service, not a tool name), so `ReadFile` rows never offer `contextSnippet`.
+- **Q24 zero-result naming:** an `otherData` note through the same renderer as the Q28 note, not a new result field.
+- **Descriptions:** the `ReadFile` and `Member` `preferredTarget` descriptions are rewritten to hold under both Q34 values; trim
+  before raising the claude-lean budget (measured + 20 when a raise is unavoidable).
 
 ## Current design
 
@@ -557,8 +645,22 @@ graph; write-side picks outside the sites named here (Q9).
 
 ## Risks and open decisions
 
-- **Q1-Q15 are assumed, not owner decisions yet.** Changing Q1, Q3, Q4 or Q5 changes Steps 2, 6, 12 or 11; changing Q7 changes
-  Steps 1-4.
+- **Q39 (settled 2026-12-10, owner): the tool gap is fixed in a separate session** (blocker
+  [blocking_error_no_tool_renames_a_parameter](../blockers/blocking_error_no_tool_renames_a_parameter.md); session 30 designs
+  `plan_parameter_rename.md`). The rename step depends on that tool landing and is marked blocked-on-external; the other steps
+  do not wait for it. Evidence:
+- **TOOL-GAP for the Q35/Q38 rename.** No tool renames a method parameter: `RenameSymbol` needs a doc-comment id
+  (parameters have none; `Search(mode: symbol)` does not return them), `ChangeSignature` says it cannot rename, `ParameterEdit`
+  has no rename (probed 2026-12-10, dry calls only). Measured: `containingType` is a parameter on 5 tools (`Search`,
+  `LocateSymbol`, `FindReferences`, `GetFileOutline`, `QualifyCrefs`) plus the `WorkspaceTools` facade; 43 named-argument uses in
+  17 test files; 24 quoted uses in 11 C# files; golden catalogs in `Tests.Harness` and `Tests.ModelEval`. `SummaryComment` names
+  the same idea `containingTypeName`.
+  Probe 2026-12-10 (`96af5ee4`): `InspectSymbol(filePath: SymbolRelationshipTools.cs, contextSnippet: "containingType,
+  includeTests: includeTests", aspect: info)` resolves the parameter (kind `Parameter`, no doc-comment id field); `aspect:
+  blastRadius` lists its named-argument uses (3 sites, 2 projects). So snippet resolution of a parameter works; only
+  `RenameSymbol`'s id-only targeting blocks the rename.
+- **Q1, Q3 and Q6-Q15 were taken as recommended while the owner was away.** Changing Q1 or Q3 changes Steps 2 or 6; changing
+  Q7 changes Steps 1-4.
 - **Q1 raises the Ambiguous rate on the tool that already has the most.** Every by-name caller search of an interface member with an
   implementation or a test fake needs a `containingType` retry. D10 asked for this; no measurement says how often it happens.
 - **Step 1 is a large hand move** in a 3839-line class. Mitigation: text-neutral, full engine tests before Step 2.
