@@ -85,11 +85,11 @@ public class CoreRefactoringService
 
     // Edit effect emitter for ChangeSignature (see EditEffect), same hook shape as RecordMovedEffectAsync. Resolves the target with the call's own
     // snippets before the write: container-qualified display name, doc id and the declaring file. Recorded as a plain "changed the signature of" fact.
-    private async Task<Action> RecordSignatureChangedEffectAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, bool isConstructor, CancellationToken cancellationToken)
+    private async Task<Action> RecordSignatureChangedEffectAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, bool isConstructor, CancellationToken cancellationToken, string? containerName)
     {
         // READCHOKEPOINT-CAST: the committed solution still holds the old signature (read before the apply).
         var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, methodName, containerName: null, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, methodName, containerName: containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         // A constructor shares its type's name, so DescribeExistingAsync resolves it to the type: its doc id would name the type, not the constructor.
         var symbolDocId = isConstructor ? null : docId;
         var path = EditEffectNames.DisplayPath(filePath.Absolute, _workspaceManager.GetSolutionRoot());
@@ -271,7 +271,7 @@ public class CoreRefactoringService
     public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                // [ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default)
+    string? containerName = null, CancellationToken cancellationToken = default)
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
@@ -279,6 +279,8 @@ public class CoreRefactoringService
         FilePathWrapper resolvedFilePath = writeTarget.Path;
         try
         {
+            var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
+            methodName = bareName;
             var specs = new List<SignatureParameterSpec>();
             foreach (var p in parameters)
             {
@@ -301,7 +303,7 @@ public class CoreRefactoringService
                 }
             }
 
-            var result = await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature);
+            var result = await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry);
             if (result.Error is not null)
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
@@ -310,7 +312,7 @@ public class CoreRefactoringService
                 };
             var changes = result.Changes;
             // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
             if (targetShape is { } shapeForRefusal && RefuseUnchangeableParameterList(parameters, shapeForRefusal.Parameters) is { } unchangeableRefusal)
             {
@@ -342,7 +344,7 @@ public class CoreRefactoringService
             }
 
             var recordSignatureChanged = !dryRun && ToolCallContext.Current is not null
-                ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken)
+                ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken, containerName)
                 : null;
             var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
             if (apply.Error is not null)

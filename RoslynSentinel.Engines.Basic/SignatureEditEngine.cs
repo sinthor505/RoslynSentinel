@@ -1109,6 +1109,7 @@ public class SignatureEditEngine
         var primaryNote = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName) is not null
             ? " The primary constructor is not selectable by signature (the signatures listed are of declared constructors)."
             : string.Empty;
+        // TODO: the signature retry takes the first declared entry even when it is not unique or belongs to another container, and drops containerName; offer it only when unique and keep containerName (as GetMethodSource does)
         var firstEntry = unfilteredMatches.Select(MemberSelection.SignatureEntryOf).OfType<string>().FirstOrDefault();
         var next = ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", firstEntry ?? methodName));
         var sourceText = await document.GetTextAsync(cancellationToken);
