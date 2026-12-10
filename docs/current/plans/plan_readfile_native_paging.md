@@ -1,6 +1,6 @@
 # Plan: disk-reading tools page their own source, so a long read continues with ReadFile, not GetLargeResult
 
-**Status:** APPROVED 2026-12-10. Design agreed with the owner in session; one open decision, Step 5 only.
+**Status:** APPROVED 2026-12-10. Design agreed with the owner in session; no open decisions.
 
 ## Problem
 
@@ -90,6 +90,7 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 
 ### Step 3 - member reads (ReadFile memberName, Member view)
 
+- Done: 72527ca9
 - Files: `RoslynSentinel.Engines.Basic/ViewResults.cs`,
   `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`,
   `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs` (`MemberViewAsync`),
@@ -106,6 +107,7 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 
 ### Step 4 - GetMethodSource
 
+- Done: 6281a6f3
 - Files: `RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs` (`GetMethodSource`, both
   success returns: method and local function), `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`
   (description), its tests, tool surface goldens
@@ -118,19 +120,28 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
 
-### Step 5 - docs, rule and eval scenario
+### Step 5 - paging switch, docs, rule and eval scenarios
 
-- Files: `docs/current/references/reference_tool_response_pipeline.md`, `CLAUDE.md` (Architecture, "Tool
-  responses"), `RoslynSentinel.Tests.ModelEval.Live/LargeResultPagingAgentTests.cs`
+- Files: a startup setting (new, following `InlineBudgetOptions`),
+  `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs`, its tests,
+  `docs/current/references/reference_tool_response_pipeline.md`, `CLAUDE.md` (Architecture, "Tool responses"),
+  `RoslynSentinel.Tests.ModelEval.Live/LargeResultPagingAgentTests.cs`
 - Depends on: 2, 3, 4
-- Effect: text-neutral for the server
+- Effect: text-neutral for the server unless the setting is on
 - Change:
+  - Startup setting `--disable-readfile-paging` / `ROSLYNSENTINEL_DISABLE_READFILE_PAGING`, off by default
+    (owner, 2026-12-10). When on, whole-file, range and no-solution `ReadFile` reads return the whole content
+    with no `nextStartLine`, so the marshaller stores and pages an over-budget one as before this plan. Member
+    reads and `GetMethodSource` are unaffected. No tool parameter, no schema change.
+  - `Model_PagesLargeResultToFindNeedle` turns the setting on for its run and restores it in teardown; its
+    prompt and assertions are unchanged. The fixture is `[NonParallelizable]` if it is not already.
+  - `Model_PagesLargeResultToFindNeedle_ReadFileOnly` runs with the setting off and follows `nextStartLine`;
+    update its prompt, allowed tools and grading (a `ReadFile` result must carry the needle).
   - State the rule: tools do not measure, page or store results, except disk-reading tools, which page their own
     content through `ContentBudget`.
-  - The `ReadFileOnly` scenario (`Model_PagesLargeResultToFindNeedle_ReadFileOnly`) now pages with
-    `ReadFile(startLine:)`; update its prompt, allowed tools and grading.
   - Search prompts and docs for advice to use `GetLargeResult` after a file read and correct it.
-- Done when: Build 0 errors. The model run is out-of-run, requested by the owner.
+- Done when: Build 0 errors; a unit test that an over-budget read with the setting on returns the whole source
+  and no `nextStartLine`. The model runs are out-of-run, requested by the owner.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
 
@@ -169,7 +180,6 @@ Step 5:
 - Also update `scripts/roslynsentinel-modeleval.ps1` (the two scenario descriptions), the `ViewResults.cs` doc
   comment, and the default-wire-options statement in `reference_tool_response_pipeline.md`
   (`WireSerializerOptions`, not `McpJsonUtilities.DefaultOptions`).
-- Open: `Model_PagesLargeResultToFindNeedle` also reads with `ReadFile` and needs a pointer. See below.
 
 ## Out of scope
 
@@ -181,10 +191,8 @@ Step 5:
 - Decided (owner, 2026-12-10): `GetMethodSource` uses the existing `readScope.continuationOffset`, not a new
   `nextStartLine` field.
 - Order (owner, 2026-12-10): this plan is implemented before resolver plan 4.
-- **Open (Step 5 only): what `Model_PagesLargeResultToFindNeedle` tests once file reads give no pointer.**
-  (a, recommended) it follows `nextStartLine`, the `ReadFileOnly` variant is deleted, and the lost model
-  coverage of `GetLargeResult` is logged as a follow-up. (b) retarget it to a large non-file result (new
-  fixture, keeps the coverage). (c) leave it; it always ends Inconclusive.
+- Decided (owner, 2026-12-10): a `ReadFile` paging off switch (Step 5) keeps `Model_PagesLargeResultToFindNeedle`
+  covering `GetLargeResult`; `_ReadFileOnly` covers `nextStartLine`.
 - A continuation reads the file as it is then, not a snapshot. `totalLines` shows a size change.
 - `reservedChars` is an estimate; a result with unusually large `otherData` can still reach the marshaller's
   threshold and be stored. That is the existing path, not a failure.
