@@ -138,6 +138,9 @@ would have prevented it, never "was the model wrong?". Load the `failure-analysi
 - An unhandled `CS####` during automated work gets a `docs/current/blockers/` writeup immediately.
 - Writing a blocker, finding, proposal, issue, design, plan, idea or reference doc: follow
   `docs/current/templates/README.md` (folder, filename, template); never read existing docs for style.
+- Do not sweep the tool surface to add selectors. A tool that refuses an ambiguous target with no parameter
+  to narrow it gets that one optional parameter:
+  [reference_selector_gap_options.md](docs/current/references/reference_selector_gap_options.md).
 - ASCII-only punctuation in comments, docs, commit messages and prompts; non-ASCII becomes mojibake.
 - Deleting reusable code: log it in `docs/current/references/reference_removed_code.md`, same commit.
 - Test, eval, run, log and scratch output goes under the scratch root (`ROSLYNSENTINEL_SCRATCH_ROOT`, default
