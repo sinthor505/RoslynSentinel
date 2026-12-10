@@ -245,30 +245,57 @@ public class WorkspaceReadNavigationService
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
     private static string? GetNearestTypeName(SyntaxNode member) => member.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
 
+    private const int candidateCap = 10;
+
+    private static List<AmbiguousCandidate> BuildCandidateRows(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string requestedFilePath) =>
+        matches.Take(candidateCap).Select(m => new AmbiguousCandidate(
+            FilePath: requestedFilePath,
+            Line: m.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+            Kind: m is ConstructorDeclarationSyntax ? "constructor" : "method",
+            Signature: BuildSignature(m),
+            ContainingType: GetNearestTypeName(m) ?? string.Empty,
+            ContextSnippet: m.ToString().Split('\n')[0].Trim(),
+            LineBefore: null,
+            Counted: true)).ToList();
+
+    private static string BuildSignatureRetry(string requestedFilePath, string entry, string? containerName) =>
+        string.IsNullOrWhiteSpace(containerName)
+            ? ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", entry))
+            : ToolCallHint.Call("GetMethodSource", ("filePath", requestedFilePath), ("methodName", entry), ("containerName", containerName));
+
+    /// <summary>
+    /// Builds the NotFound error for GetMethodSource when a name exists but no declaration has the requested parameter types.
+    /// Lists the same-named declarations as candidates and the declared signatures, and names a retry with the first one.
+    /// </summary>
+    internal static ResultError BuildSignatureNotFoundError(IReadOnlyList<BaseMethodDeclarationSyntax> named, string bareName, string signatureEntry, string? containerName, string requestedFilePath)
+    {
+        var declared = named.Select(m => MemberSelection.SignatureEntryOf(m)).OfType<string>().ToList();
+        var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
+        var message = $"No overload of '{bareName}' matches '{signatureEntry}' (searched '{requestedFilePath}'{narrowed}).";
+        if (declared.Count > 0)
+        {
+            message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, declared[0], containerName)}.";
+        }
+
+        return new ResultError(ToolErrorCode.MethodNotFound, message, null, ToolErrorDetail.ToStructuredDetail(BuildCandidateRows(named, requestedFilePath)));
+    }
+
     /// <summary>
     /// Builds the Ambiguous error for GetMethodSource when a name is still declared more than once after the container
     /// filter, name match and interface rule. Lists each candidate (containing type, signature, line range, capped at 10)
-    /// and names retries that work: <c>containerName</c> only for types with exactly one candidate (at most 3), and
-    /// <c>ReadFile</c> with any candidate's real line range (the first shown as the example).
+    /// and names retries that work: <c>containerName</c> only for types with exactly one candidate (at most 3),
+    /// <c>GetMethodSource</c> with the signature of the first candidate when all candidates share one containing type
+    /// and that signature is unique (overloads), and <c>ReadFile</c> with any candidate's real line range (the first shown as the example).
     /// </summary>
     internal static ResultError BuildAmbiguousMethodError(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string methodName, string? containerName, string requestedFilePath)
     {
-        const int candidateCap = 10;
         var entries = matches.Select(m =>
         {
             var span = m.GetLocation().GetLineSpan();
             return (Method: m, Type: GetNearestTypeName(m), Signature: BuildSignature(m), Start: span.StartLinePosition.Line + 1, End: span.EndLinePosition.Line + 1);
         }).ToList();
 
-        var candidates = entries.Take(candidateCap).Select(e => new AmbiguousCandidate(
-            FilePath: requestedFilePath,
-            Line: e.Start,
-            Kind: e.Method is ConstructorDeclarationSyntax ? "constructor" : "method",
-            Signature: e.Signature,
-            ContainingType: e.Type ?? string.Empty,
-            ContextSnippet: e.Method.ToString().Split('\n')[0].Trim(),
-            LineBefore: null,
-            Counted: true)).ToList();
+        var candidates = BuildCandidateRows(matches, requestedFilePath);
 
         var listed = entries.Take(candidateCap).Select((e, i) =>
             $"{i + 1}. {(e.Type is null ? "" : e.Type + ".")}{Regex.Replace(e.Signature, @"\s+", " ")} - lines {e.Start}-{e.End}");
@@ -277,7 +304,7 @@ public class WorkspaceReadNavigationService
         var parts = new List<string>
         {
             $"Method or constructor '{methodName}' is declared {entries.Count} times in '{requestedFilePath}' (searched the whole file{narrowed}). " +
-            $"GetMethodSource never picks one for you. Candidates: {string.Join("; ", listed)}{more}."
+            $"GetMethodSource never picks one for you. Candidates: {string.Join("; ", listed)}{more}.",
         };
 
         var singleCandidateTypes = entries.Where(e => e.Type is not null)
@@ -294,6 +321,16 @@ public class WorkspaceReadNavigationService
 
         parts.Add($"To choose between overloads, read the lines of any listed candidate using its 'lines S-E' above, for example {ToolCallHint.Call("ReadFile", ("filePath", requestedFilePath), ("startLine", entries[0].Start.ToString()), ("endLine", entries[0].End.ToString()))}.");
 
+        // Overloads of one type: a signature retry names the first candidate's signature when no other candidate shares it.
+        var firstType = entries[0].Type;
+        var firstEntry = MemberSelection.SignatureEntryOf(entries[0].Method);
+        if (firstType is not null && firstEntry is not null
+            && entries.All(e => e.Type == firstType)
+            && entries.Count(e => MemberSelection.SignatureEntryOf(e.Method) == firstEntry) == 1)
+        {
+            parts.Add($"To retry with that signature, {BuildSignatureRetry(requestedFilePath, firstEntry, containerName)}.");
+        }
+
         return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
     }
 
@@ -303,6 +340,9 @@ public class WorkspaceReadNavigationService
         string? containerName = null,
         CancellationToken cancellationToken = default)
     {
+        // A signature suffix (Run(int, string)) selects one overload; every later path sees the bare name.
+        var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
+        methodName = bareName;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
         {
@@ -361,6 +401,21 @@ public class WorkspaceReadNavigationService
                 matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
             }
 
+            // Same-named declarations stay in view for the signature check; a signature entry keeps only the overloads it matches.
+            var named = matches;
+            if (signatureEntry is not null)
+            {
+                matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
+                if (matches.Count == 0 && named.Count > 0)
+                {
+                    return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                    {
+                        IsError = true,
+                        ErrorData = BuildSignatureNotFoundError(named, methodName, signatureEntry, containerName, filePathResolved)
+                    };
+                }
+            }
+
             // Interface rule: a declaration in an interface yields to implementations (mirrors SyntaxTargetResolver.PreferNonInterfaceMember).
             if (matches.Count > 1 && matches.Any(m => m.Parent is InterfaceDeclarationSyntax) && matches.Any(m => m.Parent is not InterfaceDeclarationSyntax))
             {
@@ -373,7 +428,7 @@ public class WorkspaceReadNavigationService
                 {
                     // A name that is not a method here may still be exactly one local function: resolve it and say so in a finding.
                     var localFunctions = FindLocalFunctions(root, methodName);
-                    if (localFunctions.Count == 1)
+                    if (signatureEntry is null && localFunctions.Count == 1)
                     {
                         var localFunction = localFunctions[0];
                         var localSource = localFunction.ToFullString();

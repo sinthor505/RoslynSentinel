@@ -34,7 +34,7 @@ public class WorkspaceReadNavigationTools
     [Description("Returns a method's or constructor's full source text and attributes. For a constructor, pass the class name.")]
     public Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSourceTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.MethodName, required: true)] string methodName,
+        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.MethodName, required: true)][Description(ToolParams.MethodNameWithSignature)] string methodName,
         // Optional on purpose: every existing call names a method that is unique in its file and passes no container.
         [Consumes(DataTag.SymbolName, required: false)][Description("Optional. Narrows the search to the type that declares the method (generic arguments optional: 'Box' or 'Box<T>'; every given segment of 'Outer.Inner' must match, case included). A name that is still declared more than once returns an Ambiguous error listing every candidate; the first match is never returned.")] string? containerName = null,
         CancellationToken cancellationToken = default)

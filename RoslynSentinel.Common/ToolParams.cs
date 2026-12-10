@@ -112,7 +112,10 @@ public static class ToolParams
     public const string DiagnosticScope =
         "\"file\" (scopeName = filePath) | \"project\" (scopeName = projectName) | \"solution\" (scopeName ignored)";
 
-    // Transcript review        
+    public const string MethodNameWithSignature =
+        "The method or constructor name. For overloads add the parameter types: Run(int, string).";
+
+    // Transcript review
     public const string Reason =
         "Why you call this (min 10 chars, has a space).";
     /*
