@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 approved 2026-12-09, plan 4 is a stub (see Progress).
+**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 implemented 2026-12-10, plan 4 drafted 2026-12-10 (see Progress).
 
 ## Problem
 

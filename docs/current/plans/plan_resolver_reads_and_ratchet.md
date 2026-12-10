@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** DRAFT 2026-12-10. plan-design phase 8: 0 questions open; decisions Q1-Q15 are assumed (recommended option) and await owner review.
+**Status:** DRAFT 2026-12-10. plan-design phase 8: first readiness review returned "not ready"; resolutions are in "Review amendments" (they override the steps and are not yet folded in or re-reviewed). Decisions Q1-Q15 are assumed (recommended option) and await owner review.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -341,6 +341,66 @@ Pairs (disjoint files, one build at a time): Steps 6 and 8; Steps 7 and 8; Step 
 - Done when: full suite 0 failed; `Build` 0 errors; plan IMPLEMENTED and closed.
 - Defaults: a golden diff on another tool is a RESCOPE.
 - Effort: S
+
+## Review amendments
+
+Readiness review of 2026-12-10 (fresh `explore-tier2`, source read only). Each item overrides the step it names. Next session: fold
+them into the steps, then re-run the readiness gate with a fresh reviewer.
+
+Changes to assumed decisions (owner to confirm):
+
+- **Q5 (Step 11):** two hits on one line (two lambda parameters `x`) cannot be narrowed by line, so `TraceVariableLifetime` gains an
+  optional `contextSnippet` (tool not claude-lean).
+- **Q6 (Steps 8-10):** `global::Foo` selects the global-namespace type. `SyncInterface` and `Generate` have no `containerName`, so
+  their candidates advertise the dotted-name form.
+- **Q12 (Step 12):** a `contextSnippet` inside a constructor declaration selects that constructor for the view (today it selects only
+  the class); otherwise several instance constructors are Ambiguous.
+- **Q2 (Step 3):** `symbolKind: method` in the `Search(mode: symbol)` mapping excludes constructors (`SymbolNavigationEngine.cs:398`;
+  `MatchesKindFilter` is private). Usage modes define their own mapping: `type` named types; `method` ordinary, explicit
+  implementation and constructor; `property` including positional; `field`; `event`. A primary constructor cannot be selected by
+  signature; the NotFound says so.
+
+Step corrections:
+
+- **Step 1:** add `FirstMatchRatchetTests.cs` (re-key the moved baseline entry). Contract: the resolver takes the workspace manager
+  and the callable-tool predicate; `UsageTarget(ISymbol? Symbol, Solution Solution, string? ScopedResolutionFailure, bool
+  FailureNamesCandidates)`. The resolver ends at the resolved symbol; eligibility checks stay in the engine. Record the call-site
+  counts of `FindCallers*`/`FindImplementations*` first.
+- **Step 2:** flip tests by name, including `FindCallersAsync_NoFilePath_ClassInSameFileAsInterface_StillResolves`; any pinned test
+  asserting preference may be flipped and is named in the report. New tests go in `Tests.Engines.Basic/UsageTargetSearchTests.cs`
+  through the public engine (the resolver is `internal`). The corpus test class is `ResolverConformanceTests`; add
+  `AmbiguityCorpus.cs` and it to Files, with an optional per-adapter expected outcome on `AmbiguityCase`. File-scoped Ambiguous gets
+  its own text offering `contextSnippet` (it must not say "across the solution" or ask for `filePath`; a public `M()` plus explicit
+  `IFoo.M()` can only be split by snippet). The positional-parameter special case is dropped (eligibility covers it). With a
+  snippet, one document resolving and another ambiguous is Ambiguous. Partial methods count once
+  (`PartialDefinitionPart ?? symbol`). By-name candidates are de-duplicated by file path and span (linked and multi-targeted files).
+- **Step 3:** also `SymbolNavigationEngine.cs` and a test file; `FindCallersWithTargetAsync` and `FindImplementationsForMemberAsync`
+  gain `string? signatureEntry = null, SymbolKindFilter symbolKind = SymbolKindFilter.any`. Lane `implementer-senior`.
+- **Step 4:** members `FindCallersOfDeclarationAsync(FilePathWrapper, TextSpan, CancellationToken)` and
+  `FindImplementationsOfDeclarationAsync(...)`, same committed snapshot as the removal; event field uses the variable declarator;
+  ineligible for implementations counts as zero. Add `MemberTargetToolTests.cs`. Write a case that fails first; if none can be
+  built, drop this step (the interface-pair case already passes today).
+- **Step 5:** also fix the comments naming the deleted helpers (`WorkspaceReadNavigationService.cs:411`,
+  `SyntaxTargetResolver.cs:545`) and make the `ReadFile` ambiguity text offer `containerName`
+  (`SymbolNavigationEngine.cs` about `:3166`).
+- **Step 6:** `FindLocalFunctions` also feeds the not-found builder (`:159`); keep case-only suggestions there.
+- **Step 8:** the arity rule applies after the container filter; a dotted prefix and `containerName` must both match; the first
+  project in solution order survives de-duplication; candidate `Signature` is the fully qualified name.
+- **Step 9:** add `CompilerErrorLookupHelper.cs` (about `:447-512`): pass full names instead of the last segment, handle Ambiguous
+  per candidate so one clash does not empty the hint list, and test it.
+- **Step 11:** keep the `DescribeVariableMiss` text and the tool's `GetFileOutline` hint for the no-declaration case; add
+  `SymbolNavigationMissAdvancedTests.cs` and `AmbiguousNameTargetToolTests.cs`. Lane `implementer-senior`.
+- **Step 12:** rename preview resolves a second time without the expected name only to word the mismatch (snippet path only).
+  Blast radius lets the Ambiguous exception reach the tool boundary, as today. Shared method
+  `SnippetSymbolLocator.ResolveForInspectionAsync(Document, contextSnippet, lineBefore, lineAfter, CancellationToken)`; "distinct
+  identifier" means distinct identifier token texts fully inside the span. `SnippetPickTests` goes in `Tests.Engines.Basic`.
+- **Step 13:** exact method names `First`, `FirstOrDefault`, `Last`, `LastOrDefault`, `ElementAt(0)`; baseline lines are
+  `count<TAB>file::member`; the `string.Equals` fix may add in-code baseline entries (with reasons); prove detection with
+  parse-snippet unit tests, not a temporary production edit.
+- **Tests to add:** call-graph callee with two candidates (Q15); signature in `implementations` mode; two local functions of one
+  name (Step 5); two same-named interfaces for `Generate` (the writing site).
+- **Placement (checklist item 4):** edits to `SymbolNavigationEngine.cs` and `SignatureEditEngine.cs` after Step 1 change existing
+  members in place; the new logic lives in `UsageTargetResolver`, `TypeNameLookup` and `SnippetSymbolLocator`.
 
 ## Test table
 
