@@ -1,6 +1,6 @@
 # Finding: recorded Ambiguous results from name-keyed tools are mostly same-type overloads, and a container selector cannot resolve them
 
-**Status:** OPEN 2026-12-09. Plan 3 ([plan_resolver_selector_parameters](../plans/plan_resolver_selector_parameters.md)) fixes
+**Status:** OPEN 2026-12-09. Plan 3 ([plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md)) fixed
 `GetMethodSource`; the `Search` half goes to plan 4.
 
 ## Context

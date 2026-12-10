@@ -46,6 +46,6 @@ optional params for narrowing", so plan 3 builds narrowing parameters instead. T
 
 ## Related
 
-[plan_resolver_selector_parameters](../plans/plan_resolver_selector_parameters.md),
+[plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md),
 [plan_symbol_handle_impl](../plans/closed/plan_symbol_handle_impl.md),
 [proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md).

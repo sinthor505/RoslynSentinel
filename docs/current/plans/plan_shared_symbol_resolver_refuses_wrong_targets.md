@@ -111,7 +111,7 @@ Plan 2 additions (2026-12-09, [plan_resolver_writing_tools](./closed/plan_resolv
   resolving. Plan 2 instead gave `Inline` optional `containerName`, `contextSnippet`, `lineBefore`, `lineAfter` for the kinds method,
   field and variable; `parameter` stays NotImplemented.
 
-Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./plan_resolver_selector_parameters.md)):
+Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md)):
 
 - **D24 amended: the `selectedHash` half is dropped.** Owner: a hash selector system is "much more complex for and unproven success,
   versus just giving the model more optional params for narrowing". The container and snippet selectors stay; signature selection
@@ -132,8 +132,8 @@ Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./plan
 | --- | --- | --- |
 | 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
 | 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 |
-| 3 [plan_resolver_selector_parameters](./plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | **next**, approved 2026-12-09 |
-| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | stub, designed after plan 3 |
+| 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 |
+| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | **next**, stub being designed |
 
 ## Current design
 

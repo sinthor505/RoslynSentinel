@@ -1,14 +1,14 @@
 # Plan: resolver plan 3 - GetMethodSource and ChangeSignature pick an overload by signature, FindReferences takes a container, the Member(remove) precheck honours the container, selector gaps documented
 
-**Status:** IN PROGRESS 2026-12-10. Steps 1-10 done (5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, a133810a, 6ae575ea, c9bd996f, 6374f99d). Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
+**Status:** IMPLEMENTED 2026-12-10. 5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, a133810a, 6ae575ea, c9bd996f, 6374f99d, baf917e7, 97257312, f6670a40; full suite 0 failed. Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
 
-**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 3 of 4
-(Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
+**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 3 of 4
+(Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](../plan_resolver_reads_and_ratchet.md).
 
 ## Problem
 
 Plans 1 and 2 made lookups refuse ambiguity (D9, D10). A refusal only helps if the caller has a parameter to narrow with.
-[finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)
+[finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)
 (probe P2, 150 distinct real Ambiguous cases): 57% were overloads in one type, 25% the same name in different types, 15% a type
 name against a same-named member. `GetMethodSource` is the largest single source: 49 of its 53 distinct cases were same-type
 overloads, 48 of its 105 events already carried a `containerName` that could not help, and it has no way to name an overload.
@@ -19,7 +19,7 @@ Callers recover through a `ReadFile` line range from the error (63 of 105 events
 `containerName`), exposes `containingType` on `FindReferences`, fixes the `Member(remove)` precheck that ignores `containerName`
 (D35; it can refuse a correct removal), and records selector gaps as a documented known issue instead of sweeping the tool surface.
 Evidence for the wider audit:
-[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+[finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 
 ## Decision
 
@@ -28,7 +28,7 @@ Owner decisions of this session, 2026-12-09 (the parent's D1-D38 apply and are n
 - **Q1: D25 (engines throw facts, the tool layer writes the text) is not built here.** Owner: "all of this is largely
   untested/unproven, so I don't want to build a lot of complex machinery where it's not needed (i.e. repo-wide)." D25/D34 go back
   to roadmap Phase 5 (reopens D34). No lookup fact type, renderer or `retryCall` twin.
-- **Q2: two plans.** This plan and plan 4 ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md): read-side
+- **Q2: two plans.** This plan and plan 4 ([plan_resolver_reads_and_ratchet](../plan_resolver_reads_and_ratchet.md): read-side
   picks, D19, helper deletion, ratchet, and the `Search(references/callers)` selectors). The parent gets a plan 4 row and D28 is
   amended at finalize.
 - **Q3: helper deletion A (belongs to plan 4).** Delete `PreferNonInterfaceMember`, `FilterByContainingType` and the
@@ -37,7 +37,7 @@ Owner decisions of this session, 2026-12-09 (the parent's D1-D38 apply and are n
 - **Q9: the hash selector is dropped.** Owner: "The extra overhead of adding a whole new candidate/hash selector system seems much
   more complex for and unproven success, versus just giving the model more optional params for narrowing." Amends D24 (the
   `selectedHash` half) and removes D26 (setting, hidden parameter, `Hash` field, hint text). The `candidateId` design is parked in
-  [idea_short_symbol_ids](../ideas/idea_short_symbol_ids.md) as an arm for the selector eval (D27).
+  [idea_short_symbol_ids](../../ideas/idea_short_symbol_ids.md) as an arm for the selector eval (D27).
 - **Q14: a signature is accepted inside `methodName`** (`Run(int x)`), not as a separate tool parameter. Owner: a separate
   `signature` parameter "just adds duplication and will become a trap". (Engine methods may take the parsed entry as an internal
   parameter; no tool does.)
@@ -115,12 +115,12 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effect: text-neutral (documentation only)
 - Change:
   - Create the reference doc: Purpose (why a refusal without a narrowing parameter is intended; links
-    [finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)),
+    [finding_recorded_ambiguous_results_are_mostly_overloads](../../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md)),
     How it works (one table of the narrowing options, each with the tools that have it today and when to add it: container
     `containerName`/`containingType`; a signature inside `methodName` (`GetMethodSource` and `ChangeSignature` after Steps 3 and 6;
     the matcher is `MemberSelection.MatchesSignature`, next to the entry parser `MoveMember` and `ExtractMembers` use); `contextSnippet`
     with `lineBefore`/`lineAfter`; `preferredTarget`; `filePath` and `projectName`; `docCommentId` from `Search(mode: symbol)`; the
-    parked `candidateId` in [idea_short_symbol_ids](../ideas/idea_short_symbol_ids.md)), Usage (to close a gap: add the optional
+    parked `candidateId` in [idea_short_symbol_ids](../../ideas/idea_short_symbol_ids.md)), Usage (to close a gap: add the optional
     parameter on the one tool that bit, expose an existing service parameter before writing new matching, add a test, regenerate the
     goldens; never sweep the surface), Gotchas (a lean-core tool pays schema characters: the budget is the
     `AdvancedTotalBudget` constant in `RoslynSentinel.Tests.Server/ClaudeLeanSchemaBudgetTests.cs` and the measured headroom is in the
@@ -379,6 +379,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 11 - regenerate pins and close
+- Done: f6670a40 and the closing commit. claude-lean schema total 50708 of 51000. Added with the owner during the run: baf917e7 (the `ChangeSignature` signature-miss retry keeps `containerName`), 97257312 (precheck test for an implemented interface member).
 - Files: tool-surface goldens, `docs/known-long-message-pins.txt` if it moves, this plan, the parent plan, `docs/current/TODO.md`,
   `docs/current/plans/plan_resolver_reads_and_ratchet.md`
 - Depends on: Steps 1-10

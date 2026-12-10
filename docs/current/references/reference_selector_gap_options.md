@@ -1,7 +1,7 @@
 # Reference: narrowing options when a tool refuses an ambiguous target
 
-**Status:** CURRENT 2026-12-10. Parameter lists verified against the tool declarations at d4c038bd; the rows
-marked "plan 3" land with [plan_resolver_selector_parameters](../plans/plan_resolver_selector_parameters.md).
+**Status:** CURRENT 2026-12-10. Parameter lists verified against the tool declarations, including those added by
+[plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md).
 
 ## Purpose
 
@@ -14,16 +14,16 @@ Most real ambiguities are overloads in one type, then the same name in different
 
 | Option | Tools that have it | Add it when |
 | --- | --- | --- |
-| Container: `containerName` | `Member`, `TypedMember`, `GetBestInsertionPoint`, `GetMethodSource`, `ReadFile`, `Inline`, `ChangeSignature` (plan 3) | the same name is declared in several types |
-| Container: `containingType` | `LocateSymbol`, `Search`, `GetFileOutline`, `FindReferences` (plan 3) | same, on a symbol-lookup tool whose service already takes it |
-| Signature inside `methodName`, for example `Run(int, string)` | `GetMethodSource`, `ChangeSignature` (both plan 3) | overloads in one type |
+| Container: `containerName` | `Member`, `TypedMember`, `GetBestInsertionPoint`, `GetMethodSource`, `ReadFile`, `Inline`, `ChangeSignature` | the same name is declared in several types |
+| Container: `containingType` | `LocateSymbol`, `Search`, `GetFileOutline`, `FindReferences` | same, on a symbol-lookup tool whose service already takes it |
+| Signature inside `methodName`, for example `Run(int, string)` | `GetMethodSource`, `ChangeSignature` | overloads in one type |
 | `contextSnippet` with `lineBefore` / `lineAfter` | most editing and inspection tools, `Search` | the declarations differ in their source text |
 | `preferredTarget` | `Member`, `SummaryComment`, `ReadFile` | one name is both a type and a member |
 | `filePath`, `projectName` | `filePath`: most tools. `projectName`: `Search`, `LocateSymbol`, `GetTypeInfo`, `QuerySymbolRelationships`, `RenameSymbol` and others | the same name is declared in several files or projects |
 | `docCommentId` from `Search(mode: symbol)` | `RenameSymbol`, `PreviewRenameImpact`, `DeleteUnusedSymbol` | the caller already holds an exact symbol id |
 | `candidateId` (not built) | none; parked in [idea_short_symbol_ids](../ideas/idea_short_symbol_ids.md) | only as an arm of a selector eval |
 
-A signature entry is matched by `MemberSelection.MatchesSignature` (plan 3), in the same class as the entry
+A signature entry is matched by `MemberSelection.MatchesSignature`, in the same class as the entry
 parser `MoveMember` and `ExtractMembers` use (`RoslynSentinel.Engines.Basic/MemberSelection.cs`).
 
 ## Usage

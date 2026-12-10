@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Resolver plan 3 of 4, narrowing parameters - resolved (2026-12-10)
+
+Resolver plan 3 of 4, narrowing parameters (2026-12-09) - signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35 `Member(remove)` precheck, selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped (parked idea); 11 steps; effort M - [plan](plans/plan_resolver_selector_parameters.md)
+
+Evidence: plan_resolver_selector_parameters 11 steps; full suite 0 failed on f6670a40
+
 ## Build/RunTest engines report facts, the tool layer writes the text (roadmap Phase 4.2) - resolved (2026-12-09)
 
 Build/RunTest engines report facts, the tool layer writes the text, roadmap Phase 4.2 (2026-12-09) - 20 steps in 12 waves: `CallArgs`, three fact families with renderers, producers per area, `isCallable` leaves `BuildEngine`, not-found kinds, gate-busy detail; owner-decided wire changes recorded in the plan; effort L - [plan](plans/closed/plan_build_runtest_facts_extraction.md)
