@@ -22,6 +22,10 @@ public static class ContentBudget
         return JsonValue.Create(content)!.ToJsonString(wireOptions ?? SentinelToolFactory.WireSerializerOptions).Length - 2;
     }
 
+    /// <summary><see cref="FitLineCount(IReadOnlyList{string}, int, out bool)"/> without the long-line flag.</summary>
+    public static int FitLineCount(IReadOnlyList<string> lines, int reservedChars = 1024) =>
+        FitLineCount(lines, reservedChars, out _);
+
     /// <summary>
     /// How many leading lines to return from <paramref name="lines"/> so the text fits the inline budget.
     /// Lines are passed with their line terminators, and each line's cost is its <see cref="WireLength"/>.
@@ -29,14 +33,17 @@ public static class ContentBudget
     /// <remarks>
     /// Returns <c>lines.Count</c> when the whole text plus <paramref name="reservedChars"/> is within the offload
     /// threshold. Otherwise it returns the largest n whose first n lines total at most
-    /// <c>min(budget, threshold - reservedChars)</c>. When not even the first line fits that cap (n is 0, including a
-    /// negative cap), it also returns <c>lines.Count</c>: the result marshaller handles that case, not this method.
+    /// <c>min(budget, threshold - reservedChars)</c>. When not even the first line fits that cap, it returns 1: the
+    /// line goes alone and <paramref name="firstLineExceedsBudget"/> is true. That includes a cap of zero or less
+    /// (a very large <paramref name="reservedChars"/>), so a caller always advances by at least one line.
     /// </remarks>
     /// <param name="lines">The lines in order, each with its terminator.</param>
     /// <param name="reservedChars">Characters the caller reserves for the rest of the envelope.</param>
-    /// <returns>The number of leading lines to return, or <c>lines.Count</c> as described above.</returns>
-    public static int FitLineCount(IReadOnlyList<string> lines, int reservedChars = 1024)
+    /// <param name="firstLineExceedsBudget">True when the first line did not fit and is returned alone.</param>
+    /// <returns>The number of leading lines to return; 0 only when <paramref name="lines"/> is empty.</returns>
+    public static int FitLineCount(IReadOnlyList<string> lines, int reservedChars, out bool firstLineExceedsBudget)
     {
+        firstLineExceedsBudget = false;
         int threshold = LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default);
         int budget = LargeResultHelper.BudgetChars(InlineBudgetClass.Default);
 
@@ -65,6 +72,12 @@ public static class ContentBudget
             count++;
         }
 
-        return count == 0 ? lines.Count : count;
+        if (count > 0 || lines.Count == 0)
+        {
+            return count;
+        }
+
+        firstLineExceedsBudget = lines[0].Length > 0;
+        return 1;
     }
 }

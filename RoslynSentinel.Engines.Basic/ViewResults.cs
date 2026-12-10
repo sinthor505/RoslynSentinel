@@ -19,7 +19,8 @@ public record MemberViewResult(IReadOnlyList<SymbolNavigationEngine.ContainerMem
 public record MemberSourceViewResult(
     SymbolNavigationEngine.MemberSourceInfo Member,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<RoslynSentinel.Common.OtherDataItem>? OtherData = null,
-    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? NextStartLine = null) : RoslynSentinel.Common.IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? NextStartLine = null,
+    [property: System.Text.Json.Serialization.JsonPropertyOrder(-1), System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] RoslynSentinel.Common.Paging.ReadNotice? Notice = null) : RoslynSentinel.Common.IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<RoslynSentinel.Common.OtherDataItem> items) => this with { OtherData = RoslynSentinel.Common.OtherDataItem.Merge(OtherData, items) };
 }

@@ -27,7 +27,11 @@ at a whole line (`Common/Paging/ContentBudget.cs`) and say where to continue. No
 | Member views | `successData.nextStartLine` |
 | `GetMethodSource` | `successData.readScope.continuationOffset` |
 
-A single line over the budget is not cut by the tool; the marshaller stores and pages it. The startup switch
+When the first line of a read does not fit the budget, the read returns that line alone, sets
+`successData.notice: "LineExceedsBudget"` with an `otherData` hint, and continues from the next line. The tool does not
+cut inside the line: over the threshold the marshaller stores and pages it (the continuation field is left alone). With
+no solution loaded there is no store, so `largeResult` has no `resultId` and the rest of that line is not retrievable.
+The startup switch
 `--disable-readfile-paging` / `ROSLYNSENTINEL_DISABLE_READFILE_PAGING` (`ReadFilePagingOptions`, off by default) makes
 whole-file, range and no-solution `ReadFile` reads return everything, so the marshaller stores and pages an over-budget
 one; member views and `GetMethodSource` ignore it.

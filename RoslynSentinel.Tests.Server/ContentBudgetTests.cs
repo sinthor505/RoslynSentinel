@@ -91,11 +91,37 @@ public class ContentBudgetTests
     }
 
     [Test]
-    public void FitLineCount_FirstLineAloneTooLong_ReturnsLineCount()
+    public void FitLineCount_FirstLineAloneTooLong_ReturnsOneAndFlagsIt()
     {
         var lines = new List<string> { new string('x', Threshold + 10) + "\n", Line(), Line() };
 
-        Assert.That(ContentBudget.FitLineCount(lines), Is.EqualTo(lines.Count));
+        int count = ContentBudget.FitLineCount(lines, DefaultReserved, out bool longLine);
+
+        Assert.That(count, Is.EqualTo(1));
+        Assert.That(longLine, Is.True);
+    }
+
+    [Test]
+    public void FitLineCount_ReservedCharsOverThreshold_StillAdvancesByOneLine()
+    {
+        var lines = Lines(3);
+
+        int count = ContentBudget.FitLineCount(lines, Threshold + 100, out bool longLine);
+
+        Assert.That(count, Is.EqualTo(1));
+        Assert.That(longLine, Is.True);
+        Assert.That(ContentBudget.FitLineCount([], Threshold + 100, out _), Is.EqualTo(0));
+    }
+
+    [Test]
+    public void FitLineCount_LongLaterLine_CutsBeforeItWithoutFlag()
+    {
+        var lines = new List<string> { Line(), new string('x', Threshold + 10) + "\n", Line() };
+
+        int count = ContentBudget.FitLineCount(lines, DefaultReserved, out bool longLine);
+
+        Assert.That(count, Is.EqualTo(1));
+        Assert.That(longLine, Is.False);
     }
 
     [Test]

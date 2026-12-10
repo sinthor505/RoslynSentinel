@@ -12,6 +12,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.Paging;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -465,6 +466,32 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
 
         object? marshalled = await Marshaller().MarshalAsync("Test", AnyMethod, read, typeof(object), Wire, CancellationToken.None);
         Assert.That(((JsonObject)JsonNode.Parse((string)marshalled!)!).ContainsKey("largeResult"), Is.False);
+    }
+
+    // A line over the budget is returned alone by the tool and then paged by the marshaller; the continuation field must
+    // still name the line after it.
+    [Test]
+    public async Task LongFirstLine_StoredAndPagedByTheMarshaller_KeepsTheContinuationLine()
+    {
+        string longComment = new('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default));
+        string fileText = "namespace N;\npublic class Big\n{\n"
+            + $"    public int Huge(int x) // {longComment}\n    {{\n        return x;\n    }}\n}}\n";
+        string docPath = Path.Combine(_tempDir, "Big.cs");
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(_tempDir, "TestProj.csproj"),
+            new[] { ("Big.cs", fileText, docPath) }));
+
+        var method = await _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge");
+        var range = await TestTools.WorkspaceTools(_workspaceManager).ReadFileTool(reason: "test message", docPath, startLine: 4);
+
+        var (_, methodWire) = await MarshalAsync(method);
+        var (_, rangeWire) = await MarshalAsync(range);
+
+        Assert.That(methodWire["successData"]!["notice"]!.GetValue<string>(), Is.EqualTo(nameof(ReadNotice.LineExceedsBudget)));
+        Assert.That(methodWire["successData"]!["readScope"]!["continuationOffset"]!.GetValue<int>(), Is.EqualTo(5));
+        Assert.That(rangeWire["successData"]!["notice"]!.GetValue<string>(), Is.EqualTo(nameof(ReadNotice.LineExceedsBudget)));
+        Assert.That(rangeWire["successData"]!["nextStartLine"]!.GetValue<int>(), Is.EqualTo(5));
     }
 
     // Every value of every property called name, anywhere in the tree.

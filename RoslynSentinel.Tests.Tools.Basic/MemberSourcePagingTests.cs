@@ -60,6 +60,22 @@ public sealed class MemberSourcePagingTests
         Assert.That(view.Member.EndLine, Is.EqualTo(MethodStartLine + bodyLines + 2));
     }
 
+    [TestCase(EntryPoint.ReadFileMemberName)]
+    [TestCase(EntryPoint.MemberView)]
+    public async Task MemberRead_LongFirstLine_IsReturnedAloneWithNoticeAsync(EntryPoint entryPoint)
+    {
+        var longComment = new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default));
+        var source = $"public class Holder\n{{\n    public void Big() // {longComment}\n    {{\n    }}\n}}\n";
+
+        var view = await ReadBigAsync(source, entryPoint);
+
+        Assert.That(view.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
+        Assert.That(view.NextStartLine, Is.EqualTo(MethodStartLine + 1));
+        Assert.That(view.Member.IsComplete, Is.False);
+        Assert.That(view.Member.Source.Count(c => c == '\n'), Is.EqualTo(1));
+        Assert.That(view.OtherData!.Select(i => i.Source), Does.Contain(nameof(ReadNotice.LineExceedsBudget)));
+    }
+
     private static string ClassWithMethod(int bodyLines, string bodyLine) =>
         "public class Holder\n{\n    public void Big()\n    {\n"
         + string.Concat(Enumerable.Repeat($"        {bodyLine}\n", bodyLines))

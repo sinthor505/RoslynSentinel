@@ -1,7 +1,10 @@
+using System.Globalization;
+
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -10,31 +13,66 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 internal static class MemberSourcePaging
 {
     /// <summary><paramref name="member"/> as one page. NextStartLine is set when the budget cuts the source here or the
-    /// engine's line cap already did; Member.EndLine stays the member's real last line. A single line over the budget
-    /// is not cut; the result marshaller pages it.</summary>
-    public static MemberSourceViewResult ToViewResult(SymbolNavigationEngine.MemberSourceInfo member, string? message)
+    /// engine's line cap already did; Member.EndLine stays the member's real last line. A first line over the budget is
+    /// returned alone with <see cref="ReadNotice.LineExceedsBudget"/>.</summary>
+    public static MemberSourceViewResult ToViewResult(SymbolNavigationEngine.MemberSourceInfo member, string? message, string filePath)
     {
-        var (source, count, cut) = FitSource(member.Source, 1024 + ContentBudget.WireLength(message ?? string.Empty));
+        var (source, count, cut, longLine) = FitSource(member.Source, 1024 + ContentBudget.WireLength(message ?? string.Empty));
         if (cut)
         {
             member = member with { Source = source, IsComplete = false };
         }
 
-        return new MemberSourceViewResult(member, NextStartLine: member.IsComplete ? null : member.StartLine + count)
+        int? nextStartLine = member.IsComplete ? null : member.StartLine + count;
+        List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message)];
+        if (longLine)
         {
-            OtherData = message is null ? null : [new OtherDataItem("MemberSource", message)]
+            notes.Add(LongLineItem(filePath, member.StartLine, nextStartLine, member.EndLine));
+        }
+
+        return new MemberSourceViewResult(member, NextStartLine: nextStartLine, Notice: longLine ? ReadNotice.LineExceedsBudget : null)
+        {
+            OtherData = notes.Count > 0 ? notes : null
         };
     }
 
-    /// <summary><paramref name="source"/> cut at a whole line to fit the inline budget, with the number of lines kept.</summary>
-    public static (string Source, int LineCount, bool Cut) FitSource(string source, int reservedChars)
+    /// <summary>The hint for a line that is longer than one response holds and was returned alone.</summary>
+    /// <param name="filePath">The file that holds the line.</param>
+    /// <param name="line">The 1-based file line.</param>
+    /// <param name="nextStartLine">The line to continue at, or null when nothing follows.</param>
+    /// <param name="endLine">The last line of the requested span, or null for the end of the file.</param>
+    public static OtherDataItem LongLineItem(string filePath, int line, int? nextStartLine, int? endLine)
+    {
+        var message = $"Line {line} is longer than one response holds, so it is returned alone. "
+            + $"When the result carries a largeResult.resultId, that line is paged with {ToolCallHint.Call("GetLargeResult")}.";
+        if (nextStartLine is { } next)
+        {
+            var arguments = new List<(string Name, string Value)>
+            {
+                ("filePath", filePath),
+                ("startLine", next.ToString(CultureInfo.InvariantCulture)),
+            };
+            if (endLine is { } end)
+            {
+                arguments.Add(("endLine", end.ToString(CultureInfo.InvariantCulture)));
+            }
+
+            message += $" To continue after it: {ToolCallHint.Call("ReadFile", [.. arguments])}.";
+        }
+
+        return new OtherDataItem(nameof(ReadNotice.LineExceedsBudget), message);
+    }
+
+    /// <summary><paramref name="source"/> cut at a whole line to fit the inline budget, with the number of lines kept
+    /// and whether the first line alone is over the budget.</summary>
+    public static (string Source, int LineCount, bool Cut, bool LongLine) FitSource(string source, int reservedChars)
     {
         var sourceText = SourceText.From(source);
         var lines = sourceText.Lines.Select(l => sourceText.ToString(l.SpanIncludingLineBreak)).ToList();
 
-        int count = ContentBudget.FitLineCount(lines, reservedChars);
+        int count = ContentBudget.FitLineCount(lines, reservedChars, out bool longLine);
         return count < lines.Count
-            ? (string.Concat(lines.Take(count)), count, true)
-            : (source, lines.Count, false);
+            ? (string.Concat(lines.Take(count)), count, true, longLine)
+            : (source, lines.Count, false, longLine);
     }
 }

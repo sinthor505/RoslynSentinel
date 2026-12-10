@@ -285,6 +285,41 @@ public class ReadFileTests
     }
 
     [Test]
+    public async Task ReadFile_LongFirstLine_IsReturnedAloneWithNoticeAsync()
+    {
+        var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
+        UseDocumentSource(longLine + "after\n");
+
+        var data = (FileSourceResult)(await _tools.ReadFileTool(reason: "test message", _documentPath)).SuccessData!;
+
+        Assert.That(data.Source, Is.EqualTo(longLine));
+        Assert.That(data.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
+        Assert.That(data.NextStartLine, Is.EqualTo(2));
+        Assert.That(data.OtherData!.Select(i => i.Source), Does.Contain(nameof(ReadNotice.LineExceedsBudget)));
+    }
+
+    [Test]
+    public async Task ReadFile_LongMidFileLine_ContinuationPassesItAsync()
+    {
+        var longLine = "// " + new string('x', 2 * LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)) + "\n";
+        UseDocumentSource("a\nb\n" + longLine + "after\n");
+
+        var first = (FileSourceResult)(await _tools.ReadFileTool(reason: "test message", _documentPath)).SuccessData!;
+        var second = (FileSourceResult)(await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: first.NextStartLine)).SuccessData!;
+        var third = (FileSourceResult)(await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: second.NextStartLine)).SuccessData!;
+
+        Assert.That(first.Source, Is.EqualTo("a\nb\n"));
+        Assert.That(first.Notice, Is.Null);
+        Assert.That(first.NextStartLine, Is.EqualTo(3));
+        Assert.That(second.Source, Is.EqualTo(longLine));
+        Assert.That(second.Notice, Is.EqualTo(ReadNotice.LineExceedsBudget));
+        Assert.That(second.NextStartLine, Is.EqualTo(4));
+        Assert.That(third.Source, Is.EqualTo("after\n"));
+        Assert.That(third.Notice, Is.Null);
+        Assert.That(third.NextStartLine, Is.Null);
+    }
+
+    [Test]
     public async Task ReadFile_ShowLineEndingsAll_OverBudget_CutsAnnotatedLinesAndNamesTheNextLineAsync()
     {
         const int lineCount = 2000;

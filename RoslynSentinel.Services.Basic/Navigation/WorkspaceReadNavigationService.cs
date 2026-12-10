@@ -38,6 +38,10 @@ public record MethodSourceResult : IOtherDataResult
     public List<MethodAttributeInfo> Attributes { get; init; } = new();
     /// <summary>Complete source text of the method including attributes and body.</summary>
     public string Source { get; init; } = "";
+    /// <summary>Set only for a special case of the read, see <see cref="ReadNotice"/>.</summary>
+    [System.Text.Json.Serialization.JsonPropertyOrder(-1)]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReadNotice? Notice { get; init; }
 }
 
 /// <summary>One attribute applied to a method.</summary>
@@ -449,7 +453,15 @@ public class WorkspaceReadNavigationService
                         var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
                         var localSignature = BuildLocalFunctionSignature(localFunction);
                         var localAttributes = ExtractLocalFunctionAttributes(localFunction);
-                        (localSource, localEnvelope) = FitMethodSource(localSource, localEnvelope, localSignature, localAttributes);
+                        (localSource, localEnvelope, var localLongLine) = FitMethodSource(localSource, localEnvelope, localSignature, localAttributes);
+                        var localNotes = new List<OtherDataItem>(readFindings)
+                        {
+                            new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
+                        };
+                        if (localLongLine)
+                        {
+                            localNotes.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, localEnvelope.ReturnedFromLine, localEnvelope.ContinuationOffset, localSpan.EndLinePosition.Line + 1));
+                        }
                         return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                         {
                             IsError = false,
@@ -459,10 +471,8 @@ public class WorkspaceReadNavigationService
                                 Signature = localSignature,
                                 Source = localSource,
                                 Attributes = localAttributes,
-                                OtherData = new List<OtherDataItem>(readFindings)
-                                {
-                                    new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
-                                },
+                                Notice = localLongLine ? ReadNotice.LineExceedsBudget : null,
+                                OtherData = localNotes,
                             },
                         };
                     }
@@ -503,7 +513,11 @@ public class WorkspaceReadNavigationService
                 memberFromLine: sourceStartLine,
                 memberToLine: methodSpan.EndLinePosition.Line + 1,
                 memberCharCount: methodChars);
-            (methodSource, envelope) = FitMethodSource(methodSource, envelope, signature, attributes);
+            (methodSource, envelope, var longLine) = FitMethodSource(methodSource, envelope, signature, attributes);
+            if (longLine)
+            {
+                readFindings.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, envelope.ReturnedFromLine, envelope.ContinuationOffset, methodSpan.EndLinePosition.Line + 1));
+            }
 
             return new SentinelCallToolResult<MethodSourceResult, ResultError>()
             {
@@ -514,6 +528,7 @@ public class WorkspaceReadNavigationService
                     Signature = signature,
                     Source = methodSource,
                     Attributes = attributes,
+                    Notice = longLine ? ReadNotice.LineExceedsBudget : null,
                     OtherData = OtherDataItem.Merge(null, readFindings),
                 },
             };
@@ -531,18 +546,18 @@ public class WorkspaceReadNavigationService
 
     /// <summary>Cuts an over-budget <c>GetMethodSource</c> source at a whole line and points the read scope at the
     /// next file line. <paramref name="envelope"/>'s ReturnedFromLine is the file line of the source's first line.</summary>
-    private static (string Source, ReadEnvelope Envelope) FitMethodSource(string source, ReadEnvelope envelope, string signature, List<MethodAttributeInfo> attributes)
+    private static (string Source, ReadEnvelope Envelope, bool LongLine) FitMethodSource(string source, ReadEnvelope envelope, string signature, List<MethodAttributeInfo> attributes)
     {
         var reservedChars = 1024 + ContentBudget.WireLength(signature)
             + attributes.Sum(a => ContentBudget.WireLength(a.Name) + ContentBudget.WireLength(a.Arguments));
-        var (fitted, lineCount, cut) = MemberSourcePaging.FitSource(source, reservedChars);
+        var (fitted, lineCount, cut, longLine) = MemberSourcePaging.FitSource(source, reservedChars);
         if (!cut)
         {
-            return (source, envelope);
+            return (source, envelope, longLine);
         }
 
         var nextLine = envelope.ReturnedFromLine + lineCount;
-        return (fitted, envelope with { IsComplete = false, ReturnedToLine = nextLine - 1, ContinuationOffset = nextLine });
+        return (fitted, envelope with { IsComplete = false, ReturnedToLine = nextLine - 1, ContinuationOffset = nextLine }, longLine);
     }
 
     public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(

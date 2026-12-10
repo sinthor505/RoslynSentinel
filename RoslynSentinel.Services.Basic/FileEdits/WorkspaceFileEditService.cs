@@ -794,24 +794,24 @@ public class WorkspaceFileEditService
                 _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
                 var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
                 List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
-                var range = PageLines(sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
+                var range = PageLines(absolutePath, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
 
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, rangeLineEndings, range.Source, rangeFindings),
+                    SuccessData = new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, rangeFindings),
                 };
             }
 
             var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
             List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
-            var whole = PageLines(sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
+            var whole = PageLines(absolutePath, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
 
             _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, wholeLineEndings, whole.Source, wholeFindings),
+                SuccessData = new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, wholeFindings),
             };
         }
         catch (Exception ex)
@@ -826,9 +826,9 @@ public class WorkspaceFileEditService
     }
 
     /// <summary>Lines <paramref name="from"/>..<paramref name="to"/> (1-based, inclusive) as one ReadFile page: cut at a
-    /// whole line when over the inline budget, with the line to continue at. A single line over the budget is not cut;
-    /// the result marshaller pages it.</summary>
-    private static (string Source, int EndLine, int? NextStartLine) PageLines(SourceText sourceText, int from, int to, bool annotate, string? lineEndings, IReadOnlyList<OtherDataItem> findings)
+    /// whole line when over the inline budget, with the line to continue at. A first line over the budget is returned
+    /// alone, flagged with a notice and a hint added to <paramref name="findings"/>.</summary>
+    private static (string Source, int EndLine, int? NextStartLine, ReadNotice? Notice) PageLines(string filePath, SourceText sourceText, int from, int to, bool annotate, string? lineEndings, List<OtherDataItem> findings)
     {
         var lines = new List<string>(Math.Max(0, to - from + 1));
         for (int i = from - 1; i < to; i++)
@@ -842,9 +842,16 @@ public class WorkspaceFileEditService
         }
 
         int reservedChars = 1024 + ContentBudget.WireLength(lineEndings ?? string.Empty) + findings.Sum(f => ContentBudget.WireLength(f.Message));
-        int count = ReadFilePagingOptions.Disabled ? lines.Count : ContentBudget.FitLineCount(lines, reservedChars);
+        bool longLine = false;
+        int count = ReadFilePagingOptions.Disabled ? lines.Count : ContentBudget.FitLineCount(lines, reservedChars, out longLine);
         int endLine = from + count - 1;
-        return (string.Concat(lines.Take(count)), endLine, endLine < to ? endLine + 1 : null);
+        int? nextStartLine = endLine < to ? endLine + 1 : null;
+        if (longLine)
+        {
+            findings.Add(MemberSourcePaging.LongLineItem(filePath, from, nextStartLine, to < sourceText.Lines.Count ? to : null));
+        }
+
+        return (string.Concat(lines.Take(count)), endLine, nextStartLine, longLine ? ReadNotice.LineExceedsBudget : null);
     }
 
     private static ResultError InvertedRangeError(int from, int to)
@@ -886,7 +893,7 @@ public class WorkspaceFileEditService
                 var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, preferredTarget: preferredTarget, callingTool: "ReadFile", cancellationToken: cancellationToken);
                 // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
                 await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = MemberSourcePaging.ToViewResult(source!, message) };
+                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved) };
             }
             catch (Exception ex)
             {
@@ -976,11 +983,11 @@ public class WorkspaceFileEditService
                 {
                     readFindings.Add(new OtherDataItem("ReadFile", "source is annotated with line-ending markers and is not verbatim."));
                 }
-                var range = PageLines(sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, readFindings);
+                var range = PageLines((string)filePathResolved, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, readFindings);
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = new FileSourceResult((string)filePathResolved, from, range.EndLine, totalLines, range.NextStartLine, rangeLineEndings, range.Source, readFindings.Count > 0 ? readFindings : null),
+                    SuccessData = new FileSourceResult((string)filePathResolved, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, readFindings.Count > 0 ? readFindings : null),
                 };
             }
 
@@ -997,11 +1004,11 @@ public class WorkspaceFileEditService
             {
                 readFindings.Add(new OtherDataItem("ReadFile", statusNote));
             }
-            var whole = PageLines(sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, readFindings);
+            var whole = PageLines((string)filePathResolved, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, readFindings);
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = new FileSourceResult((string)filePathResolved, 1, whole.EndLine, totalLines, whole.NextStartLine, wholeLineEndings, whole.Source, readFindings.Count > 0 ? readFindings : null),
+                SuccessData = new FileSourceResult((string)filePathResolved, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, readFindings.Count > 0 ? readFindings : null),
             };
         }
         catch (Exception ex)
