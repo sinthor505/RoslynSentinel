@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** DRAFT 2026-12-10. plan-design phase 9: readiness review clean; only the owner's review of the assumed decisions Q1-Q15 is left before APPROVED.
+**Status:** DRAFT 2026-12-10. plan-design phase 7: 0 of 29 questions open; the Steps predate Q16-Q29 and must be rewritten per "Rewrite notes", then a fresh readiness review (the earlier clean review no longer holds), then plan 5.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -124,7 +124,48 @@ Owner answers of 2026-12-10 (chat):
   shared lookups return, rendered once in the service layer as a payload `otherData` note.
 - **Q29: a resolution trace record** (resolver function, path, criteria, candidate count, outcome, rule, per-candidate exclusion
   rule). Only a subset reaches the model: that there were several candidates and which was chosen (the Q28 note) or the candidates
-  (refusals). Owner: resolver and rule names would confuse the model. Scope now pending the S-M proposal below.
+  (refusals). Owner: resolver and rule names would confuse the model. **Settled:** build now in the three shared lookups, resolver
+  function via `[CallerMemberName]`, always logged with the tool name; wire keeps today's `structuredDetail` shape and `Counted` (the
+  per-candidate exclusion rule is log-only). Deferred: a server knob for wire trace detail (needs the `structuredDetail` shape change;
+  no user yet) and the trace for all other engine lookups (roadmap Phase 5). Verify whether log lines carry the tool-call id.
+
+## Rewrite notes (2026-12-10, for folding the decisions above into the steps)
+
+All owner questions are settled. The Steps below predate Q16-Q29 and must be rewritten, then a fresh readiness review run (plan-design
+phase 8), then plan 5 (`plan_resolver_write_residue`) written. Expected about 16-17 steps. Inputs:
+
+- **New early step (after Step 1): checked selector values and trace.** In `SyntaxTargetResolver`'s row builder
+  (`BuildDeclarationCandidates`/`DescribeNode`) and `SymbolNavigationEngine.BuildAmbiguousCandidates`: snippet from the identifier line
+  (reuse private `SyntaxTargetMessages.DeclarationLine`), widened multi-line snippet when that line is not unique (never `lineBefore`),
+  verified to select exactly that candidate; `containingType` only when its full chain is unique among candidates (by-name rows carry a
+  simple name today); signature only for overloads. Add `ResolutionTrace` and the selection fact (Q28) with a service-layer renderer
+  to a payload `otherData` note. Replace the `BuildHintForCandidates` text (`SyntaxTargetResolver.cs:489`, about 41 production callers in
+  6 Engines.Basic files: DeclarationModifier 15, SignatureEdit 10, MemberEdit 8, SymbolNavigation 7, SyntaxTargetMessages 2,
+  BasicRefactoring 1; 23 test references) with direction-free text listing the checked values (Q22).
+- **Recovery audit defects to fix in that step or the named steps:** `NameTargetLookup.RequireSingle`'s `retryCall(firstLine)` uses the
+  node's first line (attribute line) and omits `lineBefore`; `SymbolNavigationService.InspectSymbol` NotFound catch rebuilds
+  `ResultError` from the message and drops `StructuredDetail` (Step 12); container-miss NotFound passes no rows (Step 2);
+  `GetMethodSource` name-miss prints placeholder `"<filePath>"` calls and its rows' `Signature` is full declaration text, not the
+  `Run(int)` entry (Step 6); `ReadFile` ambiguity text never offers its own `containerName` (Step 5); `TraceVariableLifetime` returns
+  prose with no rows (Step 11); `Search` errors are prefixed `FindReferences failed:` (`SymbolRelationshipService.FindReferences` catch).
+  The good model to copy: `SymbolNotFoundDetail.RenderCandidates` (per-candidate calls, top 3).
+- **Q2 / D14 reopen:** Steps 2-3 (usage type over own constructor, disclosed); Step 5 (`GetMemberSourceAsync` default to the type;
+  `ReadFile` `preferredTarget` default `class`, lean schema description change, tests pinning the constructor default).
+- **Q4:** Step 12 rule is the stricter one (declares exactly one name, or exactly one distinct symbol-naming identifier).
+- **Q24/Q26:** every engine method touched separates not found (throw) from found-empty; tests for both; zero-result success names the
+  resolved target's doc-comment id.
+- **Q23:** engines attach facts and list values tool-neutrally; no new `ToolCallHint` uses in engines; ready-call rendering is roadmap
+  Phase 5 (already recorded there). Plan 3's existing `GetMethodSource` retry calls stay.
+- **Overlap:** a peer session had uncommitted edits in `WorkspaceReadNavigationService.cs` and `WorkspaceReadNavigationTools.cs`
+  (large-result work) at 2026-12-10; re-check `Git(status)` before Steps 3 and 6.
+- **Plan 5 inputs (Q17-Q21), open Basic write sites at `76a1ae6f`:** (1) `ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor`
+  ignores `containerName` (lean ChangeSignature) plus delete the stale TODO in `SignatureEditEngine.RemoveConstructorParameterAsync`;
+  (2) `MemberMoveEngine.MoveMembersToBaseTypeAsync` (:930) ignores `targetFilePath` for a partial base (lean MoveMember);
+  (3) `DeclarationModifierEngine.ReplaceAttributeAsync` (:829) and `ApplyAttributeBatchAsync` (:531) first duplicate attribute, fix per
+  Q19; (4) `MsToolAugmentEngine.ExtractMethodSafeAsync` (:1874) and `ExtractConstantSafeAsync` (:1132, :1185) re-find by simple name and
+  first literal, track the node, Q20; (5) `NamedArgumentsEngine.ResolveTargetAsync` (:218) first project for a doc-comment id (Q21) and
+  `NamedArgumentsService` (:65) / `QualifyCrefsService` (:60) raw `ResolveFromWire` instead of `WriteTargetResolver` (D13). Q18: leave
+  `MemberMoveEngine` :613/:700 TODOs. Five S slices, about 6 steps, refusals use the plan 4 helper.
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 
