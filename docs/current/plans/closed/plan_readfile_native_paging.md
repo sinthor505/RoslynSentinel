@@ -1,6 +1,9 @@
 # Plan: disk-reading tools page their own source, so a long read continues with ReadFile, not GetLargeResult
 
-**Status:** APPROVED 2026-12-10. Design agreed with the owner in session; no open decisions.
+**Status:** IMPLEMENTED 2026-12-10. 770b2029, 0257b2a4, 72527ca9, 6281a6f3, 6e4342bd, 96af5ee4 (test and
+ratchet follow-ups d1e11fcd, b97e4a8b). Full suite passed on b97e4a8b, fast suite on 835f3a98. The two model
+evals are not run. Known limitation: with no solution loaded, the rest of one over-long line cannot be
+retrieved; reading continues at the next line.
 
 ## Problem
 
