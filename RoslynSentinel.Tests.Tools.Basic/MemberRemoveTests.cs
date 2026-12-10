@@ -263,7 +263,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An overridden member's implementation must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.Message, Does.Contain("implementation"), "Default refusal must come from the tool-level precheck, listing the implementation.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), "Default refusal must come from the tool-level precheck, which refuses with InvalidArgument.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public virtual string Greet()"));
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet", skipPrecheck: true);
@@ -294,7 +294,8 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet");
         Assert.That(result.IsError, Is.True, "Removing an interface's sole implementation still breaks compilation - compile validation must refuse it.");
-        Assert.That(result.ErrorData!.Detail, Does.Contain("does not implement interface member"), "The refusal must come from compile validation. The diagnostic text lives in .Detail, not .Message.");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "The refusal must come from compile validation.");
+        Assert.That(result.ErrorData!.Detail, Does.Contain("CS0535"), "The compiler diagnostic CS0535 (does not implement interface member) must be carried in .Detail.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
     }
 
