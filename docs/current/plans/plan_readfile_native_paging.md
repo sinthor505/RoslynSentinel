@@ -39,6 +39,7 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 
 ### Step 1 - ContentBudget helper
 
+- Done: 770b2029
 - Files: `RoslynSentinel.Common/ContentBudget.cs` (new), `RoslynSentinel.Common/SequencePager.cs`,
   `RoslynSentinel.Tests.Server/ContentBudgetTests.cs` (new)
 - Depends on: none

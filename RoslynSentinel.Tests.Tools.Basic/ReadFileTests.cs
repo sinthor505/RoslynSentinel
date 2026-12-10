@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Fakes;
@@ -188,7 +189,7 @@ public class ReadFileTests
     }
 
     [Test]
-    public async Task ReadFile_LargerThanThreshold_ReturnsSourceInlineAsync()
+    public async Task ReadFile_LargerThanThreshold_ReturnsFirstPageWithNextStartLineAsync()
     {
         var bigDocPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Big.cs");
         var bigSource = string.Concat(Enumerable.Range(0, 2000).Select(i => $"var line{i} = {i};\n"));
@@ -197,23 +198,74 @@ public class ReadFileTests
             Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
             new[] { ("Big.cs", bigSource, bigDocPath) });
         _workspaceManager.SetTestSolution(solution);
-        // ReadFileTool only offloads when GetSolutionRoot() is non-empty; the fake derives that from
-        // SolutionPath since the AdhocWorkspace solution here has no FilePathWrapper of its own.
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
         var result = await _tools.ReadFileTool(reason: "test message", bigDocPath);
 
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
-        Assert.That(data.Source.Length, Is.EqualTo(bigSource.Length));
+        AssertCutAtWholeLine(data, bigSource, expectedStartLine: 1);
+        Assert.That(data.TotalLines, Is.EqualTo(2001));
         Assert.That(data.OtherData, Is.Null);
     }
 
-    [Test]
-    public async Task ReadFile_RangeLargerThanInlineBudget_IsReturnedWholeForTheMarshallerToPageAsync()
+    // A cut page: a prefix of the expected text ending on a line break, within the budget, naming the next line.
+    private static void AssertCutAtWholeLine(FileSourceResult data, string expectedFromStartLine, int expectedStartLine)
     {
-        // ~800 lines of code-like content (~60 chars per line), more than the inline budget. The tool no longer trims the range
-        // (G11): it returns exactly the requested lines and the result marshaller pages them by lines (see ReadFilePagingLoopTests).
+        Assert.That(data.StartLine, Is.EqualTo(expectedStartLine));
+        Assert.That(data.NextStartLine, Is.EqualTo(data.EndLine + 1));
+        Assert.That(expectedFromStartLine, Does.StartWith(data.Source));
+        Assert.That(data.Source.Length, Is.LessThan(expectedFromStartLine.Length));
+        Assert.That(data.Source, Does.EndWith("\n"));
+        Assert.That(data.Source.Count(c => c == '\n'), Is.EqualTo(data.EndLine - data.StartLine + 1));
+        Assert.That(ContentBudget.WireLength(data.Source), Is.LessThanOrEqualTo(LargeResultHelper.BudgetChars(InlineBudgetClass.Default)));
+    }
+
+    [Test]
+    public async Task ReadFile_NoSolutionLoaded_OverBudgetFile_ReturnsFirstPageWithNextStartLineAsync()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "ReadFileNoSolutionBig_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var filePath = Path.Combine(tempDir, "Big.cs");
+        var content = string.Concat(Enumerable.Range(0, 2000).Select(i => $"var line{i} = {i};\n"));
+        Assert.That(content.Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)), "fixture sanity");
+
+        try
+        {
+            await File.WriteAllTextAsync(filePath, content);
+
+            var result = await BuildToolsWithoutSolution().ReadFileTool(reason: "test message", filePath);
+
+            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            AssertCutAtWholeLine((FileSourceResult)result.SuccessData!, content, expectedStartLine: 1);
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task ReadFile_ShowLineEndingsAll_OverBudget_CutsAnnotatedLinesAndNamesTheNextLineAsync()
+    {
+        const int lineCount = 2000;
+        UseDocumentSource(string.Concat(Enumerable.Range(1, lineCount).Select(i => $"var line{i} = {i};\n")));
+
+        var result = await _tools.ReadFileTool(reason: "test message", _documentPath, showLineEndings: LineEndingDisplay.All);
+
+        Assert.That(result.IsError, Is.False);
+        var data = (FileSourceResult)result.SuccessData!;
+        Assert.That(data.EndLine, Is.LessThan(lineCount));
+        Assert.That(data.NextStartLine, Is.EqualTo(data.EndLine + 1));
+        Assert.That(data.Source.Split("<LF>").Length - 1, Is.EqualTo(data.EndLine), "one marker per returned line");
+        Assert.That(data.Source, Does.Not.Contain("<EOF>"));
+        Assert.That(ContentBudget.WireLength(data.Source), Is.LessThanOrEqualTo(LargeResultHelper.BudgetChars(InlineBudgetClass.Default)));
+    }
+
+    [Test]
+    public async Task ReadFile_RangeLargerThanInlineBudget_IsCutAtAWholeLineAsync()
+    {
+        // 820 lines of code-like content (~60 chars per line), more than the inline budget even for the requested range.
         var bigDocPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "BigRanged.cs");
         var lines = new List<string>();
         for (int i = 0; i < 820; i++)
@@ -229,22 +281,15 @@ public class ReadFileTests
         _workspaceManager.SetTestSolution(solution);
         _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
-        var result = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 1, endLine: 800);
+        var result = await _tools.ReadFileTool(reason: "test message", bigDocPath, startLine: 11, endLine: 800);
 
-        Assert.That(!result.IsError, Is.True);
+        Assert.That(result.IsError, Is.False);
         var data = (FileSourceResult)result.SuccessData!;
-        var startLine = data.StartLine;
-        var endLine = data.EndLine;
-        var source = data.Source;
-
-        // The whole requested range, no shortened status that would point at a re-query, no offload at the tool level.
-        Assert.That(startLine, Is.EqualTo(1));
-        Assert.That(endLine, Is.EqualTo(800));
-        Assert.That(source.Count(c => c == '\n'), Is.EqualTo(800));
+        AssertCutAtWholeLine(data, string.Concat(lines.Skip(10).Take(790)), expectedStartLine: 11);
+        Assert.That(data.EndLine, Is.LessThan(800));
         Assert.That(data.OtherData, Is.Null);
-        // Only delivery sets the envelope flag; a ranged read reports what remains through endLine and totalLines.
+        // Only delivery sets the envelope flag; a cut read reports what remains through nextStartLine.
         Assert.That(result.HasMoreData, Is.False);
-        Assert.That(endLine, Is.LessThan(data.TotalLines));
     }
 
     [Test]

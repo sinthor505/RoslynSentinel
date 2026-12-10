@@ -7,6 +7,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
@@ -789,41 +790,28 @@ public class WorkspaceFileEditService
                     };
                 }
 
-                // The requested range is returned whole; an over-budget range is paged by lines by the result marshaller.
                 // instance ResolveFromWire yields an empty path while no solution is loaded
                 _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
-                var slice = sourceText.ToString(TextSpan.FromBounds(sourceText.Lines[from - 1].Start, sourceText.Lines[to - 1].EndIncludingLineBreak));
                 var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-                if (showLineEndings == LineEndingDisplay.All)
-                {
-                    slice = EolUtilities.AnnotateLineEndings(slice);
-                }
+                List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+                var range = PageLines(sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
 
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = new FileSourceResult(absolutePath, from, to, totalLines, rangeLineEndings, slice, [new OtherDataItem("ReadFile", statusMessage)]),
+                    SuccessData = new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, rangeLineEndings, range.Source, rangeFindings),
                 };
             }
 
             var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-            var wholeSource = showLineEndings == LineEndingDisplay.All ? EolUtilities.AnnotateLineEndings(diskContent) : diskContent;
-            var textChars = wholeSource.Length;
-            var wholeData = new FileSourceResult(absolutePath, 1, totalLines, totalLines, wholeLineEndings, wholeSource, [new OtherDataItem("ReadFile", statusMessage)]);
-            if (textChars > LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default))
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"File is {totalLines} lines; it is over the inline limit and results cannot be offloaded while no solution is loaded. Pass a small startLine/endLine range (a range over the limit cannot be paged while no solution is loaded) or call {ToolCallHint.Call("LoadSolution")} first.")
-                };
-            }
+            List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+            var whole = PageLines(sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
 
             _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = wholeData,
+                SuccessData = new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, wholeLineEndings, whole.Source, wholeFindings),
             };
         }
         catch (Exception ex)
@@ -835,6 +823,28 @@ public class WorkspaceFileEditService
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReadFile")
             };
         }
+    }
+
+    /// <summary>Lines <paramref name="from"/>..<paramref name="to"/> (1-based, inclusive) as one ReadFile page: cut at a
+    /// whole line when over the inline budget, with the line to continue at. A single line over the budget is not cut;
+    /// the result marshaller pages it.</summary>
+    private static (string Source, int EndLine, int? NextStartLine) PageLines(SourceText sourceText, int from, int to, bool annotate, string? lineEndings, IReadOnlyList<OtherDataItem> findings)
+    {
+        var lines = new List<string>(Math.Max(0, to - from + 1));
+        for (int i = from - 1; i < to; i++)
+        {
+            var textLine = sourceText.Lines[i];
+            var line = sourceText.ToString(textLine.SpanIncludingLineBreak);
+            // The empty line after a final newline gets no marker, and neither does a line that SourceText ends at a
+            // break AnnotateLineEndings does not know (U+2028 and the like): it would be marked as end of file.
+            bool markable = line.Length > 0 && (textLine.EndIncludingLineBreak == sourceText.Length || line[^1] is '\r' or '\n');
+            lines.Add(annotate && markable ? EolUtilities.AnnotateLineEndings(line) : line);
+        }
+
+        int reservedChars = 1024 + ContentBudget.WireLength(lineEndings ?? string.Empty) + findings.Sum(f => ContentBudget.WireLength(f.Message));
+        int count = ContentBudget.FitLineCount(lines, reservedChars);
+        int endLine = from + count - 1;
+        return (string.Concat(lines.Take(count)), endLine, endLine < to ? endLine + 1 : null);
     }
 
     private static ResultError InvertedRangeError(int from, int to)
@@ -956,17 +966,8 @@ public class WorkspaceFileEditService
                 }
 
                 _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
-                // The requested range is returned whole; an over-budget range is paged by lines by the result marshaller.
-                var start = sourceText.Lines[from - 1].Start;
-                var end = sourceText.Lines[to - 1].EndIncludingLineBreak;
-                var slice = sourceText.ToString(TextSpan.FromBounds(start, end));
                 var sliceMixedEol = EolUtilities.DescribeMixedLineEndings(sourceText.ToString());
                 var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(sourceText.ToString());
-                if (showLineEndings == LineEndingDisplay.All)
-                {
-                    slice = EolUtilities.AnnotateLineEndings(slice);
-                }
-
                 if (sliceMixedEol is not null)
                 {
                     readFindings.Add(new OtherDataItem("ReadFile", sliceMixedEol));
@@ -975,10 +976,11 @@ public class WorkspaceFileEditService
                 {
                     readFindings.Add(new OtherDataItem("ReadFile", "source is annotated with line-ending markers and is not verbatim."));
                 }
+                var range = PageLines(sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, readFindings);
                 return new SentinelCallToolResult<object>()
                 {
                     IsError = false,
-                    SuccessData = new FileSourceResult((string)filePathResolved, from, to, totalLines, rangeLineEndings, slice, readFindings.Count > 0 ? readFindings : null),
+                    SuccessData = new FileSourceResult((string)filePathResolved, from, range.EndLine, totalLines, range.NextStartLine, rangeLineEndings, range.Source, readFindings.Count > 0 ? readFindings : null),
                 };
             }
 
@@ -986,7 +988,6 @@ public class WorkspaceFileEditService
             _workspaceManager.RecordObserved(filePathResolved, fullText);
             var mixedEol = EolUtilities.DescribeMixedLineEndings(fullText);
             var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(fullText);
-            var wholeSource = showLineEndings == LineEndingDisplay.All ? EolUtilities.AnnotateLineEndings(fullText) : fullText;
             var statusNote = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null;
             if (mixedEol is not null)
             {
@@ -996,11 +997,11 @@ public class WorkspaceFileEditService
             {
                 readFindings.Add(new OtherDataItem("ReadFile", statusNote));
             }
-            // An over-budget source is cut and stored by the result marshaller, so one success return covers every size.
+            var whole = PageLines(sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, readFindings);
             return new SentinelCallToolResult<object>()
             {
                 IsError = false,
-                SuccessData = new FileSourceResult((string)filePathResolved, 1, totalLines, totalLines, wholeLineEndings, wholeSource, readFindings.Count > 0 ? readFindings : null),
+                SuccessData = new FileSourceResult((string)filePathResolved, 1, whole.EndLine, totalLines, whole.NextStartLine, wholeLineEndings, whole.Source, readFindings.Count > 0 ? readFindings : null),
             };
         }
         catch (Exception ex)

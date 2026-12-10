@@ -582,7 +582,7 @@ public static class ToolArgumentRewrites
         new("Search", "searchMode", (a, v) => IsOneOf(v, "regex") && IsTextMode(a), "text mode already evaluates literal and regex matches in one pass"),
         new("Search", "-n", (_, v) => IsTrue(v), "every match already has a line number"),
         new("Search", "type", (_, v) => IsOneOf(v, "cs", "csharp"), "Search only looks at C# files"),
-        new("ReadFile", "allow_large", (_, v) => IsTrue(v), "there is no size gate to open; a large result is returned as a resultId"),
+        new("ReadFile", "allow_large", (_, v) => IsTrue(v), "there is no size gate to open; a long read stops at a whole line and returns nextStartLine"),
         new("GetMethodSource", "includeDocComments", (_, v) => IsTrue(v), "doc comments are already included in the returned source"),
     ];
 }
