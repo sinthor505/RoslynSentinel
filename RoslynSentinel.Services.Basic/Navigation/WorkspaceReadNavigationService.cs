@@ -406,20 +406,22 @@ public class WorkspaceReadNavigationService
             if (signatureEntry is not null)
             {
                 matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
-                if (matches.Count == 0 && named.Count > 0)
-                {
-                    return new SentinelCallToolResult<MethodSourceResult, ResultError>()
-                    {
-                        IsError = true,
-                        ErrorData = BuildSignatureNotFoundError(named, methodName, signatureEntry, containerName, filePathResolved)
-                    };
-                }
             }
 
             // Interface rule: a declaration in an interface yields to implementations (mirrors SyntaxTargetResolver.PreferNonInterfaceMember).
             if (matches.Count > 1 && matches.Any(m => m.Parent is InterfaceDeclarationSyntax) && matches.Any(m => m.Parent is not InterfaceDeclarationSyntax))
             {
                 matches = matches.Where(m => m.Parent is not InterfaceDeclarationSyntax).ToList();
+            }
+
+            var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
+            if (signatureMissed || matches.Count > 1)
+            {
+                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                {
+                    IsError = true,
+                    ErrorData = signatureMissed ? BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved) : BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved)
+                };
             }
 
             if (matches.Count == 0)
@@ -474,15 +476,6 @@ public class WorkspaceReadNavigationService
                 {
                     IsError = true,
                     ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(missCandidates))
-                };
-            }
-
-            if (matches.Count > 1)
-            {
-                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
-                {
-                    IsError = true,
-                    ErrorData = BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved)
                 };
             }
 
