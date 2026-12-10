@@ -300,6 +300,38 @@ public sealed class MemberRemoveTests
     }
 
     [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task RemoveMember_InterfaceMemberWithImplementation_WithContainer_IsRefusedByPrecheck()
+    {
+        // Greeter.Greet would stay behind as an ordinary method, so this removal compiles: the precheck is the only guard,
+        // which the skipPrecheck call below shows.
+        var source = Crlf("""
+            namespace TestProj;
+
+            public interface IGreeter
+            {
+                string Greet();
+            }
+
+            public class Greeter : IGreeter
+            {
+                public string Greet() => "hello";
+            }
+            """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet");
+        Assert.That(refused.IsError, Is.True, "An implemented interface member must be caught by the default precheck.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), "The refusal must come from the tool-level precheck.");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("string Greet();"));
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet", skipPrecheck: true);
+        Assert.That(result.IsError, Is.False, "Without the precheck the removal compiles and applies, so nothing else guards this case.");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Not.Contain("string Greet();"));
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
+    }
+
+    [Test]
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
     public async Task RemoveMember_OnNamespaceLevelRecord_ReferencedRecord_RefusedBySafeDeleteWithoutSkipPrecheck()
     {
