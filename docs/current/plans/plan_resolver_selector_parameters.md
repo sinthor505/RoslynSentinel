@@ -1,6 +1,6 @@
 # Plan: resolver plan 3 - GetMethodSource and ChangeSignature pick an overload by signature, FindReferences takes a container, the Member(remove) precheck honours the container, selector gaps documented
 
-**Status:** APPROVED 2026-12-09. Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
+**Status:** IN PROGRESS 2026-12-10. Steps 1-5 and 7 done (5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, 6ae575ea). Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 3 of 4
 (Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
@@ -108,6 +108,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 ## Steps
 
 ### Step 1 - the known-issue reference doc and the CLAUDE.md line
+- Done: 5f907241
 - Files: `docs/current/references/reference_selector_gap_options.md` (new, from `templates/reference.md`), `CLAUDE.md`
 - Depends on: none (pairs with Step 2)
 - Lane: main session (non-C#)
@@ -134,6 +135,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 2 - MemberSelection can match a method or constructor against a signature entry
+- Done: c74551b1
 - Files: `RoslynSentinel.Engines.Basic/MemberSelection.cs`, `RoslynSentinel.Tests.Engines.Basic/MemberSelectionSignatureTests.cs` (new)
 - Depends on: none (pairs with Step 1)
 - Lane: implementer
@@ -170,6 +172,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: M
 
 ### Step 3 - GetMethodSource accepts a signature in methodName
+- Done: 6ea743a0, d5afc8ad. As built: the signature retry keeps `containerName` and is offered only when that signature is unique among the candidates.
 - Files: `RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`, `RoslynSentinel.Common/ToolParams.cs`
 - Depends on: Step 2 (pairs with Step 5)
@@ -219,6 +222,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: M
 
 ### Step 4 - tests for Step 3
+- Done: 891089b6, 448d0d44
 - Files: `RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs`
 - Depends on: Step 3 (pairs with Step 7)
 - Lane: test-writer
@@ -230,6 +234,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: S
 
 ### Step 5 - the ChangeSignature target lookup narrows by container and signature
+- Done: eebb1e86, a7f79fb9
 - Files: `RoslynSentinel.Engines.Basic/SignatureEditEngine.cs`, `docs/current/INBOX.md`
 - Depends on: Step 2 (pairs with Step 3)
 - Lane: implementer
@@ -304,6 +309,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 - Effort: M
 
 ### Step 7 - FindReferences exposes containingType
+- Done: 6ae575ea
 - Files: `RoslynSentinel.Tools.Basic/SymbolRelationshipTools.cs`
 - Depends on: none (pairs with Step 4)
 - Lane: implementer
