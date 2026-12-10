@@ -241,11 +241,42 @@ public sealed class MemberRemoveTests
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
     public async Task RemoveMember_HasImplementationOnly_SkipPrecheckTrue_BypassesToolLevelCheck()
     {
-        // An interface member's implementation isn't caught by the engine's caller-only
-        // SymbolFinder check, so the default (skipPrecheck: false) refusal here can only be coming
-        // from the tool-level precheck. With skipPrecheck: true that precheck is bypassed ->
-        // removal still fails, but for a different reason (the compile-validation safety net catching
-        // the now-unimplemented interface member), demonstrating skipPrecheck actually skips the precheck.
+        // An overridden virtual member isn't caught by the engine's caller-only SymbolFinder check,
+        // so the default (skipPrecheck: false) refusal here can only be coming from the tool-level
+        // precheck. With skipPrecheck: true that precheck is bypassed -> removal still fails, but for
+        // a different reason (the compile-validation safety net catching the override that no longer
+        // has a base member, CS0115), demonstrating skipPrecheck actually skips the precheck.
+        var source = Crlf("""
+            namespace TestProj;
+
+            public class BaseGreeter
+            {
+                public virtual string Greet() => "base";
+            }
+
+            public class Greeter : BaseGreeter
+            {
+                public override string Greet() => "hello";
+            }
+            """);
+        using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet");
+        Assert.That(refused.IsError, Is.True, "An overridden member's implementation must be caught by the default precheck.");
+        Assert.That(refused.ErrorData!.Message, Does.Contain("implementation"), "Default refusal must come from the tool-level precheck, listing the implementation.");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public virtual string Greet()"));
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet", skipPrecheck: true);
+        Assert.That(result.IsError, Is.True, "Removing a base member that an override still needs breaks compilation - the separate compile-validation safety net catches it.");
+        Assert.That(result.ErrorData!.Detail, Does.Contain("CS0115"), "With skipPrecheck: true, the refusal reason must shift from the precheck to compile validation, proving the precheck itself was skipped. The diagnostic text lives in .Detail, not .Message.");
+        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public virtual string Greet()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task RemoveMember_ImplementationOfInterfaceMember_WithContainer_IsRefusedByCompileValidation()
+    {
+        // The precheck no longer resolves the interface member for a named implementing type, so compile validation is what refuses this removal.
         var source = Crlf("""
             namespace TestProj;
 
@@ -261,14 +292,9 @@ public sealed class MemberRemoveTests
             """);
         using var workspace = InMemoryWorkspace.Create(("Greeter.cs", source));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
-        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet");
-        Assert.That(refused.IsError, Is.True, "An interface member's implementation must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.Message, Does.Contain("implementation"), "Default refusal must come from the tool-level precheck, listing the implementation.");
-        Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
-
-        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet", skipPrecheck: true);
-        Assert.That(result.IsError, Is.True, "Removing an interface's sole implementation still breaks compilation - the separate compile-validation safety net catches it.");
-        Assert.That(result.ErrorData!.Detail, Does.Contain("does not implement interface member"), "With skipPrecheck: true, the refusal reason must shift from the precheck to compile validation, proving the precheck itself was skipped. The diagnostic text lives in .Detail, not .Message.");
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet");
+        Assert.That(result.IsError, Is.True, "Removing an interface's sole implementation still breaks compilation - compile validation must refuse it.");
+        Assert.That(result.ErrorData!.Detail, Does.Contain("does not implement interface member"), "The refusal must come from compile validation. The diagnostic text lives in .Detail, not .Message.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
     }
 

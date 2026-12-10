@@ -367,4 +367,83 @@ public sealed class MemberTargetToolTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(after, Is.EqualTo(TypeAndConstructor));
     }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_SameNameCallerOnSiblingTypeDeclaredFirst_WithContainer_IsNotRefused()
+    {
+        var source = Crlf("""
+            namespace TestProj;
+
+            public class B
+            {
+                public void Foo(int x) { }
+
+                public void Use()
+                {
+                    Foo(1);
+                }
+            }
+
+            public class A
+            {
+                public void Foo(int x) { }
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after, Does.Contain("Foo(1);"));
+        Assert.That(after.Split("void Foo(int x)").Length - 1, Is.EqualTo(1));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_SameNameImplementationOnSiblingTypeDeclaredFirst_WithContainer_IsNotRefused()
+    {
+        var source = Crlf("""
+            namespace TestProj;
+
+            public class B
+            {
+                public virtual void Foo() { }
+            }
+
+            public class C : B
+            {
+                public override void Foo() { }
+            }
+
+            public class A
+            {
+                public virtual void Foo() { }
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.ErrorCode}");
+        Assert.That(after.Split("void Foo()").Length - 1, Is.EqualTo(2));
+        Assert.That(after, Does.Contain("public override void Foo()"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_CallerOnTargetType_WithContainer_IsStillRefused()
+    {
+        var source = Crlf("""
+            namespace TestProj;
+
+            public class A
+            {
+                public void Foo(int x) { }
+
+                public void Use()
+                {
+                    Foo(1);
+                }
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(after, Is.EqualTo(source));
+    }
 }

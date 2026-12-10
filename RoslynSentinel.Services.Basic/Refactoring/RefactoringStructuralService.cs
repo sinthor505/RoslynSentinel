@@ -837,8 +837,8 @@ public class RefactoringStructuralService
         // A constructor is covered by the engine's semantic usage check too: the name-based precheck resolves by name alone and is ambiguous for a type and its constructor.
         if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not ConstructorDeclarationSyntax)
         {
-            var callers = await _symbolNavigationEngine.FindCallersAsync(filePathResolved, memberName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
-            var implementations = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, memberName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
+            var callers = await _symbolNavigationEngine.FindCallersAsync(filePathResolved, memberName, containingType: string.IsNullOrWhiteSpace(containerName) ? null : containerName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
+            var implementations = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, memberName, containingType: string.IsNullOrWhiteSpace(containerName) ? null : containerName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
             if (callers.Count > 0 || implementations.Count > 0)
             {
                 var parts = new List<string>();
