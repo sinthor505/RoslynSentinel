@@ -1039,7 +1039,7 @@ public class SignatureEditEngine
     /// The method or constructor ChangeSignatureAsync would edit for these arguments (null when none matches), resolved exactly as ChangeSignatureAsync does:
     /// an ambiguous name or an unmatched snippet throws the usual typed error.
     /// </summary>
-    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    internal static async Task<BaseMethodDeclarationSyntax?> FindChangeSignatureTargetAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName = null, string? signatureEntry = null)
     {
         // BaseMethodDeclarationSyntax covers both ordinary methods and constructors, so a
         // constructor target (matched by its class name, same as GetMethodSource/LocateSymbol
@@ -1053,6 +1053,23 @@ public class SignatureEditEngine
                 _ => false
             })
             .ToList();
+        // A container and/or a signature entry narrows the matches (AND). Narrowing that empties a non-empty set is a not-found; an empty set is left as it was.
+        var narrowedByFilter = false;
+        if (!string.IsNullOrWhiteSpace(containerName) || signatureEntry is not null)
+        {
+            var filtered = methodMatches
+                .Where(m => string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(m, containerName))
+                .Where(m => signatureEntry is null || MemberSelection.MatchesSignature(m, signatureEntry))
+                .ToList();
+            if (filtered.Count == 0 && methodMatches.Count > 0)
+            {
+                throw await BuildSignatureNarrowingMissAsync(document, methodName, filePath, containerName, signatureEntry, methodMatches, root, cancellationToken);
+            }
+
+            narrowedByFilter = methodMatches.Count > 0;
+            methodMatches = filtered;
+        }
+
         if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
         {
             // No snippet: an interface member plus its implementation resolves to the interface member (its TargetIneligible refusal names the interface).
@@ -1071,8 +1088,33 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
             .Where(c => c.Kind is CandidateKind.Method or CandidateKind.Constructor).ToList();
+        if (narrowedByFilter)
+        {
+            candidates = candidates.Where(c => c.Node is BaseMethodDeclarationSyntax declaration && methodMatches.Contains(declaration)).ToList();
+        }
         return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node as BaseMethodDeclarationSyntax;
+    }
+
+    /// <summary>
+    /// The not-found error for a container or signature entry that matches none of the declarations named methodName: names the declared signatures,
+    /// gives the next call and attaches the declarations as candidates. Nothing is changed.
+    /// </summary>
+    private static async Task<ToolNotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
+    {
+        var target = $"'{methodName}'"
+            + (string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in '{containerName}'")
+            + (signatureEntry is null ? string.Empty : $" with signature '{signatureEntry}'");
+        var declared = string.Join("; ", unfilteredMatches.Select(MemberSelection.SignatureEntryOf).OfType<string>());
+        var primaryNote = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName) is not null
+            ? " The primary constructor is not selectable by signature (the signatures listed are of declared constructors)."
+            : string.Empty;
+        var firstEntry = unfilteredMatches.Select(MemberSelection.SignatureEntryOf).OfType<string>().FirstOrDefault();
+        var next = ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", firstEntry ?? methodName));
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
+        var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
+        return new ToolNotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", "Method", methodName, candidates: candidates);
     }
 
     /// <summary>
@@ -1127,7 +1169,7 @@ public class SignatureEditEngine
     /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
     /// removed a parameter and to refuse an entry that asks to retype or rename a kept parameter.
     /// </summary>
-    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? containerName = null, string? signatureEntry = null)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1137,12 +1179,12 @@ public class SignatureEditEngine
             return null;
         }
 
-        var target = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var target = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
         return target is null ? null : new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, target.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? string.Empty, p.Default?.Value.ToString())).ToList());
     }
 
     // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
-    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto)
+    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
         // written, so a dry run and the real apply (same planning pass) report the same outcome.
@@ -1162,7 +1204,7 @@ public class SignatureEditEngine
             return Refuse($"Could not load the syntax tree or semantic model for '{filePath}'. Nothing was changed.");
         }
 
-        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
 
         // No method or constructor declaration of that name: the target may be a type with a primary constructor, whose parameter list sits on the type. It is edited
         // through the same planner as an ordinary constructor (call sites, defaults, the call-binding gate); only the declaration, the removed-parameter scope and the
@@ -1170,7 +1212,13 @@ public class SignatureEditEngine
         TypeDeclarationSyntax? primaryType = null;
         if (methodDecl == null)
         {
+            // TODO: containerName does not narrow the primary-constructor path (two types with a primary constructor of the same name)
             primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName);
+            if (primaryType != null && signatureEntry is not null)
+            {
+                throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", "Method", methodName);
+            }
+
             if (primaryType != null)
             {
                 if (ChangeSignaturePrimaryConstructor.RecordPolicyRefusal(primaryType, parameters) is { } recordRefusal)
