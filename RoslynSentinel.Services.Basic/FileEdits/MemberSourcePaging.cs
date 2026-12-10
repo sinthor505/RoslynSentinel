@@ -14,19 +14,27 @@ internal static class MemberSourcePaging
     /// is not cut; the result marshaller pages it.</summary>
     public static MemberSourceViewResult ToViewResult(SymbolNavigationEngine.MemberSourceInfo member, string? message)
     {
-        var sourceText = SourceText.From(member.Source);
-        var lines = sourceText.Lines.Select(l => sourceText.ToString(l.SpanIncludingLineBreak)).ToList();
-
-        int reservedChars = 1024 + ContentBudget.WireLength(message ?? string.Empty);
-        int count = ContentBudget.FitLineCount(lines, reservedChars);
-        if (count < lines.Count)
+        var (source, count, cut) = FitSource(member.Source, 1024 + ContentBudget.WireLength(message ?? string.Empty));
+        if (cut)
         {
-            member = member with { Source = string.Concat(lines.Take(count)), IsComplete = false };
+            member = member with { Source = source, IsComplete = false };
         }
 
         return new MemberSourceViewResult(member, NextStartLine: member.IsComplete ? null : member.StartLine + count)
         {
             OtherData = message is null ? null : [new OtherDataItem("MemberSource", message)]
         };
+    }
+
+    /// <summary><paramref name="source"/> cut at a whole line to fit the inline budget, with the number of lines kept.</summary>
+    public static (string Source, int LineCount, bool Cut) FitSource(string source, int reservedChars)
+    {
+        var sourceText = SourceText.From(source);
+        var lines = sourceText.Lines.Select(l => sourceText.ToString(l.SpanIncludingLineBreak)).ToList();
+
+        int count = ContentBudget.FitLineCount(lines, reservedChars);
+        return count < lines.Count
+            ? (string.Concat(lines.Take(count)), count, true)
+            : (source, lines.Count, false);
     }
 }

@@ -12,10 +12,12 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -445,15 +447,18 @@ public class WorkspaceReadNavigationService
                             memberToLine: localSpan.EndLinePosition.Line + 1,
                             memberCharCount: localChars);
                         var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
+                        var localSignature = BuildLocalFunctionSignature(localFunction);
+                        var localAttributes = ExtractLocalFunctionAttributes(localFunction);
+                        (localSource, localEnvelope) = FitMethodSource(localSource, localEnvelope, localSignature, localAttributes);
                         return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                         {
                             IsError = false,
                             SuccessData = new MethodSourceResult
                             {
                                 ReadScope = localEnvelope,
-                                Signature = BuildLocalFunctionSignature(localFunction),
+                                Signature = localSignature,
                                 Source = localSource,
-                                Attributes = ExtractLocalFunctionAttributes(localFunction),
+                                Attributes = localAttributes,
                                 OtherData = new List<OtherDataItem>(readFindings)
                                 {
                                     new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
@@ -498,6 +503,7 @@ public class WorkspaceReadNavigationService
                 memberFromLine: sourceStartLine,
                 memberToLine: methodSpan.EndLinePosition.Line + 1,
                 memberCharCount: methodChars);
+            (methodSource, envelope) = FitMethodSource(methodSource, envelope, signature, attributes);
 
             return new SentinelCallToolResult<MethodSourceResult, ResultError>()
             {
@@ -521,6 +527,22 @@ public class WorkspaceReadNavigationService
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetMethodSource")
             };
         }
+    }
+
+    /// <summary>Cuts an over-budget <c>GetMethodSource</c> source at a whole line and points the read scope at the
+    /// next file line. <paramref name="envelope"/>'s ReturnedFromLine is the file line of the source's first line.</summary>
+    private static (string Source, ReadEnvelope Envelope) FitMethodSource(string source, ReadEnvelope envelope, string signature, List<MethodAttributeInfo> attributes)
+    {
+        var reservedChars = 1024 + ContentBudget.WireLength(signature)
+            + attributes.Sum(a => ContentBudget.WireLength(a.Name) + ContentBudget.WireLength(a.Arguments));
+        var (fitted, lineCount, cut) = MemberSourcePaging.FitSource(source, reservedChars);
+        if (!cut)
+        {
+            return (source, envelope);
+        }
+
+        var nextLine = envelope.ReturnedFromLine + lineCount;
+        return (fitted, envelope with { IsComplete = false, ReturnedToLine = nextLine - 1, ContinuationOffset = nextLine });
     }
 
     public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(

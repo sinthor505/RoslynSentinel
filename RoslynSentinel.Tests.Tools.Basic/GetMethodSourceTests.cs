@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -236,27 +237,44 @@ public class GetMethodSourceTests
     }
 
     [Test]
-    public async Task GetMethodSource_MethodLargerThanThreshold_ReturnsSourceInlineAsync()
+    public async Task GetMethodSource_MethodLargerThanThreshold_IsCutAtAWholeLineAsync()
     {
         var bigDocPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Big.cs");
         var bigBody = string.Concat(Enumerable.Range(0, 2000).Select(i => $"        var line{i} = {i};\n"));
         var bigSource = $"public class Big\n{{\n    public void Huge()\n    {{\n{bigBody}    }}\n}}\n";
+
+        await AssertCutAtAWholeLineAsync(bigDocPath, bigSource, "Huge", firstLine: 3);
+    }
+
+    [Test]
+    public async Task GetMethodSource_LocalFunctionLargerThanThreshold_IsCutAtAWholeLineAsync()
+    {
+        var bigDocPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "BigLocal.cs");
+        var bigBody = string.Concat(Enumerable.Range(0, 2000).Select(i => $"            var line{i} = {i};\n"));
+        var bigSource = $"public class Holder\n{{\n    public void Outer()\n    {{\n        void Inner()\n        {{\n{bigBody}        }}\n        Inner();\n    }}\n}}\n";
+
+        await AssertCutAtAWholeLineAsync(bigDocPath, bigSource, "Inner", firstLine: 5);
+    }
+
+    private async Task AssertCutAtAWholeLineAsync(string path, string fileSource, string methodName, int firstLine)
+    {
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
             Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
-            new[] { ("Big.cs", bigSource, bigDocPath) });
+            new[] { (Path.GetFileName(path), fileSource, path) });
         _workspaceManager.SetTestSolution(solution);
-        // GetMethodSourceTool only offloads when GetSolutionRoot() is non-empty; the fake derives that
-        // from SolutionPath since the AdhocWorkspace solution here has no FilePathWrapper of its own.
-        _workspaceManager.SolutionPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Test.sln");
 
-        var result = await _tools.GetMethodSourceTool(reason: "test message", bigDocPath, "Huge");
+        var result = await _tools.GetMethodSourceTool(reason: "test message", path, methodName);
 
-        Assert.That(!result.IsError, Is.True);
-        Assert.That(result.SuccessData!.Source, Is.Not.Null);
-        var inlineSource = result.SuccessData!.Source!;
-        Assert.That(inlineSource.Length, Is.GreaterThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
-        Assert.That(inlineSource, Does.Contain("var line1999 = 1999;"));
+        Assert.That(result.IsError, Is.False);
+        var data = (MethodSourceResult)result.SuccessData!;
+        var scope = data.ReadScope;
+        Assert.That(scope.IsComplete, Is.False);
+        Assert.That(scope.ReturnedFromLine, Is.EqualTo(firstLine));
+        Assert.That(scope.ContinuationOffset, Is.EqualTo(scope.ReturnedToLine + 1));
+        var expectedLines = fileSource.Split('\n').Skip(firstLine - 1).Take(scope.ReturnedToLine - firstLine + 1);
+        Assert.That(data.Source, Is.EqualTo(string.Concat(expectedLines.Select(l => l + "\n"))));
+        Assert.That(ContentBudget.WireLength(data.Source), Is.LessThanOrEqualTo(LargeResultHelper.BudgetChars(InlineBudgetClass.Default)));
     }
 
     [Test]

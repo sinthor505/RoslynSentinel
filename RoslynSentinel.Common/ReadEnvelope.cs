@@ -86,10 +86,12 @@ public static class ReadEnvelopeBuilder
     /// <summary>
     /// Builds the envelope for a read of one whole member (method/constructor) located at
     /// <paramref name="memberFromLine"/>..<paramref name="memberToLine"/> (1-based, inclusive) in a file of
-    /// <paramref name="fileLineCount"/> lines. The member is returned in full, so the result is always complete
-    /// with no continuation offset; <see cref="ReadEnvelope.LineCount"/>/<see cref="ReadEnvelope.CharCount"/>
+    /// <paramref name="fileLineCount"/> lines. The envelope built here describes the whole member: complete, with no
+    /// continuation offset. A caller that cuts the member to fit the inline budget overrides
+    /// <see cref="ReadEnvelope.IsComplete"/>, <see cref="ReadEnvelope.ReturnedToLine"/> and
+    /// <see cref="ReadEnvelope.ContinuationOffset"/>. <see cref="ReadEnvelope.LineCount"/>/<see cref="ReadEnvelope.CharCount"/>
     /// describe the member (not the file), <see cref="ReadEnvelope.TotalLinesInFile"/> gives the file's size, and
-    /// the returned range gives the member's position in the file.
+    /// the returned range gives the returned text's position in the file.
     /// </summary>
     public static ReadEnvelope BuildForMember(int fileLineCount, int memberFromLine, int memberToLine, long memberCharCount)
     {
