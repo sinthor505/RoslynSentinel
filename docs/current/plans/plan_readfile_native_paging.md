@@ -146,6 +146,18 @@ Run mode: Batched - five slices, three over the depth-lane file limit.
 - Defaults: unspecified behaviour is a RESCOPE.
 - Effort: S
 
+### Step 6 - over-long line is returned alone
+
+- Done: 96af5ee4
+- Depends on: 5. Added by the owner after Step 5; replaces the Decision line about a single over-budget line.
+- Effect: behaviour-changing
+- Change: when the first line of a cut read does not fit the budget, `ContentBudget.FitLineCount` returns 1 and the
+  read (whole-file, range, no-solution, member, `GetMethodSource`) returns that line alone and continues at the next.
+  The result carries `notice: "LineExceedsBudget"` (`Common/Paging/ReadNotice.cs`) and an `otherData` hint. The
+  marshaller stores and pages an over-threshold line and leaves the continuation field alone; with no solution loaded
+  it cannot store, so the rest of that line is not retrievable.
+- Done when: Build 0 errors; `ContentBudgetTests`, the read fixtures and category `Ratchet` green.
+
 ## Review amendments (2026-12-10, source review at a81b7577; these override the step text above)
 
 All steps:
