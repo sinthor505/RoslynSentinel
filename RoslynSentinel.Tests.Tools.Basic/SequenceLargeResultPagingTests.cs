@@ -443,7 +443,7 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     // G12 + G6: GetMethodSource over budget pages by lines (the empty attributes list no longer wins), and the message names the file
     // lines of the text actually returned, which starts at the method's leading comments, not at the method token.
     [Test]
-    public async Task GetMethodSource_OverBudget_PagesByLines_WithCorrectFileLinesWhenTheMethodHasLeadingComments()
+    public async Task GetMethodSource_OverBudget_CutsItsOwnSource_WithCorrectFileLinesWhenTheMethodHasLeadingComments()
     {
         string body = string.Concat(Enumerable.Range(0, 1200).Select(i => $"        x += {i} * factor;\n"));
         string fileText = "namespace N;\npublic class Big\n{\n    // leading comment one\n    // leading comment two\n    /// <summary>docs</summary>\n"
@@ -455,27 +455,16 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
             new[] { ("Big.cs", fileText, docPath) }));
 
         var read = await _tools.GetMethodSourceTool(reason: "test message", docPath, "Huge");
+
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         var data = (MethodSourceResult)read.SuccessData!;
-        Assert.That(data.Source, Does.StartWith("    // leading comment one"), "fixture sanity: Source begins at the leading comments");
-        Assert.That(data.ReadScope.ReturnedFromLine, Is.EqualTo(4), "the reported range starts where Source starts (G6), not at line 7 where the method token is");
-        Assert.That(data.ReadScope.LineCount, Is.EqualTo(data.Source.Count(c => c == '\n') + (data.Source.EndsWith('\n') ? 0 : 1)).Or.EqualTo(data.ReadScope.ReturnedToLine - 4 + 1));
-        Assert.That(data.Attributes, Is.Empty);
+        Assert.That(data.Source, Does.StartWith("    // leading comment one"), "Source begins at the leading comments");
+        Assert.That(data.ReadScope.ReturnedFromLine, Is.EqualTo(4), "the reported range starts where Source starts, not at line 7");
+        Assert.That(data.ReadScope.ContinuationOffset, Is.EqualTo(data.ReadScope.ReturnedToLine + 1));
+        Assert.That(data.Source.Count(c => c == '\n') + (data.Source.EndsWith('\n') ? 0 : 1), Is.EqualTo(data.ReadScope.ReturnedToLine - 3));
 
-        var (resultId, first) = await MarshalAsync(read);
-        JsonNode pointer = first["largeResult"]!;
-
-        Assert.That(pointer["returned"]!.GetValue<int>(), Is.GreaterThan(0));
-        Assert.That(pointer["nextOffset"]!.GetValue<int>(), Is.EqualTo(pointer["returned"]!.GetValue<int>()));
-        Assert.That(pointer.AsObject().ContainsKey("omitted"), Is.False, "paged by sequence, not cut by Fit");
-        int lines = pointer["returned"]!.GetValue<int>();
-        Assert.That(pointer["message"]!.GetValue<string>(), Does.Contain($"(file lines 4-{3 + lines})"));
-        Assert.That(first["successData"]!["attributes"]!.AsArray(), Is.Empty);
-
-        var next = await PageAsync(resultId, lines);
-        EnvelopePageResult page = PageOf(next);
-        // TODO: SIGNAL-GAP: no typed file-line range on EnvelopePageResult for Unit "lines"; the range is only in the page item message
-        Assert.That(PageInfo(page).Message, Does.Contain($"(file lines {4 + lines}-{3 + lines + page.Returned})"));
+        object? marshalled = await Marshaller().MarshalAsync("Test", AnyMethod, read, typeof(object), Wire, CancellationToken.None);
+        Assert.That(((JsonObject)JsonNode.Parse((string)marshalled!)!).ContainsKey("largeResult"), Is.False);
     }
 
     // Every value of every property called name, anywhere in the tree.
