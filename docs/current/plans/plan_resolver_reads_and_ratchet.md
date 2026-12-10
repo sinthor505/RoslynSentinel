@@ -93,6 +93,21 @@ Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal pat
   (typed-throws proposal S2 survey), a redesign of
   [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
   ready-call rendering. Owner: these were waiting on the roadmap, which this resolver work has delayed.
+
+Owner answers of 2026-12-10 (dialog 2):
+
+- **Q5 confirmed** (exact line, optional `contextSnippet`).
+- **Q17: the open *Basic write picks become plan 5** (`plan_resolver_write_residue`, not yet written), after this plan's Q16 helper
+  step; it runs beside this plan's later steps (disjoint files). Supersedes Q9 for Basic; Advanced and Experimental stay the D6
+  exception.
+- **Q18-Q21 (plan 5):** the `MoveMember` dependency precheck keeps its TODO; `existingAttribute` also accepts argument text so a
+  retry can pick one of duplicate attributes; an `ExtractConstant` snippet over several literals is Ambiguous with one checked snippet
+  per literal; a `NamedArguments` doc-comment id in two projects with `scope: solution` is Ambiguous with one retry per project.
+- **Q25: removing `lineBefore`/`lineAfter` from tools that take `contextSnippet` is a separate plan.** For `ReplaceSnippet`, where the
+  line anchors and is not replaced, the owner suggests renaming it (for example `anchorLine`). This plan's retries never offer
+  `lineBefore`.
+- **Reopened: Q2, Q3 (clarification), Q4.** The owner leans to Ambiguous for a type plus its constructor (Q2) and for any
+  multi-identifier snippet (Q4), and asks for disclosure of every automatic pick and a resolver trace on candidates (Q28, Q29).
 - **Readiness (plan-design): independent review found no blockers at `61d7a691`, 2026-12-10** (two fresh review rounds plus a
   re-check; two small edits followed). It holds for Q1-Q15 as written; a changed answer needs the touched steps re-checked.
 
