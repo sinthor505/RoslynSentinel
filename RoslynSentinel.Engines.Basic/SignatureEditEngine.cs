@@ -1114,7 +1114,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
         var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
-        return new ToolNotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", "Method", methodName, candidates: candidates);
+        return new ToolNotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", MissingTargetKinds.Method, methodName, candidates: candidates);
     }
 
     /// <summary>
@@ -1216,7 +1216,7 @@ public class SignatureEditEngine
             primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName);
             if (primaryType != null && signatureEntry is not null)
             {
-                throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", "Method", methodName);
+                throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
             }
 
             if (primaryType != null)
