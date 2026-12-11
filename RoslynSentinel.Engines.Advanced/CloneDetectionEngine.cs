@@ -29,6 +29,10 @@ public sealed record DuplicateHierarchyResult(List<DuplicateBlockGroup> Groups) 
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatus.Success;
 
+    /// <summary>No error code: failures are thrown, never returned.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => null;
+
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
 

@@ -95,11 +95,7 @@ public class SymbolRelationshipService
             var hasContainer = !string.IsNullOrWhiteSpace(containerName);
             if (hasContainer && !resolvesType)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.")
-                };
+                throw new ToolInvalidArgumentException($"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.");
             }
 
             FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);

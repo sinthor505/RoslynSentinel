@@ -646,9 +646,12 @@ public class Model {
     [Category("SymbolRelationshipTools")] // sentinel:auto-category
     public async Task FindExtensionMethods_ValidType_ReturnsList()
     {
+        SetSource(RichSource + "\r\n\r\npublic static class OrderExtensions\r\n{\r\n    public static string Describe(this Order order) => order.CustomerName;\r\n}\r\n");
         var result = await _symbolRelationshipTools.QuerySymbolRelationshipsTool(reason: "test message", "Order", FindUsagesSearchKind.extensionsFor);
         Assert.That(result, Is.Not.Null);
-        Assert.That(RelationshipRowCount(result.SuccessData), Is.GreaterThan(0));
+        Assert.That(result.IsError, Is.False);
+        var rows = ((SymbolRelationshipsResult)result.SuccessData!).Relationships!.Cast<ExtensionMethodInfo>().ToList();
+        Assert.That(rows.Select(r => r.MethodName), Is.EqualTo(new[] { "Describe" }));
     }
 
     // --- AnalyzeTypeCohesion (via MetricsEngine) ---
