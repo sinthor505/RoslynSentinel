@@ -43,6 +43,7 @@
 		<!-- The snippet-matching code (Engines.Core) uses the internal LineBlockAligner. -->
 		<InternalsVisibleTo Include="RoslynSentinel.Engines.Core" />
 		<InternalsVisibleTo Include="RoslynSentinel.Services.Basic" />
+		<InternalsVisibleTo Include="RoslynSentinel.Tests.Services.Basic" />
 	</ItemGroup>
 
 	<ItemGroup>

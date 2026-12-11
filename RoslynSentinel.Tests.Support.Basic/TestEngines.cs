@@ -36,6 +36,7 @@ public static class TestEngines
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddRoslynSentinelEnginesBasic();
+        // TODO: AddRoslynSentinelToolServicesBasic lives in Tools.Basic, so Tests.Services.Basic depends on the tool layer transitively.
         services.AddRoslynSentinelToolServicesBasic();
         if (workspaceManager != null)
         {

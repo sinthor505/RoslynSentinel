@@ -726,12 +726,12 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
     `TestProjectDetector.IsTestProject` accepts if a non-test candidate remains, recording each as an `ExcludedCandidate` (rule
     `SelectionRules.IncludeTests`). Apply before the family rule and the D10 count. Fixture (the two `includeTests` engine tests
     only): `IsTestProject` reads the `.csproj` from disk (looks for `Microsoft.NET.Test.Sdk`), so they write a temporary test
-    csproj the way `RoslynSentinel.Tests.Tools.Basic/FindReferencesAmbiguityToolTests.cs` does (heavy-fixture reason: the detector
+    csproj the way `RoslynSentinel.Tests.Services.Basic/FindReferencesAmbiguityToolTests.cs` does (heavy-fixture reason: the detector
     reads disk).
   - Test layers (owner rule: test each behaviour at the layer that owns it): family rule, two roots Ambiguous, D10 rows, the
     `includeTests` candidate filter, the Q41 group filter, `SelectionFact` and `ExcludedCandidate` are engine tests in
     `Tests.Engines.Basic/UsageTargetSearchTests` against the engine; the Q41 hidden-family note, the Q24 zero-result note and
-    `ISelectionResult` on the three `*SearchResult` records are service tests in `Tests.Tools.Basic/UsageSearchNoteTests`.
+    `ISelectionResult` on the three `*SearchResult` records are service tests in `Tests.Services.Basic/UsageSearchNoteTests`.
   - Implementations purpose, both paths: apply the eligibility filter (file-scoped has none today), renaming
     `PreferImplementableMember` to `EligibleForImplementations`; an interface member beside a non-virtual implementer still resolves
     (`FindImplementations_InterfaceAndImplementerSameSignatureNoSnippet_DoesNotThrow` stays green). Callers purpose: delete

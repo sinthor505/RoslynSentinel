@@ -79,6 +79,11 @@ public class ProcessStateWriteRatchetTests
             "RepoQueryProvider.Current",
             "One-time ??= install."),
         new(
+            "RoslynSentinel.Tests.Services.Basic/LeakDetectorSetUp.cs",
+            "InstallRepoQueryProvider",
+            "RepoQueryProvider.Current",
+            "One-time ??= install."),
+        new(
             "RoslynSentinel.Tests.Tools.Basic/LeakDetectorSetUp.cs",
             "InstallRepoQueryProvider",
             "RepoQueryProvider.Current",

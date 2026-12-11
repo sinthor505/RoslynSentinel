@@ -77,11 +77,13 @@ radius of every surface change.
 | Layer | Owns | Test project | The test calls |
 | --- | --- | --- | --- |
 | Engine | resolution rules, edge cases, exhaustive matrices, typed exceptions and their candidate rows | `Tests.Engines.Basic` / `.Advanced` | the engine |
-| Service | composition across engines, notes and `otherData`, payload DTOs, error mapping | `Tests.Tools.Basic` (there is no service test project) | the service, not the tool method |
+| Service | composition across engines, notes and `otherData`, payload DTOs, error mapping | `Tests.Services.Basic` / `.Advanced` | the service, not the tool method |
 | Tool | parameter binding and defaults, schema and descriptions, envelope, rendered retry calls | `Tests.Tools.*` | the tool method |
 | Server / harness | call pipeline, marshaller, toolset filtering | `Tests.Server`, `Tests.Harness` | the pipeline |
 
-Service and tool tests share `Tests.Tools.Basic`, so the layer is set by what the test calls, not by its project.
+Some service-level tests still sit in `Tests.Tools.*` and `Tests.Git` (they reach the service through a tool class or
+need a per-file decision), so the layer is set by what the test calls. `Tests.Services.Advanced` is an empty placeholder
+until a `Services.Advanced` project exists.
 
 - **New test:** each case goes at the lowest layer where it is observable. A higher layer gets at most one smoke test
   per behaviour, proving it is wired through, not repeating its cases.
