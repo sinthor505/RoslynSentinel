@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Parameter and local rename via RenameSymbol - resolved (2026-12-10)
+
+Parameter and local rename via `RenameSymbol` (2026-12-10) - snippet route (`filePath` + `contextSnippet` + `symbolName`), `renameCounterparts` cascade, scoped residual scan, ChangeSignature refusal with a ready call; unblocks resolver plan 4's `containingType` rename after Step 7; ChangeSignature rename and type change are phase 2; effort L - [plan](plans/plan_parameter_rename.md)
+
+Evidence: 54f02c55, 37161c9d, c9fe4ff7, f9755746, 642a44bc, e7cc7de8, c77d03f1, 65c501f5
+
 ## Resolver plan 3 of 4, narrowing parameters - resolved (2026-12-10)
 
 Resolver plan 3 of 4, narrowing parameters (2026-12-09) - signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35 `Member(remove)` precheck, selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped (parked idea); 11 steps; effort M - [plan](plans/plan_resolver_selector_parameters.md)
