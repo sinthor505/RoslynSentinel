@@ -497,11 +497,35 @@ public class SignatureEditEngine
             throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className);
         }
 
-        // TODO: view picks the first constructor (static ones included); AddConstructorParameter now selects by snippet
-        var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
-        if (ctor == null)
+        var instanceConstructors = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
+            .Where(c => !c.Modifiers.Any(SyntaxKind.StaticKeyword))
+            .ToList();
+        if (instanceConstructors.Count == 0)
         {
             return [];
+        }
+
+        var ctor = instanceConstructors[0];
+        if (instanceConstructors.Count > 1)
+        {
+            // A snippet that only picked the class (for example its declaration line) selects no constructor.
+            var insideConstructor = !string.IsNullOrWhiteSpace(contextSnippet)
+                && RoslynSentinel.Engines.Core.SnippetMatching.SnippetLookup.Resolve(sourceText, contextSnippet, lineBefore, lineAfter).Matches.Any(m =>
+                {
+                    var position = m.Start;
+                    var end = Math.Min(m.Start + m.Length, sourceText.Length);
+                    while (position < end && char.IsWhiteSpace(sourceText[position]))
+                    {
+                        position++;
+                    }
+
+                    return instanceConstructors.Any(c => c.Span.Contains(position));
+                });
+            var candidates = instanceConstructors.Select(c => SyntaxTargetResolver.DescribeNode(c, className, sourceText)).ToList();
+            var selected = SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, sourceText,
+                insideConstructor ? contextSnippet : null, insideConstructor ? lineBefore : null, insideConstructor ? lineAfter : null,
+                (cs, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(cs, matches, failureMode), filePath.ToString());
+            ctor = (ConstructorDeclarationSyntax)selected!.Node;
         }
 
         var assignments = ctor.Body?.Statements.OfType<ExpressionStatementSyntax>().Select(s => s.Expression as AssignmentExpressionSyntax).Where(a => a != null && a!.Right is IdentifierNameSyntax).ToList() ?? [];

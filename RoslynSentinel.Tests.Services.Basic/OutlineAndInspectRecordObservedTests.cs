@@ -119,7 +119,7 @@ public class OutlineAndInspectRecordObservedTests
         UseSolutionWithDocuments((lib, LibSource), (user, UserSource));
 
         var result = await _symbols.InspectSymbol(
-            reason: "test observed inspect cross-file", user, "Lib.Compute()", InspectSymbolAspect.info);
+            reason: "test observed inspect cross-file", user, "Compute()", InspectSymbolAspect.info);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ObservedHashOf(lib), Is.EqualTo(ContentFingerprint.Compute(LibSource)), "The declaring file's whole-file hash must be recorded.");

@@ -10,7 +10,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Basic;
-public record AttributeUsageSite(string AttributeName, string[] Attributes, string SymbolId, string TargetKind, string TargetName, string ContainingType, string ContainingNamespace, string ProjectName, FilePathWrapper FilePath, int Line);
+public record AttributeUsageSite(string AttributeName, string[] Attributes, string? SymbolId, string TargetKind, string TargetName, string ContainingType, string? ContainingNamespace, string? ProjectName, FilePathWrapper FilePath, int Line);
 public record TodoCommentFinding(FilePathWrapper FilePath, int Line, string Kind, string Text);
 public record RenameImpactPreview(string SymbolName, int TotalReferences, int FilesAffected, bool HasTestReferences, List<string> AffectedFiles,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
@@ -692,10 +692,31 @@ public class DiscoveryEngine
                         ParameterSyntax param => ("Parameter", param.Identifier.Text, param.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
                         ConstructorDeclarationSyntax ctor => ("Constructor", ctor.Identifier.Text, ctor.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
                         _ => ("Unknown", parent?.GetType().Name ?? "", "")};
-                    var symbolLocation = await _symbolNavigationEngine.LocateSymbolAsync(targetName, kind, containingType, null, null, docPath, true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    var located = symbolLocation.FirstOrDefault();
+                    // The symbol facts are filled only when exactly one symbol is declared where this row's target is named
+                    // (same-named overloads share the name and the file); otherwise they stay null.
+                    // TODO: constructor, parameter and multi-variable field targets never get symbol facts; use the semantic model's declared symbol.
+                    SyntaxToken? nameToken = parent switch
+                    {
+                        MethodDeclarationSyntax m => m.Identifier,
+                        PropertyDeclarationSyntax p => p.Identifier,
+                        FieldDeclarationSyntax { Declaration.Variables.Count: 1 } f => f.Declaration.Variables[0].Identifier,
+                        BaseTypeDeclarationSyntax t => t.Identifier,
+                        _ => null,
+                    };
+                    SymbolLocation? located = null;
+                    if (nameToken is { } token)
+                    {
+                        var nameLine = token.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                        var symbolLocations = await _symbolNavigationEngine.LocateSymbolAsync(targetName, kind, containingType, null, null, docPath, true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        var onNameLine = symbolLocations
+                            .Where(l => l.Line == nameLine && PathComparison.Comparer.Equals(l.FilePath, docPath))
+                            .Take(2)
+                            .ToList();
+                        located = onNameLine.Count == 1 ? onNameLine[0] : null;
+                    }
+
                     var line = attr.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                    results.Add(new AttributeUsageSite(bare, attr.ArgumentList?.Arguments.Select(a => a.ToString()).ToArray() ?? Array.Empty<string>(), located?.DocCommentId ?? string.Empty, kind, targetName, containingType ?? "", located?.ContainingNamespace ?? string.Empty, located?.ProjectName ?? string.Empty, docPath, line));
+                    results.Add(new AttributeUsageSite(bare, attr.ArgumentList?.Arguments.Select(a => a.ToString()).ToArray() ?? Array.Empty<string>(), located?.DocCommentId, kind, targetName, containingType ?? "", located?.ContainingNamespace, located?.ProjectName, docPath, line));
                 }
             }
         }

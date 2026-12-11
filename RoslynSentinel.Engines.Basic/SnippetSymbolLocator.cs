@@ -35,6 +35,7 @@ public static class SnippetSymbolLocator
     /// </remarks>
     /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed; the message lists the file's closest candidates.</exception>
     /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or declares several sibling members.</exception>
+    // TODO: no production caller since inspection moved to ResolveForInspectionAsync (tests only); move the tests and remove it.
     public static async Task<ISymbol?> FindSymbolAtSnippetAsync(
         Document document, string contextSnippet,
         string? lineBefore = null, string? lineAfter = null,
@@ -372,6 +373,173 @@ public static class SnippetSymbolLocator
         }
 
         return [new RoslynSentinel.Common.Resolution.CandidateSelection { ContextSnippet = snippet, FilePath = document.FilePath ?? document.Name }];
+    }
+
+    /// <summary>
+    /// Resolves the symbol an inspection snippet asks about, without guessing. The snippet resolves when it declares exactly
+    /// one member-level name, or declares none and holds at most one distinct symbol-naming identifier: the symbol at the
+    /// snippet start, otherwise that identifier's symbol. Returns null when the document has no syntax tree or semantic model,
+    /// or when neither the snippet start nor an identifier in it has a symbol. Never walks up to an enclosing declaration.
+    /// </summary>
+    /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
+    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, declares several sibling members, or
+    /// names several symbols; each candidate carries a snippet verified to select it, when one exists.</exception>
+    public static async Task<ISymbol?> ResolveForInspectionAsync(
+        Document document, string contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    {
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        var text = await document.GetTextAsync(cancellationToken);
+        if (root == null || model == null)
+        {
+            return null;
+        }
+
+        var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
+        var span = new TextSpan(match.Start, match.Length);
+        var declared = Outermost(DeclaredInSpan(root, span));
+        if (declared.Count > 1)
+        {
+            throw SeveralDeclarations(document, text, declared);
+        }
+
+        if (declared.Count == 0)
+        {
+            var named = NamingIdentifiers(root, model, span, cancellationToken);
+            if (named.Count > 1)
+            {
+                throw SeveralSymbols(document, root, model, text, contextSnippet, named, cancellationToken);
+            }
+
+            // "private int a, b;" with a snippet that stops before the names: neither variable is the one asked for.
+            if (root.FindNode(new TextSpan(SkipLeadingWhitespace(text, match.Start), 0))
+                is BaseFieldDeclarationSyntax { Declaration.Variables.Count: > 1 } field)
+            {
+                throw SeveralDeclarations(document, text, field.Declaration.Variables.Select(v => ((SyntaxNode)v, v.Identifier)).ToList());
+            }
+        }
+
+        return InspectSpan(root, model, text, span, cancellationToken);
+    }
+
+    /// <summary>The symbol <see cref="ResolveForInspectionAsync"/> picks for a match, or null when it picks none.</summary>
+    private static ISymbol? InspectSpan(
+        SyntaxNode root, SemanticModel model, SourceText text, TextSpan span, CancellationToken cancellationToken)
+    {
+        var declared = Outermost(DeclaredInSpan(root, span));
+        if (declared.Count > 0)
+        {
+            return declared.Count == 1
+                ? MapRecordParameterToProperty(model.GetDeclaredSymbol(declared[0].Node, cancellationToken))
+                : null;
+        }
+
+        var named = NamingIdentifiers(root, model, span, cancellationToken);
+        if (named.Count > 1)
+        {
+            return null;
+        }
+
+        var node = root.FindNode(new TextSpan(SkipLeadingWhitespace(text, span.Start), 0));
+        if (node is BaseFieldDeclarationSyntax field)
+        {
+            if (field.Declaration.Variables.Count > 1)
+            {
+                return null;
+            }
+
+            node = field.Declaration.Variables[0];
+        }
+
+        var atStart = MapRecordParameterToProperty(model.GetDeclaredSymbol(node, cancellationToken)
+            ?? model.GetSymbolInfo(node, cancellationToken).Symbol);
+        return atStart ?? (named.Count == 1 ? named[0].Symbol : null);
+    }
+
+    /// <summary>
+    /// The distinct symbols the identifier tokens starting inside <paramref name="span"/> declare or reference, each with its
+    /// first such token, in document order. <c>var</c> names no symbol of its own.
+    /// </summary>
+    private static List<(SyntaxToken Token, ISymbol Symbol)> NamingIdentifiers(
+        SyntaxNode root, SemanticModel model, TextSpan span, CancellationToken cancellationToken)
+    {
+        var named = new List<(SyntaxToken Token, ISymbol Symbol)>();
+        var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var token in root.DescendantTokens(span))
+        {
+            if (!token.IsKind(SyntaxKind.IdentifierToken) || token.SpanStart < span.Start || token.SpanStart >= span.End
+                || token.Parent is not { } parent || parent is IdentifierNameSyntax { IsVar: true })
+            {
+                continue;
+            }
+
+            var symbol = model.GetDeclaredSymbol(parent, cancellationToken);
+            if (symbol == null)
+            {
+                var info = model.GetSymbolInfo(parent, cancellationToken);
+                symbol = info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+            }
+
+            symbol = MapRecordParameterToProperty(symbol);
+            if (symbol != null && seen.Add(symbol.OriginalDefinition))
+            {
+                named.Add((token, symbol));
+            }
+        }
+
+        return named;
+    }
+
+    /// <summary>
+    /// The ambiguity for a snippet that names several symbols. Each candidate's ContextSnippet starts at its identifier and
+    /// stops before the next identifier on the line; it is offered as a selection only when resolving it picks that symbol.
+    /// </summary>
+    private static ToolAmbiguousMatchException SeveralSymbols(
+        Document document, SyntaxNode root, SemanticModel model, SourceText text, string contextSnippet,
+        IReadOnlyList<(SyntaxToken Token, ISymbol Symbol)> named, CancellationToken cancellationToken)
+    {
+        var filePath = document.FilePath ?? document.Name;
+        var candidates = new List<AmbiguousCandidate>();
+        for (var i = 0; i < named.Count && i < MaxListedDeclarations; i++)
+        {
+            var (token, symbol) = named[i];
+            var line = text.Lines.GetLineFromPosition(token.SpanStart);
+            var next = token.GetNextToken();
+            while (!next.IsKind(SyntaxKind.None) && !next.IsKind(SyntaxKind.IdentifierToken) && next.SpanStart < line.End)
+            {
+                next = next.GetNextToken();
+            }
+
+            var end = next.IsKind(SyntaxKind.IdentifierToken) && next.SpanStart < line.End ? next.SpanStart : line.End;
+            var snippet = text.ToString(TextSpan.FromBounds(token.SpanStart, end)).TrimEnd();
+
+            bool Selects(string retry)
+            {
+                if (!SnippetLookup.TryResolve(text, retry, null, null, out var result))
+                {
+                    return false;
+                }
+
+                var match = result.Matches.Single();
+                var picked = InspectSpan(root, model, text, new TextSpan(match.Start, match.Length), cancellationToken);
+                return SymbolEqualityComparer.Default.Equals(picked?.OriginalDefinition, symbol.OriginalDefinition);
+            }
+
+            var widened = CandidateSelectionBuilder.WidenedSnippet(text, new TextSpan(token.SpanStart, snippet.Length), Selects);
+            var selects = Selects(widened);
+            candidates.Add(new AmbiguousCandidate(
+                filePath, line.LineNumber + 1, symbol.Kind.ToString().ToLowerInvariant(), symbol.ToDisplayString(),
+                symbol.ContainingType?.Name, selects ? widened : snippet, null, true)
+            {
+                Selections = selects ? [new CandidateSelection { ContextSnippet = widened }] : [],
+            });
+        }
+
+        var listed = string.Join(", ", candidates.Select(c => $"{c.Signature} (line {c.Line})"));
+        return new ToolAmbiguousMatchException(
+            $"contextSnippet \"{contextSnippet}\" names {named.Count} symbols in '{filePath}': {listed}. No single symbol was selected. " +
+            "A contextSnippet that holds one of these names and starts at it selects that symbol.",
+            candidates);
     }
 
     /// <summary>

@@ -90,7 +90,8 @@ public sealed class ImpactMissAdvancedTests
     [Category("ImpactAnalyzer")]
     public async Task InspectSymbolBlastRadius_SnippetOnLibraryConstructor_StatesTheSymbolIsNotDeclaredInTheSolutionAsync()
     {
-        var message = await RunBlastRadiusMissAsync(FileName, "new System.Text.StringBuilder()");
+        // One name only: the whole creation expression names System, Text and StringBuilder and is Ambiguous.
+        var message = await RunBlastRadiusMissAsync(FileName, "StringBuilder()");
         Assert.That(message, Does.Contain("is not declared in this solution"));
         Assert.That(message, Does.Contain("metadata"));
         Assert.That(message, Does.Contain("System.Text.StringBuilder"), "The error names what the snippet resolved to.");

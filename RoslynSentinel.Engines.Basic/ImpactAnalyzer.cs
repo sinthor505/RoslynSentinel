@@ -50,27 +50,13 @@ public class ImpactAnalyzer
 
             // Find the symbol at the given position
             var sourceText = await document.GetTextAsync(cancellationToken);
-            // The shared snippet resolver first (declared name, else the node at the snippet start; mirrors InspectSymbol(info)); the last-identifier path below is the fallback
-            var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
-            // Advance to the last identifier token in the snippet span so FindSymbolAtPositionAsync works
-            var position = ContextHelper.AdvanceToLastIdentifier(syntaxRoot, snippetMatch.Start, snippetMatch.Length);
-            var token = syntaxRoot.FindToken(position);
-            symbol ??= await SymbolFinder.FindSymbolAtPositionAsync(document, position, cancellationToken);
+            // Same resolution as InspectSymbol(info): no guess among several names and no walk up to an enclosing declaration.
+            var symbol = await SnippetSymbolLocator.ResolveForInspectionAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
             if (symbol == null)
             {
-                // Fallback: try finding the node's symbol directly if FindSymbolAtPosition fails
-                var node = token.Parent;
-                while (node != null && symbol == null)
-                {
-                    symbol = semanticModel.GetDeclaredSymbol(node, cancellationToken) ?? semanticModel.GetSymbolInfo(node, cancellationToken).Symbol;
-                    node = node.Parent;
-                }
-            }
-
-            if (symbol == null)
-            {
+                var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
+                var token = syntaxRoot.FindToken(snippetMatch.Start);
                 return new ImpactReport("", "", [], 0, 0, Error: $"No symbol was found for the snippet matched at line {sourceText.Lines.GetLinePosition(snippetMatch.Start).Line + 1} of '{filePath}': the snippet matched there, but its innermost node ({token.Parent?.GetType().Name}) has no declared or referenced symbol. To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}. A snippet on a declaration, or one narrowed with lineBefore/lineAfter, resolves to a symbol.", ErrorCode: ToolErrorCode.NotFound);
             }
 
@@ -123,15 +109,10 @@ public class ImpactAnalyzer
                 OtherData: constructionFindings
             );
         }
-        catch (ToolAmbiguousMatchException)
+        catch (ToolException)
         {
-            // Thrown on to the tool boundary, which reports it as Ambiguous with its candidates; an ImpactReport error reads as NotFound there.
+            // Thrown on to the tool boundary, which keeps the error code, candidates and snippet detail; an ImpactReport error has none.
             throw;
-        }
-        catch (ToolException ex)
-        {
-            // Authored for callers (snippet miss): passed through as written.
-            return new ImpactReport("", "", [], 0, 0, Error: ex.Message);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

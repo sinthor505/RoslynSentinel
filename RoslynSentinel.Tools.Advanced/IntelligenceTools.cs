@@ -248,21 +248,19 @@ public class IntelligenceTools
     [McpServerTool(Name = "TraceVariableLifetime", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Traces a local variable/parameter's full lifetime: every read, write, ref/out pass, return, and capture across all code paths. Use Search(mode: references) for methods/properties/fields instead.")]
-    public async Task<SentinelCallToolResult<object>> TraceVariableLifetimeTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("Name of the local variable or parameter to trace.")][Consumes(DataTag.SymbolName)] string variableName, [Description("1-based declaration line; disambiguates duplicate names in the file.")][Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<SentinelCallToolResult<object>> TraceVariableLifetimeTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("Name of the local variable or parameter to trace.")][Consumes(DataTag.SymbolName)] string variableName, [Description("1-based line that declares the variable or parameter.")][Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
+    [Description("Text from that line, to pick one when the line declares the name more than once.")] string? contextSnippet = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         try
         {
-            var result = await _symbolNavigationEngine.TraceVariableLifetimeAsync(resolvedFilePath, variableName, lineNumber, cancellationToken);
+            var result = await _symbolNavigationEngine.TraceVariableLifetimeAsync(resolvedFilePath, variableName, lineNumber, contextSnippet, cancellationToken);
             if (result.IsError)
             {
-                var hint = result.Code switch
-                {
-                    ToolErrorCode.NotFound => $" {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows the enclosing method's line range; lineNumber is expected to fall inside it.",
-                    ToolErrorCode.InvalidArgument => $" lineNumber is 1-based; {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the line ranges in the file.",
-                    _ => string.Empty
-                };
+                var hint = result.Code == ToolErrorCode.InvalidArgument
+                    ? $" lineNumber is 1-based; {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the line ranges in the file."
+                    : string.Empty;
                 return new SentinelCallToolResult<object>
                 {
                     IsError = true,
@@ -278,10 +276,16 @@ public class IntelligenceTools
         catch (Exception ex)
         {
             _logger.LogError(ex, "TraceVariableLifetime failed for '{VariableName}' in '{FilePathWrapper}'", variableName, resolvedFilePath);
+            var error = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime");
+            if (ex is ToolNotFoundException { MissingTargetKind: MissingTargetKinds.Variable })
+            {
+                error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
+            }
+
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime")
+                ErrorData = error
             };
         }
     }

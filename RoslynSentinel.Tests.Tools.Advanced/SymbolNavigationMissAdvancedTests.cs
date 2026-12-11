@@ -101,4 +101,18 @@ public sealed class SymbolNavigationMissAdvancedTests
         Assert.That(message, Does.Contain("GetFileOutline"), "The tool appends its own outline option for a NotFound result.");
         AssertFactsAndOptionsOnly(message);
     }
+
+    [Test]
+    public async Task TraceVariableLifetime_ContextSnippet_ReachesTheEngineAsync()
+    {
+        const string source = "using System.Linq;\npublic class C\n{\n    public void M(int[] items)\n    {\n        var r = items.Select(x => x).Where(x => x > 0);\n    }\n}\n";
+        using var workspace = InMemoryWorkspace.Create((FileName, source));
+        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
+
+        var refused = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6);
+        var traced = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6, "Where(x => x > 0)");
+
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(traced.IsError, Is.False, traced.ErrorData?.Message);
+    }
 }

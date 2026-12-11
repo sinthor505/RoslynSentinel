@@ -265,7 +265,8 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, mapped.Message + " " + outlineOption)
+                    // with: the structured detail, facts and trace of the mapped error stay.
+                    ErrorData = mapped with { Message = mapped.Message + " " + outlineOption }
                 };
             }
             return new SentinelCallToolResult<object>

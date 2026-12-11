@@ -114,6 +114,7 @@ public static class CandidateCallRenderer
             && (s.ContextSnippet is null || HasParameter(toolName, SelectorParameters.ContextSnippet))
             && (s.PreferredTarget is null || HasParameter(toolName, SelectorParameters.PreferredTarget))
             && (s.SymbolKind is null || HasParameter(toolName, SelectorParameters.SymbolKind))
+            && (s.LineNumber is null || HasParameter(toolName, "lineNumber"))
             && (s.FilePath is null || fileParameter is not null);
 
         if (selections.FirstOrDefault(CanExpress) is not { } selection)
@@ -147,6 +148,7 @@ public static class CandidateCallRenderer
         Set(SelectorParameters.ContextSnippet, selection.ContextSnippet);
         Set(SelectorParameters.PreferredTarget, selection.PreferredTarget);
         Set(SelectorParameters.SymbolKind, selection.SymbolKind);
+        Set("lineNumber", selection.LineNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture));
         Set(fileParameter, selection.FilePath);
 
         return ToolCallHint.Call(toolName, arguments.Select(a => (a.Key, a.Value)).ToArray());

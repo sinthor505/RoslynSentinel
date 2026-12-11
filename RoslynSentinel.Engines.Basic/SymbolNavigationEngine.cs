@@ -419,46 +419,24 @@ public class SymbolNavigationEngine
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        // Primary: use GetDeclaredSymbol/GetSymbolInfo (declaration-based -> more reliable for class/method/property lookups)
-        ISymbol? symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-        // Fallback: position-based lookup using SymbolFinder (handles usage sites)
+        ISymbol? symbol = await SnippetSymbolLocator.ResolveForInspectionAsync(document, contextSnippet, lineBefore, lineAfter, cancellationToken);
         if (symbol == null)
         {
             var text = await document.GetTextAsync(cancellationToken);
-            // The primary lookup above already resolved this snippet, so this only fails when the primary returned
-            // early (no syntax root or semantic model); the error then carries the candidate listing.
+            // The lookup above already resolved this snippet, so this only fails when it returned early (no syntax root or
+            // semantic model); the error then carries the candidate listing.
             if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError))
             {
                 return ErrorHoverInfo(snippetError!);
             }
 
-            var pos = snippetMatch.Start;
-
-            var model = await document.GetSemanticModelAsync(cancellationToken);
-            if (model == null)
-            {
-                return ErrorHoverInfo("Could not obtain semantic model for file.");
-            }
-
-            // SymbolFinder needs the cursor on an identifier token
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             if (root != null)
-            {
-                pos = ContextHelper.AdvanceToLastIdentifier(root, pos, snippetMatch.Length);
-            }
-
-            symbol = await SymbolFinder.FindSymbolAtPositionAsync(model, pos, solution.Workspace, cancellationToken);
-            if (symbol == null && root != null)
             {
                 // The snippet matched, but at a node that is not a symbol: word it like the other wrong-node-kind sites.
                 return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"));
             }
-        }
 
-        if (symbol == null)
-        {
-            // Only reached when the syntax root was unavailable; a resolved root with no symbol returns above.
             return ErrorHoverInfo($"No symbol found at snippet '{contextSnippet}'. " +
                 "Try a snippet that includes the identifier directly (e.g. the method name or property name).");
         }
@@ -1837,11 +1815,16 @@ public class SymbolNavigationEngine
     /// <summary>
     /// Traces a variable's full lifetime from declaration through every read, write, and capture
     /// across all code paths (loops, conditionals, try/catch) in the enclosing method.
+    /// The declaration is a variable declarator or parameter named <paramref name="variableName"/> whose name is on
+    /// <paramref name="lineNumber"/> exactly, narrowed by <paramref name="contextSnippet"/> when given.
     /// </summary>
+    /// <exception cref="ToolNotFoundException">No such declaration on that line; carries a row per declaration of the name.</exception>
+    /// <exception cref="ToolAmbiguousMatchException">Several such declarations on that line; carries a row per declaration.</exception>
     public async Task<VariableLifetimeReport> TraceVariableLifetimeAsync(
         FilePathWrapper filePath,
         string variableName,
         int lineNumber,
+        string? contextSnippet = null,
         CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
@@ -1861,72 +1844,14 @@ public class SymbolNavigationEngine
             return new VariableLifetimeReport { Error = $"Line {lineNumber} is out of range.", ErrorCode = ToolErrorCode.InvalidArgument };
         }
 
-        // Find declaration node at/near the requested line
-        var targetLineSpan = text.Lines[lineNumber - 1].Span;
-        ISymbol? symbol = null;
-        SyntaxNode? declNode = null;
+        var chosen = SelectVariableDeclaration(root, semanticModel, text, variableName, lineNumber, contextSnippet, filePath.ToString(), cancellationToken);
+        SyntaxNode declNode = chosen.Node;
+        ISymbol symbol = semanticModel.GetDeclaredSymbol(declNode, cancellationToken)
+            ?? throw new ToolNotFoundException($"'{variableName}' on line {lineNumber} of '{filePath}' has no declared symbol.", MissingTargetKinds.Variable, variableName);
 
-        // Same-named declarations in the phase that resolves the variable; the first is traced, 2+ produce a warning.
-        List<SyntaxNode> candidates = [];
-
-        // Check variable declarators
-        var declarators = root.DescendantNodes(n => n.Span.IntersectsWith(targetLineSpan))
-            .OfType<VariableDeclaratorSyntax>()
-            .Where(v => v.Identifier.Text == variableName)
-            .ToList();
-        if (declarators.Count > 0)
-        {
-            symbol = semanticModel.GetDeclaredSymbol(declarators[0], cancellationToken);
-            declNode = declarators[0];
-            candidates.AddRange(declarators);
-        }
-
-        // Check parameters
-        if (symbol == null)
-        {
-            var parameters = root.DescendantNodes(n => n.Span.IntersectsWith(targetLineSpan))
-                .OfType<ParameterSyntax>()
-                .Where(p => p.Identifier.Text == variableName)
-                .ToList();
-            if (parameters.Count > 0)
-            {
-                symbol = semanticModel.GetDeclaredSymbol(parameters[0], cancellationToken);
-                declNode = parameters[0];
-                candidates.AddRange(parameters);
-            }
-        }
-
-        // Widen search to nearby lines if not found on the exact line
-        if (symbol == null)
-        {
-            var nearby = root.DescendantNodes().OfType<VariableDeclaratorSyntax>()
-                .Where(v => v.Identifier.Text == variableName
-                    && Math.Abs(v.GetLocation().GetLineSpan().StartLinePosition.Line + 1 - lineNumber) <= 5)
-                .ToList();
-            if (nearby.Count > 0)
-            {
-                symbol = semanticModel.GetDeclaredSymbol(nearby[0], cancellationToken);
-                declNode = nearby[0];
-                candidates.AddRange(nearby);
-            }
-        }
-
-        if (symbol == null)
-        {
-            return new VariableLifetimeReport { Error = DescribeVariableMiss(root, targetLineSpan, variableName, lineNumber, filePath.ToString()), ErrorCode = ToolErrorCode.NotFound };
-        }
-
-        // Read path: trace the first candidate but never silently; name the others and the retry (lineNumber is the selector).
-        string? ambiguityWarning = null;
-        if (candidates.Count > 1)
-        {
-            var candidateLines = string.Join(", ", candidates.Select(c => c.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
-            ambiguityWarning = $"'{variableName}' matches {candidates.Count} declarations near line {lineNumber} (lines {candidateLines}); traced the first. To trace another, retry with lineNumber set to its line.";
-        }
-
-        var declLoc = declNode?.GetLocation();
-        var declLine = (declLoc?.GetLineSpan().StartLinePosition.Line + 1) ?? lineNumber;
-        var declFilePath = declLoc?.SourceTree?.FilePath ?? filePath;
+        var declLoc = declNode.GetLocation();
+        var declLine = chosen.Line;
+        var declFilePath = declLoc.SourceTree?.FilePath ?? filePath;
 
         // Get type name
         string typeName = symbol switch
@@ -1938,7 +1863,7 @@ public class SymbolNavigationEngine
         };
 
         // Scope description from enclosing method
-        var enclosingMethod = declNode?.Ancestors()
+        var enclosingMethod = declNode.Ancestors()
             .OfType<MethodDeclarationSyntax>()
             .FirstOrDefault();
         string scopeDesc = enclosingMethod != null
@@ -1973,7 +1898,7 @@ public class SymbolNavigationEngine
         accesses.Add(new VariableAccess(
             FilePath: declFilePath,
             Line: declLine,
-            Column: (declLoc?.GetLineSpan().StartLinePosition.Character + 1) ?? 0,
+            Column: declLoc.GetLineSpan().StartLinePosition.Character + 1,
             AccessKind: "Declaration",
             ContextStack: BuildContextStack(declNode),
             IsInLoop: IsInsideLoop(declNode),
@@ -2038,9 +1963,112 @@ public class SymbolNavigationEngine
             IsDefinitelyAssigned = definitelyAssigned,
             IsAlwaysAssigned = alwaysAssigned,
             IsCapturedInClosure = capturedInClosure,
-            Warning = ambiguityWarning,
             Accesses = accesses
         };
+    }
+
+    // The one declarator or parameter the trace is about: its name is on the exact line and contextSnippet (when given) covers it.
+    private static (SyntaxNode Node, SyntaxToken Identifier, int Line) SelectVariableDeclaration(
+        SyntaxNode root,
+        SemanticModel semanticModel,
+        SourceText text,
+        string variableName,
+        int lineNumber,
+        string? contextSnippet,
+        string filePath,
+        CancellationToken cancellationToken)
+    {
+        // TODO: foreach, pattern and out var variables are not traced; only variable declarators and parameters are collected.
+        var all = root.DescendantNodes()
+            .Select(node => (Node: node, Identifier: node switch
+            {
+                VariableDeclaratorSyntax declarator => declarator.Identifier,
+                ParameterSyntax parameter => parameter.Identifier,
+                _ => default,
+            }))
+            .Where(d => d.Identifier.Text == variableName)
+            .Select(d => (d.Node, d.Identifier, Line: text.Lines.GetLineFromPosition(d.Identifier.SpanStart).LineNumber + 1))
+            .ToList();
+
+        // A snippet picks a declaration when one of its matches covers the declared name.
+        bool Picks(string snippet, SyntaxToken identifier) => SnippetLookup.Resolve(text, snippet).Matches
+            .Any(m => m.Start <= identifier.SpanStart && m.Start + m.Length >= identifier.Span.End);
+
+        var onLine = all.Where(d => d.Line == lineNumber).ToList();
+        var selected = string.IsNullOrWhiteSpace(contextSnippet) ? onLine : onLine.Where(d => Picks(contextSnippet, d.Identifier)).ToList();
+        if (selected.Count == 1)
+        {
+            return selected[0];
+        }
+
+        // The retry for a row: its line, plus a snippet checked to pick only it when the line declares the name more than once.
+        IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection> SelectionsFor((SyntaxNode Node, SyntaxToken Identifier, int Line) target)
+        {
+            var sameLine = all.Where(d => d.Line == target.Line).ToList();
+            var selection = new RoslynSentinel.Common.Resolution.CandidateSelection { LineNumber = target.Line };
+            if (sameLine.Count == 1)
+            {
+                return [selection];
+            }
+
+            var line = text.Lines[target.Line - 1];
+            var index = sameLine.FindIndex(d => d.Node == target.Node);
+            var snippets = new[]
+            {
+                // From the name up to the next same-named one, then from the previous one up to the name.
+                TextSpan.FromBounds(target.Identifier.SpanStart, index + 1 < sameLine.Count ? sameLine[index + 1].Identifier.SpanStart : line.End),
+                TextSpan.FromBounds(index > 0 ? sameLine[index - 1].Identifier.Span.End : line.Start, target.Identifier.Span.End),
+            };
+            var verified = snippets
+                .Select(span => text.ToString(span).Trim())
+                .FirstOrDefault(snippet => sameLine.Where(d => Picks(snippet, d.Identifier)).Select(d => d.Node).SequenceEqual([target.Node]));
+            return verified is null ? [] : [selection with { ContextSnippet = verified }];
+        }
+
+        AmbiguousCandidate Row((SyntaxNode Node, SyntaxToken Identifier, int Line) declaration)
+        {
+            var declared = semanticModel.GetDeclaredSymbol(declaration.Node, cancellationToken);
+            var owner = declared?.ContainingSymbol;
+            while (owner is IMethodSymbol { MethodKind: MethodKind.AnonymousFunction })
+            {
+                owner = owner.ContainingSymbol;
+            }
+
+            var kind = declared switch
+            {
+                IParameterSymbol => "parameter",
+                IFieldSymbol => "field",
+                _ => "local",
+            };
+            var lineText = text.Lines[declaration.Line - 1].ToString().Trim();
+            return new AmbiguousCandidate(filePath, declaration.Line, kind, lineText, owner?.ContainingType?.Name, lineText, null, true)
+            {
+                Symbol = owner is null ? variableName : $"{owner.ToDisplayString()}.{variableName}",
+                Selections = SelectionsFor(declaration),
+            };
+        }
+
+        const int MaxRows = 10;
+        if (selected.Count > 1)
+        {
+            throw new ToolAmbiguousMatchException(
+                $"{selected.Count} declarations of '{variableName}' are on line {lineNumber} of '{filePath}'.",
+                selected.Take(MaxRows).Select(Row).ToList());
+        }
+
+        if (all.Count == 0)
+        {
+            throw new ToolNotFoundException(
+                DescribeVariableMiss(root, text.Lines[lineNumber - 1].Span, variableName, lineNumber, filePath),
+                MissingTargetKinds.Variable, variableName);
+        }
+
+        var message = onLine.Count > 0
+            ? $"contextSnippet picks none of the {onLine.Count} declaration(s) of '{variableName}' on line {lineNumber} of '{filePath}'."
+            : $"'{variableName}' is not declared on line {lineNumber} of '{filePath}' (searched variable declarations and parameters on that line). It is declared on line(s) {string.Join(", ", all.Select(d => d.Line).Distinct())}.";
+        throw new ToolNotFoundException(
+            message, MissingTargetKinds.Variable, variableName,
+            candidates: (onLine.Count > 0 ? onLine : all).Take(MaxRows).Select(Row).ToList());
     }
 
     /// <summary>
@@ -2073,7 +2101,7 @@ public class SymbolNavigationEngine
         var distinct = declared.GroupBy(d => d.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
         var parts = new List<string>
         {
-            $"Variable '{variableName}' was not found near line {lineNumber} in '{filePath}' (searched variable declarations and parameters on that line, then variable declarations within 5 lines of it)."
+            $"Variable '{variableName}' was not found near line {lineNumber} in '{filePath}' (searched variable declarations and parameters on that line; no line of the file declares that name)."
         };
 
         var ranked = NameCandidates.Rank(variableName, distinct, d => d.Name);

@@ -56,6 +56,9 @@ public static class MissingTargetKinds
     /// <summary>Symbol kind: a parameter.</summary>
     public const string Parameter = "parameter";
 
+    /// <summary>Symbol kind: a local variable or parameter named by a line.</summary>
+    public const string Variable = "variable";
+
     /// <summary>Symbol kind: an attribute.</summary>
     public const string Attribute = "attribute";
 
@@ -113,7 +116,7 @@ public static class MissingTargetKinds
         new[]
         {
             Class, Interface, Type, Record, Enum, EnumMember, Method, Member, Declaration, Property,
-            Field, Constructor, Parameter, Attribute, Namespace, Symbol, Container, UsingDirective, GitTarget,
+            Field, Constructor, Parameter, Variable, Attribute, Namespace, Symbol, Container, UsingDirective, GitTarget,
         },
         StringComparer.OrdinalIgnoreCase);
 
