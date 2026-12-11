@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -79,6 +80,7 @@ public static class CallToolFailureHandler
                 ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
         error = RenderFacts(error, name, services);
+        LogTrace(error, name, services);
         // A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.
         error = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), NotFoundEvidence.ForCurrentCall(error.ErrorCode)) };
         var envelope = new SentinelCallToolResult<object>
@@ -92,6 +94,27 @@ public static class CallToolFailureHandler
             Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
             IsError = true,
         };
+    }
+
+    // The trace of a thrown lookup failure, which never reaches the result marshaller. A logging failure never replaces the error.
+    private static void LogTrace(ResultError error, string toolName, IServiceProvider? services)
+    {
+        if (error.Trace is not { } trace)
+        {
+            return;
+        }
+
+        try
+        {
+            if (services?.GetService<ILoggerFactory>() is { } loggers)
+            {
+                trace.LogTo(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, ToolCallContext.Current?.ToolCallId);
+            }
+        }
+        catch (Exception logFailure)
+        {
+            Debug.WriteLine($"Trace logging failed in CallTool filter: {logFailure}");
+        }
     }
 
     // Appends the sentences for the error's facts; the thrown-exception counterpart of RenderingResultMarshaller. Off mode shows

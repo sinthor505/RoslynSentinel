@@ -8,6 +8,21 @@ public sealed record ResolutionTrace(string Resolver, string Path, string Criter
     /// <summary>Builds a trace; <paramref name="resolver"/> defaults to the calling member's name.</summary>
     public static ResolutionTrace Create(string path, string criteria, int candidateCount, string outcome, string? rule, IReadOnlyList<ExcludedCandidate>? excluded = null, [CallerMemberName] string resolver = "")
         => new(resolver, path, criteria, candidateCount, outcome, rule, excluded ?? []);
+
+    /// <summary>Writes this trace at Information with the tool name and, when assigned, the call id.</summary>
+    public void LogTo(Microsoft.Extensions.Logging.ILogger logger, string toolName, string? toolCallId)
+        => Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(
+            logger,
+            "Resolution trace for tool {ToolName}{CallId}: resolver={Resolver} path={Path} criteria={Criteria} candidates={CandidateCount} outcome={Outcome} rule={Rule} excluded={Excluded}",
+            toolName,
+            toolCallId is null ? string.Empty : $" call {toolCallId}",
+            Resolver,
+            Path,
+            Criteria,
+            CandidateCount,
+            Outcome,
+            Rule ?? "(none)",
+            string.Join("; ", Excluded.Select(e => $"{e.Symbol} ({e.Rule})")));
 }
 
 /// <summary>A candidate a rule removed from the match set.</summary>

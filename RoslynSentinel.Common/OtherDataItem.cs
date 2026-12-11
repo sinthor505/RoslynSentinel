@@ -37,6 +37,7 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string McpToolsetControl = nameof(McpToolsetControl);
         public const string SubAgent = nameof(SubAgent);
         public const string ComprehensiveHealth = nameof(ComprehensiveHealth);
+        public const string Resolution = nameof(Resolution);
         public const string FileResolved = nameof(FileResolved);
         public const string ParameterListResolved = nameof(ParameterListResolved);
     }

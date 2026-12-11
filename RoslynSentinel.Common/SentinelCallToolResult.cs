@@ -305,9 +305,16 @@ public interface IErrorItemsEnvelope
 
     /// <summary>
     /// A copy of this result, of the same runtime type, with <paramref name="items"/> appended to <c>errorData.otherData</c>.
-    /// With no error data they go on a success payload that is an <see cref="IOtherDataResult"/>; otherwise they are dropped.
+    /// With no error data they go on a success payload that is an <see cref="IOtherDataResult"/>; otherwise they are dropped,
+    /// with a warning on <paramref name="logger"/> when one is given.
     /// </summary>
-    object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items);
+    object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items, Microsoft.Extensions.Logging.ILogger? logger = null);
+
+    /// <summary>The success payload as an object, or null when there is none.</summary>
+    object? UntypedSuccessData { get; }
+
+    /// <summary>The resolution trace of a <see cref="ResultError"/>, or null.</summary>
+    RoslynSentinel.Common.Resolution.ResolutionTrace? ErrorTrace { get; }
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
     object WithAddedHints(IReadOnlyList<ResponseHint> extra);
@@ -459,8 +466,9 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
     public IReadOnlyList<ResponseHint>? Hints { get; init; }
 
     /// <inheritdoc />
-    public object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items)
+    public object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items, Microsoft.Extensions.Logging.ILogger? logger = null)
     {
+        // TODO: a caller that passes no logger (WorkspaceReadNavigationTools.DispatchSearch) still drops items silently.
         if (items.Count == 0)
         {
             return this;
@@ -471,10 +479,31 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
             return this with { ErrorData = (TError)(object)(error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), items) }) };
         }
 
-        return ErrorData is null && SuccessData is IOtherDataResult payload
-            ? this with { SuccessData = (TSuccess)payload.WithOtherData(items) }
-            : this;
+        if (ErrorData is null && SuccessData is IOtherDataResult payload)
+        {
+            return this with { SuccessData = (TSuccess)payload.WithOtherData(items) };
+        }
+
+        if (logger is not null)
+        {
+            Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(
+                logger,
+                "Dropped {Count} otherData item(s) from {Sources}: the result payload {PayloadType} cannot carry them.",
+                items.Count,
+                string.Join(", ", items.Select(i => i.Source).Distinct()),
+                ((object?)ErrorData ?? SuccessData)?.GetType().Name ?? "(none)");
+        }
+
+        return this;
     }
+
+    /// <summary><see cref="IErrorItemsEnvelope.UntypedSuccessData"/>. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public object? UntypedSuccessData => SuccessData;
+
+    /// <summary><see cref="IErrorItemsEnvelope.ErrorTrace"/>. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? ErrorTrace => (ErrorData as ResultError)?.Trace;
 
     /// <inheritdoc />
     public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };

@@ -92,7 +92,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         JsonSerializerOptions serializerOptions,
         CancellationToken cancellationToken)
     {
-        result = WithNotFoundNotes(result);
+        result = WithSelection(toolName, WithNotFoundNotes(result));
         try
         {
             var budgetClass = LargeResultHelper.ClassFor(method, errorOnly: result is IErrorItemsEnvelope { IsError: true, HasSuccessData: false });
@@ -180,6 +180,42 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         }
 
         return result;
+    }
+
+    // Logs the resolution trace of the result and, on success, adds the note for an automatic pick (ISelectionResult). A note is
+    // never added to an error result. Never throws.
+    private object? WithSelection(string toolName, object? result)
+    {
+        try
+        {
+            if (result is not IErrorItemsEnvelope envelope)
+            {
+                return result;
+            }
+
+            var context = ToolCallContext.Current;
+            var name = context?.ToolName ?? toolName;
+            if (envelope.IsError)
+            {
+                envelope.ErrorTrace?.LogTo(_logger, name, context?.ToolCallId);
+                return result;
+            }
+
+            if (envelope.UntypedSuccessData is not Resolution.ISelectionResult { Selection: { } selection })
+            {
+                return result;
+            }
+
+            selection.Trace?.LogTo(_logger, name, context?.ToolCallId);
+            return Resolution.CandidateCallRenderer.RenderSelectionNote(selection, name, context?.Arguments) is { } note
+                ? envelope.WithAddedErrorItems([note], _logger)
+                : result;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Adding the selection note for tool {ToolName} failed; returning the result without it.", toolName);
+            return result;
+        }
     }
 
     // The envelope's server-side paging mark (SentinelCallToolResult<,>.Paging, never serialized); null for any other

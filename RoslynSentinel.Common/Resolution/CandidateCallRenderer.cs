@@ -65,7 +65,23 @@ public static class CandidateCallRenderer
     /// <summary>The note for an automatic pick, with a call per alternative; null when there is nothing to say.</summary>
     public static OtherDataItem? RenderSelectionNote(SelectionFact fact, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 7)
+        if (fact.Others.Count == 0)
+        {
+            return null;
+        }
+
+        var alternatives = fact.Others.Select(other =>
+        {
+            var row = RenderRow(other, toolName, originalArguments);
+            return row.Selects == false
+                ? $"{row.Symbol} (no argument selects it; this reads it: {row.Call})"
+                : $"{row.Symbol}: {row.Call}";
+        });
+
+        return new OtherDataItem(
+            OtherDataItem.Sources.Resolution,
+            $"Several declarations matched; this result is for {fact.Chosen}. Also matched - {string.Join("; ", alternatives)}",
+            FindingSeverity.Info);
     }
 
     private static bool HasParameter(string toolName, string parameterName)
