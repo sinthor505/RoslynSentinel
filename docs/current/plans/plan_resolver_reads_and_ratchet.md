@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** APPROVED 2026-12-10. 21 steps, independent review clean; staleness fixes and Q46 added at implementation start, every step is in-run.
+**Status:** IN PROGRESS 2026-12-10. Steps 1-4 done (`890c7095`, `5654a183`, `116abe7c`, `622e62fa`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -418,6 +418,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 ## Steps
 
 ### Step 1 - move usage target resolution into UsageTargetResolver
+- Done: `890c7095`
 - Files: `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`, `RoslynSentinel.Engines.Basic/UsageTargetResolver.cs` (new),
   `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs`
 - Depends on: none
@@ -450,6 +451,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 2 - contract skeleton for the shared resolution types
+- Done: `5654a183`
 - Files: `RoslynSentinel.Common/Resolution/CandidateSelection.cs` (new), `RoslynSentinel.Common/Resolution/SelectionFact.cs` (new;
   also holds `ResolutionTrace`, `ExcludedCandidate`, `ISelectionResult`), `RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs`
   (new; also holds `TargetNameParameters`), `RoslynSentinel.Common/Resolution/SelectionRules.cs` (new; `SelectionRules`,
@@ -502,6 +504,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 3 - verification helpers move to Engines.Core
+- Done: `116abe7c` (all six `MemberSelection` signature helpers are obsolete forwarders)
 - Files: `RoslynSentinel.Engines.Core/Resolution/DeclarationLines.cs` (new), `RoslynSentinel.Engines.Core/Resolution/SignatureEntries.cs`
   (new), `RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs`, `RoslynSentinel.Engines.Basic/MemberSelection.cs`
 - Depends on: none (pairs with Step 4 after Step 2)
@@ -524,6 +527,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: S
 
 ### Step 4 - one lookup for "the type named X"
+- Done: `622e62fa` (only arity exclusions reach `Trace.Excluded`)
 - Files: `RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs` (new), `RoslynSentinel.Tests.Resolution/TypeNameLookupTests.cs`
   (new)
 - Depends on: 2 (pairs with Step 3)
