@@ -106,7 +106,7 @@ public class GetMethodSourceTests
     }
 
     [Test]
-    public async Task GetMethodSource_MethodDeclaredInAnotherFile_MessageNamesThatFileAndRetryAsync()
+    public async Task GetMethodSource_MethodDeclaredInAnotherFile_MessageNamesThatFileAndCarriesRowAsync()
     {
         var otherDocPath = Path.Combine(Path.GetDirectoryName(_documentPath)!, "Other.cs");
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
@@ -123,8 +123,10 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MethodNotFound));
         Assert.That(message, Does.Contain("Other.cs"));
-        Assert.That(message, Does.Contain("Retry GetMethodSource"));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates.Select(c => Path.GetFileName(c.FilePath)), Has.Some.EqualTo("Other.cs"));
     }
 
     [Test]
@@ -233,7 +235,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MethodNotFound));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Bar"));
     }
@@ -254,7 +256,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MethodNotFound));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Run"));
     }
@@ -498,7 +500,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
@@ -836,7 +838,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
