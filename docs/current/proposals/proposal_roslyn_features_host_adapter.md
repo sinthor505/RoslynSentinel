@@ -230,7 +230,7 @@ the layering home is an owner decision for its own `/plan-design`.
 
 ## Related
 
-- `docs/current/plans/plan_roslyn_features_engine_audit.md` (this proposal is its Step 11; decisions D3, D4,
+- `docs/current/plans/closed/plan_roslyn_features_engine_audit.md` (this proposal is its Step 11; decisions D3, D4,
   D5, D7, D8, D9, D11, D15, D19).
 - `docs/current/findings/finding_roslyn_features_engine_audit.md` (sections "Ranking", "Root cause").
 - `docs/current/findings/closed/finding_roslyn_duplication_audit.md` (the 2026-08 audit).

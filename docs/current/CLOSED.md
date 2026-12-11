@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Roslyn Features engine audit - resolved (2026-12-11)
+
+Roslyn Features engine audit (2026-12-11) - per engine operation a call, copy or keep verdict against Roslyn Features at the 5.12.0 pin; the headless public-API route is probed (refactorings, code fixes, IDE analyzers; ChangeSignature and ExtractInterface through reflected options); plus a host adapter proposal and VS Code prior art; read-only, 14 steps; effort L - [plan](plans/closed/plan_roslyn_features_engine_audit.md)
+
+Evidence: plan_roslyn_features_engine_audit (plans/closed/); finding findings/finding_roslyn_features_engine_audit.md; commits 9319341f..1fd0cd6f
+
 ## Parameter and local rename via RenameSymbol - resolved (2026-12-10)
 
 Parameter and local rename via `RenameSymbol` (2026-12-10) - snippet route (`filePath` + `contextSnippet` + `symbolName`), `renameCounterparts` cascade, scoped residual scan, ChangeSignature refusal with a ready call; unblocks resolver plan 4's `containingType` rename after Step 7; ChangeSignature rename and type change are phase 2; effort L - [plan](plans/plan_parameter_rename.md)

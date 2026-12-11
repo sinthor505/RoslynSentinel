@@ -2,12 +2,12 @@
 
 <!-- Intentional heading deviation (plan D16): this doc keeps the finding template's headings but fills them with audit content. "What is broken" holds the audit rows (one sub-heading per plan step), "Root cause" holds the Roslyn catalogue at the pin and the 2026-08 name map, "Why it matters" holds the ranking and the VS Code prior art. -->
 
-**Status:** OPEN 2026-12-11. Audit in progress (plan_roslyn_features_engine_audit).
+**Status:** OPEN 2026-12-11. Audit complete (450 operations, 75 switch candidates, top 10 probed); follow-ups in TODO.md, none decided.
 
 ## Context
 
 Sources:
-- Plan: `docs/current/plans/plan_roslyn_features_engine_audit.md` (decisions D1-D16 there).
+- Plan: `docs/current/plans/closed/plan_roslyn_features_engine_audit.md` (decisions D1-D19 there).
 - Prior attempt: `docs/current/findings/closed/finding_roslyn_duplication_audit.md` (2026-08, 17 tools, most classed "Duplicate (unavoidable)"; its premise that Features services are reachable only through an editor MEF host was never probed for the provider route).
 - INBOX line dated 2026-12-10 23:00: "audit per engine whether to call, copy (MIT) or keep".
 - D8 probe summary (plan D8): the public-API call route works headless. Features refactoring providers (81) and code fix providers (169) composed through `MefHostServices.DefaultAssemblies`; plain actions (InlineTemporary, IntroduceVariable, ExtractMethod, MoveTypeToFile, InlineMethod, EncapsulateField, UseExpressionBody, ConvertToRecord) and code fixes (CS0246 add using, CS0535 implement interface) gave 0 compile errors; dialog actions (`CodeActionWithOptions`: ChangeSignature, ExtractInterface) need a reflected options object, which worked (this overturns the 2026-09 ChangeSignature "internal API" verdict); 121 IDE analyzers ran through `CompilationWithAnalyzers`. Probe output: `<scratch root>\plan_design_roslyn_features_engine_audit\probe_output_2026-12-11.txt`.
@@ -1305,7 +1305,35 @@ Notes:
 
 ## Recommendation
 
-<!-- Step 13 fills this section (ranked leverage: host adapter proposal first, then the top candidates). -->
+Ranked by leverage. Decided: the ranking and the probe results. Open: every follow-up below needs its own
+`/plan-design`; nothing is scheduled.
+
+1. **Shared Features host adapter first**
+   ([proposal_roslyn_features_host_adapter.md](../proposals/proposal_roslyn_features_host_adapter.md)).
+   All 75 candidates depend on it, and so do all 10 probed rows. It has 12 open questions; the
+   PackageReference home and the adapter project are the first two. Until it exists, no candidate can
+   switch.
+2. **Top 10 candidates, all `call-public`, all probed.**
+   - Rows 1-5, 7, 9 and 10 pass on every mirrored fixture with 0 errors.
+   - Rows 6 (InterpolateString) and 8 (ClassToRecord) are `partial`: Roslyn offers no action on some
+     shapes that ours converts. Each keeps its route under plan D19 and needs a "keep ours as fallback"
+     decision when designed.
+   - Several pass rows replace an operation whose own output is wrong on a shape Roslyn refuses or handles
+     (ranks 3, 4, 7, 10). Switching those fixes defects as well as removing code.
+3. **ChangeSignature and the dialog-backed actions** (`call-reflection`, highest at rank 27).
+   - The D8 probe drove ChangeSignature and ExtractInterface through reflected options with 0 errors.
+   - ChangeSignature stays "keep by choice" (ours covers more), but the parameter rename phase 2 plan may
+     want the Roslyn path for hierarchy cases.
+4. **Analysis engines** (Steps 7a, 8a and 8b) are mostly `none`.
+   - Their rules are CAxxxx or compiler diagnostics, outside the IDE analyzers.
+   - The IDE-analyzer overlaps that do exist (IDE0051/0052, IDE0120, IDE0056, IDE0044) are cheap once the
+     adapter runs `CompilationWithAnalyzers`.
+5. **VS Code prior art** (18 rows) is input for existing open findings, not a new work stream. The most
+   useful pattern is row 4: diffing `Formatter` output against the input gives minimal edits, which bears
+   on the UsingDirective whole-file reformat.
+
+Follow-ups are tracked in [TODO.md](../TODO.md): one line for the host adapter and one per top-10
+candidate.
 
 ## Out of scope
 

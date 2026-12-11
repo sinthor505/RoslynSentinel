@@ -1,6 +1,6 @@
 # Plan: Audit every engine against Roslyn's Features code and record a call, copy or keep verdict per engine
 
-**Status:** APPROVED 2026-12-11. Read-only audit of every engine operation against Roslyn Features at the 5.12.0 pin, with probes, a host adapter proposal and VS Code prior art.
+**Status:** IMPLEMENTED 2026-12-11. c8a76340 (approved), 9319341f, 88fea727, b8e95eba, 4e54fd00, 420c9b43, d6a88f20, 9cc7f3e2, 9cb6e1ec, e8e39430, 8eac3dea, 134d16d0, 0ceadc8b, bbb2427a, ecee4d1c, 9f907118, 1ee98277, 09f68904, bc173926, f916592d, 80b809a3, 517ee32a, 1fd0cd6f, plus the closing commit. Result: findings/finding_roslyn_features_engine_audit.md.
 
 ## Problem
 
@@ -461,6 +461,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
 - Done when: the closing commit carries `Closes: plan_roslyn_features_engine_audit`.
 - Defaults: TODO.md lines go under "P2 Next".
 - Effort: S
+- Done: the closing commit (`Closes:` trailer); 11 TODO.md lines (host adapter plus top 10), the READY line moved to CLOSED.md, finding Status and Recommendation set.
 
 ## Design review (checklist items 1-7, 12)
 
