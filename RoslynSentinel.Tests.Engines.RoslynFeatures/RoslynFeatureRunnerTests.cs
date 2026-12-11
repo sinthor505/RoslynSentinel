@@ -120,15 +120,16 @@ public class RoslynFeatureRunnerTests
     [Test]
     public async Task RenameFileOffer_SelectedByTitle_ReturnsChangedRename()
     {
+        // English action title from the Roslyn MoveType provider. Title-change canary: if a Roslyn bump changes this literal (plan risk "Roslyn's English action titles"), this test fails here.
+        const string RenameFileTitle = "Rename file to Foo.cs";
         using var workspace = new AdhocWorkspace();
         const string text = "class Foo { }";
         var document = SingleDocument(workspace, "Bar.cs", PathUnder("Proj", "Bar.cs"), text);
         var span = CaretAt(text, "Foo");
         var offers = await OffersAsync(document, span, ProviderKeys.MoveType);
-        // TODO: pin the rename-file title literal once a run has printed it; found here by its "Rename file" prefix.
-        var rename = offers.Single(o => o.Title.StartsWith("Rename file", StringComparison.Ordinal));
+        Assert.That(offers.Count(o => o.Title == RenameFileTitle), Is.EqualTo(1));
 
-        var result = await Runner().RunRefactoringAsync(document, span, ProviderKeys.MoveType, new ActionSelector(Title: rename.Title), CancellationToken.None);
+        var result = await Runner().RunRefactoringAsync(document, span, ProviderKeys.MoveType, new ActionSelector(Title: RenameFileTitle), CancellationToken.None);
 
         Assert.That(result.Outcome, Is.EqualTo(FeatureOutcome.Changed));
         Assert.That(result.DeletePaths, Has.Count.EqualTo(1));
