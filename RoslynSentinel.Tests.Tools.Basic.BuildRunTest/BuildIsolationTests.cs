@@ -91,8 +91,8 @@ public class BuildIsolationTests
     [TestCase("RoslynSentinel.Engines.Basic/SolutionRestore.cs")]
     [TestCase("RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs")]
     [TestCase("RoslynSentinel.Tests/TestSolutionFixture.cs")]
-    [TestCase("RoslynSentinel.Tests.Tools.Basic/LoadSolutionForceReloadRestoreIntegrationTests.cs")]
-    [TestCase("RoslynSentinel.Tests.Tools.Basic/LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs")]
+    [TestCase("RoslynSentinel.Tests.Services.Basic/LoadSolutionForceReloadRestoreIntegrationTests.cs")]
+    [TestCase("RoslynSentinel.Tests.Services.Basic/LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs")]
     [Category("MsBuildPins")]
     public void DotnetSpawningCallers_StripTheInheritedMsBuildPinsThroughTheSharedList(string relativePath)
     {
