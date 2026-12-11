@@ -392,7 +392,7 @@ public class Child2 : Base
     }
 }"));
 
-        var groups = await _cloneEngine.FindDuplicateBlocksInHierarchyAsync("Base", minStatements: 4);
+        var groups = (await _cloneEngine.FindDuplicateBlocksInHierarchyAsync("Base", minStatements: 4)).Groups;
 
         Assert.That(groups, Is.Not.Empty, "Should detect clones across derived classes");
         var typeNames = groups[0].Occurrences.Select(o => o.ContainingType).ToHashSet();
@@ -401,13 +401,14 @@ public class Child2 : Base
 
     [Test]
     [Category("CloneDetectionEngine")] // sentinel:auto-category
-    public async Task CloneInHierarchy_ReturnsEmpty_WhenTypeNotFound()
+    public async Task CloneInHierarchy_ThrowsNotFound_WhenTypeNotFound()
     {
         SetSource("public class C { public void M() { int x = 1; } }", "C.cs");
 
-        var groups = await _cloneEngine.FindDuplicateBlocksInHierarchyAsync("DoesNotExist", minStatements: 2);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+            () => _cloneEngine.FindDuplicateBlocksInHierarchyAsync("DoesNotExist", minStatements: 2));
 
-        Assert.That(groups, Is.Empty);
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]
@@ -437,7 +438,7 @@ public class Child2 : Base
     }
 }"));
 
-        var groups = await _cloneEngine.FindDuplicateBlocksInHierarchyAsync("Base", minStatements: 3);
+        var groups = (await _cloneEngine.FindDuplicateBlocksInHierarchyAsync("Base", minStatements: 3)).Groups;
 
         Assert.That(groups, Is.Empty);
     }

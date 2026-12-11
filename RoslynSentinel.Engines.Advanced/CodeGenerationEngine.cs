@@ -55,7 +55,17 @@ public record DecoratorResult(
     string Namespace,
     string SourceCode,
     string SuggestedFileName
-);
+) : IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+
+    /// <summary>The automatic pick of the interface; null when there was none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public RoslynSentinel.Common.Resolution.SelectionFact? Selection { get; init; }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 
 public class CodeGenerationEngine
 {
@@ -748,37 +758,10 @@ public class CodeGenerationEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
-
-        INamedTypeSymbol? interfaceSymbol = null;
-        foreach (var project in searchProjects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            interfaceSymbol = compilation
-                .GetSymbolsWithName(interfaceName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault(t => t.TypeKind == TypeKind.Interface);
-            if (interfaceSymbol != null)
-            {
-                break;
-            }
-        }
-
-        if (interfaceSymbol == null)
-        {
-            var scope = projectName != null ? $"project '{projectName}'" : "all loaded projects";
-            throw new ToolNotFoundException(
-                $"Interface '{interfaceName}' not found in {scope}. Searched: interface type declarations named '{interfaceName}' in {scope}. Ensure the interface name matches exactly (including leading 'I') and is part of the loaded solution. Next: {ToolCallHint.Call("Search", ("mode", "interface"), ("query", interfaceName))} to confirm the name.",
-                MissingTargetKinds.Interface,
-                interfaceName);
-        }
+        var lookup = await RoslynSentinel.Engines.Core.Resolution.TypeNameLookup.FindSingleAsync(solution, interfaceName, null, projectName, t => t.TypeKind == TypeKind.Interface, cancellationToken);
+        var interfaceSymbol = lookup.Type;
+        // The generated names come from the symbol: the argument may be dotted or arity-qualified.
+        interfaceName = interfaceSymbol.Name;
 
         var ns = interfaceSymbol.ContainingNamespace?.IsGlobalNamespace == true
             ? null : interfaceSymbol.ContainingNamespace?.ToDisplayString();
@@ -865,7 +848,8 @@ public class CodeGenerationEngine
             Namespace: ns ?? string.Empty,
             SourceCode: sb.ToString(),
             SuggestedFileName: decoratorClassName + ".cs"
-        );
+        )
+        { Selection = lookup.Selection };
     }
 
     public async Task<DocumentEditResult> ImplementInterfaceAsync(FilePathWrapper filePath, string className, string interfaceName, CancellationToken cancellationToken = default)

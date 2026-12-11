@@ -252,9 +252,10 @@ public class LazyWorker : IWorker { public void Work() {} }";
     public async Task GetTypeHierarchy_NotFound_ReturnsError()
     {
         SetSource("public class A {}", "A.cs");
-        var report = await _symbolNavigationEngine.GetTypeHierarchyAsync("NoSuchType");
 
-        Assert.That(report.Error, Is.Not.Null.And.Not.Empty, "Should error for unknown type");
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _symbolNavigationEngine.GetTypeHierarchyAsync("NoSuchType"));
+
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]

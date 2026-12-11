@@ -23,6 +23,22 @@ public record DuplicateBlockGroup(
     List<DuplicateBlockLocation> Occurrences
 );
 
+/// <summary>Duplicate blocks found across one type's hierarchy.</summary>
+public sealed record DuplicateHierarchyResult(List<DuplicateBlockGroup> Groups) : IOperationResult, IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ResultStatus Status => ResultStatus.Success;
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; }
+
+    /// <summary>The automatic pick of the root type; null when there was none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public RoslynSentinel.Common.Resolution.SelectionFact? Selection { get; init; }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
+
 public class CloneDetectionEngine
 {
     private readonly IWorkspaceReader _workspaceManager;
@@ -74,43 +90,14 @@ public class CloneDetectionEngine
 
     // ── Within an inheritance / interface hierarchy ───────────────────────────
 
-    public async Task<List<DuplicateBlockGroup>> FindDuplicateBlocksInHierarchyAsync(
+    public async Task<DuplicateHierarchyResult> FindDuplicateBlocksInHierarchyAsync(
         string typeName, string? projectName = null, int minStatements = 4, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var projects = string.IsNullOrEmpty(projectName)
-            ? solution.Projects
-            : solution.Projects.Where(p => p.Name.Contains(projectName, StringComparison.OrdinalIgnoreCase));
-
         // Find the root type symbol
-        INamedTypeSymbol? rootSymbol = null;
-        Compilation? rootCompilation = null;
-
-        foreach (var project in projects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            var candidate = compilation.GetSymbolsWithName(typeName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault();
-
-            if (candidate != null)
-            {
-                rootSymbol = candidate;
-                rootCompilation = compilation;
-                break;
-            }
-        }
-
-        if (rootSymbol == null)
-        {
-            return [];
-        }
+        var lookup = await RoslynSentinel.Engines.Core.Resolution.TypeNameLookup.FindSingleAsync(solution, typeName, null, projectName, null, cancellationToken);
+        var rootSymbol = lookup.Type;
 
         // Build the set of related type names (root + all derived/implementing types)
         var relatedTypeNames = new HashSet<string>(StringComparer.Ordinal);
@@ -198,14 +185,9 @@ public class CloneDetectionEngine
             }
         }
 
-        if (allWindows.Count == 0)
-        {
-            return [];
-        }
-
-        // We need a SemanticModel for dataflow -> use the root type's compilation for best results
         // For hierarchy mode, dataflow uses the first model that compiled the block
-        return GroupDuplicatesFromWindows(allWindows, minStatements);
+        var groups = allWindows.Count == 0 ? [] : GroupDuplicatesFromWindows(allWindows, minStatements);
+        return new DuplicateHierarchyResult(groups) { Selection = lookup.Selection };
     }
 
     // ── Core algorithm ────────────────────────────────────────────────────────

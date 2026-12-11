@@ -444,14 +444,14 @@ public static class CompilerErrorLookupHelper
         var targetName = target.Split('.').Last();
         try
         {
-            var targetReport = await symbolNavigationEngine.GetTypeHierarchyAsync(targetName, cancellationToken: cancellationToken);
-            if (targetReport.IsError || !targetReport.IsInterface)
+            var targetReport = await symbolNavigationEngine.GetTypeHierarchyAsync(target, cancellationToken: cancellationToken);
+            if (!targetReport.IsInterface)
             {
                 return null;
             }
 
-            var sourceReport = await symbolNavigationEngine.GetTypeHierarchyAsync(sourceName, cancellationToken: cancellationToken);
-            if (sourceReport.IsError || sourceReport.IsInterface
+            var sourceReport = await symbolNavigationEngine.GetTypeHierarchyAsync(source, cancellationToken: cancellationToken);
+            if (sourceReport.IsInterface
                 || sourceReport.ImplementedInterfaces.Any(i => i.Split('.').Last() == targetName))
             {
                 return null;
@@ -479,7 +479,7 @@ public static class CompilerErrorLookupHelper
         try
         {
             var report = await symbolNavigationEngine.GetTypeHierarchyAsync(interfaceName, cancellationToken: cancellationToken);
-            if (report.IsError || !report.IsInterface)
+            if (!report.IsInterface)
             {
                 return concrete;
             }
@@ -493,8 +493,16 @@ public static class CompilerErrorLookupHelper
             foreach (var className in classNames)
             {
                 // The hierarchy entries do not say whether a class is abstract; ask per candidate until enough are found.
-                var classReport = await symbolNavigationEngine.GetTypeHierarchyAsync(className.Split('.').Last(), cancellationToken: cancellationToken);
-                if (classReport.IsError || classReport.IsAbstract)
+                // A name that is not one type drops this candidate only, not the whole list.
+                try
+                {
+                    var classReport = await symbolNavigationEngine.GetTypeHierarchyAsync(className, cancellationToken: cancellationToken);
+                    if (classReport.IsAbstract)
+                    {
+                        continue;
+                    }
+                }
+                catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
                 {
                     continue;
                 }
@@ -531,7 +539,7 @@ public static class CompilerErrorLookupHelper
         var quoted = System.Text.RegularExpressions.Regex.Match(diagnostic.Message ?? string.Empty, "'([^']+)'");
         var type = quoted.Success ? quoted.Groups[1].Value : "the interface";
         var implementers = quoted.Success
-            ? await FindConcreteImplementersAsync(type.Split('.').Last(), symbolNavigationEngine, cancellationToken)
+            ? await FindConcreteImplementersAsync(type, symbolNavigationEngine, cancellationToken)
             : [];
         if (implementers.Count > 0)
         {
@@ -545,14 +553,13 @@ public static class CompilerErrorLookupHelper
             return text;
         }
 
-        var shortName = type.Split('.').Last();
-        if (!await HasNoImplementingTypesAsync(shortName, symbolNavigationEngine, cancellationToken))
+        if (!await HasNoImplementingTypesAsync(type, symbolNavigationEngine, cancellationToken))
         {
             return text;
         }
 
         text += $" No class in the solution implements '{type}'.";
-        var structural = await FindStructuralMatchesAsync(shortName, symbolNavigationEngine, cancellationToken);
+        var structural = await FindStructuralMatchesAsync(type, symbolNavigationEngine, cancellationToken);
         if (structural.Count > 0)
         {
             text += " " + string.Join(" ", structural.Select(n => $"'{n}' declares all of {type}'s members but does not list {type} as a base type."))
@@ -576,7 +583,7 @@ public static class CompilerErrorLookupHelper
         try
         {
             var report = await symbolNavigationEngine.GetTypeHierarchyAsync(interfaceName, cancellationToken: cancellationToken);
-            return !report.IsError && report.IsInterface && report.ImplementingTypes.Count == 0;
+            return report.IsInterface && report.ImplementingTypes.Count == 0;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -594,7 +601,7 @@ public static class CompilerErrorLookupHelper
     {
         try
         {
-            return await symbolNavigationEngine.FindStructuralInterfaceMatchesAsync(interfaceName, 3, cancellationToken);
+            return (await symbolNavigationEngine.FindStructuralInterfaceMatchesAsync(interfaceName, 3, cancellationToken)).Items.ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

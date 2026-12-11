@@ -39,18 +39,28 @@ public class SymbolRelationshipService
         _logger = logger;
     }
 
-    private async Task<List<object>> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, CancellationToken cancellationToken)
+    // One query's rows and the automatic type pick behind them (null for kinds that resolve no type).
+    private sealed record RelationshipQuery(List<object> Rows, SelectionFact? Selection);
+
+    private async Task<RelationshipQuery> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, CancellationToken cancellationToken)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         // attributeUsages, implementorsOf, objectCreations, extensionsFor, methodsByReturnType and typesWithAttribute with includeTests false and no project/file scope are view filters: scan every
         // document, then drop test-project hits here and record their project names in hiddenTestProjects.
         var hideTestHits = (searchKind is FindUsagesSearchKind.attributeUsages or FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.objectCreations or FindUsagesSearchKind.extensionsFor or FindUsagesSearchKind.methodsByReturnType or FindUsagesSearchKind.typesWithAttribute) && !includeTests && string.IsNullOrEmpty(projectName) && string.IsNullOrEmpty(filePath);
+        SelectionFact? selection = null;
+        List<TItem> Take<TItem>(TypeLookupItems<TItem> found)
+        {
+            selection = found.Selection;
+            return found.Items.ToList();
+        }
+
         object result = searchKind switch
         {
-            FindUsagesSearchKind.implementorsOf => await _symbolNavigationEngine.FindAllImplementationsAsync(name, projectName, cancellationToken),
+            FindUsagesSearchKind.implementorsOf => Take(await _symbolNavigationEngine.FindAllImplementationsAsync(name, projectName, cancellationToken: cancellationToken)),
             FindUsagesSearchKind.attributeUsages => await _discoveryEngine.FindAttributeUsagesAsync(name, projectName, filePathResolved, includeTests: includeTests || hideTestHits, hasAttribute: hasAttribute, cancellationToken: cancellationToken),
             FindUsagesSearchKind.objectCreations => await _discoveryEngine.FindObjectCreationSitesAsync(name, filePathResolved, projectName, sortByFrequency, cancellationToken),
-            FindUsagesSearchKind.extensionsFor => await _symbolNavigationEngine.FindExtensionMethodsAsync(name, projectName, cancellationToken),
+            FindUsagesSearchKind.extensionsFor => Take(await _symbolNavigationEngine.FindExtensionMethodsAsync(name, projectName, cancellationToken: cancellationToken)),
             FindUsagesSearchKind.typesWithAttribute => await _discoveryEngine.FindTypesByAttributeAsync(name, includeTests || hideTestHits, projectName, cancellationToken),
             FindUsagesSearchKind.methodsByReturnType => await _discoveryEngine.FindMethodsByReturnTypeAsync(name, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(searchKind), searchKind, "Unhandled searchKind.")
@@ -73,7 +83,7 @@ public class SymbolRelationshipService
         // Every FindUsagesSearchKind backing method returns some IEnumerable<T> -> normalize to
         // List<object> so broaden-on-empty can report a count and label results uniformly
         // regardless of which kind produced them.
-        return ((System.Collections.IEnumerable)result).Cast<object>().ToList();
+        return new RelationshipQuery(((System.Collections.IEnumerable)result).Cast<object>().ToList(), selection);
     }
 
     public async Task<SentinelCallToolResult<object>> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, CancellationToken cancellationToken = default)
@@ -96,17 +106,30 @@ public class SymbolRelationshipService
             }
 
             var hiddenTestProjects = new List<string>();
-            var results = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, cancellationToken);
-            if (results.Count > 0)
+            RelationshipQuery primary = new([], null);
+            ToolNotFoundException? primaryMiss = null;
+            try
+            {
+                primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, cancellationToken);
+            }
+            catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project)
+            {
+                primaryMiss = ex;
+            }
+
+            var results = primary.Rows;
+            // The two kinds that resolve a type tell "not found" apart from "found, no rows", so their empty result is final.
+            var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
+            if (results.Count > 0 || (primaryMiss is null && resolvesType))
             {
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects)))
+                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection }
                 };
             }
 
-            if (!string.IsNullOrWhiteSpace(hasAttribute))
+            if (primaryMiss is null && !string.IsNullOrWhiteSpace(hasAttribute))
             {
                 // Broaden-on-empty cannot honor the hasAttribute filter, so skip it.
                 return new SentinelCallToolResult<object>
@@ -117,7 +140,7 @@ public class SymbolRelationshipService
                 };
             }
 
-            // Broaden-on-empty: the targeted kind genuinely ran and came back empty (and, for
+            // Broaden-on-empty: the targeted kind came back empty or found no type of that name (and, for
             // objectCreations, the semantic guard above didn't already reject it). Re-run the
             // other 5 kinds so a real "found under a different relationship kind" doesn't get
             // silently missed just because the caller guessed the wrong one.
@@ -128,20 +151,25 @@ public class SymbolRelationshipService
                 try
                 {
                     var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, cancellationToken);
-                    if (otherResults.Count > 0)
+                    if (otherResults.Rows.Count > 0)
                     {
-                        broadened[otherKind.ToString()] = otherResults;
+                        broadened[otherKind.ToString()] = otherResults.Rows;
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
                 {
-                    // A kind that doesn't apply to this name (e.g. throws resolving as a type)
-                    // is just another empty result for broaden-on-empty purposes -> skip it.
+                    // The name is not one type for this kind: nothing to report under it.
                 }
             }
 
             if (broadened.Count == 0)
             {
+                // A target that did not resolve is an error, never a zero-result success.
+                if (primaryMiss is not null)
+                {
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryMiss).Throw();
+                }
+
                 // Only claim a global miss when the whole solution was searched; a narrowed scope
                 // (test projects excluded, or a single project) must say what was actually covered.
                 var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + (includeTests ? string.Empty : "; pass includeTests: true to include test projects") + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
@@ -160,7 +188,7 @@ public class SymbolRelationshipService
                 IsError = false,
                 // Relationships stays null: the per-kind lists are written as arrays beside it.
                 SuccessData = new SymbolRelationshipsResult(null, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
-                    $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
+                    (primaryMiss is null ? $"0 results for '{searchKind}'." : $"No type '{name}' was found for '{searchKind}'.") + " Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
                 {
                     BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value)
                 }

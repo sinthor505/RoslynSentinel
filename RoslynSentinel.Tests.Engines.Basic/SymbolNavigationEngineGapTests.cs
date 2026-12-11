@@ -73,19 +73,18 @@ public class Dog : IAnimal { public void Speak() { } }
 ";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Animals.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.FindAllImplementationsAsync("IAnimal");
+        var result = (await _engine.FindAllImplementationsAsync("IAnimal")).Items;
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].TypeName, Is.EqualTo("Dog"));
     }
 
     [Test]
-    public async Task FindAllImplementationsAsync_UnknownType_ReturnsEmptyList()
+    public async Task FindAllImplementationsAsync_UnknownType_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.FindAllImplementationsAsync("IDoesNotExist");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Empty);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.FindAllImplementationsAsync("IDoesNotExist"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]
@@ -99,19 +98,18 @@ public class Person {
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Person.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.GetTypeMembersDetailAsync("Person");
+        var result = (await _engine.GetTypeMembersDetailAsync("Person")).Items;
         Assert.That(result, Has.Some.Property("Name").EqualTo("Name"));
         Assert.That(result, Has.Some.Property("Name").EqualTo("Age"));
     }
 
     [Test]
-    public async Task GetTypeMembersDetailAsync_UnknownType_ReturnsEmptyList()
+    public async Task GetTypeMembersDetailAsync_UnknownType_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.GetTypeMembersDetailAsync("NoSuchType");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Empty);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.GetTypeMembersDetailAsync("NoSuchType"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]
@@ -130,12 +128,12 @@ public class Worker1 : IWorker { public void Work() {} public string Report() =>
     }
 
     [Test]
-    public async Task VerifyInterfaceCompletenessAsync_UnknownInterface_ReturnsEmptyList()
+    public async Task VerifyInterfaceCompletenessAsync_UnknownInterface_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.VerifyInterfaceCompletenessAsync("IDoesNotExist");
-        Assert.That(result.Implementors, Is.Empty);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.VerifyInterfaceCompletenessAsync("IDoesNotExist"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
     [Test]
@@ -148,18 +146,18 @@ public static class StringExtensions {
 ";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Extensions.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.FindExtensionMethodsAsync("string");
+        var result = (await _engine.FindExtensionMethodsAsync("string")).Items;
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].MethodName, Is.EqualTo("Shout"));
         Assert.That(result[0].DefiningClass, Is.EqualTo("StringExtensions"));
     }
 
     [Test]
-    public async Task FindExtensionMethodsAsync_TypeWithNoExtensions_ReturnsEmptyOrNonNull()
+    public async Task FindExtensionMethodsAsync_UnknownType_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await _engine.FindExtensionMethodsAsync("SomeRandomType");
-        Assert.That(result, Is.Empty);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.FindExtensionMethodsAsync("SomeRandomType"));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 }

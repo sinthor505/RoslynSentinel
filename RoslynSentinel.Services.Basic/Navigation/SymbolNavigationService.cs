@@ -287,23 +287,10 @@ public class SymbolNavigationService
         try
         {
             TypeHierarchyReport? hierarchy = null;
-            List<TypeMemberDetail>? members = null;
+            TypeLookupItems<TypeMemberDetail>? members = null;
             if (include == TypeInfoInclude.hierarchy || include == TypeInfoInclude.both)
             {
-                hierarchy = await _symbolNavigationEngine.GetTypeHierarchyAsync(typeName, projectName, cancellationToken);
-                if (hierarchy.Error is not null)
-                {
-                    // GetTypeMembersDetailAsync silently returns an empty list for the same
-                    // "type not found" condition, so surface the hierarchy lookup's explicit
-                    // error here rather than letting either include mode return a bare IsError=false.
-                    // GetTypeHierarchyAsync sets Error only for a type it did not find.
-                    ToolCallContext.Current?.RecordMissingTarget("symbol");
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, hierarchy.Error)
-                    };
-                }
+                hierarchy = await _symbolNavigationEngine.GetTypeHierarchyAsync(typeName, projectName, cancellationToken: cancellationToken);
             }
             if (include == TypeInfoInclude.members || include == TypeInfoInclude.both)
             {
@@ -319,13 +306,10 @@ public class SymbolNavigationService
             }
             if (include == TypeInfoInclude.members)
             {
-                List<OtherDataItem>? notes = members!.Count == 0
-                    ? [new OtherDataItem(OtherDataItem.Sources.GetTypeInfo, $"No members found for '{typeName}'. This can mean the type doesn't exist in the solution - retry with include=hierarchy or include=both to confirm - or that it genuinely has no members.", FindingSeverity.Caution)]
-                    : null;
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = new TypeMembersResult(members, notes)
+                    SuccessData = new TypeMembersResult(members!.Items) { Selection = members.Selection }
                 };
             }
             if (include == TypeInfoInclude.both)
@@ -333,7 +317,7 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = new TypeInfoResult(hierarchy!, members!) { Selection = hierarchy!.Selection }
+                    SuccessData = new TypeInfoResult(hierarchy!, members!.Items) { Selection = hierarchy!.Selection }
                 };
             }
             return new SentinelCallToolResult<object>

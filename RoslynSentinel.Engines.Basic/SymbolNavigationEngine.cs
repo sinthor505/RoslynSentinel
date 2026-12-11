@@ -624,39 +624,14 @@ public class SymbolNavigationEngine
             Error: error
         );
 
-    public async Task<List<ImplementationInfo>> FindAllImplementationsAsync(
-        string typeName, string? projectName = null, CancellationToken cancellationToken = default)
+    public async Task<TypeLookupItems<ImplementationInfo>> FindAllImplementationsAsync(
+        string typeName, string? projectName = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
-
-        INamedTypeSymbol? targetSymbol = null;
-        foreach (var project in searchProjects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            targetSymbol = compilation
-                .GetSymbolsWithName(typeName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault();
-            if (targetSymbol != null)
-            {
-                break;
-            }
-        }
-
-        if (targetSymbol == null)
-        {
-            return new List<ImplementationInfo>();
-        }
+        var lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
+        var targetSymbol = lookup.Type;
 
         var results = new List<ImplementationInfo>();
 
@@ -697,42 +672,17 @@ public class SymbolNavigationEngine
             }
         }
 
-        return results;
+        return new TypeLookupItems<ImplementationInfo>(results, lookup.Selection);
     }
 
-    public async Task<List<TypeMemberDetail>> GetTypeMembersDetailAsync(
-        string typeName, string? projectName = null, bool includeInherited = true, CancellationToken cancellationToken = default)
+    public async Task<TypeLookupItems<TypeMemberDetail>> GetTypeMembersDetailAsync(
+        string typeName, string? projectName = null, bool includeInherited = true, string? containerName = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
-
-        INamedTypeSymbol? typeSymbol = null;
-        foreach (var project in searchProjects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            typeSymbol = compilation
-                .GetSymbolsWithName(typeName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault();
-            if (typeSymbol != null)
-            {
-                break;
-            }
-        }
-
-        if (typeSymbol == null)
-        {
-            return new List<TypeMemberDetail>();
-        }
+        var lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
+        var typeSymbol = lookup.Type;
 
         var results = new List<TypeMemberDetail>();
         var seen = new HashSet<string>();
@@ -797,7 +747,7 @@ public class SymbolNavigationEngine
             }
         }
 
-        return results;
+        return new TypeLookupItems<TypeMemberDetail>(results, lookup.Selection);
     }
 
     public async Task<InterfaceCoverageResult> VerifyInterfaceCompletenessAsync(
@@ -806,33 +756,8 @@ public class SymbolNavigationEngine
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-        var searchProjects = projectName != null
-            ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
-            : solution.Projects;
-
-        INamedTypeSymbol? interfaceSymbol = null;
-        foreach (var project in searchProjects)
-        {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            interfaceSymbol = compilation
-                .GetSymbolsWithName(interfaceName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault(t => t.TypeKind == TypeKind.Interface);
-            if (interfaceSymbol != null)
-            {
-                break;
-            }
-        }
-
-        if (interfaceSymbol == null)
-        {
-            return new InterfaceCoverageResult([]);
-        }
+        var lookup = await TypeNameLookup.FindSingleAsync(solution, interfaceName, null, projectName, t => t.TypeKind == TypeKind.Interface, cancellationToken);
+        var interfaceSymbol = lookup.Type;
 
         var interfaceMembers = interfaceSymbol.GetMembers()
             .Where(m => !m.IsImplicitlyDeclared)
@@ -862,11 +787,63 @@ public class SymbolNavigationEngine
             ));
         }
 
-        return new InterfaceCoverageResult(results);
+        return new InterfaceCoverageResult(results) { Selection = lookup.Selection };
     }
 
-    public async Task<List<ExtensionMethodInfo>> FindExtensionMethodsAsync(
-        string targetTypeName, string? projectName = null, CancellationToken cancellationToken = default)
+    // True for a C# keyword type or a type name found in a referenced assembly: FindExtensionMethodsAsync matches those by name.
+    private static async Task<bool> IsReferencedTypeNameAsync(Solution solution, string typeName, CancellationToken cancellationToken)
+    {
+        var text = typeName.Trim();
+        var cut = text.IndexOfAny(['<', '[', '?']);
+        if (cut >= 0)
+        {
+            text = text[..cut];
+        }
+
+        if (SyntaxFacts.IsPredefinedType(SyntaxFacts.GetKeywordKind(text)))
+        {
+            return true;
+        }
+
+        var lastDot = text.LastIndexOf('.');
+        var simpleName = text[(lastDot + 1)..];
+        var namespaceName = lastDot < 0 ? null : text[..lastDot];
+        foreach (var project in solution.Projects)
+        {
+            var compilation = await project.GetCompilationAsync(cancellationToken);
+            if (compilation == null)
+            {
+                continue;
+            }
+
+            var pending = new Stack<INamespaceSymbol>();
+            pending.Push(compilation.GlobalNamespace);
+            while (pending.Count > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var current = pending.Pop();
+                if (current.GetTypeMembers(simpleName).Any(t => t.DeclaringSyntaxReferences.IsEmpty)
+                    && (namespaceName is null || current.ToDisplayString() == namespaceName))
+                {
+                    return true;
+                }
+
+                foreach (var nested in current.GetNamespaceMembers())
+                {
+                    pending.Push(nested);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Extension methods applicable to the named type. A source type is resolved by the shared type lookup (and brings its
+    /// base types and interfaces); a keyword or referenced-assembly type name is matched against receiver names as written.
+    /// </summary>
+    public async Task<TypeLookupItems<ExtensionMethodInfo>> FindExtensionMethodsAsync(
+        string targetTypeName, string? projectName = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -877,23 +854,33 @@ public class SymbolNavigationEngine
 
         var targetTypeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { targetTypeName };
 
-        foreach (var project in searchProjects)
+        if (projectName != null && !searchProjects.Any())
         {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
+            throw new ToolNotFoundException(
+                ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()),
+                MissingTargetKinds.Project,
+                projectName);
+        }
 
-            var typeSymbol = compilation
-                .GetSymbolsWithName(targetTypeName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault();
-            if (typeSymbol == null)
+        // The type may be declared outside the projects whose extension methods are listed, so the lookup spans the solution.
+        TypeLookup? lookup = null;
+        try
+        {
+            lookup = await TypeNameLookup.FindSingleAsync(solution, targetTypeName, containerName, null, null, cancellationToken);
+        }
+        catch (ToolNotFoundException ex) when (ex.Candidates is null && string.IsNullOrWhiteSpace(containerName))
+        {
+            if (!await IsReferencedTypeNameAsync(solution, targetTypeName, cancellationToken))
             {
-                continue;
+                throw;
             }
+        }
 
+        if (lookup != null)
+        {
+            var typeSymbol = lookup.Type;
+            targetTypeNames.Add(typeSymbol.Name);
+            targetTypeNames.Add(typeSymbol.ToDisplayString());
             var bt = typeSymbol.BaseType;
             while (bt != null && bt.SpecialType != SpecialType.System_Object)
             {
@@ -906,7 +893,6 @@ public class SymbolNavigationEngine
                 targetTypeNames.Add(iface.Name);
                 targetTypeNames.Add(iface.ToDisplayString());
             }
-            break;
         }
 
         var results = new List<ExtensionMethodInfo>();
@@ -1005,7 +991,7 @@ public class SymbolNavigationEngine
             }
         }
 
-        return results;
+        return new TypeLookupItems<ExtensionMethodInfo>(results, lookup?.Selection);
     }
 
     public async Task<List<ReadonlyFieldCandidate>> FindReadonlyFieldCandidatesAsync(
@@ -2750,6 +2736,7 @@ public class SymbolNavigationEngine
     public async Task<TypeHierarchyReport> GetTypeHierarchyAsync(
         string typeName,
         string? projectName = null,
+        string? containerName = null,
         CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
@@ -2759,27 +2746,14 @@ public class SymbolNavigationEngine
             ? solution.Projects.Where(p => p.Name.Equals(projectName, StringComparison.OrdinalIgnoreCase))
             : solution.Projects;
 
-        INamedTypeSymbol? typeSymbol = null;
-        foreach (var project in searchProjects)
+        TypeLookup lookup;
+        try
         {
-            var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
-            {
-                continue;
-            }
-
-            typeSymbol = compilation
-                .GetSymbolsWithName(typeName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault();
-            if (typeSymbol != null)
-            {
-                break;
-            }
+            lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
         }
-
-        if (typeSymbol == null)
+        catch (ToolNotFoundException ex) when (ex.MissingTargetKind == MissingTargetKinds.Type && ex.Candidates is null)
         {
+            // No type of that name at all: replace the plain miss with the ranked near names and their retry calls.
             var searched = searchProjects.ToList();
             var scope = projectName != null ? $"project '{projectName}'" : $"{searched.Count} project(s)";
 
@@ -2794,8 +2768,10 @@ public class SymbolNavigationEngine
                             ? ToolCallHint.Call("Search", ("mode", "symbol"), ("query", candidate.Name), ("symbolKind", "type"))
                             : string.Empty,
                 cancellationToken: cancellationToken, wholeSolution: projectName == null);
-            return new TypeHierarchyReport { Error = detail };
+            throw new ToolNotFoundException(detail, MissingTargetKinds.Type, typeName) { Trace = ex.Trace };
         }
+
+        var typeSymbol = lookup.Type;
 
         // Base class chain (excluding System.Object)
         var baseChain = new List<string>();
@@ -2847,6 +2823,7 @@ public class SymbolNavigationEngine
 
         return new TypeHierarchyReport
         {
+            Selection = lookup.Selection,
             TypeName = typeSymbol.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
             BaseClass = typeSymbol.BaseType?.SpecialType == SpecialType.System_Object
                 ? null
@@ -2900,36 +2877,32 @@ public class SymbolNavigationEngine
     /// <summary>
     /// Non-generic, non-abstract source classes that declare every instance member of the named non-generic interface
     /// (same name, kind, parameter types, return type and accessor set, public) while not listing the interface among their
-    /// interfaces. Ordered by name, at most <paramref name="maxResults"/>. Empty when the name is not a non-generic interface
-    /// with at least one instance member in the committed solution. The scan examines at most <c>MaxStructuralScanClasses</c> classes.
+    /// interfaces. Ordered by name, at most <paramref name="maxResults"/>. Empty when the interface is generic or has no instance
+    /// member; a name that is not one source interface throws. The scan examines at most <c>MaxStructuralScanClasses</c> classes.
     /// </summary>
-    public async Task<List<string>> FindStructuralInterfaceMatchesAsync(
+    public async Task<TypeLookupItems<string>> FindStructuralInterfaceMatchesAsync(
         string interfaceName,
         int maxResults,
         CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see GetTypeHierarchyAsync above for rationale.
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var lookup = await TypeNameLookup.FindSingleAsync(solution, interfaceName, null, null, t => t.TypeKind == TypeKind.Interface, cancellationToken);
+        var iface = lookup.Type;
+        var empty = new TypeLookupItems<string>([], lookup.Selection);
+        if (iface.IsGenericType)
+        {
+            return empty;
+        }
+
         var compilations = new List<Compilation>();
-        INamedTypeSymbol? iface = null;
         foreach (var project in solution.Projects)
         {
             var compilation = await project.GetCompilationAsync(cancellationToken);
-            if (compilation == null)
+            if (compilation != null)
             {
-                continue;
+                compilations.Add(compilation);
             }
-
-            compilations.Add(compilation);
-            iface ??= compilation
-                .GetSymbolsWithName(interfaceName, SymbolFilter.Type, cancellationToken)
-                .OfType<INamedTypeSymbol>()
-                .FirstOrDefault(t => t.TypeKind == TypeKind.Interface);
-        }
-
-        if (iface == null || iface.IsGenericType)
-        {
-            return [];
         }
 
         var required = iface.AllInterfaces.Reverse().Append(iface)
@@ -2938,7 +2911,7 @@ public class SymbolNavigationEngine
             .ToList();
         if (required.Count == 0)
         {
-            return [];
+            return empty;
         }
 
         var matches = new HashSet<string>(StringComparer.Ordinal);
@@ -2959,7 +2932,7 @@ public class SymbolNavigationEngine
 
                 if (++scanned > MaxStructuralScanClasses)
                 {
-                    return matches.OrderBy(n => n, StringComparer.Ordinal).Take(maxResults).ToList();
+                    return empty with { Items = matches.OrderBy(n => n, StringComparer.Ordinal).Take(maxResults).ToList() };
                 }
 
                 if (required.All(m => DeclaresPublicInstanceMatch(candidate, m)))
@@ -2969,7 +2942,7 @@ public class SymbolNavigationEngine
             }
         }
 
-        return matches.OrderBy(n => n, StringComparer.Ordinal).Take(maxResults).ToList();
+        return empty with { Items = matches.OrderBy(n => n, StringComparer.Ordinal).Take(maxResults).ToList() };
     }
 
     /// <summary>

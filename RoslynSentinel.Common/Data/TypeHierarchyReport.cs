@@ -28,6 +28,7 @@ public record TypeHierarchyReport : IOperationResult, IOtherDataResult, Resoluti
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
 
+    // TODO: Error is never set since GetTypeHierarchyAsync throws on a missing type; drop it with the IOperationResult members.
     public string? Error
     {
         get; init;
