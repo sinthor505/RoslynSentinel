@@ -227,13 +227,36 @@ public class GetMethodSourceTests
     }
 
     [Test]
-    public async Task GetMethodSource_MethodNameCaseMismatch_FallsBackToCaseInsensitiveMatchAsync()
+    public async Task GetMethodSource_MethodNameWrongCase_ReturnsMethodNotFoundWithRowForCorrectNameAsync()
     {
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "bar");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (MethodSourceResult)result.SuccessData!;
-        Assert.That(data.Signature, Does.Contain("Bar"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.SuccessData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Bar"));
+    }
+
+    [Test]
+    public async Task GetMethodSource_MethodNameWrongCaseWithContainer_ReturnsMethodNotFoundWithRowForCorrectNameAsync()
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj",
+            Path.Combine(Path.GetDirectoryName(_documentPath)!, "TestProj.csproj"),
+            new[]
+            {
+                ("Foo.cs", "public class A\n{\n    public void Run()\n    {\n    }\n}\n", _documentPath),
+            });
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "run", containerName: "A");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.SuccessData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Run"));
     }
 
     [Test]
@@ -460,7 +483,7 @@ public class GetMethodSourceTests
     }
 
     [Test]
-    public async Task GetMethodSource_InterfaceDeclarationAndImplementationInOneFile_ReturnsTheImplementationAsync()
+    public async Task GetMethodSource_InterfaceDeclarationAndImplementationInOneFile_IsAmbiguousListingBothAsync()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
@@ -473,9 +496,12 @@ public class GetMethodSourceTests
 
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get");
 
-        Assert.That(!result.IsError, Is.True);
-        var data = (MethodSourceResult)result.SuccessData!;
-        Assert.That(data.Source, Does.Contain("=> 3"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.SuccessData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates, Has.Count.EqualTo(2));
+        Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
     }
 
     [Test]
@@ -795,7 +821,7 @@ public class GetMethodSourceTests
     }
 
     [Test]
-    public async Task GetMethodSource_InterfaceAndImplementationWithSignature_ReturnsTheImplementationAsync()
+    public async Task GetMethodSource_InterfaceAndImplementationWithSignature_IsAmbiguousListingBothAsync()
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestProj",
@@ -808,9 +834,12 @@ public class GetMethodSourceTests
 
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Get(int)");
 
-        Assert.That(result.IsError, Is.False);
-        var data = (MethodSourceResult)result.SuccessData!;
-        Assert.That(data.Source, Does.Contain("=> x + 3"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.SuccessData, Is.Null);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("Ambiguous"));
+        var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(candidates, Has.Count.EqualTo(2));
+        Assert.That(candidates.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
     }
 
     // The call shape in this test's message is the behaviour under test; exempt from the long-message-pin ratchet.

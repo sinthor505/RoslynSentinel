@@ -150,6 +150,7 @@ public class WorkspaceReadNavigationService
             $"Method or constructor '{methodName}' not found in '{requestedFilePath}'."
         };
 
+        var declsByFile = new Dictionary<string, List<BaseMethodDeclarationSyntax>>(StringComparer.Ordinal);
         var name = methodName;
         var lastDot = methodName.LastIndexOf('.');
         if (lastDot >= 0)
@@ -179,6 +180,7 @@ public class WorkspaceReadNavigationService
             }
             else if (localFunctions.Count > 0)
             {
+                // TODO: case-only local function suggestions are text only, not rows
                 parts.Add(BuildLocalFunctionListing(localFunctions, name, requestedFilePath));
             }
         }
@@ -213,6 +215,15 @@ public class WorkspaceReadNavigationService
                     if (seen.Add(entry))
                     {
                         found.Add(entry);
+                        if (symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is BaseMethodDeclarationSyntax declSyntax)
+                        {
+                            if (!declsByFile.TryGetValue(fullPath, out var fileDecls))
+                            {
+                                fileDecls = new List<BaseMethodDeclarationSyntax>();
+                                declsByFile[fullPath] = fileDecls;
+                            }
+                            fileDecls.Add(declSyntax);
+                        }
                     }
                 }
             }
@@ -224,7 +235,7 @@ public class WorkspaceReadNavigationService
                 {
                     lines += $"\n  (+{found.Count - 5} more)";
                 }
-                parts.Add("A method or constructor with this name is declared in:\n" + lines + $"\nRetry {ToolCallHint.Call("GetMethodSource")} with filePath set to the file that holds the one you mean.");
+                parts.Add("A method or constructor with this name is declared in:\n" + lines);
             }
             else if (localFunctions.Count == 0)
             {
@@ -236,6 +247,21 @@ public class WorkspaceReadNavigationService
             // Best-effort lookup: skip the solution-wide step rather than leak exception text into the result.
         }
 
+        var rows = new List<AmbiguousCandidate>();
+        foreach (var (fullPath, fileDecls) in declsByFile)
+        {
+            var fileRows = BuildCandidateRows(fileDecls, fullPath);
+            for (var j = 0; j < fileRows.Count; j++)
+            {
+                var row = fileRows[j];
+                var declaredName = GetMethodOrCtorName(fileDecls[j]);
+                var selections = row.Selections is { Count: > 0 } existing
+                    ? existing.Select(s => s with { Name = s.Name ?? declaredName, FilePath = fullPath }).ToList()
+                    : new List<RoslynSentinel.Common.Resolution.CandidateSelection> { new RoslynSentinel.Common.Resolution.CandidateSelection { Name = declaredName, ContainerName = string.IsNullOrEmpty(row.ContainingType) ? null : row.ContainingType, FilePath = fullPath } };
+                rows.Add(row with { Selections = selections });
+            }
+        }
+
         var fileMethodNames = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>()
             .Select(GetMethodOrCtorName)
             .Where(n => n.Length > 0)
@@ -245,7 +271,7 @@ public class WorkspaceReadNavigationService
             ? "This file declares no methods or constructors."
             : "Methods and constructors in this file: " + string.Join(", ", fileMethodNames.Take(12)) + (fileMethodNames.Count > 12 ? $" (+{fileMethodNames.Count - 12} more)" : ""));
 
-        return new ResultError(ToolErrorCode.MethodNotFound, string.Join(" ", parts));
+        return new ResultError(ToolErrorCode.MethodNotFound, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(rows.Take(candidateCap).ToList()));
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
@@ -269,8 +295,8 @@ public class WorkspaceReadNavigationService
             Kind: m is ConstructorDeclarationSyntax ? "constructor" : "method",
             Signature: BuildSignature(m),
             ContainingType: GetNearestTypeName(m) ?? string.Empty,
-            ContextSnippet: m.ToString().Split('\n')[0].Trim(),
-            LineBefore: null,
+            ContextSnippet: verified[i].ContextSnippet,
+            LineBefore: verified[i].LineBefore,
             Counted: true)
         {
             Symbol = verified[i].Symbol,
@@ -302,7 +328,7 @@ public class WorkspaceReadNavigationService
 
     /// <summary>
     /// Builds the Ambiguous error for GetMethodSource when a name is still declared more than once after the container
-    /// filter, name match and interface rule. Lists each candidate (containing type, signature, line range, capped at 10)
+    /// filter and name match. Lists each candidate (containing type, signature, line range, capped at 10)
     /// and names retries that work: <c>containerName</c> only for types with exactly one candidate (at most 3),
     /// <c>GetMethodSource</c> with the signature of the first candidate when all candidates share one containing type
     /// and that signature is unique (overloads), and <c>ReadFile</c> with any candidate's real line range (the first shown as the example).
@@ -416,22 +442,12 @@ public class WorkspaceReadNavigationService
                 ? declared.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
                 : declared;
             var matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.Ordinal)).ToList();
-            if (matches.Count == 0)
-            {
-                matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
-            }
 
             // Same-named declarations stay in view for the signature check; a signature entry keeps only the overloads it matches.
             var named = matches;
             if (signatureEntry is not null)
             {
                 matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
-            }
-
-            // Interface rule: a declaration in an interface yields to implementations.
-            if (matches.Count > 1 && matches.Any(m => m.Parent is InterfaceDeclarationSyntax) && matches.Any(m => m.Parent is not InterfaceDeclarationSyntax))
-            {
-                matches = matches.Where(m => m.Parent is not InterfaceDeclarationSyntax).ToList();
             }
 
             var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
@@ -449,7 +465,7 @@ public class WorkspaceReadNavigationService
                 if (!hasContainer)
                 {
                     // A name that is not a method here may still be exactly one local function: resolve it and say so in a finding.
-                    var localFunctions = FindLocalFunctions(root, methodName);
+                    var localFunctions = FindLocalFunctions(root, methodName).Where(l => l.Identifier.Text.Equals(methodName, StringComparison.Ordinal)).ToList();
                     if (signatureEntry is null && localFunctions.Count == 1)
                     {
                         var localFunction = localFunctions[0];
@@ -501,10 +517,25 @@ public class WorkspaceReadNavigationService
                 var sourceText = await document.GetTextAsync(cancellationToken);
                 var (missMessage, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
                     retryCallTemplate: ToolCallHint.Call("GetMethodSource", ("filePath", "{file}"), ("methodName", "{member}"), ("containerName", "{container}")), methodsOnly: true, cancellationToken: cancellationToken);
+                // A wrong-case name inside this container: its correctly cased declarations become rows so the retry can
+                // name them. Nothing is resolved here; the call still fails with MethodNotFound.
+                var caseOnlyMethods = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
+                var caseRows = BuildCandidateRows(caseOnlyMethods, filePathResolved).Select((row, i) =>
+                {
+                    var declaredName = GetMethodOrCtorName(caseOnlyMethods[i]);
+                    var named = row.Selections?.Select(s => s with { Name = s.Name ?? declaredName }).ToList();
+                    return row with
+                    {
+                        Selections = named is { Count: > 0 }
+                            ? named
+                            : new List<RoslynSentinel.Common.Resolution.CandidateSelection> { new RoslynSentinel.Common.Resolution.CandidateSelection { Name = declaredName, ContainerName = containerName } },
+                    };
+                }).ToList();
+                var candidateRows = caseRows.Concat(missCandidates).ToList();
                 return new SentinelCallToolResult<MethodSourceResult, ResultError>()
                 {
                     IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(missCandidates))
+                    ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows))
                 };
             }
 
