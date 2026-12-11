@@ -407,6 +407,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
 - Defaults: probe inputs are single-project AdhocWorkspace documents (as D8); a candidate needing
   multi-project input is probed single-project and noted. The probe never references or edits repo files.
 - Effort: M
+- Done: f916592d (75 candidates ranked: call-public 65 / call-reflection 6 / copy 4; top 10 probed, all call-public: pass 8 (rank 2 with an erroring extra shape), partial 2 (ranks 6, 8), no route change, D19)
 
 ### Step 11 - Proposal: shared Features host adapter
 - Files: `docs/current/proposals/proposal_roslyn_features_host_adapter.md` (new, from `docs/current/templates/proposal.md`)
@@ -429,6 +430,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
 - Defaults: the proposal states facts and options for the layering home and does not pick one (an owner
   decision for its own `/plan-design`).
 - Effort: S
+- Done: 80b809a3 (proposal PROPOSED 2026-12-11, 12 open questions)
 
 ### Step 12 - VS Code prior art for gaps Roslyn does not address
 - Files: finding doc, section "VS Code prior art"
@@ -445,6 +447,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
 - Defaults: at most 25 gaps (most recent first if more); VS Code code is MIT and may be cited, but no copy
   verdicts are made here.
 - Effort: S
+- Done: 517ee32a (18 gap rows from 161 candidates: yes 6 / partly 11 / no 1)
 
 ### Step 13 - Close the audit
 - Files: finding doc, this plan, `docs/current/TODO.md`, `docs/current/INBOX.md`
