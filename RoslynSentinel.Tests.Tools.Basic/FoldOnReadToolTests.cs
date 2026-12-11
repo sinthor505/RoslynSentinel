@@ -19,9 +19,10 @@ using RoslynSentinel.Services.Basic.Navigation;
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Fold-on-read through the tools (plan_stale_read_guard_followups 9e/9f-2). ReadFile, GetMethodSource and text-mode
-// SearchSolutionText fold queued or differing disk text BEFORE they read, so the returned text and the hash recorded
-// for the next write both match disk. Each test uses a real PersistentWorkspaceManager rooted in its own temp directory.
+// Fold-on-read through the tools (plan_stale_read_guard_followups 9e/9f-2). ReadFile and GetMethodSource fold queued or
+// differing disk text BEFORE they read, so the returned text and the hash recorded for the next write both match disk.
+// Text-mode SearchSolutionText is covered in Tests.Services.Basic. Each test uses a real PersistentWorkspaceManager rooted
+// in its own temp directory.
 [TestFixture]
 public class FoldOnReadToolTests
 {
@@ -171,38 +172,5 @@ public class FoldOnReadToolTests
         Assert.That(read.IsError, Is.False, read.ErrorData?.Message);
         Assert.That(((FileSourceResult)read.SuccessData!).Source, Is.EqualTo(Variant(3)));
         Assert.That(manager.IsPendingChangeForTest(file), Is.False);
-    }
-
-    [Test]
-    [CancelAfter(30000)]
-    public async Task SearchText_QueuedPendingChange_FindsNewTextImmediately()
-    {
-        var file = FileIn("A.cs");
-        File.WriteAllText(file, Original + "// FoldedMarker\r\n");
-        using var manager = NewManager(file, Original);
-        manager.AddPendingChangeForTest(file);
-        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
-
-        var result = await readNav.SearchSolutionText(reason: "test fold queued pending text search", pattern: "FoldedMarker");
-
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Contain("FoldedMarker"));
-        Assert.That(manager.IsPendingChangeForTest(file), Is.False);
-    }
-
-    [Test]
-    [CancelAfter(30000)]
-    public async Task SearchText_NothingPending_RunsNoFold()
-    {
-        var file = FileIn("A.cs");
-        File.WriteAllText(file, Original + "// FoldedMarker\r\n");
-        using var manager = NewManager(file, Original);
-        var versionBefore = manager.WorkspaceVersion;
-        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
-
-        var result = await readNav.SearchSolutionText(reason: "test fold nothing pending text search", pattern: "FoldedMarker");
-
-        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        Assert.That(manager.WorkspaceVersion, Is.EqualTo(versionBefore));
     }
 }

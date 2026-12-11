@@ -115,6 +115,8 @@ public class ChildProcessCaptureTests
         Assert.That(result.StdErr, Does.Contain("hello-err"));
     }
 
+    // Can fail only under full-run load (seen once in a full run; passes alone): it occupies the thread pool and waits on
+    // a real child process with a time limit.
     [Test]
     public async Task RunAsync_ThreadPoolOccupied_StillDrainsEveryLine()
     {
