@@ -18,6 +18,26 @@ namespace RoslynSentinel.Tests.Support.Basic;
 
 public static class TestTools
 {
+    /// <summary>
+    /// One container for a whole test: the server's engine, tool-service and tool-class registrations over the caller's
+    /// workspace manager, so everything resolved from it shares the same singletons. Dispose it; the manager stays the
+    /// caller's to dispose. The manager is required so no test gets the real one by omission (see
+    /// RealWorkspaceManagerRatchetTests, which does not see callers of a wrapping helper). ToolsetControlTools also needs a
+    /// ToolsetService, which is host state: add one through <paramref name="configure"/> to resolve it.
+    /// </summary>
+    public static ServiceProvider ToolContainer(IWorkspaceManager workspaceManager, Action<IServiceCollection>? configure = null)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddRoslynSentinelEnginesBasic();
+        services.AddRoslynSentinelToolServicesBasic();
+        services.AddRoslynSentinelToolClassesBasic();
+        services.AddWorkspaceRoles(workspaceManager);
+        configure?.Invoke(services);
+
+        return services.BuildServiceProvider();
+    }
+
     public static WorkspaceReadNavigationService WorkspaceReadNavigationService(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<WorkspaceReadNavigationService>(TestEngines.CreateProvider(workspaceManager), workspaceManager);
 
