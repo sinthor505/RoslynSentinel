@@ -96,8 +96,9 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.That(message, Does.Contain("ChangeSignature(").And.Contain("contextSnippet: \"public int Run(int a, int b)"), "The retry hint must be a ChangeSignature call carrying the real parameter.");
+        var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(rows, Has.Count.EqualTo(2), "One row per overload.");
+        Assert.That(rows.SelectMany(r => r.Selections!).Select(s => s.ContextSnippet), Has.Some.StartsWith("public int Run(int a, int b)"), "The row for this overload must offer its declaration line.");
         Assert.That(ToolCallHint.Validate("ChangeSignature", ("contextSnippet", "x")), Is.Empty, "contextSnippet must be a real ChangeSignature parameter.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }

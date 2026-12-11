@@ -80,7 +80,9 @@ public class SelectionNoteTests
         Assert.That(note.GetProperty("message").GetString(), Does.Contain("GetTypeInfo(").And.Contain("typeName: \"Box<T>\""));
     }
 
+    // The log line's wording is the behaviour under test: tool name, call id and outcome must be greppable.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task Pick_LogsTheTraceWithToolNameAndCallId()
     {
         StartCall().AssignToolCallId(CallId);

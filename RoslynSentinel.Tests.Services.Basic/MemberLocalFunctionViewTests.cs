@@ -117,8 +117,10 @@ public class MemberLocalFunctionViewTests
 
         Assert.That(ambiguous.IsError, Is.True);
         Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ambiguous.ErrorData.Message, Does.Contain("inside Holder.A"));
-        Assert.That(ambiguous.ErrorData.Message, Does.Contain("inside Holder.B"));
+        var rows = ambiguous.ErrorData.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(rows, Has.Count.EqualTo(2));
+        Assert.That(rows[0].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("A"));
+        Assert.That(rows[1].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("B"));
     }
 
     [Test]

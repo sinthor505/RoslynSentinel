@@ -13,7 +13,7 @@ AddMembersAsyncTests.cs | 14
 AdminToolsLedgerTests.cs | 6
 AdminToolsTests.cs | 11
 AdvancedResultStatusTests.cs | 4
-AdvancedStructuralFormatCharacterizationTests.cs | 25
+AdvancedStructuralFormatCharacterizationTests.cs | 21
 AdvancedToolsTests.cs | 8
 AgentIdentityFilterTests.cs | 1
 AmbiguousNameTargetCoreToolTests.cs | 6
@@ -155,7 +155,7 @@ FoldPendingGuardTests.cs | 9
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
 FullTestMarkerStoreTests.cs | 11
-GenericContainerNameTests.cs | 67
+GenericContainerNameTests.cs | 53
 GetLargeResultTests.cs | 9
 GetMethodSourceTests.cs | 40
 GitCasCommitEnvironmentTests.cs | 1
@@ -204,7 +204,7 @@ LoadSolutionForceReloadRestoreIntegrationTests.cs | 1
 LoadSolutionForceReloadRestoreTests.cs | 16
 LoadSolutionPathSanitizationTests.cs | 2
 LoadSolutionWaitTests.cs | 4
-LocalFunctionCandidateTests.cs | 7
+LocalFunctionCandidateTests.cs | 2
 LocateScenariosTests.cs | 1
 LocateSymbolNotFoundCandidateTests.cs | 26
 MakeStaticRewritesCallersTests.cs | 8
@@ -219,7 +219,6 @@ MemberExtractionWarningTests.cs | 2
 MemberInsertAnchorTests.cs | 27
 MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
-MemberLocalFunctionViewTests.cs | 2
 MemberNotFoundDetailTests.cs | 27
 MemberNotFoundEvidenceTests.cs | 4
 MemberOutcomeFollowsCauseTests.cs | 3
@@ -234,7 +233,7 @@ MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9
 MemberSplitDeclarationsTests.cs | 9
 MethodSignatureCallSiteTests.cs | 3
-ModernizationTests.cs | 7
+ModernizationTests.cs | 3
 ModifyAttributeBatchTests.cs | 19
 ModifyBaseTypeBatchTests.cs | 11
 ModifyModifierBatchTests.cs | 4
@@ -263,7 +262,7 @@ MsToolAugmentExtractMethodMissTests.cs | 10
 MsToolAugmentGenerateToStringMissTests.cs | 13
 MutatingToolRejectionMessageTests.cs | 3
 MutationGraderTests.cs | 1
-NameTargetLookupTests.cs | 3
+NameTargetLookupTests.cs | 1
 NamedArgumentsMissTests.cs | 19
 NamedArgumentsToolTests.cs | 3
 NamespacePathMismatchTests.cs | 2
@@ -276,7 +275,6 @@ NotRunWireCodeTests.cs | 4
 NullForgivingRemoverTests.cs | 1
 NumericEnumArgumentTests.cs | 4
 OrchestrationTests.cs | 1
-OverloadAmbiguityHintTests.cs | 13
 ParameterEditToolTests.cs | 1
 PathCaseCallerSuppliedTests.cs | 1
 PathCaseLookupRegressionTests.cs | 2
@@ -294,16 +292,15 @@ QualifyCrefsToolTests.cs | 3
 QualityTests.cs | 1
 ReadFilePagingLoopTests.cs | 1
 ReadFileRecordsObservedTests.cs | 3
-ReadFileTests.cs | 29
+ReadFileTests.cs | 28
 RealProjectPatternTests.cs | 8
 ReasoningReplayPolicyTests.cs | 2
 RefactoringTests.cs | 8
 RefactoringToolHelpersTests.cs | 10
 ReferenceRoleClassifierTests.cs | 11
-RegressionTests.cs | 6
+RegressionTests.cs | 4
 RejectedSnippetEditTests.cs | 19
 RemoveMethodParameterSinglePassTests.cs | 2
-RemoveNodeCharacterizationTests.cs | 6
 RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 10
 RenameSymbolRenamesFileTests.cs | 7

@@ -101,8 +101,9 @@ public sealed class AmbiguousNameTargetToolTests
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", direction);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        var message = result.ErrorData?.Message ?? string.Empty;
-        Assert.That(message, Does.Contain("GetCallGraph(").And.Contain("contextSnippet: \"public int Run(int a)"), "The retry hint must be a GetCallGraph call carrying the real parameter.");
+        var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
+        Assert.That(rows, Has.Count.EqualTo(2), "One row per overload.");
+        Assert.That(rows.SelectMany(r => r.Selections!).Select(s => s.ContextSnippet), Has.Some.StartsWith("public int Run(int a)"), "The row for this overload must offer its declaration line.");
         Assert.That(ToolCallHint.Validate("GetCallGraph", ("contextSnippet", "x"), ("direction", direction)), Is.Empty, "contextSnippet must be a real GetCallGraph parameter.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }

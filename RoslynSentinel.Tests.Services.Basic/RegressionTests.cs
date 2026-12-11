@@ -343,8 +343,10 @@ public class RegressionTests
         {
             await _symbolNavigationEngine.FindCallersAsync("Svc.cs", "Send");
         });
-        Assert.That(ex.Message, Does.Contain("Send(string msg)"));
-        Assert.That(ex.Message, Does.Contain("Send(int code)"));
+        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Send", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
+        Assert.That(ex.Candidates![0].Selections!.Select(s => s.Name), Has.Some.EqualTo("Send(string)"));
+        Assert.That(ex.Candidates[1].Selections!.Select(s => s.Name), Has.Some.EqualTo("Send(int)"));
     }
 
     [Test]
