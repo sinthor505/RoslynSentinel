@@ -199,6 +199,15 @@ Implementer defaults (low risk, reversible; spelled out again in the steps that 
   (D16 count 15 for the class). It is recorded in the Step 8b Notes of the finding doc as a would-be `none` row
   (own `[MigrationCandidate]` bookkeeping), not added to the table, so the partition and the Done-when name check stay
   as written. Step 13 can re-check the inventory count (a possible miss in the Step 1a text scan).
+- D19 (owner absent, recommended taken: a `partial` probe keeps the route, 2026-12-11): Step 10 ranked 75 rows and
+  probed the top 10 (all `call-public`). Rule applied: a probe fails, and the route drops to `keep` or `copy`,
+  only when Roslyn gives no action or errors on every mirrored fixture or its output is worse than ours on
+  them. Rows where Roslyn serves the mirrors with 0 errors but offers no action on one or more other mirrors (rank 6
+  InterpolateString: const format; rank 8 ClassToRecord: initialized properties) or has errors on an extra
+  gain-claim shape (rank 2 ConvertForToForEach writes, CS1656; rank 8 non-record base class, CS8864) are
+  verdict `partial` / `pass`, keep their route, and carry the case in Notes and Loss. Why: demoting loses the
+  Roslyn gains that the probe confirmed (ours emits wrong code on those shapes too), and the adapter proposal
+  covers a post-apply compile check. Reversible: Step 13 or the follow-up plan can demote them.
 
 ## Execution rules
 
