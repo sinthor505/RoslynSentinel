@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
@@ -79,14 +80,35 @@ public class RefactoringSignatureService
 
     public async Task<SentinelCallToolResult<object>> RenameSymbol(
         ToolCallReason reason,
-        string projectName,
-        string docCommentId,
+        string? projectName,
+        string? docCommentId,
         string newName,
         bool dryRun = false,
         bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? filePath = null,
+        string? contextSnippet = null,
+        string? lineBefore = null,
+        string? lineAfter = null,
+        string? symbolName = null,
+        bool renameCounterparts = true)
     {
+        // Exactly one selector: docCommentId (with projectName), or filePath + contextSnippet + symbolName.
+        bool byDocCommentId = !string.IsNullOrEmpty(docCommentId);
+        bool bySnippet = !string.IsNullOrEmpty(filePath) || !string.IsNullOrEmpty(contextSnippet) || !string.IsNullOrEmpty(symbolName)
+            || !string.IsNullOrEmpty(lineBefore) || !string.IsNullOrEmpty(lineAfter);
+        var selectorError = byDocCommentId && bySnippet ? RenameSymbolMessages.BothSelectors
+            : !byDocCommentId && !bySnippet ? RenameSymbolMessages.NoSelector
+            : byDocCommentId && string.IsNullOrEmpty(projectName) ? RenameSymbolMessages.DocCommentIdWithoutProjectName
+            : bySnippet && (string.IsNullOrEmpty(filePath) || string.IsNullOrEmpty(contextSnippet) || string.IsNullOrEmpty(symbolName))
+                ? RenameSymbolMessages.IncompleteSnippetSelector
+                : null;
+        if (selectorError is not null)
+        {
+            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, selectorError) };
+        }
+
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
         IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
 
@@ -99,7 +121,7 @@ public class RefactoringSignatureService
                 return null;
             }
 
-            var pairs = new List<(string Name, string Value)> { ("projectName", projectName), ("docCommentId", candidateId), ("newName", newName) };
+            var pairs = new List<(string Name, string Value)> { ("projectName", projectName!), ("docCommentId", candidateId), ("newName", newName) };
             if (dryRun)
             {
                 pairs.Add(("dryRun", "true"));
@@ -113,26 +135,49 @@ public class RefactoringSignatureService
             return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
         }
 
-        SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(
-            projectName, docCommentId, cancellationToken, RetryRename);
-        // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
-        // the note says so; several overloads come back as an InvalidArgument error listing every full id).
-        // TODO: migrate to Hints (typed hints slot)
-        string? docCommentIdNote = resolution.Note;
-
-        if (!resolution.Resolved)
+        Microsoft.CodeAnalysis.ISymbol symbol;
+        SymbolHandle handle;
+        string? docCommentIdNote = null;
+        WriteTargetPath? writeTarget = null;
+        if (byDocCommentId)
         {
-            return new SentinelCallToolResult<object>
+            SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(
+                projectName!, docCommentId!, cancellationToken, RetryRename);
+            // The shared resolver also repairs a method id written without its parameter list (one method of that name is used and
+            // the note says so; several overloads come back as an InvalidArgument error listing every full id).
+            // TODO: migrate to Hints (typed hints slot)
+            docCommentIdNote = resolution.Note;
+
+            if (!resolution.Resolved)
             {
-                IsError = true,
-                ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
-            };
+                return new SentinelCallToolResult<object>
+                {
+                    IsError = true,
+                    ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
+                };
+            }
+
+            symbol = resolution.Symbol!;
+            handle = resolution.Handle;
+        }
+        else
+        {
+            writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath!, cancellationToken);
+            var (found, foundHandle, snippetError) = await ResolveRenameTargetBySnippetAsync(
+                writeTarget.Path, filePath!, projectName, contextSnippet!, lineBefore, lineAfter, symbolName!, newName, renameCounterparts, dryRun, cancellationToken);
+            if (snippetError is not null)
+            {
+                return new SentinelCallToolResult<object> { IsError = true, ErrorData = snippetError };
+            }
+
+            symbol = found!;
+            handle = foundHandle;
         }
 
         // A namespace rename replaces only the LAST segment of the namespace (IDE semantics); Roslyn's Renamer
         // rewrites the identifier token of every declaration, using directive and qualified name, so a dotted
         // newName would nest a second namespace under the parent instead of renaming. Refuse it up front.
-        if (resolution.Symbol is Microsoft.CodeAnalysis.INamespaceSymbol nsSymbol)
+        if (symbol is Microsoft.CodeAnalysis.INamespaceSymbol nsSymbol)
         {
             if (nsSymbol.IsGlobalNamespace)
             {
@@ -164,7 +209,7 @@ public class RefactoringSignatureService
         }
 
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
-            resolution.Handle, resolution.Symbol!, newName, cancellationToken);
+            handle, symbol, newName, cancellationToken, renameCounterparts);
 
         // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
         if (result.PendingChanges.Count == 0)
@@ -195,7 +240,7 @@ public class RefactoringSignatureService
         var skippedMoveNotes = new List<string>();
         // READCHOKEPOINT-CAST: read the committed solution through the reader view of the workspace manager.
         var committedForMoves = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        foreach (var (from, to, skipReason) in TypeFileRename.FindMatchingFiles(committedForMoves, resolution.Symbol!, result.NewName, solutionRoot))
+        foreach (var (from, to, skipReason) in TypeFileRename.FindMatchingFiles(committedForMoves, symbol, result.NewName, solutionRoot))
         {
             if (!changes.TryGetValue(from, out var movedContent))
                 continue;
@@ -218,16 +263,21 @@ public class RefactoringSignatureService
         // The edit effect ("call X renamed Y to Z") is recorded just before the write chokepoint, which commits it only if the write
         // stands. NewFilePath is the symbol's declaring file after the rename: the moved-to path when this rename also moved that file
         // (the file move is recorded as a separate FileMoved effect per moved file).
-        var renamedSymbol = resolution.Symbol!;
+        var renamedSymbol = symbol;
         var declaringPath = renamedSymbol.Locations.Where(l => l.IsInSource).Select(l => l.SourceTree!.FilePath).FirstOrDefault(p => !string.IsNullOrEmpty(p));
         var movedDeclaringPath = declaringPath is null ? null : fileMoves.Where(m => string.Equals(m.From.Absolute, declaringPath, StringComparison.OrdinalIgnoreCase)).Select(m => m.To.Absolute).FirstOrDefault();
         var effectFilePath = movedDeclaringPath ?? declaringPath;
         var effectNewFilePath = effectFilePath is null ? null : EditEffectNames.DisplayPath(effectFilePath, solutionRoot);
         void RecordRenameEffect()
         {
-            ToolCallContext.Current?.RecordEffect(
-                EditEffectKind.Renamed, EditEffectNames.Display(renamedSymbol), renamedSymbol.GetDocumentationCommentId(),
-                EditEffectNames.SimpleName(renamedSymbol.Name), result.NewName, null, effectNewFilePath);
+            // A symbol with no doc-comment id (parameter, local) records no Renamed effect: effects are keyed by simple name, and
+            // such a name is never a Search(mode: symbol) target, so the note would only appear on unrelated later misses.
+            if (renamedSymbol.GetDocumentationCommentId() is { } renamedId)
+            {
+                ToolCallContext.Current?.RecordEffect(
+                    EditEffectKind.Renamed, EditEffectNames.Display(renamedSymbol), renamedId,
+                    EditEffectNames.SimpleName(renamedSymbol.Name), result.NewName, null, effectNewFilePath);
+            }
             foreach (var (from, to) in fileMoves)
             {
                 ToolCallContext.Current?.RecordEffect(
@@ -302,11 +352,7 @@ public class RefactoringSignatureService
         // already returns rich custom SuccessData (oldName/newName/residualMentions/updatedHandle) instead
         // of a bare AppliedChangeSummary, and newName is caller-supplied verbatim -> there is no
         // separate "new content" fragment the offload mechanism would add value for.
-        return new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
-            SuccessData = new RenameSymbolView(
+        var view = new RenameSymbolView(
                 apply.ChangeId,
                 apply.DryRun,
                 apply.Diff,
@@ -320,8 +366,104 @@ public class RefactoringSignatureService
                 fileRenamed,
                 fileRenameNote,
                 callSites,
-                apply.OtherData is { Count: > 0 } ? apply.OtherData : null)
+                result.Counterparts.Count == 0 ? null : result.Counterparts,
+                apply.OtherData is { Count: > 0 } ? apply.OtherData : null);
+        return new SentinelCallToolResult<object>
+        {
+            IsError = false,
+            Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
+            SuccessData = writeTarget is null ? view : writeTarget.WithFinding(view)
         };
+    }
+
+    // RenameSymbol's snippet route: the symbol that symbolName names inside contextSnippet, or the error to return.
+    private async Task<(Microsoft.CodeAnalysis.ISymbol? Symbol, SymbolHandle Handle, ResultError? Error)> ResolveRenameTargetBySnippetAsync(
+        FilePathWrapper resolvedPath,
+        string filePath,
+        string? projectName,
+        string contextSnippet,
+        string? lineBefore,
+        string? lineAfter,
+        string symbolName,
+        string newName,
+        bool renameCounterparts,
+        bool dryRun,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            // READCHOKEPOINT-CAST: read the committed solution through the reader view of the workspace manager.
+            var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var document = DocumentLookup.RequireDocument(solution, resolvedPath);
+            // projectName only picks which copy of a file linked into several projects is read; otherwise the file decides.
+            if (!string.IsNullOrEmpty(projectName) && document.FilePath is { } documentPath)
+            {
+                document = solution.GetDocumentIdsWithFilePath(documentPath)
+                    .Select(solution.GetDocument)
+                    .FirstOrDefault(d => d?.Project.Name == projectName) ?? document;
+            }
+
+            var symbol = await SnippetSymbolLocator.FindNamedSymbolInSnippetAsync(
+                document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken);
+            if (symbol is null)
+            {
+                var root = await document.GetSyntaxRootAsync(cancellationToken);
+                var text = await document.GetTextAsync(cancellationToken);
+                var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
+                var names = root!.DescendantTokens(new Microsoft.CodeAnalysis.Text.TextSpan(match.Start, match.Length))
+                    .Where(t => t.RawKind == (int)Microsoft.CodeAnalysis.CSharp.SyntaxKind.IdentifierToken)
+                    .Select(t => t.ValueText)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToList();
+                var identifiers = names.Count == 0 ? "none" : string.Join(", ", names);
+                var message = names.Contains(symbolName)
+                    ? RenameSymbolMessages.NameNotDeclaredInSource(filePath, contextSnippet, symbolName, identifiers)
+                    : RenameSymbolMessages.NameNotInSnippet(filePath, contextSnippet, symbolName, identifiers);
+                message += " " + ToolCallHint.Call("ReadFile", ("filePath", filePath));
+                return (null, default, ToolErrorDetail.ToResultError(new ToolNotFoundException(message, MissingTargetKinds.Symbol, symbolName), "RenameSymbol"));
+            }
+
+            // TODO: a snippet at a use of a symbol declared in another project yields an updatedHandle naming the snippet's project, not the declaring one
+            return (symbol, new SymbolHandle(document.Project.Name, symbol.GetDocumentationCommentId() ?? string.Empty), null);
+        }
+        catch (ToolAmbiguousMatchException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
+        {
+            // Several symbols share the name inside the snippet: keep the candidate rows and add one ready call per row.
+            var calls = ex.Candidates.Select(candidate =>
+            {
+                var pairs = new List<(string Name, string Value)>
+                {
+                    ("filePath", candidate.FilePath),
+                    ("contextSnippet", candidate.ContextSnippet),
+                    ("symbolName", symbolName),
+                    ("newName", newName),
+                };
+                if (candidate.LineBefore is not null)
+                {
+                    pairs.Add(("lineBefore", candidate.LineBefore));
+                }
+
+                if (!renameCounterparts)
+                {
+                    pairs.Add(("renameCounterparts", "false"));
+                }
+
+                if (dryRun)
+                {
+                    pairs.Add(("dryRun", "true"));
+                }
+
+                return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
+            });
+            var augmented = new ToolAmbiguousMatchException(
+                $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
+            return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "RenameSymbol failed to resolve '{SymbolName}' in '{FilePath}'", symbolName, filePath);
+            return (null, default, ToolErrorMapper.ToResultError(ex, _workspaceManager, "RenameSymbol"));
+        }
     }
 
     public async Task<SentinelCallToolResult<object>> MethodSignature(

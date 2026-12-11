@@ -316,8 +316,6 @@ public static class ToolArgumentValidator
             "In text mode restrict files with fileGlob (bare filename 'Foo.cs', or 'MyProject/**'); filePath only pins symbol resolution.";
         System.Func<UnknownParameterContext, string> previewsOnly = _ =>
             $"Search returns one-line previews and searches C# only. For surrounding lines use {ToolCallHint.Call("ReadFile")} with startLine and endLine.";
-        System.Func<UnknownParameterContext, string> renameByDocCommentId = ctx =>
-            $"RenameSymbol targets a symbol by docCommentId. Get it with {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", ctx.ValueOr("symbolName", "<name>")))} and pass docCommentId, projectName, newName.";
 
         return new System.Collections.Generic.Dictionary<string, System.Func<UnknownParameterContext, string>>(StringComparer.OrdinalIgnoreCase)
         {
@@ -336,9 +334,6 @@ public static class ToolArgumentValidator
             ["Build.fullBuild"] = ctx => ctx.Values.TryGetValue("fullBuild", out var value) && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase)
                 ? $"{ToolCallHint.Call("Build", ("level", "fullBuild"))} writes the shared bin/; the default level fullBuildThrowaway builds without it."
                 : string.Empty,
-            ["RenameSymbol.symbolName"] = renameByDocCommentId,
-            ["RenameSymbol.filePath"] = renameByDocCommentId,
-            ["RenameSymbol.contextSnippet"] = renameByDocCommentId,
         };
     }
 

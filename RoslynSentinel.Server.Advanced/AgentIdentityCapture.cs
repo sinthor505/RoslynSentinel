@@ -85,7 +85,8 @@ public static class AgentIdentityCapture
                 ? inspected.Term
                 : fileTerm is null && toolName is not null && SymbolTermArgument.TryGetValue(toolName, out var symbolArgument)
                     && (toolName != "Search" || string.Equals(ReadString(arguments, "mode"), "symbol", StringComparison.OrdinalIgnoreCase))
-                    ? ReadString(arguments, symbolArgument)
+                    // RenameSymbol's snippet route has no docCommentId; symbolName names the symbol there.
+                    ? ReadString(arguments, symbolArgument) ?? (toolName == "RenameSymbol" ? ReadString(arguments, "symbolName") : null)
                     : null;
             var term = fileTerm ?? symbolTerm;
             var filePath = toolName is not null && (MissingTermArgument.ContainsKey(toolName) || FilePathOnlyTools.Contains(toolName)) ? ReadString(arguments, "filePath") : null;

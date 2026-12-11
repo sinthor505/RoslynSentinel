@@ -20,6 +20,7 @@ public sealed record RenameSymbolView(
     [property: JsonPropertyName("fileRenamed")] RenameSymbolFileRenamed? FileRenamed,
     [property: JsonPropertyName("fileRenameNote")] string? FileRenameNote,
     [property: JsonPropertyName("callSites")] IReadOnlyList<RewrittenFileSites>? CallSites,
+    [property: JsonPropertyName("counterparts")] IReadOnlyList<ParameterCounterpart>? Counterparts,
     [property: JsonPropertyName("otherData"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
 {
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };

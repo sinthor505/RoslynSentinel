@@ -15,17 +15,28 @@ public class RefactoringSignatureTools
 
     [McpServerTool(Name = "RenameSymbol")]
     [Produces(DataTag.ChangeId)]
-    [Description("Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type (fileRenamed). Returns changeId, updatedHandle, residualMentions (summary of old-name hits it couldn't reach; rows via details). Types/members: does not touch using directives (use UsingDirective). Namespace: docCommentId N:Ns.Name, newName = new last segment.")]
+    [Description("Renames a symbol and all its references; also renames the file when it is named after the renamed top-level type (fileRenamed). Returns changeId, updatedHandle, residualMentions (summary of old-name hits it couldn't reach; rows via details). Types/members: does not touch using directives (use UsingDirective). Namespace: docCommentId N:Ns.Name, newName = new last segment. Or target any symbol, including a parameter or local, by filePath + contextSnippet + symbolName.")]
     public Task<SentinelCallToolResult<object>> RenameSymbolTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description(ToolParams.ProjectName)] string projectName,
-        [Description(ToolParams.DocCommentId)][Consumes(DataTag.DocCommentId, required: true)] string docCommentId,
         [Description("New name for the symbol. Must be a valid C# identifier.")] string newName,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: required with docCommentId, optional with filePath.
+        [Description(ToolParams.ProjectName)] string? projectName = null,
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: one of docCommentId or filePath+contextSnippet+symbolName is required.
+        [Description(ToolParams.DocCommentId)][Consumes(DataTag.DocCommentId, required: false)] string? docCommentId = null,
+        [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
+        [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null,
+        [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
+        [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
+        [Description("With filePath+contextSnippet: the current name, as written in the snippet, of the symbol to rename.")]
+        [Consumes(DataTag.SymbolName, required: false)] string? symbolName = null,
+        [Description("Parameter rename only: also rename the matching parameter of overridden, overriding, interface and implementing members.")]
+        bool renameCounterparts = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken);
+        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken,
+            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts);
 
     [McpServerTool(Name = "MethodSignature")]
     [Produces(DataTag.ChangeId)]

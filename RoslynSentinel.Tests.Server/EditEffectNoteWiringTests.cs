@@ -61,6 +61,7 @@ public class EditEffectNoteWiringTests
 
     [TestCase("LocateSymbol", "symbolName", "Bar")]
     [TestCase("RenameSymbol", "docCommentId", "M:Foo.Bar")]
+    [TestCase("RenameSymbol", "symbolName", "Bar")]
     [TestCase("MoveMember", "className", "Foo")]
     public void Enter_SymbolTool_SetsTermAndIndex_ButNoTargetFile(string tool, string argument, string value)
     {
