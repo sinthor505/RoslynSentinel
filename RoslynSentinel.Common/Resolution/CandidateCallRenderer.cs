@@ -34,7 +34,6 @@ public static class CandidateCallRenderer
     private const int OrientingLineCount = 20;
 
     // The tools whose name parameter reads a signature such as Run(int); the others compare the bare identifier.
-    // Search and FindReferences honour it only after the plan's Steps 9 and 10.
     private static readonly string[] SignatureNameTools = ["GetMethodSource", "ChangeSignature", "Search", "FindReferences"];
 
     /// <summary>The parameter of <paramref name="toolName"/> that names a container, or null when it has none.</summary>

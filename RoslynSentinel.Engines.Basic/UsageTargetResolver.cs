@@ -37,6 +37,11 @@ internal record UsageTargetQuery(
 
     /// <summary>True applies the family rule to an implementations lookup too (the implementations half of a references search).</summary>
     public bool FamilyIsOneTarget { get; init; }
+
+    /// <summary>A signature entry such as Run(int); only a method or constructor declaration that matches it stays a candidate.</summary>
+    public string? SignatureEntry { get; init; }
+
+    public SymbolKindFilter SymbolKind { get; init; } = SymbolKindFilter.any;
 }
 
 public sealed record UsageTarget(
@@ -184,6 +189,8 @@ internal class UsageTargetResolver
                         "or omit contextSnippet if the symbolName is unambiguous in this file." +
                         DescribePositionalParameters(positionalParameters, symbolName) + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
                 }
+
+                ApplySelectors(query, [CandidateOf(symbol)], () => RetryRows(query, SyntaxTargetResolver.BuildDeclarationCandidates(declCandidates, declsSourceText, document.FilePath ?? filePath)), atSnippet: true);
             }
             else
             {
@@ -214,6 +221,9 @@ internal class UsageTargetResolver
             {
                 allMatches = FilterByContainer(allMatches, symbolName, containingType, string.Empty, "references");
             }
+
+            var named = allMatches;
+            allMatches = ApplySelectors(query, named, () => RetryRows(query, BuildAmbiguousCandidates(named)));
 
             if (contextSnippet == null)
             {
@@ -330,6 +340,13 @@ internal class UsageTargetResolver
                             DescribeNameOnlyCandidates(nameOnlyCandidates, symbolName) +
                             DescribePositionalParameters(positionalParameters, symbolName);
                     }
+                    else
+                    {
+                        var selectorText = await document.GetTextAsync(cancellationToken);
+                        ApplySelectors(query, [CandidateOf(symbol)], () => RetryRows(query, SyntaxTargetResolver.BuildDeclarationCandidates(
+                            SyntaxTargetResolver.ResolveCandidates(root, selectorText, symbolName, cancellationToken, includePositionalRecordProperties: true),
+                            selectorText, document.FilePath ?? filePath)), atSnippet: true);
+                    }
                 }
                 else
                 {
@@ -385,6 +402,9 @@ internal class UsageTargetResolver
             {
                 allMatches = FilterByContainer(allMatches, symbolName, containingType, "FindImplementations: ", "implementations");
             }
+
+            var named = allMatches;
+            allMatches = ApplySelectors(query, named, () => RetryRows(query, BuildAmbiguousCandidates(named)));
 
             if (contextSnippet == null)
             {
@@ -569,7 +589,6 @@ internal class UsageTargetResolver
 
     // The usage rules a by-name retry applies: the containing chain, a method signature, and a contextSnippet scanned
     // document by document over the member candidates (types are not found by snippet there).
-    // TODO: the by-name retry takes no signature in symbolName yet (plan_resolver_reads_and_ratchet Step 10).
     private static IReadOnlyList<IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection>> BuildUsageSelections(
         IReadOnlyList<SemanticSymbolCandidate> shown, IReadOnlyList<SemanticSymbolCandidate> all)
     {
@@ -848,7 +867,7 @@ internal class UsageTargetResolver
         var others = BuildAmbiguousCandidates(alternatives, [chosen]).Take(Math.Min(alternatives.Count, 10)).ToList();
         var trace = ResolutionTrace.Create(
             string.IsNullOrWhiteSpace(query.FilePath) ? "byName" : "file",
-            $"name={query.SymbolName} containingType={query.ContainingType} snippet={query.ContextSnippet != null} includeTests={query.IncludeTests} purpose={query.Purpose}",
+            $"name={query.SymbolName} signature={query.SignatureEntry} symbolKind={query.SymbolKind} containingType={query.ContainingType} snippet={query.ContextSnippet != null} includeTests={query.IncludeTests} purpose={query.Purpose}",
             matches.Count,
             ResolutionOutcomes.Resolved,
             rule,
@@ -887,7 +906,9 @@ internal class UsageTargetResolver
         IReadOnlyList<SyntaxNode> declarations, SourceText sourceText, string documentPath, CancellationToken cancellationToken)
     {
         var declared = DeclaredCandidates(model, declarations, query.SymbolName, cancellationToken);
-        var (target, competing, _, selection) = Narrow(query, solution, declared.Select(d => d.Candidate).ToList());
+        var selected = ApplySelectors(query, declared.Select(d => d.Candidate).ToList(), () => RetryRows(query, SyntaxTargetResolver.BuildDeclarationCandidates(
+            declCandidates.Where(c => declared.Any(d => ReferenceEquals(d.Node, c.Node))).ToList(), sourceText, documentPath)));
+        var (target, competing, _, selection) = Narrow(query, solution, selected);
         if (competing.Count > 1)
         {
             var competingNodes = competing
@@ -901,6 +922,72 @@ internal class UsageTargetResolver
 
         return (target?.Symbol, selection);
     }
+
+    // TODO: a contextSnippet that matches several declarations is refused before the signature or symbolKind can narrow it.
+    // The signature and symbolKind selectors. A signature matches only a written method or constructor declaration, so
+    // neither a type nor a primary constructor passes it; a static constructor is never selected.
+    private static bool PassesSelectors(UsageTargetQuery query, ISymbol symbol)
+    {
+        if (query.SignatureEntry is { } entry
+            && (symbol is IMethodSymbol { MethodKind: MethodKind.StaticConstructor }
+                || !symbol.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is BaseMethodDeclarationSyntax method && SignatureEntries.MatchesSignature(method, entry))))
+        {
+            return false;
+        }
+
+        return query.SymbolKind switch
+        {
+            SymbolKindFilter.type => symbol is INamedTypeSymbol,
+            SymbolKindFilter.method => symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation or MethodKind.Constructor },
+            SymbolKindFilter.property => symbol is IPropertySymbol,
+            SymbolKindFilter.field => symbol is IFieldSymbol,
+            SymbolKindFilter.@event => symbol is IEventSymbol,
+            _ => true,
+        };
+    }
+
+    // Keeps the matches the selectors accept; nothing left of a non-empty set is a miss that carries the rows the name does match.
+    private static List<SemanticSymbolCandidate> ApplySelectors(
+        UsageTargetQuery query, IReadOnlyList<SemanticSymbolCandidate> matches, Func<IReadOnlyList<AmbiguousCandidate>> rows, bool atSnippet = false)
+    {
+        var kept = matches.Where(c => PassesSelectors(query, c.Symbol)).ToList();
+        if (kept.Count > 0 || matches.Count == 0)
+        {
+            return kept;
+        }
+
+        var criteria = new List<string>();
+        if (query.SignatureEntry is { } entry)
+        {
+            criteria.Add($"signature '{entry}'");
+        }
+
+        if (query.SymbolKind != SymbolKindFilter.any)
+        {
+            criteria.Add($"symbolKind '{query.SymbolKind}'");
+        }
+
+        var implementationsSearch = query.Purpose == UsageTargetPurpose.Implementations;
+        var scope = (string.IsNullOrWhiteSpace(query.FilePath) ? "by name across the solution" : $"in '{query.FilePath}'") +
+            (string.IsNullOrWhiteSpace(query.ContainingType) ? string.Empty : $" declared by '{query.ContainingType}'") +
+            (atSnippet ? " at the supplied contextSnippet" : string.Empty);
+        var hasPrimaryConstructor = matches.Any(c => c.Symbol is INamedTypeSymbol type
+            && type.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is TypeDeclarationSyntax { ParameterList: not null }));
+        var primaryConstructorFact = hasPrimaryConstructor && (query.SignatureEntry != null || query.SymbolKind == SymbolKindFilter.method)
+            ? " A primary constructor cannot be selected by signature or symbolKind; the name alone resolves to the type."
+            : string.Empty;
+        throw new ToolNotFoundException(
+            (implementationsSearch ? "FindImplementations: " : string.Empty) +
+            $"no declaration of '{query.SymbolName}' found {scope} has {string.Join(" and ", criteria)}." + primaryConstructorFact +
+            $" The lookup never ran, so this is not a zero-{(implementationsSearch ? "implementations" : "references")} result. Each candidate's call selects it.",
+            MissingTargetKinds.Symbol, missingTargetName: query.SymbolName, candidates: rows());
+    }
+
+    // A retry must not repeat a signature that matched nothing: a row that needs no signature names the bare identifier.
+    private static IReadOnlyList<AmbiguousCandidate> RetryRows(UsageTargetQuery query, IReadOnlyList<AmbiguousCandidate> rows)
+        => query.SignatureEntry is null
+            ? rows
+            : rows.Select(r => r with { Selections = r.Selections?.Select(s => s with { Name = s.Name ?? query.SymbolName }).ToList() }).ToList();
 
     // The by-name matches plus the written constructors of each matched type, which a symbol-name lookup does not return.
     private static List<SemanticSymbolCandidate> WithOwnConstructors(IReadOnlyList<SemanticSymbolCandidate> matches)
@@ -990,6 +1077,11 @@ internal class UsageTargetResolver
         {
             return firstAmbiguous != null ? throw firstAmbiguous : (null, null);
         }
+
+        // The snippet can land on a declaration the signature or symbolKind rejects.
+        var atSnippet = resolved;
+        resolved = ApplySelectors(query, atSnippet, () => RetryRows(query, BuildAmbiguousCandidates(
+            atSnippet.Concat(memberMatches).DistinctBy(c => DeclarationKey(c.Symbol)).ToList())), atSnippet: true);
 
         var (target, competing, notCounted, selection) = Narrow(query, solution, resolved);
         if (firstAmbiguous != null)

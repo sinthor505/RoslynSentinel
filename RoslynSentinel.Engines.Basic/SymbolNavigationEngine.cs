@@ -1551,9 +1551,11 @@ public class SymbolNavigationEngine
         string? lineAfter = null,
         string? containingType = null,
         CancellationToken cancellationToken = default,
-        bool includeTests = true)
+        bool includeTests = true,
+        string? signatureEntry = null,
+        SymbolKindFilter symbolKind = SymbolKindFilter.any)
         => SearchCallersAsync(
-            new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Callers) { IncludeTests = includeTests },
+            new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Callers) { IncludeTests = includeTests, SignatureEntry = signatureEntry, SymbolKind = symbolKind },
             narrowToTarget: true,
             cancellationToken);
 
@@ -1673,12 +1675,16 @@ public class SymbolNavigationEngine
         string? containingType = null,
         CancellationToken cancellationToken = default,
         bool includeTests = true,
-        bool familyAsOneTarget = false)
+        bool familyAsOneTarget = false,
+        string? signatureEntry = null,
+        SymbolKindFilter symbolKind = SymbolKindFilter.any)
     {
         var query = new UsageTargetQuery(filePath, symbolName, contextSnippet, lineBefore, lineAfter, containingType, UsageTargetPurpose.Implementations)
         {
             IncludeTests = includeTests,
             FamilyIsOneTarget = familyAsOneTarget,
+            SignatureEntry = signatureEntry,
+            SymbolKind = symbolKind,
         };
         var target = await _resolver.ResolveAsync(query, cancellationToken);
         var solution = target.Solution;

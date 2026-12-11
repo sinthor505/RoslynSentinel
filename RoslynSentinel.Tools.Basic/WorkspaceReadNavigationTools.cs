@@ -125,7 +125,7 @@ public class WorkspaceReadNavigationTools
     public Task<SentinelCallToolResult<object>> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
-    [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter.")]
+    [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload.")]
         string? query = null,
     [Description("Text mode glob, e.g. 'MyProj/**/*.cs'.")]
         [ExternalInputRequired(DataTag.SourceFilepath)] string? fileGlob = null,
@@ -185,11 +185,11 @@ public class WorkspaceReadNavigationTools
             case SearchMode.symbol:
                 return _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, cancellationToken: cancellationToken);
             case SearchMode.references:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.all, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.all, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken, symbolKind: symbolKind);
             case SearchMode.callers:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.callers, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.callers, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken, symbolKind: symbolKind);
             case SearchMode.implementations:
-                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.implementations, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
+                return _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.implementations, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken, symbolKind: symbolKind);
             case SearchMode.attribute:
                 return _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, cancellationToken: cancellationToken);
             default:
@@ -236,15 +236,16 @@ public class WorkspaceReadNavigationTools
         }
 
         var searchResult = await DispatchSearchCore(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
-        if (mode is SearchMode.references or SearchMode.callers or SearchMode.implementations && symbolKind != SymbolKindFilter.any)
+        // A usage query may carry a signature, Run(int); the zero-hit evidence looks for the bare name.
+        var evidenceQuery = query;
+        if (mode is SearchMode.references or SearchMode.callers or SearchMode.implementations
+            && RoslynSentinel.Engines.Core.Resolution.SignatureEntries.TrySplitSignature(query!, out var bareName) is not null)
         {
-            const string symbolKindNote = "Note: symbolKind is ignored in modes references, callers and implementations (it only filters mode symbol).";
-            // Lands in errorData.otherData on a failure, else in the payload's otherData.
-            searchResult = (SentinelCallToolResult<object>)searchResult.WithAddedErrorItems([new OtherDataItem(OtherDataItem.Sources.Search, symbolKindNote)]);
+            evidenceQuery = bareName;
         }
 
         // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
-        return mode == SearchMode.symbol ? searchResult : _service.AddZeroHitEvidence(mode, query, searchResult);
+        return mode == SearchMode.symbol ? searchResult : _service.AddZeroHitEvidence(mode, evidenceQuery, searchResult);
     }
 
     /// <summary>

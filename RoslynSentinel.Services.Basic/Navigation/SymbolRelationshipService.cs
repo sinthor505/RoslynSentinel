@@ -8,6 +8,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Common.Resolution;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
@@ -332,7 +333,7 @@ public class SymbolRelationshipService
         }
 
         var scope = includeTests ? "all projects including test projects" : "non-test projects only (includeTests: false)";
-        return $" Searched {scope} for the declaration resolved from '{symbolName}'. If you expected hits, pin the right declaration with filePath and contextSnippet, or scan text with {ToolCallHint.Call("Search", ("mode", "text"), ("query", symbolName))}.";
+        return $" Searched {scope} for the declaration resolved from '{symbolName}'. If you expected hits, pin the right declaration with filePath and contextSnippet, or scan text with {ToolCallHint.Call("Search", ("mode", "text"), ("query", SignatureEntries.IsSignatureEntry(symbolName) ? SignatureEntries.NameOf(symbolName) : symbolName))}.";
     }
 
     // otherData items for the non-empty notes; null when there are none, so the member is omitted from the payload.
@@ -365,10 +366,13 @@ public class SymbolRelationshipService
                 ToolCallContext.Current?.ToolName ?? "Search",
                 string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : null);
 
-    public async Task<SentinelCallToolResult<object>> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default)
+    public async Task<SentinelCallToolResult<object>> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
     {
         try
         {
+            // Run(int) selects an overload: the engine gets the bare name and the entry. A name without '(' passes as written.
+            var signatureEntry = SignatureEntries.TrySplitSignature(symbolName, out var bareName);
+            var targetName = signatureEntry is null ? symbolName : bareName;
             FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
             var testDocProjects = includeTests
                 ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -376,7 +380,7 @@ public class SymbolRelationshipService
             var droppedProjectNames = new List<string>();
             if (kind == FindReferencesKind.callers)
             {
-                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
                 var result = ExcludeTestHits(hits.Items.ToList(), c => c.FilePath, testDocProjects, droppedProjectNames);
                 var summary = SummarizeListResult.Build(result, c => c.FilePath);
                 return new SentinelCallToolResult<object>
@@ -395,7 +399,7 @@ public class SymbolRelationshipService
 
             if (kind == FindReferencesKind.implementations)
             {
-                var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
                 var result = ExcludeTestHits(hits.Items.ToList(), i => i.FilePath, testDocProjects, droppedProjectNames);
                 var summary = SummarizeListResult.Build(result, i => i.FilePath ?? "(unknown)");
                 return new SentinelCallToolResult<object>
@@ -411,7 +415,7 @@ public class SymbolRelationshipService
 
             if (kind == FindReferencesKind.all)
             {
-                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
                 var callers = hits.Items.ToList();
                 // The implementations half is structurally inapplicable for a concrete target (sealed type,
                 // struct, non-virtual member): that is "nothing to implement", not a failure of the whole
@@ -420,7 +424,7 @@ public class SymbolRelationshipService
                 List<ImplementationInfo> implementations;
                 try
                 {
-                    implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true)).Items.ToList();
+                    implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true, signatureEntry: signatureEntry, symbolKind: symbolKind)).Items.ToList();
                 }
                 catch (ToolTargetIneligibleException)
                 {
