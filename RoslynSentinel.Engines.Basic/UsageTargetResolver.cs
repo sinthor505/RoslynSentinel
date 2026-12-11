@@ -93,6 +93,45 @@ internal class UsageTargetResolver
             ? ResolveCallersTargetAsync(query, cancellationToken)
             : ResolveImplementationsTargetAsync(query, cancellationToken);
 
+    /// <summary>
+    /// The symbols declared by the declaration that spans declarationSpan in the committed snapshot, for a caller that has
+    /// already resolved the declaration: nothing is looked up by name. A field or event field declares one symbol per
+    /// declarator; a positional record parameter declares its property. Throws ToolNotFoundException when any of them
+    /// cannot be obtained, so the lookup never reads as zero usages.
+    /// </summary>
+    public async Task<(Solution Solution, IReadOnlyList<ISymbol> Symbols)> ResolveDeclaredSymbolsAsync(
+        FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken)
+    {
+        // READCHOKEPOINT-CAST: see SymbolNavigationEngine.LocateSymbolAsync for rationale (production-caller cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        var declaration = root is null || !root.FullSpan.Contains(declarationSpan)
+            ? null
+            : root.FindNode(declarationSpan).DescendantNodesAndSelf()
+                .FirstOrDefault(n => n.Span == declarationSpan && n is MemberDeclarationSyntax or ParameterSyntax);
+
+        List<ISymbol?> symbols = (model is null ? null : declaration) switch
+        {
+            null => [],
+            ParameterSyntax parameter => [SyntaxTargetResolver.PositionalRecordProperty(model!, parameter, cancellationToken)],
+            BaseFieldDeclarationSyntax field => field.Declaration.Variables
+                .Select(v => model!.GetDeclaredSymbol(v, cancellationToken))
+                .ToList(),
+            _ => [model!.GetDeclaredSymbol(declaration!, cancellationToken)],
+        };
+
+        if (symbols.Count == 0 || symbols.Any(s => s is null))
+        {
+            throw new ToolNotFoundException(
+                $"could not obtain the symbol of the declaration in '{filePath}'. The usage lookup never ran, so this is not a zero-references result.",
+                MissingTargetKinds.Symbol, missingTargetName: filePath.ToString());
+        }
+
+        return (solution, symbols.OfType<ISymbol>().ToList());
+    }
+
     // The sentence a snippet miss adds when the name is a positional record parameter in the file; empty when it is not.
     private static string DescribePositionalParameters(IReadOnlyList<ParameterSyntax> parameters, string symbolName)
     {

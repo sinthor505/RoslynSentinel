@@ -834,11 +834,13 @@ public class RefactoringStructuralService
         // A local function is covered by the engine's semantic usage check (SymbolFinder over the solution). The name-based
         // caller/implementation precheck below could match a same-named member elsewhere, so it is skipped for a local function.
         var isLocalFunctionTarget = await _memberEditEngine.IsLocalFunctionRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken, preferredTarget);
-        // A constructor is covered by the engine's semantic usage check too: the name-based precheck resolves by name alone and is ambiguous for a type and its constructor.
-        if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not ConstructorDeclarationSyntax)
+        // A constructor is covered by the engine's semantic usage check too. With no removal target there is nothing to
+        // check, and the engine's removal below reports the miss.
+        if (!skipPrecheck && !isTypeTarget && !isLocalFunctionTarget && removalNode is not (null or ConstructorDeclarationSyntax))
         {
-            var callers = await _symbolNavigationEngine.FindCallersAsync(filePathResolved, memberName, containingType: string.IsNullOrWhiteSpace(containerName) ? null : containerName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
-            var implementations = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, memberName, containingType: string.IsNullOrWhiteSpace(containerName) ? null : containerName, contextSnippet: contextSnippet, lineBefore: lineBefore, lineAfter: lineAfter, cancellationToken: cancellationToken);
+            // The precheck searches the symbols of the declaration resolved above, never the name again.
+            var callers = await _symbolNavigationEngine.FindCallersOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
+            var implementations = await _symbolNavigationEngine.FindImplementationsOfDeclarationAsync(filePathResolved, removalNode.Span, cancellationToken);
             if (callers.Count > 0 || implementations.Count > 0)
             {
                 var parts = new List<string>();

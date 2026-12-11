@@ -1528,6 +1528,7 @@ public class SymbolNavigationEngine
     /// Unlike FindCallersWithTargetAsync, call sites of the whole family are kept even when containingType or
     /// contextSnippet selected one member, because callers of this method ask whether a member is in use.
     /// </summary>
+    // TODO: FindCallersAsync and FindImplementationsForMemberAsync have only test callers; repoint those tests and remove both
     public async Task<List<CallerInfo>> FindCallersAsync(
         string? filePath,
         string symbolName,
@@ -1583,8 +1584,15 @@ public class SymbolNavigationEngine
         }
 
         var results = new List<CallerInfo>();
-        var seen = new HashSet<string>();
+        await AddCallerRowsAsync(references, solution, new HashSet<string>(), results, cancellationToken);
 
+        return new UsageSearchHits<CallerInfo>(results, target, hiddenCount, hiddenMembers);
+    }
+
+    // One row per referencing file line; seen carries the lines already listed across several searches.
+    private static async Task AddCallerRowsAsync(
+        IEnumerable<ReferencedSymbol> references, Solution solution, HashSet<string> seen, List<CallerInfo> results, CancellationToken cancellationToken)
+    {
         foreach (var refGroup in references)
         {
             foreach (var location in refGroup.Locations)
@@ -1658,8 +1666,89 @@ public class SymbolNavigationEngine
                 ));
             }
         }
+    }
 
-        return new UsageSearchHits<CallerInfo>(results, target, hiddenCount, hiddenMembers);
+    /// <summary>
+    /// The call sites, across the whole override/implementation family, of every symbol the declaration at declarationSpan
+    /// declares. For a caller that has already resolved the declaration and asks whether it is in use.
+    /// </summary>
+    public async Task<List<CallerInfo>> FindCallersOfDeclarationAsync(
+        FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken = default)
+    {
+        var (solution, symbols) = await _resolver.ResolveDeclaredSymbolsAsync(filePath, declarationSpan, cancellationToken);
+        var results = new List<CallerInfo>();
+        var seen = new HashSet<string>();
+        foreach (var symbol in symbols)
+        {
+            var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+            await AddCallerRowsAsync(references, solution, seen, results, cancellationToken);
+        }
+
+        return results;
+    }
+
+    /// <summary>
+    /// The implementations of every symbol the declaration at declarationSpan declares; empty for a symbol that cannot be
+    /// implemented or overridden.
+    /// </summary>
+    public async Task<List<ImplementationInfo>> FindImplementationsOfDeclarationAsync(
+        FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken = default)
+    {
+        var (solution, symbols) = await _resolver.ResolveDeclaredSymbolsAsync(filePath, declarationSpan, cancellationToken);
+        var results = new List<ImplementationInfo>();
+        foreach (var symbol in symbols.Where(CanHaveImplementations))
+        {
+            results.AddRange(await CollectImplementationsAsync(symbol, solution, cancellationToken));
+        }
+
+        return results.Distinct().ToList();
+    }
+
+    // A type is implementable when something can derive from / implement it: an interface, an abstract class or any
+    // non-sealed, non-static class. A member needs to be abstract, virtual, an override or an interface member.
+    private static bool CanHaveImplementations(ISymbol symbol)
+        => symbol is INamedTypeSymbol namedTarget
+            ? namedTarget.TypeKind is TypeKind.Class or TypeKind.Interface && !namedTarget.IsSealed && !namedTarget.IsStatic
+            : symbol.IsAbstract || symbol.IsVirtual || symbol.IsOverride
+                || symbol.ContainingType?.TypeKind == TypeKind.Interface;
+
+    private static async Task<List<ImplementationInfo>> CollectImplementationsAsync(ISymbol symbol, Solution solution, CancellationToken cancellationToken)
+    {
+        IEnumerable<ISymbol> implementations = await SymbolFinder.FindImplementationsAsync(symbol, solution, null, cancellationToken);
+
+        // FindImplementationsAsync returns nothing for the overrides of a class member, so a virtual or abstract
+        // method/property/event (or an override that is itself overridden) would read as zero implementations
+        // with derived overrides present. Union in its overrides (FindOverridesAsync is transitive).
+        if (symbol is IMethodSymbol or IPropertySymbol or IEventSymbol
+            && symbol.ContainingType is { TypeKind: TypeKind.Class }
+            && (symbol.IsVirtual || symbol.IsAbstract || symbol.IsOverride))
+        {
+            var overrides = await SymbolFinder.FindOverridesAsync(symbol, solution, null, cancellationToken);
+            implementations = implementations.Concat(overrides).Distinct(SymbolEqualityComparer.Default).ToList();
+        }
+
+        // SymbolFinder.FindImplementationsAsync only finds interface implementers and returns nothing for a
+        // class symbol, so an abstract/non-sealed class would read as "confirmed zero implementations" even
+        // with derived classes present. Union in the transitive derived classes for a class target.
+        if (symbol is INamedTypeSymbol { TypeKind: TypeKind.Class } classTarget)
+        {
+            var derived = await SymbolFinder.FindDerivedClassesAsync(classTarget, solution, true, null, cancellationToken);
+            implementations = implementations.Concat(derived).Distinct(SymbolEqualityComparer.Default).ToList();
+        }
+
+        var results = new List<ImplementationInfo>();
+        foreach (var impl in implementations)
+        {
+            var loc = impl.Locations.FirstOrDefault(l => l.IsInSource);
+            results.Add(new ImplementationInfo(
+                TypeName: impl.ToDisplayString(),
+                FilePath: loc?.SourceTree?.FilePath,
+                Line: loc != null ? loc.GetLineSpan().StartLinePosition.Line + 1 : null,
+                Kind: impl.Kind.ToString()
+            ));
+        }
+
+        return results;
     }
 
     /// <summary>
@@ -1714,13 +1803,7 @@ public class SymbolNavigationEngine
         // with zero implementations is a trustworthy, non-ambiguous "confirmed zero" answer, not a
         // symptom of the wrong-candidate disambiguation problem this check exists to catch.
         var skipStructuralCheck = !string.IsNullOrWhiteSpace(filePath);
-        // A type is implementable when something can derive from / implement it: an interface, an abstract
-        // class or any non-sealed, non-static class. Sealed classes, structs, enums, delegates and static
-        // classes cannot have implementations.
-        var isImplementable = symbol is INamedTypeSymbol namedTarget
-            ? namedTarget.TypeKind is TypeKind.Class or TypeKind.Interface && !namedTarget.IsSealed && !namedTarget.IsStatic
-            : symbol.IsAbstract || symbol.IsVirtual || symbol.IsOverride
-                || symbol.ContainingType?.TypeKind == TypeKind.Interface;
+        var isImplementable = CanHaveImplementations(symbol);
         // Type eligibility applies on every path, including filePath: a type resolved from the named
         // file is just as unable to have implementations when sealed/static/struct/enum/delegate.
         // skipStructuralCheck only relaxes the member check below (a pinned concrete member is a
@@ -1747,41 +1830,7 @@ public class SymbolNavigationEngine
                 $"same-named candidate ('{symbolName}') with its containing type and kind.");
         }
 
-        IEnumerable<ISymbol> implementations = await SymbolFinder.FindImplementationsAsync(symbol, solution, null, cancellationToken);
-
-        // FindImplementationsAsync returns nothing for the overrides of a class member, so a virtual or abstract
-        // method/property/event (or an override that is itself overridden) would read as zero implementations
-        // with derived overrides present. Union in its overrides (FindOverridesAsync is transitive).
-        if (symbol is IMethodSymbol or IPropertySymbol or IEventSymbol
-            && symbol.ContainingType is { TypeKind: TypeKind.Class }
-            && (symbol.IsVirtual || symbol.IsAbstract || symbol.IsOverride))
-        {
-            var overrides = await SymbolFinder.FindOverridesAsync(symbol, solution, null, cancellationToken);
-            implementations = implementations.Concat(overrides).Distinct(SymbolEqualityComparer.Default).ToList();
-        }
-
-        // SymbolFinder.FindImplementationsAsync only finds interface implementers and returns nothing for a
-        // class symbol, so an abstract/non-sealed class would read as "confirmed zero implementations" even
-        // with derived classes present. Union in the transitive derived classes for a class target.
-        if (symbol is INamedTypeSymbol { TypeKind: TypeKind.Class } classTarget)
-        {
-            var derived = await SymbolFinder.FindDerivedClassesAsync(classTarget, solution, true, null, cancellationToken);
-            implementations = implementations.Concat(derived).Distinct(SymbolEqualityComparer.Default).ToList();
-        }
-
-        var results = new List<ImplementationInfo>();
-
-        foreach (var impl in implementations)
-        {
-            var loc = impl.Locations.FirstOrDefault(l => l.IsInSource);
-            results.Add(new ImplementationInfo(
-                TypeName: impl.ToDisplayString(),
-                FilePath: loc?.SourceTree?.FilePath,
-                Line: loc != null ? loc.GetLineSpan().StartLinePosition.Line + 1 : null,
-                Kind: impl.Kind.ToString()
-            ));
-        }
-
+        var results = await CollectImplementationsAsync(symbol, solution, cancellationToken);
         return new UsageSearchHits<ImplementationInfo>(results, target, 0, []);
     }
 
