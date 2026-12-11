@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Roslyn Features host adapter - resolved (2026-12-11)
+
+Roslyn Features host adapter (2026-12-11) - one shared adapter in a new `Engines.RoslynFeatures` trial project that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, ExtractInterface by reflected options) and returns typed results for the write chokepoint, plus an Experimental `use_index_from_end_roslyn` smoke path; prerequisite for every audit candidate below; 11 steps; effort L - [plan](plans/plan_roslyn_features_host_adapter.md)
+
+Evidence: 6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098, 2dd64d72, 9fd2e5b6, 7882123d, b528c348; full run 14517 passed, 0 failed; rehome follow-up in TODO.md
+
 ## Resolver plan 4 of 4, reads and ratchet - resolved (2026-12-11)
 
 Resolver plan 4 of 4, reads and ratchet (2026-12-09) - read-side picks refuse or disclose, exact retry call per candidate row, override/implementation families as one usage target, `TraceVariableLifetime` (D19), `Search(references/callers)` signature and `symbolKind`, `containerName` on every tool, wider ratchet; APPROVED 2026-12-10, 21 steps; effort L - [plan](plans/closed/plan_resolver_reads_and_ratchet.md)

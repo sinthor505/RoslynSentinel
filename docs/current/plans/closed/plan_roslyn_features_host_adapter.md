@@ -1,10 +1,10 @@
 # Plan: shared host adapter that runs Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-9 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098, 2dd64d72, 9fd2e5b6). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
+**Status:** IMPLEMENTED 2026-12-11. Steps 1-10 in 6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098, 2dd64d72, 9fd2e5b6, 7882123d; dedicated `ProviderFailed` code b528c348; close-out in the commit carrying `Closes: plan_roslyn_features_host_adapter`. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
 
 ## Problem
 
-Source: [proposal_roslyn_features_host_adapter.md](../proposals/proposal_roslyn_features_host_adapter.md).
+Source: [proposal_roslyn_features_host_adapter.md](../../proposals/proposal_roslyn_features_host_adapter.md).
 
 71 of 75 candidate rows in the Roslyn Features audit are `call-*` verdicts that need one shared piece that
 starts Roslyn's refactoring providers, code fix providers and IDE analyzers in our process and hands the
@@ -414,6 +414,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors; T4, T37, T38, T38b pass; Ratchet-category tests green.
 - Defaults: any other `CodeActionWithOptions` still returns `OptionsRequired`.
 - Effort: M. Lane: implementer-senior, then test-writer.
+- Done: 7882123d. Roslyn's ExtractInterface also returns an internal `DocumentNavigationOperation` (caret move only); `ConvertOperationsAsync` ignores it, matched by type full name, and an extra pin test `DocumentNavigationOperationTypeStillExistsUnderItsPinnedName` guards the name. The action is selected inside `RunExtractInterfaceAsync` (the single `CodeActionWithOptions`); several -> `SelectorAmbiguous`.
 
 ### Step 11 - Close-out
 - Files: `docs/current/TODO.md`, `docs/current/references/reference_architecture_map.md` (add the project to its Layers table and a
@@ -428,6 +429,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
   `docs/known-build-warnings.*.txt`.
 - Defaults: unfinished stages are reported, never stubbed.
 - Effort: S. Lane: direct edit (3 docs).
+- Done: stub search 0; full suite 14517 passed, 0 failed, 537 skipped; the architecture map row, proposal Status and a TODO.md rehome line are in (also covers the dedicated `ProviderFailed` code decision). Plus b528c348: dedicated `ToolErrorCode.ProviderFailed` (owner request mid-run).
 
 ## Tests
 
@@ -499,7 +501,7 @@ T33 compares by `Contains("^1")` only; Roslyn's output may differ from the sibli
 
 ## Risks and open decisions
 
-- Open (non-blocking, raised at Step 8): keep `ProviderFailed` on `ToolErrorCode.TargetIneligible`, or add a dedicated code later as a separate wire-addition slice (recommended: later, outside this plan). Nothing in this plan depends on it.
+- Settled 2026-12-11 (owner, mid-run): `ProviderFailed` gets a dedicated `ToolErrorCode.ProviderFailed`, added now (b528c348), replacing the interim `TargetIneligible` mapping noted at Step 8 (D18's `Exception` was blocked by `ExceptionCodeUseRatchetTests`).
 - The new `.cs` files in the new projects need the projects loaded; if `CreateFile` still refuses after `LoadSolution(forceReload: true)`,
   report `TOOL-GAP:` (route read from source, not run: the design session never edits the repo).
 - `RoslynFeatureRunner` signatures are the contract of Steps 5-10; a change is made in the step that needs it and reported.

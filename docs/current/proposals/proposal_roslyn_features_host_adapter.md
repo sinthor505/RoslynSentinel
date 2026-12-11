@@ -1,6 +1,6 @@
 # Shared host adapter that calls Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** APPROVED 2026-12-11. Plan: plans/plan_roslyn_features_host_adapter.md (all open questions settled there; D0-D20).
+**Status:** IMPLEMENTED 2026-12-11. Plan: plans/closed/plan_roslyn_features_host_adapter.md (all open questions settled there; D0-D20); trial project `Engines.RoslynFeatures`, no current tool switched.
 
 ## Motivation
 
