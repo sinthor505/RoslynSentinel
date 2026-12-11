@@ -2294,7 +2294,7 @@ public class SignatureEditEngine
                     return;
                 }
 
-                check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, changedMethod, methodName, newParameterList, declarationPath, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
+                check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, [new ChangedDeclaration(changedMethod, newParameterList, declarationPath)], methodName, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

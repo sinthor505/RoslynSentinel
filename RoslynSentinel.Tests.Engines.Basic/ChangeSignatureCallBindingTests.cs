@@ -395,7 +395,7 @@ public class ChangeSignatureCallBindingTests
         var method = await MethodSymbolAsync(solution, declarationPath, "Save");
 
         // The trial is the original solution, so no member with the declared new parameter list exists and the check cannot pair the changed member.
-        var result = await ChangeSignatureCallBindingCheck.CheckAsync(solution, solution, method, "Save", SyntaxFactory.ParseParameterList("(int z)"), declarationPath, false, Array.Empty<(string FilePath, int Line)>(), Array.Empty<(string FilePath, int Line)>());
+        var result = await ChangeSignatureCallBindingCheck.CheckAsync(solution, solution, [new ChangedDeclaration(method, SyntaxFactory.ParseParameterList("(int z)"), declarationPath)], "Save", false, Array.Empty<(string FilePath, int Line)>(), Array.Empty<(string FilePath, int Line)>());
 
         Assert.That(result.Status, Is.EqualTo(CallBindingCheckStatus.CheckFailed));
         Assert.That(result.IsRefusal, Is.True, "A check that cannot run must refuse, never pass");

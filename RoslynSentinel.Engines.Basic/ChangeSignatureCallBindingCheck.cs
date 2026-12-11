@@ -28,38 +28,48 @@ public static class ChangeSignatureCallBindingCheck
     /// </summary>
     /// <param name="original">The committed solution before the change.</param>
     /// <param name="trial">The same solution with the change's planned file texts applied.</param>
-    /// <param name="changedMethod">The changed method or constructor as a symbol of <paramref name="original"/>.</param>
+    /// <param name="changed">Every changed declaration: its symbol in <paramref name="original"/>, the new parameter list (used to find the new member in the trial) and the file that declares it.</param>
     /// <param name="methodName">The name the change targets (the type name for a constructor).</param>
-    /// <param name="newParameterList">The new parameter list the change declares, used to find the new member in the trial.</param>
-    /// <param name="declarationPath">Path of the file that declares the changed member.</param>
-    /// <param name="keepsWrapper">True when the old signature stays as an [Obsolete] wrapper.</param>
+    /// <param name="keepsWrapper">True when the old signature stays as an [Obsolete] wrapper; only honoured for a single declaration.</param>
     /// <param name="migratedSites">File and 1-based line of every call site the change rewrites.</param>
     /// <param name="leftOnWrapperSites">File and 1-based line of every call site the change leaves alone (skipped).</param>
-    public static async Task<CallBindingCheckResult> CheckAsync(Solution original, Solution trial, IMethodSymbol changedMethod, string methodName, ParameterListSyntax newParameterList, string declarationPath, bool keepsWrapper, IReadOnlyCollection<(string FilePath, int Line)> migratedSites, IReadOnlyCollection<(string FilePath, int Line)> leftOnWrapperSites, CancellationToken cancellationToken = default)
+    public static async Task<CallBindingCheckResult> CheckAsync(Solution original, Solution trial, IReadOnlyList<ChangedDeclaration> changed, string methodName, bool keepsWrapper, IReadOnlyCollection<(string FilePath, int Line)> migratedSites, IReadOnlyCollection<(string FilePath, int Line)> leftOnWrapperSites, CancellationToken cancellationToken = default)
     {
         try
         {
-            var oldId = changedMethod.OriginalDefinition.GetDocumentationCommentId();
-            var containerId = changedMethod.ContainingType.OriginalDefinition.GetDocumentationCommentId();
-            if (oldId is null || containerId is null)
+            if (changed.Count == 0)
             {
-                return CallBindingCheckResult.Failed($"the changed member '{methodName}' has no documentation id");
+                return CallBindingCheckResult.Failed($"no changed declaration of '{methodName}' was given");
             }
 
-            var (newId, failure) = await FindNewIdAsync(trial, declarationPath, methodName, containerId, newParameterList, cancellationToken);
-            if (newId is null)
+            var idMap = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var declaration in changed)
             {
-                return CallBindingCheckResult.Failed(failure!);
+                var oldId = declaration.Symbol.OriginalDefinition.GetDocumentationCommentId();
+                var containerId = declaration.Symbol.ContainingType.OriginalDefinition.GetDocumentationCommentId();
+                if (oldId is null || containerId is null)
+                {
+                    return CallBindingCheckResult.Failed($"the changed member '{methodName}' has no documentation id");
+                }
+
+                var (newId, failure) = await FindNewIdAsync(trial, declaration.DeclarationPath, methodName, containerId, declaration.NewParameterList, cancellationToken);
+                if (newId is null)
+                {
+                    return CallBindingCheckResult.Failed(failure!);
+                }
+
+                idMap[oldId] = newId;
             }
 
+            var wrapper = keepsWrapper && changed.Count == 1;
             var migrated = new HashSet<string>(migratedSites.Select(s => SiteKey(s.FilePath, s.Line)), StringComparer.OrdinalIgnoreCase);
             var stayed = new HashSet<string>(leftOnWrapperSites.Select(s => SiteKey(s.FilePath, s.Line)), StringComparer.OrdinalIgnoreCase);
             var expectations = new CallBindingExpectations
             {
-                MemberIdMap = new Dictionary<string, string>(StringComparer.Ordinal) { [oldId] = newId },
-                ExpectedTargetsForSite = site => ExpectedTargets(site, oldId, newId, keepsWrapper, migrated, stayed),
+                MemberIdMap = idMap,
+                ExpectedTargetsForSite = site => ExpectedTargets(site, idMap, wrapper, migrated, stayed),
                 // Only the wrapper is generated; the new member's body is the old body, so it must pair one to one through the id map.
-                AddedMemberIds = keepsWrapper ? new[] { oldId } : null,
+                AddedMemberIds = wrapper ? idMap.Keys.ToArray() : null,
             };
             return await CallBindingCheck.CheckAsync(original, trial, new CallBindingScope(new[] { methodName }), expectations, cancellationToken);
         }
@@ -74,20 +84,22 @@ public static class ChangeSignatureCallBindingCheck
         }
     }
 
-    /// <summary>The ids a call may bind to after the change, given the call as it bound before; null for a call that did not involve the changed member.</summary>
-    private static IReadOnlyCollection<string>? ExpectedTargets(CallBindingObservation site, string oldId, string newId, bool keepsWrapper, HashSet<string> migrated, HashSet<string> stayed)
+    /// <summary>The ids a call may bind to after the change, given the call as it bound before; null for a call that did not involve a changed member.</summary>
+    private static IReadOnlyCollection<string>? ExpectedTargets(CallBindingObservation site, Dictionary<string, string> idMap, bool keepsWrapper, HashSet<string> migrated, HashSet<string> stayed)
     {
         var isCandidateSet = site.BoundId.StartsWith(CandidatesPrefix, StringComparison.Ordinal);
         var before = isCandidateSet ? site.BoundId[CandidatesPrefix.Length..].Split('|') : new[] { site.BoundId };
-        if (!before.Contains(oldId, StringComparer.Ordinal))
+        var oldId = before.FirstOrDefault(idMap.ContainsKey);
+        if (oldId is null)
         {
             return null;
         }
 
+        var newId = idMap[oldId];
         if (isCandidateSet)
         {
-            // nameof(M) or another bind that sees every overload: the set loses the old id unless a wrapper keeps it, and gains the new one.
-            return new[] { Candidates(before.Where(id => keepsWrapper || id != oldId).Append(newId)) };
+            // nameof(M) or another bind that sees every overload: the set loses each old id unless a wrapper keeps it, and gains the new ones.
+            return new[] { Candidates(before.Where(id => keepsWrapper || !idMap.ContainsKey(id)).Concat(before.Where(idMap.ContainsKey).Select(id => idMap[id]))) };
         }
 
         if (!keepsWrapper)
