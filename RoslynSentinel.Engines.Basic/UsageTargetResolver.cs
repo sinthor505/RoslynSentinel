@@ -723,7 +723,18 @@ internal class UsageTargetResolver
             };
         }
 
-        return CandidateSelectionBuilder.Build(shown.Select(c => Key(c.Symbol)).ToList(), FullValues, Narrow);
+        var shownKeys = shown.Select(c => Key(c.Symbol)).ToList();
+        var built = CandidateSelectionBuilder.Build(shownKeys, FullValues, Narrow);
+
+        // A top-level type has no selector value, and the builder tries no empty subset: when the bare name alone resolves
+        // to it (a type wins over its own constructors), the retry is the name with no selector.
+        var typeKeys = universe.OfType<INamedTypeSymbol>().Select(DeclarationKey).ToHashSet();
+        var byBareName = universe.Where(s => !IsOwnConstructor(s, typeKeys)).Select(Key).ToList();
+        return built
+            .Select((selections, i) => selections.Count == 0 && byBareName is [var only] && shownKeys[i] == only
+                ? [new RoslynSentinel.Common.Resolution.CandidateSelection()]
+                : selections)
+            .ToList();
     }
 
     internal static (string File, int Line, string Snippet, string LineBefore, bool IsUnique) ResolveDeclarationSite(SemanticSymbolCandidate c)
@@ -897,7 +908,7 @@ internal class UsageTargetResolver
         var others = BuildAmbiguousCandidates(alternatives, [chosen]).Take(Math.Min(alternatives.Count, 10)).ToList();
         var trace = ResolutionTrace.Create(
             string.IsNullOrWhiteSpace(query.FilePath) ? "byName" : "file",
-            $"name={query.SymbolName} signature={query.SignatureEntry} symbolKind={query.SymbolKind} containingType={query.ContainingType} snippet={query.ContextSnippet != null} includeTests={query.IncludeTests} purpose={query.Purpose}",
+            $"name={query.SymbolName} signature={query.SignatureEntry} symbolKind={query.SymbolKind} containerName={query.ContainingType} snippet={query.ContextSnippet != null} includeTests={query.IncludeTests} purpose={query.Purpose}",
             matches.Count,
             ResolutionOutcomes.Resolved,
             rule,
@@ -1129,7 +1140,7 @@ internal class UsageTargetResolver
             throw new ToolAmbiguousMatchException(
                 $"symbolName '{query.SymbolName}' is ambiguous - the contextSnippet resolves to {competing.Count} different symbols. " +
                 "This is NOT a confirmed result for any single symbol - resolution stopped before the lookup ran. " +
-                DescribeCandidateLocations(competing, notCounted) + "Supply filePath or containingType to pin resolution to the one you mean.",
+                DescribeCandidateLocations(competing, notCounted) + "Supply filePath or containerName to pin resolution to the one you mean.",
                 BuildAmbiguousCandidates(competing, notCounted));
         }
 

@@ -24,7 +24,6 @@ public static class ResolutionOutcomes
 public static class SelectorParameters
 {
     public const string ContainerName = "containerName";
-    public const string ContainingType = "containingType";
     public const string ContextSnippet = "contextSnippet";
     public const string LineBefore = "lineBefore";
     public const string LineAfter = "lineAfter";
@@ -32,5 +31,5 @@ public static class SelectorParameters
     public const string SymbolKind = "symbolKind";
 
     /// <summary>Every selector parameter name.</summary>
-    public static IReadOnlyList<string> All { get; } = [ContainerName, ContainingType, ContextSnippet, LineBefore, LineAfter, PreferredTarget, SymbolKind];
+    public static IReadOnlyList<string> All { get; } = [ContainerName, ContextSnippet, LineBefore, LineAfter, PreferredTarget, SymbolKind];
 }

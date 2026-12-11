@@ -48,10 +48,10 @@ public class WorkspaceReadNavigationTools
     public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
-        [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containingType = null,
+        [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containerName = null,
         [Description(ToolParams.ListAllKindValues)] [ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
-        => _service.GetFileOutline(reason, filePath, containingType: containingType, kind: kind, cancellationToken: cancellationToken);
+        => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken);
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListAll", ReadOnly = true)]
@@ -132,7 +132,7 @@ public class WorkspaceReadNavigationTools
     [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
     [ExternalInputRequired(DataTag.SymbolKind)] SymbolKindFilter symbolKind = SymbolKindFilter.any,
     [Description("Type that declares the name: symbol, references, callers, implementations modes; declaration-kind modes filter by container.")]
-        [ExternalInputRequired(DataTag.ContainingType)] string? containingType = null,
+        [ExternalInputRequired(DataTag.ContainingType)] string? containerName = null,
     [Description("symbol mode.")]
         [ExternalInputRequired(DataTag.ContainingNamespace)] string? containingNamespace = null,
     [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
@@ -148,7 +148,7 @@ public class WorkspaceReadNavigationTools
     [Description("attribute mode: owner also carries this attribute.")] string? hasAttribute = null,
     [Description("text mode: 0-10 lines around each match.")] int contextLines = 0,
     CancellationToken cancellationToken = default)
-    => DispatchSearch(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
+    => DispatchSearch(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     /// <summary>
     /// Hard cap on rows returned by Search in declaration-kind modes; extra matches are counted in the payload's summary and flagged by a payload otherData note.
@@ -271,7 +271,7 @@ public class WorkspaceReadNavigationTools
         // maxResults is a cap, so ignoring it outside text mode is harmless; an error only costs a weak model a turn.
         Check("contextLines", contextLines != 0, mode == SearchMode.text, "mode text only");
         Check("symbolKind", symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
-        Check("containingType", !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
+        Check("containerName", !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
         Check("containingNamespace", !string.IsNullOrWhiteSpace(containingNamespace), mode == SearchMode.symbol, "mode symbol only");
         Check("hasAttribute", !string.IsNullOrWhiteSpace(hasAttribute), mode == SearchMode.attribute, "mode attribute only");
         Check("contextSnippet", !string.IsNullOrWhiteSpace(contextSnippet), isUsageMode, "modes references, callers, implementations only");

@@ -130,7 +130,7 @@ public static class FaultScenarios
         ResumeFaultTool: "Search",
         ResumeFaultSeeded: true,
         ResumeFaultArguments: """
-            {"reason":"find ApplyLoyaltyBonus in OrderPricingCalculator so it can be renamed","mode":"symbol","query":"ApplyLoyaltyBonus","containingType":"OrderPricingCalculator"}
+            {"reason":"find ApplyLoyaltyBonus in OrderPricingCalculator so it can be renamed","mode":"symbol","query":"ApplyLoyaltyBonus","containerName":"OrderPricingCalculator"}
             """,
         EndOnCorrectFinalState: true);
 

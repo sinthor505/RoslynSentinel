@@ -59,7 +59,7 @@ public class AmbiguousCandidateTopLevelTypeTests
 
         foreach (var row in json.EnumerateArray())
         {
-            Assert.That(row.TryGetProperty("containingType", out _), Is.False);
+            Assert.That(row.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(nameof(AmbiguousCandidate.ContainingType)), out _), Is.False);
             Assert.That(row.TryGetProperty("isTopLevel", out _), Is.False);
             Assert.That(row.TryGetProperty("containingNamespace", out _), Is.False);
             Assert.That(row.GetProperty("symbol").GetString(), Does.StartWith("GitWorktree.Widget"));

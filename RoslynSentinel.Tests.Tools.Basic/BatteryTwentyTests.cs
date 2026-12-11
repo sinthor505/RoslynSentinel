@@ -546,7 +546,7 @@ public class BatteryTwentyTests
     public async Task SearchCallersMode_ContainingType_NarrowsAmbiguousMemberName()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } } public class Beta { public void Run() { } } public class Caller { public void Use(Beta b) { b.Run(); } }", "Test.cs");
-        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containingType: "Beta");
+        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Beta");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var callers = (CallersSearchResult)result.SuccessData!;
@@ -557,7 +557,7 @@ public class BatteryTwentyTests
     public async Task SearchCallersMode_ContainingType_IsNotRejectedAsMisplaced()
     {
         SetSource("namespace TestProj; public class Alpha { public void Run() { } }", "Test.cs");
-        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containingType: "Nope");
+        var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope");
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("ignores:"));
         Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.Exception));

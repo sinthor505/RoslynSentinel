@@ -23,7 +23,7 @@ public class SymbolNavigationTools
         [Description("Restricts the search to one kind of symbol.")]
         [ExternalInputRequired(DataTag.SymbolKind)] SymbolKindFilter symbolKind = SymbolKindFilter.any,
         [Description("Restricts results to symbols declared inside this type, to disambiguate a common member name.")]
-        [ExternalInputRequired(DataTag.ContainingType)] string? containingType = null,
+        [ExternalInputRequired(DataTag.ContainingType)] string? containerName = null,
         [Description("Restricts results to symbols declared inside this namespace.")]
         [ExternalInputRequired(DataTag.ContainingNamespace)] string? containingNamespace = null,
         [ExternalInputRequired(DataTag.ProjectName)] string? projectName = null,
@@ -31,7 +31,7 @@ public class SymbolNavigationTools
         [Description("false enables a prefix/contains search instead of an exact name match.")]
         [ToolOption(ToolOptionTag.MatchType)] bool exactMatch = true,
         CancellationToken cancellationToken = default) =>
-        _service.LocateSymbol(reason, symbolName, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
+        _service.LocateSymbol(reason, symbolName, symbolKind, containerName, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "InspectSymbol", ReadOnly = true)]
     [Produces(DataTag.DocCommentId)]

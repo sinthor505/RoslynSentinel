@@ -342,8 +342,8 @@ public class WorkspaceTools
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
-        ToolCallReason reason, string filePath, string? containingType = null, ListAllKind kind = ListAllKind.all, CancellationToken cancellationToken = default)
-        => _readNavTools.GetFileOutlineTool(reason, filePath, containingType, kind, cancellationToken);
+        ToolCallReason reason, string filePath, string? containerName = null, ListAllKind kind = ListAllKind.all, CancellationToken cancellationToken = default)
+        => _readNavTools.GetFileOutlineTool(reason, filePath, containerName, kind, cancellationToken);
 
     // Non-tool delegator: the ListAll [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<object>> ListAllTool(
@@ -357,12 +357,12 @@ public class WorkspaceTools
     /// </summary>
     public Task<SentinelCallToolResult<object>> SearchSolutionTool(
         ToolCallReason reason, SearchMode mode, string? query = null, string? fileGlob = null, int maxResults = 200,
-        SymbolKindFilter symbolKind = SymbolKindFilter.any, string? containingType = null, string? containingNamespace = null,
+        SymbolKindFilter symbolKind = SymbolKindFilter.any, string? containerName = null, string? containingNamespace = null,
         string? projectName = null, bool exactMatch = true, string? filePath = null, string? contextSnippet = null,
         string? lineBefore = null, string? lineAfter = null, bool includeTests = false, string? hasAttribute = null,
         int contextLines = 0,
         CancellationToken cancellationToken = default)
-        => _readNavTools.SearchSolutionTool(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
+        => _readNavTools.SearchSolutionTool(reason, mode, query, fileGlob, maxResults, symbolKind, containerName, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
 
     // Non-tool delegator: the GetOperationDetail [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<object>> GetOperationDetailTool(

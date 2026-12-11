@@ -489,12 +489,12 @@ public class SearchModeTests
             reason: "search text containingType rejection regression",
             SearchMode.text,
             query: "Target",
-            containingType: "SearchModeProbeImpl");
+            containerName: "SearchModeProbeImpl");
 
-        Assert.That(result.IsError, Is.True, "A symbol-only containingType passed to mode text must be rejected.");
+        Assert.That(result.IsError, Is.True, "A symbol-only containerName passed to mode text must be rejected.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("containingType"));
+        Assert.That(result.ErrorData?.Message, Does.Contain(RoslynSentinel.Common.Resolution.SelectorParameters.ContainerName));
     }
 
     [Test]
@@ -507,13 +507,13 @@ public class SearchModeTests
             reason: "search method containingType container filter regression",
             SearchMode.method,
             query: "Target",
-            containingType: "SearchModeProbeImpl");
+            containerName: "SearchModeProbeImpl");
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         Assert.That(Serialize(result.SuccessData), Does.Contain("SearchModeProbeImpl"),
-            "containingType must keep the method declared in the named container.");
+            "containerName must keep the method declared in the named container.");
         Assert.That(Serialize(result.SuccessData), Does.Not.Contain("ISearchModeProbe"),
-            "containingType must drop the same-named method declared in a different container.");
+            "containerName must drop the same-named method declared in a different container.");
     }
 
     [Test]
@@ -606,7 +606,7 @@ public class SearchModeTests
             reason: "search declaration-kind containingType no-match status regression",
             SearchMode.method,
             query: "Target",
-            containingType: "NoSuchContainerType");
+            containerName: "NoSuchContainerType");
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
         var notes = ((RoslynSentinel.Common.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
@@ -625,13 +625,13 @@ public class SearchModeTests
             reason: "search references symbolKind filter regression",
             SearchMode.references,
             query: "Target",
-            containingType: "SearchModeProbeImpl",
+            containerName: "SearchModeProbeImpl",
             symbolKind: SymbolKindFilter.method);
         var rejected = await h.Tools.SearchSolutionTool(
             reason: "search references symbolKind filter regression",
             SearchMode.references,
             query: "Target",
-            containingType: "SearchModeProbeImpl",
+            containerName: "SearchModeProbeImpl",
             symbolKind: SymbolKindFilter.property);
 
         Assert.That(matching.IsError, Is.Not.True, matching.ErrorData?.Message);

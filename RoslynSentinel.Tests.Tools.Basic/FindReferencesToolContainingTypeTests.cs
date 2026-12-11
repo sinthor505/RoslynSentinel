@@ -62,10 +62,10 @@ public class FindReferencesToolContainingTypeTests
 
         // The fixture is a test project; without filePath its hits are hidden by default unless includeTests is set.
         var result = await tools.FindReferencesTool(
-            reason: "containingType step 8: by-name Run narrowed to First without filePath",
+            reason: "containerName step 8: by-name Run narrowed to First without filePath",
             symbolName: "Run",
             kind: FindReferencesKind.all,
-            containingType: "First",
+            containerName: "First",
             includeTests: true);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
@@ -79,11 +79,11 @@ public class FindReferencesToolContainingTypeTests
         var tools = Support.Basic.TestTools.SymbolRelationshipTools(_workspaceManager);
 
         var result = await tools.FindReferencesTool(
-            reason: "containingType step 8: by-name Run narrowed to First with filePath pinned",
+            reason: "containerName step 8: by-name Run narrowed to First with filePath pinned",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             filePath: _docPath,
-            containingType: "First");
+            containerName: "First");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
         var json = JsonSerializer.Serialize(result);
@@ -96,7 +96,7 @@ public class FindReferencesToolContainingTypeTests
         var tools = Support.Basic.TestTools.SymbolRelationshipTools(_workspaceManager);
 
         var result = await tools.FindReferencesTool(
-            reason: "containingType step 8 control: by-name Run without containingType stays ambiguous",
+            reason: "containerName step 8 control: by-name Run without containerName stays ambiguous",
             symbolName: "Run",
             kind: FindReferencesKind.all);
 

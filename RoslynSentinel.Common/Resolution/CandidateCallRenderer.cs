@@ -38,15 +38,7 @@ public static class CandidateCallRenderer
 
     /// <summary>The parameter of <paramref name="toolName"/> that names a container, or null when it has none.</summary>
     public static string? ContainerParameterFor(string toolName)
-    {
-        // TODO: remove the containingType mapping after the containerName rename (Step 11)
-        if (HasParameter(toolName, SelectorParameters.ContainerName))
-        {
-            return SelectorParameters.ContainerName;
-        }
-
-        return HasParameter(toolName, SelectorParameters.ContainingType) ? SelectorParameters.ContainingType : null;
-    }
+        => HasParameter(toolName, SelectorParameters.ContainerName) ? SelectorParameters.ContainerName : null;
 
     /// <summary>Returns <paramref name="row"/> with its wire fields filled for <paramref name="toolName"/>.</summary>
     public static AmbiguousCandidate RenderRow(AmbiguousCandidate row, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
@@ -89,8 +81,7 @@ public static class CandidateCallRenderer
     /// </summary>
     public static string RenderHiddenFamilyNote(int count, IReadOnlyList<string> members, string toolName, string? narrowedBy = null)
     {
-        // TODO: remove the containingType fallback after the containerName rename (Step 11)
-        var parameter = narrowedBy ?? ContainerParameterFor(toolName) ?? SelectorParameters.ContainingType;
+        var parameter = narrowedBy ?? ContainerParameterFor(toolName) ?? SelectorParameters.ContainerName;
         return $"{count} more call sites bind to other members of this family ({string.Join(", ", members)}); omit {parameter} to include them.";
     }
 
@@ -134,7 +125,7 @@ public static class CandidateCallRenderer
         var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (name, value) in originalArguments ?? new Dictionary<string, JsonElement>())
         {
-            var isTargetContainer = containerIsTarget && name is SelectorParameters.ContainerName or SelectorParameters.ContainingType;
+            var isTargetContainer = containerIsTarget && name == SelectorParameters.ContainerName;
             if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (SelectorParameters.All.Contains(name) && !isTargetContainer))
             {
                 continue;

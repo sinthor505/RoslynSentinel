@@ -296,7 +296,7 @@ public static class SymbolNotFoundDetail
         var pairs = new List<(string Name, string Value)> { ("mode", "symbol"), ("query", candidate.Name) };
         if (!string.IsNullOrEmpty(candidate.Container) && candidate.Kind != "type")
         {
-            pairs.Add(("containingType", candidate.Container));
+            pairs.Add(("containerName", candidate.Container));
         }
         if (!string.IsNullOrEmpty(candidate.FilePath))
         {

@@ -70,7 +70,7 @@ public class LocateSymbolNotFoundCandidateTests
         Assert.That(message, Does.Contain("CalcDisc"), "the similar declared method is named");
         Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the candidate's declaring file is named");
         Assert.That(message, Does.Contain("OrderPricingCalculator"), "the candidate's container is named");
-        Assert.That(message, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containingType", "OrderPricingCalculator"), ("filePath", OrderPricingFixture.FileName))),
+        Assert.That(message, Does.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "CalcDisc"), ("containerName", "OrderPricingCalculator"), ("filePath", OrderPricingFixture.FileName))),
             "the candidate carries a prefilled Search call");
         Assert.That(message, Does.Not.Contain("Try exactMatch=false"));
     }
@@ -138,7 +138,7 @@ public class LocateSymbolNotFoundCandidateTests
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var on = NotFoundInventoryOptions.OverrideForCurrentContext(true);
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containingType: "OrderPricingCalculator", includeTests: true);
+            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true);
 
             Assert.That(GuidanceOf(result), Does.EndWith(" Type `Fixture.OrderPricingCalculator` declares 3 members: CalcDisc, GetTotal, OrderCheckout."));
         }
@@ -156,7 +156,7 @@ public class LocateSymbolNotFoundCandidateTests
             ToolCallContext.Set(new ToolCallContext(null, null, "Search", null, 0) { WorkspaceCurrent = true });
             using var off = NotFoundInventoryOptions.OverrideForCurrentContext(false);
 
-            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containingType: "OrderPricingCalculator", includeTests: true);
+            var result = await _tools.SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "ApplyLoyaltyBonus", containerName: "OrderPricingCalculator", includeTests: true);
 
             Assert.That(GuidanceOf(result), Does.Not.Contain("declares"));
         }

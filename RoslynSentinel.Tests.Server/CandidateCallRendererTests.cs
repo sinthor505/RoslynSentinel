@@ -33,12 +33,12 @@ public class CandidateCallRendererTests
     }
 
     [Test]
-    public void ContainerSelection_UsesContainingTypeOnAToolWithoutContainerName()
+    public void ContainerSelection_UsesContainerNameOnFindReferences()
     {
         var rendered = CandidateCallRenderer.RenderRow(Row(true, new CandidateSelection { ContainerName = "A" }), "FindReferences",
             Arguments(("symbolName", "Run")));
 
-        Assert.That(rendered.Call, Does.Contain("containingType: \"A\""));
+        Assert.That(rendered.Call, Does.Contain($"{SelectorParameters.ContainerName}: \"A\""));
     }
 
     [Test]
@@ -119,7 +119,7 @@ public class CandidateCallRendererTests
 
         Assert.That(counted.TryGetProperty("counted", out _), Is.False);
         Assert.That(uncounted.GetProperty("counted").GetBoolean(), Is.False);
-        foreach (var key in new[] { "signature", "containingType", "contextSnippet", "lineBefore", "isTopLevel", "containingNamespace" })
+        foreach (var key in new[] { "signature", JsonNamingPolicy.CamelCase.ConvertName(nameof(AmbiguousCandidate.ContainingType)), "contextSnippet", "lineBefore", "isTopLevel", "containingNamespace" })
         {
             Assert.That(counted.TryGetProperty(key, out _), Is.False, key);
         }

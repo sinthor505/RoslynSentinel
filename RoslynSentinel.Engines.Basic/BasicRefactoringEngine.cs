@@ -1569,7 +1569,7 @@ public class BasicRefactoringEngine
             if (candidates.Count == 0)
             {
                 var (message, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(document.Project.Solution, root, sourceText, targetName, containingTypeName, filePath,
-                    ToolCallHint.Call("SummaryComment", ("filePath", "{file}"), ("operation", operation), ("targetName", "{member}"), ("containingTypeName", "{container}")),
+                    ToolCallHint.Call("SummaryComment", ("filePath", "{file}"), ("operation", operation), ("targetName", "{member}"), ("containerName", "{container}")),
                     methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
                 throw new ToolNotFoundException(message, MissingTargetKinds.Declaration, targetName, candidates: missCandidates);
             }

@@ -99,8 +99,7 @@ public static class AgentIdentityCapture
                 SessionId = sessionId,
                 TargetFilePath = filePath,
                 MissingTerm = term,
-                // Search and LocateSymbol call the declaring type containingType; the file tools call it containerName.
-                QueriedType = term is null ? null : inspected.QueriedType ?? ReadString(arguments, SelectorParameters.ContainingType) ?? ReadString(arguments, SelectorParameters.ContainerName),
+                QueriedType = term is null ? null : inspected.QueriedType ?? ReadString(arguments, SelectorParameters.ContainerName),
                 SolutionRoot = lookup ? TryGetSolutionRoot(solutionRoot) : null,
                 EditEffects = lookup ? TryGet(editEffects) : null,
                 CurrentSolution = lookup ? currentSolution : null,

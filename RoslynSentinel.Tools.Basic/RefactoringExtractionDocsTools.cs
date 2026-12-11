@@ -53,7 +53,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.ContextSnippet)][ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null,
         [Description(ToolParams.LineBefore)][ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null,
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
-        [Description(ToolParams.ContainingTypeName)] string? containingTypeName = null,
+        [Description(ToolParams.ContainingTypeName)] string? containerName = null,
         [Description("Picks between a type and its same-named constructor. view: constructor when omitted. add/remove: ambiguous when omitted.")] PreferredTarget? preferredTarget = null,
         // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
         // [Description(ToolParams.AutoStage)] bool autoStage = true,
@@ -63,7 +63,7 @@ public class RefactoringExtractionDocsTools
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        return _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, autoStage, dryRun, returnDiff, cancellationToken);
+        return _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, autoStage, dryRun, returnDiff, cancellationToken);
     }
 
     [McpServerTool(Name = "ExtractLocalVariable")]

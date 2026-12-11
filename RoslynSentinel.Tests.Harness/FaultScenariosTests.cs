@@ -153,7 +153,7 @@ public class FaultScenariosTests
 
         Assert.That(root.GetProperty("mode").GetString(), Is.EqualTo("symbol"));
         Assert.That(root.GetProperty("query").GetString(), Is.EqualTo("ApplyLoyaltyBonus"));
-        Assert.That(root.GetProperty("containingType").GetString(), Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(root.GetProperty("containerName").GetString(), Is.EqualTo("OrderPricingCalculator"));
         Assert.That(root.GetProperty("reason").GetString(), Is.Not.Empty);
     }
 

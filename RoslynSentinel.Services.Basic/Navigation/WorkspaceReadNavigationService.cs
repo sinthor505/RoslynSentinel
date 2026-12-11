@@ -622,7 +622,7 @@ public class WorkspaceReadNavigationService
             var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
             if (filtered.AvailableKinds != null)
             {
-                readFindings.Add(new OtherDataItem(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containingType '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
+                readFindings.Add(new OtherDataItem(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containerName '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
             }
 
             var fileText = await document.GetTextAsync(cancellationToken);
@@ -782,7 +782,7 @@ public class WorkspaceReadNavigationService
             {
                 return result with
                 {
-                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containingType to look up a member by name.", FindingSeverity.Info) })),
+                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containerName to look up a member by name.", FindingSeverity.Info) })),
                 };
             }
 
