@@ -8,11 +8,10 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
-using RoslynSentinel.Tools.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Eval run 20261109-233953-684 T8/T10: the model called RenameSymbol with docCommentId "M:Ns.Type.CalcDisc" (no parameter list),
 // got "no longer resolves", and concluded its rejected edit had changed the file. RenameSymbol now resolves a method id that
@@ -61,8 +60,8 @@ public class RenameSymbolMissingParameterListTests
             var file = Path.Combine(dir, "Calc.cs");
             File.WriteAllText(file, Source);
             using var manager = NewManager(file);
-            var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
-            return await tools.RenameSymbolTool(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true);
+            var service = TestTools.RefactoringSignatureService(manager);
+            return await service.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true);
         }
         finally
         {

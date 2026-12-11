@@ -8,10 +8,10 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
-using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 public class UndoChangeConcurrentEditTests
@@ -49,7 +49,7 @@ public class UndoChangeConcurrentEditTests
 
     private IWorkspaceManager _workspaceManager;
     private ValidationEngine _validationEngine;
-    private SemanticFindReplaceTools _tool;
+    private SemanticFindReplaceService _tool;
     private TestSolutionFixture? _fixture;
 
     [SetUp]
@@ -58,11 +58,11 @@ public class UndoChangeConcurrentEditTests
         ToolCallContext.Set(null);
         _workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager);
-        _tool = new SemanticFindReplaceTools(
+        _tool = new SemanticFindReplaceService(
             new SemanticReplaceEngine(_workspaceManager),
             _validationEngine,
             _workspaceManager,
-            NullLogger<SemanticFindReplaceTools>.Instance,
+            NullLogger.Instance,
             new ValidateAndApplyService(null));
     }
 

@@ -395,7 +395,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: tests in the `*Tools` test projects that call a `*Service` directly move into new `*Service` test projects. Measured 2026-12-02 (tests
   that call a service only): `Tests.Tools.Basic` 31 files / 311 tests, `Tests.Git` 7 / 171, `Tests` 1 / 6; files that also use a tool class
   need a per-file decision.
-- Progress 2026-12-10: `Tests.Services.Basic` (31 files, 243 test attribute lines) and an empty `Tests.Services.Advanced` created.
+- Progress 2026-12-10: `Tests.Services.Basic` (37 files, 295 test attribute lines) and an empty `Tests.Services.Advanced` created.
+  Left: tests that reach a service through a forwarding tool class and need per-line retargeting (no tool retargets
+  instance-method calls to another type), `SemanticFindReplaceConstructionTests` (uses the `Tests.Tools.Basic` helper
+  `ContosoOrdersInMemory`), and the `Tests.Git` files.
 - Effort: DS
 
 ### Phase 6 - Rest of Common

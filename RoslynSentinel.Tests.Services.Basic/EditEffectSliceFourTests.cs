@@ -12,10 +12,9 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Slice 4 of proposal_not_found_cause_from_prior_tool_call: MoveMember (Moved), ChangeSignature (SignatureChanged) and DeleteFile
 // (Removed per declared type, then FileDeleted) record an EditEffect just before the write chokepoint, and the index is seeded from
@@ -57,7 +56,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_Apply_RecordsAMovedEffectPerMemberWithTheOldContainerTheTargetAndItsFile()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move two members", workspace.PathOf(MoveSourcePath), "Source", ["Get", "Other"], "Target");
@@ -85,7 +84,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "dry run move", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target", dryRun: true);
@@ -99,7 +98,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_RefusedForAnUnknownMember_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move a member that does not exist", workspace.PathOf(MoveSourcePath), "Source", ["NoSuchMember"], "Target");
@@ -114,7 +113,7 @@ public class EditEffectMoveSignatureEmitterTests
     {
         const string original = "public class Src\r\n{\r\n    public static int Foo(int x) { return x + 1; }\r\n}\r\n\r\npublic class Target\r\n{\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", original));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("MoveMember");
 
         var result = await tools.MoveMemberTool(reason: "move and keep a forwarder", workspace.PathOf("Refactor.cs"), "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
@@ -128,7 +127,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task MoveMember_WithNoAmbientContext_StillMoves()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource), (MoveTargetPath, MoveTarget));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         ToolCallContext.Set(null);
 
         var result = await tools.MoveMemberTool(reason: "move with no context", workspace.PathOf(MoveSourcePath), "Source", ["Get"], "Target");
@@ -161,7 +160,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_Apply_RecordsASignatureChangedEffectWithTheDocIdAndTheFile()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -192,7 +191,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_DryRun_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -211,7 +210,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task ChangeSignature_UnknownMethod_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((WidgetPath, WidgetSource));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var tools =Support.Basic.TestTools.CoreRefactoringService(workspace.Manager);
         var context = StartCall("ChangeSignature");
 
         var result = await tools.ChangeSignatureTool(
@@ -243,7 +242,7 @@ public class EditEffectMoveSignatureEmitterTests
     public async Task DeleteFile_MissingFile_RecordsNothing()
     {
         using var workspace = InMemoryWorkspace.Create((MoveSourcePath, MoveSource));
-        var tools = Support.Basic.TestTools.WholeFileWriteTools(workspace.Manager, Support.Basic.TestTools.WorkspaceTools(workspace.Manager));
+        var tools = Support.Basic.TestTools.WholeFileWriteService(workspace.Manager);
         var context = StartCall("DeleteFile");
 
         var result = await tools.DeleteFileTool(reason: "delete a file that is not there", workspace.PathOf("ContosoOrders.Core/Del/NoSuchFile.cs"));
@@ -286,8 +285,8 @@ public class EditEffectDeleteFileEmitterTests
         _fixture = null;
     }
 
-    private WholeFileWriteTools NewTools() =>
-       Support.Basic.TestTools.WholeFileWriteTools(_workspaceManager,Support.Basic.TestTools.WorkspaceTools(_workspaceManager));
+    private WholeFileWriteService NewTools() =>
+       Support.Basic.TestTools.WholeFileWriteService(_workspaceManager);
 
     private static ToolCallContext StartCall()
     {

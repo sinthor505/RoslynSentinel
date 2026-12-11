@@ -5,10 +5,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
 /// Tests for the QualifyCrefsTool tool (QualifyCrefsTools over QualifyCrefsService) over an in-memory workspace: a dry run plans
@@ -88,14 +87,13 @@ public class QualifyCrefsToolTests
         () => AllReferencePaths.Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray());
 
     private FakeWorkspaceManager _workspaceManager;
-    private QualifyCrefsTools _tool;
+    private QualifyCrefsService _tool;
 
     [SetUp]
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _tool = new QualifyCrefsTools(
-            new QualifyCrefsService(Support.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance, new ValidateAndApplyService(null)));
+        _tool = new QualifyCrefsService(Support.Basic.TestEngines.ValidationEngine(_workspaceManager), _workspaceManager, NullLogger.Instance, new ValidateAndApplyService(null));
     }
 
     [TearDown]
@@ -134,13 +132,13 @@ public class QualifyCrefsToolTests
         string? containingType = null,
         bool dryRun = true,
         bool returnDiff = false) =>
-        _tool.QualifyCrefsTool(
-            reason: new ToolCallReason("testing qualify crefs"),
+        _tool.QualifyAsync(
             scope: scope,
             scopeName: scopeName,
             containingType: containingType,
             dryRun: dryRun,
-            returnDiff: returnDiff);
+            returnDiff: returnDiff,
+            cancellationToken: CancellationToken.None);
 
     private static QualifyCrefsSummary Summary(SentinelCallToolResult<object> result)
     {

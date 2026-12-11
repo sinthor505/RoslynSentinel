@@ -6,10 +6,9 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // GetFileOutline and InspectSymbol(aspect: info) record the WHOLE-file text hash of the file they read (the
 // declaring file for InspectSymbol) in the observed-content ledger on success only. InspectSymbol(aspect:
@@ -25,7 +24,7 @@ public class OutlineAndInspectRecordObservedTests
     private const string UserSource = "namespace Sample;\npublic class User\n{\n    public int Use() => Lib.Compute();\n}\n";
 
     private FakeWorkspaceManager _fake;
-    private WorkspaceTools _tools;
+    private WorkspaceReadNavigationService _tools;
     private SymbolNavigationService _symbols;
     private string _dir;
 
@@ -36,7 +35,7 @@ public class OutlineAndInspectRecordObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "OutlineAndInspectRecordObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _tools =Support.Basic.TestTools.WorkspaceTools(_fake);
+        _tools =Support.Basic.TestTools.WorkspaceReadNavigationService(_fake);
         _symbols = new SymbolNavigationService(
             Support.Basic.TestEngines.SymbolNavigationEngine(_fake, NullLogger<SymbolNavigationEngine>.Instance),
             Support.Basic.TestEngines.ImpactAnalyzer(_fake, NullLogger<ImpactAnalyzer>.Instance),
@@ -75,7 +74,7 @@ public class OutlineAndInspectRecordObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWithDocuments((path, Source));
 
-        var result = await _tools.GetFileOutlineTool(reason: "test observed outline", path);
+        var result = await _tools.GetFileOutline(reason: "test observed outline", path, containingType: null, kind: ListAllKind.all);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ObservedHashOf(path), Is.EqualTo(ContentFingerprint.Compute(Source)));
@@ -88,7 +87,7 @@ public class OutlineAndInspectRecordObservedTests
         var missing = Path.Combine(_dir, "Missing.cs");
         UseSolutionWithDocuments((present, Source));
 
-        var result = await _tools.GetFileOutlineTool(reason: "test observed outline not found", missing);
+        var result = await _tools.GetFileOutline(reason: "test observed outline not found", missing, containingType: null, kind: ListAllKind.all);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(missing, out _), Is.False, "A not-found outline must not record an observed hash.");

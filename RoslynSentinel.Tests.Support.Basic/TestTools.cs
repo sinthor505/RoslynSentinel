@@ -145,4 +145,14 @@ public static class TestTools
     /// <summary>Short form: the impl (SymbolNavigationService) is resolved from the fresh container, which shares the caller's manager.</summary>
     public static SymbolNavigationTools SymbolNavigationTools(IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SymbolNavigationTools>(TestEngines.CreateProvider(workspaceManager));
+
+    /// <summary>The service behind CoreRefactoringTools; engines resolve from the fresh container, which shares the caller's manager.</summary>
+    public static CoreRefactoringService CoreRefactoringService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<CoreRefactoringService>(
+            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<CoreRefactoringService>.Instance);
+
+    /// <summary>The service behind WholeFileWriteTools; engines resolve from the fresh container, which shares the caller's manager.</summary>
+    public static RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService WholeFileWriteService(IWorkspaceManager workspaceManager) =>
+        ActivatorUtilities.CreateInstance<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>(
+            TestEngines.CreateProvider(workspaceManager), workspaceManager, NullLogger<RoslynSentinel.Services.Basic.FileEdits.WholeFileWriteService>.Instance);
 }

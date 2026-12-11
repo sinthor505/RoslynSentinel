@@ -2,9 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
-namespace RoslynSentinel.Tests.Tools.Basic;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 // Project-name not-found facts and options of DocumentLookup.GetDocuments (Step 5e slice 6, inventory C2), reached through
 // QualifyCrefs scope=project, the tool that passes a project filter into GetDocuments. The in-memory workspace names its
@@ -15,17 +14,17 @@ public sealed class QualifyCrefsProjectMissTests
 {
     private const string Source = "public class Alpha\r\n{\r\n}\r\n";
 
-    private static QualifyCrefsTools ToolFor(InMemoryWorkspace workspace) => new(
-        new QualifyCrefsService(Support.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, new ValidateAndApplyService(null)));
+    private static QualifyCrefsService ToolFor(InMemoryWorkspace workspace) => new(
+        Support.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, new ValidateAndApplyService(null));
 
-    private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsTools tool, string scopeName) =>
-        tool.QualifyCrefsTool(
-            reason: new ToolCallReason("project miss facts and options"),
+    private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsService tool, string scopeName) =>
+        tool.QualifyAsync(
             scope: ToolScope.project,
             scopeName: scopeName,
             containingType: null,
             dryRun: false,
-            returnDiff: false);
+            returnDiff: false,
+            cancellationToken: CancellationToken.None);
 
     [Test]
     public async Task ScopeProject_MisspeltProject_OffersTheNearProjectWithItsRetryAndWritesNothing()
