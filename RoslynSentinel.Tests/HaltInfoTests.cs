@@ -160,7 +160,7 @@ public class HaltInfoTests
         Assert.That(info.Recovery, Is.Not.Empty);
     }
 
-    // The rendered ExternalFileDrift call parameters are asserted in RoslynSentinel.Tests.Tools.Basic ConvertedToolHintTests, where the tool schemas are visible.
+    // The rendered ExternalFileDrift call parameters are asserted in ConvertedToolHintTests, where the tool schemas are visible.
     [Test]
     public void DriftHaltMessage_NamesRecoveryCallsAndReadOnlyTools()
     {
