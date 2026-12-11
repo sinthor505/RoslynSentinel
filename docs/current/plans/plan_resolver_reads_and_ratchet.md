@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** APPROVED 2026-12-10. 21 steps, independent review clean; Step 11's `RenameSymbol` route is committed (`9d90732d`) and probed, so every step is in-run.
+**Status:** APPROVED 2026-12-10. 21 steps, independent review clean; staleness fixes and Q46 added at implementation start, every step is in-run.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -229,6 +229,13 @@ Owner answers of 2026-12-10 (readiness review 1; all as recommended):
   implementer checks): the `includeTests` description wording, the Step 1 unreachable-fallback claim, live schema-budget numbers,
   `ToolCallHint` lookup inside `Tests.Server`.
 
+Owner answer of 2026-12-10 (implementation start, staleness check):
+
+- **Q46: A. The two `SnippetSymbolLocator` row builders supply verified retry values too** (`FindNamedSymbolInSnippetAsync`,
+  `SeveralDeclarations`; the `RenameSymbol` snippet route). Without them Step 6 would remove `contextSnippet` and `lineBefore`
+  from their rows and leave only an orienting call. `CandidateSelection` gains `FilePath` (the renderer replaces the caller's
+  `filePath` with it), because a declaration row can sit in another file than the caller named. Implemented in Steps 2, 5 and 6.
+
 ## Re-grounding for the rewrite (2026-12-10, at `03b6d314`; nothing built or run)
 
 - **Order:** [plan_readfile_native_paging](./closed/plan_readfile_native_paging.md) was implemented first and closed at
@@ -318,7 +325,7 @@ Exceptions: Q8 (ratchet misses first-hit `foreach` and `??`), Q9 (Advanced and E
 
 ## Execution rules
 
-Run mode: Batched (21 steps; most edit `SymbolNavigationEngine.cs`, so they run in order; Step 11 is blocked on another plan).
+Run mode: Batched (21 steps; most edit `SymbolNavigationEngine.cs`, so they run in order).
 
 Baseline: 0 failing tests. Step 1 starts from a clean tree and records the hash as the baseline; compare build warnings with
 `docs/known-build-warnings.*.txt`. The `Ratchet` test category runs with every step. Tool-surface goldens (Q45): a step that
@@ -328,13 +335,15 @@ step leaves a red golden.
 
 Overlap:
 - [plan_readfile_native_paging](./closed/plan_readfile_native_paging.md) closed at `a468b167`; its files are free.
-- [plan_parameter_rename](./plan_parameter_rename.md) is being implemented by another session (Steps 1-3 landed: `54f02c55`,
-  `37161c9d`, `c9fe4ff7`). Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
+- [plan_parameter_rename](./plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
   Steps 1-9 are committed (`9d90732d`: the `RenameSymbol` route Step 11 uses; `c77d03f1`: ChangeSignature rename refusal and
   regenerated goldens; `65c501f5`: `PreviewRenameImpactAsync` through the shared locator); its files are free.
+- [plan_parameter_rename_phase2](./plan_parameter_rename_phase2.md) is DRAFT (untracked, another session's; do not edit it). It
+  expects to edit `SignatureEditEngine.cs` (Step 19 here), `BasicRefactoringEngine.cs` and the `ChangeSignature` result and
+  goldens, and shares the claude-lean schema headroom (178).
 - [plan_unknown_parameter_rejection_reduction](./plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches
   `SymbolNavigationEngine.cs`.
 - Base: Step 1 records HEAD as the plan's base commit. Re-run `ListAgents` and `Git(status)` at the start and before Steps 6, 9, 13,
@@ -385,13 +394,13 @@ by name. Tiers: `.claude/implementer-tiers.json`, depth tier 1 (3 files, 15 edit
 | 2 | 10 | about 16 | 0 (new, null) | 4 | no | implementer-senior |
 | 3 | 4 | about 8 | forwarders keep callers | 2 | no | implementer-senior |
 | 4 | 2 | about 6 | 0 | 2 | yes | implementer |
-| 5 | 6 | about 18 | row builders only | 3 | no | implementer-senior |
+| 5 | 8 | about 22 | row builders only | 3 | no | implementer-senior |
 | 6 | about 21 | about 40 | 45 hint callers unchanged (one function) | 9 or more | no | implementer-senior |
 | 7 | 5 | about 12 | 2 render points | 4 | no | implementer-senior |
 | 8 | 6 | about 12 | 3 payloads, 2 engine signatures | 5 | no | implementer-senior |
 | 9 | about 11 | about 35 | usage search, `UsageTargetQuery` gains `IncludeTests`, 3 service result records | 5 | no | implementer-senior |
-| 10 | 5 | about 12 | 2 service calls | 4 | no | implementer-senior |
-| 11 | about 25 | 7-8 renames (4 sweep dispatches of at most 2) plus string fixes (senior) | 43 named arguments, 24 quoted uses | 8 | no | implementer-sweep x4, implementer-senior |
+| 10 | 6 | about 12 | 2 service calls | 4 | no | implementer-senior |
+| 11 | about 25 | 7-8 renames (4 sweep dispatches of at most 2) plus string fixes (senior) | 43 named arguments, 16 quoted-string lines | 8 | no | implementer-sweep x4, implementer-senior |
 | 12 | 5 | about 10 | 2 | 3 | no (5 files) | implementer-senior |
 | 13 | about 16 | about 34 | `GetMemberSourceAsync`: 2 production, about 20 test | 7 | no | implementer-senior |
 | 14 | 2 | about 10 | 0 signature changes | 2 | yes | implementer |
@@ -435,8 +444,8 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `FirstMatchRatchetTests` baseline (an in-code dictionary) has no usage-search entries and `docs/known-long-message-pins.txt` is
   keyed by test file, so neither needs re-keying; if `FirstMatchRatchetTests` flags a moved member, move its entry to the new
   `file::member` with the same reason.
-- Done when: `Build` 0 errors; the dispatcher runs `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Tools.Basic` and the
-  `Ratchet` category: all green.
+- Done when: `Build` 0 errors; the dispatcher runs `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Tools.Basic`,
+  `Tests.Services.Basic` and the `Ratchet` category: all green.
 - Defaults: no rule changes; anything that cannot move without changing behaviour is a RESCOPE.
 - Effort: M
 
@@ -452,8 +461,8 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effect: text-neutral (new members are null or unused; nothing renders yet)
 - Change (one write per file, definitions before users):
   - `public sealed record CandidateSelection { string? ContainerName; string? Name; string? ContextSnippet; string? PreferredTarget;
-    string? SymbolKind; }` (init properties). `Name` is the value for the tool's name parameter, with a signature for overloads
-    (`Run(int)`).
+    string? SymbolKind; string? FilePath; }` (init properties). `Name` is the value for the tool's name parameter, with a
+    signature for overloads (`Run(int)`). `FilePath` (Q46) is set only when the retry must name the row's own file.
   - `public sealed record ResolutionTrace(string Resolver, string Path, string Criteria, int CandidateCount, string Outcome, string?
     Rule, IReadOnlyList<ExcludedCandidate> Excluded)` with `public static ResolutionTrace Create(string path, string criteria, int
     candidateCount, string outcome, string? rule, IReadOnlyList<ExcludedCandidate>? excluded = null, [CallerMemberName] string
@@ -542,7 +551,8 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 ### Step 5 - verified selector values on every candidate row
 - Files: `RoslynSentinel.Engines.Core/Resolution/CandidateSelectionBuilder.cs` (new), `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`,
   `RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs`, `RoslynSentinel.Engines.Basic/UsageTargetResolver.cs`,
-  `RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs`, `RoslynSentinel.Tests.Resolution/CandidateSelectionBuilderTests.cs` (new)
+  `RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs`, `RoslynSentinel.Tests.Resolution/CandidateSelectionBuilderTests.cs` (new),
+  `RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs`, `RoslynSentinel.Tests.Tools.Basic/RenameSymbolSnippetRouteTests.cs` (Q46)
 - Depends on: 1, 2, 3, 4
 - Lane: implementer-senior
 - Effect: text-neutral on the wire (`Selections` is `[JsonIgnore]` until Step 6 renders it)
@@ -562,6 +572,12 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   - `UsageTargetResolver.BuildAmbiguousCandidates`: the usage rules (exact container chain, signature, snippet per document; Steps 9
     and 10 tighten them, and their tests re-check the rows).
   - `TypeNameLookup`: its own container, dotted-name and arity rules.
+  Also (Q46) the two row builders in `RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs`
+  (`FindNamedSymbolInSnippetAsync`, `SeveralDeclarations`) fill `Selections`: `ContextSnippet` (widened to two lines when the
+  line is not unique; never `lineBefore`) and, for `FindNamedSymbolInSnippetAsync`, `FilePath` of the declaration. A selection
+  is kept only when resolving it again in that file returns exactly that symbol.
+  `RenameSymbolSnippetRouteTests.NamedArgumentLabelAndValue_IsAmbiguousWithResolvableRows` (`Tests.Tools.Basic`) retries from
+  `Selections` instead of `row.ContextSnippet`/`row.LineBefore`, with a case whose declaration is in another file.
   Also pass rows on the container-miss NotFound paths of usage search (readiness review anchors `:1632`, `:1738`, `:2044`, `:2120`
   before Step 1; they pass no rows today). Rows keep at most 10 counted candidates (today's cap).
 - Done when: `Build` 0 errors; `CandidateSelectionBuilderTests` pass (overloads get a signature; same simple container in two
@@ -603,7 +619,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
     instead (`// TODO: remove the containingType mapping after the containerName rename (Step 11)`); the mapping is one method,
     `CandidateCallRenderer.ContainerParameterFor(toolName)`, which note text also uses (Step 9). The call is the original
     arguments minus every selector parameter (`SelectorParameters.All`), with the name parameter replaced by `Name` when present,
-    plus the selection, rendered with `ToolCallHint.Call` (argument conversion as in Step 2). No usable selection: `call` is `ReadFile` of the candidate's lines and `Selects` is false. Sets `Symbol`
+    plus the selection (a selection's `FilePath` replaces the `filePath` argument, Q46), rendered with `ToolCallHint.Call` (argument conversion as in Step 2). No usable selection: `call` is `ReadFile` of the candidate's lines and `Selects` is false. Sets `Symbol`
     (fully qualified, with signature for methods), `Location` (`path:line`) and `Call`.
   - `AmbiguousCandidate`: `[JsonIgnore]` on `ContainingType`, `ContainingNamespace`, `IsTopLevel`, `Signature`, `ContextSnippet`
     and `LineBefore`. `Counted` written only when false: `[JsonIgnore]` on the positional `Counted`, plus a wire property
@@ -621,7 +637,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Done when: `Build` 0 errors; `CandidateCallRendererTests` (container selection, signature selection, `ReadFile` row without
   `contextSnippet`, orienting call with `selects: false`, original non-selector arguments kept, no context leaves rows, `counted`
   on the wire only when false, every `TargetNameParameters` entry is a real parameter) and the listed test classes pass, run per
-  project: `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Server`, `Tests.Asyncify`; `Ratchet` category green
+  project: `Tests.Engines.Basic`, `Tests.Engines.Advanced`, `Tests.Server`, `Tests.Asyncify`, `Tests.Services.Basic`; `Ratchet` category green
   (`LayeringRatchetTests` with the new baseline line).
 - Defaults: a test that pins old wording is updated to the shared constant and named in the report; any other failure is a RESCOPE.
 - Effort: L
@@ -649,7 +665,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   (`VerifyInterfaceCompletenessAsync` return type), `RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs`
   (`GetTypeInfo` anonymous `{ Hierarchy, Members }`, about `:336`), `RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs`
   (`SyncInterfaceTool`, about `:635`), `RoslynSentinel.Tests.Engines.Basic/SymbolNavigationEngineGapTests.cs` (about `:126`, `:137`),
-  `RoslynSentinel.Tests.Engines.Basic/ResultStatusTests.cs` (about `:369-379`), `RoslynSentinel.Tests.Tools.Basic/TypeInfoResultTests.cs` (new)
+  `RoslynSentinel.Tests.Engines.Basic/ResultStatusTests.cs` (about `:369-379`), `RoslynSentinel.Tests.Services.Basic/TypeInfoResultTests.cs` (new)
 - Depends on: 7
 - Lane: implementer-senior
 - Effect: behaviour-changing (wire): `SyncInterface` verify returns an object with an `implementors` list instead of a bare
@@ -666,7 +682,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   NEW-DTO: TypeInfoResult (Result, Services.Basic.Navigation). Evaluated: the anonymous object it replaces (checklist item 1);
   TypeMembersResult - members only, and would change `members` to an object. Wire impact: none (same keys and shapes).
 - Done when: `Build` 0 errors; the two edited test classes and a new
-  `RoslynSentinel.Tests.Tools.Basic/TypeInfoResultTests.Wire_KeepsHierarchyAndMembersKeys` pass (`Tests.Engines.Basic` cannot see
+  `RoslynSentinel.Tests.Services.Basic/TypeInfoResultTests.Wire_KeepsHierarchyAndMembersKeys` pass (`Tests.Engines.Basic` cannot see
   `Services.Basic`; the test asserts `members` is a JSON array).
 - Defaults: no field renames.
 - Effort: M
@@ -677,7 +693,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   notes), `RoslynSentinel.Services.Basic/Navigation/SearchRelationshipResults.cs` (`CallersSearchResult`,
   `ImplementationsSearchResult`, `ReferencesSearchResult` gain `ISelectionResult`), `CandidateCallRenderer.cs`
   (`RenderHiddenFamilyNote`), `RoslynSentinel.Tests.Engines.Basic/UsageTargetSearchTests.cs` (new; engine behaviours, against the
-  engine), `RoslynSentinel.Tests.Tools.Basic/UsageSearchNoteTests.cs` (new; service-rendered notes and `ISelectionResult` on the
+  engine), `RoslynSentinel.Tests.Services.Basic/UsageSearchNoteTests.cs` (new; service-rendered notes and `ISelectionResult` on the
   `*SearchResult` records), `RoslynSentinel.Tests.Engines.Basic/SnippetDeclaredNameResolutionTests.cs` (about `:126`, destructures
   the `FindCallersWithTargetAsync` tuple), the internal `FindCallersAsync` forwarder in `SymbolNavigationEngine.cs` (about `:1569`;
   returns `.Items`), `RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs` (callers test about `:1405`;
@@ -747,16 +763,18 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   - Corpus: add a `UsageTargetAsync` adapter (through the public engine) and an optional per-adapter expected outcome on
     `AmbiguityCase` where Q2 or eligibility legitimately differ.
   - Flip tests that assert preference, including `FindCallersAsync_NoFilePath_ClassInSameFileAsInterface_StillResolves`.
-- Done when: `Build` 0 errors; `UsageTargetSearchTests` (`Tests.Engines.Basic`), `UsageSearchNoteTests` (`Tests.Tools.Basic`),
-  `ResolverConformanceTests` and the edited classes pass.
+- Done when: `Build` 0 errors; `UsageTargetSearchTests` (`Tests.Engines.Basic`), `UsageSearchNoteTests` (`Tests.Services.Basic`),
+  `ResolverConformanceTests`, the edited classes and the existing `Tests.Services.Basic` classes
+  `FindReferencesAmbiguityToolTests`, `FindReferencesIncludeTestsTests` and `ConstructionSiteFindingsTests` pass.
 - Defaults: a pinned test that asserts preference may be flipped and is named in the report; any other failure is a RESCOPE.
 - Effort: M
 
 ### Step 10 - usage search takes a signature in the name and honours symbolKind
 - Files: `UsageTargetResolver.cs`, `SymbolNavigationEngine.cs`, `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`, `RoslynSentinel.Tests.Engines.Basic/UsageSelectorEngineTests.cs`
-  (new; signature and `symbolKind` selection against the engine), `RoslynSentinel.Tests.Tools.Basic/SearchUsageSelectorTests.cs`
-  (new; service only: `FindReferences` splits the signature, `Search` dispatches `symbolKind`)
+  (new; signature and `symbolKind` selection against the engine), `RoslynSentinel.Tests.Services.Basic/SearchUsageSelectorTests.cs`
+  (new; `FindReferences` splits the signature), `RoslynSentinel.Tests.Tools.Basic/SearchUsageSelectorTests.cs`
+  (new; `Search` dispatches `symbolKind`; `DispatchSearch` is in the tool class)
 - Depends on: 9
 - Lane: implementer-senior
 - Effect: behaviour-changing: `Search(mode: callers, query: "Run(int)")` and `FindReferences(symbolName: "Run(int)")` select that
@@ -778,8 +796,8 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   - A filter that empties a non-empty set: NotFound with rows (their selections render as calls).
   - `Search` `query` description: append `references/callers/implementations: Run(int) selects an overload.` (about 66 characters;
     `Search` cap 2550, budget rule in Execution rules).
-- Done when: `Build` 0 errors; `UsageSelectorEngineTests` (`Tests.Engines.Basic`), `SearchUsageSelectorTests` (`Tests.Tools.Basic`)
-  and `ClaudeLeanSchemaBudgetTests` pass; both golden sets regenerated and only the `Search` line moved (Q45).
+- Done when: `Build` 0 errors; `UsageSelectorEngineTests` (`Tests.Engines.Basic`), `SearchUsageSelectorTests`
+  (`Tests.Services.Basic` and `Tests.Tools.Basic`) and `ClaudeLeanSchemaBudgetTests` pass; both golden sets regenerated and only the `Search` line moved (Q45).
 - Defaults: a bare name and `symbolKind: any` behave as after Step 9; if the `Search` total exceeds its cap, shorten the sentence
   before raising.
 - Effort: M
@@ -791,11 +809,13 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `RoslynSentinel.Tools.Basic/QualifyCrefsTools.cs`, `RoslynSentinel.Tools.Basic/RefactoringExtractionDocsTools.cs`
   (`SummaryComment`'s `containingTypeName`, about `:56`), plus the files the renames and string fixes reach (43 named arguments in 17
   test files; quoted `"containingType"` in `AgentIdentityCapture.cs`, `SymbolNotFoundDetail.cs`, `NotFoundMemberInventory.cs`,
-  `WorkspaceReadNavigationTools.cs` (`FindMisplacedSearchParameters`), `AsyncOptimizationEngine.cs` (10, check each),
+  `WorkspaceReadNavigationTools.cs` (`FindMisplacedSearchParameters`),
   `Tests.Harness/FaultScenarios.cs:133`, `FaultScenariosTests.cs`, `SymbolNotFoundDetailTests.cs`,
   `AmbiguousCandidateTopLevelTypeTests.cs`, `LocateSymbolNotFoundCandidateTests.cs`, `SearchModeTests.cs`,
-  `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs` about `:1533` (a `"containingTypeName"` hint pair the renames do not
-  reach)), `CandidateCallRenderer.cs` (remove the temporary mapping), `RoslynSentinel.Common/Resolution/SelectionRules.cs` (drop
+  `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs` about `:1572` (a `"containingTypeName"` hint pair the renames do not
+  reach); `AsyncOptimizationEngine.cs` has no quoted `"containingType"` (its hits are code identifiers);
+  `RenameSymbolSnippetRouteTests` and `SnippetNamedSymbolResolutionTests` use `"containingType"` as a symbol name under test and
+  are left alone), `CandidateCallRenderer.cs` (remove the temporary mapping), `RoslynSentinel.Common/Resolution/SelectionRules.cs` (drop
   `containingType` from `SelectorParameters.All`)
 - Depends on: 10. The `RenameSymbol` route is committed (plan_parameter_rename Steps 1-7 at `9d90732d`) and probed (Tool probes,
   Step 11 re-probe); Step 11 is in-run. Before starting, re-read `SnippetSymbolLocator.cs`, `AgentIdentityCapture.cs` and the
@@ -807,25 +827,25 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `renameCounterparts` left at its default true. Sweep tiers allow 2 operations and (tier 3) 3 projects per dispatch. Tool-parameter
   named arguments measured 2026-12-10 (`Search(mode: text, query: "containingType(Name)?:\s")` over test projects; engine-level
   named arguments such as `BugFixTests`, `SummaryCommentContainerTests`, `NotFoundInventoryTests` name engine or service parameters,
-  which stay):
-  - A: `Search` and `GetFileOutline` (`WorkspaceReadNavigationTools.cs`): about 11 sites in `SearchModeTests`, `BatteryTwentyTests`,
-    `LocateSymbolNotFoundCandidateTests`, `GetFileOutlineNestedShapeTests`, `OutlineEnumMemberTests`; projects `Tools.Basic`,
+  which stay; so do those in `OutlineEnumMemberTests`, `QualifyCrefsToolTests` and `QualifyCrefsProjectMissTests`, now in
+  `Tests.Services.Basic` and calling services):
+  - A: `Search` and `GetFileOutline` (`WorkspaceReadNavigationTools.cs`): about 10 sites in `SearchModeTests`, `BatteryTwentyTests`,
+    `LocateSymbolNotFoundCandidateTests`, `GetFileOutlineNestedShapeTests`; projects `Tools.Basic`,
     `Tests.Tools.Basic`.
   - B: the two `WorkspaceTools` facade parameters (skip one that A's counterpart rename already changed; the report says which);
     sites in `BatteryTwentyTests`; same 2 projects.
   - C: `LocateSymbol` and `FindReferences`: about 3 sites in `FindReferencesToolContainingTypeTests`; same 2 projects.
-  - D: `QualifyCrefs` and `SummaryComment`: about 3 sites in `QualifyCrefsToolTests`, `QualifyCrefsProjectMissTests`; same 2
-    projects.
+  - D: `QualifyCrefs` and `SummaryComment`: no tool-parameter test sites; same 2 projects.
   Each sweep dispatch first runs its renames with `dryRun: true`; if the preview touches more than 3 projects (counterparts
   reaching service or engine parameters), it stops and that dispatch moves to implementer-senior.
   - E (senior, hand edits): fix the quoted wire strings the four `residualMentions` lists name: hint text and `ReadString` keys
-    name `containerName` (`AgentIdentityCapture` reads only `containerName`), the `BasicRefactoringEngine.cs:1533` hint pair, a
+    name `containerName` (`AgentIdentityCapture` reads only `containerName`), the `BasicRefactoringEngine.cs:1572` hint pair, a
     replayed tool call in a test fixture; recorded transcript samples used as parser data (`Tests.ModelEval.ErrorVariants/TestData`)
     are left. No alias for the old name. Remove `containingType` from `SelectorParameters.All`, and remove the Step 6
     `containingType` mapping in `ContainerParameterFor` and its TODO. Service and engine C# parameter names may stay.
   Each sweep dispatch builds and runs `Tests.Tools.Basic`; E runs the Done-when.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "\"containingType")` finds no production wire string except recorded
-  data; `Tests.Tools.Basic`, `Tests.Harness` (`FaultScenariosTests`) and `ClaudeLeanSchemaBudgetTests` pass; both golden sets
+  data; `Tests.Tools.Basic`, `Tests.Services.Basic`, `Tests.Harness` (`FaultScenariosTests`) and `ClaudeLeanSchemaBudgetTests` pass; both golden sets
   regenerated and only the renamed tools' lines moved (Q45).
 - Defaults: if the tool cannot rename a parameter, stop and report TOOL-GAP; never rename by hand (Q39).
 - Effort: M
@@ -859,7 +879,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   (`MemberRefactoringTests.cs` including about `:3944-3950`, `ReadFileTests.cs` about `:853-861`, `MemberAddReplaceViewTests.cs` about
   `:100-107`, `MemberNotFoundDetailTests.cs`, `GenericContainerNameTests.cs`, `ResolverAdapters.cs`,
   `RoslynSentinel.Tests.Engines.Basic/OverloadAmbiguityHintTests.cs` about `:37` (calls `FilterByContainingType`),
-  `RoslynSentinel.Tests.Engines.Basic/MemberReadScenarioTests.cs` (new), `RoslynSentinel.Tests.Tools.Basic/MemberReadDefaultTests.cs`
+  `RoslynSentinel.Tests.Engines.Basic/MemberReadScenarioTests.cs` (new), `RoslynSentinel.Tests.Services.Basic/MemberReadDefaultTests.cs`
   (new); `MemberNotFoundDetailTests` and `GenericContainerNameTests`
   are in `RoslynSentinel.Tests.Engines.Basic/`), `docs/generated/configuration.md` (regenerated for the new setting)
 - Depends on: 6, 7
@@ -921,12 +941,13 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 
     Test layers: the matrix is an engine behaviour, so `RoslynSentinel.Tests.Engines.Basic/MemberReadScenarioTests` (new) runs
     rows 1-8 against `GetMemberSourceAsync` with `preferredTarget` null (the `strict` column) and `class` (the `class` column).
-    `RoslynSentinel.Tests.Tools.Basic/MemberReadDefaultTests` (new) covers only the service: with the `class` setting a null
+    `RoslynSentinel.Tests.Services.Basic/MemberReadDefaultTests` (new) covers only the service: with the `class` setting a null
     `preferredTarget` reaches the engine as `class`; an explicit `preferredTarget` wins over the setting; the note is rendered on
     `ReadFile` and `Member(view)` results. It sets the setting with `MemberReadDefaultOptions.Configure([...])`, resets with
     `Configure([])` in `[TearDown]`, and is `[NonParallelizable]` (precedent: `ReadFileTests.cs:50`).
-- Done when: `Build` 0 errors; the listed test classes pass, plus `MemberReadScenarioTests` (`Tests.Engines.Basic`) and `MemberReadDefaultTests`
-  (`Tests.Tools.Basic`); `Search(mode: text, query:
+- Done when: `Build` 0 errors; the listed test classes pass, plus `MemberReadScenarioTests` (`Tests.Engines.Basic`),
+  `MemberReadDefaultTests`, `MemberViewAmbiguityToolTests` and `MemberLocalFunctionViewTests` (`Tests.Services.Basic`);
+  `Search(mode: text, query:
   "PreferNonInterfaceMember|bool requireContainerMatch|requireContainerMatch:")` finds nothing in `.cs` files
   (`RequireContainerMatchAsync` in `MemberEditEngine` is unrelated); `ClaudeLeanSchemaBudgetTests` pass; both golden sets
   regenerated and only the `ReadFile` and `Member` lines moved (Q45); `docs/generated/configuration.md` regenerated with
@@ -945,7 +966,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   not-found builder: keep case-only suggestions there, as rows. `BuildCandidateRows` (about `:251-259`) fills `Selections` (name
   with signature, `containerName`) instead of full declaration text and the attribute line; the name-miss `GetMethodSource` hint
   with `"<filePath>"` placeholders (about `:228`) goes, and the not-found carries the rows as structured detail (about `:242`).
-- Done when: `Build` 0 errors; `GetMethodSourceTests` pass.
+- Done when: `Build` 0 errors; `GetMethodSourceTests` and `ReadNavigationRecordsObservedTests` (`Tests.Services.Basic`) pass.
 - Defaults: the local-function fallback (Q3) and plan 3's signature rules are unchanged.
 - Effort: S
 
@@ -975,7 +996,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `RoslynSentinel.Tools.Advanced/ScanTools.cs` (about `:700`, `:1082`: callers of the wrapped results),
   `RoslynSentinel.Tools.Experimental/CodeTransformTools.cs` (`Generate`, about `:1191`, if it builds the decorator payload),
   `RoslynSentinel.Tests.Engines.Basic/TypeNameLookupEngineTests.cs` (new; engine and helper behaviours),
-  `RoslynSentinel.Tests.Tools.Basic/TypeNameLookupToolTests.cs` (new; service behaviours only: the broaden pass here, the
+  `RoslynSentinel.Tests.Services.Basic/TypeNameLookupToolTests.cs` (new; service behaviours only: the broaden pass here, the
   `containerName` rows in Step 17), `RoslynSentinel.Tests.Engines.Advanced/CodeGenerationTypeLookupTests.cs` (new; `Tests.Tools.Basic` references neither
   `Engines.Advanced` nor `Tools.Experimental`), and the tests Q26 flips from "empty" to NotFound:
   `RoslynSentinel.Tests.Engines.Basic/SymbolNavigationEngineGapTests.cs` (about `:82-86`, `:108-112`, `:159-163`),
@@ -1030,7 +1051,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Done when: `Build` 0 errors; `TypeNameLookupEngineTests` (`Tests.Engines.Basic`: `Hierarchy_TwoNamespaces_IsAmbiguous`,
   `Hierarchy_MissingType_IsNotFound`, `EveryTypeLookup_MissingType_IsNotFound` and `EveryTypeLookup_FoundEmpty_ReturnsEmpty` with
   one `TestCaseSource` row per changed `SymbolNavigationEngine` method, `CompilerHint_OneClash_KeepsOtherCandidates`),
-  `TypeNameLookupToolTests.QueryRelationships_MissingType_StillBroadens` (`Tests.Tools.Basic`), `CodeGenerationTypeLookupTests`
+  `TypeNameLookupToolTests.QueryRelationships_MissingType_StillBroadens` (`Tests.Services.Basic`), `CodeGenerationTypeLookupTests`
   (both outcomes for the clone scan and the decorator), the three flipped test classes and the existing compiler-error hint tests
   pass.
 - Defaults: a found type with no results returns its empty result. A flipped test that asserted an empty list for a missing type now
@@ -1040,7 +1061,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 ### Step 17 - QuerySymbolRelationships and GetTypeInfo take containerName
 - Files: `RoslynSentinel.Tools.Basic/SymbolRelationshipTools.cs`, `RoslynSentinel.Tools.Basic/SymbolNavigationTools.cs`,
   `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs`, `RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs`,
-  `RoslynSentinel.Tests.Tools.Basic/TypeNameLookupToolTests.cs` (service: the parameter reaches the engine), and an engine row in
+  `RoslynSentinel.Tests.Services.Basic/TypeNameLookupToolTests.cs` (service: the parameter reaches the engine), and an engine row in
   `RoslynSentinel.Tests.Engines.Basic/TypeNameLookupEngineTests.cs` for the engine's `containerName` filter
 - Depends on: 16
 - Lane: implementer-senior
@@ -1080,7 +1101,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   (attribute rows only), `RoslynSentinel.Engines.Basic/SignatureEditEngine.cs`,
   `RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs`, `RoslynSentinel.Tests.Engines.Basic/SnippetPickTests.cs`
   (new; engine behaviours: snippet resolution, blast radius, attribute rows, constructor view),
-  `RoslynSentinel.Tests.Tools.Basic/InspectSymbolRowsTests.cs` (new; the service keeps NotFound rows)
+  `RoslynSentinel.Tests.Services.Basic/InspectSymbolRowsTests.cs` (new; the service keeps NotFound rows)
 - Depends on: 9
 - Lane: implementer-senior
 - Effect: behaviour-changing.
@@ -1093,14 +1114,14 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
     of becoming `ImpactReport.Error`, so its structured detail survives.
   - `SymbolNavigationService.InspectSymbol`: the NotFound catch (about `:261-270`) keeps `StructuredDetail` and facts (map through
     `ToolErrorMapper`, not a message rebuild).
-  - `PreviewRenameImpactAsync` (`DiscoveryEngine.cs` about `:581`): not edited here (Q43; `plan_parameter_rename` Step 9 rewrites
-    it). If that plan has landed its Step 9, check the method still refuses a snippet whose resolved name differs from the request;
-    if it has not, or a pick remains, the Step 20 baseline holds it and the step report says so.
+  - `PreviewRenameImpactAsync` (`DiscoveryEngine.cs` about `:531`): not edited here (Q43; `plan_parameter_rename` Step 9 rewrote
+    it, `65c501f5`). Check the method still refuses a snippet whose resolved name differs from the request;
+    if a pick remains, the Step 20 baseline holds it and the step report says so.
   - Attribute usage rows (about `:687`): fill `DocCommentId`, namespace and project only when exactly one symbol matches the row's
     location; otherwise null.
   - `GetConstructorParametersAsync` (about `:487-501`): ignore static constructors; a `contextSnippet` inside a constructor
     declaration selects it; otherwise several instance constructors are Ambiguous with rows. Remove the INBOX line it closes.
-- Done when: `Build` 0 errors; `SnippetPickTests` (`Tests.Engines.Basic`) and `InspectSymbolRowsTests` (`Tests.Tools.Basic`) pass.
+- Done when: `Build` 0 errors; `SnippetPickTests` (`Tests.Engines.Basic`) and `InspectSymbolRowsTests` (`Tests.Services.Basic`) pass.
 - Defaults: `public void Foo()` and a usage snippet with one identifier behave as today.
 - Effort: M
 
@@ -1134,15 +1155,15 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 ### Step 21 - final check, docs, close
 - Files: `docs/current/references/reference_selector_gap_options.md`, the finding, the parent plan, `docs/current/TODO.md`, the roadmap Phase 5
   entry for ready-call rendering
-- Depends on: 1-20 (Step 11 if it has landed)
+- Depends on: 1-20
 - Lane: main session
 - Effect: text-neutral
 - Change: `.\scripts\Test-ClaudeLeanSurface.ps1`; the goldens were regenerated per step (Q45): run both golden tests and confirm
   they are green with no further regeneration; `Search(mode: text, query: "NotImplementedException", fileGlob:
   "RoslynSentinel.Common/Resolution/**")` finds no stub; update the selector-gap doc; record in roadmap Phase 5 that
   ready-call rendering exists for the shared lookups; finding Status; parent Progress and D6 check (Q8 and Q9 exceptions); full suite
-  once. If Step 11 has not landed, the plan stays IN PROGRESS with Step 11 open, and the TODO.md line says so.
-- Done when: full suite 0 failed; `Build` 0 errors; plan IMPLEMENTED and closed (or IN PROGRESS with only Step 11 open).
+  once.
+- Done when: full suite 0 failed; `Build` 0 errors; plan IMPLEMENTED and closed.
 - Defaults: a red golden here means a step missed its regeneration: regenerate, check that only this plan's tools moved, and name
   the step in the report; a diff on another tool is a RESCOPE.
 - Effort: S
@@ -1154,7 +1175,8 @@ source text; `TC` = a `ToolCallContext` set by the test with a tool name and arg
 (`Symbol`, `Call`, `Selects`, `Selections`), DTO fields, `OtherData` items and the shared message constant, never literals. Pass
 criterion: the assert holds; a row marked `*` fails before its step. Layer (rule: `reference_nunit5_test_conventions.md`, "Which
 layer a test belongs to"): `engine` = against an engine or shared lookup (`Tests.Engines.*`, `Tests.Resolution`); `service` =
-service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool parameters and schema (`Tests.Tools.*`, goldens);
+service mapping, notes and result records (`Tests.Services.Basic`; rows that name an existing `Tests.Tools.Basic` fixture
+stay in it); `tool` = tool parameters and schema (`Tests.Tools.*`, goldens);
 `server` = request pipeline, marshaller, renderer at the boundary (`Tests.Server`).
 
 | Step | Layer | Test (class.method) | Behaviour | Fixture | Asserts |
@@ -1169,7 +1191,7 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
 | 6 | engine | updated hint-text classes, `BugFixTests` wording asserts (projects as listed in Step 6) | Q22 | as is | shared constant, rows |
 | 7 | server | `SelectionNoteTests` (`Tests.Server`; note with calls; trace logged with tool name and call id; drop logs Warning) | Q28, Q29, Q30 | TC | `OtherData`, log records |
 | 8 | engine | `SymbolNavigationEngineGapTests` (`Tests.Engines.Basic`; coverage result) | Q30 | FW | `InterfaceCoverageResult` type |
-| 8 | service | `TypeInfoResultTests.Wire_KeepsHierarchyAndMembersKeys` (`Tests.Tools.Basic`) | Q30 | FW, S | JSON keys, `members` is an array |
+| 8 | service | `TypeInfoResultTests.Wire_KeepsHierarchyAndMembersKeys` (`Tests.Services.Basic`) | Q30 | FW, S | JSON keys, `members` is an array |
 | 9 | engine | `UsageTargetSearchTests.FileScoped_SameNameUnrelatedTypes_IsAmbiguous`* (`Tests.Engines.Basic`; rows below with a leading `.` are this class unless they name another) | D10 | FW | `Ambiguous`, 2 rows with selections |
 | 9 | engine | `.ByName_InterfaceAndImplementer_Callers_ResolvesFamilyRoot`* | Q40 B | FW | resolves; `Selection.Rule` = family, chosen = the interface member, others = the implementer |
 | 9 | engine | `.ByName_VirtualAndOverride_References_ResolvesFamilyRoot` | Q40 B | FW | resolves; chosen = the virtual member |
@@ -1178,7 +1200,7 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
 | 9 | engine | `.ByName_TestProjectCandidate_CountsWhenIncludeTestsTrue` | Q40 D | same | `Ambiguous` |
 | 9 | engine | `.ByName_ContainerNamesImplementer_ReturnsOnlyItsOwnCallSites`* | Q41 | FW | only call sites bound to that member; interface-bound calls absent |
 | 9 | engine | `.ByName_ContainerNarrowsFamily_SetsHiddenCount`* | Q41 | FW | `HiddenCount` and `HiddenMembers` on `UsageSearchHits`; 0 and empty when nothing dropped |
-| 9 | service | `UsageSearchNoteTests.ContainerNarrowsFamily_NotesHiddenCount`* (`Tests.Tools.Basic`) | Q41 note | FW | `otherData` note with the dropped count and member names; no note when nothing dropped |
+| 9 | service | `UsageSearchNoteTests.ContainerNarrowsFamily_NotesHiddenCount`* (`Tests.Services.Basic`) | Q41 note | FW | `otherData` note with the dropped count and member names; no note when nothing dropped |
 | 9 | service | `UsageSearchNoteTests.FamilyRoot_SearchResultCarriesSelection`* | `ISelectionResult` | FW | `CallersSearchResult.Selection` and `ReferencesSearchResult.Selection` set, rendered note present |
 | 9 | engine | `.ByName_InterfaceAndImplementer_Implementations_Resolves` | eligibility | FW | the interface member's implementations |
 | 9 | engine | `.ByName_DottedContainer_ExactChain`* | D9 | FW | member; wrong namespace NotFound with rows |
@@ -1193,13 +1215,13 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
 | 10 | engine | `UsageSelectorEngineTests.Implementations_SignatureInQuery_SelectsOverload`* | signature | FW | only that overload's implementations |
 | 10 | engine | `UsageSelectorEngineTests.Callers_SignatureMiss_ListsRows`* | miss | FW | `NotFound`, rows |
 | 10 | engine | `UsageSelectorEngineTests.Callers_SymbolKindPicksTypeOverMember`*, `.Callers_SymbolKindMethod_SelectsConstructor`* | symbolKind | FW | type; construction sites |
-| 10 | service | `SearchUsageSelectorTests.FindReferences_SignatureInSymbolName`* (`Tests.Tools.Basic`) | signature split | FW | only that overload's references |
-| 10 | service | `SearchUsageSelectorTests.Search_SymbolKind_ReachesUsageSearch`* | kind dispatch | FW | kind-filtered result; no "symbolKind is ignored" note |
+| 10 | service | `SearchUsageSelectorTests.FindReferences_SignatureInSymbolName`* (`Tests.Services.Basic`) | signature split | FW | only that overload's references |
+| 10 | service | `SearchUsageSelectorTests.Search_SymbolKind_ReachesUsageSearch`* (`Tests.Tools.Basic`) | kind dispatch | FW | kind-filtered result; no "symbolKind is ignored" note |
 | 11 | tool | `Tests.Tools.Basic`, `FaultScenariosTests`, `ClaudeLeanSchemaBudgetTests`, goldens | rename | as is | green |
 | 12 | service | `MemberTargetToolTests.Remove_EventField_PrecheckResolves`* (`Tests.Tools.Basic`; the precheck is in the service) | precheck | IMW | not an error, member gone |
 | 12 | service | `MemberTargetToolTests.Remove_OneOfTwoVariables_SiblingUsed_IsRefused` | precheck | IMW | `InvalidArgument`, file unchanged |
 | 13 | engine | `MemberReadScenarioTests` (`Tests.Engines.Basic`; Step 13 scenario rows 1-8 with `preferredTarget` null* and `class`) | Q31 | FW | `Ambiguous` with row count, or source plus `Selection.Rule` |
-| 13 | service | `MemberReadDefaultTests` (`Tests.Tools.Basic`; `class` setting maps null to `class`*; explicit `preferredTarget` wins; note rendered on `ReadFile` and `Member(view)`) | Q34 | FW | engine argument; `OtherData` note |
+| 13 | service | `MemberReadDefaultTests` (`Tests.Services.Basic`; `class` setting maps null to `class`*; explicit `preferredTarget` wins; note rendered on `ReadFile` and `Member(view)`) | Q34 | FW | engine argument; `OtherData` note |
 | 13 | engine | `MemberRefactoringTests.View_InterfaceAndClassMember_IsAmbiguous`*, `.View_TwoLocalFunctionsSameName_IsAmbiguous` (`Tests.Engines.Basic`) | strict view | FW | `Ambiguous` |
 | 14 | service | `GetMethodSourceTests.WrongCase_IsNotFoundWithRow`*, `.InterfaceAndImplementation_IsAmbiguous`*, `.NameMiss_HasRowsNoPlaceholders`* (`Tests.Tools.Basic`; the logic is in `WorkspaceReadNavigationService`) | Q3, defects | FW | code, rows |
 | 15 | engine | `BugFixTests.CallGraph_InterfacePair_IsAmbiguous`*, `.CallGraph_TwoCandidateCallee_IsOmitted`* (`Tests.Engines.Advanced`) | Q15 | FW | `Ambiguous`; no child node |
@@ -1207,7 +1229,7 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
 | 16 | engine | `TypeNameLookupEngineTests.EveryTypeLookup_MissingType_IsNotFound`*, `.EveryTypeLookup_FoundEmpty_ReturnsEmpty` (one row per changed engine method) | Q26 both outcomes | FW | `NotFound`; empty `Items`, no error |
 | 16 | engine | `CodeGenerationTypeLookupTests.Decorator_TwoSameNamedInterfaces_IsAmbiguous`*, `.Decorator_MissingType_IsNotFound`*, `.CloneHierarchy_MissingType_IsNotFound`*, `.CloneHierarchy_FoundNoDuplicates_ReturnsEmptyGroups` (`Tests.Engines.Advanced`) | picks, Q26 | FW | `ToolAmbiguousMatchException` with 2 rows; `NotFound`; empty `Groups` |
 | 16 | engine | `TypeNameLookupEngineTests.CompilerHint_OneClash_KeepsOtherCandidates`* (helper in `Engines.Basic`) | helper | FW | hint rows |
-| 16 | service | `TypeNameLookupToolTests.QueryRelationships_MissingType_StillBroadens` (`Tests.Tools.Basic`) | broaden pass | FW | broadened result, no error |
+| 16 | service | `TypeNameLookupToolTests.QueryRelationships_MissingType_StillBroadens` (`Tests.Services.Basic`) | broaden pass | FW | broadened result, no error |
 | 16 | engine | flipped: `SymbolNavigationEngineGapTests`, `NewFeaturesTests.CloneInHierarchy_ReturnsEmpty_WhenTypeNotFound` | Q26 | as is | `NotFound` code |
 | 16 | tool | flipped: `BatteryThirtyFiveTests.GetTypeHierarchy_NotFound_ReturnsError` (`Tests.Battery.Advanced`) | Q26 | as is | `NotFound` code |
 | 17 | engine | `TypeNameLookupEngineTests.EngineContainerName_FiltersByNamespace`* | containerName | FW | the namespace's type |
@@ -1215,7 +1237,7 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
 | 18 | engine | `VariableTraceEngineTests` (`Tests.Engines.Basic`; off line*, two on one line*, parameter plus local*, snippet selects*) | Q5 | FW | code, rows |
 | 18 | tool | `SymbolNavigationMissAdvancedTests` (`Tests.Tools.Advanced`; `contextSnippet` reaches the engine*) and updated `BatteryThirtyFiveTests.Trace_*` | Q5 wiring | FW | code |
 | 19 | engine | `SnippetPickTests` (`Tests.Engines.Basic`; two names in a return*; `return;` blast radius*; attribute row with overloads*; two constructors*; snippet in constructor*) | Q4, defects | S, FW | code, rows or null fields |
-| 19 | service | `InspectSymbolRowsTests.NotFound_KeepsStructuredRows`* (`Tests.Tools.Basic`) | service keeps rows | FW | `StructuredDetail` rows present |
+| 19 | service | `InspectSymbolRowsTests.NotFound_KeepsStructuredRows`* (`Tests.Services.Basic`) | service keeps rows | FW | `StructuredDetail` rows present |
 | 20 | engine | `FirstMatchRatchetTests.SymbolPicks_AreOnlyInTheBaseline` and matcher unit tests (`Tests.Engines.Basic`) | Q8 | S | baseline |
 
 ## Tool probes
@@ -1250,8 +1272,8 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 - **Step 11 depends on a just-landed tool route.** `RenameSymbol`'s snippet route landed at `9d90732d` and passed one dry run;
   its residual scan is solution-wide and noisy (412 mentions for one parameter), so dispatch E uses Step 11's explicit list. The
   temporary `containingType` mapping (`ContainerParameterFor`) covers calls and note text until Step 11 lands.
-- **Concurrent edits:** `plan_parameter_rename` and `plan_unknown_parameter_rejection_reduction` edit shared files while this plan
-  runs (Execution rules, Overlap). Mitigation: re-read before each listed step; shared files held uncommitted by another session
+- **Concurrent edits:** `plan_parameter_rename_phase2` (DRAFT; `plan_parameter_rename` is IMPLEMENTED) and
+  `plan_unknown_parameter_rejection_reduction` edit shared files while this plan runs (Execution rules, Overlap). Mitigation: re-read before each listed step; shared files held uncommitted by another session
   wait.
 - **Q1 still raises the Ambiguous rate on the tool that already has the most,** for unrelated same-named symbols only; families
   and test-project fakes no longer count (Q40). Q16/Q37 make the extra call exact.
