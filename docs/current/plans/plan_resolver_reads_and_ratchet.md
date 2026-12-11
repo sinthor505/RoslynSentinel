@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-8 done (`890c7095` to `8aeede26`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-12 done (`890c7095` to `a9add0e8`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -697,6 +697,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 9 - usage search refuses what D9 and D10 call ambiguous
+- Done: `66fd8776`, tests `edc13feb`
 - Files: `UsageTargetResolver.cs`, `SymbolNavigationEngine.cs`, `RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs`,
   `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs` (passes `includeTests`, maps `UsageSearchHits`, adds the
   notes), `RoslynSentinel.Services.Basic/Navigation/SearchRelationshipResults.cs` (`CallersSearchResult`,
@@ -779,6 +780,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 10 - usage search takes a signature in the name and honours symbolKind
+- Done: `df92e1a6`, tests `edc13feb`, fix `67bc8ef1` (primary-constructor refusal retry values)
 - Files: `UsageTargetResolver.cs`, `SymbolNavigationEngine.cs`, `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs`,
   `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs`, `RoslynSentinel.Tests.Engines.Basic/UsageSelectorEngineTests.cs`
   (new; signature and `symbolKind` selection against the engine), `RoslynSentinel.Tests.Services.Basic/SearchUsageSelectorTests.cs`
@@ -812,6 +814,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 11 - containerName on every tool (Q35/Q38)
+- Done: `67bc8ef1`
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs` (`Search` about `:135`, `GetFileOutline` about `:51`),
   `RoslynSentinel.Tools.Basic/WorkspaceTools.cs` (facade about `:345`, `:360`), `RoslynSentinel.Tools.Basic/SymbolNavigationTools.cs`
   (`LocateSymbol` about `:26`), `RoslynSentinel.Tools.Basic/SymbolRelationshipTools.cs` (`FindReferences` about `:74`),
@@ -860,6 +863,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 12 - Member(remove) precheck searches from the resolved declaration
+- Done: `ebd4f257`, tests `edc13feb`
 - Files: `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs`, `SymbolNavigationEngine.cs` (two thin entry
   points), `UsageTargetResolver.cs` (the logic), `RoslynSentinel.Tests.Tools.Basic/MemberTargetToolTests.cs`,
   `RoslynSentinel.Tests.Tools.Basic/MemberRemoveTests.cs` (run; edit only if a test pins the old by-name precheck)
@@ -1275,6 +1279,13 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 `GetMemberSourceAsync`'s tuple (Step 13 TODO); merging the two ratchet baselines (Step 20 TODO).
 
 ## Risks and open decisions
+
+Open after Steps 9-12 (owner away; the implemented behaviour is the recommendation in each, to confirm):
+
+- **A family whose root is outside source** (`ToString`, `Dispose`) stays Ambiguous, so unrelated classes are not merged.
+- **The implementations half of a references search applies the family rule too**; Q40 names only references and callers.
+  Without it a virtual/override pair fails the whole search.
+- Step 12 was kept although the event-field precheck already worked after Step 9: it also checks sibling variables.
 
 Open after Steps 5-8 (owner away 2026-12-10; nothing below blocks a step):
 
