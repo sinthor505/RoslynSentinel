@@ -1,5 +1,9 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -58,5 +62,189 @@ internal static class ChangeSignatureHierarchy
 
         HierarchyDeclarations Refused(IMethodSymbol member) =>
             new(declarations, ChangeSignatureMessages.MetadataMember(member.ToDisplayString()));
+    }
+
+    // TODO: remove with ChangeSignatureMessages.NamesOrDefaultsDiffer once call sites use the names and defaults of the declaration they bind to (plan step 8).
+    /// <summary>True when the declarations do not all declare the same parameter names and default values.</summary>
+    internal static bool NamesOrDefaultsDiffer(IReadOnlyList<HierarchyDeclaration> declarations)
+    {
+        static List<(string Name, bool HasDefault, object? Default)> Shape(IMethodSymbol method) =>
+            method.Parameters.Select(p => (p.Name, p.HasExplicitDefaultValue, p.HasExplicitDefaultValue ? p.ExplicitDefaultValue : null)).ToList();
+
+        var first = Shape(declarations[0].Symbol);
+        return declarations.Skip(1).Any(declaration => !Shape(declaration.Symbol).SequenceEqual(first));
+    }
+
+    /// <summary>
+    /// Re-reads every declaration's parameter list from the one root kept per file path (loading and registering a file not seen yet), so
+    /// that declarations and call sites in a file are rewritten against the same tree. A declaration listed twice (a linked file) is
+    /// returned once. Null when a declaration cannot be located.
+    /// </summary>
+    internal static async Task<IReadOnlyList<HierarchyDeclaration>?> OntoRootsAsync(IReadOnlyList<HierarchyDeclaration> declarations, Dictionary<FilePathWrapper, SyntaxNode> rootByPath, Dictionary<FilePathWrapper, Document> documentByPath, Dictionary<FilePathWrapper, SemanticModel> modelByPath, CancellationToken cancellationToken)
+    {
+        var resolved = new List<HierarchyDeclaration>();
+        var seen = new HashSet<(FilePathWrapper Path, TextSpan Span)>();
+        foreach (var declaration in declarations)
+        {
+            if (declaration.Document.FilePath is not { } filePath)
+            {
+                return null;
+            }
+
+            var path = (FilePathWrapper)filePath;
+            if (!seen.Add((path, declaration.ParameterList.Span)))
+            {
+                continue;
+            }
+
+            if (!rootByPath.ContainsKey(path))
+            {
+                var loadedRoot = await declaration.Document.GetSyntaxRootAsync(cancellationToken);
+                var loadedModel = await declaration.Document.GetSemanticModelAsync(cancellationToken);
+                if (loadedRoot is null || loadedModel is null)
+                {
+                    return null;
+                }
+
+                rootByPath[path] = loadedRoot;
+                documentByPath[path] = declaration.Document;
+                modelByPath[path] = loadedModel;
+            }
+
+            if (rootByPath[path].FindNode(declaration.ParameterList.Span, getInnermostNodeForTie: true) is not ParameterListSyntax parameterList)
+            {
+                return null;
+            }
+
+            resolved.Add(declaration with { ParameterList = parameterList });
+        }
+
+        return resolved;
+    }
+
+    /// <summary>
+    /// The removed-parameter-still-used refusal for one declaration (its body, expression body and constructor initializer; the whole
+    /// type for a primary constructor). A use inside an argument that this change drops from a call to a changed declaration does not count.
+    /// </summary>
+    internal static string? RemovedParameterUseRefusal(HierarchyDeclaration declaration, SemanticModel model, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
+    {
+        var scopes = new List<SyntaxNode>();
+        switch (declaration.ParameterList.Parent)
+        {
+            case BaseMethodDeclarationSyntax method:
+                if (method.Body is not null)
+                {
+                    scopes.Add(method.Body);
+                }
+
+                if (method.ExpressionBody is not null)
+                {
+                    scopes.Add(method.ExpressionBody);
+                }
+
+                if (method is ConstructorDeclarationSyntax { Initializer: { } initializer })
+                {
+                    scopes.Add(initializer);
+                }
+
+                break;
+            case TypeDeclarationSyntax type:
+                scopes.Add(type);
+                break;
+        }
+
+        return SignatureEditEngine.RefuseWhenRemovedParameterIsStillUsed(model, scopes, declaration.ParameterList.Parameters.ToList(), keptIndexes, methodName, cancellationToken,
+            use => IsInDroppedArgument(use, model, changed, keptIndexes, cancellationToken));
+    }
+
+    private static bool IsInDroppedArgument(SyntaxNode use, SemanticModel model, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyCollection<int> keptIndexes, CancellationToken cancellationToken)
+    {
+        foreach (var argument in use.Ancestors().OfType<ArgumentSyntax>())
+        {
+            if (argument.Parent is not BaseArgumentListSyntax list
+                || list.Parent is not (InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax)
+                || model.GetSymbolInfo(list.Parent, cancellationToken).Symbol is not IMethodSymbol bound
+                || !changed.ContainsKey((bound.ReducedFrom ?? bound).OriginalDefinition))
+            {
+                continue;
+            }
+
+            int ordinal;
+            if (argument.NameColon is { } nameColon)
+            {
+                if (bound.Parameters.SingleOrDefault(p => p.Name == nameColon.Name.Identifier.ValueText) is not { } named)
+                {
+                    continue;
+                }
+
+                ordinal = named.Ordinal;
+            }
+            else
+            {
+                var index = list.Arguments.IndexOf(argument);
+                if (index < bound.Parameters.Length)
+                {
+                    ordinal = index;
+                }
+                else if (bound.Parameters is [.., { IsParams: true } last])
+                {
+                    ordinal = last.Ordinal;
+                }
+                else
+                {
+                    continue;
+                }
+            }
+
+            // A reduced extension call numbers its parameters without the receiver.
+            if (!keptIndexes.Contains(ordinal + (bound.ReducedFrom is null ? 0 : 1)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The new parameter list of one declaration, built from that declaration's own parameters (its types, modifiers and attributes). A new
+    /// parameter gets no default on an explicit interface implementation or a partial implementation part, where it would have no effect (CS1066).
+    /// </summary>
+    internal static ParameterListSyntax BuildParameterList(HierarchyDeclaration declaration, IReadOnlyList<SignatureParameterSpec> parameters, HashSet<int> nonConstantDefaultSlots, bool wrapperMode)
+    {
+        var declared = declaration.ParameterList;
+        var originalParams = declared.Parameters.ToList();
+        var ignoresDefaults = declaration.Symbol.MethodKind == MethodKind.ExplicitInterfaceImplementation || declaration.Symbol.PartialDefinitionPart is not null;
+        var newParameterSyntaxes = new ParameterSyntax[parameters.Count];
+        var declaredSlots = SignatureEditEngine.ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode);
+        for (var slot = parameters.Count - 1; slot >= 0; slot--)
+        {
+            if (parameters[slot] is ExistingParameterSpec keptSpec)
+            {
+                var kept = originalParams[keptSpec.OriginalIndex].WithoutTrivia();
+                if (declaredSlots.DefaultDropped[slot])
+                {
+                    kept = kept.WithDefault(null);
+                }
+
+                newParameterSyntaxes[slot] = kept;
+            }
+            else if (parameters[slot] is NewParameterSpec addedSpec)
+            {
+                // Built with its own whitespace (type, space, name, " = ", default), so a list that keeps its layout needs no formatter pass over it.
+                var addedParameter = SyntaxFactory.Parameter(SyntaxFactory.Identifier(addedSpec.Name))
+                    .WithType(SyntaxFactory.ParseTypeName(addedSpec.Type.Trim()).WithTrailingTrivia(SyntaxFactory.Space));
+                newParameterSyntaxes[slot] = declaredSlots.AddedRequired[slot] || ignoresDefaults
+                    ? addedParameter
+                    : addedParameter.WithDefault(SyntaxFactory.EqualsValueClause(
+                        SyntaxFactory.Token(SyntaxKind.EqualsToken).WithLeadingTrivia(SyntaxFactory.Space).WithTrailingTrivia(SyntaxFactory.Space),
+                        SyntaxFactory.ParseExpression(addedSpec.DefaultValueExpression.Trim())));
+            }
+        }
+
+        // A multi-line parameter list keeps its layout (RebuildListKeepingLayout); a single-line one is rebuilt as before.
+        return declared.WithParameters(SignatureEditEngine.RebuildListKeepingLayout(
+            declared.Parameters,
+            newParameterSyntaxes.Select((syntax, slot) => (syntax, parameters[slot] is ExistingParameterSpec existingSpec ? existingSpec.OriginalIndex : -1)).ToList()));
     }
 }

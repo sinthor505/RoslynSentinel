@@ -515,7 +515,7 @@ public class ChangeSignatureWrapperTests
     [Test]
     [Category("BasicRefactoringEngine")] // sentinel:auto-category
     [Category("ChangeSignatureResult")] // sentinel:auto-category
-    public async Task ChangeSignature_KeepAsDeprecatedWrapper_InterfaceMemberWithImplementer_IsRefusedOutright()
+    public async Task ChangeSignature_KeepAsDeprecatedWrapper_InterfaceMemberWithImplementer_IsRefused()
     {
         SetFiles(
             ("IGreeter.cs", "public interface IGreeter { int Add(int a, int b); }"),
@@ -523,7 +523,6 @@ public class ChangeSignatureWrapperTests
         var result = await KeepWrapper("IGreeter.cs", "Add", new ExistingParameterSpec(1), new ExistingParameterSpec(0));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Error, Does.Contain("refuses this outright"));
         Assert.That(result.Changes, Is.Empty);
     }
 

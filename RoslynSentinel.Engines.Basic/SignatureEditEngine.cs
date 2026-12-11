@@ -1275,57 +1275,13 @@ public class SignatureEditEngine
         // The parameter list being edited: the method's or constructor's own, or the primary constructor's on the type.
         var declaredParameterList = (methodDecl?.ParameterList ?? primaryType!.ParameterList)!;
 
-        // ChangeSignature only edits the single symbol it's invoked on - it never walks to/from
-        // the other side of an interface boundary. Refuse early with a clear error naming the
-        // interface/implementers instead of a half-applied change surfacing CS0535 later. See
-        // blocking_error_changesignature_interface_implementation_no_cascade.md.
         var declaredSymbol = primaryType is null
             ? semanticModel.GetDeclaredSymbol(methodDecl!, cancellationToken) as IMethodSymbol
             : ChangeSignaturePrimaryConstructor.ResolvePrimaryConstructor(semanticModel, primaryType, cancellationToken);
-        if (primaryType is not null && declaredSymbol is null)
+        if (declaredSymbol is null)
         {
             // Without the symbol no call site can be found, and editing only the declaration would break them.
-            return Refuse($"Could not resolve the primary constructor of '{methodName}' to a symbol, so its construction sites cannot be found. Nothing was changed.");
-        }
-
-        if (declaredSymbol != null)
-        {
-            if (declaredSymbol.ContainingType.TypeKind == TypeKind.Interface)
-            {
-                var implementations = await SymbolFinder.FindImplementationsAsync(declaredSymbol, solution, null, cancellationToken);
-                var implementers = implementations.OfType<IMethodSymbol>()
-                    .Select(m => m.ContainingType.ToDisplayString())
-                    .Distinct()
-                    .ToList();
-                if (implementers.Count > 0)
-                {
-                    return new ChangeSignatureResult(new DocumentChangeSet(), new List<SkippedCallSite>(),
-                        $"'{methodName}' is declared on interface '{declaredSymbol.ContainingType.ToDisplayString()}', implemented by: " +
-                        $"{string.Join(", ", implementers)}. ChangeSignature refuses this outright - it cannot cascade across the " +
-                        "interface/implementer boundary, and calling it again on the interface or on any implementer hits this same " +
-                        "refusal. Edit the interface's and every implementer's parameter list together in one ApplyDiff call that lists the " +
-                        "interface file and every implementer file, then run one terminal Build to converge.");
-                }
-            }
-            else
-            {
-                var implementedInterfaceMembers = declaredSymbol.ContainingType.AllInterfaces
-                    .SelectMany(i => i.GetMembers().OfType<IMethodSymbol>())
-                    .Where(im => SymbolEqualityComparer.Default.Equals(declaredSymbol.ContainingType.FindImplementationForInterfaceMember(im), declaredSymbol)
-                              || declaredSymbol.ExplicitInterfaceImplementations.Contains(im, SymbolEqualityComparer.Default))
-                    .Select(im => $"{im.ContainingType.ToDisplayString()}.{im.Name}")
-                    .Distinct()
-                    .ToList();
-                if (implementedInterfaceMembers.Count > 0)
-                {
-                    return new ChangeSignatureResult(new DocumentChangeSet(), new List<SkippedCallSite>(),
-                        $"'{methodName}' implements {string.Join(", ", implementedInterfaceMembers)}. ChangeSignature refuses this " +
-                        "outright - it cannot cascade across the interface/implementer boundary, and calling it again on the interface " +
-                        "or on any implementer hits this same refusal. Edit the interface's and every implementer's parameter list " +
-                        "together in one ApplyDiff call that lists the interface file and every implementer file, then run one terminal Build " +
-                        "to converge.");
-                }
-            }
+            return Refuse($"Could not resolve '{methodName}' to a method or constructor symbol, so its call sites cannot be found. Nothing was changed.");
         }
 
         var originalParams = declaredParameterList.Parameters.ToList();
@@ -1352,14 +1308,48 @@ public class SignatureEditEngine
             return Refuse($"parameters contains an originalIndex that is out of range or used more than once. '{methodName}' has {originalParams.Count} parameter(s), so valid originalIndex values are 0..{originalParams.Count - 1}, each used at most once. Nothing was changed.");
         }
 
-        // A removed parameter (an existing one absent from the new list) the body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
-        // A primary constructor's parameters are in scope in the whole type declaration (members, initializers, base arguments), not just a body.
-        var removedParameterUse = primaryType is null
-            ? RefuseWhenRemovedParameterIsStillUsed(semanticModel, methodDecl!, originalParams, existingIndexes, methodName, cancellationToken)
-            : RefuseWhenRemovedParameterIsStillUsed(semanticModel, new SyntaxNode[] { primaryType }, originalParams, existingIndexes, methodName, cancellationToken);
-        if (removedParameterUse is { } removedParameterStillUsed)
+        // Every declaration the new parameter list is written to: the target's own, plus its overrides, base declarations, interface members and implementations.
+        var hierarchy = await ChangeSignatureHierarchy.FindAsync(solution, declaredSymbol, cancellationToken);
+        if (hierarchy.Refusal is not null)
         {
-            throw new ToolTargetIneligibleException(removedParameterStillUsed);
+            return Refuse(hierarchy.Refusal);
+        }
+
+        // TODO: remove this temporary guard once call sites use the names and defaults of the declaration they bind to (plan step 8).
+        if (ChangeSignatureHierarchy.NamesOrDefaultsDiffer(hierarchy.Declarations))
+        {
+            return Refuse(ChangeSignatureMessages.NamesOrDefaultsDiffer(methodName));
+        }
+
+        // Single pass: every edit in a file (parameter lists and call sites) is planned against ONE original root per file path and applied
+        // with one ReplaceNodes, so no edit can shift the span of another (re-locating a call site by span after an earlier edit missed the
+        // second site in the same document). The target's file is keyed by the document's own FilePath (not the caller-supplied filePath,
+        // which may be a bare file name) so call sites in the same file land on the same entry.
+        FilePathWrapper declPath = document.FilePath ?? filePath;
+        var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
+        var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
+        var modelByPath = new Dictionary<FilePathWrapper, SemanticModel> { [declPath] = semanticModel };
+        // Declaring files are in the write set even when they hold no call site.
+        var declarations = await ChangeSignatureHierarchy.OntoRootsAsync(hierarchy.Declarations, rootByPath, documentByPath, modelByPath, cancellationToken);
+        if (declarations is null)
+        {
+            return Refuse($"Could not load every declaration of '{methodName}', so its parameter list cannot be changed across them. Nothing was changed.");
+        }
+
+        var changedDeclarations = new Dictionary<ISymbol, HierarchyDeclaration>(SymbolEqualityComparer.Default);
+        foreach (var declaration in declarations)
+        {
+            changedDeclarations.TryAdd(declaration.Symbol.OriginalDefinition, declaration);
+        }
+
+        // A removed parameter (an existing one absent from the new list) a body still uses would leave CS0103 behind: refuse before anything is planned, in every oldSignature mode.
+        foreach (var declaration in declarations)
+        {
+            var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
+            if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
+            {
+                throw new ToolTargetIneligibleException(removedParameterStillUsed);
+            }
         }
 
         // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
@@ -1397,6 +1387,11 @@ public class SignatureEditEngine
             }
             else
             {
+                if (keepRequested && declarations.Count > 1)
+                {
+                    return Refuse(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName));
+                }
+
                 (oldSignatureText, newSignatureText) = (prepared.OldSignature, prepared.NewSignature);
             }
         }
@@ -1407,18 +1402,10 @@ public class SignatureEditEngine
         var scopeCheckedDefaults = newDefaults.Where(d => d.NeedsScopeCheck).ToList();
         var nonConstantDefaultSlots = newDefaults.Where(d => !d.IsConstant).Select(d => d.Slot).ToHashSet();
 
-        // Single pass: every edit in a file (the declaration's parameter list and all call sites) is planned against
-        // ONE original root per file path and applied with one ReplaceNodes, so no edit can shift the span of another
-        // (re-locating a call site by span after an earlier edit missed the second site in the same document).
-        // The declaration's file is keyed by the document's own FilePath (not the caller-supplied filePath, which may be
-        // a bare file name) so call sites in the same file land on the same entry.
-        FilePathWrapper declPath = document.FilePath ?? filePath;
-        var rootByPath = new Dictionary<FilePathWrapper, SyntaxNode> { [declPath] = root };
-        var documentByPath = new Dictionary<FilePathWrapper, Document> { [declPath] = document };
         // Per call site the argument list is planned twice, because the old-signature decision (wrapperMode, below) is only made once every site is planned and it changes which
         // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
         // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
-        var callSitePlansByPath = new Dictionary<FilePathWrapper, Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>> { [declPath] = new() };
+        var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>());
         var optionalSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: false);
         var filledSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: true);
         var skippedCallSites = new List<SkippedCallSite>();
@@ -1446,11 +1433,18 @@ public class SignatureEditEngine
                 referenceGroups.Add(await FindTargetTypedConstructorCallsAsync(solution, declaredSymbol, referenceGroups.SelectMany(group => group), cancellationToken));
             }
 
+            // The same location can be reported for more than one declaration of the hierarchy, or once per project that links the file.
+            var seenReferences = new HashSet<(FilePathWrapper Path, Microsoft.CodeAnalysis.Text.TextSpan Span)>();
             foreach (var referenceGroup in referenceGroups)
             {
                 foreach (var (refDoc, span) in referenceGroup)
                 {
                     var refDocPath = (FilePathWrapper)refDoc.FilePath!;
+                    if (!seenReferences.Add((refDocPath, span)))
+                    {
+                        continue;
+                    }
+
                     if (!rootByPath.TryGetValue(refDocPath, out var refRoot))
                     {
                         var loadedRoot = await refDoc.GetSyntaxRootAsync(cancellationToken);
@@ -1465,10 +1459,16 @@ public class SignatureEditEngine
                         callSitePlansByPath[refDocPath] = new();
                     }
 
-                    var refSemanticModel = await refDoc.GetSemanticModelAsync(cancellationToken);
-                    if (refSemanticModel == null)
+                    // One model per path: it must belong to the same tree as the root kept for that path.
+                    if (!modelByPath.TryGetValue(refDocPath, out var refSemanticModel))
                     {
-                        continue;
+                        refSemanticModel = await documentByPath[refDocPath].GetSemanticModelAsync(cancellationToken);
+                        if (refSemanticModel == null)
+                        {
+                            continue;
+                        }
+
+                        modelByPath[refDocPath] = refSemanticModel;
                     }
 
                     var refLineNumber = refRoot.SyntaxTree.GetLineSpan(span, cancellationToken: cancellationToken).StartLinePosition.Line + 1;
@@ -1483,12 +1483,13 @@ public class SignatureEditEngine
                         }
 
                         var crefSymbol = refSemanticModel.GetSymbolInfo(crefMember, cancellationToken).Symbol as IMethodSymbol;
-                        if (crefSymbol == null || !SymbolEqualityComparer.Default.Equals(crefSymbol.OriginalDefinition, declaredSymbol.OriginalDefinition))
+                        if (crefSymbol == null || !changedDeclarations.TryGetValue(crefSymbol.OriginalDefinition, out var crefTarget))
                         {
                             continue;
                         }
 
-                        var newCrefParameters = BuildCrefParameterList(crefParameters, parameters, originalParams, semanticModel, declaredParameterList.SpanStart);
+                        // The types are those of the declaration the cref names (a generic override spells them differently).
+                        var newCrefParameters = BuildCrefParameterList(crefParameters, parameters, crefTarget.ParameterList.Parameters.ToList(), modelByPath[(FilePathWrapper)crefTarget.Document.FilePath!], crefTarget.ParameterList.SpanStart);
                         if (newCrefParameters == null)
                         {
                             skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "A doc-comment cref to the method has a parameter list that cannot be rewritten for the new signature (a parameter type cannot be written as a cref)."));
@@ -1674,7 +1675,13 @@ public class SignatureEditEngine
         // call sites first, or split the change into smaller steps. Wrapper mode keeps them on the deprecated wrapper instead.
         // The old-signature decision, made here from the planned call sites and before any write (so a dry run decides identically): keepAsDeprecatedWrapper always
         // keeps the wrapper; auto keeps it only when some call site cannot be migrated AND a wrapper is possible; otherwise the old signature is removed.
-        var wrapperMode = keepRequested || (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null);
+        var wrapperMode = keepRequested || (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
+        if (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null && declarations.Count > 1)
+        {
+            var unmigrated = skippedCallSites[0];
+            return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})"));
+        }
+
         if (skippedCallSites.Count > 0 && !wrapperMode)
         {
             var lines = new List<string> { $"Nothing was changed. Could not rewrite {skippedCallSites.Count} call site(s)" };
@@ -1707,38 +1714,10 @@ public class SignatureEditEngine
         // would make the new signature compete with the wrapper for old-shaped calls. Without a wrapper a new parameter stays optional unless a later parameter has
         // no default (an optional parameter before a required one is CS1737, and every call site receives the value anyway). Existing defaults in front of a
         // required parameter are dropped on the new member in every mode (call sites that omitted them pass them explicitly; the wrapper keeps the old list and its defaults).
-        var newParameterSyntaxes = new ParameterSyntax[parameters.Count];
-        var declaredSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode);
-        for (var slot = parameters.Count - 1; slot >= 0; slot--)
-        {
-            if (parameters[slot] is ExistingParameterSpec keptSpec)
-            {
-                var kept = originalParams[keptSpec.OriginalIndex].WithoutTrivia();
-                if (declaredSlots.DefaultDropped[slot])
-                {
-                    kept = kept.WithDefault(null);
-                }
-
-                newParameterSyntaxes[slot] = kept;
-            }
-            else if (parameters[slot] is NewParameterSpec addedSpec)
-            {
-                var addedRequired = declaredSlots.AddedRequired[slot];
-                // Built with its own whitespace (type, space, name, " = ", default), so a list that keeps its layout needs no formatter pass over it.
-                var addedParameter = SyntaxFactory.Parameter(SyntaxFactory.Identifier(addedSpec.Name))
-                    .WithType(SyntaxFactory.ParseTypeName(addedSpec.Type.Trim()).WithTrailingTrivia(SyntaxFactory.Space));
-                newParameterSyntaxes[slot] = addedRequired
-                    ? addedParameter
-                    : addedParameter.WithDefault(SyntaxFactory.EqualsValueClause(
-                        SyntaxFactory.Token(SyntaxKind.EqualsToken).WithLeadingTrivia(SyntaxFactory.Space).WithTrailingTrivia(SyntaxFactory.Space),
-                        SyntaxFactory.ParseExpression(addedSpec.DefaultValueExpression.Trim())));
-            }
-        }
-
-        // A multi-line parameter list keeps its layout (RebuildListKeepingLayout); a single-line one is rebuilt as before.
-        var newParameterList = declaredParameterList.WithParameters(RebuildListKeepingLayout(
-            declaredParameterList.Parameters,
-            newParameterSyntaxes.Select((syntax, slot) => (syntax, parameters[slot] is ExistingParameterSpec existingSpec ? existingSpec.OriginalIndex : -1)).ToList()));
+        // Keyed by the original parameter-list node; each declaration's list is built from its own parameters.
+        var newLists = declarations.ToDictionary(
+            declaration => declaration.ParameterList,
+            declaration => ChangeSignatureHierarchy.BuildParameterList(declaration, parameters, nonConstantDefaultSlots, wrapperMode));
 
         static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
         {
@@ -1756,7 +1735,6 @@ public class SignatureEditEngine
         // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
         // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
         // own line. A single-line list still takes the formatter (its separators need it).
-        var parameterListKeepsLayout = ListKeepsLayout(declaredParameterList.Parameters);
         static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> plan)
         {
             var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
@@ -1775,9 +1753,12 @@ public class SignatureEditEngine
             // A site whose plan for the old-signature outcome is null needs no edit (the call is already right as written); it is never looked up below.
             List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
             var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
-            if (path.Equals(declPath))
+            nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
+            SyntaxNode RewrittenList(ParameterListSyntax original)
             {
-                nodes.Add(declaredParameterList);
+                // Only the target's list is annotated as the member a wrapper goes beside (a wrapper exists only for a single declaration).
+                var list = original == declaredParameterList ? newLists[original].WithAdditionalAnnotations(memberAnnotation) : newLists[original];
+                return ListKeepsLayout(original.Parameters) ? list : list.WithAdditionalAnnotations(Formatter.Annotation);
             }
 
             crefListsByPath.TryGetValue(path, out var crefListsInFile);
@@ -1788,7 +1769,7 @@ public class SignatureEditEngine
 
             var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => rewritten switch
             {
-                ParameterListSyntax => parameterListKeepsLayout ? newParameterList.WithAdditionalAnnotations(memberAnnotation) : newParameterList.WithAdditionalAnnotations(Formatter.Annotation, memberAnnotation),
+                ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
                 InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
                 BaseObjectCreationExpressionSyntax obj => obj.WithArgumentList(obj.ArgumentList!.WithArguments(RebuildArguments(obj.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
                 CrefParameterListSyntax => crefListsInFile![(CrefParameterListSyntax)original],
@@ -1832,7 +1813,10 @@ public class SignatureEditEngine
         }
 
         // The final gate, before anything leaves the engine (so a dry run and the real apply refuse identically): no call may silently bind to a different method than the plan accounts for.
-        await RequireSignatureChangeKeepsCallBindingsAsync(solution, declaredSymbol, methodName, newParameterList, declPath.ToString(), trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
+        var changedForCheck = declarations
+            .Select(declaration => new ChangedDeclaration(declaration.Symbol, newLists[declaration.ParameterList], declaration.Document.FilePath!))
+            .ToList();
+        await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
 
         // ActivatorUtilities.CreateInstance(sp, args) and similar bind to no constructor, so they are not call sites above: they compile after the change and fail at runtime. Reported, never rewritten.
         var reflectiveSites = declaredSymbol is { MethodKind: MethodKind.Constructor }
@@ -1850,7 +1834,7 @@ public class SignatureEditEngine
     /// parameter loses its default because a required parameter follows it (optional before required is CS1737); it is then required, so a call that omits it passes the original default. The declaration loop and the call-site
     /// planner both read this, so a call site omits a new parameter exactly when the declaration makes it optional.
     /// </summary>
-    private static (bool[] AddedRequired, bool[] DefaultDropped) ClassifySlots(IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, HashSet<int> nonConstantDefaultSlots, bool wrapperMode)
+    internal static (bool[] AddedRequired, bool[] DefaultDropped) ClassifySlots(IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, HashSet<int> nonConstantDefaultSlots, bool wrapperMode)
     {
         var addedRequired = new bool[parameters.Count];
         var defaultDropped = new bool[parameters.Count];
@@ -2217,8 +2201,8 @@ public class SignatureEditEngine
         return RefuseWhenRemovedParameterIsStillUsed(semanticModel, scopes, originalParams, keptIndexes, methodName, cancellationToken);
     }
 
-    /// <summary>The same check over explicit scopes (a primary constructor's parameters are in scope in the whole type declaration). No scopes means no uses.</summary>
-    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken)
+    /// <summary>The same check over explicit scopes (a primary constructor's parameters are in scope in the whole type declaration). No scopes means no uses. A use <paramref name="isDropped"/> accepts is not counted.</summary>
+    internal static string? RefuseWhenRemovedParameterIsStillUsed(SemanticModel semanticModel, IReadOnlyList<SyntaxNode> scopes, IReadOnlyList<ParameterSyntax> originalParams, IReadOnlyCollection<int> keptIndexes, string methodName, CancellationToken cancellationToken, Func<SyntaxNode, bool>? isDropped = null)
     {
         if (scopes.Count == 0)
         {
@@ -2251,7 +2235,8 @@ public class SignatureEditEngine
                         continue;
                     }
 
-                    if (SymbolEqualityComparer.Default.Equals(semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol, parameterSymbol))
+                    if (SymbolEqualityComparer.Default.Equals(semanticModel.GetSymbolInfo(identifier, cancellationToken).Symbol, parameterSymbol)
+                        && isDropped?.Invoke(identifier) != true)
                     {
                         lines.Add(identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1);
                     }
@@ -2277,30 +2262,23 @@ public class SignatureEditEngine
     /// different method than the plan accounts for, or when the check itself cannot run. Skipped only when the trial has compile errors of
     /// its own: the write's compile gate reports those with their real cause, and unbound calls would only add noise.
     /// </summary>
-    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IMethodSymbol? changedMethod, string methodName, ParameterListSyntax newParameterList, string declarationPath, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
+    internal static async Task RequireSignatureChangeKeepsCallBindingsAsync(Solution solution, IReadOnlyList<ChangedDeclaration> changed, string methodName, Dictionary<FilePathWrapper, string> trialChanges, bool wrapperMode, IReadOnlyCollection<(string FilePath, int Line)> plannedSites, IReadOnlyCollection<SkippedCallSite> skippedSites, CancellationToken cancellationToken)
     {
         CallBindingCheckResult check;
-        if (changedMethod is null)
+        try
         {
-            check = CallBindingCheckResult.Failed("the changed member could not be resolved to a symbol");
-        }
-        else
-        {
-            try
+            var trial = await ValidationEngine.ValidateChangesWithCandidateAsync(solution, trialChanges, null, cancellationToken);
+            if (trial.Report.IsError)
             {
-                var trial = await ValidationEngine.ValidateChangesWithCandidateAsync(solution, trialChanges, null, cancellationToken);
-                if (trial.Report.IsError)
-                {
-                    return;
-                }
+                return;
+            }
 
-                check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, [new ChangedDeclaration(changedMethod, newParameterList, declarationPath)], methodName, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // Fails closed. Only the exception type is echoed: its text can carry file paths.
-                check = CallBindingCheckResult.Failed($"the trial solution could not be built ({ex.GetType().Name})");
-            }
+            check = await ChangeSignatureCallBindingCheck.CheckAsync(solution, trial.Candidate, changed, methodName, wrapperMode, plannedSites, skippedSites.Select(s => (s.FilePath.ToString(), s.LineNumber)).ToList(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Fails closed. Only the exception type is echoed: its text can carry file paths.
+            check = CallBindingCheckResult.Failed($"the trial solution could not be built ({ex.GetType().Name})");
         }
 
         if (check.IsRefusal)

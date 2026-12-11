@@ -4,6 +4,8 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common.Paths;
 
@@ -286,43 +288,38 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
-    public async Task ChangeSignature_InterfaceMember_IsTargetIneligibleAndWritesNothing()
-    {
-        const string source = "public interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}\r\npublic class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
-        using var workspace = InMemoryWorkspace.Create(("ICalc.cs", source));
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("ICalc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
-        Assert.That(workspace.ReadText("ICalc.cs"), Is.EqualTo(source));
-    }
+    public Task ChangeSignature_InterfaceMember_RewritesTheImplementationToo() =>
+        AssertPairGainsParameterAsync("ICalc.cs", InterfaceFirstPair, "Add");
 
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
-    public async Task ChangeSignature_SignatureOnInterfacePair_StillRefusedAsTargetIneligible()
-    {
-        // Step 8: narrowing the interface member by signature must not bypass the D31 interface-pair refusal.
-        const string source = "public interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}\r\npublic class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
-        using var workspace = InMemoryWorkspace.Create(("ICalc.cs", source));
-        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("ICalc.cs"), "Add(int, int)", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
-        Assert.That(workspace.ReadText("ICalc.cs"), Is.EqualTo(source));
-    }
+    public Task ChangeSignature_SignatureOnInterfacePair_RewritesBothDeclarations() =>
+        AssertPairGainsParameterAsync("ICalc.cs", InterfaceFirstPair, "Add(int, int)");
 
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
-    public async Task ChangeSignature_PairImplementationFirst_IsTargetIneligibleAndWritesNothing()
+    public Task ChangeSignature_PairImplementationFirst_RewritesBothDeclarations()
     {
         const string source = "public class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}\r\npublic interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}";
-        using var workspace = InMemoryWorkspace.Create(("Calc.cs", source));
+        return AssertPairGainsParameterAsync("Calc.cs", source, "Add");
+    }
+
+    private const string InterfaceFirstPair = "public interface ICalc\r\n{\r\n    int Add(int a, int b);\r\n}\r\npublic class Calc : ICalc\r\n{\r\n    public int Add(int a, int b) => a + b;\r\n}";
+
+    // Adds a parameter through the tool and proves both declarations of the pair carry it and the file still compiles.
+    private static async Task AssertPairGainsParameterAsync(string fileName, string source, string methodName)
+    {
+        using var workspace = InMemoryWorkspace.Create((fileName, source));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
-        Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
-        Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(source));
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf(fileName), methodName, new[] { new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(Name: "c", Type: "int", DefaultValue: "0") });
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+
+        var tree = CSharpSyntaxTree.ParseText(workspace.ReadText(fileName));
+        var compilation = CSharpCompilation.Create("Pair", [tree], [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.That(compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty);
+        var parameterCounts = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Select(method => method.ParameterList.Parameters.Count);
+        Assert.That(parameterCounts, Is.EqualTo(new[] { 3, 3 }));
     }
 }

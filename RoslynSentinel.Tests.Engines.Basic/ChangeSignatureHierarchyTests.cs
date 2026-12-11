@@ -1,0 +1,265 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
+
+/// <summary>ChangeSignature rewrites every declaration of a member: overrides, base declarations, interface members and implementations.</summary>
+[TestFixture]
+[Category("ChangeSignatureResult")]
+public class ChangeSignatureHierarchyTests
+{
+    private const string Eol = "\r\n";
+
+    private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
+
+    private static (string Name, string Content) RunInterface(string parameters) =>
+        ("IRun.cs", Lines("public interface IRun", "{", $"    void Run({parameters});", "}"));
+
+    private static async Task<ChangeSignatureResult> ChangeAsync(InMemoryWorkspace workspace, string fileName, string methodName, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
+    {
+        var engine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(workspace.Manager, Support.Basic.TestEngines.SentinelConfiguration());
+        return await engine.ChangeSignatureAsync(workspace.PathOf(fileName), methodName, parameters, oldSignature: oldSignature);
+    }
+
+    private static Solution Apply(Solution original, ChangeSignatureResult result)
+    {
+        var solution = original;
+        foreach (var (path, text) in result.Changes)
+        {
+            solution = solution.WithDocumentText(solution.GetDocumentIdsWithFilePath(path.ToString()).Single(), SourceText.From(text));
+        }
+
+        return solution;
+    }
+
+    private static async Task<List<Diagnostic>> DiagnosticsAsync(Solution solution)
+    {
+        var compilation = await solution.Projects.Single().GetCompilationAsync();
+        return compilation!.GetDiagnostics().ToList();
+    }
+
+    private static async Task AssertCompilesAsync(Solution solution)
+    {
+        var errors = (await DiagnosticsAsync(solution)).Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString());
+        Assert.That(errors, Is.Empty);
+    }
+
+    // The declared symbol of every method declaration with the given name (explicit implementations included).
+    private static async Task<List<IMethodSymbol>> DeclarationsAsync(Solution solution, string methodName)
+    {
+        var symbols = new List<IMethodSymbol>();
+        foreach (var document in solution.Projects.Single().Documents)
+        {
+            var root = await document.GetSyntaxRootAsync();
+            var model = await document.GetSemanticModelAsync();
+            symbols.AddRange(root!.DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Where(method => method.Identifier.Text == methodName)
+                .Select(method => (IMethodSymbol)model!.GetDeclaredSymbol(method)!));
+        }
+
+        return symbols;
+    }
+
+    // Which logical parameter every written argument of every call of the method binds to.
+    private static async Task<List<string>> BindingsAsync(Solution solution, string methodName)
+    {
+        var bindings = new List<string>();
+        foreach (var document in solution.Projects.Single().Documents)
+        {
+            var root = await document.GetSyntaxRootAsync();
+            var model = await document.GetSemanticModelAsync();
+            foreach (var invocation in root!.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                if (model!.GetOperation(invocation) is not IInvocationOperation operation || operation.TargetMethod.Name != methodName)
+                {
+                    continue;
+                }
+
+                bindings.AddRange(operation.Arguments.Select(argument =>
+                    $"{document.Name}: {operation.TargetMethod.ContainingType.Name}: {argument.Value.Syntax} -> {argument.Parameter!.Name}"));
+            }
+        }
+
+        return bindings;
+    }
+
+    private static void AssertRefused(ChangeSignatureResult result)
+    {
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.Changes, Is.Empty);
+    }
+
+    [Test]
+    public async Task SameTypeReorder_Virtual_RewritesOverridesAndBindsAsBefore()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Base.cs", Lines("public class Base", "{", "    public virtual int Sub(int a, int b) => a - b;", "}")),
+            ("Derived.cs", Lines("public class Derived : Base", "{", "    public override int Sub(int a, int b) => base.Sub(a, b);", "}")),
+            ("Caller.cs", Lines("public class Caller", "{", "    public void Use(Base x, Derived d)", "    {", "        x.Sub(3, 5);", "        d.Sub(7, 9);", "    }", "}")));
+        var original = workspace.Manager.CurrentSolution!;
+        var before = await BindingsAsync(original, "Sub");
+
+        var result = await ChangeAsync(workspace, "Base.cs", "Sub", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null);
+        var changed = Apply(original, result);
+        await AssertCompilesAsync(changed);
+        var declarations = await DeclarationsAsync(changed, "Sub");
+        Assert.That(declarations, Has.Count.EqualTo(2));
+        foreach (var declaration in declarations)
+        {
+            Assert.That(declaration.Parameters.Select(p => p.Name), Is.EqualTo(new[] { "b", "a" }), declaration.ToDisplayString());
+        }
+
+        Assert.That(await BindingsAsync(changed, "Sub"), Is.EquivalentTo(before));
+    }
+
+    [TestCase("add", "a,b,c,d")]
+    [TestCase("remove", "a,b")]
+    [TestCase("reorder", "c,a,b")]
+    public async Task InterfaceAndImplementations_AllRewritten(string change, string expectedNames)
+    {
+        SignatureParameterSpec[] parameters = change switch
+        {
+            "add" => [new ExistingParameterSpec(0), new ExistingParameterSpec(1), new ExistingParameterSpec(2), new NewParameterSpec("d", "int", "0")],
+            "remove" => [new ExistingParameterSpec(0), new ExistingParameterSpec(1)],
+            _ => [new ExistingParameterSpec(2), new ExistingParameterSpec(0), new ExistingParameterSpec(1)],
+        };
+        using var workspace = InMemoryWorkspace.Create(
+            RunInterface("int a, string b, bool c"),
+            ("Runner.cs", Lines("public class Runner : IRun", "{", "    public void Run(int a, string b, bool c) { }", "}")),
+            ("Other.cs", Lines("public class Other : IRun", "{", "    void IRun.Run(int a, string b, bool c) { }", "}")),
+            ("Caller.cs", Lines("public class Caller", "{", "    public void Use(IRun i, Runner r)", "    {", "        i.Run(1, \"x\", true);", "        r.Run(2, \"y\", false);", "    }", "}")));
+        var original = workspace.Manager.CurrentSolution!;
+
+        var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, parameters);
+
+        Assert.That(result.Error, Is.Null);
+        var changed = Apply(original, result);
+        await AssertCompilesAsync(changed);
+        var declarations = await DeclarationsAsync(changed, "Run");
+        Assert.That(declarations, Has.Count.EqualTo(3));
+        foreach (var declaration in declarations)
+        {
+            Assert.That(string.Join(",", declaration.Parameters.Select(p => p.Name)), Is.EqualTo(expectedNames), declaration.ToDisplayString());
+        }
+    }
+
+    [Test]
+    public async Task MetadataMemberInHierarchy_IsRefused()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Item.cs", Lines("public class Item : System.IComparable<Item>", "{", "    public int CompareTo(Item other) => 0;", "}")));
+
+        var result = await ChangeAsync(workspace, "Item.cs", "CompareTo", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0), new NewParameterSpec("depth", "int", "0"));
+
+        AssertRefused(result);
+    }
+
+    // A virtual member takes no wrapper at all; a non-virtual implicit implementation could, but not across two declarations.
+    [TestCase("virtual")]
+    [TestCase("interface")]
+    public async Task MethodGroupReference_HierarchyIsRefused(string kind)
+    {
+        var declarations = kind == "virtual"
+            ? new[]
+            {
+                ("Contract.cs", Lines("public class Contract", "{", "    public virtual void Run(int a, string b) { }", "}")),
+                ("Runner.cs", Lines("public class Runner : Contract", "{", "    public override void Run(int a, string b) { }", "}")),
+            }
+            : new[]
+            {
+                ("Contract.cs", Lines("public interface Contract", "{", "    void Run(int a, string b);", "}")),
+                ("Runner.cs", Lines("public class Runner : Contract", "{", "    public void Run(int a, string b) { }", "}")),
+            };
+        var caller = ("Caller.cs", Lines("public class Caller", "{", "    public void Use(Runner r)", "    {", "        System.Action<int, string> f = r.Run;", "    }", "}"));
+        using var workspace = InMemoryWorkspace.Create([.. declarations, caller]);
+
+        var result = await ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        AssertRefused(result);
+        Assert.That(result.SkippedCallSites, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ImplicitImplementation_KeepWrapper_IsRefused()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            RunInterface("int a"),
+            ("Runner.cs", Lines("public class Runner : IRun", "{", "    public void Run(int a) { }", "}")));
+
+        var result = await ChangeAsync(workspace, "Runner.cs", "Run", ChangeSignatureOldSignature.keepAsDeprecatedWrapper, new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0"));
+
+        AssertRefused(result);
+    }
+
+    [Test]
+    public async Task BaseCallPassingRemovedParameter_IsNotABodyUse()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Base.cs", Lines("public class Base", "{", "    public virtual int Pick(int a, int b) => a;", "}")),
+            ("Derived.cs", Lines("public class Derived : Base", "{", "    public override int Pick(int a, int b) => base.Pick(a, b);", "}")));
+        var original = workspace.Manager.CurrentSolution!;
+
+        var result = await ChangeAsync(workspace, "Base.cs", "Pick", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null);
+        var changed = Apply(original, result);
+        await AssertCompilesAsync(changed);
+        var declarations = await DeclarationsAsync(changed, "Pick");
+        Assert.That(declarations.Select(d => d.Parameters.Length), Is.EqualTo(new[] { 1, 1 }));
+    }
+
+    [Test]
+    public async Task DeclaringFileWithoutCallSites_IsWritten()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            RunInterface("int a, string b"),
+            ("Runner.cs", Lines("public class Runner : IRun", "{", "    public void Run(int a, string b) { }", "}")));
+
+        var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.Changes.Keys.Select(path => Path.GetFileName(path.ToString())), Is.EquivalentTo(new[] { "IRun.cs", "Runner.cs" }));
+    }
+
+    [Test]
+    public async Task ExplicitImplementation_GetsNoDefault()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            RunInterface("int a"),
+            ("Runner.cs", Lines("public class Runner : IRun", "{", "    void IRun.Run(int a) { }", "}")),
+            ("Caller.cs", Lines("public class Caller", "{", "    public void Use(IRun i) => i.Run(1);", "}")));
+        var original = workspace.Manager.CurrentSolution!;
+
+        var result = await ChangeAsync(workspace, "IRun.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0"));
+
+        Assert.That(result.Error, Is.Null);
+        var changed = Apply(original, result);
+        await AssertCompilesAsync(changed);
+        var declarations = await DeclarationsAsync(changed, "Run");
+        Assert.That(declarations.Single(d => d.ContainingType.Name == "IRun").Parameters[1].HasExplicitDefaultValue, Is.True);
+        Assert.That(declarations.Single(d => d.ContainingType.Name == "Runner").Parameters[1].HasExplicitDefaultValue, Is.False);
+        Assert.That((await DiagnosticsAsync(changed)).Select(d => d.Id), Does.Not.Contain("CS1066"));
+    }
+
+    // Temporary guard: goes away when each call site uses the names and defaults of the declaration it binds to.
+    [TestCase("int x, int y")]
+    [TestCase("int a, int b = 1")]
+    public async Task DeclarationsWithDifferingNamesOrDefaults_AreRefused(string overrideParameters)
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Base.cs", Lines("public class Base", "{", "    public virtual void Run(int a, int b) { }", "}")),
+            ("Derived.cs", Lines("public class Derived : Base", "{", $"    public override void Run({overrideParameters}) {{ }}", "}")));
+
+        var result = await ChangeAsync(workspace, "Base.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        AssertRefused(result);
+    }
+}
