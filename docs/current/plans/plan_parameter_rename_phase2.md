@@ -1,6 +1,6 @@
 # Plan: ChangeSignature renames parameters and rewrites the whole member hierarchy in one call
 
-**Status:** APPROVED 2026-12-10. 13 steps, Batched; agree file holds with other sessions before Step 1.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-3 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`).
 
 **Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
@@ -205,6 +205,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 ## Steps
 
 ### Step 1 - Linked documents are all updated
+- Done: `8985bb3f`, `23285580` (T2b uses an in-memory solution over a real file, not an MSBuild load)
 - Files: `RoslynSentinel.Common/LinkedDocuments.cs` (new); `Common/ValidationEngine.cs`;
   `Common/PersistentWorkspaceManager.cs`; `Tests.Engines.Basic/LinkedDocumentsTests.cs` (new);
   `Tests.Engines.Basic/FirstMatchRatchetTests.cs`; `Tests.Engines.Basic/RealWorkspaceManagerRatchetTests.cs`
@@ -227,6 +228,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S-M
 
 ### Step 2 - One member-hierarchy walk, stopping at metadata
+- Done: `1f6718fb`
 - Files: `Engines.Basic/MemberHierarchy.cs` (new); `Engines.Basic/ParameterRenameCascade.cs`;
   `Tests.Engines.Basic/MemberHierarchyTests.cs` (new)
 - Depends on: none
@@ -241,6 +243,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S
 
 ### Step 3 - Residual scan drops bound code hits for parameter renames
+- Done: `89934777`
 - Files: `Engines.Basic/ResidualMentionScanner.cs`; `Engines.Basic/BasicRefactoringEngine.cs`;
   `Tests.Engines.Basic/ResidualMentionScannerBoundHitTests.cs` (new);
   `Tests.Engines.Basic/RenameSymbolEngineParameterTests.cs`
