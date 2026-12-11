@@ -837,7 +837,7 @@ internal class UsageTargetResolver
     private static SemanticSymbolCandidate CandidateOf(ISymbol symbol)
     {
         var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
-        return new SemanticSymbolCandidate(symbol, symbol.ContainingAssembly?.Name, location?.SourceTree?.FilePath, location != null);
+        return new SemanticSymbolCandidate(symbol, symbol.ContainingAssembly?.Name ?? string.Empty, location?.SourceTree?.FilePath, location != null);
     }
 
     // Applies the usage-search rules to a candidate set, in order: one candidate per declaration, test projects (includeTests),
