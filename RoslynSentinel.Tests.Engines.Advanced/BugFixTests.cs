@@ -1211,8 +1211,8 @@ public class MyTests
     /// <summary>
     /// Bug 9 regression tests (batch 6 grading pass):
     /// 9a: ExtractInterface -> members must be on separate lines, not all on one line
-    /// 9b: GetCallGraphTool -> prefers class method over interface method in same file
-    /// 9c: GetReverseCallGraph -> prefers class method over interface method in same file
+    /// 9b: GetCallGraphTool -> refuses an interface plus class method pair as Ambiguous (was: preferred the class method)
+    /// 9c: GetReverseCallGraph -> a contextSnippet selects the class method of such a pair
     /// 9d: FindCallersAsync -> prefers class method when no contextSnippet given
     /// 9e: FindServicesNotRegistered -> should not flag IWebHostEnvironment, IServiceScopeFactory, etc.
     /// 9f: UpgradeToModernGuards -> returns no-op message when no patterns found
@@ -1299,9 +1299,9 @@ public class OrderService
             Assert.That(ifaceContent, Does.Contain("int Subtract"), "Generated interface must include Subtract method");
         }
 
-        // ── 9b: GetCallGraphTool -> prefers class method over interface ───────────────
+        // ── 9b: GetCallGraphTool -> interface plus class pair is ambiguous ───────────────
         [Test]
-        public async Task GetCallGraph_WithInterfaceAndClassInSameFile_UsesClassMethod()
+        public async Task CallGraph_InterfacePair_IsAmbiguous()
         {
             const string src = @"using System.Threading.Tasks;
 public interface IProcessor
@@ -1317,13 +1317,29 @@ public class Processor : IProcessor
     private Task<int> DoWorkAsync(int value) => Task.FromResult(value * 2);
 }";
             SetSource(src, "Processor.cs");
-            var result = await _navigationEngine.GetCallGraphAsync("Processor.cs", "ProcessAsync", maxDepth: 2);
-            Assert.That(result, Is.Not.Null, "GetCallGraph should return a result when interface and class share the same method name");
-            Assert.That(result!.MethodName, Is.EqualTo("ProcessAsync"), "Call graph root should be the class method, not interface");
-            Assert.That(result.Callees, Is.Not.Null, "Class method body should have callees; interface method has no body");
+            var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+                async () => await _navigationEngine.GetCallGraphAsync("Processor.cs", "ProcessAsync", maxDepth: 2));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex.Candidates, Has.Count.EqualTo(2), "The interface member and the class method are both listed.");
         }
 
-        // ── 9c: GetReverseCallGraph -> prefers class method over interface ─────────
+        [Test]
+        public async Task CallGraph_TwoCandidateCallee_IsOmitted()
+        {
+            // Pick(null) binds to neither overload, so the compiler reports two candidates and no symbol.
+            const string src = @"public class Worker
+{
+    public void Run() { Pick(null); Only(); }
+    private void Pick(string value) { }
+    private void Pick(int[] values) { }
+    private void Only() { }
+}";
+            SetSource(src, "Worker.cs");
+            var result = await _navigationEngine.GetCallGraphAsync("Worker.cs", "Run", maxDepth: 2);
+            Assert.That(result.Callees.Select(c => c.MethodName), Is.EqualTo(new[] { "Only" }));
+        }
+
+        // ── 9c: GetReverseCallGraph -> a snippet selects the class method ─────────
         [Test]
         public async Task GetReverseCallGraph_WithInterfaceAndClassInSameFile_DoesNotReturnNull()
         {
@@ -1343,7 +1359,7 @@ public class Controller
     public async Task<bool> Handle(string s) => await _v.ValidateAsync(s);
 }";
             SetSource(src, "Validator.cs");
-            var result = await _navigationEngine.GetReverseCallGraphAsync("Validator.cs", "ValidateAsync", maxDepth: 2);
+            var result = await _navigationEngine.GetReverseCallGraphAsync("Validator.cs", "ValidateAsync", maxDepth: 2, contextSnippet: "public async Task<bool> ValidateAsync(string input)");
             Assert.That(result, Is.Not.Null, "GetReverseCallGraph must not return null when interface and class share the same method name"); Assert.That(result!.MethodName, Is.EqualTo("ValidateAsync"), "Root must be the ValidateAsync node"); Assert.That(result.Callers.Select(c => c.MethodName).ToList(), Does.Contain("Handle"), "Controller.Handle must be a reverse caller of ValidateAsync");
         }
 

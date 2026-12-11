@@ -1202,22 +1202,21 @@ public class SymbolNavigationEngine
     /// <summary>
     /// Resolves the one method declaration a call-graph request targets. With a contextSnippet (or lineBefore/lineAfter) the
     /// shared snippet resolver selects the overload, and a snippet that matches none or several throws the usual snippet error.
-    /// Without one, class members are preferred over interface members of the same name, and a name that still has several
-    /// declarations throws ToolAmbiguousMatchException whose retry hint is a complete call naming contextSnippet.
-    /// Returns null when no method has that name.
+    /// Without one, a name with several declarations (an interface member and its implementation included) throws
+    /// ToolAmbiguousMatchException carrying a candidate row per declaration. Returns null when no method has that name.
     /// </summary>
-    private static MethodDeclarationSyntax? ResolveCallGraphMethod(SyntaxNode root, SourceText sourceText, FilePathWrapper filePath, string methodName, string direction, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    private static MethodDeclarationSyntax? ResolveCallGraphMethod(SyntaxNode root, SourceText sourceText, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
     {
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
             .Where(c => c.Kind == CandidateKind.Method).ToList();
-        return ResolveCallGraphMethod(candidates, sourceText, filePath, methodName, direction, contextSnippet, lineBefore, lineAfter);
+        return ResolveCallGraphMethod(candidates, sourceText, methodName, contextSnippet, lineBefore, lineAfter);
     }
 
     /// <summary>
     /// Candidate-list form of <c>ResolveCallGraphMethod</c> (public so the tree direction in Engines.Advanced shares it): the caller
-    /// supplies the method candidates already filtered (for example by class); <paramref name="methodName"/> only feeds the retry hint.
+    /// supplies the method candidates already filtered (for example by class); <paramref name="methodName"/> only names the target in the refusal.
     /// </summary>
-    public static MethodDeclarationSyntax? ResolveCallGraphMethod(List<SyntaxNodeCandidate> candidates, SourceText sourceText, FilePathWrapper filePath, string methodName, string direction, string? contextSnippet, string? lineBefore, string? lineAfter)
+    public static MethodDeclarationSyntax? ResolveCallGraphMethod(List<SyntaxNodeCandidate> candidates, SourceText sourceText, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter)
     {
         if (!string.IsNullOrWhiteSpace(contextSnippet) || !string.IsNullOrWhiteSpace(lineBefore) || !string.IsNullOrWhiteSpace(lineAfter))
         {
@@ -1225,15 +1224,7 @@ public class SymbolNavigationEngine
                 (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode))?.Node as MethodDeclarationSyntax;
         }
 
-        // Prefer class methods over interface methods of the same name; only a preferred set that still holds several declarations is ambiguous.
-        var preferred = candidates.Select(c => c.Node).OfType<MethodDeclarationSyntax>().Where(m => m.Ancestors().OfType<ClassDeclarationSyntax>().Any()).ToList();
-        if (preferred.Count == 0)
-        {
-            preferred = candidates.Select(c => c.Node).OfType<MethodDeclarationSyntax>().ToList();
-        }
-
-        return NameTargetLookup.RequireSinglePreferringInterfacePair(preferred, "Method", methodName,
-            retryCall: firstLine => ToolCallHint.Call("GetCallGraph", ("filePath", filePath.ToString()), ("methodName", methodName), ("direction", direction), ("contextSnippet", firstLine)));
+        return NameTargetLookup.RequireSingle(candidates.Select(c => c.Node).OfType<MethodDeclarationSyntax>().ToList(), "Method", methodName);
     }
 
     public async Task<CallGraphNode> GetCallGraphAsync(
@@ -1262,7 +1253,7 @@ public class SymbolNavigationEngine
             throw new ToolInvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
         }
 
-        var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), filePath, methodName, "forward", contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         if (methodDecl == null)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
@@ -1344,8 +1335,9 @@ public class SymbolNavigationEngine
         foreach (var invocation in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
         {
             var si = model.GetSymbolInfo(invocation, cancellationToken);
+            // A call that binds to several candidates names none of them, so it is left out rather than guessed.
             var callee = si.Symbol as IMethodSymbol
-                ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+                ?? (si.CandidateSymbols.Length == 1 ? si.CandidateSymbols[0] as IMethodSymbol : null);
             if (callee == null)
             {
                 continue;
@@ -1395,7 +1387,7 @@ public class SymbolNavigationEngine
             throw new ToolInvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
         }
 
-        var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), filePath, methodName, "reverse", contextSnippet, lineBefore, lineAfter, cancellationToken);
+        var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         if (methodDecl == null)
         {
             throw MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());

@@ -2824,7 +2824,7 @@ public class AntiPatternEngine
             ? []
             : SyntaxTargetResolver.ResolveCandidates(root, sourceText, actualMethodName, cancellationToken)
                 .Where(c => c.Kind == CandidateKind.Method && c.Node is MethodDeclarationSyntax m && matchingNodes.Contains(m)).ToList();
-        var methodNode = SymbolNavigationEngine.ResolveCallGraphMethod(candidates, sourceText, filePath, methodName, "tree", contextSnippet, lineBefore, lineAfter);
+        var methodNode = SymbolNavigationEngine.ResolveCallGraphMethod(candidates, sourceText, methodName, contextSnippet, lineBefore, lineAfter);
         if (methodNode == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), actualMethodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, actualMethodName);
