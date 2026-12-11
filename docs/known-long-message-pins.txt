@@ -227,7 +227,7 @@ MemberRefactoringMissClassEnumTests.cs | 17
 MemberRefactoringMissMethodTypeTests.cs | 13
 MemberRefactoringMissMoveTests.cs | 8
 MemberRefactoringMissTargetTests.cs | 14
-MemberRefactoringTests.cs | 83
+MemberRefactoringTests.cs | 61
 MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9

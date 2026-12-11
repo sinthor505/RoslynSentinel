@@ -465,7 +465,7 @@ public class C
 
     [Test]
     [Category("MemberRefactoringEngine")]
-    public async Task ReplaceMember_BareOverloadedName_MessageNamesMemberCallWithDeclarationLineAsContextSnippet()
+    public async Task ReplaceMember_BareOverloadedName_RowsOfferDeclarationLineAsContextSnippet()
     {
         SetSource(@"
 public class C
@@ -479,11 +479,10 @@ public class C
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }");
         });
 
-        // Member reads memberName as a bare identifier, so the hint must select the overload through contextSnippet, not a signature.
-        Assert.That(ex.Message, Does.Contain("Next: Member("));
-        Assert.That(ex.Message, Does.Contain("operation: replace"));
-        Assert.That(ex.Message, Does.Contain("memberName: \"Foo\""));
-        Assert.That(ex.Message, Does.Contain("contextSnippet: \"public void Foo(int x) { }\""));
+        // Member reads memberName as a bare identifier, so each row must offer the overload's declaration line as contextSnippet.
+        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5 }));
+        Assert.That(ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.ContextSnippet), Has.Some.EqualTo("public void Foo(int x) { }"));
     }
 
     [Test]
@@ -2055,9 +2054,9 @@ public class Outer2
 
         Assert.That(ex.Snippet, Is.Not.Null);
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("contextSnippet not found (2 candidates):"));
-        Assert.That(ex.Message, Does.Contain("line 4 `public class Nested { public int A; }`"));
-        Assert.That(ex.Message, Does.Contain("line 8 `public class Nested { public int B; }`"));
+        Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Nested", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 8 }));
+        Assert.That(ex.Candidates!.All(c => c.Counted), Is.True);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -3024,8 +3023,8 @@ public class C
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
         });
         Assert.That(noSnippetEx.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(noSnippetEx.Message, Does.Contain("line 4 `public void Foo(int x) { }`"));
-        Assert.That(noSnippetEx.Message, Does.Contain("line 5 `public void Foo(string x) { }`"));
+        Assert.That(noSnippetEx.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
+        Assert.That(noSnippetEx.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5 }));
 
         // A genuinely ambiguous name (2+ overloads) with a non-matching contextSnippet must still fail -
         // the single-candidate bypass must not apply when there IS real ambiguity to resolve.
@@ -3036,15 +3035,10 @@ public class C
         });
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
 
-        // Task I (docs/plan-tool-disambiguation-remediation-v1.md) picked NearMissList as the
-        // winning hint strategy: it's the only one of the 3 evaluated that lists every real
-        // candidate (up to 3) instead of just the nearest one, so assert its specific shape here
-        // now that there's a real answer, per the plan's Risks-section instruction to tighten
-        // loosely-asserting tests once a strategy is chosen.
-        Assert.That(ex.Message, Does.Contain("contextSnippet not found (2 candidates):"));
-        Assert.That(ex.Message, Does.Contain("line 4 `public void Foo(int x) { }`"));
-        Assert.That(ex.Message, Does.Contain("line 5 `public void Foo(string x) { }`"));
-        Assert.That(ex.Message, Does.Contain("Provide a more specific contextSnippet or use lineBefore/lineAfter."));
+        // Every real candidate is listed on the rows, not just the nearest one.
+        Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5 }));
+        Assert.That(ex.Candidates!.All(c => c.Counted), Is.True);
     }
 
     [Test]
@@ -3121,10 +3115,9 @@ public class C
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(ex.Message, Does.Contain("contextSnippet not found (3 candidates):"));
-        Assert.That(ex.Message, Does.Contain("line 4 `public void Foo(int x) { }`"));
-        Assert.That(ex.Message, Does.Contain("line 5 `public void Foo(string x) { }`"));
-        Assert.That(ex.Message, Does.Contain("line 6 `public void Foo(bool x) { }`"));
+        Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 3)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5, 6 }));
+        Assert.That(ex.Candidates!.All(c => c.Counted), Is.True);
     }
 
     [Test]
@@ -3467,7 +3460,7 @@ public class Service
     }
 
     [Test]
-    public async Task RemoveConstructorParameter_AmbiguousAcrossConstructors_ThrowsAmbiguousWithRetryHint()
+    public async Task RemoveConstructorParameter_AmbiguousAcrossConstructors_ThrowsAmbiguousWithOneRowPerConstructor()
     {
         SetSource(@"
 public class Service
@@ -3492,11 +3485,11 @@ public class Service
         });
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("matches 2 declarations"));
-        Assert.That(ex.Message, Does.Match(@"Service\.cs:\d+ `public Service\(int count\)`"));
-        Assert.That(ex.Message, Does.Match(@"Service\.cs:\d+ `public Service\(int count, string label\)`"));
-        Assert.That(ex.Message, Does.Contain("ParameterEdit"));
-        Assert.That(ex.Message, Does.Contain("contextSnippet"));
+        Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("count", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 6, 11 }));
+        var snippets = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.ContextSnippet).ToList();
+        Assert.That(snippets, Has.Some.EqualTo("public Service(int count)"));
+        Assert.That(snippets, Has.Some.EqualTo("public Service(int count, string label)"));
     }
 
     [Test]
@@ -3730,8 +3723,11 @@ public class Calc
             await _symbolNavigationEngine.FindCallersAsync("CallersOverloads.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Do(int"));
-        Assert.That(ex.Message, Does.Contain("Do(string"));
+        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
+        var names = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.Name).ToList();
+        Assert.That(names, Has.Some.EqualTo("Do(int)"));
+        Assert.That(names, Has.Some.EqualTo("Do(string)"));
     }
 
     [Test]
@@ -3797,8 +3793,12 @@ public class Calc
             await _symbolNavigationEngine.FindImplementationsForMemberAsync("ImplOverloads.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Do(int"));
-        Assert.That(ex.Message, Does.Contain("Do(string"));
+        // Interface declarations and their implementers are all listed, each as its own row.
+        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 4)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4, 8, 9 }));
+        var names = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.Name).ToList();
+        Assert.That(names, Has.Some.EqualTo("Do(int)"));
+        Assert.That(names, Has.Some.EqualTo("Do(string)"));
     }
 
     [Test]
