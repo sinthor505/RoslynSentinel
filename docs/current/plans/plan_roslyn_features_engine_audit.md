@@ -185,6 +185,15 @@ Implementer defaults (low risk, reversible; spelled out again in the steps that 
   probes) and get a TODO.md line each in Step 13. Follow-up proposals per candidate are not written in this
   plan (each starts with `/plan-design`); the one proposal written here is the shared host adapter (Step 11),
   which every `call-*` verdict depends on.
+- D17 (owner absent, recommended taken: split over-cap slices into sub-slices, 2026-12-11): the Step 1a
+  partition (finding doc, "Slice partition") exceeds about 60 operations as whole steps for Step 5 (67) and
+  Step 7 (79), and the classes over about 2500 lines (SymbolNavigationEngine, StructuralRefactoringEngine,
+  AntiPatternEngine, AsyncOptimizationEngine, GitEngine) are split by operation-name range. So Steps 4, 5,
+  6, 7 and 8 run as sub-slices "Step <n>a" and "Step <n>b" (two agents each, the Risks section already
+  allows a "Step <n>b" re-dispatch); Steps 2, 3 and 9 stay whole. The finding doc has one "Step <n>x rows"
+  heading per sub-slice. Pairing: two sub-slices run at once. Rebalancing moved `DeclarationModifierEngine`
+  to Step 3, `TestRunEngine` to Step 5 and several small Basic engines to Step 2 and Step 4; the Done-when
+  name check of each slice uses the sub-slice's own rows of the partition table.
 
 ## Execution rules
 
@@ -270,6 +279,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   assigned (it gets `none` rows, D12). Operation counts follow D16. If the agent returns a partial
   inventory, the dispatcher re-dispatches the missing projects as a second agent and merges.
 - Effort: M
+- Done: 9319341f (together with Step 1b; 64 classes, 450 operations, partition in the finding doc, see D17)
 
 ### Step 1b - Roslyn catalogue at the pin
 - Files: finding doc, "Root cause" heading (written by the dispatcher with Step 1a)
@@ -292,6 +302,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   runtime counts, 81 and 169, are a sanity bound).
 - Defaults: VB-only exports are left out; test-only exports are left out.
 - Effort: S
+- Done: 9319341f (together with Step 1a; 81 refactoring and 169 code fix providers, 121 IDE analyzers; Grep counts equal the catalogue rows)
 
 ### Step 2 - Audit slice: Basic refactoring writers
 - Files: finding doc, section "Step 2 rows"
