@@ -54,4 +54,23 @@ public sealed class ResolverConformanceTests
             Assert.That(testCase.Targets, Does.Contain(targets[0]));
         }
     }
+
+    private static IEnumerable<TestCaseData> AllCases() =>
+        AmbiguityCorpus.Cases.Select(c => new TestCaseData(c).SetName(c.Id));
+
+    [Test]
+    [TestCaseSource(nameof(AllCases))]
+    public async Task UsageTarget_MatchesCorpus(AmbiguityCase testCase)
+    {
+        var solution = AmbiguityCorpus.BuildSolution(testCase);
+
+        var (outcome, targets) = await ResolverAdapters.UsageTargetAsync(solution, testCase, CancellationToken.None);
+
+        Assert.That(outcome, Is.EqualTo(testCase.UsageExpected ?? testCase.Expected));
+        if (outcome == ExpectedOutcome.Resolved)
+        {
+            Assert.That(targets, Has.Count.EqualTo(1));
+            Assert.That(testCase.Targets, Does.Contain(targets[0]));
+        }
+    }
 }

@@ -3790,9 +3790,9 @@ public class Calc
             await _symbolNavigationEngine.FindImplementationsForMemberAsync("ImplOverloads.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        // Interface declarations and their implementers are all listed, each as its own row.
-        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 4)));
-        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4, 8, 9 }));
+        // The non-virtual implementers cannot have implementations, so only the interface declarations compete.
+        Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
         var names = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.Name).ToList();
         Assert.That(names, Has.Some.EqualTo("Do(int)"));
         Assert.That(names, Has.Some.EqualTo("Do(string)"));

@@ -617,19 +617,26 @@ public class SearchModeTests
     }
 
     [Test]
-    public async Task Search_ReferencesMode_WithSymbolKind_IsAcceptedAndNoteIsAdded()
+    public async Task Search_ReferencesMode_WithSymbolKind_FiltersByKind()
     {
         using var h = await CreateHarnessAsync();
 
-        var result = await h.Tools.SearchSolutionTool(
-            reason: "search references symbolKind ignored note regression",
+        var matching = await h.Tools.SearchSolutionTool(
+            reason: "search references symbolKind filter regression",
             SearchMode.references,
             query: "Target",
             containingType: "SearchModeProbeImpl",
             symbolKind: SymbolKindFilter.method);
+        var rejected = await h.Tools.SearchSolutionTool(
+            reason: "search references symbolKind filter regression",
+            SearchMode.references,
+            query: "Target",
+            containingType: "SearchModeProbeImpl",
+            symbolKind: SymbolKindFilter.property);
 
-        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        Assert.That(((ReferencesSearchResult)result.SuccessData!).OtherData!.Any(n => n.Source == OtherDataItem.Sources.Search), Is.True, "the symbolKind-ignored note is a Search item on the payload");
+        Assert.That(matching.IsError, Is.Not.True, matching.ErrorData?.Message);
+        Assert.That(rejected.IsError, Is.True, "no property is named Target");
+        Assert.That(rejected.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     [Test]

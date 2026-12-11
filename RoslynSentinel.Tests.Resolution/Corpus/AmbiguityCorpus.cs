@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace RoslynSentinel.Tests.Resolution.Corpus;
 
-public sealed record AmbiguityCase(string Id, string Name, string? Container, string? Snippet, ExpectedOutcome Expected, IReadOnlyList<ExpectedTarget> Targets, ExpectedOutcome? SingleExpected = null);
+public sealed record AmbiguityCase(string Id, string Name, string? Container, string? Snippet, ExpectedOutcome Expected, IReadOnlyList<ExpectedTarget> Targets, ExpectedOutcome? SingleExpected = null, ExpectedOutcome? UsageExpected = null);
 
 public sealed record ExpectedTarget(string FilePath, int Line);
 
@@ -201,9 +201,9 @@ public class Helper { }
         var cases = new List<AmbiguityCase>();
 
         void Add(string id, string name, ExpectedOutcome expected, TestProjectSpec[] projects, ExpectedTarget[] targets,
-            string? container = null, string? snippet = null, ExpectedOutcome? singleExpected = null)
+            string? container = null, string? snippet = null, ExpectedOutcome? singleExpected = null, ExpectedOutcome? usageExpected = null)
         {
-            cases.Add(new AmbiguityCase(id, name, container, snippet, expected, targets, singleExpected));
+            cases.Add(new AmbiguityCase(id, name, container, snippet, expected, targets, singleExpected, usageExpected));
             SourcesById[id] = projects;
         }
 
@@ -238,7 +238,7 @@ public class Helper { }
             [At("Core/Types.cs", CoreHelper, "public class Helper"), At("App/Main.cs", AppHelper, "public class Helper")]);
         Add("partial_type_two_files", "Widget", ExpectedOutcome.Ambiguous, TwoFiles(WidgetA, WidgetB),
             [At("App/A.cs", WidgetA, "public partial class Widget"), At("App/B.cs", WidgetB, "public partial class Widget")],
-            singleExpected: ExpectedOutcome.Resolved);
+            singleExpected: ExpectedOutcome.Resolved, usageExpected: ExpectedOutcome.Resolved);
 
         Add("nested_type_no_container", "Inner", ExpectedOutcome.Ambiguous, OneFile(Nested),
             [At("App/Main.cs", Nested, "public class Inner", 1), At("App/Main.cs", Nested, "public class Inner", 2)]);
@@ -250,7 +250,8 @@ public class Helper { }
             [At("App/Main.cs", Nested, "public class Inner", 2)], container: "Demo.Outer2");
 
         Add("constructor_against_type_name", "Svc", ExpectedOutcome.Ambiguous, OneFile(Svc),
-            [At("App/Main.cs", Svc, "public class Svc"), At("App/Main.cs", Svc, "public Svc()")]);
+            [At("App/Main.cs", Svc, "public class Svc"), At("App/Main.cs", Svc, "public Svc()")],
+            usageExpected: ExpectedOutcome.Resolved);
 
         Add("field_declarator_second_name", "b", ExpectedOutcome.Resolved, OneFile(Point),
             [At("App/Main.cs", Point, "public int a, b;")]);
@@ -258,14 +259,19 @@ public class Helper { }
             [At("App/Main.cs", Point, "public int a, b;")]);
 
         Add("local_function_against_method", "Work", ExpectedOutcome.Ambiguous, OneFile(Processor),
-            [At("App/Main.cs", Processor, "public void Work()"), At("App/Main.cs", Processor, "        void Work()")]);
+            [At("App/Main.cs", Processor, "public void Work()"), At("App/Main.cs", Processor, "        void Work()")],
+            usageExpected: ExpectedOutcome.Resolved);
         Add("local_function_only", "Helper", ExpectedOutcome.Resolved, OneFile(Runner),
-            [At("App/Main.cs", Runner, "int Helper()")]);
+            [At("App/Main.cs", Runner, "int Helper()")],
+            usageExpected: ExpectedOutcome.NotFound);
 
+        // Usage search treats an interface member and its implementation as one family (Q40 B).
         Add("interface_member_against_implementation", "M", ExpectedOutcome.Ambiguous, OneFile(InterfaceImpl),
-            [At("App/Main.cs", InterfaceImpl, "void M();"), At("App/Main.cs", InterfaceImpl, "public void M()")]);
+            [At("App/Main.cs", InterfaceImpl, "void M();"), At("App/Main.cs", InterfaceImpl, "public void M()")],
+            usageExpected: ExpectedOutcome.Resolved);
         Add("interface_member_against_explicit_implementation", "M", ExpectedOutcome.Ambiguous, OneFile(ExplicitImpl),
-            [At("App/Main.cs", ExplicitImpl, "void M();"), At("App/Main.cs", ExplicitImpl, "void IFoo.M()")]);
+            [At("App/Main.cs", ExplicitImpl, "void M();"), At("App/Main.cs", ExplicitImpl, "void IFoo.M()")],
+            usageExpected: ExpectedOutcome.Resolved);
 
         return cases;
     }

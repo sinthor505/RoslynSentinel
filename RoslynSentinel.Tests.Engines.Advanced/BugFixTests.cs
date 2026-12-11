@@ -1483,7 +1483,7 @@ public class Second { public void Run() { } }";
 
         // -- Ambiguity error: an interface member dropped by PreferClassMember is reported as not counted --
         [Test]
-        public async Task FindCallersAsync_NoFilePath_AmbiguityReportsDroppedInterfaceMember_AsNotCounted()
+        public async Task FindCallersAsync_NoFilePath_AmbiguityCountsInterfaceMember()
         {
             SetMultipleFiles(
                 ("IRunner.cs", "public interface IRunner\r\n{\r\n    void Run();\r\n}"),
@@ -1491,8 +1491,8 @@ public class Second { public void Run() { } }";
                 ("Other.cs", "public class Other\r\n{\r\n    public void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: null));
             Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-            Assert.That(ex.Message, Does.Contain("Not counted"));
-            Assert.That(ex.Message, Does.Contain("interface member"));
+            Assert.That(ex.Candidates!.Where(c => c.Counted).Select(c => c.FilePath), Is.EquivalentTo(new[] { "IRunner.cs", "Impl.cs", "Other.cs" }));
+            Assert.That(ex.Candidates!.Where(c => !c.Counted), Is.Empty);
         }
 
         [Test]
@@ -1505,20 +1505,6 @@ public class Second { public void Run() { } }";
             Assert.That(ex!.Candidates, Is.Not.Null);
             Assert.That(ex.Candidates!.Count(c => c.Counted), Is.EqualTo(2));
             Assert.That(ex.Candidates.Where(c => c.Counted).Select(c => c.ContextSnippet), Has.All.Not.Empty);
-        }
-
-        [Test]
-        public async Task FindCallersAsync_NoFilePath_AmbiguityDroppedInterfaceMember_IsStructuredAsNotCounted()
-        {
-            SetMultipleFiles(
-                ("IRunner.cs", "public interface IRunner\r\n{\r\n    void Run();\r\n}"),
-                ("Impl.cs", "public class Impl : IRunner\r\n{\r\n    public void Run() { }\r\n}"),
-                ("Other.cs", "public class Other\r\n{\r\n    public void Run() { }\r\n}"));
-            var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: null));
-            Assert.That(ex!.Candidates, Is.Not.Null);
-            Assert.That(ex.Candidates!.Count(c => c.Counted), Is.EqualTo(2));
-            Assert.That(ex.Candidates.Count(c => !c.Counted), Is.EqualTo(1));
-            Assert.That(ex.Candidates.Single(c => !c.Counted).FilePath, Is.EqualTo("IRunner.cs"));
         }
 
         // -- Repro: by-name contextSnippet that resolves to a different symbol must not silently resolve to the wrong one --

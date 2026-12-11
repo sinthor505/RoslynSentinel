@@ -58,16 +58,7 @@ public sealed record UsageTarget(
 }
 
 /// <summary>The hits of a usage search, the target they are about, and what an explicit selection hid.</summary>
-public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTarget Target, int HiddenCount, IReadOnlyList<string> HiddenMembers)
-{
-    // TODO: remove the 3-value Deconstruct once SnippetDeclaredNameResolutionTests uses Target.Symbol
-    public void Deconstruct(out IReadOnlyList<TItem> items, out ISymbol target, out Solution solution)
-    {
-        items = Items;
-        target = Target.Symbol!;
-        solution = Target.Solution;
-    }
-}
+public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTarget Target, int HiddenCount, IReadOnlyList<string> HiddenMembers);
 
 /// <summary>Resolves the symbol a usage search (references, callers, implementations) is about.</summary>
 internal class UsageTargetResolver

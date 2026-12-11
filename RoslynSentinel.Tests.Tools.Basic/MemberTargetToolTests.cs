@@ -446,4 +446,70 @@ public sealed class MemberTargetToolTests
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(after, Is.EqualTo(source));
     }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_OneOfTwoVariables_SiblingUsed_IsRefused()
+    {
+        var source = Crlf("""
+            namespace TestProj;
+
+            public class Counter
+            {
+                private int _a, _b;
+
+                public int Read() => _b;
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "_a", containerName: "Counter");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(after, Is.EqualTo(source));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_EventField_PrecheckResolves()
+    {
+        var source = Crlf("""
+            using System;
+
+            namespace TestProj;
+
+            public class Notifier
+            {
+                public event EventHandler Changed;
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Changed");
+        Assert.That(result.IsError, Is.False);
+        Assert.That(after, Does.Not.Contain("Changed"));
+    }
+
+    [Test]
+    [Category("RefactoringStructuralTools")]
+    public async Task Remove_EventFieldSubscribed_IsRefused()
+    {
+        var source = Crlf("""
+            using System;
+
+            namespace TestProj;
+
+            public class Notifier
+            {
+                public event EventHandler Changed;
+
+                public void Subscribe()
+                {
+                    Changed += OnChanged;
+                }
+
+                private void OnChanged(object sender, EventArgs e) { }
+            }
+            """);
+        var (result, after) = await RemoveAsync(source, "Changed", containerName: "Notifier");
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(after, Is.EqualTo(source));
+    }
 }

@@ -123,10 +123,10 @@ public class Pair
     [TestCase(FileName)]
     public async Task FindCallers_ByContainingType_ResolvesThePositionalProperty(string? filePath)
     {
-        var (_, target, _) = await _engine.FindCallersWithTargetAsync(filePath, "Findings", containingType: "Outcome");
+        var target = (await _engine.FindCallersWithTargetAsync(filePath, "Findings", containingType: "Outcome")).Target.Symbol;
 
         Assert.That(target, Is.InstanceOf<IPropertySymbol>());
-        Assert.That(target.ContainingType.Name, Is.EqualTo("Outcome"));
+        Assert.That(target!.ContainingType.Name, Is.EqualTo("Outcome"));
     }
 
     [TestCase(null)]

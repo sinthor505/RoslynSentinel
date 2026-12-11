@@ -141,4 +141,30 @@ public static class ResolverAdapters
         var line = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
         return new ExpectedTarget(relative, line);
     }
+
+    // Usage search through the public engine, by name: ToolAmbiguousMatchException is Ambiguous, ToolNotFoundException
+    // is NotFound, and a resolved target reports its first source declaration.
+    public static async Task<(ExpectedOutcome Outcome, List<ExpectedTarget> Targets)> UsageTargetAsync(
+        Solution solution, AmbiguityCase testCase, CancellationToken cancellationToken)
+    {
+        using var workspace = RoslynSentinel.Tests.Fakes.FakeWorkspaceManager.ReadWrite();
+        var engine = RoslynSentinel.Tests.Support.Basic.TestTools.Create<RoslynSentinel.Engines.Basic.SymbolNavigationEngine>(workspace);
+        workspace.SetTestSolution(solution);
+        try
+        {
+            var hits = await engine.FindCallersWithTargetAsync(
+                null, testCase.Name, testCase.Snippet, containingType: testCase.Container, cancellationToken: cancellationToken);
+            var location = hits.Target.Symbol!.Locations.First(l => l.IsInSource);
+            var relative = Path.GetRelativePath(AmbiguityCorpus.Root, location.SourceTree!.FilePath).Replace('\\', '/');
+            return (ExpectedOutcome.Resolved, [new ExpectedTarget(relative, location.GetLineSpan().StartLinePosition.Line + 1)]);
+        }
+        catch (ToolAmbiguousMatchException)
+        {
+            return (ExpectedOutcome.Ambiguous, []);
+        }
+        catch (ToolNotFoundException)
+        {
+            return (ExpectedOutcome.NotFound, []);
+        }
+    }
 }
