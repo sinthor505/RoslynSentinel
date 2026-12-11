@@ -678,8 +678,8 @@ public class BasicRefactoringEngine
             return await ResidualMentionScanner.ScanAsync(document, scope, _workspaceManager.GetSolutionRoot(), name, cancellationToken);
         }
 
-        // TODO: a method-parameter rename reports unrelated same-named identifiers solution-wide; drop code hits that bind elsewhere.
-        return await ResidualMentionScanner.ScanAsync(updated, _workspaceManager.GetSolutionRoot(), name, isNamespace, cancellationToken);
+        // A method parameter shares its name with unrelated symbols across the solution; code that binds is not a leftover.
+        return await ResidualMentionScanner.ScanAsync(updated, _workspaceManager.GetSolutionRoot(), name, isNamespace, dropBoundCodeHits: symbol is IParameterSymbol, cancellationToken);
     }
 
     private static async Task<SymbolHandle?> TryResolveUpdatedHandleAsync(SymbolHandle handle, ISymbol originalSymbol, Solution updatedSolution, string newName, CancellationToken cancellationToken = default)

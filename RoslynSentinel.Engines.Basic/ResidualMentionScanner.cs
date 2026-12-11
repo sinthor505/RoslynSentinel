@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paths;
@@ -71,7 +72,15 @@ public static class ResidualMentionScanner
     /// qualified name computed before the rename. IO failures on individual files or directories are swallowed;
     /// only cancellation propagates.
     /// </summary>
-    public static async Task<List<ResidualMention>> ScanAsync(Solution updated, string? solutionRoot, string name, bool isNamespace, CancellationToken cancellationToken = default)
+    public static Task<List<ResidualMention>> ScanAsync(Solution updated, string? solutionRoot, string name, bool isNamespace, CancellationToken cancellationToken = default)
+        => ScanAsync(updated, solutionRoot, name, isNamespace, dropBoundCodeHits: false, cancellationToken);
+
+    /// <summary>
+    /// The solution scan above. With <paramref name="dropBoundCodeHits"/>, a Code hit in a .cs document whose identifier
+    /// refers to or declares a symbol is not a mention of the renamed one and is dropped, before the one-mention-per-line
+    /// rule, so a later hit on the same line still counts. A hit that does not bind is kept.
+    /// </summary>
+    public static async Task<List<ResidualMention>> ScanAsync(Solution updated, string? solutionRoot, string name, bool isNamespace, bool dropBoundCodeHits, CancellationToken cancellationToken)
     {
         var mentions = new List<ResidualMention>();
         if (string.IsNullOrEmpty(name))
@@ -112,7 +121,8 @@ public static class ResidualMentionScanner
                     }
 
                     var root = await document.GetSyntaxRootAsync(cancellationToken);
-                    AddMentions(mentions, matches, content, text, new FilePathWrapper(path, solutionRoot), root, isCSharp: true);
+                    var boundModel = dropBoundCodeHits ? await document.GetSemanticModelAsync(cancellationToken) : null;
+                    AddMentions(mentions, matches, content, text, new FilePathWrapper(path, solutionRoot), root, isCSharp: true, boundModel);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -365,9 +375,22 @@ public static class ResidualMentionScanner
         return ResidualBucket.Code;
     }
 
+    // True when the identifier at the position refers to or declares a symbol.
+    private static bool BindsToSymbol(SemanticModel model, SyntaxNode root, int position)
+    {
+        var token = root.FindToken(position, findInsideTrivia: false);
+        if (!token.Span.Contains(position) || !token.IsKind(SyntaxKind.IdentifierToken) || token.Parent is not { } node)
+        {
+            return false;
+        }
+
+        var symbol = node is SimpleNameSyntax ? model.GetSymbolInfo(node).Symbol : model.GetDeclaredSymbol(node);
+        return symbol is not null;
+    }
+
     // One mention per line (first match on the line decides the bucket). Precedence: PathLike, NonSource, then
-    // Comment/String/Code from the syntax tree for .cs.
-    private static void AddMentions(List<ResidualMention> mentions, IEnumerable<Match> matches, string content, SourceText text, FilePathWrapper filePath, SyntaxNode? root, bool isCSharp)
+    // Comment/String/Code from the syntax tree for .cs. With boundModel, bound Code matches do not count at all.
+    private static void AddMentions(List<ResidualMention> mentions, IEnumerable<Match> matches, string content, SourceText text, FilePathWrapper filePath, SyntaxNode? root, bool isCSharp, SemanticModel? boundModel = null)
     {
         var lastLine = -1;
         foreach (Match match in matches)
@@ -378,7 +401,6 @@ public static class ResidualMentionScanner
                 continue;
             }
 
-            lastLine = line.LineNumber;
             var end = match.Index + match.Length;
             ResidualBucket bucket;
             if (end < content.Length && (content[end] == '/' || content[end] == '\\'))
@@ -394,6 +416,12 @@ public static class ResidualMentionScanner
                 bucket = ClassifyCSharp(root, match.Index);
             }
 
+            if (bucket == ResidualBucket.Code && boundModel is not null && root is not null && BindsToSymbol(boundModel, root, match.Index))
+            {
+                continue;
+            }
+
+            lastLine = line.LineNumber;
             var rawLine = line.ToString();
             var leading = rawLine.Length - rawLine.TrimStart().Length;
             var column = Math.Max(0, match.Index - line.Start - leading);

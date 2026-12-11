@@ -76,6 +76,25 @@ public class Counter
             Is.All.InRange(span.StartLinePosition.Line + 1, span.EndLinePosition.Line + 1));
     }
 
+    [Test]
+    public async Task ParameterRename_OmitsOtherSymbolCodeHits()
+    {
+        const string source = @"
+public class C
+{
+    public int First(int value) => value;
+
+    // value is mentioned here
+    public int Second(int value) => value;
+}
+";
+        using var workspace = InMemoryWorkspace.Create((FileName, source));
+
+        var (result, _) = await RenameAsync(workspace, ParameterOf("C", "First"), "amount");
+
+        Assert.That(result.ResidualMentions!.Select(m => (m.LineNumber, m.Bucket)), Is.EqualTo(new[] { (6, ResidualBucket.Comment) }));
+    }
+
     [TestCase("public class C { int M(int value) => value; int N() => M(value: 1); }", TestName = "ParameterKinds_Rename(method)")]
     [TestCase("public class C { public int Held; public C(int value) { Held = value; } static C Make() => new C(value: 1); }", TestName = "ParameterKinds_Rename(constructor)")]
     [TestCase("public class C { int M() { int Twice(int value) => value * 2; return Twice(value: 3); } }", TestName = "ParameterKinds_Rename(localFunction)")]
