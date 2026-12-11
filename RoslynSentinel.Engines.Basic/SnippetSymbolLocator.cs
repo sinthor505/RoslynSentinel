@@ -17,6 +17,7 @@ namespace RoslynSentinel.Engines.Basic;
 public static class SnippetSymbolLocator
 {
     private const int MaxListedDeclarations = 10;
+    private const int MaxSnippetContextLines = 20;
 
     /// <summary>
     /// Gets the ISymbol the contextSnippet names. When the matched span contains the name of a member-level declaration (type,
@@ -134,37 +135,135 @@ public static class SnippetSymbolLocator
     }
 
     /// <summary>
-    /// The snippet that resolves <paramref name="symbol"/>'s first source declaration: its line, trimmed, and the previous
-    /// non-blank line when that text alone does not match exactly one place. Null for a symbol with no source location.
+    /// A snippet that resolves <paramref name="symbol"/>'s first source declaration: passing ContextSnippet, the symbol's name
+    /// and LineBefore to <see cref="FindNamedSymbolInSnippetAsync"/> returns that symbol. The snippet is the declaration line
+    /// or, where that is not enough, a part of it or a few lines around it, always verbatim from the file. Line is the
+    /// declaration's line, also when the snippet starts above it. Null when the symbol has no source location or no tried
+    /// snippet resolves back to it.
     /// </summary>
     public static async Task<SymbolDeclarationSnippet?> GetDeclarationSnippetAsync(
         Solution solution, ISymbol symbol, CancellationToken cancellationToken)
     {
         var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
-        if (location?.SourceTree is not { } tree)
+        if (location?.SourceTree is not { } tree || solution.GetDocument(tree) is not { } document)
         {
             return null;
         }
 
-        var document = solution.GetDocument(tree);
-        var filePath = document?.FilePath ?? document?.Name ?? tree.FilePath;
-        var text = await tree.GetTextAsync(cancellationToken);
-        var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start);
-        var snippet = line.ToString().Trim();
-
-        string? lineBefore = null;
-        if (!SnippetLookup.TryResolve(text, snippet, null, null, out _, out _))
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        var text = await document.GetTextAsync(cancellationToken);
+        if (root == null || model == null)
         {
-            // TODO: lineBefore is compared with the immediately preceding line only, and the snippet is one line, so a
-            // declaration after a blank line, or a line that also names a same-named other symbol, may not resolve back.
-            for (var i = line.LineNumber - 1; i >= 0 && lineBefore == null; i--)
+            return null;
+        }
+
+        var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start);
+
+        // The spelling at the declaration, which is what a caller passes as symbolName (a constructor's Name is ".ctor").
+        var name = root.FindToken(location.SourceSpan.Start).ValueText;
+        foreach (var span in DeclarationSnippetSpans(text, line.LineNumber, location.SourceSpan))
+        {
+            var snippet = text.ToString(span);
+            var firstLine = text.Lines.GetLineFromPosition(span.Start).LineNumber;
+            var previous = firstLine > 0 ? text.Lines[firstLine - 1].ToString().Trim() : string.Empty;
+
+            // A blank lineBefore counts as not supplied, so it is not worth a second try.
+            string?[] lineBeforeOptions = previous.Length > 0 ? [null, previous] : [null];
+            foreach (var lineBefore in lineBeforeOptions)
             {
-                var previous = text.Lines[i].ToString().Trim();
-                lineBefore = previous.Length > 0 ? previous : null;
+                if (!SnippetLookup.TryResolve(text, snippet, lineBefore, null, out var result))
+                {
+                    continue;
+                }
+
+                var match = result.Matches.Single();
+                var named = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), name, cancellationToken);
+                if (named.Count == 1 && SymbolEqualityComparer.Default.Equals(named[0], symbol.OriginalDefinition))
+                {
+                    return new SymbolDeclarationSnippet(
+                        document.FilePath ?? document.Name, line.LineNumber + 1, snippet, lineBefore);
+                }
             }
         }
 
-        return new SymbolDeclarationSnippet(filePath, line.LineNumber + 1, snippet, lineBefore);
+        // TODO: only spans bounded by the line ends or the declared name, up to MaxSnippetContextLines away, are tried. When
+        // each one matches several places or also names another symbol of that name (same-named symbols on both sides, or a
+        // longer duplicated block), the ambiguity candidate carries the unverified declaration line.
+        return null;
+    }
+
+    /// <summary>
+    /// The spans to try as a declaration's snippet, narrowest context first: the declaration line and its parts cut at the
+    /// declared name, then the same extended upwards, then downwards, to one non-blank line at a time.
+    /// </summary>
+    private static IEnumerable<TextSpan> DeclarationSnippetSpans(SourceText text, int declarationLine, TextSpan name)
+    {
+        int Start(int index)
+        {
+            var content = text.Lines[index].ToString();
+            return text.Lines[index].Start + content.Length - content.TrimStart().Length;
+        }
+
+        int End(int index) => text.Lines[index].Start + text.Lines[index].ToString().TrimEnd().Length;
+
+        bool IsBlank(int index) => string.IsNullOrWhiteSpace(text.Lines[index].ToString());
+
+        var lineStart = Start(declarationLine);
+        var lineEnd = End(declarationLine);
+
+        yield return TextSpan.FromBounds(lineStart, lineEnd);
+        yield return TextSpan.FromBounds(lineStart, name.End);
+        yield return TextSpan.FromBounds(name.Start, lineEnd);
+        yield return name;
+
+        for (var i = declarationLine - 1; i >= Math.Max(0, declarationLine - MaxSnippetContextLines); i--)
+        {
+            if (!IsBlank(i))
+            {
+                yield return TextSpan.FromBounds(Start(i), lineEnd);
+                yield return TextSpan.FromBounds(Start(i), name.End);
+            }
+        }
+
+        for (var i = declarationLine + 1; i <= Math.Min(text.Lines.Count - 1, declarationLine + MaxSnippetContextLines); i++)
+        {
+            if (!IsBlank(i))
+            {
+                yield return TextSpan.FromBounds(lineStart, End(i));
+                yield return TextSpan.FromBounds(name.Start, End(i));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The distinct source symbols (original definitions) that the identifier tokens spelled <paramref name="symbolName"/>
+    /// and starting inside <paramref name="span"/> declare or reference, in document order.
+    /// </summary>
+    private static List<ISymbol> SymbolsNamedInSpan(
+        SyntaxNode root, SemanticModel model, TextSpan span, string symbolName, CancellationToken cancellationToken)
+    {
+        var symbols = new List<ISymbol>();
+        var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var token in root.DescendantTokens(span))
+        {
+            if (!token.IsKind(SyntaxKind.IdentifierToken) || token.ValueText != symbolName
+                || token.SpanStart < span.Start || token.SpanStart >= span.End || token.Parent is not { } parent)
+            {
+                continue;
+            }
+
+            // TODO: a name bound through a reduced extension method call is not mapped back to the static declaration, so
+            // it counts as a second symbol when the declaration is in the same snippet (not run, from reading).
+            var symbol = MapRecordParameterToProperty(model.GetDeclaredSymbol(parent, cancellationToken)
+                ?? model.GetSymbolInfo(parent, cancellationToken).Symbol);
+            if (symbol != null && symbol.Locations.Any(l => l.IsInSource) && seen.Add(symbol.OriginalDefinition))
+            {
+                symbols.Add(symbol.OriginalDefinition);
+            }
+        }
+
+        return symbols;
     }
 
     /// <summary>
@@ -188,27 +287,7 @@ public static class SnippetSymbolLocator
         }
 
         var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
-        var span = new TextSpan(match.Start, match.Length);
-        var symbols = new List<ISymbol>();
-        var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        foreach (var token in root.DescendantTokens(span))
-        {
-            if (!token.IsKind(SyntaxKind.IdentifierToken) || token.ValueText != symbolName
-                || token.SpanStart < span.Start || token.SpanStart >= span.End || token.Parent is not { } parent)
-            {
-                continue;
-            }
-
-            // TODO: a name bound through a reduced extension method call is not mapped back to the static declaration, so
-            // it counts as a second symbol when the declaration is in the same snippet (not run, from reading).
-            var symbol = MapRecordParameterToProperty(model.GetDeclaredSymbol(parent, cancellationToken)
-                ?? model.GetSymbolInfo(parent, cancellationToken).Symbol);
-            if (symbol != null && symbol.Locations.Any(l => l.IsInSource) && seen.Add(symbol.OriginalDefinition))
-            {
-                symbols.Add(symbol.OriginalDefinition);
-            }
-        }
-
+        var symbols = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), symbolName, cancellationToken);
         if (symbols.Count <= 1)
         {
             return symbols.FirstOrDefault();
@@ -217,19 +296,28 @@ public static class SnippetSymbolLocator
         var candidates = new List<AmbiguousCandidate>();
         foreach (var symbol in symbols)
         {
-            var declaration = await GetDeclarationSnippetAsync(document.Project.Solution, symbol, cancellationToken);
-            if (declaration != null)
-            {
-                candidates.Add(new AmbiguousCandidate(
-                    declaration.FilePath, declaration.Line, symbol.Kind.ToString().ToLowerInvariant(), symbol.ToDisplayString(),
-                    symbol.ContainingType?.Name, declaration.ContextSnippet, declaration.LineBefore, true));
-            }
+            var declaration = await GetDeclarationSnippetAsync(document.Project.Solution, symbol, cancellationToken)
+                ?? await UnverifiedDeclarationLineAsync(symbol, cancellationToken);
+            candidates.Add(new AmbiguousCandidate(
+                declaration.FilePath, declaration.Line, symbol.Kind.ToString().ToLowerInvariant(), symbol.ToDisplayString(),
+                symbol.ContainingType?.Name, declaration.ContextSnippet, declaration.LineBefore, true));
         }
 
         throw new ToolAmbiguousMatchException(
             $"symbolName '{symbolName}' names {symbols.Count} different symbols in contextSnippet \"{contextSnippet}\". " +
             "No single symbol was selected.",
             candidates);
+    }
+
+    /// <summary>The declaration line of a source symbol as is, for a candidate that has no verified snippet.</summary>
+    private static async Task<SymbolDeclarationSnippet> UnverifiedDeclarationLineAsync(
+        ISymbol symbol, CancellationToken cancellationToken)
+    {
+        var location = symbol.Locations.First(l => l.IsInSource);
+        var tree = location.SourceTree!;
+        var text = await tree.GetTextAsync(cancellationToken);
+        var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start);
+        return new SymbolDeclarationSnippet(tree.FilePath, line.LineNumber + 1, line.ToString().Trim(), null);
     }
 
     /// <summary>
