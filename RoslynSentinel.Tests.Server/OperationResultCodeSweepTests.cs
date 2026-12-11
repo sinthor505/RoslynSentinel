@@ -36,6 +36,7 @@ public class OperationResultCodeSweepTests
     {
         "RoslynSentinel.Engines.Basic.AddConstructorParameterCascadeResult",
         "RoslynSentinel.Engines.Basic.DiagnosticSummary",
+        "RoslynSentinel.Engines.Basic.InterfaceCoverageResult",
     };
 
     // Public types with a serialized ResultError member (D37). Entries are "Type.Member". Engine-internal records and
