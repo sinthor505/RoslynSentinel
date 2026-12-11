@@ -226,6 +226,54 @@ public class RoslynFeatureWriteEndToEndTests
         Assert.That(File.Exists(newPaths[0].Absolute), Is.True);
     }
 
+    [Test]
+    public async Task ExtractInterface_AddedFileIsWrittenToDisk()
+    {
+        // Real manager and real disk write: the only proof that the interface file the refactoring adds reaches disk and the class still compiles.
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        const string relativePath = "ContosoOrders.Core/Shapes/Shape.cs";
+        const string source = """
+            namespace ContosoOrders.Core.Shapes
+            {
+                public class Shape
+                {
+                    public int Area() => 1;
+                }
+            }
+            """;
+        await fixture.AddFileToSolution(manager, relativePath, source);
+
+        // GetFullPath: relativePath uses '/', and Roslyn document paths use the platform separator.
+        var path = Path.GetFullPath(Path.Combine(fixture.SolutionDirectory, relativePath));
+        var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = DocumentAt(committed, path);
+        var text = await TextOfAsync(document);
+        // The caret sits on the class name, where the ExtractInterface action is offered.
+        var span = new TextSpan(text.IndexOf("class Shape", StringComparison.Ordinal) + "class ".Length, 0);
+
+        var result = await Runner().RunExtractInterfaceAsync(document, span, new ExtractInterfaceRequest("IShape", "IShape.cs", ["Area"]), CancellationToken.None);
+
+        Assert.That(result.Outcome, Is.EqualTo(FeatureOutcome.Changed));
+        var interfacePath = result.Changes.Keys.Single(k => k.Absolute.EndsWith("IShape.cs", StringComparison.OrdinalIgnoreCase)).Absolute;
+
+        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
+            deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
+
+        Assert.That(apply.Error, Is.Null);
+        Assert.That(File.Exists(interfacePath), Is.True);
+        var disk = await File.ReadAllTextAsync(path);
+        Assert.That(disk, Does.Contain("IShape"));
+
+        var afterApply = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var compilation = await DocumentAt(afterApply, path).Project.GetCompilationAsync(CancellationToken.None);
+        var errors = compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+        Assert.That(errors, Is.Empty);
+    }
+
     private static RoslynFeatureRunner Runner() => new(RoslynFeatureHost.Instance);
 
     // Runs with a selector that matches nothing and returns the offered actions, so a test can select one by its real title.

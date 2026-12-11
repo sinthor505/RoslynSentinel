@@ -106,6 +106,9 @@ public sealed class RoslynFeatureRunner(RoslynFeatureHost host)
                     break;
                 case OpenDocumentOperation:
                     break;
+                // Editor-only caret navigation emitted by dialog actions (ExtractInterface); internal type, so matched by name. No disk meaning.
+                case { } navigation when navigation.GetType().FullName == "Microsoft.CodeAnalysis.CodeActions.DocumentNavigationOperation":
+                    break;
                 default:
                     // Another operation type, or a second ApplyChangesOperation: refuse rather than guess.
                     return new FeatureResult { Outcome = FeatureOutcome.UnsupportedChange, Provider = provider };
@@ -259,6 +262,117 @@ public sealed class RoslynFeatureRunner(RoslynFeatureHost host)
         }
     }
 
-    public Task<FeatureResult> RunExtractInterfaceAsync(Document document, TextSpan span, ExtractInterfaceRequest request, CancellationToken ct)
-        => throw new NotImplementedException(); // TODO: implement (Step 10)
+    public async Task<FeatureResult> RunExtractInterfaceAsync(Document document, TextSpan span, ExtractInterfaceRequest request, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var provider = ProviderKeys.ExtractInterface;
+        try
+        {
+            if (!_host.TryGetRefactoring(provider, out var refactoring))
+            {
+                return new FeatureResult { Outcome = FeatureOutcome.ProviderNotFound, Provider = provider };
+            }
+
+            var registered = new List<CodeAction>();
+            var context = new CodeRefactoringContext(document, span, action => { lock (registered) { registered.Add(action); } }, ct);
+            await refactoring.ComputeRefactoringsAsync(context).ConfigureAwait(false);
+
+            var candidates = new List<(ActionOffer Offer, CodeAction Action)>();
+            Flatten(registered, candidates);
+            var offers = candidates.Select(c => c.Offer).ToList();
+            var dialogs = candidates.Where(c => c.Action is CodeActionWithOptions).ToList();
+            if (dialogs.Count == 0)
+            {
+                return new FeatureResult { Outcome = FeatureOutcome.NoActionOffered, Provider = provider, Offers = offers };
+            }
+
+            if (dialogs.Count > 1)
+            {
+                return new FeatureResult { Outcome = FeatureOutcome.SelectorAmbiguous, Provider = provider, Offers = offers };
+            }
+
+            var action = (CodeActionWithOptions)dialogs.Single().Action;
+
+            var type = await FindTypeAtSpanAsync(document, span, ct).ConfigureAwait(false);
+            if (type is null)
+            {
+                return new FeatureResult { Outcome = FeatureOutcome.NoActionOffered, Provider = provider, Offers = offers };
+            }
+
+            var included = ImmutableArray.CreateBuilder<ISymbol>();
+            var unknown = new List<string>();
+            var typeMembers = type.GetMembers();
+            foreach (var name in request.MemberNames)
+            {
+                var found = false;
+                foreach (var member in typeMembers)
+                {
+                    if (member.Name == name && member.DeclaredAccessibility == Accessibility.Public && !member.IsStatic)
+                    {
+                        included.Add(member);
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    unknown.Add(name);
+                }
+            }
+
+            if (unknown.Count > 0)
+            {
+                return new FeatureResult { Outcome = FeatureOutcome.MemberNotFound, Provider = provider, UnknownNames = unknown };
+            }
+
+            var options = BuildExtractInterfaceOptions(included.ToImmutable(), request.InterfaceName, request.FileName);
+            var operations = await action.GetOperationsAsync(options, ct).ConfigureAwait(false);
+            return await ConvertOperationsAsync(operations?.OfType<CodeActionOperation>() ?? [], document.Project.Solution, provider, document, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Failed(ex, provider);
+        }
+    }
+
+    // The innermost named type declared around the span start, or null.
+    private static async Task<INamedTypeSymbol?> FindTypeAtSpanAsync(Document document, TextSpan span, CancellationToken ct)
+    {
+        var root = await document.GetSyntaxRootAsync(ct).ConfigureAwait(false);
+        var model = await document.GetSemanticModelAsync(ct).ConfigureAwait(false);
+        if (root is null || model is null)
+        {
+            return null;
+        }
+
+        foreach (var node in root.FindToken(span.Start).Parent?.AncestorsAndSelf() ?? [])
+        {
+            if (model.GetDeclaredSymbol(node, ct) is INamedTypeSymbol type)
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    // The only place that reflects over Roslyn's internal ExtractInterfaceOptionsResult (D19); pinned by ReflectionPinTests.
+    // Constructor: (bool isCancelled, ImmutableArray<ISymbol> includedMembers, string interfaceName, string fileName, ExtractLocation location).
+    private static object BuildExtractInterfaceOptions(ImmutableArray<ISymbol> members, string interfaceName, string fileName)
+    {
+        const string OptionsTypeName = "Microsoft.CodeAnalysis.ExtractInterface.ExtractInterfaceOptionsResult";
+        const string LocationTypeName = OptionsTypeName + "+ExtractLocation";
+        const string NewFileName = "NewFile";
+
+        var features = typeof(Microsoft.CodeAnalysis.Completion.CompletionService).Assembly;
+        var optionsType = features.GetType(OptionsTypeName, throwOnError: true)!;
+        var locationType = features.GetType(LocationTypeName, throwOnError: true)!;
+        var newFile = Enum.Parse(locationType, NewFileName);
+        return Activator.CreateInstance(
+            optionsType,
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance,
+            null,
+            [false, members, interfaceName, fileName, newFile],
+            null)!;
+    }
 }
