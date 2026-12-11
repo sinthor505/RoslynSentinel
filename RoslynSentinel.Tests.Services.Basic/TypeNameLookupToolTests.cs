@@ -1,3 +1,4 @@
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
@@ -50,5 +51,60 @@ public sealed class TypeNameLookupToolTests
         var payload = (SymbolRelationshipsResult)result.SuccessData!;
         Assert.That(payload.Relationships, Is.Empty);
         Assert.That(payload.BroadenedKinds, Is.Null);
+    }
+
+    private void LoadTwoNamespaces() => _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
+    [
+        ("A.cs", "namespace A { public interface IFoo { } public class FromA : IFoo { } }"),
+        ("B.cs", "namespace B { public interface IFoo { } public class FromB : IFoo { } }"),
+    ]));
+
+    [Test]
+    public async Task ContainerName_SelectsNamespace()
+    {
+        LoadTwoNamespaces();
+
+        var ambiguous = await _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf);
+        var result = await _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf, containerName: "B");
+
+        Assert.That(ambiguous.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        var rows = ambiguous.ErrorData!.StructuredDetail!.OfType<AmbiguousCandidate>().ToList();
+        Assert.That(rows.Select(r => r.Selections![0].ContainerName), Is.EquivalentTo(new[] { "A", "B" }));
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var implementations = ((SymbolRelationshipsResult)result.SuccessData!).Relationships!.Cast<ImplementationInfo>().ToList();
+        Assert.That(implementations, Has.Count.EqualTo(1));
+        Assert.That(implementations[0].TypeName, Does.EndWith("FromB"));
+    }
+
+    [Test]
+    public async Task ContainerName_WrongKind_IsInvalidArgument()
+    {
+        var result = await _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, containerName: "A");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+    }
+
+    [Test]
+    public async Task ContainerName_Miss_IsNotFoundWithoutBroadening()
+    {
+        var result = await _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, containerName: "Nope");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [Test]
+    public async Task GetTypeInfo_ContainerName_SelectsNamespace()
+    {
+        LoadTwoNamespaces();
+        var navigation = Support.Basic.TestTools.Create<SymbolNavigationService>(_workspaceManager);
+
+        var result = await navigation.GetTypeInfo(reason: "test message", "IFoo", containerName: "B");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var payload = (TypeInfoResult)result.SuccessData!;
+        Assert.That(payload.Hierarchy.ImplementingTypes, Has.Count.EqualTo(1));
+        Assert.That(payload.Hierarchy.ImplementingTypes[0].TypeName, Does.EndWith("FromB"));
     }
 }

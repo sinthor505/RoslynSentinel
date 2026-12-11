@@ -59,6 +59,7 @@ public class SymbolNavigationTools
         [Consumes(DataTag.ProjectName)] string? projectName = null,
         [Description("Excludes inherited members when false. Applies only to include=members or include=both.")]
         [ToolOptionAttribute(ToolOptionTag.Filter)] bool includeInherited = true,
+        [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, cancellationToken);
+        _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, containerName, cancellationToken);
 }

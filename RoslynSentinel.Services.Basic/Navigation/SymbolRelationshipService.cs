@@ -42,7 +42,7 @@ public class SymbolRelationshipService
     // One query's rows and the automatic type pick behind them (null for kinds that resolve no type).
     private sealed record RelationshipQuery(List<object> Rows, SelectionFact? Selection);
 
-    private async Task<RelationshipQuery> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, CancellationToken cancellationToken)
+    private async Task<RelationshipQuery> RunRelationshipQueryAsync(FindUsagesSearchKind searchKind, string name, string? projectName, string filePath, bool sortByFrequency, bool includeTests, string? hasAttribute, List<string> hiddenTestProjects, string? containerName, CancellationToken cancellationToken)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         // attributeUsages, implementorsOf, objectCreations, extensionsFor, methodsByReturnType and typesWithAttribute with includeTests false and no project/file scope are view filters: scan every
@@ -57,10 +57,10 @@ public class SymbolRelationshipService
 
         object result = searchKind switch
         {
-            FindUsagesSearchKind.implementorsOf => Take(await _symbolNavigationEngine.FindAllImplementationsAsync(name, projectName, cancellationToken: cancellationToken)),
+            FindUsagesSearchKind.implementorsOf => Take(await _symbolNavigationEngine.FindAllImplementationsAsync(name, projectName, containerName, cancellationToken)),
             FindUsagesSearchKind.attributeUsages => await _discoveryEngine.FindAttributeUsagesAsync(name, projectName, filePathResolved, includeTests: includeTests || hideTestHits, hasAttribute: hasAttribute, cancellationToken: cancellationToken),
             FindUsagesSearchKind.objectCreations => await _discoveryEngine.FindObjectCreationSitesAsync(name, filePathResolved, projectName, sortByFrequency, cancellationToken),
-            FindUsagesSearchKind.extensionsFor => Take(await _symbolNavigationEngine.FindExtensionMethodsAsync(name, projectName, cancellationToken: cancellationToken)),
+            FindUsagesSearchKind.extensionsFor => Take(await _symbolNavigationEngine.FindExtensionMethodsAsync(name, projectName, containerName, cancellationToken)),
             FindUsagesSearchKind.typesWithAttribute => await _discoveryEngine.FindTypesByAttributeAsync(name, includeTests || hideTestHits, projectName, cancellationToken),
             FindUsagesSearchKind.methodsByReturnType => await _discoveryEngine.FindMethodsByReturnTypeAsync(name, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(searchKind), searchKind, "Unhandled searchKind.")
@@ -86,10 +86,22 @@ public class SymbolRelationshipService
         return new RelationshipQuery(((System.Collections.IEnumerable)result).Cast<object>().ToList(), selection);
     }
 
-    public async Task<SentinelCallToolResult<object>> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, CancellationToken cancellationToken = default)
+    public async Task<SentinelCallToolResult<object>> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
         try
         {
+            // The two kinds that resolve a type: containerName applies to them, and they tell "not found" apart from "found, no rows".
+            var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
+            var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+            if (hasContainer && !resolvesType)
+            {
+                return new SentinelCallToolResult<object>
+                {
+                    IsError = true,
+                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.")
+                };
+            }
+
             FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
             if (searchKind == FindUsagesSearchKind.objectCreations)
             {
@@ -110,16 +122,16 @@ public class SymbolRelationshipService
             ToolNotFoundException? primaryMiss = null;
             try
             {
-                primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, cancellationToken);
+                primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, cancellationToken);
             }
-            catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project)
+            // No broaden pass under containerName: the other kinds cannot honor it, so the refusal and its retry rows stand.
+            catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
             {
                 primaryMiss = ex;
             }
 
             var results = primary.Rows;
-            // The two kinds that resolve a type tell "not found" apart from "found, no rows", so their empty result is final.
-            var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
+            // A type that was found with no rows is a final empty result.
             if (results.Count > 0 || (primaryMiss is null && resolvesType))
             {
                 return new SentinelCallToolResult<object>
@@ -150,7 +162,7 @@ public class SymbolRelationshipService
             {
                 try
                 {
-                    var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, cancellationToken);
+                    var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, null, cancellationToken);
                     if (otherResults.Rows.Count > 0)
                     {
                         broadened[otherKind.ToString()] = otherResults.Rows;

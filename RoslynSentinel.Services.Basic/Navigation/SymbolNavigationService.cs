@@ -282,6 +282,7 @@ public class SymbolNavigationService
         TypeInfoInclude include = TypeInfoInclude.both,
         string? projectName = null,
         bool includeInherited = true,
+        string? containerName = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -290,11 +291,11 @@ public class SymbolNavigationService
             TypeLookupItems<TypeMemberDetail>? members = null;
             if (include == TypeInfoInclude.hierarchy || include == TypeInfoInclude.both)
             {
-                hierarchy = await _symbolNavigationEngine.GetTypeHierarchyAsync(typeName, projectName, cancellationToken: cancellationToken);
+                hierarchy = await _symbolNavigationEngine.GetTypeHierarchyAsync(typeName, projectName, containerName, cancellationToken);
             }
             if (include == TypeInfoInclude.members || include == TypeInfoInclude.both)
             {
-                members = await _symbolNavigationEngine.GetTypeMembersDetailAsync(typeName, projectName, includeInherited, cancellationToken: cancellationToken);
+                members = await _symbolNavigationEngine.GetTypeMembersDetailAsync(typeName, projectName, includeInherited, containerName, cancellationToken);
             }
             if (include == TypeInfoInclude.hierarchy)
             {

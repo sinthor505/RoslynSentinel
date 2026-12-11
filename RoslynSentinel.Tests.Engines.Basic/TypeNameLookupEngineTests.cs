@@ -122,4 +122,17 @@ public sealed class TypeNameLookupEngineTests
         Assert.That(description, Does.Contain("Beta"));
         Assert.That(description, Does.Not.Contain("Alpha"));
     }
+
+    [Test]
+    public async Task EngineContainerName_FiltersByNamespace()
+    {
+        Load(
+            ("A.cs", "namespace A { public interface IFoo { } public class FromA : IFoo { } }"),
+            ("B.cs", "namespace B { public interface IFoo { } public class FromB : IFoo { } }"));
+
+        var found = await _engine.FindAllImplementationsAsync("IFoo", containerName: "B");
+
+        Assert.That(found.Items.Select(i => i.TypeName), Has.Exactly(1).Contains("FromB"));
+        Assert.That(found.Items, Has.Count.EqualTo(1));
+    }
 }

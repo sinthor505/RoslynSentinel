@@ -26,8 +26,9 @@ public class SymbolRelationshipTools
         [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null,
         [Description("Ranks results by frequency. Only affects objectCreations.")]
         [ToolOption(ToolOptionTag.Sort)] bool sortByFrequency = false,
+        [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, cancellationToken: cancellationToken);
+        _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, containerName: containerName, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "GetBestInsertionPoint", ReadOnly = true)]
     [Produces(DataTag.StartLine)]
