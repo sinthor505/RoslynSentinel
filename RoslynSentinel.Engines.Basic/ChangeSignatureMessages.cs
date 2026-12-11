@@ -21,4 +21,10 @@ internal static class ChangeSignatureMessages
             "interface members) and a wrapper covers only one. Nothing was changed. Option: " +
             $"{retryCall}.";
     }
+
+    internal static string UnknownParameterIndex(string member, int originalIndex, int parameterCount)
+    {
+        return $"originalIndex {originalIndex} does not name a parameter of '{member}': it has {parameterCount} parameter(s), counted from 0. " +
+            "Nothing was changed.";
+    }
 }
