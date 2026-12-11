@@ -1,3 +1,4 @@
+using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
 /// <summary>
@@ -16,8 +17,9 @@ internal static class RenameSymbolMessages
     public const string IncompleteSnippetSelector =
         "The snippet selector is incomplete: filePath, contextSnippet and symbolName are all needed (symbolName is the current name to rename).";
 
-    public const string DocCommentIdWithoutProjectName =
-        "docCommentId needs projectName: the project name that Search(mode: symbol) returns with the id.";
+    public static string DocCommentIdWithoutProjectName =>
+        "docCommentId needs projectName: the project name returned with the id by " +
+        ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "<symbol name>")) + ".";
 
     public const string ReadyCallsLead = "One call per candidate:";
 
@@ -30,4 +32,8 @@ internal static class RenameSymbolMessages
     public static string NameNotDeclaredInSource(string filePath, string contextSnippet, string symbolName, string identifiers) =>
         $"'{symbolName}' occurs in contextSnippet \"{contextSnippet}\" in '{filePath}', but no occurrence resolves to a symbol declared in the loaded source " +
         $"(a framework or package symbol cannot be renamed). Identifiers in the matched text: {identifiers}.";
+
+    /// <summary>The file is linked into several projects and projectName is not one of them.</summary>
+    public static string ProjectDoesNotContainFile(string filePath, string projectName, string containingProjects) =>
+        $"projectName '{projectName}' does not contain '{filePath}'. Projects that contain it: {containingProjects}.";
 }

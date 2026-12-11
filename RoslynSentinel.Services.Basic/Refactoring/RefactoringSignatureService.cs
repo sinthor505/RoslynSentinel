@@ -78,6 +78,8 @@ public class RefactoringSignatureService
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths),
             recordEffects: recordEffects);
 
+    private static SentinelCallToolResult<object> Refusal(ResultError error) => new() { IsError = true, ErrorData = error };
+
     public async Task<SentinelCallToolResult<object>> RenameSymbol(
         ToolCallReason reason,
         string? projectName,
@@ -106,7 +108,7 @@ public class RefactoringSignatureService
                 : null;
         if (selectorError is not null)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, selectorError) };
+            return Refusal(new ResultError(ToolErrorCode.InvalidArgument, selectorError));
         }
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -150,11 +152,7 @@ public class RefactoringSignatureService
 
             if (!resolution.Resolved)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
-                };
+                return Refusal(SymbolWireResolver.ToResultError(resolution.Error!));
             }
 
             symbol = resolution.Symbol!;
@@ -167,7 +165,7 @@ public class RefactoringSignatureService
                 writeTarget.Path, filePath!, projectName, contextSnippet!, lineBefore, lineAfter, symbolName!, newName, renameCounterparts, dryRun, cancellationToken);
             if (snippetError is not null)
             {
-                return new SentinelCallToolResult<object> { IsError = true, ErrorData = snippetError };
+                return Refusal(snippetError);
             }
 
             symbol = found!;
@@ -398,9 +396,15 @@ public class RefactoringSignatureService
             // projectName only picks which copy of a file linked into several projects is read; otherwise the file decides.
             if (!string.IsNullOrEmpty(projectName) && document.FilePath is { } documentPath)
             {
-                document = solution.GetDocumentIdsWithFilePath(documentPath)
-                    .Select(solution.GetDocument)
-                    .FirstOrDefault(d => d?.Project.Name == projectName) ?? document;
+                var copies = solution.GetDocumentIdsWithFilePath(documentPath);
+                if (copies.Length > 1)
+                {
+                    var project = ProjectLookup.RequireProject(solution, projectName, ignoreCase: false);
+                    var copy = copies.FirstOrDefault(id => id.ProjectId == project.Id)
+                        ?? throw new ToolInvalidArgumentException(RenameSymbolMessages.ProjectDoesNotContainFile(
+                            filePath, projectName, string.Join(", ", copies.Select(id => solution.GetProject(id.ProjectId)!.Name))));
+                    document = solution.GetDocument(copy)!;
+                }
             }
 
             var symbol = await SnippetSymbolLocator.FindNamedSymbolInSnippetAsync(
