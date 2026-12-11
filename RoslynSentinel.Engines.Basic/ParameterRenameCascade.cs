@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Rename;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -13,40 +12,17 @@ internal sealed record ParameterCascadeRenameResult(Solution Solution, IReadOnly
 /// </summary>
 internal static class ParameterRenameCascade
 {
-    // TODO: a hierarchy rooted in metadata (object.Equals, IDisposable) may list every framework override as a Skipped counterpart and cascades to all source siblings.
-
     public static async Task<IReadOnlyList<IParameterSymbol>> FindCounterpartsAsync(
         Solution solution, IParameterSymbol parameter, CancellationToken ct)
     {
-        var start = Normalize(parameter.ContainingSymbol);
-        if (!HasCounterparts(start))
-        {
-            return [];
-        }
-
         var ordinal = parameter.Ordinal;
-        var visited = new HashSet<string>(StringComparer.Ordinal) { MemberKey(start) };
-        var pending = new Queue<ISymbol>([start]);
         var counterparts = new List<IParameterSymbol>();
 
-        while (pending.Count > 0)
+        foreach (var member in await MemberHierarchy.FindAsync(solution, parameter.ContainingSymbol, ct))
         {
-            var member = pending.Dequeue();
-            foreach (var related in await FindRelatedMembersAsync(solution, member, ct))
+            var parameters = ParametersOf(member);
+            if (ordinal < parameters.Length)
             {
-                var candidate = Normalize(related);
-                if (!HasCounterparts(candidate) || !visited.Add(MemberKey(candidate)))
-                {
-                    continue;
-                }
-
-                var parameters = ParametersOf(candidate);
-                if (ordinal >= parameters.Length)
-                {
-                    continue;
-                }
-
-                pending.Enqueue(candidate);
                 counterparts.Add(parameters[ordinal]);
             }
         }
@@ -97,53 +73,10 @@ internal static class ParameterRenameCascade
         return new ParameterCascadeRenameResult(current, rows);
     }
 
-    private static async Task<List<ISymbol>> FindRelatedMembersAsync(Solution solution, ISymbol member, CancellationToken ct)
-    {
-        var related = new List<ISymbol>();
-        ISymbol? overridden = member switch
-        {
-            IMethodSymbol method => method.OverriddenMethod,
-            IPropertySymbol property => property.OverriddenProperty,
-            _ => null
-        };
-        if (overridden is not null)
-        {
-            related.Add(overridden);
-        }
-
-        related.AddRange(await SymbolFinder.FindOverridesAsync(member, solution, cancellationToken: ct));
-        related.AddRange(await SymbolFinder.FindImplementedInterfaceMembersAsync(member, solution, cancellationToken: ct));
-        related.AddRange(await SymbolFinder.FindImplementationsAsync(member, solution, cancellationToken: ct));
-        return related;
-    }
-
-    /// <summary>The original definition, and for a partial method its definition part (the Renamer treats both parts as one).</summary>
-    private static ISymbol Normalize(ISymbol member)
-    {
-        var definition = member.OriginalDefinition;
-        return definition is IMethodSymbol { PartialDefinitionPart: { } partialDefinition } ? partialDefinition : definition;
-    }
-
-    private static bool HasCounterparts(ISymbol member) => member switch
-    {
-        IMethodSymbol method => method.MethodKind is MethodKind.Ordinary or MethodKind.ExplicitInterfaceImplementation,
-        IPropertySymbol property => property.IsIndexer,
-        _ => false
-    };
-
     private static System.Collections.Immutable.ImmutableArray<IParameterSymbol> ParametersOf(ISymbol member) => member switch
     {
         IMethodSymbol method => method.Parameters,
         IPropertySymbol property => property.Parameters,
         _ => []
     };
-
-    /// <summary>Identifies one declaration across compilations: by source position, or by assembly and doc-comment id.</summary>
-    private static string MemberKey(ISymbol member)
-    {
-        var location = member.Locations.FirstOrDefault(l => l.IsInSource);
-        return location is null
-            ? $"{member.ContainingAssembly?.Identity}|{member.GetDocumentationCommentId()}"
-            : $"{location.SourceTree!.FilePath}|{location.SourceSpan.Start}";
-    }
 }
