@@ -49,9 +49,7 @@ public sealed class EditPreferenceTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _modifierEngine = Support.Basic.TestEngines.DeclarationModifierEngine(
-            _workspaceManager,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance));
+        _modifierEngine = Support.Basic.TestTools.Create<DeclarationModifierEngine>(_workspaceManager);
         _signatureEngine = Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
     }
 

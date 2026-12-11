@@ -5,6 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -24,8 +25,9 @@ public class MoveMemberCallBindingTests
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
+        var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var validation = provider.GetRequiredService<ValidationEngine>();
+        return (provider.GetRequiredService<MemberMoveEngine>(), validation);
     }
 
     private static async Task<string> RefusalMessageAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
@@ -96,8 +98,9 @@ public class MoveMemberCallBindingTests
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(FakeWorkspaceManager manager)
     {
-        var validation = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (Support.Basic.TestEngines.MemberMoveEngine(manager, validation), validation);
+        var provider = Support.Basic.TestTools.ToolContainer(manager);
+        var validation = provider.GetRequiredService<ValidationEngine>();
+        return (provider.GetRequiredService<MemberMoveEngine>(), validation);
     }
 
     [Test]

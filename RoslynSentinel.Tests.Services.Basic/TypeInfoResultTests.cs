@@ -12,6 +12,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -27,8 +28,8 @@ public class TypeInfoResultTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _impl = new SymbolNavigationService(
-            TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
-            TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance),
+            TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
+            TestTools.Create<ImpactAnalyzer>(_workspaceManager),
             _workspaceManager,
             NullLogger<SymbolNavigationService>.Instance);
 

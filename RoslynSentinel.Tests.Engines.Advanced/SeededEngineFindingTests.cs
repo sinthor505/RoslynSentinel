@@ -68,8 +68,7 @@ public class SeededEngineFindingTests
             }
             """);
 
-        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>()
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager)
             .MakeClassImmutableAsync("Test.cs", "Holder");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -149,8 +148,7 @@ public class SeededEngineFindingTests
                 public void C() { }
             }
             """);
-        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var engine = provider.GetRequiredService<AntiPatternEngine>();
+        var engine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
 
         var result = await engine.GenerateCallTreeAsync("Test.cs", "Chain.A");
 

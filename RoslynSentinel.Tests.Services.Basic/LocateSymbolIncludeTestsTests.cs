@@ -15,6 +15,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -49,10 +50,10 @@ public class LocateSymbolIncludeTestsTests
         File.WriteAllText(Path.Combine(_dir, "AppProj", "AppProj.csproj"), PlainCsproj);
 
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _engine = TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         _impl = new SymbolNavigationService(
             _engine,
-            TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance),
+            TestTools.Create<ImpactAnalyzer>(_workspaceManager),
             _workspaceManager,
             NullLogger<SymbolNavigationService>.Instance);
 

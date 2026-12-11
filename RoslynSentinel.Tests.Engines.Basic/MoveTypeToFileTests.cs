@@ -25,9 +25,8 @@ public class MoveTypeToFileTests
     [SetUp]
     public void Setup()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, new NullLogger<BasicRefactoringEngine>(), config);
+        _refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -231,8 +230,7 @@ public class WidgetB { public string Label { get; set; } }
         var bundle = Path.Combine(projectDir, "Bundle.cs");
         await File.WriteAllTextAsync(bundle, "namespace MyApp;\npublic class Alpha { }\npublic class Beta { }\npublic class Gamma { }\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
+        var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspaceManager);
 
         var changes = await engine.MoveAllTypesToFilesAsync(bundle);
         var applied = await workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 0, validateChanges: false);

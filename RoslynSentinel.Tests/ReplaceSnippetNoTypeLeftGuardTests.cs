@@ -208,7 +208,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
     private const string NamespaceLine = "namespace ContosoOrders.Core;";
 
     private static WholeFileWriteTools DiffTools(InMemoryWorkspace workspace) =>
-    TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));
+    TestTools.Create<WholeFileWriteTools>(workspace.Manager);
 
     // The warning naming the moved types is the behaviour under test and Finding has no typed field for them;
     // the category sits on this helper because the message check is here.

@@ -170,7 +170,7 @@ public class EditImpactGateWiringTests
     """;
 
     private static WholeFileWriteTools WholeFileTools(InMemoryWorkspace workspace) =>
-        TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));
+        TestTools.Create<WholeFileWriteTools>(workspace.Manager);
 
     [Test]
     public async Task Member_DeclarationOnlyRename_CarriesTheVerdictListInStructuredDetailAsync()

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -20,8 +21,7 @@ public class RemoveMethodParameterSinglePassTests
 
     private static SignatureEditEngine BuildEngine(IWorkspaceManager workspaceManager)
     {
-        var config = TestEngines.SentinelConfiguration();
-        return TestEngines.SignatureEditEngine(workspaceManager, config);
+        return TestTools.Create<SignatureEditEngine>(workspaceManager);
     }
 
     private static async Task<(DocumentEditResult Result, InMemoryWorkspace Workspace)> RemoveAsync(params (string RelativePath, string Content)[] files)

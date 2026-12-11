@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -27,12 +28,13 @@ public class AmbiguousNameTargetStep9AdvancedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _advancedRefactoring = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager);
-        _structural = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-        _logicSimplification = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _modernization = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config);
-        _codeGeneration = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _advancedRefactoring = provider.GetRequiredService<AdvancedRefactoringEngine>();
+        _structural = provider.GetRequiredService<StructuralRefactoringEngine>();
+        _logicSimplification = provider.GetRequiredService<LogicSimplificationEngine>();
+        _modernization = provider.GetRequiredService<SyntaxModernizationEngine>();
+        _codeGeneration = provider.GetRequiredService<CodeGenerationEngine>();
     }
 
     [TearDown]

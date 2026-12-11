@@ -8,6 +8,8 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -22,8 +24,9 @@ public class ValidationEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _diffEngine = Support.Basic.TestEngines.DiffEngine();
-        _engine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance);
+        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        _diffEngine = provider.GetRequiredService<DiffEngine>();
+        _engine = provider.GetRequiredService<ValidationEngine>();
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("Source",
             [("Greeter.cs", "public class Greeter { public string Greet() => \"Hello\"; }")]);

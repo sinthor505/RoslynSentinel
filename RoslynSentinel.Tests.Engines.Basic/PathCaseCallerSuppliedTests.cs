@@ -25,9 +25,9 @@ public class PathCaseCallerSuppliedTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _symbolNavigationEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]

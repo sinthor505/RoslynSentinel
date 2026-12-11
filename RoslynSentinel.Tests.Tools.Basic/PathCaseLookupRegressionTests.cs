@@ -59,8 +59,9 @@ public class PathCaseLookupRegressionTests
         // Full/parallel runs contend on MSBuild loads and the 30 s default flakes under load, so use the fixture's 120 s timeout.
         await workspace.LoadSolutionAsync(loadPath, null, TestSolutionFixture.LoadTimeout);
 
-        var tools = TestTools.WorkspaceTools(workspace);
-        var writeTools = TestTools.WholeFileWriteTools(workspace, tools);
+        var provider = TestTools.ToolContainer(workspace);
+        var tools = provider.GetRequiredService<WorkspaceTools>();
+        var writeTools = provider.GetRequiredService<WholeFileWriteTools>();
         return new Harness(fixture, workspace, tools, writeTools);
     }
 
@@ -306,8 +307,7 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
-        using var provider = TestTools.ToolContainer(h.Manager);
-        var impl = provider.GetRequiredService<SymbolRelationshipService>();
+        var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
         var result = await impl.FindReferences(
             reason: "path case regression FindReferences",
@@ -327,8 +327,7 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory();
         var missing = h.PathOf("ContosoOrders.Core/DoesNotExist.cs");
-        using var provider = TestTools.ToolContainer(h.Manager);
-        var impl = provider.GetRequiredService<SymbolRelationshipService>();
+        var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
         var result = await impl.FindReferences(
             reason: "path case regression missing file",

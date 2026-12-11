@@ -20,13 +20,12 @@ public class MassiveIntelligenceTests
     [SetUp]
     public void Setup()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _metricsEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MetricsEngine(_workspaceManager);
         _searchEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager);
         _inventoryEngine = Support.Basic.TestEngines.InventoryEngine(_workspaceManager);
         _deadCodeEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]

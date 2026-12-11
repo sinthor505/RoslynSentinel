@@ -60,8 +60,7 @@ public sealed class ExtractInterfaceNotFoundTests
     {
         var original = "public class Plain\r\n{\r\n    public int Value => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
-        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
+        var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace.Manager);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertIndexerToMethodAsync(workspace.PathOf("Source.cs")));
         Assert.That(ex!.Message, Does.Contain("No indexer is declared"));
         Assert.That(ex.Message, Does.Contain("GetFileOutline"));

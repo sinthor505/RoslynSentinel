@@ -50,7 +50,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace, Func<string, bool>? isCallable)
     {
         var symbolNavigation = Engine(workspace, isCallable);
-        var impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var impactAnalyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
         return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 

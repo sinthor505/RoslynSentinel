@@ -16,7 +16,7 @@ public class SolutionStructureEngineTests2
     public void SetUp()
     {
         _mgr = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.SolutionStructureEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj",
             [("Other.cs", "public class Other {}")]));
     }

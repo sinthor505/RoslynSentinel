@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -230,8 +231,8 @@ public class LoadSolutionForceReloadRestoreTests
 
     private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager, Func<string, TimeSpan, CancellationToken, Task<SolutionRestoreResult>> restore)
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), restore, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(), restore, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager);
     }
 }

@@ -10,6 +10,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -27,18 +28,7 @@ public class MemberViewAmbiguityToolTests
     public void SetUp()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validationEngine = TestEngines.ValidationEngine(_workspaceManager);
-        _impl = TestTools.RefactoringStructuralService(
-            TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, TestEngines.SentinelConfiguration()),
-            TestEngines.MemberEditEngine(_workspaceManager),
-            TestEngines.DeclarationModifierEngine(_workspaceManager, symbolNavigationEngine),
-            TestEngines.StaticConversionEngine(_workspaceManager),
-            TestEngines.StructuralRefinementEngine(_workspaceManager),
-            symbolNavigationEngine,
-            _workspaceManager,
-            validationEngine,
-            NullLogger<RefactoringStructuralService>.Instance);
+        _impl = TestTools.Create<RefactoringStructuralService>(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(FileName, Source)]);
         _workspaceManager.SetTestSolution(solution);

@@ -42,7 +42,7 @@ public class SurfaceAwareHintsBuildTestingTests
         withProjectManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("Real", new[] { ("Real.cs", "namespace Real; public class C { }") }));
         withProjectManager.SolutionPath = "C:/fake/Real.slnx";
         var withProject = new WorkspaceHealthMiscService(withProjectManager, new SentinelConfiguration(),
-            TestEngines.BuildEngine(withProjectManager, TestEngines.DiagnosticEngine(withProjectManager)),
+            TestTools.Create<BuildEngine>(withProjectManager),
             NullLogger<WorkspaceHealthMiscService>.Instance, surface);
 
         var built = await withProject.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
@@ -54,7 +54,7 @@ public class SurfaceAwareHintsBuildTestingTests
         emptyManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         emptyManager.SolutionPath = "C:/fake/Empty.slnx";
         var empty = new WorkspaceHealthMiscService(emptyManager, new SentinelConfiguration(),
-            TestEngines.BuildEngine(emptyManager, TestEngines.DiagnosticEngine(emptyManager)),
+            TestTools.Create<BuildEngine>(emptyManager),
             NullLogger<WorkspaceHealthMiscService>.Instance, surface);
 
         var skipped = await empty.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
@@ -71,8 +71,7 @@ public class SurfaceAwareHintsBuildTestingTests
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
 
@@ -89,8 +88,7 @@ public class SurfaceAwareHintsBuildTestingTests
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
 
@@ -108,8 +106,7 @@ public class SurfaceAwareHintsBuildTestingTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));

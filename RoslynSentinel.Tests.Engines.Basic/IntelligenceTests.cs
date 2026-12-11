@@ -46,8 +46,7 @@ public class IntelligenceTests
         var projectIdB = ProjectId.CreateNewId();
         var solution = new AdhocWorkspace().CurrentSolution.AddProject(projectIdA, "ProjA", "ProjA", LanguageNames.CSharp).AddProject(projectIdB, "ProjB", "ProjB", LanguageNames.CSharp).AddProjectReference(projectIdA, new ProjectReference(projectIdB));
         _workspaceManager.SetTestSolution(solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear should not be a cycle.");
     }
 
@@ -62,8 +61,7 @@ public class IntelligenceTests
         // A -> B
         solution = solution.AddProjectReference(projAId, new ProjectReference(projBId));
         _workspaceManager.SetTestSolution(solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear dependency should not be flagged as circular.");
     }
 }

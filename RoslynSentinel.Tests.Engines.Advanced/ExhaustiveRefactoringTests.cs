@@ -21,10 +21,10 @@ public class ExhaustiveRefactoringTests
     [SetUp]
     public void Setup()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
     }
 
     [TearDown]
@@ -92,14 +92,13 @@ public class C {
     [Category("SyntaxModernizationEngine")] // sentinel:auto-category
     public async Task ClassToRecord_ShouldHandleAttributesAndMethods()
     {
-        using var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         SetSource(@"
 public class MyPoco {
     [Required]
     public string Name { get; set; }
     public void DoWork() {}
 }");
-        var modernizationEngine = provider.GetRequiredService<SyntaxModernizationEngine>();
+        var modernizationEngine = Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager);
         var result = await modernizationEngine.ClassToRecordAsync("Test.cs", "MyPoco");
         // Bug 2 fix: properties with [Required] cannot use positional syntax (would drop attributes),
         // so class-body record with init accessors is generated instead.

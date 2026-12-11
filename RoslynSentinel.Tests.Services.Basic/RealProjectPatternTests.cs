@@ -47,7 +47,7 @@ public class RealProjectPatternTests
         // leaves unimplemented (real disk writes + drift detection, not worth faking faithfully).
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _engine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
-        _workspaceHealthMisc =Support.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _workspaceHealthMisc =Support.Basic.TestTools.Create<WorkspaceHealthMiscService>(_workspaceManager);
     }
 
     [TearDown]
@@ -682,8 +682,7 @@ public class InventoryRepository { }";
         // Fresh workspace manager with no solution set -> workspace itself is operational,
         // but no solution is loaded yet. The health check correctly distinguishes these.
         using var fresh = FakeWorkspaceManager.ReadWrite();
-        using var provider = Support.Basic.TestTools.ToolContainer(fresh);
-        var freshEngine =provider.GetRequiredService<WorkspaceHealthMiscService>();
+        var freshEngine =Support.Basic.TestTools.Create<WorkspaceHealthMiscService>(fresh);
 
         var report = await freshEngine.GetWorkspaceHealthAsync();
 

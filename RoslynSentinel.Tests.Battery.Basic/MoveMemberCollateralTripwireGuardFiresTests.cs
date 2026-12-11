@@ -4,6 +4,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Battery.Basic;
 
@@ -176,7 +178,8 @@ public class MoveMemberCollateralTripwireGuardFiresTests
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = TestEngines.ValidationEngine(workspace.Manager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
+        var provider = TestTools.ToolContainer(workspace.Manager);
+        var validation = provider.GetRequiredService<ValidationEngine>();
+        return (provider.GetRequiredService<MemberMoveEngine>(), validation);
     }
 }

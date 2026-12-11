@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests;
 
@@ -56,8 +57,7 @@ public class TestSolutionFixtureRestoreTests
         try
         {
             await workspaceManager.LoadSolutionAsync(solutionPath, null, TestSolutionFixture.LoadTimeout, CancellationToken.None);
-            var diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(workspaceManager);
-            var buildEngine = Support.Basic.TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
+            var buildEngine = Support.Basic.TestTools.Create<BuildEngine>(workspaceManager);
             try
             {
                 return await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None);

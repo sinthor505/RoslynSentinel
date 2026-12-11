@@ -40,9 +40,7 @@ public sealed class DiscoveryMissTests
 
     private static SymbolRelationshipTools RelationshipTools(InMemoryWorkspace workspace)
     {
-        var symbolNavigation = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var discovery = Support.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
+        return new SymbolRelationshipTools(Support.Basic.TestTools.Create<SymbolRelationshipService>(workspace.Manager));
     }
 
     // Runs one refused call: a NotFound error and the file untouched. Returns the error text.

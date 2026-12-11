@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -22,11 +23,12 @@ public class AdvancedToolsTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
+        var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _asyncSafetyEngine = provider.GetRequiredService<AsyncAnalysisEngine>();
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _asyncOptimizationEngine = provider.GetRequiredService<AsyncOptimizationEngine>();
+        _advancedRefactoringEngine = provider.GetRequiredService<AdvancedRefactoringEngine>();
     }
 
     [TearDown]

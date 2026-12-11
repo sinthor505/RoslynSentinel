@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -83,11 +84,11 @@ public class ConstructionSiteFindingsTests
         _widgetPath = Path.Combine(_dir, "SiteProj", "Widget.cs");
 
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _relationships =Support.Basic.TestTools.SymbolRelationshipService(
-            Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager), navigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var navigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _relationships =provider.GetRequiredService<SymbolRelationshipService>();
         _navigation = new SymbolNavigationService(
-            navigationEngine, Support.Basic.TestEngines.ImpactAnalyzer(_workspaceManager, NullLogger<ImpactAnalyzer>.Instance), _workspaceManager, NullLogger<SymbolNavigationService>.Instance);
+            navigationEngine, provider.GetRequiredService<ImpactAnalyzer>(), _workspaceManager, NullLogger<SymbolNavigationService>.Instance);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "SiteProj",

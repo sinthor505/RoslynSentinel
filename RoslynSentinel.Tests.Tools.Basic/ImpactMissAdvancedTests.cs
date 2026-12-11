@@ -134,7 +134,7 @@ public sealed class ImpactMissAdvancedTests
     public async Task GetDataFlow_MisspeltFile_OffersTheNearFileAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var analyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.GetDataFlowAsync(workspace.PathOf("Calcs.cs"), 5, 5, 5, 20));
 
@@ -148,7 +148,7 @@ public sealed class ImpactMissAdvancedTests
     public async Task FindDerivedTypes_NoSimilarFile_StatesTheNoCandidateFactAsync()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var analyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.FindDerivedTypesAsync(workspace.PathOf(AlienName + ".cs"), 3, 14));
 
@@ -163,7 +163,7 @@ public sealed class ImpactMissAdvancedTests
     {
         // A comment-only file has no declaration above the position, so the walk up from the token finds no symbol.
         using var workspace = InMemoryWorkspace.Create(("Empty.cs", "// nothing is declared here\n"));
-        var analyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.FindImplementationsAsync(workspace.PathOf("Empty.cs"), 1, 1));
 

@@ -40,8 +40,7 @@ public class DependencyEngineGapTests
         Exception? caughtEx = null;
         try
         {
-            using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-            result = await provider.GetRequiredService<SolutionStructureEngine>().CheckPackageInconsistencyAsync();
+            result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).CheckPackageInconsistencyAsync();
         }
         catch (Exception ex) when (ex is System.IO.DirectoryNotFoundException or System.IO.FileNotFoundException or InvalidOperationException)
         {

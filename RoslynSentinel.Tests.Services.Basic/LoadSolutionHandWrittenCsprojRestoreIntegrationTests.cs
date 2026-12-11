@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -125,9 +126,9 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
     private static WorkspaceProjectManagementService CreateService(PersistentWorkspaceManager workspaceManager)
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config),
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
             SolutionRestore.RestoreAsync, backgroundReloadSource: workspaceManager, editAttributionLedgerProvider: workspaceManager); // opts in to the real restore: the test-host ambient default is a no-op
     }
 }

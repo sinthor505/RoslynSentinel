@@ -83,14 +83,12 @@ public sealed class MemberRefactoringMissClassEnumTests
 
     private static MemberMoveEngine CreateMoveEngine(InMemoryWorkspace workspace)
     {
-        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
+        return Support.Basic.TestTools.Create<MemberMoveEngine>(workspace.Manager);
     }
 
     private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return Support.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
+        return Support.Basic.TestTools.Create<DeclarationModifierEngine>(workspace.Manager);
     }
 
     // ---- ConstructorParameter add: class lookup (ResolveAddConstructorTargetClass) ----

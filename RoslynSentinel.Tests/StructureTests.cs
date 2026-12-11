@@ -24,7 +24,7 @@ public class StructureTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]

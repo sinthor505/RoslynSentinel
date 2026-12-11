@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -40,18 +41,19 @@ public class BugFixTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
-        _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-        _mappingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.MappingEngine(_workspaceManager);
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
-        _controlFlowEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ControlFlowEngine(_workspaceManager);
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
-        _logicOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
-        _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
+        _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
+        _mappingEngine = provider.GetRequiredService<MappingEngine>();
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _controlFlowEngine = provider.GetRequiredService<ControlFlowEngine>();
+        _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
+        _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
+        _logicOptimizationEngine = provider.GetRequiredService<LogicSimplificationEngine>();
+        _structuralRefinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
     }
 
     [TearDown]
@@ -835,12 +837,12 @@ public class Service
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
-            _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-            _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-            _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
-            _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
+            var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+            _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
+            _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+            _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
+            _testingEngine = provider.GetRequiredService<TestingEngine>();
+            _securityEngine = provider.GetRequiredService<SecurityEngine>();
         }
 
         [TearDown]
@@ -1108,8 +1110,7 @@ public class Product
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
         }
 
         [TearDown]
@@ -1232,12 +1233,13 @@ public class MyTests
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _config = Support.Basic.TestEngines.SentinelConfiguration();
-            _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-            _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-            _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-            _diEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
-            _navigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+            var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+            _config = provider.GetRequiredService<SentinelConfiguration>();
+            _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+            _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+            _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
+            _diEngine = provider.GetRequiredService<DependencyInjectionEngine>();
+            _navigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         }
 
         [TearDown]
@@ -2429,11 +2431,11 @@ public class TargetDto
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            var config = Support.Basic.TestEngines.SentinelConfiguration();
-            _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-            _performanceEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
-            _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-            _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, config);
+            var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+            _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
+            _performanceEngine = provider.GetRequiredService<PerformanceEngine>();
+            _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+            _advancedRefactoringEngine = provider.GetRequiredService<AdvancedRefactoringEngine>();
         }
 
         [TearDown]
@@ -2635,11 +2637,12 @@ public class OtherClass
             public void Setup()
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                _config = Support.Basic.TestEngines.SentinelConfiguration();
-                _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
-                _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-                _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-                _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
+                var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+                _config = provider.GetRequiredService<SentinelConfiguration>();
+                _solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+                _advancedStructuralEngine = provider.GetRequiredService<StructuralRefactoringEngine>();
+                _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
+                _structuralRefinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
             }
 
             [TearDown]
@@ -3055,9 +3058,10 @@ public class Processor
             public void Setup()
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                _config = Support.Basic.TestEngines.SentinelConfiguration();
-                _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-                _codeGenerationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
+                var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+                _config = provider.GetRequiredService<SentinelConfiguration>();
+                _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+                _codeGenerationEngine = provider.GetRequiredService<CodeGenerationEngine>();
             }
 
             [TearDown]
@@ -3526,9 +3530,10 @@ public class Processor
             public void Setup()
             {
                 _workspaceManager = FakeWorkspaceManager.ReadWrite();
-                _config = Support.Basic.TestEngines.SentinelConfiguration();
-                _advancedStructuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-                _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, _config);
+                var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+                _config = provider.GetRequiredService<SentinelConfiguration>();
+                _advancedStructuralEngine = provider.GetRequiredService<StructuralRefactoringEngine>();
+                _structuralRefinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
             }
 
             [TearDown]
@@ -4374,8 +4379,9 @@ namespace MyApp
         public void Setup()
         {
             _workspaceManager = FakeWorkspaceManager.ReadWrite();
-            _config = Support.Basic.TestEngines.SentinelConfiguration();
-            _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, _config);
+            var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+            _config = provider.GetRequiredService<SentinelConfiguration>();
+            _engine = provider.GetRequiredService<AdvancedRefactoringEngine>();
             // Load a minimal solution so the engine reaches the "file/class not found" return path
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Stub.cs", "public interface IFoo { } public class Foo : IFoo { }")]);
             _workspaceManager.SetTestSolution(solution);

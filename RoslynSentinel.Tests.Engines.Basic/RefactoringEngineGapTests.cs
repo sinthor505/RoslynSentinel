@@ -20,7 +20,7 @@ public class RefactoringEngineGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        _basicRefactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
     }
 
     [TearDown]

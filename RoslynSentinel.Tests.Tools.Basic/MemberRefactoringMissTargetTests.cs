@@ -77,8 +77,7 @@ public sealed class MemberRefactoringMissTargetTests
 
     private static DeclarationModifierEngine CreateModifierEngine(InMemoryWorkspace workspace)
     {
-        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        return Support.Basic.TestEngines.DeclarationModifierEngine(workspace.Manager, symbolNav);
+        return Support.Basic.TestTools.Create<DeclarationModifierEngine>(workspace.Manager);
     }
 
     // Runs one refused call: the result is a NotFound error whose text passes the candidate or no-candidate check, and the file is untouched.

@@ -20,6 +20,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -83,8 +84,8 @@ public class LoadSolutionWaitTests
 
     private static WorkspaceProjectManagementService CreateService(IWorkspaceManager workspaceManager)
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         return new WorkspaceProjectManagementService(
-            workspaceManager, Support.Basic.TestEngines.StructuralRefinementEngine(workspaceManager, config), NullLogger<WorkspaceProjectManagementService>.Instance, Support.Basic.TestEngines.SolutionStructureEngine(workspaceManager, config), backgroundReloadSource: workspaceManager as IBackgroundReloadSource, editAttributionLedgerProvider: workspaceManager as IEditAttributionLedgerProvider);
+            workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(), backgroundReloadSource: workspaceManager as IBackgroundReloadSource, editAttributionLedgerProvider: workspaceManager as IEditAttributionLedgerProvider);
     }
 }

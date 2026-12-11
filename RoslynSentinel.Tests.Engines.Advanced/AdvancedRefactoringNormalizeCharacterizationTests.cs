@@ -29,7 +29,7 @@ public class AdvancedRefactoringNormalizeCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance);
+        _engine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AdvancedRefactoringEngine>(_workspaceManager);
     }
 
     [TearDown]

@@ -43,9 +43,7 @@ public class StaleReadCommentingTests
         Directory.CreateDirectory(_tempDir);
         _workspaceManager.SolutionPath = Path.Combine(_tempDir, "Test.sln");
 
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            _workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
         var commentingEngine = new CommentingEngine(_workspaceManager, refactoringEngine, new FakeLlmClient());
         _commentingTools = new CommentingTools(commentingEngine, _workspaceManager, NullLogger<CommentingTools>.Instance);
     }

@@ -33,8 +33,7 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null, "Downstream project must exist in solution.");
 
         // Act
-        using var provider = Support.Basic.TestTools.ToolContainer(fake);
-        var result = await provider.GetRequiredService<SolutionStructureEngine>().GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
+        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(fake).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
 
         // Assert: Verify exact references
         Assert.That(result, Is.Not.Null, "ProjectDependencyReport must not be null.");
@@ -60,8 +59,7 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null);
 
         // Act
-        using var provider = Support.Basic.TestTools.ToolContainer(fake);
-        var unused = await provider.GetRequiredService<SolutionStructureEngine>().FindUnusedReferencesAsync(downstreamProject!.Name);
+        var unused = await Support.Basic.TestTools.Create<SolutionStructureEngine>(fake).FindUnusedReferencesAsync(downstreamProject!.Name);
 
         // Assert: Verify UpstreamLib appears in unused list
         Assert.That(unused, Is.Not.Null, "Result list must not be null.");
@@ -92,8 +90,7 @@ public class SolutionStructureEngineFixtureTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(fake);
-        var engine = provider.GetRequiredService<SolutionStructureEngine>();
+        var engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(fake);
 
         var cycles = await engine.FindCircularDependenciesAsync();
 

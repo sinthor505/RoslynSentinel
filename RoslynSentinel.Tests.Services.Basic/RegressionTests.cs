@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -47,12 +48,13 @@ public class RegressionTests
     {
         // In-memory manager: edits apply to the test solution only, so no test writes a bare-named file into the working directory.
         _workspaceManager = new RoslynSentinel.Tests.Fakes.FakeWorkspaceManager(RoslynSentinel.Tests.Fakes.WorkspaceAccess.ReadWrite);
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, _config);
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _diagnosticEngine = Support.Basic.TestEngines.DiagnosticEngine(_workspaceManager);
-        _workspaceHealthMisc =Support.Basic.TestTools.WorkspaceHealthMiscService(_workspaceManager, _config);
+        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _diagnosticEngine = provider.GetRequiredService<DiagnosticEngine>();
+        _workspaceHealthMisc =provider.GetRequiredService<WorkspaceHealthMiscService>();
     }
 
     [TearDown]

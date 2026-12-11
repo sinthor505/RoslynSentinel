@@ -42,7 +42,7 @@ public sealed class DeleteFileMissTests
     }
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) =>
-       Support.Basic.TestTools.WholeFileWriteTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
+       Support.Basic.TestTools.Create<WholeFileWriteTools>(manager);
 
     private static void AssertFactsAndOptionsOnly(string message)
     {

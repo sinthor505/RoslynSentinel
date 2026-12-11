@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 
@@ -29,11 +30,12 @@ public class BatteryThirtyFiveTests
     public void SetUp()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _advancedStructuralEngine = TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, _config);
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _asyncSafetyEngine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _advancedStructuralEngine = provider.GetRequiredService<StructuralRefactoringEngine>();
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _asyncSafetyEngine = provider.GetRequiredService<AsyncAnalysisEngine>();
     }
 
     [TearDown]

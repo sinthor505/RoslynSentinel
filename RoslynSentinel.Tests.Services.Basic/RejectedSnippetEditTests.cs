@@ -53,7 +53,7 @@ public class RejectedSnippetEditTests
             TestTools.WorkspaceReadNavigationService(workspace.Manager),
             NullLogger.Instance,
             new ValidationEngine(workspace.Manager),
-            TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance),
+            TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             surface);
 

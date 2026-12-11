@@ -34,7 +34,7 @@ public class OrderPricingCalculator
 
     private static BasicRefactoringEngine EngineFor(IWorkspaceManager workspace)
     {
-        return Support.Basic.TestEngines.BasicRefactoringEngine(workspace, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        return Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace);
     }
 
     private static void AssertNoCandidateText(string message)

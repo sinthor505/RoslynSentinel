@@ -47,15 +47,13 @@ public sealed class SymbolNavigationMissTests
 
     private static SymbolRelationshipTools RelationshipTools(InMemoryWorkspace workspace)
     {
-        var symbolNavigation = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var discovery = Support.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
+        return new SymbolRelationshipTools(Support.Basic.TestTools.Create<SymbolRelationshipService>(workspace.Manager));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace)
     {
-        var symbolNavigation = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
-        var impactAnalyzer = Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, NullLogger<ImpactAnalyzer>.Instance);
+        var symbolNavigation = Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager);
+        var impactAnalyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
         return new SymbolNavigationTools(new SymbolNavigationService(symbolNavigation, impactAnalyzer, workspace.Manager, NullLogger<SymbolNavigationService>.Instance));
     }
 

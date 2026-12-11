@@ -30,7 +30,7 @@ public class UseFieldBackedPropertiesFormatCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<SyntaxUpgradeEngine>(_workspaceManager);
     }
 
     [TearDown]

@@ -25,8 +25,7 @@ public class ChangeSignatureParamsTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager, config);
+        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<SignatureEditEngine>(_workspaceManager);
     }
 
     [TearDown]

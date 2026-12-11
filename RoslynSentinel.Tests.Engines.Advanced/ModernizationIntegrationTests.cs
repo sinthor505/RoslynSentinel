@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -22,10 +23,10 @@ public class ModernizationIntegrationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
     }
 
     [TearDown]

@@ -26,13 +26,10 @@ public class AmbiguousNameTargetStep9Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _memberMoveEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberMoveEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _symbolNavigationEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
+        _memberMoveEngine = global::RoslynSentinel.Tests.Support.Basic.TestTools.Create<MemberMoveEngine>(_workspaceManager);
         _staticConversionEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.StaticConversionEngine(_workspaceManager);
-        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            _workspaceManager,
-            NullLogger<BasicRefactoringEngine>.Instance,
-            Support.Basic.TestEngines.SentinelConfiguration());
+        _basicRefactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
         _semanticRefactoringEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
         _msToolAugmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
         _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);

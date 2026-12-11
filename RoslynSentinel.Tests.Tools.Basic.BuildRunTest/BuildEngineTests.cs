@@ -22,8 +22,7 @@ public class BuildEngineTests
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
 
@@ -35,8 +34,7 @@ public class BuildEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
 
@@ -50,8 +48,7 @@ public class BuildEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("PathlessProject", [("Sample.cs", "public class Sample { }")]);
         workspaceManager.SetTestSolution(solution.WithProjectFilePath(solution.ProjectIds[0], null));
         workspaceManager.SolutionPath = "C:/fake/Pathless.slnx";
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var exception = await Assert.ThrowsAsync<BuildNotRunException>(async () =>
             await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ToolScope.project, scopeName: "PathlessProject"));
@@ -91,8 +88,7 @@ public class BuildEngineTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "LegacyPricingHelper.cs"), obsoleteSource, reloadSolution: false);
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
         var firstResult = await buildEngine.RunFullBuildAsync(CancellationToken.None);
         Assert.That(firstResult, Is.Not.Null);

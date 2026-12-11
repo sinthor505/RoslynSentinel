@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -22,9 +23,10 @@ public class DiscoveryEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
-        _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _dependencyInjectionEngine = provider.GetRequiredService<DependencyInjectionEngine>();
     }
 
     [TearDown]

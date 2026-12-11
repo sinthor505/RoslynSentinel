@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -51,7 +52,7 @@ public class SearchSolutionTextIncludeTestsTests
         // a '/'-containing fileGlob (matched against the solution-relative path) matches nothing.
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SolutionPath = Path.Combine(_dir, "Test.slnx");
-        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl = TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager);
 
         var testsDocPath = Path.Combine(_dir, "TestsProj", "UnitTest1.cs");
         var appDocPath = Path.Combine(_dir, "AppProj", "App.cs");

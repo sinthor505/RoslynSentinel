@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -26,14 +27,14 @@ public class DeepFunctionalVerificationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
-        _codeHealingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, new NullLogger<BasicRefactoringEngine>(), config);
-        _modernizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
-        _structuralRefinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
+        _codeHealingEngine = provider.GetRequiredService<CodeHealingEngine>();
+        _solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _modernizationEngine = provider.GetRequiredService<SyntaxModernizationEngine>();
+        _structuralRefinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
     }
 
     [TearDown]

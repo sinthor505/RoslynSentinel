@@ -33,8 +33,7 @@ public class BuildCascadeFixtureTests
         {
             WriteFixtureSolution(root);
             using var workspaceManager = DiskProjectsWorkspace.Create(Path.Combine(root, "CascadeFixture.slnx"), "Base", "Mid", "Top");
-            using var provider = TestTools.ToolContainer(workspaceManager);
-            var buildEngine = provider.GetRequiredService<BuildEngine>();
+            var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
             var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway);
 

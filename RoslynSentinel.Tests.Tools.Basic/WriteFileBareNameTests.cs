@@ -58,7 +58,7 @@ public sealed class WriteFileBareNameTests
     }
 
     private static WholeFileWriteTools BuildTools(FakeWorkspaceManager workspaceManager) =>
-        Support.Basic.TestTools.WholeFileWriteTools(workspaceManager, Support.Basic.TestTools.WorkspaceTools(workspaceManager));
+        Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
     [Test]
     public async Task WriteFile_ReplaceFile_BareNameOfExistingFile_ReplacesTheRealFileAsync()

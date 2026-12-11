@@ -31,7 +31,7 @@ public class BatteryThirtySixTests
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _asyncSafetyEngine = TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
         _securityEngine = TestEnginesAdvanced.SecurityEngine(_workspaceManager);
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]

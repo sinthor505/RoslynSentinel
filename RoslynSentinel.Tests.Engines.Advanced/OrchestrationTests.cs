@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Engines.Advanced;
@@ -20,9 +21,9 @@ public class OrchestrationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
-        _healthEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(_workspaceManager, _structureEngine, config, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _structureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+        _healthEngine = provider.GetRequiredService<HealthOrchestrationEngine>();
     }
 
     [TearDown]

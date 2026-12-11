@@ -19,6 +19,14 @@ namespace RoslynSentinel.Tests.Support.Basic;
 public static class TestTools
 {
     /// <summary>
+    /// One instance from its own <see cref="ToolContainer"/>, for a test that needs a single object. The container is not
+    /// disposed (see TestEngines for why that is safe), and two calls share nothing: use ToolContainer to share engines.
+    /// </summary>
+    public static T Create<T>(IWorkspaceManager workspaceManager, Action<IServiceCollection>? configure = null)
+        where T : notnull =>
+        ToolContainer(workspaceManager, configure).GetRequiredService<T>();
+
+    /// <summary>
     /// One container for a whole test: the server's engine, tool-service and tool-class registrations over the caller's
     /// workspace manager, so everything resolved from it shares the same singletons. Dispose it; the manager stays the
     /// caller's to dispose. The manager is required so no test gets the real one by omission (see

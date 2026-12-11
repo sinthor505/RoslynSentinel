@@ -96,7 +96,7 @@ namespace FixturesBad
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _planner = Support.Basic.TestEngines.TestCategoryTaggingEngine(_workspaceManager);
-        _applier = Support.Basic.TestEngines.TestCategoryApplyEngine(_workspaceManager, Support.Basic.TestEngines.ValidationEngine(_workspaceManager));
+        _applier = Support.Basic.TestTools.Create<TestCategoryApplyEngine>(_workspaceManager);
     }
 
     [TearDown]

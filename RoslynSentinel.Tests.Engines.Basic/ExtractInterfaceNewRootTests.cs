@@ -28,10 +28,7 @@ public class ExtractInterfaceNewRootTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            _workspaceManager,
-            NullLogger<BasicRefactoringEngine>.Instance,
-            Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
     }
 
     [TearDown]

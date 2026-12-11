@@ -626,8 +626,7 @@ public class ImmutabilityGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Entity.cs", "Entity");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Entity.cs", "Entity");
         Assert.That(result.UpdatedText, Does.Contain("init"), "set; accessor must be replaced with init;");
         Assert.That(result.UpdatedText, Does.Not.Contain("set;"), "set; must no longer be present after mutation.");
     }
@@ -642,8 +641,7 @@ public class ImmutabilityGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("AI.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("AI.cs", "AlreadyImmutable");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("AI.cs", "AlreadyImmutable");
         Assert.That(result, Is.Not.Null, "Must not return null for an already-immutable class.");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         Assert.That(result.UpdatedText, Does.Contain("init"), "init keyword must still be present.");
@@ -661,8 +659,7 @@ public class ImmutabilityGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Mutable.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Mutable.cs", "MutableFields");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Mutable.cs", "MutableFields");
         Assert.That(result.UpdatedText, Does.Contain("readonly"), "Public mutable fields must receive the readonly modifier.");
     }
 
@@ -675,9 +672,8 @@ public class ImmutabilityGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Real.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-            await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Real.cs", "NonExistent"));
+            await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Real.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Class not found."));
     }
@@ -690,8 +686,7 @@ public class ImmutabilityGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Empty.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Empty.cs", "EmptyClass");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Empty.cs", "EmptyClass");
         Assert.That(result, Is.Not.Null, "Engine must not crash or return null for a class with no properties.");
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.AlreadyInTargetState));
         Assert.That(result.UpdatedText, Does.Contain("EmptyClass"), "Class name must be present in the returned code.");

@@ -15,6 +15,11 @@ namespace RoslynSentinel.Tests.Support.Advanced;
 
 public static class TestToolsAdvanced
 {
+    /// <summary>Advanced counterpart of TestTools.Create: one instance from its own, undisposed container.</summary>
+    public static T Create<T>(IWorkspaceManager workspaceManager, Action<IServiceCollection>? configure = null)
+        where T : notnull =>
+        ToolContainer(workspaceManager, configure).GetRequiredService<T>();
+
     /// <summary>
     /// Advanced counterpart of TestTools.ToolContainer: the Basic and Advanced engine, tool-service and tool-class
     /// registrations over the caller's workspace manager. Dispose it; the manager stays the caller's to dispose.

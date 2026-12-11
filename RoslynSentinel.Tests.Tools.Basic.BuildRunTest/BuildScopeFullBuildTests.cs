@@ -100,8 +100,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeGood_SucceedsAndOnlyListsGoodProject()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Good");
@@ -115,8 +114,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_SolutionScope_FailsBecauseOfBadProject()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway);
 
@@ -128,8 +126,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeBad_Fails()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Bad");
@@ -142,8 +139,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_FileScope_BuildsContainingProjectOnly()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
         var goodFile = Path.Combine(_root, "Good", "GoodValue.cs");
 
         var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
@@ -158,8 +154,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_UnknownProject_ThrowsNotFoundWithScopeResolvedNothingFact()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));
@@ -174,8 +169,7 @@ public class BuildScopeFullBuildTests
     [NonParallelizable]
     public async Task FullBuild_ProjectScopeWithoutScopeName_ThrowsInvalidArgument()
     {
-        using var provider = TestTools.ToolContainer(_workspaceManager);
-        var buildEngine = provider.GetRequiredService<BuildEngine>();
+        var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
         await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: null));

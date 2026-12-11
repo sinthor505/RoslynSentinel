@@ -21,8 +21,7 @@ public class CommentFilePerItemFailureTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(root, "TestProj.csproj"),
             [("OrderService.cs", "public class OrderService\n{\n    public int Count() => 1;\n}\n", Path.Combine(root, "OrderService.cs"))]);
         workspaceManager.SetTestSolution(solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        var refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspaceManager);
         var engine = new CommentingEngine(workspaceManager, refactoringEngine, new FakeLlmClient());
 
         var stale = await engine.FindStaleMembersAsync(ToolScope.project, "TestProj", null);

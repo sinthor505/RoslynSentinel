@@ -60,9 +60,7 @@ public class DocCommentIdNotFoundCandidateTests
     private static async Task<SentinelCallToolResult<object>> PreviewAsync(string docCommentId)
     {
         using var manager = NewManager();
-        var navigation = TestEngines.SymbolNavigationEngine(manager);
-        var discovery = TestEngines.DiscoveryEngine(manager, navigation);
-        var tools = new SymbolRelationshipTools(TestTools.SymbolRelationshipService(discovery, navigation, manager, NullLogger<SymbolRelationshipService>.Instance));
+        var tools = new SymbolRelationshipTools(TestTools.Create<SymbolRelationshipService>(manager));
         return await tools.PreviewRenameImpactTool(reason: "test message", docCommentId: docCommentId, projectName: ProjectName);
     }
 

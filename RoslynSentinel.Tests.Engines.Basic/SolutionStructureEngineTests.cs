@@ -17,7 +17,7 @@ public class SolutionStructureEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -45,8 +45,7 @@ public class DataSyncWorker
 {
     public void DoWork() { }
 }");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "DataSyncWorker");
+        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "DataSyncWorker");
         Assert.That(result.UpdatedText, Does.Contain("BackgroundService"), "Should inherit from BackgroundService");
         Assert.That(result.UpdatedText, Does.Contain("Microsoft.Extensions.Hosting"), "Should add Hosting using directive");
     }
@@ -56,8 +55,7 @@ public class DataSyncWorker
     {
         SetSource(@"
 public class CacheWarmupWorker { public void Initialize() { } }");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "CacheWarmupWorker");
+        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "CacheWarmupWorker");
         Assert.That(result.UpdatedText, Does.Contain("ExecuteAsync"), "Should inject ExecuteAsync override");
         Assert.That(result.UpdatedText, Does.Contain("CancellationToken"), "ExecuteAsync must accept CancellationToken");
         Assert.That(result.UpdatedText, Does.Contain("stoppingToken"), "Conventional parameter name for BackgroundService");
@@ -73,8 +71,7 @@ public class W : IDisposable
 {
     public void Dispose() { }
 }");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "W");
+        var result = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W");
         Assert.That(result.UpdatedText, Does.Match(@"class W\s*:\s*BackgroundService\s*,\s*IDisposable"), "BackgroundService first, existing interface kept");
         var syntaxErrors = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(result.UpdatedText)
             .GetDiagnostics()
@@ -97,8 +94,7 @@ public class W : Foo, IDisposable
     public void Dispose() { }
 }";
         SetSource(source);
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W' already derives from 'Foo'"));
         Assert.That(ex.Message, Does.Contain("Convert it manually or remove the base class first"));
         // The refusal happens before any text is produced, so the committed document is unchanged.
@@ -114,8 +110,7 @@ public class W : Foo, IDisposable
 public class W : Missing
 {
 }");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W'"));
         Assert.That(ex.Message, Does.Contain("'Missing'"));
     }
@@ -124,16 +119,14 @@ public class W : Missing
     public async Task ConvertToBackgroundService_ClassNotFound_ThrowsException()
     {
         SetSource("public class Foo { }", "Test.cs");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
     }
 
     [Test]
     public async Task FindCircularDependencies_EmptyProject_ReturnsEmpty()
     {
         SetSource("// empty file with no types", "Empty.cs");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Empty, "No types in project - no circular dependencies possible");
     }
 
@@ -150,8 +143,7 @@ public class NodeB
 {
     private NodeA _dependency;
 }"));
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
+        var cycles = await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).FindCircularDependenciesAsync();
         Assert.That(cycles, Is.Not.Empty, "Mutually dependent classes should form a detected cycle");
         var cycle = cycles[0];
         Assert.That(cycle.CycleType, Is.EqualTo("Direct"), "Two-node cycle should be classified as Direct");

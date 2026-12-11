@@ -80,7 +80,7 @@ public class EditAttributionRevalidationTests
     }
 
     private ValidationEngine Validation() =>
-        Support.Basic.TestEngines.ValidationEngine(_manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        Support.Basic.TestTools.Create<ValidationEngine>(_manager);
 
     [Test]
     public async Task GatePassedThenForeignWriteBreaksIt_IsRefused()
@@ -178,9 +178,8 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(fake);
         var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
-            provider.GetRequiredService<ValidationEngine>(), fake, NullLogger.Instance,
+            Support.Basic.TestTools.Create<ValidationEngine>(fake), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Null);
@@ -194,9 +193,8 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
-        using var provider = Support.Basic.TestTools.ToolContainer(fake);
         var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
-            provider.GetRequiredService<ValidationEngine>(), fake, NullLogger.Instance,
+            Support.Basic.TestTools.Create<ValidationEngine>(fake), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Not.Null);

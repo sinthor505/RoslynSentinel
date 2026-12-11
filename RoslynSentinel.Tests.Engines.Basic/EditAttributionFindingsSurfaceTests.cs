@@ -49,7 +49,7 @@ public class EditAttributionFindingsSurfaceTests
             }
 
             ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "gate failure check", 0));
-            var validation = Support.Basic.TestEngines.ValidationEngine(manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+            var validation = Support.Basic.TestTools.Create<ValidationEngine>(manager);
             var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
             return await new ValidateAndApplyService(stub).ValidateAndApplyAsync(
                 validation, manager, NullLogger.Instance, changes, "EditAttributionFindingsSurfaceTest");

@@ -28,7 +28,7 @@ public class CodeStyleEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = TestToolsAdvanced.Create<CodeStyleEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -91,7 +91,7 @@ public class ModernizationEngineTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager);
     }
 
     [TearDown]

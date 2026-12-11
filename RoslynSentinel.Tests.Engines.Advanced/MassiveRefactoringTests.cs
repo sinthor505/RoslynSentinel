@@ -153,7 +153,7 @@ namespace MyApp.Services
 
         // RenameSymbolTool takes a SymbolHandle (projectName, docCommentId) -> resolve it
         // via SymbolNavigationEngine first, as an agent would via LocateSymbolTool.
-        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync($"OldM{id}")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(
@@ -174,7 +174,7 @@ namespace MyApp.Services
         var path = PathOf("Cq.cs");
         File.WriteAllText(path, source);
         SetSource(source, path);
-        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldQ")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(
@@ -206,7 +206,7 @@ namespace MyApp.Services
         var path = PathOf("Cr.cs");
         File.WriteAllText(path, source);
         SetSource(source, path);
-        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var symbolNavEngine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var handle = (await symbolNavEngine.LocateSymbolAsync("OldR")).Single();
 
         var result = await _refactoringSignatureTools.RenameSymbolTool(

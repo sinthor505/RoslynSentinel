@@ -40,7 +40,7 @@ public class RefactoringEngineFormatCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var navigation = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        var navigation = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
         _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
         _semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);

@@ -18,11 +18,10 @@ public class QualityTests
     [SetUp]
     public void Setup()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _logicEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]

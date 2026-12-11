@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -63,7 +64,7 @@ public class SearchSolutionTextRecoveryHintTests
         // SolutionPath supplies the solution root so '/'-containing globs match solution-relative paths.
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _workspaceManager.SolutionPath = Path.Combine(_dir, "Test.slnx");
-        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl = TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateEmptySolution();
         solution = AddProject(solution, _dir, "AppProj", plainCsproj, "App.cs",

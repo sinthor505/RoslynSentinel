@@ -15,6 +15,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -37,7 +38,7 @@ public class OutlineEnumMemberTests
         File.WriteAllText(Path.Combine(_dir, "ShipProj", "ShipProj.csproj"), ProjectCsproj);
 
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl = TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "ShipProj",

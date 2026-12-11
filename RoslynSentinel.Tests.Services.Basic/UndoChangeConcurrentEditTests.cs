@@ -333,10 +333,10 @@ public class UndoChangeConcurrentEditTests
 
     private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-       Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+       Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager),
         NullLogger.Instance,
         _validationEngine,
-        Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+        Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
         WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
         editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);

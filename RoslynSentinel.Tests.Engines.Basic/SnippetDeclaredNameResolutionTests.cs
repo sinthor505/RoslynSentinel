@@ -42,7 +42,7 @@ public class Pair
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
+        _engine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [(FileName, Source)]);
         _workspaceManager.SetTestSolution(solution);
         _document = solution.Projects.Single().Documents.Single(d => d.Name == FileName);

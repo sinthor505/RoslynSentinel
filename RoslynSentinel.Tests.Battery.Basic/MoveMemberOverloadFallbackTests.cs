@@ -20,9 +20,7 @@ public class MoveMemberOverloadFallbackTests
     private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateFixture(params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
-        var diffEngine = TestEngines.DiffEngine();
-        var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var engine = TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
+        var engine = TestTools.Create<MemberMoveEngine>(workspace.Manager);
         return (workspace, engine);
     }
 

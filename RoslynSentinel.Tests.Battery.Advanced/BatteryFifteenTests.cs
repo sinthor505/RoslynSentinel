@@ -152,7 +152,7 @@ public class CodeHealingEngineTests
     public void SetUp()
     {
         _mgr = FakeWorkspaceManager.ReadWrite();
-        _engine = TestEnginesAdvanced.CodeHealingEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = TestToolsAdvanced.Create<CodeHealingEngine>(_mgr);
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", Stub));
     }
 

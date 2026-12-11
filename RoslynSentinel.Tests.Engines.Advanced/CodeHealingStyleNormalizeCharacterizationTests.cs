@@ -8,6 +8,7 @@ using RoslynSentinel.Tests.Support;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -39,10 +40,10 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _healing = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeHealingEngine(_workspaceManager, config);
-        _style = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
-        _ide = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.IDEStyleEngine(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _healing = provider.GetRequiredService<CodeHealingEngine>();
+        _style = provider.GetRequiredService<CodeStyleEngine>();
+        _ide = provider.GetRequiredService<IDEStyleEngine>();
     }
 
     [TearDown]

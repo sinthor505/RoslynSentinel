@@ -48,7 +48,7 @@ public sealed class PreferenceTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _engine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _engine = Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager);
     }
 
     [TearDown]

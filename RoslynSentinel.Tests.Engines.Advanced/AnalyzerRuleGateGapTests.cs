@@ -3,6 +3,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -18,9 +19,10 @@ public class AnalyzerRuleGateGapTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
-        _structureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, _config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
+        _structureEngine = provider.GetRequiredService<SolutionStructureEngine>();
     }
 
     [TearDown]

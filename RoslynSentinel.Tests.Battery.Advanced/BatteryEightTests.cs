@@ -41,8 +41,7 @@ public class Parser
 {
     public string Process(string input) { return input.Substring(1); }
 }");
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "Process");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseSpanForParsingAsync("Test.cs", "Process");
         Assert.That(result.UpdatedText, Does.Contain("Process"), "Method name should be preserved");
         Assert.That(result.UpdatedText, Does.Contain("AsSpan"), "Substring should be replaced with AsSpan");
         Assert.That(result.UpdatedText, Does.Not.Contain("Substring"), "Original Substring call should be gone");
@@ -61,8 +60,7 @@ public class Guard
         if (x == null) throw new ArgumentNullException(""x"");
     }
 }");
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Is.Not.Empty);
         Assert.That(result.UpdatedText, Does.Contain("Validate"), "Method name should be preserved");
     }
@@ -106,8 +104,7 @@ public class AuthService
         _logger.LogInformation(""User logged in"", userId);
     }
 }", "AuthService.cs");
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().ConvertToSourceGeneratedLoggingAsync("AuthService.cs", "AuthService");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).ConvertToSourceGeneratedLoggingAsync("AuthService.cs", "AuthService");
         Assert.That(result.UpdatedText, Does.Contain("partial"), "Class should be made partial");
         Assert.That(result.UpdatedText, Does.Contain("LogInformationEvent1"), "Should generate LogInformationEvent1 method");
         Assert.That(result.UpdatedText, Does.Contain("LoggerMessage"), "Should add [LoggerMessage] attribute");
@@ -123,8 +120,7 @@ public class UserService
 {
     public string GetName() { return ""Alice""; }
 }", "UserService.cs");
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().ConvertToSourceGeneratedLoggingAsync("UserService.cs", "UserService");
+        var result = await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).ConvertToSourceGeneratedLoggingAsync("UserService.cs", "UserService");
         Assert.That(result.UpdatedText, Does.Contain("GetName"), "Method should be unchanged");
         Assert.That(result.UpdatedText, Does.Not.Contain("partial"), "No logging calls - class should not be made partial");
         Assert.That(result.UpdatedText, Does.Not.Contain("LoggerMessage"), "Should not generate LoggerMessage attribute");
@@ -134,8 +130,7 @@ public class UserService
     public async Task ConvertToSourceGeneratedLogging_UnknownClass_ThrowsInvalidOperation()
     {
         SetSource(@"public class Foo { }", "Foo.cs");
-        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SyntaxModernizationEngine>().ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
     }
 }
 

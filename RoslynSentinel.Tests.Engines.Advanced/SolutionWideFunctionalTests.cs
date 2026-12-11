@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -19,15 +20,10 @@ public class SolutionWideFunctionalTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadOnly();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _solutionStructureEngine = Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
 
-        _healthEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.HealthOrchestrationEngine(
-            _workspaceManager,
-            _solutionStructureEngine,
-            config,
-            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager),
-            RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config));
+        _healthEngine = provider.GetRequiredService<HealthOrchestrationEngine>();
 
         // BuildTool a mock solution with 3 projects to test paging
         var solution = TestSolutionBuilder.CreateSolutionWithProject("ProjA", new[] { ("F1.cs", "class A {}") });

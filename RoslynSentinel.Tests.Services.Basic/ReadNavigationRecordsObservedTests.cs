@@ -36,7 +36,7 @@ public class ReadNavigationRecordsObservedTests
         _dir = Path.Combine(Path.GetTempPath(), "ReadNavigationRecordsObserved_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
         _fake = FakeWorkspaceManager.ReadOnly();
-        _impl =Support.Basic.TestTools.WorkspaceReadNavigationService(_fake, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(_fake);
     }
 
     [TearDown]
@@ -140,7 +140,7 @@ public class ReadNavigationRecordsObservedTests
         using var pwm = FakeWorkspaceManager.ReadWrite();
         pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
-        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
         var result = await impl.SearchSolutionText(reason: "test observed search two documents", pattern: "Needle");
 
@@ -159,7 +159,7 @@ public class ReadNavigationRecordsObservedTests
         using var pwm = FakeWorkspaceManager.ReadWrite();
         pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
-        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
         var result = await impl.SearchSolutionText(reason: "test observed search max results", pattern: "Needle", maxResults: 1);
 
@@ -179,7 +179,7 @@ public class ReadNavigationRecordsObservedTests
         using var pwm = FakeWorkspaceManager.ReadWrite();
         pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((a, aText), (c, cText)));
-        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
         var result = await impl.SearchSolutionText(reason: "test observed search no hit document", pattern: "Needle");
 
@@ -196,7 +196,7 @@ public class ReadNavigationRecordsObservedTests
         using var pwm = FakeWorkspaceManager.ReadWrite();
         pwm.SolutionPath = Path.Combine(_dir, "Test.slnx");
         pwm.SetTestSolution(BuildSolution((path, text)));
-        var impl =Support.Basic.TestTools.WorkspaceReadNavigationService(pwm, NullLogger<WorkspaceReadNavigationService>.Instance);
+        var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
         var result = await impl.SearchSolutionText(reason: "test observed search several hits", pattern: "Needle");
 

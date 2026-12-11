@@ -231,8 +231,7 @@ public class DiffEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadOnly();
         workspaceManager.SetTestSolution(solution);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var validationEngine = provider.GetRequiredService<ValidationEngine>();
+        var validationEngine = Support.Basic.TestTools.Create<ValidationEngine>(workspaceManager);
 
         var diff = "@@ -1,1 +1,1 @@\n-public class C { public void M() {} }\n+public class C { public void M() { int x = 1; } }";
 
@@ -250,8 +249,7 @@ public class DiffEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadOnly();
         workspaceManager.SetTestSolution(solution);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var validationEngine = provider.GetRequiredService<ValidationEngine>();
+        var validationEngine = Support.Basic.TestTools.Create<ValidationEngine>(workspaceManager);
 
         // Introducing a syntax error (missing semicolon)
         var diff = "@@ -1,1 +1,1 @@\n-public class C { public void M() {} }\n+public class C { public void M() { int x = 1 } }";

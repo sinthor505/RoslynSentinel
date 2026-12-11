@@ -48,14 +48,12 @@ public class MemberRefactoringTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _basicRefactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            _workspaceManager,
-            NullLogger<BasicRefactoringEngine>.Instance,
-            Support.Basic.TestEngines.SentinelConfiguration());
-        _signatureEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.SignatureEditEngine(_workspaceManager);
-        _declarationModifierEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.DeclarationModifierEngine(_workspaceManager, _symbolNavigationEngine);
-        _memberEditEngine = global::RoslynSentinel.Tests.Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
+        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _basicRefactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _signatureEditEngine = provider.GetRequiredService<SignatureEditEngine>();
+        _declarationModifierEngine = provider.GetRequiredService<DeclarationModifierEngine>();
+        _memberEditEngine = provider.GetRequiredService<MemberEditEngine>();
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Wrappers.cs", GenericSource)]);
         _workspaceManager.SetTestSolution(solution);
@@ -1051,8 +1049,7 @@ public class C
     public async Task SafeDeleteSymbol_ContextSnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");
-        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
-        var refinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
+        var refinementEngine = Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await refinementEngine.SafeDeleteSymbolAsync("SafeDeleteMiss.cs", "Dup", "no such text anywhere", null, null));

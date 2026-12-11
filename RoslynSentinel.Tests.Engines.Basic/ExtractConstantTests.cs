@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -39,8 +40,9 @@ public class ExtractConstantTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, _config);
+        var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
     }
 
     [TearDown]

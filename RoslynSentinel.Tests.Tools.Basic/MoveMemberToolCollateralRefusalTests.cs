@@ -90,9 +90,8 @@ public class MoveMemberToolCollateralRefusalTests
 
     private CoreRefactoringTools CreateTools(MemberMoveEngine memberEngine, SymbolNavigationEngine symbolNav, ValidationEngine validation)
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         return new CoreRefactoringTools(
-            Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config),
+            Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager),
             memberEngine,
             symbolNav,
             _workspaceManager,
@@ -348,8 +347,8 @@ public class MoveMemberToolCollateralRefusalTests
 
     private CoreRefactoringTools CreateLedgerSeamTools()
     {
-        var symbolNav = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var validation = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        var symbolNav = Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager);
+        var validation = Support.Basic.TestTools.Create<ValidationEngine>(_workspaceManager);
         var engine = new PendingLedgerMemberMoveEngine(_workspaceManager, validation);
         return CreateTools(engine, symbolNav, validation);
     }

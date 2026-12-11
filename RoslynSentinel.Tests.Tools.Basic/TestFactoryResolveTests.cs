@@ -622,9 +622,9 @@ public class TestFactoryResolveTests
         // The naming rule is what lets replaceConstruction map `new X(...)` to a factory; guard it for future additions.
         foreach (var factoryClass in new[] { typeof(TestEngines), typeof(TestTools) })
         {
-            // Intentional deviation: ToolContainer returns the shared container tests resolve from, not a constructed type.
+            // Intentional deviation: ToolContainer returns the shared container and Create<T> is the generic one-call form of it.
             var factories = factoryClass.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-                .Where(m => m.Name != nameof(TestTools.ToolContainer)).ToArray();
+                .Where(m => m.Name != nameof(TestTools.ToolContainer) && m.Name != nameof(TestTools.Create)).ToArray();
             Assert.That(factories, Is.Not.Empty, factoryClass.Name);
             foreach (var method in factories)
             {

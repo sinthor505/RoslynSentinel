@@ -78,7 +78,6 @@ public sealed class MoveMemberFileMissTests
 
     private static MemberMoveEngine CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation);
+        return Support.Basic.TestTools.Create<MemberMoveEngine>(workspace.Manager);
     }
 }

@@ -377,10 +377,10 @@ public class EditEffectUndoTests
 
     private WorkspaceFileEditService NewEditService() => new(
         _workspaceManager,
-       Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+       Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager),
         NullLogger.Instance,
         Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
-        Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+        Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager),
         WriteToolAdviceHelper.WithAllToolsExposed(),
         editEffectIndexProvider: _workspaceManager,
         editAttributionLedgerProvider: _workspaceManager);

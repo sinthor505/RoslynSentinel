@@ -52,9 +52,7 @@ public sealed class PreviewInstanceMoveOverloadRefusalTests
 
     private static MemberMoveEngine CreateEngine(InMemoryWorkspace workspace)
     {
-        var diffEngine = TestEngines.DiffEngine();
-        var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return TestEngines.MemberMoveEngine(workspace.Manager, validationEngine);
+        return TestTools.Create<MemberMoveEngine>(workspace.Manager);
     }
 
     [Test]

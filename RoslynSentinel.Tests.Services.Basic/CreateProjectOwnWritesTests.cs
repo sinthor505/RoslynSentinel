@@ -49,8 +49,7 @@ public class CreateProjectOwnWritesTests
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         var csprojPath = Path.Combine(projectDir, "Extra.csproj");
@@ -101,8 +100,7 @@ public class CreateProjectOwnWritesTests
         Assert.That(workspaceManager.GetExternalFileChanges(), Does.Contain(unrelated).IgnoreCase,
             "precondition: the watcher must flag the unrelated edit before CreateProject runs");
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("Extra", "classlib");
+        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Extra", "classlib");
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
 
         var changes = workspaceManager.GetExternalFileChanges();
@@ -124,9 +122,8 @@ public class CreateProjectOwnWritesTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var wouldBeProjectDir = Path.Combine(fixture.SolutionDirectory, "Ghost");
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
-            await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("Ghost", "nosuchtemplate"));
+            await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Ghost", "nosuchtemplate"));
         Assert.That(ex!.Message, Does.Contain("was not created"));
 
         await WaitForWatcherToSettleAsync(TimeSpan.FromSeconds(3));
@@ -140,8 +137,7 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("It's Ok", "classlib");
+        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("It's Ok", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "It's Ok");
         Assert.That(File.Exists(Path.Combine(projectDir, "It's Ok.csproj")), Is.True, "dotnet new should have written the project file");
@@ -157,8 +153,7 @@ public class CreateProjectOwnWritesTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = FakeFor(fixture);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("A&B Core", "classlib");
+        await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("A&B Core", "classlib");
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "A&B Core");
         Assert.That(File.Exists(Path.Combine(projectDir, "A&B Core.csproj")), Is.True, "dotnet new should have written the project file");

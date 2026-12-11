@@ -493,8 +493,7 @@ public class Model {
         var csprojPaths = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).ToArray();
         Assert.That(csprojPaths, Has.Length.GreaterThanOrEqualTo(2), "an empty result must come from projects that were really read");
         using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+        var solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager);
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Is.Empty);
     }
@@ -512,8 +511,7 @@ public class Model {
         var secondText = await File.ReadAllTextAsync(csprojPaths[1]);
         await File.WriteAllTextAsync(csprojPaths[1], secondText.Replace("</Project>", $"  <ItemGroup>\n    <PackageReference Include=\"{packageId}\" Version=\"12.0.3\" />\n  </ItemGroup>\n</Project>"));
         using var workspaceManager = CreateWorkspaceOverProjectFiles(csprojPaths);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var solutionStructureEngine = provider.GetRequiredService<SolutionStructureEngine>();
+        var solutionStructureEngine = Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager);
         var result = await solutionStructureEngine.CheckPackageInconsistencyAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0], Does.StartWith($"Package '{packageId}' has multiple versions: "));

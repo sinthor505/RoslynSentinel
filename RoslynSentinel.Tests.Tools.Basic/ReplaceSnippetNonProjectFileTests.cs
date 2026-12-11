@@ -33,10 +33,9 @@ public class ReplaceSnippetNonProjectFileTests
         var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         // 120 s load timeout: the 30 s default flakes under full/parallel runs (punchlist F1).
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
-        var tools = TestTools.WorkspaceTools(manager);
-        var diffEngine = TestEngines.DiffEngine();
-        var validationEngine = TestEngines.ValidationEngine(manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var writer = TestTools.WholeFileWriteTools(manager, tools, validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance));
+        var provider = TestTools.ToolContainer(manager);
+        var tools = provider.GetRequiredService<WorkspaceTools>();
+        var writer = provider.GetRequiredService<WholeFileWriteTools>();
         var harness = new Harness(fixture, manager, tools, writer);
         await File.WriteAllTextAsync(harness.NotesPath, notesText);
         return harness;

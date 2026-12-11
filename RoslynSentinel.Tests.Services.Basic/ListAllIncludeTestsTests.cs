@@ -16,6 +16,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -48,7 +49,7 @@ public class ListAllIncludeTestsTests
         File.WriteAllText(Path.Combine(_dir, "AppProj", "AppProj.csproj"), PlainCsproj);
 
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _impl = TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance);
+        _impl = TestTools.Create<WorkspaceReadNavigationService>(_workspaceManager);
 
         var solution = TestSolutionBuilder.CreateSolutionWithProject(
             "TestsProj",

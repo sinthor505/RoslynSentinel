@@ -5,6 +5,7 @@ using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -30,16 +31,16 @@ public class ToolGapsTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _asyncSafetyEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncAnalysisEngine(_workspaceManager);
-        _asyncOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
-        _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager);
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _codeStyleEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, config);
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
+        var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _asyncSafetyEngine = provider.GetRequiredService<AsyncAnalysisEngine>();
+        _asyncOptimizationEngine = provider.GetRequiredService<AsyncOptimizationEngine>();
+        _threadSafetyEngine = provider.GetRequiredService<ThreadSafetyEngine>();
+        _symbolNavigationEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        _discoveryEngine = provider.GetRequiredService<DiscoveryEngine>();
+        _antiPatternEngine = provider.GetRequiredService<AntiPatternEngine>();
+        _codeStyleEngine = provider.GetRequiredService<CodeStyleEngine>();
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
     }
 
     [TearDown]

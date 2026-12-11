@@ -277,7 +277,7 @@ public class SemaphoreAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -449,7 +449,7 @@ public class MismatchedAwaitAccuracyTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -2536,8 +2536,7 @@ public class MissingGenericConstraintTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, config);
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -2835,7 +2834,7 @@ public class AnalysisEngineExtended2Tests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<AntiPatternEngine>(_workspaceManager);
     }
 
     [TearDown]
@@ -2851,8 +2850,7 @@ public class C : System.IDisposable {
     public void Dispose() { }
     ~C() { /* no disposed guard */ Dispose(); }
 }");
-        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var results = await provider.GetRequiredService<ResourceSafetyEngine>().FindFinalizerOnDisposableAsync();
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<ResourceSafetyEngine>(_workspaceManager).FindFinalizerOnDisposableAsync();
         Assert.That(results, Has.Count.EqualTo(1), "IDisposable class with unguarded finalizer should be flagged");
         Assert.That(results[0], Does.Contain("Class 'C' implements IDisposable and declares a finalizer"));
     }
@@ -2867,8 +2865,7 @@ public class C : System.IDisposable {
     public void Dispose() { _disposed = true; }
     ~C() { if (_disposed) return; Dispose(); }
 }");
-        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
-        var results = await provider.GetRequiredService<ResourceSafetyEngine>().FindFinalizerOnDisposableAsync();
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<ResourceSafetyEngine>(_workspaceManager).FindFinalizerOnDisposableAsync();
         Assert.That(results, Is.Empty, "Finalizer with _disposed guard is the correct pattern - must not be flagged");
     }
 

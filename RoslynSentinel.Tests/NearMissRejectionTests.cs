@@ -48,7 +48,7 @@ public class NearMissRejectionTests
         InMemoryWorkspace.Create((ShippingKindsRelativePath, ShippingKindsSource), (CheckoutRelativePath, CheckoutSource));
 
     private static WholeFileWriteTools WholeFileTools(InMemoryWorkspace workspace) =>
-        TestTools.WholeFileWriteTools(workspace.Manager, TestTools.WorkspaceTools(workspace.Manager));
+        TestTools.Create<WholeFileWriteTools>(workspace.Manager);
 
     private static EditImpactDetail DetailOf(ResultError? error)
     {

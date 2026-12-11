@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -29,12 +30,13 @@ public class AmbiguousNameTargetTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _config = Support.Basic.TestEngines.SentinelConfiguration();
-        _asyncOptimization = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager);
-        _codeGeneration = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_workspaceManager);
-        _codeStyle = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeStyleEngine(_workspaceManager, _config);
-        _deadCode = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DeadCodeEngine(_workspaceManager);
-        _dependencyInjection = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _config = provider.GetRequiredService<SentinelConfiguration>();
+        _asyncOptimization = provider.GetRequiredService<AsyncOptimizationEngine>();
+        _codeGeneration = provider.GetRequiredService<CodeGenerationEngine>();
+        _codeStyle = provider.GetRequiredService<CodeStyleEngine>();
+        _deadCode = provider.GetRequiredService<DeadCodeEngine>();
+        _dependencyInjection = provider.GetRequiredService<DependencyInjectionEngine>();
         _cloneDetection = new CloneDetectionEngine(_workspaceManager);
     }
 

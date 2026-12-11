@@ -32,7 +32,7 @@ public class RemoveNodeCharacterizationTests
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
         _semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
-        _refinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        _refinementEngine = Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager);
         _structuralEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager);
     }
 

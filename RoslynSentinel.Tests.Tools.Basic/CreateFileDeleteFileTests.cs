@@ -62,8 +62,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_NewPath_WritesContentAndReturnsSuccessAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
 
         var newFile = solution.PathOf("NewFile.cs");
         var content = "public class NewFile { }";
@@ -79,8 +78,7 @@ public class CreateFileDeleteFileTests
     {
         var originalContent = "public class Existing { }";
         using var solution = new TempSolution(("Existing.cs", originalContent));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, existingFile, "replacement content");
@@ -95,8 +93,7 @@ public class CreateFileDeleteFileTests
     public async Task ReplaceFile_ExistingFile_OverwritesContentAsync()
     {
         using var solution = new TempSolution(("Existing.cs", "public class Existing { }"));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
         var replacementContent = "public class Replaced { }";
 
@@ -114,8 +111,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaCreateAlias.cs");
 
@@ -136,8 +132,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ViaReplaceAlias.cs");
 
@@ -154,8 +149,7 @@ public class CreateFileDeleteFileTests
     public async Task ReplaceFile_DoesNotExist_CreatesFileAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var missingFile = solution.PathOf("DoesNotExist.cs");
 
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, missingFile, "public class X { }");
@@ -168,8 +162,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
@@ -215,8 +208,7 @@ public class CreateFileDeleteFileTests
         // A .txt file placed inside a project folder must not be parsed as C# by the compile gate
         // (ValidationEngine skips non-.cs paths when building the candidate solution).
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var newFile = solution.PathOf("Probe.txt");
         var content = "Probe = 1 +\n";
 
@@ -231,8 +223,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileWithContent_WritesTheFullBodyInOneCallAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Greeter.cs");
         var content = "namespace MyApp.Content;\n\npublic class Greeter\n{\n    public string Hello() => \"hello\";\n    public string Bye() => \"bye\";\n}\n";
 
@@ -247,8 +238,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_ContentTogetherWithTypeKind_FailsInvalidArgumentAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Mixed.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, typeKind: NewTypeKind.@class, typeName: "Foo", content: "public class Foo { }\n");
@@ -265,8 +255,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileWithoutContentOrType_MessageOffersContentAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("NoBody.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile);
@@ -283,8 +272,7 @@ public class CreateFileDeleteFileTests
     {
         var originalContent = "public class Existing { }\n";
         using var solution = new TempSolution(("Existing.cs", originalContent));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", existingFile, content: "public class Replacement { }\n");
@@ -299,8 +287,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_CsFileContentWithCompileError_IsRejectedAndNotWrittenAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Broken.cs");
         var content = "public class Broken\n{\n    void M() { UndefinedThing.Call(); }\n}\n";
 
@@ -318,8 +305,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFile_NonCsFileWithContent_WritesItAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Notes.txt");
         var content = "plain text notes\nsecond line\n";
 
@@ -335,8 +321,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "ToDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "ToDelete.cs", "public class ToDelete { }");
@@ -351,8 +336,7 @@ public class CreateFileDeleteFileTests
     public async Task DeleteFile_NonExistentFile_FailsWithNotFoundAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var missingFile = solution.PathOf("DoesNotExist.cs");
 
         var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", missingFile);
@@ -399,8 +383,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         // Flag the file through the test seam instead of waiting on the FileSystemWatcher, so the outcome does not depend on watcher timing.
@@ -420,8 +403,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var targetFile = Directory.EnumerateFiles(fixture.SolutionDirectory, "*.cs", SearchOption.AllDirectories).First();
         ToolCallContext.Set(new ToolCallContext("agentA", null, "DeleteFile", null, 0));
@@ -770,8 +752,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_NoNamespaceForCsFile_CreatesGlobalNamespaceTypeAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("GlobalNamespace.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, typeKind: NewTypeKind.@class, typeName: "Foo");
@@ -788,8 +769,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_MissingTypeKindOrTypeNameForCsFile_FailsAsync(NewTypeKind? typeKind, string? typeName)
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Bad.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Bad", typeKind: typeKind, typeName: typeName);
@@ -806,8 +786,7 @@ public class CreateFileDeleteFileTests
     {
         var originalContent = "public class Existing { }\n";
         using var solution = new TempSolution(("Existing.cs", originalContent));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var existingFile = solution.PathOf("Existing.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", existingFile, namespaceName: "MyApp.Whatever", typeKind: NewTypeKind.@class, typeName: "Whatever");
@@ -823,8 +802,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_ParentDirectoryMissing_CreatesDirectoryAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf(Path.Combine("NewSubdir", "Nested.cs"));
         Assert.That(Directory.Exists(Path.GetDirectoryName(newFile)), Is.False);
 
@@ -840,8 +818,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_NonCsFile_SeedsEmptyContentIgnoringNamespaceAsync()
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf("Notes.txt");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile);
@@ -860,8 +837,7 @@ public class CreateFileDeleteFileTests
     public async Task CreateFileTool_WithTypeKindAndName_SeedsTypeSkeletonAsync(NewTypeKind typeKind, string expectedTypeSource)
     {
         using var solution = new TempSolution();
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(solution.Manager);
         var newFile = solution.PathOf($"Foo_{typeKind}.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Typed", typeKind: typeKind, typeName: "Foo");
@@ -885,8 +861,7 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(Path.Combine(fixture.SolutionDirectory, ".editorconfig"), "root = true\n\n[*.cs]\nend_of_line = crlf\n");
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Foo.cs");
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
@@ -907,8 +882,7 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(Path.Combine(fixture.SolutionDirectory, ".editorconfig"), "root = true\n\n[*.cs]\nend_of_line = lf\n");
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Foo.cs");
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
@@ -1027,8 +1001,7 @@ public class CreateFileDeleteFileTests
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         workspaceManager.EolModeOverride = EolMode.Crlf;
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "EolCreatorCrlf.cs");
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Eol", typeKind: NewTypeKind.@class, typeName: "Foo");
@@ -1053,8 +1026,7 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\npublic class Foo\n{\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var refactoringStructuralTools = provider.GetRequiredService<RefactoringStructuralTools>();
+        var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
 
         var result = await refactoringStructuralTools.MemberTool(
             reason: "test message",
@@ -1080,8 +1052,7 @@ public class CreateFileDeleteFileTests
         var targetFile = Path.Combine(existingProjectDir, "EolMixedPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, targetFile, "public class Replaced { }\n", validateOnApply: false);
@@ -1105,8 +1076,7 @@ public class CreateFileDeleteFileTests
         var targetFile = Path.Combine(existingProjectDir, "EolUniformCrlfPreImage.cs");
         await File.WriteAllTextAsync(targetFile, "namespace MyApp.Eol;\r\npublic class Foo\r\n{\r\n}\r\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         // validateOnApply: false -> the replacement is not a valid compilation unit for this fixture; this test only checks the EOL finding.
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.ReplaceFile, targetFile, "public class Replaced { }\n", validateOnApply: false);
@@ -1131,8 +1101,7 @@ public class CreateFileDeleteFileTests
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var refactoringStructuralTools = provider.GetRequiredService<RefactoringStructuralTools>();
+        var refactoringStructuralTools = Support.Basic.TestTools.Create<RefactoringStructuralTools>(workspaceManager);
 
         var result = await refactoringStructuralTools.MemberTool(
             reason: "test message",
@@ -1158,8 +1127,7 @@ public class CreateFileDeleteFileTests
         var sourceFile = Path.Combine(existingProjectDir, "EolDeleteUnusedFindingSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n    private int DeadHelper() { return 1; }\n}\r\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
 
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", sourceFile, symbolName: "DeadHelper");
 
@@ -1207,8 +1175,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
         var newFile = Path.Combine(fixture.SolutionDirectory, "Outside.cs");
 
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, content: BrokenSource);
@@ -1225,8 +1192,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
         var projectDir = Path.GetDirectoryName(Directory.EnumerateFiles(fixture.SolutionDirectory, "*.csproj", SearchOption.AllDirectories).First())!;
         var newFile = Path.Combine(projectDir, "Inside.cs");
 
@@ -1243,8 +1209,7 @@ public class CreateFileDeleteFileTests
     {
         // Two-project layout: each project has its own folder, so the workspace root belongs to neither.
         using var workspace = InMemoryWorkspace.CreateTwoProject("Up", [], "Down", []);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspace.Manager);
         var outside = workspace.PathOf("Outside.cs");
         var inside = workspace.PathOf(Path.Combine("Up", "Inside.cs"));
 
@@ -1284,8 +1249,7 @@ public class CreateFileDeleteFileTests
         var sourceFile = Path.Combine(existingProjectDir, "EolUnifiedDiffFindingSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
         var diff = "--- a/EolUnifiedDiffFindingSource.cs\n+++ b/EolUnifiedDiffFindingSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
 
         var result = await wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, sourceFile, diff);
@@ -1309,8 +1273,7 @@ public class CreateFileDeleteFileTests
         var sourceFile = Path.Combine(existingProjectDir, "EolApplyDiffFindingSource.cs");
         await File.WriteAllTextAsync(sourceFile, "namespace MyApp.Eol;\r\npublic class Foo\n{\r\n}\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
         var diff = "--- a/EolApplyDiffFindingSource.cs\n+++ b/EolApplyDiffFindingSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n";
 
         var result = await wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: sourceFile, unifiedDiff: diff);
@@ -1325,8 +1288,7 @@ public class CreateFileDeleteFileTests
     {
         // ApplyDiff's diff branch also reports the diff engine's warnings, so the DiffHunkAnalyzer warning must be merged in explicitly. The "\ No newline" marker line is an unrecognized hunk line -> a DiffHunkAnalyzer finding.
         using var solution = new TempSolution(("HunkWarningSource.cs", "namespace MyApp.Eol;\npublic class Foo\n{\n}\n"));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var sourceFile = solution.PathOf("HunkWarningSource.cs");
         var diff = "--- a/HunkWarningSource.cs\n+++ b/HunkWarningSource.cs\n@@ -1,4 +1,4 @@\n namespace MyApp.Eol;\n-public class Foo\n+public class Foo2\n {\n }\n\\ No newline at end of file\n";
 
@@ -1343,8 +1305,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var workspaceTools = provider.GetRequiredService<WorkspaceTools>();
+        var workspaceTools = Support.Basic.TestTools.Create<WorkspaceTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Notes.txt");
 
@@ -1362,8 +1323,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "BlobDelete.cs");
         await fixture.AddFileToSolution(workspaceManager, "BlobDelete.cs", "public class BlobDelete { }");
@@ -1382,8 +1342,7 @@ public class CreateFileDeleteFileTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
         var newFile = Path.Combine(fixture.SolutionDirectory, "Written.cs");
 
@@ -1401,8 +1360,7 @@ public class CreateFileDeleteFileTests
     {
         var original = "public class RateHolder\n{\n    int rate;\n    public int Get() { return rate; }\n}\n";
         using var solution = new TempSolution(("RateHolder.cs", original));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var file = solution.PathOf("RateHolder.cs");
 
         // Field rate is renamed to rate2 while the use of rate stays: CS0103 for rate, and the impact analysis pairs rate -> rate2 as Renamed.
@@ -1420,8 +1378,7 @@ public class CreateFileDeleteFileTests
     public async Task WriteFile_TypoOfExistingMemberWithNoRename_RejectionKeepsTypoHintAsync()
     {
         using var solution = new TempSolution(("RateTypo.cs", "public class RateTypo\n{\n    int rate;\n    public int Get() { return rate; }\n}\n"));
-        using var provider = Support.Basic.TestTools.ToolContainer(solution.Manager);
-        var wholeFileWriteTools = provider.GetRequiredService<WholeFileWriteTools>();
+        var wholeFileWriteTools = Support.Basic.TestTools.Create<WholeFileWriteTools>(solution.Manager);
         var file = solution.PathOf("RateTypo.cs");
 
         // Control: no declaration is renamed, so the CS0103 for rte keeps the closest-name typo hint.

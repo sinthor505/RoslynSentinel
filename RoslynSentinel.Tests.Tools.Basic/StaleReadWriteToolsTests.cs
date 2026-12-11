@@ -65,7 +65,7 @@ public class StaleReadWriteToolsTests
     }
 
     private static WholeFileWriteTools BuildWholeFileWriteTools(IWorkspaceManager workspaceManager) =>
-        TestTools.WholeFileWriteTools(workspaceManager, TestTools.WorkspaceTools(workspaceManager));
+        TestTools.Create<WholeFileWriteTools>(workspaceManager);
 
     private static void AssertStaleRead<T>(SentinelCallToolResult<T> result, string fileName)
     {

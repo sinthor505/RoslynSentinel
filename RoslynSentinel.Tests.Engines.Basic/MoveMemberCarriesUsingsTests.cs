@@ -3,6 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -221,7 +222,8 @@ public class MoveMemberCarriesUsingsTests
 
     private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
     {
-        var validation = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        return (Support.Basic.TestEngines.MemberMoveEngine(workspace.Manager, validation), validation);
+        var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var validation = provider.GetRequiredService<ValidationEngine>();
+        return (provider.GetRequiredService<MemberMoveEngine>(), validation);
     }
 }

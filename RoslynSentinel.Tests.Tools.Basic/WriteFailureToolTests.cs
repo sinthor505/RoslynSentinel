@@ -140,8 +140,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            using var provider = TestTools.ToolContainer(manager);
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = await tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
@@ -165,8 +164,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            using var provider = TestTools.ToolContainer(manager);
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = await tools.ApplyUnifiedDiffTool(
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
@@ -190,8 +188,7 @@ public class WriteFailureToolTests
             var (fileA, fileB) = SeedTwoFiles(dir);
             using var manager = NewManager(fileA, fileB);
             OpenLedgerTrackingOtherFile(manager, fileB);
-            using var provider = TestTools.ToolContainer(manager);
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = await tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
@@ -300,8 +297,7 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileB, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            using var provider = TestTools.ToolContainer(manager);
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = await tools.ApplyDiffTool(
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
@@ -331,8 +327,7 @@ public class WriteFailureToolTests
         {
             SetReadOnly(fileA, readOnly: true);
             using var manager = NewManager(fileA, fileB);
-            using var provider = TestTools.ToolContainer(manager);
-            var tools = provider.GetRequiredService<WholeFileWriteTools>();
+            var tools = TestTools.Create<WholeFileWriteTools>(manager);
 
             var result = unifiedDiffTool
                 ? await tools.ApplyUnifiedDiffTool(

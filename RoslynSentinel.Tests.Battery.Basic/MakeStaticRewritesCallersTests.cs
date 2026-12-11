@@ -258,9 +258,7 @@ public class MakeStaticRewritesCallersTests
     private static (InMemoryWorkspace workspace, MemberMoveEngine engine) CreateInMemoryTestFixture(params (string relativePath, string content)[] files)
     {
         var workspace = InMemoryWorkspace.Create(files);
-        var diffEngine = TestEngines.DiffEngine();
-        var validationEngine = TestEngines.ValidationEngine(workspace.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        return (workspace, TestEngines.MemberMoveEngine(workspace.Manager, validationEngine));
+        return (workspace, TestTools.Create<MemberMoveEngine>(workspace.Manager));
     }
 
     private readonly record struct ContentSpan(string OldContent, string NewContent);

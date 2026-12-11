@@ -298,8 +298,7 @@ public class UndoChangeTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        using var provider = TestTools.ToolContainer(workspaceManager);
-        var structuralTools = provider.GetRequiredService<RefactoringStructuralTools>();
+        var structuralTools = TestTools.Create<RefactoringStructuralTools>(workspaceManager);
 
         var oldPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Mismatched.cs");
         var newPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Widget.cs");

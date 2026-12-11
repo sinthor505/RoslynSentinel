@@ -19,10 +19,7 @@ public class RemoveUsingHeaderTriviaTests
     public void Setup()
     {
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            _workspaceManager,
-            NullLogger<BasicRefactoringEngine>.Instance,
-            Support.Basic.TestEngines.SentinelConfiguration());
+        _refactoringEngine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(_workspaceManager);
         _memberEditEngine = Support.Basic.TestEngines.MemberEditEngine(_workspaceManager);
     }
 

@@ -6,6 +6,7 @@ using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -22,13 +23,13 @@ public class MassiveModernizationTests
     [SetUp]
     public void Setup()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
         _workspaceManager = FakeWorkspaceManager.ReadWrite();
-        _refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(_workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        _advancedRefactoringEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AdvancedRefactoringEngine(_workspaceManager, NullLogger<AdvancedRefactoringEngine>.Instance, config);
-        _syntaxUpgradeEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_workspaceManager, config);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        _refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
+        _advancedRefactoringEngine = provider.GetRequiredService<AdvancedRefactoringEngine>();
+        _syntaxUpgradeEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
 
-        _modernizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
+        _modernizationEngine = provider.GetRequiredService<SyntaxModernizationEngine>();
 
     }
 

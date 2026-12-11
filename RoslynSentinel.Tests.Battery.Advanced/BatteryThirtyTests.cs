@@ -14,6 +14,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 [TestFixture]
@@ -29,10 +30,11 @@ public class B30_RegressionTests
     public void Setup()
     {
         _ws = FakeWorkspaceManager.ReadWrite();
-        _cfg = Support.Basic.TestEngines.SentinelConfiguration();
-        _modEngine = TestEnginesAdvanced.SyntaxModernizationEngine(_ws, _cfg);
-        _tsEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_ws);
-        _suEngine = Support.Basic.TestEngines.SyntaxUpgradeEngine(_ws, _cfg);
+        var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_ws);
+        _cfg = provider.GetRequiredService<SentinelConfiguration>();
+        _modEngine = provider.GetRequiredService<SyntaxModernizationEngine>();
+        _tsEngine = provider.GetRequiredService<ThreadSafetyEngine>();
+        _suEngine = provider.GetRequiredService<SyntaxUpgradeEngine>();
     }
 
     [TearDown]
