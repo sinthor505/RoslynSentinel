@@ -59,12 +59,12 @@ public static class NameTargetLookup
         var next = retryCall is null
             ? "Next: rename one of them, or narrow the target with contextSnippet or a containing type when the tool accepts one."
             : $"Next: retry with a line copied from the intended declaration, e.g. {retryCall(matches[0].ToString().Split('\n')[0].Trim())}";
-        var candidates = new System.Collections.Generic.List<AmbiguousCandidate>();
-        foreach (var m in matches.Take(10))
+        var declarations = matches.Select(m =>
         {
             var text = m.SyntaxTree.GetText();
-            candidates.AddRange(SyntaxTargetResolver.BuildDeclarationCandidates([SyntaxTargetResolver.DescribeNode(m, name, text)], text, m.SyntaxTree.FilePath));
-        }
+            return (SyntaxTargetResolver.DescribeNode(m, name, text), text, m.SyntaxTree.FilePath);
+        }).ToList();
+        var candidates = SyntaxTargetResolver.BuildDeclarationRows(declarations, System.Linq.Enumerable.Range(0, System.Math.Min(10, declarations.Count)).ToList());
         throw new ToolAmbiguousMatchException(
             $"{kind} '{name}' matches {matches.Count} declarations: {string.Join("; ", descriptions)}. {next}", candidates);
     }

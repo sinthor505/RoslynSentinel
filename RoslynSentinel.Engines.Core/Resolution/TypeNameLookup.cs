@@ -49,6 +49,7 @@ public static class TypeNameLookup
 
         var (survivors, rejected, arityDropped) = await MatchAsync(solution, typeName, containerName, projectName, kind, cancellationToken);
         var excluded = arityDropped.Select(t => new ExcludedCandidate(Describe(t), SelectionRules.Arity)).ToList();
+        var universe = survivors.Concat(rejected).Concat(arityDropped).ToList();
 
         if (survivors.Count == 1)
         {
@@ -58,14 +59,14 @@ public static class TypeNameLookup
                 return new TypeLookup(type, null);
             }
 
-            var others = await BuildRowsAsync(arityDropped, false, cancellationToken);
+            var others = await BuildRowsAsync(arityDropped, false, typeName, universe, kind, cancellationToken);
             var trace = ResolutionTrace.Create(TracePath, criteria, arityDropped.Count + 1, ResolutionOutcomes.Resolved, SelectionRules.Arity, excluded);
             return new TypeLookup(type, new SelectionFact(Describe(type), SelectionRules.Arity, others, trace));
         }
 
         if (survivors.Count == 0)
         {
-            var rows = await BuildRowsAsync(rejected, false, cancellationToken);
+            var rows = await BuildRowsAsync(rejected, false, typeName, universe, kind, cancellationToken);
             throw new ToolNotFoundException(
                 NotFoundMessage(solution, typeName, containerName, projectName, kind is not null, rejected),
                 MissingTargetKinds.Type,
@@ -76,7 +77,7 @@ public static class TypeNameLookup
             };
         }
 
-        var candidates = await BuildRowsAsync(survivors, true, cancellationToken);
+        var candidates = await BuildRowsAsync(survivors, true, typeName, universe, kind, cancellationToken);
         throw new ToolAmbiguousMatchException(AmbiguousMessage(typeName, survivors), candidates)
         {
             Trace = ResolutionTrace.Create(TracePath, criteria, survivors.Count, ResolutionOutcomes.Ambiguous, null, excluded),
@@ -125,11 +126,7 @@ public static class TypeNameLookup
                     continue;
                 }
 
-                var matches = (kind is null || kind(type))
-                    && (isGlobal ? IsAtExactChain(type, prefix) : prefix is null || SyntaxTargetResolver.ContainerMatches(type, prefix))
-                    && (string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(type, containerName))
-                    && (arity is null || type.Arity == arity);
-                (matches ? matching : rejected).Add(type);
+                (PassesRules(type, arity, prefix, isGlobal, containerName, kind) ? matching : rejected).Add(type);
             }
         }
 
@@ -252,39 +249,6 @@ public static class TypeNameLookup
 
     private static string Describe(INamedTypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
 
-    // One row per type, from its first declaring part, anchored on the identifier line rather than an attribute line.
-    private static async Task<IReadOnlyList<AmbiguousCandidate>> BuildRowsAsync(IReadOnlyList<INamedTypeSymbol> types, bool counted, CancellationToken cancellationToken)
-    {
-        var rows = new List<AmbiguousCandidate>();
-        foreach (var type in types.Take(MaxRows))
-        {
-            var reference = type.DeclaringSyntaxReferences[0];
-            var node = await reference.GetSyntaxAsync(cancellationToken);
-            var text = await reference.SyntaxTree.GetTextAsync(cancellationToken);
-            var identifierLine = 0;
-            foreach (var location in type.Locations)
-            {
-                if (location.SourceTree == reference.SyntaxTree && reference.Span.Contains(location.SourceSpan))
-                {
-                    identifierLine = location.GetLineSpan().StartLinePosition.Line + 1;
-                }
-            }
-
-            var declaration = SyntaxTargetResolver.DescribeNode(node, type.Name, text);
-            if (identifierLine > 0)
-            {
-                declaration = declaration with { StartLine = identifierLine };
-            }
-
-            foreach (var row in SyntaxTargetResolver.BuildDeclarationCandidates([declaration], text, reference.SyntaxTree.FilePath))
-            {
-                rows.Add(row with { Kind = type.TypeKind.ToString().ToLowerInvariant(), Signature = Describe(type), Counted = counted });
-            }
-        }
-
-        return rows;
-    }
-
     private static string ListTypes(IReadOnlyList<INamedTypeSymbol> types)
     {
         var listed = string.Join("; ", types.Take(MaxRows).Select(Describe));
@@ -311,4 +275,84 @@ public static class TypeNameLookup
     private static string AmbiguousMessage(string typeName, IReadOnlyList<INamedTypeSymbol> types)
         => $"Type name '{typeName}' matches {types.Count} types: {ListTypes(types)}. "
             + "A dotted name (container.Type) or containerName selects by namespace or containing type; projectName selects by project.";
+
+    // One row per type, from its first declaring part, anchored on the identifier line rather than an attribute line.
+    // Selector values are verified against every same-named type found (universe), by the rules of this lookup.
+    private static async Task<IReadOnlyList<AmbiguousCandidate>> BuildRowsAsync(IReadOnlyList<INamedTypeSymbol> types, bool counted, string typeName, IReadOnlyList<INamedTypeSymbol> universe, Func<INamedTypeSymbol, bool>? kind, CancellationToken cancellationToken)
+    {
+        var shown = types.Take(MaxRows).ToList();
+        var selections = CandidateSelectionBuilder.Build<INamedTypeSymbol>(
+            shown,
+            type => RetryValues(type, typeName, universe),
+            selection => Retry(universe, selection.Name ?? typeName, selection.ContainerName, kind));
+
+        var rows = new List<AmbiguousCandidate>();
+        for (var index = 0; index < shown.Count; index++)
+        {
+            var type = shown[index];
+            var reference = type.DeclaringSyntaxReferences[0];
+            var node = await reference.GetSyntaxAsync(cancellationToken);
+            var text = await reference.SyntaxTree.GetTextAsync(cancellationToken);
+            var identifierLine = 0;
+            foreach (var location in type.Locations)
+            {
+                if (location.SourceTree == reference.SyntaxTree && reference.Span.Contains(location.SourceSpan))
+                {
+                    identifierLine = location.GetLineSpan().StartLinePosition.Line + 1;
+                }
+            }
+
+            var declaration = SyntaxTargetResolver.DescribeNode(node, type.Name, text);
+            if (identifierLine > 0)
+            {
+                declaration = declaration with { StartLine = identifierLine };
+            }
+
+            foreach (var row in SyntaxTargetResolver.BuildDeclarationCandidates([declaration], text, reference.SyntaxTree.FilePath))
+            {
+                rows.Add(row with { Kind = type.TypeKind.ToString().ToLowerInvariant(), Signature = Describe(type), Counted = counted, Selections = selections[index] });
+            }
+        }
+
+        return rows;
+    }
+
+    // The types a retry with this name and container would be left with.
+    private static List<INamedTypeSymbol> Retry(IReadOnlyList<INamedTypeSymbol> universe, string typeName, string? containerName, Func<INamedTypeSymbol, bool>? kind)
+    {
+        var (_, arity, prefix, isGlobal) = ParseTypeName(typeName);
+        var matching = universe.Where(t => PassesRules(t, arity, prefix, isGlobal, containerName, kind)).ToList();
+        return arity is null && matching.Any(t => t.Arity == 0) ? matching.Where(t => t.Arity == 0).ToList() : matching;
+    }
+
+    // A name is offered only when the one the caller wrote would not do: a dotted or arity-qualified spelling, a generic
+    // type beside another arity, or a global-namespace type, which no containerName can name.
+    private static RoslynSentinel.Common.Resolution.CandidateSelection RetryValues(INamedTypeSymbol type, string typeName, IReadOnlyList<INamedTypeSymbol> universe)
+    {
+        var chain = new List<string>();
+        for (var container = type.ContainingSymbol; container is not null; container = container.ContainingSymbol)
+        {
+            if (container is INamedTypeSymbol or INamespaceSymbol { IsGlobalNamespace: false })
+            {
+                chain.Add(container.Name);
+            }
+        }
+
+        chain.Reverse();
+        var arityName = type.Arity == 0 ? type.Name : $"{type.Name}<{string.Join(", ", type.TypeParameters.Select(p => p.Name))}>";
+        var (_, arity, prefix, isGlobal) = ParseTypeName(typeName);
+        var respell = isGlobal || prefix is not null || arity is not null
+            || (type.Arity != 0 && universe.Any(t => t.Arity != type.Arity));
+        return new RoslynSentinel.Common.Resolution.CandidateSelection
+        {
+            Name = chain.Count == 0 ? GlobalPrefix + arityName : respell ? arityName : null,
+            ContainerName = chain.Count == 0 ? null : string.Join(".", chain),
+        };
+    }
+
+    private static bool PassesRules(INamedTypeSymbol type, int? arity, string? prefix, bool isGlobal, string? containerName, Func<INamedTypeSymbol, bool>? kind)
+        => (kind is null || kind(type))
+            && (isGlobal ? IsAtExactChain(type, prefix) : prefix is null || SyntaxTargetResolver.ContainerMatches(type, prefix))
+            && (string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(type, containerName))
+            && (arity is null || type.Arity == arity);
 }

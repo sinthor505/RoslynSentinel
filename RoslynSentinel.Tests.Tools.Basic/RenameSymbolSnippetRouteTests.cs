@@ -332,9 +332,9 @@ public sealed class RenameSymbolSnippetRouteTests
         var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => r.Line).ToList();
         Assert.That(rows.Select(r => r.Line).ToList(), Is.EqualTo(new[] { FindDeclarationLine, RunDeclarationLine }));
 
-        // Each row is a verified ready call: a fresh workspace, the row's own file, snippet and line, and the same symbolName,
-        // renames exactly that row's declaration. The row's FilePath sits under the first workspace's root, so it is mapped
-        // to the fresh workspace's root by its position there (each InMemoryWorkspace uses its own temp folder).
+        // Each row's selection is a verified retry: a fresh workspace, the selection's file and snippet, and the same
+        // symbolName, renames exactly that row's declaration. The FilePath sits under the first workspace's root, so it is
+        // mapped to the fresh workspace's root by its position there (each InMemoryWorkspace uses its own temp folder).
         string[] expectedAfterRow = [ApiFindRenamed, ApiRunRenamed];
         for (var index = 0; index < rows.Count; index++)
         {
@@ -342,16 +342,78 @@ public sealed class RenameSymbolSnippetRouteTests
             using var fresh = InMemoryWorkspace.Create(("Api.cs", ApiText));
             var freshTools = Support.Basic.TestTools.RefactoringSignatureTools(fresh.Manager);
 
+            var selection = row.Selections!.Single();
             var result = await freshTools.RenameSymbolTool(
                 reason: "test message",
                 newName: "Scope",
-                filePath: MapIntoWorkspace(workspace, fresh, row.FilePath),
-                contextSnippet: row.ContextSnippet,
-                lineBefore: row.LineBefore,
+                filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
+                contextSnippet: selection.ContextSnippet,
                 symbolName: "containingType");
 
             Assert.That(result.IsError, Is.False, $"row at line {row.Line}: {result.ErrorData?.Message}");
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index])), $"row at line {row.Line}");
+        }
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task DeclarationInAnotherFile_RowSelectsThatFile()
+    {
+        const string libSource =
+            "namespace TestProj;\n\npublic static class Api\n{\n" +
+            "    public static string Find(string? label = null) => label ?? \"\";\n" +
+            "}\n";
+        const string libRenamed =
+            "namespace TestProj;\n\npublic static class Api\n{\n" +
+            "    public static string Find(string? Scope = null) => Scope ?? \"\";\n" +
+            "}\n";
+        const string callerSource =
+            "namespace TestProj;\n\npublic static class Caller\n{\n" +
+            "    public static string Run(string? label = null)\n" +
+            "        => Api.Find(label: label);\n" +
+            "}\n";
+        const string callerAfterLib =
+            "namespace TestProj;\n\npublic static class Caller\n{\n" +
+            "    public static string Run(string? label = null)\n" +
+            "        => Api.Find(Scope: label);\n" +
+            "}\n";
+        const string callerRenamed =
+            "namespace TestProj;\n\npublic static class Caller\n{\n" +
+            "    public static string Run(string? Scope = null)\n" +
+            "        => Api.Find(label: Scope);\n" +
+            "}\n";
+        (string, string)[] files = [("Api.cs", Crlf(libSource)), ("Caller.cs", Crlf(callerSource))];
+        using var workspace = InMemoryWorkspace.Create(files);
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var ambiguous = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Caller.cs"),
+            contextSnippet: "Api.Find(label: label)",
+            symbolName: "label");
+
+        ErrorAssert.Is(ambiguous.ErrorData, ToolErrorCode.Ambiguous);
+        var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => Path.GetFileName(r.FilePath)).ToList();
+        Assert.That(rows.Select(r => Path.GetFileName(r.FilePath)).ToList(), Is.EqualTo(new[] { "Api.cs", "Caller.cs" }));
+
+        (string Lib, string Caller)[] expectedAfterRow = [(libRenamed, callerAfterLib), (libSource, callerRenamed)];
+        for (var index = 0; index < rows.Count; index++)
+        {
+            using var fresh = InMemoryWorkspace.Create(files);
+            var freshTools = Support.Basic.TestTools.RefactoringSignatureTools(fresh.Manager);
+            var selection = rows[index].Selections!.Single();
+
+            var result = await freshTools.RenameSymbolTool(
+                reason: "test message",
+                newName: "Scope",
+                filePath: MapIntoWorkspace(workspace, fresh, selection.FilePath!),
+                contextSnippet: selection.ContextSnippet,
+                symbolName: "label");
+
+            Assert.That(result.IsError, Is.False, $"row {index}: {result.ErrorData?.Message}");
+            Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index].Lib)), $"row {index}");
+            Assert.That(fresh.ReadText("Caller.cs"), Is.EqualTo(Crlf(expectedAfterRow[index].Caller)), $"row {index}");
         }
     }
 

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Engines.Core.Resolution;
 
@@ -794,7 +795,9 @@ public static class SyntaxTargetResolver
         SnippetMatchResult Ambiguity(IReadOnlyList<SnippetMatch> matches) => SnippetMatchResult.WithAmbiguity(result, outcome, matches);
 
         var described = filePath == null ? null : BuildDeclarationCandidates(candidates, sourceText, filePath);
-        var survivorCandidates = filePath == null ? null : BuildDeclarationCandidates(survivors.Select(s => s.Candidate).ToList(), sourceText, filePath);
+        var survivorCandidates = filePath == null ? null : BuildDeclarationRows(
+            candidates.Select(c => (c, sourceText, filePath)).ToList(),
+            survivors.Select(s => candidates.IndexOf(s.Candidate)).Take(10).ToList());
         if (survivors.Count == 0)
         {
             // The snippet is in the file but not in any candidate, so it selects none of them. List where it is.
@@ -850,15 +853,121 @@ public static class SyntaxTargetResolver
     /// <summary>
     /// Structured candidates for an ambiguous member snippet: up to 10 declarations (Counted=true). Each carries its
     /// 1-based start line, kind, preview as the signature, and the trimmed first-line text; LineBefore is set only when
-    /// that first-line text is not unique in the file. Mirrors SymbolNavigationEngine.BuildAmbiguousCandidates.
+    /// that first-line text is not unique in the file. <c>Selections</c> are verified against
+    /// <paramref name="declarations"/>, so pass every declaration the retry would choose among.
+    /// Mirrors SymbolNavigationEngine.BuildAmbiguousCandidates.
     /// </summary>
     public static IReadOnlyList<AmbiguousCandidate> BuildDeclarationCandidates(
         IReadOnlyList<SyntaxNodeCandidate> declarations, SourceText sourceText, string filePath)
     {
-        var lines = sourceText.Lines;
-        var result = new List<AmbiguousCandidate>();
-        foreach (var c in declarations.Take(10))
+        var all = declarations.Select(d => (d, sourceText, filePath)).ToList();
+        return BuildDeclarationRows(all, Enumerable.Range(0, Math.Min(10, all.Count)).ToList());
+    }
+
+    /// <summary>
+    /// Rows for the entries of <paramref name="all"/> listed in <paramref name="shown"/>; selector values are verified against
+    /// all of <paramref name="all"/>, which may span several files.
+    /// </summary>
+    internal static IReadOnlyList<AmbiguousCandidate> BuildDeclarationRows(
+        IReadOnlyList<(SyntaxNodeCandidate Declaration, SourceText Text, string FilePath)> all, IReadOnlyList<int> shown)
+    {
+        var everything = Enumerable.Range(0, all.Count).ToList();
+        var snippetOwners = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+
+        // The candidates a contextSnippet picks, by the ownership test of ResolveBySnippetWithWarning, over every file involved.
+        List<int> SnippetOwners(string snippet, IReadOnlyList<int> among)
         {
+            if (!snippetOwners.TryGetValue(snippet, out var owners))
+            {
+                owners = [];
+                foreach (var file in everything.GroupBy(i => all[i].Declaration.Node.SyntaxTree))
+                {
+                    var text = all[file.First()].Text;
+                    foreach (var match in SnippetLookup.Resolve(text, snippet).Matches)
+                    {
+                        var position = FirstNonWhitespacePosition(text, match);
+                        var owner = file.Where(i => all[i].Declaration.Node.Span.Contains(position)).Take(1);
+                        owners.AddRange(owner.Where(i => !owners.Contains(i)).ToList());
+                    }
+                }
+
+                snippetOwners[snippet] = owners;
+            }
+
+            return owners.Where(among.Contains).ToList();
+        }
+
+        IReadOnlyList<int> Narrow(RoslynSentinel.Common.Resolution.CandidateSelection selection)
+        {
+            IReadOnlyList<int> left = everything;
+            if (selection.ContainerName is { } container)
+            {
+                left = left.Where(i => ContainerMatches(all[i].Declaration.Node, container)).ToList();
+            }
+
+            if (selection.Name is { } entry)
+            {
+                left = left.Where(i => all[i].Declaration.Node is BaseMethodDeclarationSyntax method && SignatureEntries.MatchesSignature(method, entry)).ToList();
+            }
+
+            return selection.ContextSnippet is { } snippet ? SnippetOwners(snippet, left) : left;
+        }
+
+        string? FullContainer(SyntaxNode node)
+        {
+            var chain = DeclarationChain(node, includeSelf: false);
+            if (node is LocalFunctionStatementSyntax
+                && node.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member
+                && GetMemberName(member) is { } enclosing)
+            {
+                chain.Add(enclosing);
+            }
+
+            return chain.Count == 0 ? null : string.Join(".", chain);
+        }
+
+        RoslynSentinel.Common.Resolution.CandidateSelection FullValues(int index)
+        {
+            var (declaration, text, _) = all[index];
+            var node = declaration.Node;
+            var container = FullContainer(node);
+            var isOverload = node is BaseMethodDeclarationSyntax
+                && everything.Any(i => i != index && all[i].Declaration.Node is BaseMethodDeclarationSyntax other && FullContainer(other) == container);
+
+            SyntaxNode identified = node is BaseFieldDeclarationSyntax field
+                ? field.Declaration.Variables.FirstOrDefault(v => v.Identifier.Text == declaration.Name) ?? node
+                : node;
+            var identifierLine = DeclarationLines.IdentifierLine(identified, text);
+            var last = text.Lines.GetLineFromPosition(node.Span.End).LineNumber;
+            string? snippet = null;
+            for (var line = text.Lines.GetLineFromPosition(node.SpanStart).LineNumber; identifierLine.Length > 0 && line <= last; line++)
+            {
+                if (text.Lines[line].ToString().Trim() != identifierLine)
+                {
+                    continue;
+                }
+
+                snippet = CandidateSelectionBuilder.WidenedSnippet(
+                    text,
+                    CandidateSelectionBuilder.TrimmedLine(text, line),
+                    s => SnippetOwners(s, everything) is [var only] && only == index);
+                break;
+            }
+
+            return new RoslynSentinel.Common.Resolution.CandidateSelection
+            {
+                Name = isOverload ? SignatureEntries.SignatureEntryOf((BaseMethodDeclarationSyntax)node) : null,
+                ContainerName = container,
+                ContextSnippet = snippet,
+            };
+        }
+
+        var selections = CandidateSelectionBuilder.Build(shown, FullValues, Narrow);
+        var result = new List<AmbiguousCandidate>();
+        for (var row = 0; row < shown.Count; row++)
+        {
+            var (c, sourceText, filePath) = all[shown[row]];
+            var lines = sourceText.Lines;
             var index = c.StartLine - 1;
             var inRange = index >= 0 && index < lines.Count;
             var snippet = inRange ? lines[index].ToString().Trim() : string.Empty;
@@ -871,6 +980,7 @@ public static class SyntaxTargetResolver
             {
                 IsTopLevel = isTopLevel,
                 ContainingNamespace = isTopLevel ? NamespaceOf(c.Node) : null,
+                Selections = selections[row],
             });
         }
 

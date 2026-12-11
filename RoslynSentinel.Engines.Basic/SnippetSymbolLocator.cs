@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using Microsoft.CodeAnalysis.CSharp;
+using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -296,11 +297,15 @@ public static class SnippetSymbolLocator
         var candidates = new List<AmbiguousCandidate>();
         foreach (var symbol in symbols)
         {
-            var declaration = await GetDeclarationSnippetAsync(document.Project.Solution, symbol, cancellationToken)
-                ?? await UnverifiedDeclarationLineAsync(symbol, cancellationToken);
+            var verified = await GetDeclarationSnippetAsync(document.Project.Solution, symbol, cancellationToken);
+            var declaration = verified ?? await UnverifiedDeclarationLineAsync(symbol, cancellationToken);
             candidates.Add(new AmbiguousCandidate(
                 declaration.FilePath, declaration.Line, symbol.Kind.ToString().ToLowerInvariant(), symbol.ToDisplayString(),
-                symbol.ContainingType?.Name, declaration.ContextSnippet, declaration.LineBefore, true));
+                symbol.ContainingType?.Name, declaration.ContextSnippet, declaration.LineBefore, true)
+            {
+                Selections = await SelectionsInDeclaringFileAsync(
+                    document.Project.Solution, symbol, symbolName, verified is { LineBefore: null } ? verified.ContextSnippet : null, cancellationToken),
+            });
         }
 
         throw new ToolAmbiguousMatchException(
@@ -318,6 +323,54 @@ public static class SnippetSymbolLocator
         var text = await tree.GetTextAsync(cancellationToken);
         var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start);
         return new SymbolDeclarationSnippet(tree.FilePath, line.LineNumber + 1, line.ToString().Trim(), null);
+    }
+
+    /// <summary>
+    /// The contextSnippet selection for <paramref name="symbol"/> in its declaring file, kept only when resolving it there
+    /// names that symbol alone. <paramref name="partSnippet"/> is a narrower verified snippet used when the line is not enough.
+    /// </summary>
+    private static async Task<IReadOnlyList<CandidateSelection>> SelectionsInDeclaringFileAsync(
+        Solution solution, ISymbol symbol, string symbolName, string? partSnippet, CancellationToken cancellationToken)
+    {
+        var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
+        if (location?.SourceTree is not { } tree || solution.GetDocument(tree) is not { } document)
+        {
+            return [];
+        }
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        var text = await document.GetTextAsync(cancellationToken);
+        if (root == null || model == null)
+        {
+            return [];
+        }
+
+        bool Selects(string snippet)
+        {
+            if (!SnippetLookup.TryResolve(text, snippet, null, null, out var result))
+            {
+                return false;
+            }
+
+            var match = result.Matches.Single();
+            var named = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), symbolName, cancellationToken);
+            return named.Count == 1 && SymbolEqualityComparer.Default.Equals(named[0], symbol.OriginalDefinition);
+        }
+
+        var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start).LineNumber;
+        var snippet = CandidateSelectionBuilder.WidenedSnippet(text, CandidateSelectionBuilder.TrimmedLine(text, line), Selects);
+        if (!Selects(snippet))
+        {
+            if (partSnippet is null || !Selects(partSnippet))
+            {
+                return [];
+            }
+
+            snippet = partSnippet;
+        }
+
+        return [new RoslynSentinel.Common.Resolution.CandidateSelection { ContextSnippet = snippet, FilePath = document.FilePath ?? document.Name }];
     }
 
     /// <summary>
@@ -425,8 +478,25 @@ public static class SnippetSymbolLocator
             var isUnique = SnippetLookup.TryResolve(text, snippet, null, null, out _, out _);
             var lineBefore = !isUnique && line.LineNumber > 0 ? text.Lines[line.LineNumber - 1].ToString().Trim() : null;
             var container = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText;
+            // Resolving the retry snippet again must declare this member alone.
+            bool Selects(string retry)
+            {
+                if (!SnippetLookup.TryResolve(text, retry, null, null, out var result))
+                {
+                    return false;
+                }
+
+                var match = result.Matches.Single();
+                var found = Outermost(DeclaredInSpan(node.SyntaxTree.GetRoot(), new TextSpan(match.Start, match.Length)));
+                return found.Count == 1 && found[0].Node == node;
+            }
+
+            var widened = CandidateSelectionBuilder.WidenedSnippet(text, new TextSpan(name.SpanStart, snippet.Length), Selects);
             candidates.Add(new AmbiguousCandidate(
-                filePath, line.LineNumber + 1, KindOf(node), name.ValueText, container, snippet, lineBefore, true));
+                filePath, line.LineNumber + 1, KindOf(node), name.ValueText, container, snippet, lineBefore, true)
+            {
+                Selections = Selects(widened) ? [new CandidateSelection { ContextSnippet = widened }] : [],
+            });
         }
 
         var listed = string.Join(", ", candidates.Select(c => $"{c.Signature} (line {c.Line})"));

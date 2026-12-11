@@ -12,6 +12,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 
 
 using static RoslynSentinel.Engines.Basic.SymbolNavigationEngine;
+using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -144,7 +145,8 @@ internal class UsageTargetResolver
                     var declaringTypes = string.Join(", ", unfilteredDeclCandidates.Select(c => c.ContainingTypeName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
                     throw new ToolNotFoundException(
                         $"'{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
-                        "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                        "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
+                        candidates: SyntaxTargetResolver.BuildDeclarationCandidates(unfilteredDeclCandidates, declsSourceText, document.FilePath ?? filePath));
                 }
             }
             var decls = declCandidates
@@ -250,7 +252,8 @@ internal class UsageTargetResolver
                     var declaringTypes = string.Join(", ", allMatches.Select(c => c.Symbol?.ContainingType?.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
                     throw new ToolNotFoundException(
                         $"symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
-                        "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                        "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
+                        candidates: BuildAmbiguousCandidates(allMatches.ToList()));
                 }
 
                 allMatches = containerMatches;
@@ -451,7 +454,8 @@ internal class UsageTargetResolver
                             var declaringTypes = string.Join(", ", unfilteredDeclCandidates.Select(c => c.ContainingTypeName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
                             throw new ToolNotFoundException(
                                 $"FindImplementations: '{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
-                                "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                                "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
+                                candidates: SyntaxTargetResolver.BuildDeclarationCandidates(unfilteredDeclCandidates, declsText, document.FilePath ?? filePath));
                         }
                     }
                     var decls = declCandidates
@@ -527,7 +531,8 @@ internal class UsageTargetResolver
                     var declaringTypes = string.Join(", ", allMatches.Select(c => c.Symbol?.ContainingType?.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
                     throw new ToolNotFoundException(
                         $"FindImplementations: symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
-                        "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                        "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
+                        candidates: BuildAmbiguousCandidates(allMatches.ToList()));
                 }
 
                 allMatches = containerMatches;
@@ -811,7 +816,7 @@ internal class UsageTargetResolver
     /// <summary>
     /// Structured form of the candidate hint used in ambiguity errors: up to 10 listed candidates
     /// (Counted=true), then up to 10 narrowed-away candidates (Counted=false). Fields come from the same
-    /// data DescribeCandidateLocations renders.
+    /// data DescribeCandidateLocations renders. <c>Selections</c> are verified against both lists together.
     /// </summary>
     public static IReadOnlyList<AmbiguousCandidate> BuildAmbiguousCandidates(
         List<SemanticSymbolCandidate> candidates,
@@ -840,21 +845,125 @@ internal class UsageTargetResolver
             };
         }
 
-        var result = new List<AmbiguousCandidate>();
-        foreach (var c in candidates.OrderBy(c => RankCandidate(c.Symbol)).Take(maxCounted))
-        {
-            result.Add(Describe(c, counted: true));
-        }
+        var shown = candidates.OrderBy(c => RankCandidate(c.Symbol)).Take(maxCounted)
+            .Select(c => (Candidate: c, Counted: true))
+            .Concat((excluded ?? []).Take(maxExcluded).Select(c => (Candidate: c, Counted: false)))
+            .ToList();
+        var selections = BuildUsageSelections(
+            shown.Select(s => s.Candidate).ToList(),
+            candidates.Concat(excluded ?? []).ToList());
+        return shown.Select((s, i) => Describe(s.Candidate, s.Counted) with { Selections = selections[i] }).ToList();
+    }
 
-        if (excluded is { Count: > 0 })
+    // The usage rules a by-name retry applies: the containing chain, a method signature, and a contextSnippet scanned
+    // document by document over the member candidates (types are not found by snippet there).
+    // TODO: the by-name retry does not yet accept these values: it compares containingType to the simple type name
+    // (plan_resolver_reads_and_ratchet Step 9) and takes no signature in symbolName (Step 10).
+    private static IReadOnlyList<IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection>> BuildUsageSelections(
+        IReadOnlyList<SemanticSymbolCandidate> shown, IReadOnlyList<SemanticSymbolCandidate> all)
+    {
+        static Location? SourceLocation(ISymbol symbol) => symbol.Locations.FirstOrDefault(l => l.IsInSource);
+
+        // One entry per declaration: a project built for several frameworks lists the same one several times.
+        static string Key(ISymbol symbol) => SourceLocation(symbol) is { } location
+            ? $"{location.SourceTree!.FilePath}|{location.SourceSpan.Start}"
+            : symbol.ToDisplayString();
+
+        static BaseMethodDeclarationSyntax? MethodDeclaration(ISymbol symbol)
+            => symbol is IMethodSymbol ? symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as BaseMethodDeclarationSyntax : null;
+
+        static string? FullContainer(ISymbol symbol)
         {
-            foreach (var c in excluded.Take(maxExcluded))
+            var chain = new List<string>();
+            for (var container = symbol.ContainingSymbol; container is not null; container = container.ContainingSymbol)
             {
-                result.Add(Describe(c, counted: false));
+                if (container is INamedTypeSymbol or INamespaceSymbol { IsGlobalNamespace: false })
+                {
+                    chain.Add(container.Name);
+                }
             }
+
+            chain.Reverse();
+            return chain.Count == 0 ? null : string.Join(".", chain);
         }
 
-        return result;
+        var universe = all.Select(c => c.Symbol).DistinctBy(Key).ToList();
+        var everything = universe.Select(Key).ToList();
+
+        List<ISymbol> SnippetOwners(string snippet, IReadOnlyList<ISymbol> among)
+        {
+            var owners = new List<ISymbol>();
+            var members = among.Where(s => s is not INamedTypeSymbol && SourceLocation(s) is not null);
+            foreach (var file in members.GroupBy(s => SourceLocation(s)!.SourceTree!))
+            {
+                var matches = SnippetLookup.Resolve(file.Key.GetText(), snippet).Matches;
+                if (matches.Count == 0)
+                {
+                    continue;
+                }
+
+                var inside = file.Where(s => matches.Any(m => SourceLocation(s)!.SourceSpan.Start >= m.Start
+                    && SourceLocation(s)!.SourceSpan.Start < m.Start + m.Length)).ToList();
+
+                // Several matches, or a match that declares none of them, could answer the retry with something else.
+                if (matches.Count > 1 || inside.Count != 1)
+                {
+                    return [];
+                }
+
+                owners.Add(inside[0]);
+            }
+
+            return owners;
+        }
+
+        IReadOnlyList<string> Narrow(RoslynSentinel.Common.Resolution.CandidateSelection selection)
+        {
+            IReadOnlyList<ISymbol> left = universe;
+            if (selection.ContainerName is { } container)
+            {
+                left = left.Where(s => SyntaxTargetResolver.ContainerMatches(s, container)).ToList();
+            }
+
+            if (selection.Name is { } entry)
+            {
+                left = left.Where(s => MethodDeclaration(s) is { } method && SignatureEntries.MatchesSignature(method, entry)).ToList();
+            }
+
+            if (selection.ContextSnippet is { } snippet)
+            {
+                left = SnippetOwners(snippet, left);
+            }
+
+            return left.Select(Key).ToList();
+        }
+
+        RoslynSentinel.Common.Resolution.CandidateSelection FullValues(string key)
+        {
+            var symbol = universe[everything.IndexOf(key)];
+            var isOverload = MethodDeclaration(symbol) is not null
+                && universe.Any(other => Key(other) != key && other is IMethodSymbol && FullContainer(other) == FullContainer(symbol));
+
+            string? snippet = null;
+            if (symbol is not INamedTypeSymbol && SourceLocation(symbol) is { } location)
+            {
+                var text = location.SourceTree!.GetText();
+                var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start).LineNumber;
+                snippet = CandidateSelectionBuilder.WidenedSnippet(
+                    text,
+                    CandidateSelectionBuilder.TrimmedLine(text, line),
+                    s => SnippetOwners(s, universe) is [var only] && Key(only) == key);
+            }
+
+            return new RoslynSentinel.Common.Resolution.CandidateSelection
+            {
+                Name = isOverload ? SignatureEntries.SignatureEntryOf(MethodDeclaration(symbol)!) : null,
+                ContainerName = FullContainer(symbol),
+                ContextSnippet = snippet,
+            };
+        }
+
+        return CandidateSelectionBuilder.Build(shown.Select(c => Key(c.Symbol)).ToList(), FullValues, Narrow);
     }
 
     internal static (string File, int Line, string Snippet, string LineBefore, bool IsUnique) ResolveDeclarationSite(SemanticSymbolCandidate c)
