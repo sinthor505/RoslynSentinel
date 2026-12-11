@@ -65,6 +65,9 @@ public record ChangeSignatureResult(DocumentChangeSet Changes, List<SkippedCallS
 }
 public record RenameSymbolResult(string OldName, string NewName, DocumentChangeSet PendingChanges, string? Error = null, SymbolHandle? UpdatedHandle = null, List<ResidualMention>? ResidualMentions = null) : IOperationResult
 {
+    /// <summary>The same-position parameters on related members that a parameter rename also covered; empty for every other rename.</summary>
+    public IReadOnlyList<ParameterCounterpart> Counterparts { get; init; } = [];
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Error is not null;
 
@@ -576,7 +579,7 @@ public class BasicRefactoringEngine
         };
     }
 
-    public async Task<RenameSymbolResult> RenameSymbolAsync(SymbolHandle handle, ISymbol symbol, string newName, CancellationToken cancellationToken = default)
+    public async Task<RenameSymbolResult> RenameSymbolAsync(SymbolHandle handle, ISymbol symbol, string newName, CancellationToken cancellationToken = default, bool renameCounterparts = false)
     {
         static RenameSymbolResult Err(string msg, string n) => new("", n, new DocumentChangeSet(), msg);
         if (!symbol.Locations.Any(l => l.IsInSource))
@@ -599,7 +602,20 @@ public class BasicRefactoringEngine
             RenameInComments = false,
             RenameInStrings = false,
         };
-        var updated = await Microsoft.CodeAnalysis.Rename.Renamer.RenameSymbolAsync(solution, symbol, renameOptions, newName, cancellationToken);
+        // Placement: the counterpart logic lives in ParameterRenameCascade; this class only dispatches to it.
+        Solution updated;
+        IReadOnlyList<ParameterCounterpart> counterparts = [];
+        if (renameCounterparts && symbol is IParameterSymbol parameter)
+        {
+            var cascade = await ParameterRenameCascade.RenameWithCounterpartsAsync(solution, parameter, newName, renameOptions, cancellationToken);
+            updated = cascade.Solution;
+            counterparts = cascade.Counterparts;
+        }
+        else
+        {
+            updated = await Microsoft.CodeAnalysis.Rename.Renamer.RenameSymbolAsync(solution, symbol, renameOptions, newName, cancellationToken);
+        }
+
         var pendingChanges = new DocumentChangeSet();
         foreach (var pc in updated.GetChanges(solution).GetProjectChanges())
         {
@@ -621,9 +637,12 @@ public class BasicRefactoringEngine
         // simply the parent namespace plus the new last segment.
         var updatedHandle = symbol is INamespaceSymbol renamedNamespace
             ? new SymbolHandle(handle.ProjectName, "N:" + (renamedNamespace.ContainingNamespace is { IsGlobalNamespace: false } parentNamespace ? parentNamespace.ToDisplayString() + "." : "") + newName)
-            : await TryResolveUpdatedHandleAsync(handle, symbol, updated, newName, cancellationToken);
-        var residualMentions = await FindResidualMentionsAsync(updated, residualScanName, isNamespaceRename, cancellationToken);
-        return new RenameSymbolResult(oldName, newName, pendingChanges, null, updatedHandle, residualMentions);
+            // A symbol without a doc-comment id (parameter, local) has no handle; the token scan would return a same-named neighbour's.
+            : symbol.GetDocumentationCommentId() is null
+                ? null
+                : await TryResolveUpdatedHandleAsync(handle, symbol, updated, newName, cancellationToken);
+        var residualMentions = await FindResidualMentionsAsync(solution, updated, symbol, residualScanName, isNamespaceRename, cancellationToken);
+        return new RenameSymbolResult(oldName, newName, pendingChanges, null, updatedHandle, residualMentions) { Counterparts = counterparts };
     }
 
     /// <summary>
@@ -637,9 +656,28 @@ public class BasicRefactoringEngine
     /// qualified name, not followed by an identifier char, a following ".Sub" matches). Each mention carries a
     /// <see cref="ResidualBucket"/> (PathLike, NonSource, Comment, String, Code). RenameInComments/RenameInStrings stay
     /// off (see RenameSymbolAsync), so comment and string-literal text is never rewritten by the rename itself.
+    /// A local, or a lambda or local-function parameter, cannot be mentioned outside its enclosing member, so only that
+    /// member of the declaring document is scanned.
     /// </summary>
-    private async Task<List<ResidualMention>> FindResidualMentionsAsync(Solution updated, string name, bool isNamespace, CancellationToken cancellationToken)
+    private async Task<List<ResidualMention>> FindResidualMentionsAsync(Solution original, Solution updated, ISymbol symbol, string name, bool isNamespace, CancellationToken cancellationToken)
     {
+        var isMemberScoped = symbol is ILocalSymbol
+            or IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction or MethodKind.LocalFunction } };
+        if (isMemberScoped)
+        {
+            var location = symbol.Locations.First(l => l.IsInSource);
+            var originalRoot = await location.SourceTree!.GetRootAsync(cancellationToken);
+            var originalMember = originalRoot.FindToken(location.SourceSpan.Start).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
+            var document = updated.GetDocument(original.GetDocumentId(location.SourceTree)!)!;
+            var updatedRoot = (await document.GetSyntaxRootAsync(cancellationToken))!;
+            // The member's own start does not move: every rewritten token is inside it. A top-level statement's locals
+            // are visible to the other top-level statements, so there the whole file is the scope.
+            var scope = originalMember is GlobalStatementSyntax
+                ? updatedRoot.FullSpan
+                : updatedRoot.FindToken(originalMember.SpanStart).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First().FullSpan;
+            return await ResidualMentionScanner.ScanAsync(document, scope, _workspaceManager.GetSolutionRoot(), name, cancellationToken);
+        }
+
         return await ResidualMentionScanner.ScanAsync(updated, _workspaceManager.GetSolutionRoot(), name, isNamespace, cancellationToken);
     }
 
