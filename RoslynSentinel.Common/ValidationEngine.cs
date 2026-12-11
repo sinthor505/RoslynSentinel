@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Core;
 
 namespace RoslynSentinel.Common;
 
@@ -170,12 +171,9 @@ public class ValidationEngine
         {
             foreach (var removePath in removePaths)
             {
-                var removeDocumentId = candidateBase.GetDocumentIdsWithFilePath(removePath).FirstOrDefault();
-                if (removeDocumentId == null)
-                    continue;
-
-                candidate = candidate.RemoveDocument(removeDocumentId);
-                affectedProjectIds.Add(removeDocumentId.ProjectId);
+                var removed = LinkedDocuments.Remove(candidate, removePath);
+                candidate = removed.Solution;
+                affectedProjectIds.UnionWith(removed.ProjectIds);
             }
         }
 
@@ -183,11 +181,11 @@ public class ValidationEngine
         {
             var filePath = change.Key;
             var newContent = change.Value;
-            var documentId = candidateBase.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
+            var updated = LinkedDocuments.WithText(candidate, filePath, SourceText.From(newContent));
 
-            Debug.WriteLine($"Processing change for {filePath} (mapped to DocumentId: {documentId})...");
+            Debug.WriteLine($"Processing change for {filePath} (documents found in {updated.ProjectIds.Count} project(s))...");
 
-            if (documentId == null)
+            if (updated.ProjectIds.Count == 0)
             {
                 // A text, markdown or json file is never a compile item, so it must not be added to the candidate as C# source.
                 if (!string.Equals(Path.GetExtension((string)filePath), ".cs", StringComparison.OrdinalIgnoreCase))
@@ -210,8 +208,8 @@ public class ValidationEngine
                 continue;
             }
 
-            candidate = candidate.WithDocumentText(documentId, SourceText.From(newContent));
-            affectedProjectIds.Add(documentId.ProjectId);
+            candidate = updated.Solution;
+            affectedProjectIds.UnionWith(updated.ProjectIds);
         }
 
         if (!ReferenceEquals(errorBaseline, candidateBase))

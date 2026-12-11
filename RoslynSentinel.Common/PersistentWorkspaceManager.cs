@@ -24,6 +24,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Engines.Core;
 
 namespace RoslynSentinel.Common;
 
@@ -1771,10 +1772,9 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         await _solutionLock.WaitAsync(cancellationToken);
         try
         {
-            var docId = CurrentSolution?.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
-            if (docId != null)
+            if (CurrentSolution != null)
             {
-                CurrentSolution = CurrentSolution!.RemoveDocument(docId);
+                CurrentSolution = LinkedDocuments.Remove(CurrentSolution, filePath).Solution;
             }
         }
         finally
@@ -3017,11 +3017,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 NoteFileFolded(filePath);
                 // File is gone (e.g. the old half of a rename) -> drop its tracked Document so
                 // the type it declared doesn't keep existing twice in the compilation.
-                var deletedDocId = CurrentSolution.GetDocumentIdsWithFilePath(filePath).FirstOrDefault();
-                if (deletedDocId != null)
-                {
-                    CurrentSolution = CurrentSolution.RemoveDocument(deletedDocId);
-                }
+                CurrentSolution = LinkedDocuments.Remove(CurrentSolution, filePath).Solution;
                 // Drop the baseline too: a re-create with identical content would otherwise hash-match and be dropped.
                 _knownFileHashes.TryRemove(new FilePathWrapper(filePath), out _);
                 continue;
@@ -3046,13 +3042,11 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             var sourceText = SourceText.From(content, Encoding.UTF8);
 
-            var doc = CurrentSolution.Projects
-                .SelectMany(p => p.Documents)
-                .FirstOrDefault(d => string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+            var updated = LinkedDocuments.WithText(CurrentSolution, filePath, sourceText);
 
-            if (doc != null)
+            if (updated.ProjectIds.Count > 0)
             {
-                CurrentSolution = CurrentSolution.WithDocumentText(doc.Id, sourceText);
+                CurrentSolution = updated.Solution;
                 RecordFoldedDocumentBaseline(filePath, content);
             }
             else
