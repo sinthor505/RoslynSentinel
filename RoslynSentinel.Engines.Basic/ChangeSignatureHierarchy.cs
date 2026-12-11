@@ -68,9 +68,30 @@ internal static class ChangeSignatureHierarchy
     /// The parameters, as written, of the declaration a call bound to <paramref name="bound"/> takes its argument names and defaults from;
     /// <paramref name="targetParameters"/> when that symbol is not one of the changed declarations.
     /// </summary>
-    // TODO: a caller in another project of a linked or retargeted declaration binds a symbol missing from changed and gets the target's names and defaults.
-    internal static IReadOnlyList<ParameterSyntax> BoundParameters(IMethodSymbol bound, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyList<ParameterSyntax> targetParameters) =>
-        changed.TryGetValue((bound.ReducedFrom ?? bound).OriginalDefinition, out var declaration) ? declaration.ParameterList.Parameters : targetParameters;
+    internal static IReadOnlyList<ParameterSyntax> BoundParameters(IMethodSymbol bound, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyList<ParameterSyntax> targetParameters)
+    {
+        var definition = (bound.ReducedFrom ?? bound).OriginalDefinition;
+        if (changed.TryGetValue(definition, out var declaration))
+        {
+            return declaration.ParameterList.Parameters;
+        }
+
+        // A caller in another project of a linked or retargeted declaration binds a different symbol for the same source text.
+        foreach (var reference in definition.DeclaringSyntaxReferences)
+        {
+            foreach (var candidate in changed.Values)
+            {
+                if (candidate.ParameterList.Parent is { } declared
+                    && declared.Span == reference.Span
+                    && string.Equals(declared.SyntaxTree.FilePath, reference.SyntaxTree.FilePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    return candidate.ParameterList.Parameters;
+                }
+            }
+        }
+
+        return targetParameters;
+    }
 
     /// <summary>
     /// Re-reads every declaration's parameter list from the one root kept per file path (loading and registering a file not seen yet), so
@@ -169,7 +190,8 @@ internal static class ChangeSignatureHierarchy
             int ordinal;
             if (argument.NameColon is { } nameColon)
             {
-                if (bound.Parameters.SingleOrDefault(p => p.Name == nameColon.Name.Identifier.ValueText) is not { } named)
+                // Not exactly one parameter of that name: which one is meant is unknown, so the use is never treated as dropped here.
+                if (bound.Parameters.Where(p => p.Name == nameColon.Name.Identifier.ValueText).ToArray() is not [var named])
                 {
                     continue;
                 }

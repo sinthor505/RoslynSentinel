@@ -270,6 +270,49 @@ public class ChangeSignatureHierarchyTests
         Assert.That((await DiagnosticsAsync(changed)).Select(d => d.Id), Does.Not.Contain("CS1066"));
     }
 
+    // Both projects compile Base.cs and Derived.cs, so a call in project B binds a symbol of B, not the changed one of project A.
+    [Test]
+    public async Task LinkedDeclarationCalledFromOtherProject_UsesItsOwnNames()
+    {
+        var baseFile = ("Base.cs", Lines("public class Base", "{", "    public virtual void Run(int a = 1, int b = 10) { }", "}"));
+        var derivedFile = ("Derived.cs", Lines("public class Derived : Base", "{", "    public override void Run(int x = 2, int y = 11) { }", "}"));
+        using var workspace = InMemoryWorkspace.Create(baseFile, derivedFile);
+        var solution = workspace.Manager.CurrentSolution!;
+        var first = solution.Projects.Single();
+        var secondId = ProjectId.CreateNewId();
+        solution = solution.AddProject(ProjectInfo.Create(secondId, VersionStamp.Default, "Second", "Second", LanguageNames.CSharp,
+            compilationOptions: first.CompilationOptions, parseOptions: first.ParseOptions, metadataReferences: first.MetadataReferences));
+        var callerFile = ("Caller.cs", Lines("public class Caller", "{", "    public void Use(Derived d)", "    {", "        d.Run(y: 5);", "        d.Run(7);", "    }", "}"));
+        foreach (var (name, content) in new[] { baseFile, derivedFile, callerFile })
+        {
+            solution = solution.AddDocument(DocumentId.CreateNewId(secondId), name, SourceText.From(content), filePath: workspace.PathOf(name));
+        }
+
+        workspace.Manager.SetTestSolution(solution);
+
+        var result = await ChangeAsync(workspace, "Base.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+
+        Assert.That(result.Error, Is.Null);
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        var changed = solution;
+        foreach (var (path, text) in result.Changes)
+        {
+            foreach (var documentId in solution.GetDocumentIdsWithFilePath(path.ToString()))
+            {
+                changed = changed.WithDocumentText(documentId, SourceText.From(text));
+            }
+        }
+
+        var compilation = await changed.GetProject(secondId)!.GetCompilationAsync();
+        Assert.That(compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()), Is.Empty);
+        var caller = compilation.SyntaxTrees.Single(tree => Path.GetFileName(tree.FilePath) == "Caller.cs");
+        var model = compilation.GetSemanticModel(caller);
+        var values = (await caller.GetRootAsync()).DescendantNodes().OfType<InvocationExpressionSyntax>()
+            .SelectMany((invocation, index) => ((IInvocationOperation)model.GetOperation(invocation)!).Arguments
+                .Select(argument => $"{index}: {argument.Parameter!.Name}={argument.Value.ConstantValue.Value}"));
+        Assert.That(values, Is.EquivalentTo(new[] { "0: x=2", "0: y=5", "1: x=7", "1: y=11" }));
+    }
+
     // Temporary guard: goes away when each call site uses the names and defaults of the declaration it binds to.
     [TestCase("override")]
     [TestCase("interface")]

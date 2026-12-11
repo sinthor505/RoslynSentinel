@@ -1383,7 +1383,7 @@ public class SignatureEditEngine
             {
                 if (keepRequested && declarations.Count > 1)
                 {
-                    return Refuse(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName));
+                    return Refuse(ChangeSignatureMessages.WrapperAcrossDeclarations(methodName, ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))));
                 }
 
                 (oldSignatureText, newSignatureText) = (prepared.OldSignature, prepared.NewSignature);

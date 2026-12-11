@@ -1,4 +1,3 @@
-using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Engines.Basic;
 
 internal static class ChangeSignatureMessages
@@ -16,10 +15,10 @@ internal static class ChangeSignatureMessages
             "Option: rewrite or remove that reference first.";
     }
 
-    internal static string WrapperAcrossDeclarations(string member)
+    internal static string WrapperAcrossDeclarations(string member, string retryCall)
     {
         return $"oldSignature keepAsDeprecatedWrapper cannot wrap '{member}': this change covers several declarations (overrides, base or " +
             "interface members) and a wrapper covers only one. Nothing was changed. Option: " +
-            $"{ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.";
+            $"{retryCall}.";
     }
 }
