@@ -143,7 +143,7 @@ Plan 4 amendments (2026-12-10, [plan_resolver_reads_and_ratchet](./closed/plan_r
 | 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 | U |
 | 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 | M |
 | 4 [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md) | read-side picks, retry call per candidate row, `TraceVariableLifetime` (D19), `Search(references/callers)` signature and `symbolKind`, `containerName` on every tool, ratchet | done 2026-12-11 (`890c7095..13904f54`) | L |
-| 5 `plan_resolver_write_residue` | Basic write-side picks ("Plan 5 inputs" and Q18-Q21 in plan 4), after one read-only classification of the Basic table in [finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md) | **next**, not written | M |
+| 5 [plan_resolver_write_residue](./plan_resolver_write_residue.md) | Basic write-side picks ("Plan 5 inputs" and Q18-Q21 in plan 4): 10 wrong-target write fixes, 35 ad-hoc picks migrated onto shared helpers, the rest of the Basic table classified in [finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md) | APPROVED 2026-12-11, 25 steps | L |
 
 ## D6 check
 
