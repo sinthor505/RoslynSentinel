@@ -1,6 +1,6 @@
 # Plan: ChangeSignature renames parameters and rewrites the whole member hierarchy in one call
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-6 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`, `9e4a9ca1`, `d87ae49b`, `ae916ed7`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-8 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`, `9e4a9ca1`, `d87ae49b`, `ae916ed7`, `bf3651bd`, `29bf730e`, `996bf712`).
 
 **Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
@@ -328,6 +328,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S-M
 
 ### Step 7 - The planner rewrites every declaration
+- Done: `bf3651bd` (a new parameter also gets no default on a partial method's implementation part)
 - Files: `Engines.Basic/SignatureEditEngine.cs`; `Engines.Basic/ChangeSignatureHierarchy.cs`;
   `Engines.Basic/ChangeSignatureMessages.cs`; `Tests.Engines.Basic/ChangeSignatureHierarchyTests.cs` (new);
   `Tools.Basic/CoreRefactoringTools.cs`; `Tests.Tools.Basic/ChangeSignatureDescriptionAndRefusalTests.cs`
@@ -352,6 +353,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 8 - Names and defaults per bound declaration
+- Done: `29bf730e`, `996bf712` (`params` detection uses the bound symbol; no test covers that case)
 - Files: `Engines.Basic/SignatureEditEngine.cs`; `Tests.Engines.Basic/ChangeSignatureHierarchyTests.cs`;
   `ChangeSignatureMessages.cs` (and `FirstMatchRatchetTests.cs` only if an entry goes stale)
 - Depends on: 7
