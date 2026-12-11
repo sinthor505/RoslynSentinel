@@ -1216,8 +1216,13 @@ public class SignatureEditEngine
         return shape with { ParameterSnippets = snippets };
     }
 
+    public Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException(); // TODO: implement (Step 10)
+    }
+
     // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
-    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null)
+    public async Task<ChangeSignatureResult> ChangeSignatureAsync(FilePathWrapper filePath, string methodName, IReadOnlyList<SignatureParameterSpec> parameters, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, string? containerName = null, string? signatureEntry = null, RenamedSignatureRequest? renamedBase = null)
     {
         // oldSignature auto is resolved to remove or keepAsDeprecatedWrapper (wrapperMode, below) once the call sites are planned and BEFORE anything is
         // written, so a dry run and the real apply (same planning pass) report the same outcome.
