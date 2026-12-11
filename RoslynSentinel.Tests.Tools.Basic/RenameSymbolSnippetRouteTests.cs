@@ -1,0 +1,428 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+using NUnit.Framework;
+
+using RoslynSentinel.Common;
+using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support;
+using static RoslynSentinel.Tests.Support.Sources;
+using RoslynSentinel.Tools.Basic;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+// RenameSymbol's snippet route (filePath + contextSnippet + symbolName; plan_parameter_rename Steps 5-6), in-memory
+// (FakeWorkspaceManager). Outcomes are asserted by ToolErrorCode and typed RenameSymbolView fields; success is checked by the
+// exact resulting source and by binding on the compiled project. Failure tests assert that nothing was written.
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+public sealed class RenameSymbolSnippetRouteTests
+{
+    private const string ApiSource =
+        "namespace TestProj;\n\n" +
+        "public static class Api\n{\n" +
+        "    public static string Find(string? containingType = null) => containingType ?? \"\";\n\n" +
+        "    public static string Run(string? containingType = null)\n" +
+        "        => Find(containingType: containingType);\n" +
+        "}\n";
+
+    private const string ApiFindRenamed =
+        "namespace TestProj;\n\n" +
+        "public static class Api\n{\n" +
+        "    public static string Find(string? Scope = null) => Scope ?? \"\";\n\n" +
+        "    public static string Run(string? containingType = null)\n" +
+        "        => Find(Scope: containingType);\n" +
+        "}\n";
+
+    private const string ApiRunRenamed =
+        "namespace TestProj;\n\n" +
+        "public static class Api\n{\n" +
+        "    public static string Find(string? containingType = null) => containingType ?? \"\";\n\n" +
+        "    public static string Run(string? Scope = null)\n" +
+        "        => Find(containingType: Scope);\n" +
+        "}\n";
+
+    private static readonly string ApiText = Crlf(ApiSource);
+
+    // Lines of ApiSource: 5 = Find's declaration, 7 = Run's declaration, 8 = the call whose label and value are both "containingType".
+    private const int FindDeclarationLine = 5;
+    private const int RunDeclarationLine = 7;
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task Parameter_RenamesAcrossProjects()
+    {
+        const string libSource =
+            "namespace Upstream;\n\n" +
+            "public static class Lib\n{\n" +
+            "    /// <summary>Wraps <paramref name=\"value\"/>.</summary>\n" +
+            "    /// <param name=\"value\">The value to wrap.</param>\n" +
+            "    public static string Show(string value) => \"[\" + value + \"]\";\n" +
+            "}\n";
+        const string libRenamed =
+            "namespace Upstream;\n\n" +
+            "public static class Lib\n{\n" +
+            "    /// <summary>Wraps <paramref name=\"label\"/>.</summary>\n" +
+            "    /// <param name=\"label\">The value to wrap.</param>\n" +
+            "    public static string Show(string label) => \"[\" + label + \"]\";\n" +
+            "}\n";
+        const string useSource =
+            "using Upstream;\n\nnamespace Downstream;\n\n" +
+            "public static class Use\n{\n" +
+            "    public static string Go() => Lib.Show(value: \"x\");\n" +
+            "}\n";
+        const string useRenamed =
+            "using Upstream;\n\nnamespace Downstream;\n\n" +
+            "public static class Use\n{\n" +
+            "    public static string Go() => Lib.Show(label: \"x\");\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.CreateTwoProject(
+            "Upstream", new[] { ("Lib.cs", Crlf(libSource)) },
+            "Downstream", new[] { ("Use.cs", Crlf(useSource)) });
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "label",
+            filePath: workspace.PathOf("Upstream/Lib.cs"),
+            contextSnippet: "public static string Show(string value) => \"[\" + value + \"]\";",
+            symbolName: "value");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ViewOf(result).ChangeId, Is.Not.Null);
+        Assert.That(workspace.ReadText("Upstream/Lib.cs"), Is.EqualTo(Crlf(libRenamed)));
+        Assert.That(workspace.ReadText("Downstream/Use.cs"), Is.EqualTo(Crlf(useRenamed)));
+
+        // The named argument in the other project binds to the renamed parameter: no compile error, and the bound method
+        // has a parameter called "label".
+        var downstream = DocumentOf(workspace, "Downstream/Use.cs");
+        Assert.That(await CompileErrorIdsAsync(downstream), Is.Empty);
+        var model = await downstream.GetSemanticModelAsync();
+        var call = (await downstream.GetSyntaxRootAsync())!.DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
+        var method = (IMethodSymbol)model!.GetSymbolInfo(call).Symbol!;
+        Assert.That(method.Parameters.Select(p => p.Name).ToList(), Is.EqualTo(new[] { "label" }));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task BothSelectors_IsInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            projectName: "InMemoryProject",
+            docCommentId: "M:TestProj.Api.Find",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
+            symbolName: "containingType");
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task NoSelector_IsInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(reason: "test message", newName: "Scope");
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task SnippetWithoutSymbolName_IsInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";");
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("RefactoringSignatureTools")]
+    public async Task Collision_IsRefused_DryRunToo(bool dryRun)
+    {
+        const string pairSource =
+            "namespace TestProj;\n\npublic static class Pair\n{\n" +
+            "    public static string Join(string left, string right) => left + right;\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.Create(("Pair.cs", Crlf(pairSource)));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        // Renaming left to right duplicates the existing parameter: the compile gate refuses it, dry run included.
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "right",
+            filePath: workspace.PathOf("Pair.cs"),
+            contextSnippet: "public static string Join(string left, string right) => left + right;",
+            symbolName: "left",
+            dryRun: dryRun);
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.ValidationFailed);
+        Assert.That(workspace.ReadText("Pair.cs"), Is.EqualTo(Crlf(pairSource)));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task Parameter_NoRenamedEffect_UpdatedHandleNull()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
+            symbolName: "containingType");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        // A parameter has no doc-comment id, so no updatedHandle is returned. The "no Renamed edit effect" half of this plan's
+        // T18 is not asserted here: effects are committed only by the real write chokepoint, which this in-memory fixture
+        // does not use (the Harness.OnDisk fixture in RenameSymbolRenamesFileTests is private to that file).
+        Assert.That(ViewOf(result).UpdatedHandle, Is.Null);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(Crlf(ApiFindRenamed)));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task StringLiteral_ReportedInStringBucket()
+    {
+        const string literalSource =
+            "namespace TestProj;\n\npublic static class Api\n{\n" +
+            "    public static string Find(string? containingType = null) => containingType ?? \"containingType\";\n" +
+            "}\n";
+        const string literalRenamed =
+            "namespace TestProj;\n\npublic static class Api\n{\n" +
+            "    public static string Find(string? Scope = null) => Scope ?? \"containingType\";\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", Crlf(literalSource)));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"containingType\";",
+            symbolName: "containingType");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        // The literal is reported, never rewritten (D6).
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(Crlf(literalRenamed)));
+        var residual = ViewOf(result).ResidualMentions;
+        Assert.That(residual, Is.Not.Null);
+        Assert.That(residual!.ByBucket.GetValueOrDefault("string"), Is.GreaterThanOrEqualTo(1));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task Counterparts_ListedInResult()
+    {
+        const string finderSource =
+            "namespace TestProj;\n\n" +
+            "public interface IFinder\n{\n" +
+            "    string Find(string value);\n" +
+            "}\n\n" +
+            "public sealed class Finder : IFinder\n{\n" +
+            "    public string Find(string value) => value;\n" +
+            "}\n";
+        const string finderRenamed =
+            "namespace TestProj;\n\n" +
+            "public interface IFinder\n{\n" +
+            "    string Find(string label);\n" +
+            "}\n\n" +
+            "public sealed class Finder : IFinder\n{\n" +
+            "    public string Find(string label) => label;\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.Create(("Finder.cs", Crlf(finderSource)));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "label",
+            filePath: workspace.PathOf("Finder.cs"),
+            contextSnippet: "public string Find(string value) => value;",
+            symbolName: "value");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Finder.cs"), Is.EqualTo(Crlf(finderRenamed)));
+        var counterparts = ViewOf(result).Counterparts;
+        Assert.That(counterparts, Is.Not.Null);
+        var row = counterparts!.Single();
+        Assert.That(row.Line, Is.EqualTo(5), "the interface declaration of Find is on line 5");
+        Assert.That(row.Outcome, Is.EqualTo(ItemOutcome.Succeeded));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task ProjectNameOptional_OnSnippetRoute()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        // No projectName is passed: the snippet route resolves the file's own project.
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
+            symbolName: "containingType");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(Crlf(ApiFindRenamed)));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task SnippetWithoutTheName_IsNotFound()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";",
+            symbolName: "nosuch");
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.NotFound);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task NamedArgumentLabelAndValue_IsAmbiguousWithResolvableRows()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Api.cs", ApiText));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        // "containingType" is both the label of Find's parameter and the value (Run's parameter) on this line.
+        var ambiguous = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Scope",
+            filePath: workspace.PathOf("Api.cs"),
+            contextSnippet: "Find(containingType: containingType)",
+            symbolName: "containingType");
+
+        ErrorAssert.Is(ambiguous.ErrorData, ToolErrorCode.Ambiguous);
+        Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
+        var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => r.Line).ToList();
+        Assert.That(rows.Select(r => r.Line).ToList(), Is.EqualTo(new[] { FindDeclarationLine, RunDeclarationLine }));
+
+        // Each row is a verified ready call: a fresh workspace, the row's own file, snippet and line, and the same symbolName,
+        // renames exactly that row's declaration. The row's FilePath sits under the first workspace's root, so it is mapped
+        // to the fresh workspace's root by its position there (each InMemoryWorkspace uses its own temp folder).
+        string[] expectedAfterRow = [ApiFindRenamed, ApiRunRenamed];
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var row = rows[index];
+            using var fresh = InMemoryWorkspace.Create(("Api.cs", ApiText));
+            var freshTools = Support.Basic.TestTools.RefactoringSignatureTools(fresh.Manager);
+
+            var result = await freshTools.RenameSymbolTool(
+                reason: "test message",
+                newName: "Scope",
+                filePath: MapIntoWorkspace(workspace, fresh, row.FilePath),
+                contextSnippet: row.ContextSnippet,
+                lineBefore: row.LineBefore,
+                symbolName: "containingType");
+
+            Assert.That(result.IsError, Is.False, $"row at line {row.Line}: {result.ErrorData?.Message}");
+            Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index])), $"row at line {row.Line}");
+        }
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task RecordPositionalParameter_RenamesParameterAndProperty()
+    {
+        const string moneySource =
+            "namespace TestProj;\n\n" +
+            "public sealed record Money(decimal Amount)\n{\n" +
+            "    public static Money Make() => new Money(Amount: 3m);\n" +
+            "}\n\n" +
+            "public static class Use\n{\n" +
+            "    public static decimal Read(Money m) => m.Amount;\n" +
+            "}\n";
+        const string moneyRenamed =
+            "namespace TestProj;\n\n" +
+            "public sealed record Money(decimal Total)\n{\n" +
+            "    public static Money Make() => new Money(Total: 3m);\n" +
+            "}\n\n" +
+            "public static class Use\n{\n" +
+            "    public static decimal Read(Money m) => m.Total;\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.Create(("Money.cs", Crlf(moneySource)));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Total",
+            filePath: workspace.PathOf("Money.cs"),
+            contextSnippet: "public sealed record Money(decimal Amount)",
+            symbolName: "Amount");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Money.cs"), Is.EqualTo(Crlf(moneyRenamed)));
+
+        // The member access and the record's property bind to the new name, and the project compiles.
+        var document = DocumentOf(workspace, "Money.cs");
+        Assert.That(await CompileErrorIdsAsync(document), Is.Empty);
+        var root = (await document.GetSyntaxRootAsync())!;
+        var model = (await document.GetSemanticModelAsync())!;
+        var access = root.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Single();
+        Assert.That(model.GetSymbolInfo(access).Symbol?.Name, Is.EqualTo("Total"));
+        var record = root.DescendantNodes().OfType<RecordDeclarationSyntax>().Single();
+        var recordSymbol = (INamedTypeSymbol)model.GetDeclaredSymbol(record)!;
+        Assert.That(recordSymbol.GetMembers("Total").OfType<IPropertySymbol>().Count(), Is.EqualTo(1));
+    }
+
+    private static RenameSymbolView ViewOf(SentinelCallToolResult<object> result) =>
+        (RenameSymbolView)result.SuccessData!;
+
+    private static Document DocumentOf(InMemoryWorkspace workspace, string relativePath)
+    {
+        var solution = workspace.Manager.CurrentSolution ?? throw new InvalidOperationException("No solution.");
+        var documentId = solution.GetDocumentIdsWithFilePath(workspace.PathOf(relativePath)).Single();
+        return solution.GetDocument(documentId)!;
+    }
+
+    private static async Task<IReadOnlyList<string>> CompileErrorIdsAsync(Document document)
+    {
+        var compilation = await document.Project.GetCompilationAsync() ?? throw new InvalidOperationException("No compilation.");
+        return compilation.GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Select(d => d.Id)
+            .ToList();
+    }
+
+    // Maps a path under one InMemoryWorkspace's root to the same relative place under another workspace's root.
+    private static string MapIntoWorkspace(InMemoryWorkspace from, InMemoryWorkspace to, string path)
+    {
+        var fromRoot = Path.GetDirectoryName(from.PathOf("Api.cs"))!;
+        return to.PathOf(Path.GetRelativePath(fromRoot, path));
+    }
+}
