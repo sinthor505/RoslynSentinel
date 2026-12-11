@@ -44,9 +44,9 @@ goes to the main session, which has to forward it to you. Use that resume only w
 its context (the advice loop below) and expect the forwarded reply; for the next slice or step, dispatch
 a fresh foreground `Agent` call and put the prior context in its brief.
 
-Two implementing slices may run at once when their files are disjoint (preferably different
-projects): issue both `Agent` calls in one message, both foreground. Rules for the pair (Build
-errors in the other slice's files, separate commits) are in `dispatch-implementer`, "Concurrent C#
+Two implementing slices may run at once when neither depends on the other: issue both `Agent` calls
+in one message, both foreground. Which slices can pair (disjoint files preferred) and the rules for the
+pair (Build errors in the other slice, commits) are in `dispatch-implementer`, "Concurrent C#
 dispatches".
 
 ### Model tiers: pin them explicitly on every dispatch

@@ -59,7 +59,8 @@ order and in parallel lanes, with no co-dependent edit ordering.
 - Per slice, state the lane (`implementer`, `implementer-sweep`, `implementer-senior`, `test-writer`)
   and, for a sweep, the exact call-site-updating tool call (`RenameSymbol`, `ChangeSignature`,
   `MethodSignature`) or the repeated `ReplaceSnippet` batch pattern.
-- Slices meant to run as a pair touch disjoint files, preferably different projects. A pair names who
+- Slices meant to run as a pair do not depend on each other; disjoint files preferred, a shared file only
+  under `dispatch-implementer`, "Which slices can pair". A pair names who
   builds (one `Build`/`RunTest` at a time: the lanes edit, the dispatcher builds once). A pair whose tests
   reference the sibling's new members needs a skeleton step first.
 - Put a per-step table in the plan's Execution rules: step, files, edits, call sites, projects, tier

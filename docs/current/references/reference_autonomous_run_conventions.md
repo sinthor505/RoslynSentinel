@@ -71,7 +71,7 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
 ### Dispatch modes
 
 - **Direct:** the main session briefs `implementer` / `implementer-sweep` / `test-writer` itself
-  (load `dispatch-implementer` first), one slice or one disjoint pair at a time, reads the report,
+  (load `dispatch-implementer` first), one slice or one independent pair at a time, reads the report,
   runs `Build`, commits, and starts the slice's filtered test run detached (`dispatch-implementer`,
   "Tests and test runs"). Only for a small, tier-sized plan that needs no supervision (conditions in
   `implement-plan`, phase 3).
@@ -83,7 +83,7 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
   - no `SendMessage` resumes for new work (a resumed child runs in the background and reports to the
     main session); one `implementer-senior` per multi-step unit in one file, one commit per unit
     (`dispatch-implementer`, "Briefing an orchestrator")
-  - run two slices at once when their files are disjoint (preferably different projects): two
+  - run two independent slices at once (disjoint files preferred): two
     `Agent` calls in one message, both foreground (`dispatch-implementer`, "Concurrent C# dispatches")
   - per slice: implementers write the tests but only `Build`; the orchestrator commits, then starts a
     detached filtered run of the touched classes with `Invoke-WorktreeTests.ps1 -WorktreeRoot` and

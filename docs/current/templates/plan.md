@@ -27,8 +27,8 @@ Run mode: <Batched | Direct - why>.
      - Depends on the real prerequisite, not the previous step: a step needing only an earlier helper can pair with
        its siblings right after it.
      - A sweep over many sites: make the inventory Step 1 and derive the slice map from it.
-     - Slices meant to run as a pair touch disjoint files. A large file with many sites gets a prep slice that adds
-       shared factories, so the sites become one mechanical sweep rather than many sequential slices.
+     - Slices meant to run as a pair do not depend on each other; disjoint files preferred (a shared file only for
+       different members, one commit). A large file with many sites gets a prep slice that adds shared factories, so the sites become one mechanical sweep rather than many sequential slices.
      - New tests go in per-slice test files; update shared pinned assertions in one slice.
      - A separate test step depends only on the slice it tests and pairs with the next independent slice
        ("Pairs with: Step N+1"), so tests for one slice are written while the next is implemented.

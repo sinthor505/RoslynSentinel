@@ -36,8 +36,8 @@ CLAUDE.md applies throughout.
   - rules it touches: DTO conventions (`dto-conventions` skill), the two things a new MCP tool needs (the class and its `ToolClassRegistry` entries),
     a new `[McpServerToolType]` (live check only via `LaunchTestInstance` this session), live-window steps;
   - size: fits implementer tier D1 or S0 (`.claude/implementer-tiers.json`), or needs `implementer-senior`;
-  - parallel-ready (the "Steps" comment in `templates/plan.md`): real prerequisites, disjoint files for
-    pairs, text-neutral vs behaviour-changing; propose the two-lane slice map and the text-neutral-first order,
+  - parallel-ready (the "Steps" comment in `templates/plan.md`): real prerequisites, independent pairs
+    (disjoint files preferred), text-neutral vs behaviour-changing; propose the two-lane slice map and the text-neutral-first order,
     pairing each separate test step with the following independent slice (`dispatch-implementer`, "Pipeline");
   - new code: a contract-skeleton first step and a closing stub sweep (`plan-writer` skill, section 2);
   - design rules: `docs/current/references/reference_design_review_checklist.md` (items 1-12), citing the step that fails;
@@ -68,8 +68,8 @@ CLAUDE.md applies throughout.
 ## 3. Choose the mode (propose, owner confirms)
 
 - **Batched is the default.** Batches are consecutive steps sharing a code area; one orchestrator
-  per batch, one batch at a time; inside a batch, up to two slices run in parallel when their files
-  are disjoint. Propose it unless every Direct condition below holds.
+  per batch, one batch at a time; inside a batch, up to two independent slices run in parallel
+  (`dispatch-implementer`, "Concurrent C# dispatches"). Propose it unless every Direct condition below holds.
 - **Direct only when the plan is small and needs no supervision:** 4 or fewer steps, each within D1 or
   S0, none needing a senior, and none of: a live eval or a model host, a step waiting on a hold or on
   another session or plan, an open or deferred decision, a step spanning calendar time. The main

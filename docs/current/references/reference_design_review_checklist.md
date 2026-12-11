@@ -75,7 +75,7 @@ criterion, justification if heavy (items 9-10).
 ### Sequencing
 
 12. **Parallel-ready slices.** Decided during design, not at write-up: the files each step touches,
-    a contract skeleton first for new interdependent code, disjoint files for steps meant to pair,
+    a contract skeleton first for new interdependent code, independent steps for pairs (disjoint files preferred),
     text-neutral steps before behaviour-changing ones (`plan-writer` skill, `templates/plan.md`).
 
 ### Wire envelope

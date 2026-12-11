@@ -89,7 +89,7 @@ will touch (the hook counts only the paths under `Files:` and cannot know the re
 - **Skeleton first for new code.** New types/members that reference each other land first as one
   compile-green skeleton (final signatures, `throw new NotImplementedException(); // TODO: implement`
   bodies). Validation rejects only introduced errors, so body slices, callers and tests then run in any
-  order and pair on disjoint files. Brief the skeleton signatures as fixed; a slice that needs one
+  order and can pair ("Concurrent C# dispatches"). Brief the skeleton signatures as fixed; a slice that needs one
   changed replies `RESCOPE:`. Detail: `plan-writer` skill, section 2.
 - Over the lane's limits: split again, or use the other lane, or go to `implementer-senior`.
 
@@ -142,17 +142,23 @@ exceeds the brief's; the dispatcher then re-slices.
 
 At most two implementing subagents (agents that edit C# or run `Build`) at once; the dispatcher (main
 session or orchestrator) does not count. Start a pair as two `Agent` calls in one message, both with
-`run_in_background: false`; the call returns when both finish. Use disjoint files, preferably different
-projects (a second agent's edits leave the first with a stale view and CS errors). Each may `Build`: the
-server's build semaphore queues the second call. The dispatcher runs no `Build`/`RunTest` of its own
-while a pair is running, then commits each slice separately with its own file list. A `Build` error in
-a file outside the agent's own slice is the other agent's in-progress state: report it as
-`MULTI-AGENT:`, never fix it. If an error, stale-view mistake or tool failure
+`run_in_background: false`; the call returns when both finish.
+
+**Which slices can pair.** Neither may depend on the other's new or changed members or behaviour. Disjoint
+files are preferred, preferably in different projects. A pair may share a file only when the slices edit
+different members and can be committed together: say so in both briefs, and make one commit covering both
+(disjoint pairs commit separately, each with its own file list).
+
+Each may `Build`: the server's build semaphore queues the second call. The dispatcher runs no
+`Build`/`RunTest` of its own while a pair is running. A `Build` error in a member outside the agent's own
+slice is the other agent's in-progress state: report it as `MULTI-AGENT:`, never fix it. If an error,
+stale-view mistake or tool failure
 looks caused by the second agent, first treat it as a trial finding: report it (`MULTI-AGENT:` plus what
 collided), drop back to one subagent and continue. Do not write a blocker doc or halt for it.
 
 The server now names the other agent. `ConcurrentEditRefused` means another agent wrote a target file, or wrote elsewhere in a
-way that breaks this change, while the call ran; nothing was written. Tell the agent to re-read and retry; a conflict between
+way that breaks this change, while the call ran; nothing was written. In a shared file this or `StaleRead` is expected now and
+then: re-read and retry. Tell the agent to re-read and retry; a conflict between
 slices comes back as `MULTI-AGENT:` plus the writer named in the error, and you re-slice. `otherData` items with source
 `EditAttribution` on `Build`, `GetDiagnostics`, `Git(status)` and not-found errors are evidence about the last writer, not a cause.
 

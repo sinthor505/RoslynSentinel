@@ -223,7 +223,7 @@ Settle and record, before writing steps:
 Load `.claude/skills/plan-writer/SKILL.md` and follow it. The main session writes the plan (it holds
 the decisions); dispatch `explore-tier1` to verify names, signatures and counts in bulk.
 - Slice map (checklist item 12): each step lists its files; interdependent new code gets a contract
-  skeleton first; pairs touch disjoint files; enabling and text-neutral steps come first.
+  skeleton first; pairs are independent (disjoint files preferred); enabling and text-neutral steps come first.
 - Every "implementer default" appears in its step with the default spelled out, and each step carries a
   "Defaults" line (`plan-writer` skill, section 3).
 - Steps that need calendar time (a week of journal rows) or a host that is not free are marked
