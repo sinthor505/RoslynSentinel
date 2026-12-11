@@ -4,7 +4,8 @@ internal static class ChangeSignatureMessages
 {
     internal static string MetadataMember(string member)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 5)
+        return $"'{member}' belongs to this method's hierarchy and has no editable source declaration (it comes from a referenced " +
+            "assembly or is generated), so the parameter list cannot be changed across the whole hierarchy. Nothing was changed.";
     }
 
     internal static string MethodGroupInHierarchy(string site)
