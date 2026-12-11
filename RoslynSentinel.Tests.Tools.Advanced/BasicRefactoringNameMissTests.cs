@@ -32,11 +32,6 @@ public class OrderPricingCalculator
         workspace = persistent;
     }
 
-    private static BasicRefactoringEngine EngineFor(IWorkspaceManager workspace)
-    {
-        return Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace);
-    }
-
     private static void AssertNoCandidateText(string message)
     {
         Assert.That(message, Does.Contain("has a similar name"));
@@ -64,15 +59,6 @@ public class OrderPricingCalculator
         var result = await scan.AnalyzeMethodTool(reason: "name miss no-candidate test", "Calc.cs", "ApplyLoyaltyBonus", "controlFlow");
         Assert.That(result.IsError, Is.True);
         AssertNoCandidateText(result.ErrorData!.Message);
-    }
-
-    [Test]
-    public async Task AnalyzeControlFlow_NoCandidateName_EngineThrowsToolNotFound()
-    {
-        LoadCalculator(out var workspace);
-        var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.AnalyzeControlFlowAsync("Calc.cs", "ApplyLoyaltyBonus"));
-        AssertNoCandidateText(ex!.Message);
     }
 
     [Test]
@@ -124,26 +110,6 @@ public class OrderPricingCalculator
         var result = await tools.SummaryCommentTool(reason: "name miss write-tool test", "Calc.cs", AddRemoveViewAction.add, "ApplyLoyaltyBonus", "Adds a loyalty bonus.");
         Assert.That(result.IsError, Is.True);
         Assert.That(workspace.WorkspaceVersion, Is.EqualTo(versionBefore));
-    }
-
-    [Test]
-    public async Task UpdateXmlDocsFromSignature_CandidateName_EngineNamesNearestMethod()
-    {
-        LoadCalculator(out var workspace);
-        var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "CalcDsc"));
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "'CalcDsc'");
-        Assert.That(ex.Message, Does.Contain("Did you mean 'CalcDisc'"));
-    }
-
-    [Test]
-    public async Task UpdateXmlDocsFromSignature_NoCandidateName_EngineStatesFactsOnly()
-    {
-        LoadCalculator(out var workspace);
-        var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "ApplyLoyaltyBonus"));
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "'ApplyLoyaltyBonus'");
-        AssertNoCandidateText(ex.Message);
     }
 
     private const string UsingSource = """

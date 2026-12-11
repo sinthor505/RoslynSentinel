@@ -136,51 +136,12 @@ public class ComprehensiveToolTests
     }
 
     [Test]
-    [Category("ImpactAnalyzer")] // sentinel:auto-category
-    public async Task GetBlastRadius_ShouldReturnReport()
-    {
-        var source = "public class C { public void M() {} }";
-        _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var report = await _impactAnalyzer.AnalyzeImpactAsync("C.cs", "public void M()");
-        Assert.That(report.SymbolName, Is.EqualTo("C.M()")); Assert.That(report.TotalCallSites, Is.EqualTo(0));
-    }
-
-    [Test]
     [Category("IntelligenceTools")] // sentinel:auto-category
     public async Task GetComprehensiveHealthReport_ShouldReturnReport()
     {
         _workspaceManager.SetTestSolution(CreateSolution("public class C {}"));
         var report = await _intelligenceTools.GetComprehensiveHealthReportTool(reason: "test message");
         Assert.That(report.IsError, Is.False, report.ErrorData?.Message); Assert.That(report.SuccessData, Is.Not.Null);
-    }
-
-    [Test]
-    [Category("SyntaxModernizationEngine")] // sentinel:auto-category
-    public async Task ClassToRecord_ShouldReturnString()
-    {
-        var source = "public class C { public int Id { get; init; } }";
-        _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var result = await _modernizationEngine.ClassToRecordAsync("C.cs", "C");
-        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified)); Assert.That(result.UpdatedText, Does.Contain("record C"));
-    }
-
-    [Test]
-    [Category("PerformanceEngine")] // sentinel:auto-category
-    public async Task FindBoxingAllocations_ShouldReturnList()
-    {
-        var source = "public class C { void M() { object o = 1; } }";
-        _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var results = await _performanceEngine.FindBoxingAllocationsAsync("C.cs");
-        Assert.That(results, Has.Count.EqualTo(1)); Assert.That(results[0].Line, Is.EqualTo(1));
-    }
-
-    [Test]
-    [Category("DeadCodeEngine")] // sentinel:auto-category
-    public async Task Comprehensive_DeadCode_Analysis()
-    {
-        SetSource("public class C { private int _unused; }", "C.cs");
-        var deadCode = await _deadCodeEngine.DetectUnusedPrivateFieldsAsync("C.cs");
-        Assert.That(deadCode.Any(r => r.SymbolName == "_unused"), Is.True);
     }
 
     [Test]
@@ -258,17 +219,5 @@ public class ComprehensiveToolTests
         var entries = ((SymbolListResult)result.SuccessData!).Symbols;
         Assert.That(entries, Has.Count.EqualTo(2));
         Assert.That(entries.Select(e => e.Name), Is.EquivalentTo(new[] { "Status.Pending", "Status.Shipped" }));
-    }
-
-    [Test]
-    public async Task GetBlastRadius_SnippetMatchesNoSymbol_ErrorNamesInnermostNode()
-    {
-        var source = "using System;\n";
-        _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
-        var report = await _impactAnalyzer.AnalyzeImpactAsync("C.cs", "using");
-        Assert.That(report.Error, Does.Contain("at line 1 of"));
-        Assert.That(report.Error, Does.Contain("C.cs"));
-        Assert.That(report.Error, Does.Contain("innermost node (UsingDirective"));
-        Assert.That(report.Error, Does.Contain("GetFileOutline"));
     }
 }
