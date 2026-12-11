@@ -194,6 +194,11 @@ Implementer defaults (low risk, reversible; spelled out again in the steps that 
   heading per sub-slice. Pairing: two sub-slices run at once. Rebalancing moved `DeclarationModifierEngine`
   to Step 3, `TestRunEngine` to Step 5 and several small Basic engines to Step 2 and Step 4; the Done-when
   name check of each slice uses the sub-slice's own rows of the partition table.
+- D18 (owner absent, recommended taken: do not add rows outside the partition, 2026-12-11): the Step 8b agent found
+  `AsyncOptimizationEngine.FlagMultipleMigrationCandidates` public in source but absent from the Step 1a inventory
+  (D16 count 15 for the class). It is recorded in the Step 8b Notes of the finding doc as a would-be `none` row
+  (own `[MigrationCandidate]` bookkeeping), not added to the table, so the partition and the Done-when name check stay
+  as written. Step 13 can re-check the inventory count (a possible miss in the Step 1a text scan).
 
 ## Execution rules
 
@@ -359,16 +364,19 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   rule-to-IDExxxx mapping is `source-read` (D8 ran with no editorconfig and most diagnostics were Hidden),
   so Notes names the severity and option the rule needs; Step 10 probes the top ones.
 - Effort: S
+- Done: bbb2427a (Step 7a, 35 rows: call-public 1 / call-reflection 0 / copy 0 / keep 3 / none 31) and ecee4d1c (Step 7b, 26 rows: call-public 6 / call-reflection 0 / copy 0 / keep 4 / none 16)
 
 ### Step 8 - Audit slice: Advanced async engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 7, for the Step 8 partition classes,
   section "Step 8 rows".
 - Effort: S
+- Done: 9f907118 (Step 8a, 12 rows: call-public 0 / call-reflection 0 / copy 0 / keep 3 / none 9) and 1ee98277 (Step 8b, 21 rows: call-public 0 / call-reflection 0 / copy 0 / keep 1 / none 20)
 
 ### Step 9 - Audit slice: modernization and remaining Advanced engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 7, for the Step 9 partition classes,
   section "Step 9 rows".
 - Effort: S
+- Done: 09f68904 (31 rows: call-public 19 / call-reflection 0 / copy 0 / keep 2 / none 10)
 
 ### Step 10 - Ranking and probes of the top candidates
 - Files: finding doc, section "Ranking"; scratch probe (outside the repo)
