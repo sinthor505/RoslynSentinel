@@ -678,6 +678,7 @@ public class BasicRefactoringEngine
             return await ResidualMentionScanner.ScanAsync(document, scope, _workspaceManager.GetSolutionRoot(), name, cancellationToken);
         }
 
+        // TODO: a method-parameter rename reports unrelated same-named identifiers solution-wide; drop code hits that bind elsewhere.
         return await ResidualMentionScanner.ScanAsync(updated, _workspaceManager.GetSolutionRoot(), name, isNamespace, cancellationToken);
     }
 
