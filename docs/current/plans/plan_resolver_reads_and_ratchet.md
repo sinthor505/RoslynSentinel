@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** APPROVED 2026-12-10. 21 steps, independent review clean; Step 11 (`containerName` rename) is out-of-run until plan_parameter_rename's `RenameSymbol` snippet route is re-probed (its Steps 5-6 landed at `642a44bc`).
+**Status:** APPROVED 2026-12-10. 21 steps, independent review clean; Step 11's `RenameSymbol` route is committed (`9d90732d`) and probed, so every step is in-run.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -332,9 +332,10 @@ Overlap:
   `37161c9d`, `c9fe4ff7`). Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
-  (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). Step 11 is
-  out-of-run until that plan's `RenameSymbol` route (its Step 5) is committed; the run finishes without it and Step 21 lists it as
-  open.
+  (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
+  Steps 1-7 are committed at `9d90732d` (the `RenameSymbol` route Step 11 uses); its Steps 8-9 edit
+  `ChangeSignatureTargetShape.cs`, `SignatureEditEngine.cs`, `CoreRefactoringService.cs`, `CoreRefactoringTools.cs`,
+  `DiscoveryEngine.cs` and regenerate the tool-surface goldens; check `Git(log)` for them before Step 6.
 - [plan_unknown_parameter_rejection_reduction](./plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches
   `SymbolNavigationEngine.cs`.
 - Base: Step 1 records HEAD as the plan's base commit. Re-run `ListAgents` and `Git(status)` at the start and before Steps 6, 9, 13,
@@ -783,7 +784,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   before raising.
 - Effort: M
 
-### Step 11 - containerName on every tool (Q35/Q38; out-of-run until plan_parameter_rename's RenameSymbol route lands)
+### Step 11 - containerName on every tool (Q35/Q38)
 - Files: `RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs` (`Search` about `:135`, `GetFileOutline` about `:51`),
   `RoslynSentinel.Tools.Basic/WorkspaceTools.cs` (facade about `:345`, `:360`), `RoslynSentinel.Tools.Basic/SymbolNavigationTools.cs`
   (`LocateSymbol` about `:26`), `RoslynSentinel.Tools.Basic/SymbolRelationshipTools.cs` (`FindReferences` about `:74`),
@@ -796,10 +797,9 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs` about `:1533` (a `"containingTypeName"` hint pair the renames do not
   reach)), `CandidateCallRenderer.cs` (remove the temporary mapping), `RoslynSentinel.Common/Resolution/SelectionRules.cs` (drop
   `containingType` from `SelectorParameters.All`)
-- Depends on: 10, and **`plan_parameter_rename`'s `RenameSymbol` route committed** (its Step 5; its Steps 1-3 landed at
-  `54f02c55`, `37161c9d`, `c9fe4ff7`). Out-of-run until then; that plan's implementing session messages this plan's session when
-  the route lands. Before starting, re-probe the route once on a throwaway worktree (one parameter) and re-read
-  `SnippetSymbolLocator.cs` and `AgentIdentityCapture.cs` (that plan edits both).
+- Depends on: 10. The `RenameSymbol` route is committed (plan_parameter_rename Steps 1-7 at `9d90732d`) and probed (Tool probes,
+  Step 11 re-probe); Step 11 is in-run. Before starting, re-read `SnippetSymbolLocator.cs`, `AgentIdentityCapture.cs` and the
+  `RenameSymbol` schema (that plan's Steps 8-9 were still running on 2026-12-10).
 - Lane: implementer-sweep (dispatches A-D), then implementer-senior (dispatch E)
 - Effect: behaviour-changing (wire): the parameter is `containerName` on every tool.
 - Change: each rename is `RenameSymbol(filePath: <tool file>, contextSnippet: <the parameter's declaration line>, symbolName:
@@ -1225,6 +1225,13 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
   `ChangeSignature` "Cannot change an existing parameter's type or name"; `ParameterEdit` has no rename action). `InspectSymbol` with a
   snippet at a parameter use resolves the parameter and its blast radius lists named arguments (3 sites, 2 projects). The step waits
   for `plan_parameter_rename`'s `RenameSymbol` route (its Step 5) and is re-probed with it before Step 11 runs (Step 11, Depends on).
+- Step 11 re-probe (2026-12-10, live server restarted after `9d90732d`, plan_parameter_rename Steps 1-7 committed):
+  `RenameSymbol(filePath: "RoslynSentinel.Tools.Basic/WorkspaceReadNavigationTools.cs", contextSnippet: "containingType",
+  symbolName: "containingType", newName: "containerName", dryRun: true)` -> `Ambiguous` (21 matches in the file, rows with
+  `lineBefore`/`lineAfter`); with `contextSnippet: "[ExternalInputRequired(DataTag.ContainingType)] string? containingType = null,"`
+  -> success, `filesChanged: 1`, `residualMentions.total: 412` (code 210, comment 27, string 48, pathLike 9, nonSource 118). The
+  residual scan is solution-wide by name, so it also lists every unrelated engine/service parameter named `containingType`;
+  dispatch E works from Step 11's explicit string list, not from the residual list. The snippet must be the full declaration line.
 - Step 21 reuses plan 3's golden route (`RunTest(environment: ...)`, run 2026-12-10, `f6670a40`).
 
 ## Out of scope
@@ -1239,9 +1246,9 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 
 - **Q3 and Q6-Q13, Q15 were taken as recommended while the owner was away;** the owner reviewed the list on 2026-12-10 and
   reopened only Q1 and Q14 (settled by Q40). Changing Q3 changes Step 14; changing Q7 changes Steps 1 and 9-12.
-- **Step 11 waits on another plan.** `plan_parameter_rename` is being implemented with the call shape Step 11 uses; if its
-  implementation changes that shape, Step 11 follows it. The temporary `containingType` mapping (`ContainerParameterFor`) covers
-  calls and note text until then.
+- **Step 11 depends on a just-landed tool route.** `RenameSymbol`'s snippet route landed at `9d90732d` and passed one dry run;
+  its residual scan is solution-wide and noisy (412 mentions for one parameter), so dispatch E uses Step 11's explicit list. The
+  temporary `containingType` mapping (`ContainerParameterFor`) covers calls and note text until Step 11 lands.
 - **Concurrent edits:** `plan_parameter_rename` and `plan_unknown_parameter_rejection_reduction` edit shared files while this plan
   runs (Execution rules, Overlap). Mitigation: re-read before each listed step; shared files held uncommitted by another session
   wait.
