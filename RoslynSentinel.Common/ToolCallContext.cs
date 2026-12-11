@@ -71,6 +71,9 @@ public sealed class ToolCallContext : IDetachedPayloadSource
     /// <summary>Records the call id the echo filter generated for this call; the first assignment wins.</summary>
     public void AssignToolCallId(string toolCallId) => ToolCallId ??= toolCallId;
 
+    /// <summary>Snapshot of the call's arguments without the identity keys, for rendering retry calls; null when the request had none.</summary>
+    public IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Arguments { get; init; }
+
     /// <summary>Host session id from the request, or null when the host does not supply one.</summary>
     public string? SessionId { get; init; }
 

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Server.Advanced;
@@ -93,11 +94,13 @@ public static class AgentIdentityCapture
             var lookup = term is not null || filePath is not null;
             ToolCallContext.Set(new ToolCallContext(agentId, agentType, toolName ?? string.Empty, ReadString(arguments, "reason"), currentSeq())
             {
+                // Snapshot after the identity keys were taken out; the request's dictionary may change later.
+                Arguments = arguments is null ? null : new Dictionary<string, JsonElement>(arguments),
                 SessionId = sessionId,
                 TargetFilePath = filePath,
                 MissingTerm = term,
                 // Search and LocateSymbol call the declaring type containingType; the file tools call it containerName.
-                QueriedType = term is null ? null : inspected.QueriedType ?? ReadString(arguments, "containingType") ?? ReadString(arguments, "containerName"),
+                QueriedType = term is null ? null : inspected.QueriedType ?? ReadString(arguments, SelectorParameters.ContainingType) ?? ReadString(arguments, SelectorParameters.ContainerName),
                 SolutionRoot = lookup ? TryGetSolutionRoot(solutionRoot) : null,
                 EditEffects = lookup ? TryGet(editEffects) : null,
                 CurrentSolution = lookup ? currentSolution : null,
@@ -193,7 +196,7 @@ public static class AgentIdentityCapture
         Func<string?>? solutionRoot,
         Func<Microsoft.CodeAnalysis.Solution?>? currentSolution)
     {
-        var snippet = ReadString(arguments, "contextSnippet");
+        var snippet = ReadString(arguments, SelectorParameters.ContextSnippet);
         if (index is null || snippet is null)
         {
             return default;
@@ -239,7 +242,7 @@ public static class AgentIdentityCapture
             // The call context is set synchronously; a loaded document's tree and text are parsed on the calling thread.
             return document is null
                 ? null
-                : SnippetSymbolLocator.FindEnclosingTypeNameAsync(document, snippet, name, ReadString(arguments, "lineBefore"), ReadString(arguments, "lineAfter"))
+                : SnippetSymbolLocator.FindEnclosingTypeNameAsync(document, snippet, name, ReadString(arguments, SelectorParameters.LineBefore), ReadString(arguments, SelectorParameters.LineAfter))
                     .GetAwaiter().GetResult();
         }
         catch (Exception ex)

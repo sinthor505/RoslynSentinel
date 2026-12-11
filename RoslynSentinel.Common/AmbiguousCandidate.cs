@@ -14,4 +14,24 @@ public sealed record AmbiguousCandidate(string FilePath, int Line, string Kind, 
     /// <summary>Names of the projects that declare or see this candidate when the same name is declared in more than one project; null otherwise and omitted from the wire.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? ProjectNames { get; init; }
+
+    /// <summary>Selector values verified to pick exactly this row; in-process only, rendered at the tool boundary.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection>? Selections { get; init; }
+
+    /// <summary>The rendered symbol name; omitted from the wire when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Symbol { get; init; }
+
+    /// <summary>Where the candidate is declared; omitted from the wire when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Location { get; init; }
+
+    /// <summary>The exact retry call for this row; omitted from the wire when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Call { get; init; }
+
+    /// <summary>Whether <see cref="Call"/> selects exactly this row; omitted from the wire when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Selects { get; init; }
 }

@@ -548,6 +548,10 @@ public record ResultError(
     /// <summary>Typed facts a layer above turns into hints. Not serialized.</summary>
     [JsonIgnore]
     public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+
+    /// <summary>How the failed lookup was resolved, for the log. Not serialized.</summary>
+    [JsonIgnore]
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace { get; init; }
 }
 
 // ── Large-result descriptor ───────────────────────────────────────────────────

@@ -75,6 +75,9 @@ public sealed class ToolNotFoundException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.NotFound;
 
+    /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace { get; init; }
+
     /// <summary>Builds a not-found error; <paramref name="candidates"/> carries same-named candidates for structured retry hints when the throw site has them.</summary>
     /// <param name="candidates">Candidates that made the lookup fail to pick one (for example same-named declarations); null when the throw site did not supply them.</param>
     public ToolNotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
@@ -210,6 +213,9 @@ public sealed class NoProjectsException : ToolException
 public sealed class ToolAmbiguousMatchException : ToolException
 {
     public override string ErrorCode => ToolErrorCode.Ambiguous;
+
+    /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace { get; init; }
 
     public ToolAmbiguousMatchException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
     {
