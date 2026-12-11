@@ -1230,8 +1230,9 @@ service mapping, notes and result records (`Tests.Tools.Basic`); `tool` = tool p
   symbolName: "containingType", newName: "containerName", dryRun: true)` -> `Ambiguous` (21 matches in the file, rows with
   `lineBefore`/`lineAfter`); with `contextSnippet: "[ExternalInputRequired(DataTag.ContainingType)] string? containingType = null,"`
   -> success, `filesChanged: 1`, `residualMentions.total: 412` (code 210, comment 27, string 48, pathLike 9, nonSource 118). The
-  residual scan is solution-wide by name, so it also lists every unrelated engine/service parameter named `containingType`;
-  dispatch E works from Step 11's explicit string list, not from the residual list. The snippet must be the full declaration line.
+  residual scan is solution-wide by name for method parameters (intended: plan_parameter_rename D5), so it also lists every
+  unrelated engine/service parameter named `containingType`; dispatch E works from Step 11's explicit string list, cross-checked
+  against the residual `string` bucket (`details.string`) filtered to Step 11's files. The snippet must be the full declaration line.
 - Step 21 reuses plan 3's golden route (`RunTest(environment: ...)`, run 2026-12-10, `f6670a40`).
 
 ## Out of scope
