@@ -23,6 +23,7 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -297,15 +298,8 @@ public class UndoChangeTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var config = TestEngines.SentinelConfiguration();
-        var structuralRefinementEngine = TestEngines.StructuralRefinementEngine(workspaceManager, config);
-        var validationEngine = TestEngines.ValidationEngine(workspaceManager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        var refactoringEngine = TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, config);
-        var symbolNavigationEngine = TestEngines.SymbolNavigationEngine(workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
-        var memberEditEngine = TestEngines.MemberEditEngine(workspaceManager, config);
-        var declarationModifierEngine = TestEngines.DeclarationModifierEngine(workspaceManager, symbolNavigationEngine);
-        var staticConversionEngine = TestEngines.StaticConversionEngine(workspaceManager);
-        var structuralTools = TestTools.RefactoringStructuralTools(TestTools.RefactoringStructuralService(refactoringEngine, memberEditEngine, declarationModifierEngine, staticConversionEngine, structuralRefinementEngine, symbolNavigationEngine, workspaceManager, validationEngine, NullLogger<RefactoringStructuralService>.Instance));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var structuralTools = provider.GetRequiredService<RefactoringStructuralTools>();
 
         var oldPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Mismatched.cs");
         var newPath = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "Widget.cs");

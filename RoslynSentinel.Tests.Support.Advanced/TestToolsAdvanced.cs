@@ -15,6 +15,26 @@ namespace RoslynSentinel.Tests.Support.Advanced;
 
 public static class TestToolsAdvanced
 {
+    /// <summary>
+    /// Advanced counterpart of TestTools.ToolContainer: the Basic and Advanced engine, tool-service and tool-class
+    /// registrations over the caller's workspace manager. Dispose it; the manager stays the caller's to dispose.
+    /// ILlmClient is host state: add a fake through <paramref name="configure"/> to resolve a type that needs it.
+    /// </summary>
+    public static ServiceProvider ToolContainer(IWorkspaceManager workspaceManager, Action<IServiceCollection>? configure = null)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddRoslynSentinelEnginesAdvanced();
+        services.AddRoslynSentinelToolServicesBasic();
+        services.AddRoslynSentinelToolServicesAdvanced();
+        services.AddRoslynSentinelToolClassesBasic();
+        services.AddRoslynSentinelToolClassesAdvanced();
+        services.AddWorkspaceRoles(workspaceManager);
+        configure?.Invoke(services);
+
+        return services.BuildServiceProvider();
+    }
+
     // The factories resolve each class's DI constructor from the container, so only the manager (and the logger for
     // GenerationTools) is passed explicitly; the rest have a single constructor.
     public static AdvancedRefactoringTools AdvancedRefactoringTools(IWorkspaceManager workspaceManager) =>

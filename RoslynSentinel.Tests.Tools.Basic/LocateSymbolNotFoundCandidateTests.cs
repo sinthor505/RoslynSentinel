@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -271,9 +272,10 @@ public class LocateSymbolNotFoundCandidateTests
             writer.CommitPendingEffects(index);
             ToolCallContext.Set(new ToolCallContext("me", null, viaLocateSymbol ? "LocateSymbol" : "Search", null, 0) { SessionId = "s1", MissingTerm = "CalcDsc", EditEffects = index });
 
+            using var provider = TestTools.ToolContainer(_workspaceManager);
             var result = viaLocateSymbol
-                ? await TestTools.SymbolNavigationTools(_workspaceManager).LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file)
-                : await TestTools.WorkspaceTools(_workspaceManager).SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true);
+                ? await provider.GetRequiredService<SymbolNavigationTools>().LocateSymbolTool(reason: "test message", symbolName: "CalcDsc", filePath: file)
+                : await provider.GetRequiredService<WorkspaceTools>().SearchSolutionTool(reason: "test message", mode: SearchMode.symbol, query: "CalcDsc", filePath: file, includeTests: true);
 
             var hint = GuidanceOf(result);
             Assert.That(hint, Does.Not.Contain(root).IgnoreCase);

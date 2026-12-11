@@ -23,6 +23,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -61,7 +62,8 @@ public class B03_SolutionStructureEngine_ValidMemberAccess
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("MyWorker.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).ConvertToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SolutionStructureEngine>().ConvertToBackgroundServiceAsync("MyWorker.cs", "MyWorker");
         // The result must contain "stoppingToken.IsCancellationRequested" as proper member access
         Assert.That(result.UpdatedText, Does.Contain("stoppingToken.IsCancellationRequested"), "Output must reference stoppingToken.IsCancellationRequested via member access.");
         // Crucially, the dotted form must NOT appear inside an IdentifierName literal string

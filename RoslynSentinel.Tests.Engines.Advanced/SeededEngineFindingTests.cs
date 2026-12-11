@@ -4,6 +4,7 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -67,7 +68,8 @@ public class SeededEngineFindingTests
             }
             """);
 
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration())
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>()
             .MakeClassImmutableAsync("Test.cs", "Holder");
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
@@ -147,7 +149,8 @@ public class SeededEngineFindingTests
                 public void C() { }
             }
             """);
-        var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var engine = provider.GetRequiredService<AntiPatternEngine>();
 
         var result = await engine.GenerateCallTreeAsync("Test.cs", "Chain.A");
 

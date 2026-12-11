@@ -9,6 +9,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Services.Basic.Refactoring;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -122,12 +123,13 @@ public class UndoChangeConcurrentEditTests
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "SemanticFindReplace", "apply replaceConstruction", 0));
 
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
@@ -150,12 +152,13 @@ public class UndoChangeConcurrentEditTests
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
@@ -175,12 +178,13 @@ public class UndoChangeConcurrentEditTests
         var data = Data(await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory));
         var changeId = data.GetProperty("changeId").GetString()!;
 
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
@@ -198,12 +202,13 @@ public class UndoChangeConcurrentEditTests
     {
         await SeedAsync();
 
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
@@ -266,12 +271,13 @@ public class UndoChangeConcurrentEditTests
         ledger.RecordFix(["entry-1"], "fix-id");
 
         ToolCallContext.Set(null);
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
@@ -305,12 +311,13 @@ public class UndoChangeConcurrentEditTests
         Assert.That(agentBWrite.IsError, Is.False, agentBWrite.Summary);
 
         ToolCallContext.Set(null);
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);

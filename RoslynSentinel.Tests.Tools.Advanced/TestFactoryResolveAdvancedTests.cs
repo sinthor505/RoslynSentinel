@@ -255,8 +255,9 @@ public class TestFactoryResolveAdvancedTests
         {
             // Intentional deviation: CreateProvider is the shared container builder (public so AnalyzerRulesToolLevelTests and
             // ScanDetectorRuleMapTests can share one SentinelConfiguration with the tools), not a construction factory.
+            // ToolContainer likewise returns the container tests resolve from.
             var factories = factoryClass.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
-                .Where(m => m.Name != nameof(TestEnginesAdvanced.CreateProvider)).ToArray();
+                .Where(m => m.Name != nameof(TestEnginesAdvanced.CreateProvider) && m.Name != nameof(TestToolsAdvanced.ToolContainer)).ToArray();
             Assert.That(factories, Is.Not.Empty, factoryClass.Name);
             foreach (var method in factories)
             {

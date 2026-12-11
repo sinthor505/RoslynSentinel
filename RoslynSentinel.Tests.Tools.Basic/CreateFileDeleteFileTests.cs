@@ -16,6 +16,7 @@ using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -1260,9 +1261,10 @@ public class CreateFileDeleteFileTests
     {
         using var workspace = InMemoryWorkspace.CreateTwoProject("Up", [], "Down", []);
         var outside = workspace.PathOf("Outside.cs");
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(workspace.Manager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var validationEngine = provider.GetRequiredService<ValidationEngine>();
 
-        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        var outcome = await provider.GetRequiredService<ValidateAndApplyService>().ValidateAndApplyAsync(
             validationEngine, workspace.Manager, NullLogger<ValidationEngine>.Instance,
             new DocumentChangeSet { { outside, BrokenSource } }, "Test", dryRun: true);
 

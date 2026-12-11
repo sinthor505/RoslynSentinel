@@ -9,6 +9,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -177,8 +178,9 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
+        using var provider = Support.Basic.TestTools.ToolContainer(fake);
         var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
-            Support.Basic.TestEngines.ValidationEngine(fake, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), fake, NullLogger.Instance,
+            provider.GetRequiredService<ValidationEngine>(), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BOk }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Null);
@@ -192,8 +194,9 @@ public class EditAttributionRevalidationTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         fake.EolModeOverride = EolMode.Crlf;
         fake.SetTestSolution(_solution);
+        using var provider = Support.Basic.TestTools.ToolContainer(fake);
         var outcome = await new ValidateAndApplyService(new StubEditAttributionLedgerProvider()).ValidateAndApplyAsync(
-            Support.Basic.TestEngines.ValidationEngine(fake, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), fake, NullLogger.Instance,
+            provider.GetRequiredService<ValidationEngine>(), fake, NullLogger.Instance,
             new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing }, "RevalidationTest");
 
         Assert.That(outcome.Error, Is.Not.Null);

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
@@ -112,7 +113,8 @@ public class BuildIsolationTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
         var solutionDirectory = Path.GetDirectoryName(fixture.SolutionPath)!;
         var projectDirectory = Path.Combine(solutionDirectory, "ContosoOrders.Core");
         var projectBin = Path.Combine(projectDirectory, "bin");
@@ -148,7 +150,8 @@ public class BuildIsolationTests
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
         var solutionDirectory = Path.GetDirectoryName(fixture.SolutionPath)!;
         var projectDirectory = Path.Combine(solutionDirectory, "ContosoOrders.Core");
 

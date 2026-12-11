@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 // ════════════════════════════════════════════════════════════════════════════
@@ -2850,7 +2851,8 @@ public class C : System.IDisposable {
     public void Dispose() { }
     ~C() { /* no disposed guard */ Dispose(); }
 }");
-        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var results = await provider.GetRequiredService<ResourceSafetyEngine>().FindFinalizerOnDisposableAsync();
         Assert.That(results, Has.Count.EqualTo(1), "IDisposable class with unguarded finalizer should be flagged");
         Assert.That(results[0], Does.Contain("Class 'C' implements IDisposable and declares a finalizer"));
     }
@@ -2865,7 +2867,8 @@ public class C : System.IDisposable {
     public void Dispose() { _disposed = true; }
     ~C() { if (_disposed) return; Dispose(); }
 }");
-        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindFinalizerOnDisposableAsync();
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var results = await provider.GetRequiredService<ResourceSafetyEngine>().FindFinalizerOnDisposableAsync();
         Assert.That(results, Is.Empty, "Finalizer with _disposed guard is the correct pattern - must not be flagged");
     }
 

@@ -5,6 +5,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -20,8 +21,8 @@ public class CommentFilePerItemFailureTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", Path.Combine(root, "TestProj.csproj"),
             [("OrderService.cs", "public class OrderService\n{\n    public int Count() => 1;\n}\n", Path.Combine(root, "OrderService.cs"))]);
         workspaceManager.SetTestSolution(solution);
-        var refactoringEngine = Support.Basic.TestEngines.BasicRefactoringEngine(
-            workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
+        var refactoringEngine = provider.GetRequiredService<BasicRefactoringEngine>();
         var engine = new CommentingEngine(workspaceManager, refactoringEngine, new FakeLlmClient());
 
         var stale = await engine.FindStaleMembersAsync(ToolScope.project, "TestProj", null);

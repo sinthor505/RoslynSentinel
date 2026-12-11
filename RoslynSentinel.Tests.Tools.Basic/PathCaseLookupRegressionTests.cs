@@ -16,6 +16,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -305,9 +306,8 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory();
         var real = h.PathOf(CoreStatusFile);
-        var impl = TestTools.SymbolRelationshipService(
-            TestEngines.DiscoveryEngine(h.Manager), TestEngines.SymbolNavigationEngine(h.Manager, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Manager, NullLogger<SymbolRelationshipService>.Instance);
+        using var provider = TestTools.ToolContainer(h.Manager);
+        var impl = provider.GetRequiredService<SymbolRelationshipService>();
 
         var result = await impl.FindReferences(
             reason: "path case regression FindReferences",
@@ -327,9 +327,8 @@ public class PathCaseLookupRegressionTests
     {
         using var h = CreateInMemory();
         var missing = h.PathOf("ContosoOrders.Core/DoesNotExist.cs");
-        var impl = TestTools.SymbolRelationshipService(
-            TestEngines.DiscoveryEngine(h.Manager), TestEngines.SymbolNavigationEngine(h.Manager, NullLogger<SymbolNavigationEngine>.Instance),
-            h.Manager, NullLogger<SymbolRelationshipService>.Instance);
+        using var provider = TestTools.ToolContainer(h.Manager);
+        var impl = provider.GetRequiredService<SymbolRelationshipService>();
 
         var result = await impl.FindReferences(
             reason: "path case regression missing file",

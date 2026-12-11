@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -30,8 +31,9 @@ public class SolutionManagementEngineTests
     public async Task CreateProject_NullSolutionPath_ThrowsMissingSolutionPath()
     {
         // AdhocWorkspace has no FilePathWrapper; SolutionPath is also null -> "Solution path not found."
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var ex = await Assert.ThrowsAsync<ToolPreconditionException>(async () =>
-            await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CreateProjectAsync("NewProject", "classlib"));
+            await provider.GetRequiredService<SolutionStructureEngine>().CreateProjectAsync("NewProject", "classlib"));
 
         Assert.That(ex!.Message, Does.Contain("Solution path not found"),
             "Should fail when no solution file path is available.");
@@ -42,8 +44,9 @@ public class SolutionManagementEngineTests
     {
         // The move is a declared stub: once the source project resolves it throws NotImplemented, before CreateProjectAsync runs
         // (so the missing solution path of this fixture is never reached).
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var ex = await Assert.ThrowsAsync<ToolNotImplementedException>(async () =>
-            await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).SplitProjectByFolderAsync("Source", "Services", "Source.Services"));
+            await provider.GetRequiredService<SolutionStructureEngine>().SplitProjectByFolderAsync("Source", "Services", "Source.Services"));
 
         Assert.That(ex!.Message, Does.Contain("Nothing was created or moved"));
     }

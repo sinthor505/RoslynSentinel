@@ -26,6 +26,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ─────────────────────────────────────────────────────────────────────────────
@@ -120,7 +121,8 @@ public class B02_Immutability_ConstFieldNotReadonly
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Config.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Config.cs", "Config");
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Config.cs", "Config");
         Assert.That(result.UpdatedText, Does.Not.Contain("const readonly"), "const fields must NOT receive a readonly modifier.");
         Assert.That(result.UpdatedText, Does.Contain("const int MaxRetries"), "const field must remain unchanged.");
         // The non-const field should get readonly

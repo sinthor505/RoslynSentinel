@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -65,9 +66,8 @@ public sealed class ValidateAndApplyGuardTests
         using var seeded = SeededContosoOrders.Create(
             ("ContosoOrders.Core/Dup.cs", movedText),
             ("ContosoOrders.Core/Other/Dup.cs", otherText));
-        var diffEngine = Support.Basic.TestEngines.DiffEngine();
-        var validationEngine = Support.Basic.TestEngines.ValidationEngine(seeded.Manager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var tools = Support.Basic.TestTools.WholeFileWriteTools(seeded.Manager, Support.Basic.TestTools.WorkspaceTools(seeded.Manager), validationEngine, diffEngine, NullLogger<WholeFileWriteTools>.Instance, Support.Basic.TestEngines.SymbolNavigationEngine(seeded.Manager, NullLogger<SymbolNavigationEngine>.Instance));
+        using var provider = Support.Basic.TestTools.ToolContainer(seeded.Manager);
+        var tools = provider.GetRequiredService<WholeFileWriteTools>();
         var destination = seeded.PathOf("ContosoOrders.Core/Sub/Dup.cs");
 
         var result = await tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = seeded.PathOf("ContosoOrders.Core/Dup.cs"), DestinationPath = destination }], MoveFileNamespaceHandling.keep);

@@ -11,6 +11,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Battery.Basic;
@@ -1134,9 +1135,8 @@ public class PreviewInstanceMoveCallSitesTests
 
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
 
-        var diffEngine = TestEngines.DiffEngine();
-        var validationEngine = TestEngines.ValidationEngine(workspaceManager, diffEngine, NullLogger<ValidationEngine>.Instance);
-        var engine = TestEngines.MemberMoveEngine(workspaceManager, validationEngine);
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var engine = provider.GetRequiredService<MemberMoveEngine>();
 
         workspaceManager.SetTestSolution(solution);
 

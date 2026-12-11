@@ -8,6 +8,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
@@ -34,7 +35,8 @@ public class ImmutabilityEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", "public class Entity { private int _age; }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Entity.cs", "Entity");
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Entity.cs", "Entity");
         Assert.That(result.UpdatedText, Does.Contain("readonly"), "Mutable field should get readonly modifier");
     }
 
@@ -43,7 +45,8 @@ public class ImmutabilityEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", "public class Entity { public string Name { get; set; } }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("Entity.cs", "Entity");
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("Entity.cs", "Entity");
         Assert.That(result.UpdatedText, Does.Contain("init"), "set accessor should be replaced with init");
         Assert.That(result.UpdatedText, Does.Not.Contain(" set;"), "No plain setter should remain");
     }
@@ -53,7 +56,8 @@ public class ImmutabilityEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).MakeClassImmutableAsync("DoesNotExist.cs", "Entity"));
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SyntaxModernizationEngine>().MakeClassImmutableAsync("DoesNotExist.cs", "Entity"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 }

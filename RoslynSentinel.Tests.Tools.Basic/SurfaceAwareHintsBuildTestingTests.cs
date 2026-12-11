@@ -6,6 +6,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -70,7 +71,8 @@ public class SurfaceAwareHintsBuildTestingTests
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
 
@@ -87,7 +89,8 @@ public class SurfaceAwareHintsBuildTestingTests
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         var ex = await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
 
@@ -105,7 +108,8 @@ public class SurfaceAwareHintsBuildTestingTests
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
             "Real", new[] { ("C:/fake/Real/RealValue.cs", "namespace Fake; public static class RealValue { }") }));
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));

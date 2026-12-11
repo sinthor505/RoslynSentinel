@@ -12,6 +12,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;
@@ -470,7 +471,8 @@ public class EditEffectSeedAtLoadTests
         var context = new ToolCallContext("agent-a", "implementer", "RenameSymbol", "rename Create", 0) { SessionId = "session-1" };
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
-        var rename = await Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager).RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var rename = await provider.GetRequiredService<RefactoringSignatureService>().RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
         var root = _workspaceManager.GetSolutionRoot()!;
@@ -483,10 +485,10 @@ public class EditEffectSeedAtLoadTests
 
         var edit = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
-            Support.Basic.TestEngines.ValidationEngine(_workspaceManager),
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<ValidationEngine>(),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: _workspaceManager,
             editAttributionLedgerProvider: _workspaceManager);

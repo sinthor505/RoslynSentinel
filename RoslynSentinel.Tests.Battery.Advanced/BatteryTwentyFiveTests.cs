@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ════════════════════════════════════════════════════════════════════════════════
@@ -144,7 +145,8 @@ public class AnalysisEngineGapTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Used { public void Go() {} }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindUninstantiatedTypesAsync();
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<DeadCodeEngine>().FindUninstantiatedTypesAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result, Has.Some.Contains("Used"));
     }
@@ -190,7 +192,8 @@ public class Guard {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Outer { internal class Inner {} }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindInternalClassesThatCouldBePrivateAsync();
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<DeadCodeEngine>().FindInternalClassesThatCouldBePrivateAsync();
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result, Has.Some.Contains("Inner"));
     }
@@ -249,7 +252,8 @@ namespace Outer.Inner { public interface IBar { void Run(); } }
 ";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("App.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.DeadCodeEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindUnusedInterfacesAsync();
+        using var provider = TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<DeadCodeEngine>().FindUnusedInterfacesAsync();
         Assert.That(result, Is.Not.Null);
         Assert.That(result.Exists(r => r.Contains("'IFoo'")), Is.True, "global-namespace interface IFoo should be reported");
         Assert.That(result.Exists(r => r.Contains("'IBar'")), Is.True, "nested-namespace interface IBar should be reported");

@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 
@@ -91,14 +92,14 @@ public class C {
     [Category("SyntaxModernizationEngine")] // sentinel:auto-category
     public async Task ClassToRecord_ShouldHandleAttributesAndMethods()
     {
-        var config = Support.Basic.TestEngines.SentinelConfiguration();
+        using var provider = Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         SetSource(@"
 public class MyPoco {
     [Required]
     public string Name { get; set; }
     public void DoWork() {}
 }");
-        var modernizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, config);
+        var modernizationEngine = provider.GetRequiredService<SyntaxModernizationEngine>();
         var result = await modernizationEngine.ClassToRecordAsync("Test.cs", "MyPoco");
         // Bug 2 fix: properties with [Required] cannot use positional syntax (would drop attributes),
         // so class-body record with init accessors is generated instead.

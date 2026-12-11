@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -117,8 +118,9 @@ public class ReplaceSnippetNonProjectFileTests
     public async Task ReplaceSnippetAndDeleteFile_ExistingFileOutsideSolutionRoot_BothRefuseAsync()
     {
         using var seeded = SeededContosoOrders.Create(("notes.md", "alpha\n"));
-        var tools = TestTools.WorkspaceTools(seeded.Manager);
-        var writer = TestTools.WholeFileWriteTools(seeded.Manager, tools);
+        using var provider = TestTools.ToolContainer(seeded.Manager);
+        var tools = provider.GetRequiredService<WorkspaceTools>();
+        var writer = provider.GetRequiredService<WholeFileWriteTools>();
         var outsideDir = Directory.CreateTempSubdirectory("rs-outside-root-");
         try
         {

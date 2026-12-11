@@ -5,6 +5,7 @@ using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -26,8 +27,9 @@ public sealed class RenameSymbolTests
     public async Task RenameSymbol_ValidSymbol_RewritesDeclaration()
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         // "GetLabel" is declared on both Order and IService in SimpleSource -> disambiguate.
         var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
         var handle = located.Single();
@@ -63,8 +65,9 @@ public sealed class RenameSymbolTests
     {
         const string collideSource = "namespace TestProj;\npublic class Widget\n{\n    public int Alpha() => 1;\n    public int Beta() => 2;\n}\n";
         using var workspace = InMemoryWorkspace.Create(("Collide.cs", Crlf(collideSource)));
-        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
-        var symbolNavEngine = Support.Basic.TestEngines.SymbolNavigationEngine(workspace.Manager, NullLogger<SymbolNavigationEngine>.Instance);
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
         var located = await symbolNavEngine.LocateSymbolAsync("Alpha", containingType: "Widget");
         var handle = located.Single();
         var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "Beta");

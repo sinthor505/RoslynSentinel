@@ -7,6 +7,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -177,7 +178,8 @@ public class WriteChokepointGuardrailTests
     {
         var source = string.Join(eol, "namespace T;", "", "public class A", "{", "    public int X() => 1;", "}", "");
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
-        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
 
         var result = await engine.AddUsingDirectiveAsync(workspace.PathOf("A.cs"), "System.Linq");
 
@@ -194,7 +196,8 @@ public class WriteChokepointGuardrailTests
     {
         var source = string.Join(eol, "namespace T;", "", "public class A", "{", "    public int X(int a) => a;", "}", "");
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
-        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
         var solution = workspace.Manager.CurrentSolution!;
         var document = solution.GetDocument(solution.GetDocumentIdsWithFilePath(workspace.PathOf("A.cs")).Single())!;
 

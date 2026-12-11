@@ -7,6 +7,7 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Services.Basic;
 
@@ -681,7 +682,8 @@ public class InventoryRepository { }";
         // Fresh workspace manager with no solution set -> workspace itself is operational,
         // but no solution is loaded yet. The health check correctly distinguishes these.
         using var fresh = FakeWorkspaceManager.ReadWrite();
-        var freshEngine =Support.Basic.TestTools.WorkspaceHealthMiscService(fresh, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(fresh);
+        var freshEngine =provider.GetRequiredService<WorkspaceHealthMiscService>();
 
         var report = await freshEngine.GetWorkspaceHealthAsync();
 

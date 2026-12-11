@@ -7,6 +7,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -394,9 +396,9 @@ public class StaleReadEngineToolsTests
             AsAgent("agentA");
             manager.RecordObserved(new FilePathWrapper(file), withUnused);
             File.WriteAllText(file, externalWithUnused);
-            var config = TestEngines.SentinelConfiguration();
+            using var provider = TestTools.ToolContainer(manager);
             var impl = new WorkspaceProjectManagementService(
-                manager, TestEngines.StructuralRefinementEngine(manager, config), NullLogger<WorkspaceProjectManagementService>.Instance, TestEngines.SolutionStructureEngine(manager, config), backgroundReloadSource: manager, editAttributionLedgerProvider: manager);
+                manager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(), backgroundReloadSource: manager, editAttributionLedgerProvider: manager);
 
             var result = await impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused");
 

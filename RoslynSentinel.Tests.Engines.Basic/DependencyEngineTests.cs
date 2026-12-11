@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -28,7 +29,8 @@ public class DependencyEngineTests
         // AdhocWorkspace projects have no ProjectReferences and no .csproj file
         var solution = TestSolutionBuilder.CreateSolutionWithProject("OrderService", [("Order.cs", "public class Order { }")]);
         _workspaceManager.SetTestSolution(solution);
-        var report = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).GetProjectDependenciesAsync("OrderService", CancellationToken.None);
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var report = await provider.GetRequiredService<SolutionStructureEngine>().GetProjectDependenciesAsync("OrderService", CancellationToken.None);
         Assert.That(report.ProjectReferences, Is.Empty, "In-memory project has no project references");
         Assert.That(report.PackageReferences, Is.Empty, "In-memory project has no .csproj file to parse");
     }
@@ -38,7 +40,8 @@ public class DependencyEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class Foo { }")]);
         _workspaceManager.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SolutionStructureEngine>().GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
     }
 
     [Test]
@@ -48,7 +51,8 @@ public class DependencyEngineTests
         // -> FindUnusedReferences returns empty because the cast check for CompilationReference fails
         var solution = TestSolutionBuilder.CreateSolutionWithProject("PriceService", [("Price.cs", "public class Price { public decimal Amount { get; set; } }")]);
         _workspaceManager.SetTestSolution(solution);
-        var result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindUnusedReferencesAsync("PriceService");
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SolutionStructureEngine>().FindUnusedReferencesAsync("PriceService");
         Assert.That(result, Is.Empty, "AdhocWorkspace has no CompilationReferences to flag as unused");
     }
 }

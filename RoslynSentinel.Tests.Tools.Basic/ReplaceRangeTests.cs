@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -431,13 +432,14 @@ public class ReplaceRangeTests
         using var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         await manager.LoadSolutionAsync(fixture.SolutionPath);
         await fixture.AddFileToSolution(manager, relativePath, source, reloadSolution: true);
-        var validationEngine = TestEngines.ValidationEngine(manager);
+        using var provider = TestTools.ToolContainer(manager);
+        var validationEngine = provider.GetRequiredService<ValidationEngine>();
         var editImpl = new WorkspaceFileEditService(
             manager,
-            TestTools.WorkspaceReadNavigationService(manager, NullLogger<WorkspaceReadNavigationService>.Instance),
+            provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             validationEngine,
-            TestEngines.SymbolNavigationEngine(manager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: manager,
             editAttributionLedgerProvider: manager);

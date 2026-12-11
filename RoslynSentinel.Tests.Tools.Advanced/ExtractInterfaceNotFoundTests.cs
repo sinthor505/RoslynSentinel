@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -59,7 +60,8 @@ public sealed class ExtractInterfaceNotFoundTests
     {
         var original = "public class Plain\r\n{\r\n    public int Value => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
-        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspace.Manager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertIndexerToMethodAsync(workspace.PathOf("Source.cs")));
         Assert.That(ex!.Message, Does.Contain("No indexer is declared"));
         Assert.That(ex.Message, Does.Contain("GetFileOutline"));

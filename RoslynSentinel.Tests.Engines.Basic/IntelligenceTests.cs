@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -45,7 +46,8 @@ public class IntelligenceTests
         var projectIdB = ProjectId.CreateNewId();
         var solution = new AdhocWorkspace().CurrentSolution.AddProject(projectIdA, "ProjA", "ProjA", LanguageNames.CSharp).AddProject(projectIdB, "ProjB", "ProjB", LanguageNames.CSharp).AddProjectReference(projectIdA, new ProjectReference(projectIdB));
         _workspaceManager.SetTestSolution(solution);
-        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear should not be a cycle.");
     }
 
@@ -60,7 +62,8 @@ public class IntelligenceTests
         // A -> B
         solution = solution.AddProjectReference(projAId, new ProjectReference(projBId));
         _workspaceManager.SetTestSolution(solution);
-        var cycles = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).FindCircularDependenciesAsync();
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var cycles = await provider.GetRequiredService<SolutionStructureEngine>().FindCircularDependenciesAsync();
         Assert.That(cycles.Count, Is.Zero, "Linear dependency should not be flagged as circular.");
     }
 }

@@ -5,6 +5,7 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -1051,7 +1052,8 @@ public class C
     public async Task SafeDeleteSymbol_ContextSnippetMatchesNothing_ThrowsNotFound()
     {
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");
-        var refinementEngine = Support.Basic.TestEngines.StructuralRefinementEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+        var refinementEngine = provider.GetRequiredService<StructuralRefinementEngine>();
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await refinementEngine.SafeDeleteSymbolAsync("SafeDeleteMiss.cs", "Dup", "no such text anywhere", null, null));

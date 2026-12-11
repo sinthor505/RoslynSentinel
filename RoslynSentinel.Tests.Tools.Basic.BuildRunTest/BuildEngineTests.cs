@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
@@ -20,8 +22,8 @@ public class BuildEngineTests
     {
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
-        var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunQuickBuildAsync(ToolScope.solution, null, CancellationToken.None));
 
@@ -33,8 +35,8 @@ public class BuildEngineTests
         var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(TestSolutionBuilder.CreateEmptySolution());
         workspaceManager.SolutionPath = "C:/fake/EmptySolution.slnx";
-        var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         await Assert.ThrowsAsync<NoProjectsException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None));
 
@@ -48,7 +50,8 @@ public class BuildEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("PathlessProject", [("Sample.cs", "public class Sample { }")]);
         workspaceManager.SetTestSolution(solution.WithProjectFilePath(solution.ProjectIds[0], null));
         workspaceManager.SolutionPath = "C:/fake/Pathless.slnx";
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         var exception = await Assert.ThrowsAsync<BuildNotRunException>(async () =>
             await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ToolScope.project, scopeName: "PathlessProject"));
@@ -88,8 +91,8 @@ public class BuildEngineTests
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Core", "LegacyPricingHelper.cs"), obsoleteSource, reloadSolution: false);
-        var diagnosticEngine = TestEngines.DiagnosticEngine(workspaceManager);
-        var buildEngine = TestEngines.BuildEngine(workspaceManager, diagnosticEngine);
+        using var provider = TestTools.ToolContainer(workspaceManager);
+        var buildEngine = provider.GetRequiredService<BuildEngine>();
 
         var firstResult = await buildEngine.RunFullBuildAsync(CancellationToken.None);
         Assert.That(firstResult, Is.Not.Null);

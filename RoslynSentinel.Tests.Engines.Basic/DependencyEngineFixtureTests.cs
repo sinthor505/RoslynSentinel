@@ -3,6 +3,7 @@ using RoslynSentinel.Tests.Fakes;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -32,7 +33,8 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null, "Downstream project must exist in solution.");
 
         // Act
-        var result = await Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration()).GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
+        using var provider = Support.Basic.TestTools.ToolContainer(fake);
+        var result = await provider.GetRequiredService<SolutionStructureEngine>().GetProjectDependenciesAsync(downstreamProject!.Name, CancellationToken.None);
 
         // Assert: Verify exact references
         Assert.That(result, Is.Not.Null, "ProjectDependencyReport must not be null.");
@@ -58,7 +60,8 @@ public class DependencyEngineFixtureTests
         Assert.That(downstreamProject, Is.Not.Null);
 
         // Act
-        var unused = await Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration()).FindUnusedReferencesAsync(downstreamProject!.Name);
+        using var provider = Support.Basic.TestTools.ToolContainer(fake);
+        var unused = await provider.GetRequiredService<SolutionStructureEngine>().FindUnusedReferencesAsync(downstreamProject!.Name);
 
         // Assert: Verify UpstreamLib appears in unused list
         Assert.That(unused, Is.Not.Null, "Result list must not be null.");
@@ -89,7 +92,8 @@ public class SolutionStructureEngineFixtureTests
 
         var fake = FakeWorkspaceManager.ReadOnly();
         fake.SetTestSolution(solution);
-        var engine = Support.Basic.TestEngines.SolutionStructureEngine(fake, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(fake);
+        var engine = provider.GetRequiredService<SolutionStructureEngine>();
 
         var cycles = await engine.FindCircularDependenciesAsync();
 

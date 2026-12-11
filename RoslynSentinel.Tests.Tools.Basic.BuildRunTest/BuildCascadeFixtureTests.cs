@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Tests.Support.Basic;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Engines.Basic;
 
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
@@ -31,7 +33,8 @@ public class BuildCascadeFixtureTests
         {
             WriteFixtureSolution(root);
             using var workspaceManager = DiskProjectsWorkspace.Create(Path.Combine(root, "CascadeFixture.slnx"), "Base", "Mid", "Top");
-            var buildEngine = TestEngines.BuildEngine(workspaceManager, TestEngines.DiagnosticEngine(workspaceManager));
+            using var provider = TestTools.ToolContainer(workspaceManager);
+            var buildEngine = provider.GetRequiredService<BuildEngine>();
 
             var result = await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway);
 

@@ -5,6 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Battery.Advanced;
 // ────────────────────────────────────────────────────────────────────────────
@@ -78,7 +79,8 @@ public class AdvancedRefactoringEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
+        using var provider = TestToolsAdvanced.ToolContainer(_mgr);
+        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SyntaxModernizationEngine>().ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
     }
 
     [Test]
@@ -92,7 +94,8 @@ public class Greeter
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Greeter.cs", source)]);
         _mgr.SetTestSolution(solution);
-        var result = await TestEnginesAdvanced.SyntaxModernizationEngine(_mgr, Support.Basic.TestEngines.SentinelConfiguration()).ReplaceStringConcatWithInterpolationAsync("Greeter.cs");
+        using var provider = TestToolsAdvanced.ToolContainer(_mgr);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().ReplaceStringConcatWithInterpolationAsync("Greeter.cs");
         Assert.That(result.UpdatedText, Does.Contain("$\""), "result should use string interpolation syntax");
     }
 

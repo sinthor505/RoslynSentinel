@@ -11,6 +11,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -230,7 +231,8 @@ public class WidgetB { public string Label { get; set; } }
         var bundle = Path.Combine(projectDir, "Bundle.cs");
         await File.WriteAllTextAsync(bundle, "namespace MyApp;\npublic class Alpha { }\npublic class Beta { }\npublic class Gamma { }\n");
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
-        var engine = Support.Basic.TestEngines.BasicRefactoringEngine(workspaceManager, NullLogger<BasicRefactoringEngine>.Instance, Support.Basic.TestEngines.SentinelConfiguration());
+        using var provider = Support.Basic.TestTools.ToolContainer(workspaceManager);
+        var engine = provider.GetRequiredService<BasicRefactoringEngine>();
 
         var changes = await engine.MoveAllTypesToFilesAsync(bundle);
         var applied = await workspaceManager.ApplyProposedChangesAsync(changes, retryCount: 0, validateChanges: false);

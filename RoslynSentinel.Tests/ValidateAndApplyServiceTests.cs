@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests;
 
@@ -43,8 +44,9 @@ public class ValidateAndApplyServiceTests
         var manager = workspace.Manager;
         var file = workspace.PathOf("A.cs");
         // FakeWorkspaceManager does not implement IEditAttributionLedgerProvider, so this service has a null ledger.
-        var service = TestEngines.ValidateAndApplyService(manager);
-        var validation = TestEngines.ValidationEngine(manager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        using var provider = TestTools.ToolContainer(manager);
+        var service = provider.GetRequiredService<ValidateAndApplyService>();
+        var validation = provider.GetRequiredService<ValidationEngine>();
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source.Replace("=> 1", "=> \"bad\"") };
 
         ToolCallContext.Set(new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "rejected change with null ledger", 0));
@@ -61,8 +63,9 @@ public class ValidateAndApplyServiceTests
         const string source = "namespace T;\npublic class A\n{\n}\n";
         using var workspace = InMemoryWorkspace.Create(("A.cs", source));
         var file = workspace.PathOf("A.cs");
-        var service = TestEngines.ValidateAndApplyService(workspace.Manager);
-        var validation = TestEngines.ValidationEngine(workspace.Manager, TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
+        using var provider = TestTools.ToolContainer(workspace.Manager);
+        var service = provider.GetRequiredService<ValidateAndApplyService>();
+        var validation = provider.GetRequiredService<ValidationEngine>();
         var manager = System.Reflection.DispatchProxy.Create<IWorkspaceManager, ThrowingProxy>();
         var fact = new PreImageFact("pre-image");
         ((ThrowingProxy)(object)manager).ToThrow = new ToolPreconditionException("pre-image read refused") { Facts = [fact] };

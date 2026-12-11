@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -55,8 +57,9 @@ public sealed class ChangeNamespaceToolTests
     {
         using var fixture = new TestSolutionFixture();
         using var manager = await LoadWithFilesAsync(fixture);
-        var tools =Support.Basic.TestTools.CoreRefactoringTools(manager);
-        var workspaceTools =Support.Basic.TestTools.WorkspaceTools(manager);
+        using var provider = Support.Basic.TestTools.ToolContainer(manager);
+        var tools =provider.GetRequiredService<CoreRefactoringTools>();
+        var workspaceTools =provider.GetRequiredService<WorkspaceTools>();
         var widgetPath = PathIn(fixture, WidgetRelative);
         var consumerPath = PathIn(fixture, ConsumerRelative);
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);

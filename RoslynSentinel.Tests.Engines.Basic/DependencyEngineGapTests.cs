@@ -7,6 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -39,7 +40,8 @@ public class DependencyEngineGapTests
         Exception? caughtEx = null;
         try
         {
-            result = await Support.Basic.TestEngines.SolutionStructureEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).CheckPackageInconsistencyAsync();
+            using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
+            result = await provider.GetRequiredService<SolutionStructureEngine>().CheckPackageInconsistencyAsync();
         }
         catch (Exception ex) when (ex is System.IO.DirectoryNotFoundException or System.IO.FileNotFoundException or InvalidOperationException)
         {

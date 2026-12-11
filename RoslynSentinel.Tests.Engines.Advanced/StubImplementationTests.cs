@@ -4,6 +4,7 @@ using RoslynSentinel.Engines.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;
 /// <summary>
@@ -161,7 +162,8 @@ class C {
     }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "Parse");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "Parse");
         Assert.That(result.UpdatedText, Does.Contain("AsSpan(1, 3).ToString()"), "Substring(start,len) should become AsSpan(start,len).ToString()");
         Assert.That(result.UpdatedText, Does.Not.Contain(".Substring("));
     }
@@ -177,7 +179,8 @@ class C {
     }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "GetSuffix");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "GetSuffix");
         Assert.That(result.UpdatedText, Does.Contain("AsSpan(5).ToString()"));
         Assert.That(result.UpdatedText, Does.Not.Contain(".Substring(5)"));
     }
@@ -195,7 +198,8 @@ class C {
     }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "Process");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "Process");
         Assert.That(result.UpdatedText, Does.Not.Contain(".Substring("), "All Substring calls should be converted");
         Assert.That(result.UpdatedText.Split("AsSpan").Length - 1, Is.EqualTo(2), "Should have 2 AsSpan calls");
     }
@@ -210,7 +214,8 @@ class C {
     string B(string s) { return s.Substring(2, 3); }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "A");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "A");
         // Method A converted, B not
         Assert.That(result.UpdatedText, Does.Contain("AsSpan(0, 1)"), "Method A should be converted");
         Assert.That(result.UpdatedText, Does.Contain(".Substring(2, 3)"), "Method B should remain unchanged");
@@ -226,7 +231,8 @@ class C {
     string B(string s) { return s.Substring(2, 3); }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "");
         Assert.That(result.UpdatedText, Does.Not.Contain(".Substring("), "With no method name, all Substring calls in file should be converted");
     }
 
@@ -237,8 +243,9 @@ class C {
         const string source = "class C { void M() {} }";
         SetSource(source);
         // A missing method is a typed NotFound failure, not a returned result.
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-            await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "NonExistent"));
+            await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Method 'NonExistent' not found."));
     }
@@ -260,7 +267,8 @@ class C {
     }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Does.Contain("?? throw"), "var + null-check-throw should become coalescing throw");
         Assert.That(result.UpdatedText, Does.Not.Contain("if (x == null) throw"), "The standalone null-check-throw should be gone");
     }
@@ -280,7 +288,8 @@ class C {
     void DoWork(object o) {}
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Does.Contain("DoWork(x)"), "Statement after the null guard must be preserved");
     }
 
@@ -299,7 +308,8 @@ class C {
 }
 ";
         SetSource(source);
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
         // Has else -> should not be merged into coalescing throw
         Assert.That(result.UpdatedText, Does.Contain("if (x == null)"), "if-else null checks must not be transformed");
     }
@@ -310,7 +320,8 @@ class C {
     {
         const string source = "class C { void M() { int x = 1; } }";
         SetSource(source);
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Does.Contain("int x = 1"));
     }
 
@@ -319,7 +330,8 @@ class C {
     public async Task UseThrowExpressions_MissingFile_ThrowsNotFound()
     {
         SetSource("class C {}");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Missing.cs"));
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
@@ -472,7 +484,8 @@ class C {
 }
 ");
         var before = "s.Substring(1, 2)";
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseSpanForParsingAsync("Test.cs", "M");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseSpanForParsingAsync("Test.cs", "M");
         Assert.That(result.UpdatedText, Does.Not.Contain(before), "UseSpanForParsingAsync is no longer a no-op - must actually replace Substring");
     }
 
@@ -489,7 +502,8 @@ class C {
     }
 }
 ");
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, Support.Basic.TestEngines.SentinelConfiguration()).UseThrowExpressionsAsync("Test.cs");
+        using var provider = RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.ToolContainer(_workspaceManager);
+        var result = await provider.GetRequiredService<SyntaxModernizationEngine>().UseThrowExpressionsAsync("Test.cs");
         Assert.That(result.UpdatedText, Does.Contain("??"), "UseThrowExpressionsAsync is no longer a stub - must produce coalescing throw");
     }
 

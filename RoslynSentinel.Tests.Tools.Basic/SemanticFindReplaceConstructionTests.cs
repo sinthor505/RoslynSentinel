@@ -10,6 +10,7 @@ using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using Microsoft.Extensions.DependencyInjection;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -425,12 +426,13 @@ public class SemanticFindReplaceConstructionTests
         var changeId = data.GetProperty("changeId").GetString()!;
         Assert.That(ReadSeeded(ConsumersPath), Is.Not.EqualTo(ConsumersSource));
 
+        using var provider = Support.Basic.TestTools.ToolContainer(_workspaceManager);
         var editImpl = new WorkspaceFileEditService(
             _workspaceManager,
-           Support.Basic.TestTools.WorkspaceReadNavigationService(_workspaceManager, NullLogger<WorkspaceReadNavigationService>.Instance),
+           provider.GetRequiredService<WorkspaceReadNavigationService>(),
             NullLogger.Instance,
             _validationEngine,
-            Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance),
+            provider.GetRequiredService<SymbolNavigationEngine>(),
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
