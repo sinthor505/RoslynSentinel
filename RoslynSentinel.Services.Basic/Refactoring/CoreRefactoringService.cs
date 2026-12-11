@@ -237,11 +237,14 @@ public class CoreRefactoringService
     /// A refusal for a ChangeSignature list that the engine would accept but that does not do what it says, or null when the list is fine. Two cases: an entry with
     /// originalIndex that also carries a type or name differing from the existing parameter at that index (ChangeSignature keeps that parameter's type and name, so the
     /// request would be silently dropped); and a list that equals the current parameters exactly (nothing would change). A missing/empty type or name, or one equal to
-    /// the existing (type compared ignoring whitespace), is not a difference.
+    /// the existing (type compared ignoring whitespace), is not a difference. A name-only difference whose parameter has a declaration snippet carries a ready
+    /// RenameSymbol call for each such entry.
     /// </summary>
-    private static ResultError? RefuseUnchangeableParameterList(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
+    private static ResultError? RefuseUnchangeableParameterList(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing, IReadOnlyList<SymbolDeclarationSnippet?> snippets)
     {
         static string WithoutWhitespace(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
+        static bool TypeDiffers(ChangeSignatureParameterInput entry, MethodParameterInfo current) => !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.ParamType);
+        static bool NameDiffers(ChangeSignatureParameterInput entry, MethodParameterInfo current) => !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.ParamName;
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
@@ -251,15 +254,47 @@ public class CoreRefactoringService
             }
 
             var current = existing[index];
-            var typeDiffers = !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.ParamType);
-            var nameDiffers = !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.ParamName;
+            var typeDiffers = TypeDiffers(entry, current);
+            var nameDiffers = NameDiffers(entry, current);
             if (!typeDiffers && !nameDiffers)
             {
                 continue;
             }
 
             var asks = typeDiffers && nameDiffers ? $"type {entry.Type} / name {entry.Name}" : typeDiffers ? $"type {entry.Type}" : $"name {entry.Name}";
-            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
+            var options = "Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.";
+            if (!typeDiffers && index < snippets.Count && snippets[index] is not null)
+            {
+                var calls = new List<string>();
+                foreach (var renamed in entries)
+                {
+                    if (renamed.OriginalIndex is not int at || at < 0 || at >= existing.Count || at >= snippets.Count || snippets[at] is not { } snippet
+                        || TypeDiffers(renamed, existing[at]) || !NameDiffers(renamed, existing[at]))
+                    {
+                        continue;
+                    }
+
+                    var pairs = new List<(string Name, string Value)>
+                    {
+                        ("filePath", snippet.FilePath),
+                        ("contextSnippet", snippet.ContextSnippet),
+                        ("symbolName", existing[at].ParamName.TrimStart('@')),
+                        ("newName", renamed.Name!.Trim()),
+                    };
+                    if (snippet.LineBefore is not null)
+                    {
+                        pairs.Add(("lineBefore", snippet.LineBefore));
+                    }
+
+                    calls.Add(ToolCallHint.Call("RenameSymbol", pairs.ToArray()));
+                }
+
+                // TODO: the snippets are verified against the current file only; after the first rename a later call whose snippet shares that line no longer matches.
+                var staleness = calls.Count > 1 ? "\nEach contextSnippet quotes the file as it is now; a rename changes the lines the renamed parameter is on." : string.Empty;
+                options = $"One call per renamed parameter:\n{string.Join("\n", calls)}{staleness}";
+            }
+
+            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.ParamType} {current.ParamName}. {options}");
         }
 
         var isIdentity = entries.Count == existing.Count && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
@@ -312,9 +347,11 @@ public class CoreRefactoringService
                 };
             var changes = result.Changes;
             // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+            // Snippets are read only when a kept entry names itself, the one case that can end in a rename refusal.
+            var includeParameterSnippets = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrEmpty(p.Name));
+            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry, includeParameterSnippets: includeParameterSnippets);
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
-            if (targetShape is { } shapeForRefusal && RefuseUnchangeableParameterList(parameters, shapeForRefusal.Parameters) is { } unchangeableRefusal)
+            if (targetShape is { } shapeForRefusal && RefuseUnchangeableParameterList(parameters, shapeForRefusal.Parameters, shapeForRefusal.ParameterSnippets) is { } unchangeableRefusal)
             {
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {

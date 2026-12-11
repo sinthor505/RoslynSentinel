@@ -3,6 +3,10 @@ using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 
+using Microsoft.CodeAnalysis;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Tests.Tools.Basic;
 
 [TestFixture]
@@ -212,6 +216,30 @@ public sealed class ChangeSignatureDescriptionAndRefusalTests
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument, "asks for name first");
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
+    }
+
+    // The rename refusal's ready call is built from the shape's declaration snippet, so the snippet is checked here instead of the message text.
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
+    public async Task ChangeSignature_OriginalIndexWithNewName_IsRefusedAndShapeSnippetResolvesTheParameter()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first"), new ChangeSignatureParameterInput(OriginalIndex: 1) });
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
+
+        var engine = new SignatureEditEngine(workspace.Manager);
+        var shape = await engine.GetChangeSignatureTargetShapeAsync(new FilePathWrapper(workspace.PathOf("Calc.cs"), workspace.Manager.GetSolutionRoot()), "Add", includeParameterSnippets: true);
+        var snippet = shape!.ParameterSnippets[0]!;
+        var solution = workspace.Manager.CurrentSolution!;
+        var document = solution.GetDocument(solution.GetDocumentIdsWithFilePath(workspace.PathOf("Calc.cs")).Single())!;
+        var symbol = await SnippetSymbolLocator.FindNamedSymbolInSnippetAsync(document, snippet.ContextSnippet, "a", snippet.LineBefore, null, CancellationToken.None);
+        Assert.That(symbol, Is.InstanceOf<IParameterSymbol>());
+        Assert.That(symbol!.Name, Is.EqualTo("a"));
+        Assert.That(symbol.ContainingSymbol.Name, Is.EqualTo("Add"));
     }
 
     [Test]
