@@ -81,6 +81,7 @@ public class BuildIsolationTests
         }
 
         Assert.That(startInfo.Environment["ROSLYNSENTINEL_TEST_KEEP"], Is.EqualTo("kept"));
+        Assert.That(startInfo.Environment[BuildIsolation.DisableNodeReuseVariable], Is.EqualTo("1"));
         Assert.That(BuildIsolation.MsBuildPinnedVariables, Does.Contain("MSBUILD_EXE_PATH").And.Contain("MSBuildSDKsPath").And.Contain("MSBuildExtensionsPath"));
     }
 
