@@ -108,7 +108,8 @@ public class Equal
         var result = await ParameterRenameCascade.RenameWithCounterpartsAsync(
             _solution, parameter, "other", new SymbolRenameOptions(), CancellationToken.None);
 
-        var objectRow = result.Counterparts.Single(c => c.Member == "object.Equals(object)");
+        // The metadata declaration is nullable-annotated, so its display string carries the "?".
+        var objectRow = result.Counterparts.Single(c => c.Member == "object.Equals(object?)");
         Assert.That(objectRow.Outcome, Is.EqualTo(ItemOutcome.Skipped));
         Assert.That(objectRow.FilePath, Is.Null);
         Assert.That(objectRow.Line, Is.Null);
