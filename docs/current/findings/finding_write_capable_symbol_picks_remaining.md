@@ -4,7 +4,7 @@
 
 ## Context
 
-Step 20 of [plan_resolver_reads_and_ratchet](../plans/plan_resolver_reads_and_ratchet.md) added `SymbolPicks_AreOnlyInTheBaseline`; its baseline `docs/known-symbol-picks.txt` holds 262 picks in 201 members. This lists which of them a writing tool can reach.
+Step 20 of [plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md) added `SymbolPicks_AreOnlyInTheBaseline`; its baseline `docs/known-symbol-picks.txt` holds 262 picks in 201 members. This lists which of them a writing tool can reach.
 
 Method: a temporary probe (not committed) loaded the solution and walked `SymbolFinder.FindReferencesAsync` from each member holding a pick up to methods marked `[McpServerTool]`, skipping test projects, `nameof` and doc comments. A writing tool is one without `ReadOnly = true`. Limits:
 

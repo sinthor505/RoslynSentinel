@@ -1,7 +1,13 @@
 # Finding: symbol lookups can act on the wrong target through first-match picks and silent fallbacks
 
-**Status:** IN PROGRESS 2026-12-09. Plan 1 of 3 IMPLEMENTED: plans/closed/plan_resolver_foundation.md (parent
-plans/plan_shared_symbol_resolver_refuses_wrong_targets.md); it fixed the four worst cases (SafeDelete, InlineMethod, InlineClass, Member replace/remove container). The writing-tools and selectors-and-reads plans are not written.
+**Status:** IN PROGRESS 2026-12-11. Resolver plans 1-4 are implemented (the four worst cases, the wrong-target write paths, narrowing parameters, the read side and a wider ratchet); the open Basic write-side picks wait for plan 5 (`plan_resolver_write_residue`, not written).
+
+Parent plan: [plan_shared_symbol_resolver_refuses_wrong_targets](../plans/plan_shared_symbol_resolver_refuses_wrong_targets.md)
+(its "D6 check" says what is left). Closed plans: [1](../plans/closed/plan_resolver_foundation.md),
+[2](../plans/closed/plan_resolver_writing_tools.md), [3](../plans/closed/plan_resolver_selector_parameters.md),
+[4](../plans/closed/plan_resolver_reads_and_ratchet.md). Current baselined picks:
+[finding_write_capable_symbol_picks_remaining](./finding_write_capable_symbol_picks_remaining.md). The site list below is the
+2026-12-08 audit as written; it was not re-checked site by site, so do not read a line there as still open.
 
 ## Context
 

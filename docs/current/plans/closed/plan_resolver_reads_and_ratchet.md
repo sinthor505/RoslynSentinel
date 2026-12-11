@@ -1,14 +1,14 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-19 done (`890c7095` to `4dc0a899`).
+**Status:** IMPLEMENTED 2026-12-11. All 21 steps are done (`890c7095..13904f54`), and the whole-solution build and every test project passed at `13904f54` with 0 failures.
 
-**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
-Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
+**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 5.
+Sibling: [plan_resolver_selector_parameters](./plan_resolver_selector_parameters.md) (plan 3).
 
 ## Problem
 
 Read-side lookups still prefer, widen or take the first, and the ratchet misses most pick patterns (parent D6 criterion 3).
-Evidence: [finding_lookups_pick_wrong_target_on_first_match_or_fallback](../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
+Evidence: [finding_lookups_pick_wrong_target_on_first_match_or_fallback](../../findings/finding_lookups_pick_wrong_target_on_first_match_or_fallback.md).
 Grounding at `f6670a40` (2026-12-10), read from source, nothing run:
 
 - File-scoped caller and implementation search treats same-signature members of unrelated types as one (`GetOverloadKey`,
@@ -90,10 +90,10 @@ Owner decisions of 2026-12-10 (dialog), on the recovery audit (every refusal pat
   returns its result, possibly empty; never `[]`, null or a default for an unresolved target. Applies to every engine method this plan
   touches, each tested for both outcomes; callers that read empty as "not found" (the `QuerySymbolRelationships` broaden-on-empty
   pass, `CompilerErrorLookupHelper`) handle the exception explicitly. This applies principle 1 of
-  [proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md).
+  [proposal_throw_typed_exceptions_not_failure_results](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md).
 - **Q27: plan 4 is the last resolver plan; general follow-ups go to roadmap Phase 5.** Phase 5 absorbs the ~60 silent-empty lookups
   (typed-throws proposal S2 survey), a redesign of
-  [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
+  [plan_central_engine_throw_and_lookup_helpers](../plan_central_engine_throw_and_lookup_helpers.md) on plan 4's shared lookups, and
   ready-call rendering. Owner: these were waiting on the roadmap, which this resolver work has delayed.
 
 Owner answers of 2026-12-10 (dialog 2):
@@ -176,8 +176,8 @@ Owner answers of 2026-12-10 (chat, after re-grounding):
   to `containerName` (owner, 2026-12-10). Owner: tools using
   different terms for the same thing is a problem being eliminated.
 - **Q39: the parameter-rename tool gap is fixed in a separate session, never by hand.** No tool renames a parameter (probe calls
-  and outputs: [blocking_error_no_tool_renames_a_parameter](../blockers/blocking_error_no_tool_renames_a_parameter.md)).
-  [plan_parameter_rename](./plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
+  and outputs: [blocking_error_no_tool_renames_a_parameter](../../blockers/blocking_error_no_tool_renames_a_parameter.md)).
+  [plan_parameter_rename](../plan_parameter_rename.md) is APPROVED at `5fd36dd6` and being implemented (its Steps 1-3 landed:
   `54f02c55`, `37161c9d`, `c9fe4ff7`). Its Step 5 delivers `RenameSymbol(filePath, contextSnippet, symbolName, newName)` with
   `renameCounterparts` (default true) updating named arguments in every project (its Step 7 adds tests); string literals and
   goldens come back in `residualMentions` (`String` / `NonSource`) for hand fixes. Step 11 runs after that plan's tool lands.
@@ -238,7 +238,7 @@ Owner answer of 2026-12-10 (implementation start, staleness check):
 
 ## Re-grounding for the rewrite (2026-12-10, at `03b6d314`; nothing built or run)
 
-- **Order:** [plan_readfile_native_paging](./closed/plan_readfile_native_paging.md) was implemented first and closed at
+- **Order:** [plan_readfile_native_paging](./plan_readfile_native_paging.md) was implemented first and closed at
   `a468b167` (session f9); its files are free. It shifted anchors in `WorkspaceFileEditService.cs`,
   `WorkspaceReadNavigationService.cs` and `WorkspaceReadNavigationTools.cs` (Steps 3, 5 and 6): re-verify them at the
   readiness review. It changed no resolution or ambiguity text, and no parameters. Goldens are regenerated in both `Tests.Harness` and
@@ -334,17 +334,17 @@ changes a tool schema (Steps 10, 11, 13, 17, 18) regenerates both golden sets (`
 step leaves a red golden.
 
 Overlap:
-- [plan_readfile_native_paging](./closed/plan_readfile_native_paging.md) closed at `a468b167`; its files are free.
-- [plan_parameter_rename](./plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
+- [plan_readfile_native_paging](./plan_readfile_native_paging.md) closed at `a468b167`; its files are free.
+- [plan_parameter_rename](../plan_parameter_rename.md) is IMPLEMENTED. Shared files: `SnippetSymbolLocator.cs` (its Step 1 added `FindNamedSymbolInSnippetAsync`,
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
   Steps 1-9 are committed (`9d90732d`: the `RenameSymbol` route Step 11 uses; `c77d03f1`: ChangeSignature rename refusal and
   regenerated goldens; `65c501f5`: `PreviewRenameImpactAsync` through the shared locator); its files are free.
-- [plan_parameter_rename_phase2](./closed/plan_parameter_rename_phase2.md) is DRAFT (untracked, another session's; do not edit it). It
+- [plan_parameter_rename_phase2](./plan_parameter_rename_phase2.md) is DRAFT (untracked, another session's; do not edit it). It
   expects to edit `SignatureEditEngine.cs` (Step 19 here), `BasicRefactoringEngine.cs` and the `ChangeSignature` result and
   goldens, and shares the claude-lean schema headroom (178).
-- [plan_unknown_parameter_rejection_reduction](./plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches
+- [plan_unknown_parameter_rejection_reduction](../plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches
   `SymbolNavigationEngine.cs`.
 - Base: Step 1 records HEAD as the plan's base commit. Re-run `ListAgents` and `Git(status)` at the start and before Steps 6, 9, 13,
   14 and 19; a shared file another session holds uncommitted waits (`peer-coordination` skill).
@@ -1146,6 +1146,9 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 20 - the ratchet catches symbol picks
+- Done: `13904f54`
+  (baseline `docs/known-symbol-picks.txt`: 262 picks; 209 of them reachable from a writing tool, listed in
+  [finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md))
 - Files: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs`, `docs/known-symbol-picks.txt` (new),
   `docs/current/findings/finding_write_capable_symbol_picks_remaining.md` (new)
 - Depends on: 1-19 (Step 11 not required)
@@ -1173,6 +1176,9 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 21 - final check, docs, close
+- Done: 2026-12-11 (docs close-out; whole-solution build and every test project passed at `13904f54` with 0 failures; the one
+  new non-CS0618 warning from this plan was fixed in `28d632a5`; no `NotImplementedException` stub under
+  `RoslynSentinel.Common/Resolution`)
 - Files: `docs/current/references/reference_selector_gap_options.md`, the finding, the parent plan, `docs/current/TODO.md`, the roadmap Phase 5
   entry for ready-call rendering
 - Depends on: 1-20
@@ -1286,6 +1292,13 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 `GetMemberSourceAsync`'s tuple (Step 13 TODO); merging the two ratchet baselines (Step 20 TODO).
 
 ## Risks and open decisions
+
+Open at close, for plan 5:
+
+- **Plan 5 should first classify the whole Basic table** of
+  [finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md) (89 members,
+  123 picks) in one read-only pass, because "Plan 5 inputs" names only the write sites known before the ratchet could list
+  them. Recommendation: yes.
 
 Open after Steps 16-19 (owner away):
 

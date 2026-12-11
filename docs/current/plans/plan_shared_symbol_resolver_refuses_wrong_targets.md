@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 implemented 2026-12-10, plan 4 APPROVED 2026-12-10 (see Progress).
+**Status:** IN PROGRESS 2026-12-11. Parent of five plans: plans 1-4 are implemented, plan 5 (Basic write residue) is not written, and success criterion D6 (2) does not hold until it lands (see D6 check).
 
 ## Problem
 
@@ -126,14 +126,43 @@ Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./clos
   missing narrowing parameter when a gap bites; no surface-wide sweep. Evidence:
   [finding_recorded_ambiguous_results_are_mostly_overloads](../findings/finding_recorded_ambiguous_results_are_mostly_overloads.md).
 
+Plan 4 amendments (2026-12-10, [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md)):
+
+- **D28 amended: five plans.** The open Basic write-side picks are plan 5 (plan 4 Q17).
+- **D6 exceptions:** the ratchet limits (plan 4 Q8, criterion 3) and the Advanced and Experimental write picks (plan 4 Q9, criterion 2).
+- **D10 amended (plan 4 Q40):** in usage search, one override or implementation family is one target.
+- **D14 superseded for reads (plan 4 Q31, Q34):** `ReadFile(memberName)` and `Member(view)` with `preferredTarget` omitted are
+  Ambiguous over other same-named matches by default; a startup setting restores "the type wins".
+- **Usage search and view selectors are named `containerName` on every tool (plan 4 Q35, Q38);** `containingType` is gone.
+
 ## Progress
 
-| Plan | Content | State |
+| Plan | Content | State | Effort |
+| --- | --- | --- | --- |
+| 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 | L |
+| 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 | U |
+| 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 | M |
+| 4 [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md) | read-side picks, retry call per candidate row, `TraceVariableLifetime` (D19), `Search(references/callers)` signature and `symbolKind`, `containerName` on every tool, ratchet | done 2026-12-11 (`890c7095..13904f54`) | L |
+| 5 `plan_resolver_write_residue` | Basic write-side picks ("Plan 5 inputs" and Q18-Q21 in plan 4), after one read-only classification of the Basic table in [finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md) | **next**, not written | M |
+
+## D6 check
+
+Checked 2026-12-11 against source and docs at plan 4's close; no test was run for this check (plan 4 records a full green suite
+at `13904f54`).
+
+| D6 criterion | Verdict | Evidence |
 | --- | --- | --- |
-| 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
-| 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 |
-| 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 |
-| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | **next**, APPROVED 2026-12-10 (21 steps) |
+| (1) tests for `InlineMethod`, `InlineClass`, Member replace/remove, SafeDelete | holds | The tests exist: `SafeDeleteTargetTests`, `BugFixTests.InlineMethod_InterfaceMemberDeclaredFirst_RemovesOnlyTheInlinedMethod`, `BatteryThirtyOneTests.InlineClass_*` (two), `MemberTargetToolTests.Replace_WrongContainer_IsNotFoundAndWritesNothing` and `.Remove_WrongContainer_IsNotFoundAndWritesNothing`. "Fails before" is as plan 1 recorded it, not re-run. |
+| (2) every write-capable site is on the shared resolver or an approved exception | **does not hold** | Approved: D32 (low-use tools) and plan 4 Q9 (Advanced and Experimental: 86 baselined picks). Open: 123 picks in 89 members are reachable from a Basic writing tool. They are not classified, so some may be guarded or on a read path; the sites named in plan 4's "Plan 5 inputs" are known write defects, and plan 5 is not written. |
+| (3) the ratchet catches the patterns it missed | holds under plan 4 Q8 | `FirstMatchRatchetTests.SymbolPicks_AreOnlyInTheBaseline` (baseline `docs/known-symbol-picks.txt`). Q8's exception names first-hit `foreach` loops and `??` fallbacks. The rule also skips lambdas that read a position (`IsCountedPick`), so line picks, which the finding listed as a miss, stay undetected; so do picks over a receiver it does not recognise as a symbol set. |
+| (4) correctly targeted calls behave as before; no new mandatory parameter | partly | No new mandatory parameter: the added selectors are optional. Behaviour changed for some correct calls by owner decision: `containingType` renamed with no alias (Q35, Q38), a named container narrows usage hits (Q41), variable trace uses the exact line (Q5). **Open:** a snippet such as `new System.Text.StringBuilder()` is now Ambiguous because namespace parts count as identifiers (plan 4, Risks; recommendation: do not count namespaces). |
+
+Left before this plan can be IMPLEMENTED:
+
+1. Write and run plan 5.
+2. Owner call on the namespace-identifier snippet case (criterion 4), and on the other "to confirm" items under plan 4's Risks,
+   which are now in a closed plan.
+3. Confirm that the undetected line picks are acceptable under Q8 (criterion 3).
 
 ## Current design
 
@@ -142,8 +171,8 @@ container matching; no preference or fallback picks except D12, D13, D14 (reads)
 rewrite; narrowing parameters on the frequent tools that lack them (container, signature inside `methodName`; the rest as
 gaps bite); a resolver test project with a shared ambiguity corpus; a wider ratchet.
 Left out: project, document and snippet-text lookups (except D13); harmless `First()` uses; the eval itself; the hash selector
-(parked); typed lookup facts and a renderer (Phase 5).
-Exceptions: none. Still open: none.
+(parked); typed lookup facts (Phase 5; plan 4 Q37 built the retry-call renderer for the shared lookups).
+Exceptions: D32, plan 4 Q8 and Q9. Still open: see D6 check.
 
 ## Execution rules
 

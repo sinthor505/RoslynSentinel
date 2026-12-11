@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Resolver plan 4 of 4, reads and ratchet - resolved (2026-12-11)
+
+Resolver plan 4 of 4, reads and ratchet (2026-12-09) - read-side picks refuse or disclose, exact retry call per candidate row, override/implementation families as one usage target, `TraceVariableLifetime` (D19), `Search(references/callers)` signature and `symbolKind`, `containerName` on every tool, wider ratchet; APPROVED 2026-12-10, 21 steps; effort L - [plan](plans/closed/plan_resolver_reads_and_ratchet.md)
+
+Evidence: IMPLEMENTED 890c7095..13904f54 (warning fix 28d632a5); whole-solution build and every test project passed at 13904f54 with 0 failures
+
 ## Roslyn Features engine audit - resolved (2026-12-11)
 
 Roslyn Features engine audit (2026-12-11) - per engine operation a call, copy or keep verdict against Roslyn Features at the 5.12.0 pin; the headless public-API route is probed (refactorings, code fixes, IDE analyzers; ChangeSignature and ExtractInterface through reflected options); plus a host adapter proposal and VS Code prior art; read-only, 14 steps; effort L - [plan](plans/closed/plan_roslyn_features_engine_audit.md)

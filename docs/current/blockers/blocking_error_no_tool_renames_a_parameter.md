@@ -4,7 +4,7 @@
 
 ## What was being attempted
 
-Resolver plan 4 ([plan_resolver_reads_and_ratchet](../plans/plan_resolver_reads_and_ratchet.md), decisions Q35 and Q38)
+Resolver plan 4 ([plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md), decisions Q35 and Q38)
 renames the tool parameter `containingType` to `containerName`, so that every tool uses one term for "the type that holds the
 member". The rename needs a semantic route that also updates named-argument call sites.
 

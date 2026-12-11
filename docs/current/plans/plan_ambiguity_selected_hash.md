@@ -1,6 +1,6 @@
 # Plan: selectedHash - a copy-paste way to pick one candidate when a name is ambiguous
 
-**Status:** SUPERSEDED 2026-12-10 by resolver plan 3 Q9 (narrowing parameters, no hash). Resolver plan 4 ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md), Q44) records the supersession; ChangeSignature-style selection is covered by plan 4's per-candidate retry calls (Q16/Q37). Earlier: DRAFT 2026-10-25, approach agreed in chat (hash shown in the ambiguity error, optional `selectedHash` parameter, retry calls via `ToolCallHint`); nothing built.
+**Status:** SUPERSEDED 2026-12-10 by resolver plan 3 Q9 (narrowing parameters, no hash). Resolver plan 4 ([plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md), Q44) records the supersession; ChangeSignature-style selection is covered by plan 4's per-candidate retry calls (Q16/Q37). Earlier: DRAFT 2026-10-25, approach agreed in chat (hash shown in the ambiguity error, optional `selectedHash` parameter, retry calls via `ToolCallHint`); nothing built.
 
 ## Problem
 Step 9 of [plan_first_match_ambiguity_audit.md](closed/plan_first_match_ambiguity_audit.md) made name-keyed lookups refuse an ambiguous name (`NameTargetLookup.RequireSingle` throws `ToolAmbiguousMatchException`). Two tools then have no way to say which candidate is meant:

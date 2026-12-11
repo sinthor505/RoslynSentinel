@@ -337,8 +337,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `Common` (layering proposal D-Q107). `RequireDocument` does not qualify: its throw point `DocumentLookupResult.GetDocumentOrThrow` has
   `Common` callers, so it is converted in place. Added 2026-12-10 (owner, resolver plan 4 Q23): the tool layer renders one ready
   retry call per `AmbiguousCandidate` row from the checked selector values engines attach (for the calling tool, or an orienting
-  `Search`/`ReadFile` call when no selector fits); until then engines list the values tool-neutrally
-  ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md)). Also absorbed 2026-12-10 (owner, resolver plan 4 Q27):
+  `ReadFile` call when no selector fits). Built for the shared lookups by resolver plan 4 (Q37, done 2026-12-11,
+  [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md)): engines attach `CandidateSelection` values,
+  `CandidateCallRenderer` (`RoslynSentinel.Common/Resolution`) renders the call and the automatic-pick note. Left to Phase 5:
+  ready-call rendering for refusal paths that plan did not touch, the resolution trace for engine lookups outside the shared
+  ones, and a wire trace-detail knob (plan 4 Q29, deferred). Also absorbed 2026-12-10 (owner, resolver plan 4 Q27):
   the about 60 silent-empty lookups that return `[]` or null for an unresolved target
   ([proposal_throw_typed_exceptions_not_failure_results](../proposals/proposal_throw_typed_exceptions_not_failure_results.md), S2
   survey; rule: not found throws, found may be empty), and a redesign of

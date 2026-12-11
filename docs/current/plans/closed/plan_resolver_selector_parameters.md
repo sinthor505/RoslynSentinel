@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED 2026-12-10. 5f907241, c74551b1, 6ea743a0, 891089b6, eebb1e86, a133810a, 6ae575ea, c9bd996f, 6374f99d, baf917e7, 97257312, f6670a40; full suite 0 failed. Eleven steps: signature-in-`methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, the D35 precheck fix, a selector-gap reference doc and `CLAUDE.md` line; the hash selector is dropped.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 3 of 4
-(Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](../plan_resolver_reads_and_ratchet.md).
+(Q2 split the parent's plan 3 in two; plans 1 and 2 are closed). Sibling: [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
 
 ## Problem
 
@@ -28,7 +28,7 @@ Owner decisions of this session, 2026-12-09 (the parent's D1-D38 apply and are n
 - **Q1: D25 (engines throw facts, the tool layer writes the text) is not built here.** Owner: "all of this is largely
   untested/unproven, so I don't want to build a lot of complex machinery where it's not needed (i.e. repo-wide)." D25/D34 go back
   to roadmap Phase 5 (reopens D34). No lookup fact type, renderer or `retryCall` twin.
-- **Q2: two plans.** This plan and plan 4 ([plan_resolver_reads_and_ratchet](../plan_resolver_reads_and_ratchet.md): read-side
+- **Q2: two plans.** This plan and plan 4 ([plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md): read-side
   picks, D19, helper deletion, ratchet, and the `Search(references/callers)` selectors). The parent gets a plan 4 row and D28 is
   amended at finalize.
 - **Q3: helper deletion A (belongs to plan 4).** Delete `PreferNonInterfaceMember`, `FilterByContainingType` and the
@@ -381,7 +381,7 @@ Pairs (disjoint files, one build at a time): Steps 1 and 2; Steps 3 and 5; Steps
 ### Step 11 - regenerate pins and close
 - Done: f6670a40 and the closing commit. claude-lean schema total 50708 of 51000. Added with the owner during the run: baf917e7 (the `ChangeSignature` signature-miss retry keeps `containerName`), 97257312 (precheck test for an implemented interface member).
 - Files: tool-surface goldens, `docs/known-long-message-pins.txt` if it moves, this plan, the parent plan, `docs/current/TODO.md`,
-  `docs/current/plans/plan_resolver_reads_and_ratchet.md`
+  `docs/current/plans/closed/plan_resolver_reads_and_ratchet.md`
 - Depends on: Steps 1-10
 - Lane: main session
 - Effect: text-neutral
