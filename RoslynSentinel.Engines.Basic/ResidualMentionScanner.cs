@@ -156,6 +156,28 @@ public static class ResidualMentionScanner
         return mentions;
     }
 
+    /// <summary>
+    /// Scans one post-rename document for whole-word, case-sensitive mentions of the simple name <paramref name="name"/>
+    /// whose match start lies inside <paramref name="scope"/>. Same buckets and one-mention-per-line rule as the solution scan.
+    /// </summary>
+    public static async Task<List<ResidualMention>> ScanAsync(Document document, TextSpan scope, string? solutionRoot, string name, CancellationToken cancellationToken)
+    {
+        var mentions = new List<ResidualMention>();
+        var path = document.FilePath;
+        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(path))
+        {
+            return mentions;
+        }
+
+        var pattern = BuildPattern(name, isNamespace: false);
+        var text = await document.GetTextAsync(cancellationToken);
+        var content = text.ToString();
+        var matches = pattern.Matches(content).Where(match => scope.Contains(match.Index));
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        AddMentions(mentions, matches, content, text, new FilePathWrapper(path, solutionRoot), root, isCSharp: true);
+        return mentions;
+    }
+
     private static bool IsSkippedDirectoryName(string name)
     {
         foreach (var skipped in SkippedDirectoryNames)
@@ -345,7 +367,7 @@ public static class ResidualMentionScanner
 
     // One mention per line (first match on the line decides the bucket). Precedence: PathLike, NonSource, then
     // Comment/String/Code from the syntax tree for .cs.
-    private static void AddMentions(List<ResidualMention> mentions, MatchCollection matches, string content, SourceText text, FilePathWrapper filePath, SyntaxNode? root, bool isCSharp)
+    private static void AddMentions(List<ResidualMention> mentions, IEnumerable<Match> matches, string content, SourceText text, FilePathWrapper filePath, SyntaxNode? root, bool isCSharp)
     {
         var lastLine = -1;
         foreach (Match match in matches)
