@@ -567,4 +567,23 @@ public class MyService
                 Is.Not.Empty);
         }
     }
+
+    [Test]
+    [Category("RenameImpactPreview")]
+    public async Task PreviewRenameImpact_DeclarationSnippet_ResolvesParameter()
+    {
+        // The snippet starts at the method declaration; the target is the parameter it names, whose two
+        // uses are the only references (the method itself has none).
+        SetSource("public class Service\n{\n    public void Run(string value)\n    {\n        var copy = value;\n        value = copy;\n    }\n}", "Service.cs");
+
+        var preview = await _discoveryEngine.PreviewRenameImpactAsync(
+            "Service.cs", "value", contextSnippet: "public void Run(string value)");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(preview.SymbolName, Is.EqualTo("value"));
+            Assert.That(preview.TotalReferences, Is.EqualTo(2));
+            Assert.That(preview.FilesAffected, Is.EqualTo(1));
+        }
+    }
 }
