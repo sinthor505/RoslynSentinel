@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** IN PROGRESS 2026-12-10. Steps 1-4 done (`890c7095`, `5654a183`, `116abe7c`, `622e62fa`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-8 done (`890c7095` to `8aeede26`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -553,6 +553,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 5 - verified selector values on every candidate row
+- Done: `74a8a625` (the `BuildDeclarationRows` pick is baselined in `dc1e9a2b`)
 - Files: `RoslynSentinel.Engines.Core/Resolution/CandidateSelectionBuilder.cs` (new), `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`,
   `RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs`, `RoslynSentinel.Engines.Basic/UsageTargetResolver.cs`,
   `RoslynSentinel.Engines.Core/Resolution/TypeNameLookup.cs`, `RoslynSentinel.Tests.Resolution/CandidateSelectionBuilderTests.cs` (new),
@@ -591,6 +592,8 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 6 - render retry calls and compact rows at the tool boundary
+- Done: `d5d29a31`, test updates `ef51b729`, `8aeede26` (snippet-miss refusals carry rows too; usage-search retry values work
+  after Steps 9-10)
 - Files: `RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs`, `RoslynSentinel.Common/AmbiguousCandidate.cs`,
   `RoslynSentinel.Services.Core/ToolErrorMapper.cs`, `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`
   (`BuildHintForCandidates`), `RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs`, `RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs`,
@@ -647,6 +650,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: L
 
 ### Step 7 - selection notes and trace logging
+- Done: `dc1e9a2b`
 - Files: `RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`,
   `RoslynSentinel.Common/SentinelCallToolResult.cs`, `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`,
   `RoslynSentinel.Tests.Server/SelectionNoteTests.cs` (new)
@@ -665,6 +669,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 8 - payloads that cannot carry a note get named results (Q30)
+- Done: `8298f66c`, `67afdf11` (`SyncInterface` verify returns `{implementors}`; no golden moved)
 - Files: `RoslynSentinel.Common/Data/TypeHierarchyReport.cs`, `RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs`
   (`VerifyInterfaceCompletenessAsync` return type), `RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs`
   (`GetTypeInfo` anonymous `{ Hierarchy, Members }`, about `:336`), `RoslynSentinel.Tools.Advanced/AdvancedRefactoringTools.cs`
@@ -1270,6 +1275,14 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 `GetMemberSourceAsync`'s tuple (Step 13 TODO); merging the two ratchet baselines (Step 20 TODO).
 
 ## Risks and open decisions
+
+Open after Steps 5-8 (owner away 2026-12-10; nothing below blocks a step):
+
+- **Rows still carry `filePath` and `line` on the wire** (Q37's field list omits them; `location` repeats both).
+  Recommendation: remove them.
+- **Retry calls repeat large arguments** such as `newMemberSource` on up to 10 rows. Recommendation: a named placeholder for
+  long values, which relaxes Q16's exact-call rule.
+
 
 - **Q3 and Q6-Q13, Q15 were taken as recommended while the owner was away;** the owner reviewed the list on 2026-12-10 and
   reopened only Q1 and Q14 (settled by Q40). Changing Q3 changes Step 14; changing Q7 changes Steps 1 and 9-12.
