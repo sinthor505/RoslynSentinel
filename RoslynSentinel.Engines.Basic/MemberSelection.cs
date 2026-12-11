@@ -1,8 +1,8 @@
 using System.Text;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -32,38 +32,14 @@ namespace RoslynSentinel.Engines.Basic;
 /// </summary>
 public static class MemberSelection
 {
-    private const string TightCharacters = "<>,[]?.()";
 
-    /// <summary>True when the memberNames entry is a signature (contains '('), false when it is a bare name.</summary>
-    public static bool IsSignatureEntry(string entry) => entry.Contains('(');
+    /// <inheritdoc cref="SignatureEntries.IsSignatureEntry"/>
+    [Obsolete("Use SignatureEntries.IsSignatureEntry")]
+    public static bool IsSignatureEntry(string entry) => SignatureEntries.IsSignatureEntry(entry);
 
-    /// <summary>
-    /// Collapses whitespace runs to one space and removes whitespace adjacent to any of <c>&lt; &gt; , [ ] ? . ( )</c>;
-    /// the result is trimmed. Idempotent. Applied to both the caller's text and declaration text before comparing.
-    /// </summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        var pendingSpace = false;
-        foreach (var c in text)
-        {
-            if (char.IsWhiteSpace(c))
-            {
-                pendingSpace = builder.Length > 0;
-                continue;
-            }
-
-            if (pendingSpace && !TightCharacters.Contains(c) && !TightCharacters.Contains(builder[builder.Length - 1]))
-            {
-                builder.Append(' ');
-            }
-
-            pendingSpace = false;
-            builder.Append(c);
-        }
-
-        return builder.ToString();
-    }
+    /// <inheritdoc cref="SignatureEntries.Normalize"/>
+    [Obsolete("Use SignatureEntries.Normalize")]
+    public static string Normalize(string text) => SignatureEntries.Normalize(text);
 
     // Why a second matcher exists: SignatureOf prints type parameters and NormalizeSignatureEntry keeps parameter names,
     // which MoveMember/ExtractMembers entries and their pinned tests rely on; MatchesSignature accepts loose entries
@@ -79,10 +55,10 @@ public static class MemberSelection
         {
             var modifiers = string.Join(" ", parameter.Modifiers.Select(m => m.Text));
             var type = parameter.Type?.ToString() ?? string.Empty;
-            parameters.Add(Normalize(modifiers.Length == 0 ? type : modifiers + " " + type));
+            parameters.Add(SignatureEntries.Normalize(modifiers.Length == 0 ? type : modifiers + " " + type));
         }
 
-        var name = Normalize(method.Identifier.Text + (method.TypeParameterList?.ToString() ?? string.Empty));
+        var name = SignatureEntries.Normalize(method.Identifier.Text + (method.TypeParameterList?.ToString() ?? string.Empty));
         return name + "(" + string.Join(", ", parameters) + ")";
     }
 
@@ -98,12 +74,12 @@ public static class MemberSelection
         var close = entry.LastIndexOf(')');
         if (open < 0 || close < open || !string.IsNullOrWhiteSpace(entry.Substring(close + 1)))
         {
-            return Normalize(entry);
+            return SignatureEntries.Normalize(entry);
         }
 
         var inner = entry.Substring(open + 1, close - open - 1);
-        var pieces = string.IsNullOrWhiteSpace(inner) ? new List<string>() : SplitTopLevel(inner).Select(Normalize).ToList();
-        return Normalize(entry.Substring(0, open)) + "(" + string.Join(", ", pieces) + ")";
+        var pieces = string.IsNullOrWhiteSpace(inner) ? new List<string>() : SplitTopLevel(inner).Select(SignatureEntries.Normalize).ToList();
+        return SignatureEntries.Normalize(entry.Substring(0, open)) + "(" + string.Join(", ", pieces) + ")";
     }
 
     private static List<string> SplitTopLevel(string text)
@@ -186,7 +162,7 @@ public static class MemberSelection
     {
         var members = classMembers.ToList();
         var overloaded = new List<(string Name, IReadOnlyList<string> Signatures)>();
-        foreach (var name in memberNames.Where(n => !IsSignatureEntry(n)).Distinct(StringComparer.Ordinal))
+        foreach (var name in memberNames.Where(n => !SignatureEntries.IsSignatureEntry(n)).Distinct(StringComparer.Ordinal))
         {
             var signatures = new List<string>();
             foreach (var member in members)
@@ -253,96 +229,28 @@ public static class MemberSelection
     private static string QuoteArray(IEnumerable<string> names) =>
         "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]";
 
-    /// <summary>
-    /// The bare-name part of a member entry or printed signature: the text before '(' and before any type-parameter list.
-    /// <c>Run(int x)</c>, <c>Run&lt;T&gt;(T)</c> and <c>Run</c> all give <c>Run</c>.
-    /// </summary>
-    public static string NameOf(string text)
-    {
-        var end = text.IndexOfAny(new[] { '(', '<' });
-        return (end < 0 ? text : text.Substring(0, end)).Trim();
-    }
+    /// <inheritdoc cref="SignatureEntries.NameOf"/>
+    [Obsolete("Use SignatureEntries.NameOf")]
+    public static string NameOf(string text) => SignatureEntries.NameOf(text);
 
-    /// <summary>
-    /// Loose match of a memberNames signature entry against a method or constructor declaration. The text before '(' is
-    /// ignored (the caller already matched the bare name). Each parameter is compared as a key: its significant modifiers
-    /// (ref, out, in, params, this) plus its whitespace-normalized type text as written. Parameter names, default values and
-    /// the type parameters of a generic method are not compared, so <c>Run(int x)</c> and <c>Run(int)</c> both match
-    /// <c>int Run(int x)</c>, and <c>Run&lt;T&gt;(T)</c> or <c>Run(T)</c> match <c>void Run&lt;T&gt;(T value)</c>.
-    /// Operators, conversion operators, destructors and entries without both '(' and ')' never match.
-    /// </summary>
-    public static bool MatchesSignature(BaseMethodDeclarationSyntax declaration, string signatureEntry)
-    {
-        if (declaration is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or DestructorDeclarationSyntax)
-        {
-            return false;
-        }
+    /// <inheritdoc cref="SignatureEntries.MatchesSignature"/>
+    [Obsolete("Use SignatureEntries.MatchesSignature")]
+    public static bool MatchesSignature(BaseMethodDeclarationSyntax declaration, string signatureEntry) => SignatureEntries.MatchesSignature(declaration, signatureEntry);
 
-        var open = signatureEntry.IndexOf('(');
-        var close = signatureEntry.LastIndexOf(')');
-        if (open < 0 || close < open)
-        {
-            return false;
-        }
+    /// <inheritdoc cref="SignatureEntries.SignatureEntryOf"/>
+    [Obsolete("Use SignatureEntries.SignatureEntryOf")]
+    public static string? SignatureEntryOf(BaseMethodDeclarationSyntax declaration) => SignatureEntries.SignatureEntryOf(declaration);
 
-        var inner = signatureEntry.Substring(open + 1, close - open - 1);
-        var entryParameters = SyntaxFactory.ParseParameterList("(" + inner + ")").Parameters;
-        var entryKeys = entryParameters.Select(ParameterKey).ToList();
-        var declaredKeys = declaration.ParameterList.Parameters.Select(ParameterKey).ToList();
-        return entryKeys.SequenceEqual(declaredKeys, StringComparer.Ordinal);
-    }
-
-    /// <summary>
-    /// The printed signature of a method or constructor in the form retry hints and not-found lists use:
-    /// <c>Name(key, key, ...)</c>, where Name is the identifier without type parameters and each key is built as in
-    /// <see cref="MatchesSignature"/>. Null for operators, conversion operators and destructors.
-    /// </summary>
-    public static string? SignatureEntryOf(BaseMethodDeclarationSyntax declaration)
-    {
-        string name;
-        switch (declaration)
-        {
-            case MethodDeclarationSyntax method:
-                name = method.Identifier.Text;
-                break;
-            case ConstructorDeclarationSyntax constructor:
-                name = constructor.Identifier.Text;
-                break;
-            default:
-                return null;
-        }
-
-        var keys = declaration.ParameterList.Parameters.Select(ParameterKey);
-        return name + "(" + string.Join(", ", keys) + ")";
-    }
-
-    // Significant modifiers (ref, out, in, params, this) plus the whitespace-normalised type text of one parameter.
-    private static string ParameterKey(ParameterSyntax parameter)
-    {
-        var modifiers = parameter.Modifiers
-            .Where(m => m.Text is "ref" or "out" or "in" or "params" or "this")
-            .Select(m => m.Text);
-        var type = Normalize(parameter.Type?.ToString() ?? parameter.Identifier.Text);
-        var prefix = string.Join(" ", modifiers);
-        return prefix.Length == 0 ? type : prefix + " " + type;
-    }
-
-    /// <summary>
-    /// Splits a memberNames entry: <paramref name="bareName"/> receives <see cref="NameOf"/> of the entry; the return value is
-    /// the entry itself when it is a signature (contains '('), otherwise null.
-    /// </summary>
-    public static string? TrySplitSignature(string memberName, out string bareName)
-    {
-        bareName = NameOf(memberName);
-        return IsSignatureEntry(memberName) ? memberName : null;
-    }
+    /// <inheritdoc cref="SignatureEntries.TrySplitSignature"/>
+    [Obsolete("Use SignatureEntries.TrySplitSignature")]
+    public static string? TrySplitSignature(string memberName, out string bareName) => SignatureEntries.TrySplitSignature(memberName, out bareName);
 
     // Available members whose name is similar to a missing entry come first (nearest first); the rest keep their order.
     private static List<string> SimilarFirst(IEnumerable<string> available, IReadOnlyList<string> missing)
     {
         var list = available.ToList();
         var similar = missing
-            .SelectMany(entry => NameCandidates.Rank(NameOf(entry), list, item => NameOf(item), int.MaxValue))
+            .SelectMany(entry => NameCandidates.Rank(SignatureEntries.NameOf(entry), list, item => SignatureEntries.NameOf(item), int.MaxValue))
             .GroupBy(r => r.Item, StringComparer.Ordinal)
             .OrderBy(g => g.Min(r => r.Distance))
             .Select(g => g.Key)
@@ -359,7 +267,7 @@ public static class MemberSelection
         var didYouMean = new StringBuilder();
         foreach (var entry in missing)
         {
-            var ranked = NameCandidates.Rank(NameOf(entry), names, name => name);
+            var ranked = NameCandidates.Rank(SignatureEntries.NameOf(entry), names, name => name);
             if (ranked.Count > 0)
             {
                 topByEntry[entry] = ranked[0].Item;
@@ -401,7 +309,7 @@ public static class MemberSelection
         var missing = new List<string>();
         foreach (var entry in memberNames.Distinct(StringComparer.Ordinal))
         {
-            var signature = IsSignatureEntry(entry) ? NormalizeSignatureEntry(entry) : null;
+            var signature = SignatureEntries.IsSignatureEntry(entry) ? NormalizeSignatureEntry(entry) : null;
             var matched = false;
             foreach (var member in members)
             {

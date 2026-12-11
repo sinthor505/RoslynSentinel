@@ -317,39 +317,18 @@ public static class SyntaxTargetMessages
 
     private static string InlineDeclarationLine(SyntaxNode node, string name, SourceText sourceText)
     {
-        SyntaxToken identifier = default;
-        switch (node)
+        // Narrower than DeclarationLines on purpose: any other node kind gives no line, which keeps the plain hint.
+        SyntaxNode? target = node switch
         {
-            case MethodDeclarationSyntax method:
-                identifier = method.Identifier;
-                break;
-            case VariableDeclaratorSyntax declarator:
-                identifier = declarator.Identifier;
-                break;
-            case FieldDeclarationSyntax or LocalDeclarationStatementSyntax:
-                var variables = node is FieldDeclarationSyntax field ? field.Declaration.Variables : ((LocalDeclarationStatementSyntax)node).Declaration.Variables;
-                foreach (var variable in variables)
-                {
-                    if (variable.Identifier.Text == name)
-                    {
-                        identifier = variable.Identifier;
-                    }
-                }
+            MethodDeclarationSyntax or VariableDeclaratorSyntax => node,
+            FieldDeclarationSyntax field => field.Declaration.Variables.LastOrDefault(v => v.Identifier.Text == name),
+            LocalDeclarationStatementSyntax local => local.Declaration.Variables.LastOrDefault(v => v.Identifier.Text == name),
+            _ => null,
+        };
 
-                break;
-        }
-
-        return identifier == default ? string.Empty : sourceText.Lines.GetLineFromPosition(identifier.SpanStart).ToString().Trim();
+        return target is null ? string.Empty : DeclarationLines.IdentifierLine(target, sourceText);
     }
 
     private static string DeclarationLine(SyntaxNode node, SourceText sourceText)
-    {
-        var identifier = node switch
-        {
-            MethodDeclarationSyntax m => m.Identifier,
-            ConstructorDeclarationSyntax c => c.Identifier,
-            _ => default,
-        };
-        return identifier == default ? string.Empty : sourceText.Lines.GetLineFromPosition(identifier.SpanStart).ToString().Trim();
-    }
+        => node is MethodDeclarationSyntax or ConstructorDeclarationSyntax ? DeclarationLines.IdentifierLine(node, sourceText) : string.Empty;
 }
