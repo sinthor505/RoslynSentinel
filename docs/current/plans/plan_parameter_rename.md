@@ -2,6 +2,14 @@
 
 **Status:** IMPLEMENTED 2026-12-10. Step 1 54f02c55, 2 37161c9d, 3 c9fe4ff7 + 15fb5455, 4 f9755746, snippet fix 72c7ab6d, 5-6 642a44bc + 9d90732d, 7 e7cc7de8, 8 c77d03f1, 9 65c501f5, 10 the closing commit. `ChangeSignature` rename work and type change are phase 2.
 
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Parameter rename phase 1: `RenameSymbol` snippet route and counterpart cascade | done | L |
+| Parameter rename phase 2: `ChangeSignature` rename and hierarchy edits ([plan](plan_parameter_rename_phase2.md)) | **next**, approved | L |
+| Parameter type change | deferred | U |
+
 ## Problem
 
 Source doc: [blocking_error_no_tool_renames_a_parameter.md](../blockers/blocking_error_no_tool_renames_a_parameter.md)
