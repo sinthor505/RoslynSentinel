@@ -320,11 +320,13 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   read is marked `source-read` only after the counterpart file is opened, otherwise Notes says "unread".
   Ties between `call-public` and `call-reflection` go to `call-public`.
 - Effort: S
+- Done: b8e95eba (45 rows: call-public 7 / call-reflection 3 / copy 0 / keep 26 / none 9)
 
 ### Step 3 - Audit slice: Basic code-transform engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 2, for the Step 3 partition classes,
   section "Step 3 rows".
 - Effort: S
+- Done: 4e54fd00 (32 rows: call-public 14 / call-reflection 0 / copy 0 / keep 9 / none 9)
 
 ### Step 4 - Audit slice: Basic navigation and structure
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 2, for the Step 4 partition classes,
@@ -332,6 +334,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   `Renamer`, `SymbolFinder.FindImplementationsAsync`, navigation services); a hand-rolled walk that a public
   API replaces is `call-public`.
 - Effort: S
+- Done: 420c9b43 (Step 4a, 20 rows: call-public 5 / call-reflection 0 / copy 2 / keep 7 / none 6) and d6a88f20 (Step 4b, 19 rows: call-public 5 / call-reflection 1 / copy 2 / keep 4 / none 7)
 
 ### Step 5 - Audit slice: remaining Basic, Engines.Core and Common engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 2, for the Step 5 partition classes,
