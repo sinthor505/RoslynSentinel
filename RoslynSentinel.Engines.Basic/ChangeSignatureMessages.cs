@@ -27,4 +27,10 @@ internal static class ChangeSignatureMessages
         return $"originalIndex {originalIndex} does not name a parameter of '{member}': it has {parameterCount} parameter(s), counted from 0. " +
             "Nothing was changed.";
     }
+
+    internal static string RemovedParameterStillReferenced(string parameterName, string site)
+    {
+        return $"Cannot remove parameter '{parameterName}': it is still referenced at {site} (line in the changed text). Nothing was changed. " +
+            "Option: remove that use first, or keep the parameter.";
+    }
 }

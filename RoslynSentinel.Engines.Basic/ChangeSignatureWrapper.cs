@@ -137,8 +137,16 @@ internal static class ChangeSignatureWrapper
     /// containing type for a static one) so a parameter or local that shares the method's name cannot capture it; a generic method passes
     /// explicit type arguments (BuildForwarder). <see cref="VerifyBinding"/> then proves the call binds to the new member.
     /// </summary>
-    internal static string BuildWrapperText(BaseMethodDeclarationSyntax declaration, IMethodSymbol symbol, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, string newSignature, string eol)
+    internal static string BuildWrapperText(BaseMethodDeclarationSyntax declaration, IMethodSymbol symbol, IReadOnlyList<SignatureParameterSpec> parameters, IReadOnlyList<ParameterSyntax> originalParams, string newSignature, string eol, IReadOnlyDictionary<int, string>? oldNames = null)
     {
+        // The wrapper keeps the old parameter names; the declaration given here may already carry the new ones (by original index).
+        if (oldNames is { Count: > 0 })
+        {
+            var renamed = oldNames.ToDictionary(pair => originalParams[pair.Key].Identifier, pair => pair.Value);
+            declaration = declaration.ReplaceTokens(renamed.Keys, (original, _) => ChangeSignatureRenamedBase.Rename(original, renamed[original]));
+            originalParams = declaration.ParameterList.Parameters;
+        }
+
         var arguments = new List<string>();
         foreach (var spec in parameters)
         {

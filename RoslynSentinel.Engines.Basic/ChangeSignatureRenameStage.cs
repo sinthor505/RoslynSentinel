@@ -56,7 +56,7 @@ public static class ChangeSignatureRenameStage
             .Order()
             .ToList();
 
-        var prefix = "__renaming" + Guid.NewGuid().ToString("N")[..8];
+        var prefix = ChangeSignatureRenamedBase.PlaceholderPrefix + Guid.NewGuid().ToString("N")[..8];
         var current = solution;
         var rows = new List<ParameterCounterpart>();
         foreach (var index in finalNames.Keys)

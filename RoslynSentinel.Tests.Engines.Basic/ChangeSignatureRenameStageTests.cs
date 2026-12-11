@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
@@ -147,7 +148,7 @@ public class ChangeSignatureRenameStageTests
 
         Assert.That(result.Error, Is.Null);
         Assert.That(result.Request!.OldNames, Is.EquivalentTo(new Dictionary<int, string> { [0] = "first", [1] = "second" }));
-        foreach (var document in result.Request.Solution.Projects.Single().Documents)
+        foreach (var document in result.Request.Solution.Projects.Single().Documents.Where(d => d.Name is "IRun.cs" or "Runner.cs"))
         {
             var text = (await document.GetTextAsync()).ToString();
             var docLines = text.Split(Eol).Where(line => line.TrimStart().StartsWith("///", StringComparison.Ordinal)).ToList();
@@ -157,6 +158,172 @@ public class ChangeSignatureRenameStageTests
                 "    /// <param name=\"first\">Kept.</param>",
             }), document.Name);
         }
+    }
+
+    // The stage, then the planner on its solution, then composition: what the service does for a mixed change.
+    private static async Task<(ChangeSignatureResult Planned, ComposedSignatureChange Composed)> ChangeAsync(
+        InMemoryWorkspace workspace,
+        ChangeSignatureTarget target,
+        string[] newNames,
+        IReadOnlyList<SignatureParameterSpec> parameters,
+        IReadOnlyList<ParameterRename> renames,
+        ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto)
+    {
+        var removed = Enumerable.Range(0, target.Symbol.Parameters.Length)
+            .Except(parameters.OfType<ExistingParameterSpec>().Select(p => p.OriginalIndex))
+            .ToHashSet();
+        var stage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removed, CancellationToken.None);
+        Assert.That(stage.Error, Is.Null);
+        var planned = await new SignatureEditEngine(workspace.Manager).ChangeSignatureAsync(
+            "Calc.cs", target.Symbol.Name, parameters, oldSignature: oldSignature, renamedBase: stage.Request);
+        Assert.That(planned.Error, Is.Null);
+        var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, stage.Request!, planned.Changes, newNames, null, CancellationToken.None);
+        return (planned, composed);
+    }
+
+    private static async Task<Solution> WithChangesAsync(Solution solution, DocumentChangeSet changes)
+    {
+        foreach (var (path, text) in changes)
+        {
+            var document = DocumentLookup.RequireDocument(solution, path);
+            var encoding = (await document.GetTextAsync()).Encoding;
+            solution = solution.WithDocumentText(document.Id, SourceText.From(text, encoding));
+        }
+
+        return solution;
+    }
+
+    private static List<string> FileNames(DocumentChangeSet changes) =>
+        changes.Keys.Select(path => Path.GetFileName(path.ToString())).ToList();
+
+    [Test]
+    public async Task Swap_KeepsBehaviour_RemovedNameReused()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Calc.cs", Lines(
+                "public static class Calc",
+                "{",
+                "    public static int Sub(int first, int second, int third) => second - (third * 10);",
+                "}")),
+            ("Caller.cs", Lines(
+                "public static class Caller",
+                "{",
+                "    public static int Use() => Calc.Sub(1, 2, 3) + Calc.Sub(third: 4, first: 5, second: 6);",
+                "}")));
+        var target = await TargetAsync(workspace, "Calc", "Sub");
+
+        var (_, composed) = await ChangeAsync(
+            workspace, target, ["first", "third"],
+            [new ExistingParameterSpec(1), new ExistingParameterSpec(2)],
+            [new ParameterRename(1, "first")]);
+
+        var changed = await WithChangesAsync(target.Solution, composed.Changes);
+        await AssertCompilesAsync(changed);
+        Assert.That(composed.Changes.Values, Has.None.Contains(PlaceholderMarker));
+        Assert.That(await ParameterNamesAsync(changed, "Calc", "Sub"), Is.EqualTo(new[] { "first", "third" }));
+        // The kept parameters are now at positions 0 and 1, and each argument still reaches the same logical parameter.
+        Assert.That(await BindingsAsync(changed), Is.EquivalentTo(new[]
+        {
+            "use -> 0",
+            "use -> 1",
+            "argument 2 -> 0",
+            "argument 3 -> 1",
+            "argument 6 -> 0",
+            "argument 4 -> 1",
+        }));
+    }
+
+    [Test]
+    public async Task MixedRenameReorder_OneChangeSet()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Calc.cs", Lines(
+                "public static class Calc",
+                "{",
+                "    public static int Sub(int a, int b) => a - b;",
+                "}")),
+            ("Caller.cs", Lines(
+                "public static class Caller",
+                "{",
+                "    public static int Use() => Calc.Sub(1, 2);",
+                "}")),
+            // Named in the new order already: only the rename changes this file.
+            ("Named.cs", Lines(
+                "public static class Named",
+                "{",
+                "    public static int Use() => Calc.Sub(b: 3, a: 4);",
+                "}")));
+        var target = await TargetAsync(workspace, "Calc", "Sub");
+
+        var (planned, composed) = await ChangeAsync(
+            workspace, target, ["x", "b"],
+            [new ExistingParameterSpec(1), new ExistingParameterSpec(0)],
+            [new ParameterRename(0, "x")]);
+
+        var changed = await WithChangesAsync(target.Solution, composed.Changes);
+        await AssertCompilesAsync(changed);
+        Assert.That(await ParameterNamesAsync(changed, "Calc", "Sub"), Is.EqualTo(new[] { "b", "x" }));
+        Assert.That(FileNames(composed.Changes), Is.EquivalentTo(new[] { "Calc.cs", "Caller.cs", "Named.cs" }));
+        Assert.That(FileNames(planned.Changes), Is.EquivalentTo(new[] { "Calc.cs", "Caller.cs" }));
+    }
+
+    [Test]
+    public async Task RemovedNameStillUsedInBody_RefusalNamesOriginal()
+    {
+        using var workspace = InMemoryWorkspace.Create(
+            ("Calc.cs", Lines(
+                "public static class Calc",
+                "{",
+                "    public static int Sub(int first, int second) => first - second;",
+                "}")));
+        var target = await TargetAsync(workspace, "Calc", "Sub");
+        var stage = await ChangeSignatureRenameStage.ApplyAsync(target, [new ParameterRename(1, "first")], new HashSet<int> { 0 }, CancellationToken.None);
+
+        var thrown = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await new SignatureEditEngine(workspace.Manager)
+            .ChangeSignatureAsync("Calc.cs", "Sub", [new ExistingParameterSpec(1)], renamedBase: stage.Request));
+
+        Assert.That(thrown!.Message, Does.Contain("'first'").And.Not.Contain(PlaceholderMarker));
+    }
+
+    [Test]
+    public async Task Wrapper_KeepsOldNames()
+    {
+        // The new default 'Limit' is private to Calc, so the call in Caller cannot take it and stays on the wrapper.
+        using var workspace = InMemoryWorkspace.Create(
+            ("Calc.cs", Lines(
+                "public class Calc",
+                "{",
+                "    private const int Limit = 5;",
+                "",
+                "    public int Sub(int a, int b) => a - b;",
+                "",
+                "    public int Inside() => Sub(b: 6, a: 7);",
+                "}")),
+            ("Caller.cs", Lines(
+                "public static class Caller",
+                "{",
+                "    public static int Use(Calc calc) => calc.Sub(b: 2, a: 1);",
+                "}")));
+        var target = await TargetAsync(workspace, "Calc", "Sub");
+
+        var (planned, composed) = await ChangeAsync(
+            workspace, target, ["x", "y", "scale"],
+            [new ExistingParameterSpec(0), new ExistingParameterSpec(1), new NewParameterSpec("scale", "int", "Limit")],
+            [new ParameterRename(0, "x"), new ParameterRename(1, "y")],
+            ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
+
+        Assert.That(planned.SkippedCallSites, Has.Count.EqualTo(1));
+        var changed = await WithChangesAsync(target.Solution, composed.Changes);
+        await AssertCompilesAsync(changed);
+        var compilation = await changed.Projects.Single().GetCompilationAsync();
+        var overloads = compilation!.GetTypeByMetadataName("Calc")!.GetMembers("Sub").OfType<IMethodSymbol>().ToList();
+        var wrapper = overloads.Single(m => m.Parameters.Length == 2);
+        Assert.That(wrapper.Parameters.Select(p => p.Name), Is.EqualTo(new[] { "a", "b" }));
+
+        var caller = changed.Projects.Single().Documents.Single(d => d.Name == "Caller.cs");
+        var call = (await caller.GetSyntaxRootAsync())!.DescendantNodes().OfType<InvocationExpressionSyntax>().Single();
+        var bound = (await caller.GetSemanticModelAsync())!.GetSymbolInfo(call).Symbol;
+        Assert.That(bound?.GetDocumentationCommentId(), Is.EqualTo(wrapper.GetDocumentationCommentId()));
     }
 
     [Test]

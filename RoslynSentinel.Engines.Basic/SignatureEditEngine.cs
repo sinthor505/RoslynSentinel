@@ -1199,7 +1199,7 @@ public class SignatureEditEngine
             return null;
         }
 
-        var shape = new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, target.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? string.Empty, p.Default?.Value.ToString())).ToList());
+        var shape = new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, DescribeParameters(target.ParameterList));
         if (!includeParameterSnippets)
         {
             return shape;
@@ -1216,9 +1216,62 @@ public class SignatureEditEngine
         return shape with { ParameterSnippets = snippets };
     }
 
-    public Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken)
+    /// <summary>
+    /// The member ChangeSignatureAsync would edit for these arguments, as a symbol on the committed solution; null when nothing matches.
+    /// The lookup, and the typed errors for an ambiguous name or an unmatched snippet, are those of ChangeSignatureAsync.
+    /// </summary>
+    public async Task<ChangeSignatureTarget?> ResolveChangeSignatureTargetAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, string? signatureEntry, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 10)
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root || semanticModel is null)
+        {
+            return null;
+        }
+
+        var (methodDecl, primaryType) = await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry);
+        if (methodDecl is null && primaryType is null)
+        {
+            return null;
+        }
+
+        var symbol = primaryType is null
+            ? semanticModel.GetDeclaredSymbol(methodDecl!, cancellationToken) as IMethodSymbol
+            : ChangeSignaturePrimaryConstructor.ResolvePrimaryConstructor(semanticModel, primaryType, cancellationToken);
+        if (symbol?.GetDocumentationCommentId() is not { } docCommentId)
+        {
+            return null;
+        }
+
+        var parameterList = (methodDecl?.ParameterList ?? primaryType!.ParameterList)!;
+        return new ChangeSignatureTarget(solution, symbol, docCommentId, symbol.MethodKind == MethodKind.Constructor, DescribeParameters(parameterList));
+    }
+
+    private static List<MethodParameterInfo> DescribeParameters(BaseParameterListSyntax parameterList) =>
+        parameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? string.Empty, p.Default?.Value.ToString())).ToList();
+
+    /// <summary>
+    /// The method or constructor declaration ChangeSignature edits for these arguments or, when no declaration has that name, the type
+    /// whose primary constructor carries the parameter list. Both are null when nothing matches.
+    /// </summary>
+    private static async Task<(BaseMethodDeclarationSyntax? Method, TypeDeclarationSyntax? PrimaryType)> FindMethodOrPrimaryConstructorAsync(Document document, CompilationUnitSyntax root, FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containerName, string? signatureEntry)
+    {
+        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+        if (methodDecl != null)
+        {
+            return (methodDecl, null);
+        }
+
+        // TODO: containerName does not narrow the primary-constructor path (two types with a primary constructor of the same name)
+        var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName);
+        if (primaryType != null && signatureEntry is not null)
+        {
+            throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
+        }
+
+        return (null, primaryType);
     }
 
     // TODO: fold ChangeSignatureAsync and RemoveMethodParameterAsync overlap (see RemoveMethodParameterAsync doc comment)
@@ -1232,7 +1285,9 @@ public class SignatureEditEngine
         static ChangeSignatureResult Refuse(string error) => new(new DocumentChangeSet(), new List<SkippedCallSite>(), error);
 
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
-        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        // With renamedBase every text is read, planned from and checked on the solution the rename stage produced.
+        var solution = renamedBase?.Solution ?? committed;
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
@@ -1242,26 +1297,20 @@ public class SignatureEditEngine
             return Refuse($"Could not load the syntax tree or semantic model for '{filePath}'. Nothing was changed.");
         }
 
-        var methodDecl = await FindChangeSignatureTargetAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
-
         // No method or constructor declaration of that name: the target may be a type with a primary constructor, whose parameter list sits on the type. It is edited
         // through the same planner as an ordinary constructor (call sites, defaults, the call-binding gate); only the declaration, the removed-parameter scope and the
         // wrapper (a primary constructor cannot carry one) differ, and a record is decided by RecordPolicyRefusal.
-        TypeDeclarationSyntax? primaryType = null;
+        // The renamed solution need not match the caller's snippet or signature, so there the target is found by its documentation comment id.
+        var (methodDecl, primaryType) = renamedBase is null
+            ? await FindMethodOrPrimaryConstructorAsync(document, root, filePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName, signatureEntry)
+            : await ChangeSignatureRenamedBase.LocateAsync(document, renamedBase.TargetDocCommentId, cancellationToken);
         if (methodDecl == null)
         {
-            // TODO: containerName does not narrow the primary-constructor path (two types with a primary constructor of the same name)
-            primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName);
-            if (primaryType != null && signatureEntry is not null)
-            {
-                throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
-            }
-
             if (primaryType != null)
             {
                 if (ChangeSignaturePrimaryConstructor.RecordPolicyRefusal(primaryType, parameters) is { } recordRefusal)
                 {
-                    return Refuse(recordRefusal);
+                    return Refuse(ChangeSignatureRenamedBase.Restore(recordRefusal, renamedBase));
                 }
             }
             else
@@ -1342,7 +1391,7 @@ public class SignatureEditEngine
             var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
             if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
             {
-                throw new ToolTargetIneligibleException(removedParameterStillUsed);
+                throw new ToolTargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
             }
         }
 
@@ -1401,6 +1450,8 @@ public class SignatureEditEngine
         // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
         var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>());
         var skippedCallSites = new List<SkippedCallSite>();
+        // Per call with a renamed named argument, the old names it takes if it stays on a wrapper (which keeps the old parameter names).
+        var oldArgumentNames = new Dictionary<SyntaxNode, Dictionary<int, string>>();
         // Doc-comment crefs with a parameter list that bind to the changed member: the original list and its replacement (the new signature's types), per file.
         var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
         var migratedCallSites = new List<RewrittenCallSite>();
@@ -1536,6 +1587,23 @@ public class SignatureEditEngine
                     // so every bound ordinal is shifted by one to land on the declaration's own parameter index (the receiver is parameter 0).
                     // The receiver stays first and unchanged in a reduced call; any other treatment of it cannot be written in that form, so the site is skipped.
                     var receiverOffset = boundMethod.ReducedFrom != null ? 1 : 0;
+                    if (renamedBase is not null && oldSignature != ChangeSignatureOldSignature.remove)
+                    {
+                        var callArguments = invocation switch
+                        {
+                            InvocationExpressionSyntax inv => inv.ArgumentList.Arguments,
+                            BaseObjectCreationExpressionSyntax obj => obj.ArgumentList!.Arguments,
+                            ConstructorInitializerSyntax init => init.ArgumentList.Arguments,
+                            PrimaryConstructorBaseTypeSyntax primaryBase => primaryBase.ArgumentList.Arguments,
+                            _ => default
+                        };
+                        var onWrapper = ChangeSignatureRenamedBase.NamesOnWrapper(callArguments, boundMethod, receiverOffset, renamedBase.OldNames);
+                        if (onWrapper.Count > 0)
+                        {
+                            oldArgumentNames[invocation] = onWrapper;
+                        }
+                    }
+
                     if (receiverOffset == 1 && !(parameters.Count > 0 && parameters[0] is ExistingParameterSpec { OriginalIndex: 0 }))
                     {
                         skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call is an extension method called on its receiver, and the change moves or removes the receiver (the 'this' parameter), so the call cannot keep that form."));
@@ -1751,6 +1819,11 @@ public class SignatureEditEngine
             List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)> PlanFor(SyntaxNode call) => (wrapperMode ? plans[call].Filled : plans[call].Optional)!;
             var nodes = plans.Where(site => (wrapperMode ? site.Value.Filled : site.Value.Optional) != null).Select(site => site.Key).ToList();
             nodes.AddRange(newLists.Keys.Where(list => list.SyntaxTree == rootByPath[path].SyntaxTree));
+            // Calls this change leaves on the wrapper (no plan) write their named arguments with the old names.
+            var leftOnWrapper = wrapperMode
+                ? oldArgumentNames.Where(call => call.Key.SyntaxTree == rootByPath[path].SyntaxTree && !plans.ContainsKey(call.Key)).ToDictionary(call => call.Key, call => call.Value)
+                : new Dictionary<SyntaxNode, Dictionary<int, string>>();
+            nodes.AddRange(leftOnWrapper.Keys);
             SyntaxNode RewrittenList(ParameterListSyntax original)
             {
                 // Only the target's list is annotated as the member a wrapper goes beside (a wrapper exists only for a single declaration).
@@ -1764,7 +1837,7 @@ public class SignatureEditEngine
                 nodes.AddRange(crefListsInFile.Keys);
             }
 
-            var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => rewritten switch
+            var newRoot = rootByPath[path].ReplaceNodes(nodes, (original, rewritten) => leftOnWrapper.TryGetValue(original, out var names) ? ChangeSignatureRenamedBase.WithArgumentNames(rewritten, names) : rewritten switch
             {
                 ParameterListSyntax => RewrittenList((ParameterListSyntax)original),
                 InvocationExpressionSyntax inv => inv.WithArgumentList(inv.ArgumentList.WithArguments(RebuildArguments(inv.ArgumentList.Arguments, PlanFor(original)))).WithAdditionalAnnotations(Formatter.Annotation),
@@ -1780,7 +1853,7 @@ public class SignatureEditEngine
                 // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
                 // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
                 var newMember = newRoot.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().SingleOrDefault();
-                var wrapperText = ChangeSignatureWrapper.BuildWrapperText(methodDecl!, declaredSymbol!, parameters, originalParams, newSignatureText, eol);
+                var wrapperText = ChangeSignatureWrapper.BuildWrapperText(methodDecl!, declaredSymbol!, parameters, originalParams, newSignatureText, eol, renamedBase?.OldNames);
                 if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
                 {
                     return Refuse($"Could not generate the deprecated wrapper for '{methodName}'. Nothing was changed. Retry with {ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.");
@@ -1813,7 +1886,24 @@ public class SignatureEditEngine
         var changedForCheck = declarations
             .Select(declaration => new ChangedDeclaration(declaration.Symbol, newLists[declaration.ParameterList], declaration.Document.FilePath!))
             .ToList();
-        await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
+        if (renamedBase is not null)
+        {
+            await ChangeSignatureRenamedBase.RefuseWhenPlaceholderRemainsAsync(committed, renamedBase, trialChanges, cancellationToken);
+        }
+
+        try
+        {
+            await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
+        }
+        catch (ToolInvalidArgumentException ex) when (renamedBase is not null)
+        {
+            throw new ToolInvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase));
+        }
+
+        // A call as it was before this change can still carry a placeholder in an argument the change drops.
+        migratedCallSites = migratedCallSites
+            .Select(site => site with { OldText = ChangeSignatureRenamedBase.Restore(site.OldText, renamedBase), NewText = ChangeSignatureRenamedBase.Restore(site.NewText, renamedBase) })
+            .ToList();
 
         // ActivatorUtilities.CreateInstance(sp, args) and similar bind to no constructor, so they are not call sites above: they compile after the change and fail at runtime. Reported, never rewritten.
         var reflectiveSites = declaredSymbol is { MethodKind: MethodKind.Constructor }
