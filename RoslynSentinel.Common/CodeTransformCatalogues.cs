@@ -2,10 +2,12 @@ namespace RoslynSentinel.Common;
 
 public static class CodeTransformCatalogues
 {
+    public const string UseIndexFromEndRoslyn = "use_index_from_end_roslyn";
+
     public static ToolOptionsResult ApplyFileCodeTransformOptions() => new()
     {
         HasOptionsTable = true,
-        Description = """
+        Description = $"""
             apply_file_codetransform - valid transform values:
               add_braces                        Adds braces to all brace-less control statements.
               cleanup_implicit_spans            Removes redundant implicit Span<T>->Span<byte> casts.
@@ -33,6 +35,7 @@ public static class CodeTransformCatalogues
               upgrade_to_modern_guards          Converts null-check guards to ArgumentNullException.ThrowIfNull.
               use_field_backed_properties       Converts auto-properties with backing fields to field-backed (C# 13).
               use_index_from_end                Converts array[array.Length - N] to array[^N].
+              {UseIndexFromEndRoslyn}         Same conversion through Roslyn's IDE0056 analyzer and fix; returns the new text, writes nothing.
               use_time_provider                 Replaces DateTime.Now/UtcNow with ITimeProvider calls.
 
             Additional parameters:
@@ -67,6 +70,7 @@ public static class CodeTransformCatalogues
                 "upgrade_to_modern_guards",
                 "use_field_backed_properties",
                 "use_index_from_end",
+                UseIndexFromEndRoslyn,
                 "use_time_provider"
             }
         }

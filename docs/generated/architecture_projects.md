@@ -42,7 +42,7 @@
 | RoslynSentinel.Tools.Advanced | RoslynSentinel.AgentLoop, RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Basic, RoslynSentinel.Git, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Core |
 | RoslynSentinel.Tools.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.Core, RoslynSentinel.Git, RoslynSentinel.Services.Basic, RoslynSentinel.Tools.Core |
 | RoslynSentinel.Tools.Core | RoslynSentinel.Common, RoslynSentinel.Services.Core |
-| RoslynSentinel.Tools.Experimental | RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Basic, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Core |
+| RoslynSentinel.Tools.Experimental | RoslynSentinel.Common, RoslynSentinel.Engines.Advanced, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.RoslynFeatures, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Core |
 | RoslynSentinel.Utilities.AgentIdentityHook |  |
 | RoslynSentinel.Utilities.PlanStepRunner | RoslynSentinel.AgentLoop, RoslynSentinel.Common, RoslynSentinel.Git |
 

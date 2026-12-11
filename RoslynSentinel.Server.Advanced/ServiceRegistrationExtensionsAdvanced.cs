@@ -7,6 +7,7 @@ using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Experimental;
 
@@ -89,6 +90,7 @@ public static class RoslynSentinelServiceExtensionsAdvanced
 
         // Unconditional, mode-independent dependencies of the Advanced tool classes (ToolGraph, FailureRouter).
         services.AddRoslynSentinelToolServicesAdvanced();
+        services.AddRoslynSentinelRoslynFeatures();
 
         var activeToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
             activeModes,

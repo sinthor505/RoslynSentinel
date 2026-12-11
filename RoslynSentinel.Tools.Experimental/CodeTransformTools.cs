@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -50,9 +51,11 @@ public class CodeTransformTools
     private readonly ValidationEngine _validationEngine;
     private readonly ValidateAndApplyService _validateAndApply;
     private readonly ActiveToolSurface? _activeToolSurface;
+    private readonly RoslynFeatureRunner? _roslynFeatureRunner;
 
-    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+    public CodeTransformTools(BasicRefactoringEngine refactoringEngine, StaticConversionEngine staticConversionEngine, MemberEditEngine memberEditEngine, LogicSimplificationEngine logicOptimizationEngine, AsyncOptimizationEngine asyncOptimizationEngine, SyntaxUpgradeEngine syntaxUpgradeEngine, CodeStyleEngine codeStyleEngine, LogicSimplificationEngine advancedLogicEngine, SyntaxModernizationEngine modernizationEngine, CodeGenerationEngine codeGenerationEngine, IDEStyleEngine ideStyleEngine, CodeHealingEngine codeHealingEngine, AdvancedRefactoringEngine advancedRefactoringEngine, MsToolAugmentEngine augmentEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, ThreadSafetyEngine threadSafetyEngine, OutParamRefactoringEngine outParamRefactoringEngine, LogicSimplificationEngine codeFlowEngine, StructuralRefactoringEngine advancedStructuralEngine, TestingEngine testingEngine, PathDrivenTestEngine pathDrivenTestEngine, IWorkspaceManager workspaceManager, ILogger<CodeTransformTools> logger, ApiGenerationEngine apiGenerationEngine, AntiPatternEngine antiPatternEngine, ValidationEngine validationEngine, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, RoslynFeatureRunner? roslynFeatureRunner = null)
     {
+        _roslynFeatureRunner = roslynFeatureRunner;
         _refactoringEngine = refactoringEngine;
         _staticConversionEngine = staticConversionEngine;
         _memberEditEngine = memberEditEngine;
@@ -429,6 +432,9 @@ public class CodeTransformTools
                         };
                     }
 
+                case CodeTransformCatalogues.UseIndexFromEndRoslyn:
+                    return await UseIndexFromEndRoslynAsync(resolvedFilePath, cancellationToken);
+
                 case "use_time_provider":
                     {
                         var result16 = await _codeStyleEngine.UseTimeProviderAsync(resolvedFilePath, cancellationToken);
@@ -443,7 +449,7 @@ public class CodeTransformTools
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_braces, cleanup_implicit_spans, " + "convert_to_null_coalescing, convert_to_pattern, convert_to_switch, fix_mismatched_namespaces, " + "fix_thread_sleep, format_document_preview, format_document_safe, generate_xml_documentation_stubs, " + "optimize_task_wait, preview_add_missing_usings, add_configure_await_false, remove_configure_await_false, " + "simplify_boolean_expressions, simplify_member_access, simplify_verbosity, sort_and_deduplicate_usings, " + "upgrade_pattern_matching, upgrade_thread_safety, upgrade_to_file_scoped_namespace, " + "upgrade_to_modern_guards, use_field_backed_properties, use_index_from_end, use_time_provider.")
+                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_braces, cleanup_implicit_spans, " + "convert_to_null_coalescing, convert_to_pattern, convert_to_switch, fix_mismatched_namespaces, " + "fix_thread_sleep, format_document_preview, format_document_safe, generate_xml_documentation_stubs, " + "optimize_task_wait, preview_add_missing_usings, add_configure_await_false, remove_configure_await_false, " + "simplify_boolean_expressions, simplify_member_access, simplify_verbosity, sort_and_deduplicate_usings, " + "upgrade_pattern_matching, upgrade_thread_safety, upgrade_to_file_scoped_namespace, " + "upgrade_to_modern_guards, use_field_backed_properties, use_index_from_end, " + $"{CodeTransformCatalogues.UseIndexFromEndRoslyn}, use_time_provider.")
                     };
             }
         }
@@ -455,6 +461,49 @@ public class CodeTransformTools
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyFileCodeTransform ({transform})")
             };
+        }
+    }
+
+    // Experimental smoke path (plan_roslyn_features_host_adapter Step 8): IDE0056 plus its fix through the Roslyn Features adapter; text only, nothing written.
+    private async Task<SentinelCallToolResult<object>> UseIndexFromEndRoslynAsync(FilePathWrapper filePath, CancellationToken cancellationToken)
+    {
+        if (_roslynFeatureRunner is null)
+        {
+            return new SentinelCallToolResult<object>()
+            {
+                IsError = true,
+                ErrorData = new ResultError(ToolErrorCode.PreconditionNotMet, $"Transform '{CodeTransformCatalogues.UseIndexFromEndRoslyn}' needs the Roslyn Features adapter, which is not registered in this server.")
+            };
+        }
+
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var result = await _roslynFeatureRunner.FixAllInDocumentAsync(document, ProviderKeys.UseIndexOperatorAnalyzer, ProviderKeys.UseIndexOperatorFixer, ActionSelectors.UseIndexOperatorFix, RoslynFeatureRunner.DefaultMaxFixes, cancellationToken);
+        switch (result.Outcome)
+        {
+            case FeatureOutcome.Changed:
+                return new SentinelCallToolResult<object>()
+                {
+                    IsError = false,
+                    SuccessData = new DocumentEditResult
+                    {
+                        Outcome = EditOutcome.Modified,
+                        FilePath = filePath,
+                        UpdatedText = result.Changes.TryGetValue(filePath, out var text) ? text : string.Empty
+                    }
+                };
+            case FeatureOutcome.NoActionOffered:
+                return new SentinelCallToolResult<object>()
+                {
+                    IsError = false,
+                    SuccessData = new DocumentEditResult { Outcome = EditOutcome.NoCandidatesFound, FilePath = filePath }
+                };
+            default:
+                return new SentinelCallToolResult<object>()
+                {
+                    IsError = true,
+                    ErrorData = FeatureResultErrors.ToResultError(result)
+                };
         }
     }
 

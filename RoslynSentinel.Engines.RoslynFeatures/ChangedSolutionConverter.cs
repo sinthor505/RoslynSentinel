@@ -186,7 +186,7 @@ public static class ChangedSolutionConverter
             ProjectName = distinctProjects.Count > 0 ? distinctProjects[0] : null,
             OtherProjects = distinctProjects.Skip(1).ToList(),
         };
-    } // TODO: implement (Step 4)
+    }
 
     private static FeatureResult Refuse(FeatureOutcome outcome, ProviderKey provider) => new() { Outcome = outcome, Provider = provider };
 

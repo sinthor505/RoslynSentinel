@@ -106,7 +106,7 @@ public class ExperimentalModeTests
     {
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(TransformNames(CodeTransformCatalogues.ApplyFileCodeTransformOptions()), Has.Length.EqualTo(25));
+            Assert.That(TransformNames(CodeTransformCatalogues.ApplyFileCodeTransformOptions()), Has.Length.EqualTo(26));
             Assert.That(TransformNames(CodeTransformCatalogues.ApplyMethodCodeTransformOptions()), Has.Length.EqualTo(18));
             Assert.That(TransformNames(CodeTransformCatalogues.ApplyClassCodeTransformOptions()), Has.Length.EqualTo(13));
         }
