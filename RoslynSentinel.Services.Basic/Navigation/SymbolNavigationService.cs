@@ -333,7 +333,7 @@ public class SymbolNavigationService
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
-                    SuccessData = new { Hierarchy = hierarchy, Members = members }
+                    SuccessData = new TypeInfoResult(hierarchy!, members!) { Selection = hierarchy!.Selection }
                 };
             }
             return new SentinelCallToolResult<object>

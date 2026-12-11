@@ -382,6 +382,8 @@ public class ResultStatusTests
         Assert.That(rootProperties, Does.Not.Contain("Status"));
         Assert.That(rootProperties, Does.Not.Contain("Code"));
         Assert.That(rootProperties, Does.Not.Contain("Message"));
+        Assert.That(rootProperties, Does.Not.Contain("OtherData"));
+        Assert.That(rootProperties, Does.Not.Contain("Selection"));
     }
 
     [Test]

@@ -124,9 +124,9 @@ public class Worker1 : IWorker { public void Work() {} public string Report() =>
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Workers.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
         var result = await _engine.VerifyInterfaceCompletenessAsync("IWorker");
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].ImplementorName, Is.EqualTo("Worker1"));
-        Assert.That(result[0].IsFullyComplete, Is.True);
+        Assert.That(result.Implementors, Has.Count.EqualTo(1));
+        Assert.That(result.Implementors[0].ImplementorName, Is.EqualTo("Worker1"));
+        Assert.That(result.Implementors[0].IsFullyComplete, Is.True);
     }
 
     [Test]
@@ -135,8 +135,7 @@ public class Worker1 : IWorker { public void Work() {} public string Report() =>
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
         var result = await _engine.VerifyInterfaceCompletenessAsync("IDoesNotExist");
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result, Is.Empty);
+        Assert.That(result.Implementors, Is.Empty);
     }
 
     [Test]

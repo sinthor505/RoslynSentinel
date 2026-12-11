@@ -1,7 +1,21 @@
 namespace RoslynSentinel.Common.Data;
 
-public record TypeHierarchyReport : IOperationResult
+public record TypeHierarchyReport : IOperationResult, IOtherDataResult, Resolution.ISelectionResult
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData
+    {
+        get; init;
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Resolution.SelectionFact? Selection
+    {
+        get; init;
+    }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Error is not null;
 

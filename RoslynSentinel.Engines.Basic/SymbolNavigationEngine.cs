@@ -799,7 +799,7 @@ public class SymbolNavigationEngine
         return results;
     }
 
-    public async Task<List<InterfaceImplementorCoverage>> VerifyInterfaceCompletenessAsync(
+    public async Task<InterfaceCoverageResult> VerifyInterfaceCompletenessAsync(
         string interfaceName, string? projectName = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see LocateSymbolAsync above for rationale (production-caller cascade avoided).
@@ -830,7 +830,7 @@ public class SymbolNavigationEngine
 
         if (interfaceSymbol == null)
         {
-            return new List<InterfaceImplementorCoverage>();
+            return new InterfaceCoverageResult([]);
         }
 
         var interfaceMembers = interfaceSymbol.GetMembers()
@@ -861,7 +861,7 @@ public class SymbolNavigationEngine
             ));
         }
 
-        return results;
+        return new InterfaceCoverageResult(results);
     }
 
     public async Task<List<ExtensionMethodInfo>> FindExtensionMethodsAsync(
