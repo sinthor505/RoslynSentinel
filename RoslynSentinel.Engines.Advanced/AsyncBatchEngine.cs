@@ -1363,9 +1363,7 @@ public class AsyncBatchEngine
     /// </summary>
     private static string AmbiguousCallerReason(ToolAmbiguousMatchException ex)
     {
-        var next = ex.Message.LastIndexOf(" Next:", StringComparison.Ordinal);
-        var candidates = next >= 0 ? ex.Message[..next] : ex.Message;
-        return candidates + " The batch matches callers by name (and containing type when known) and did not pick one; uplift each by hand or rename one of them, then re-run.";
+        return RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeAmbiguityWithLocations(ex) + " The batch matches callers by name (and containing type when known) and did not pick one; uplift each by hand or rename one of them, then re-run.";
     }
 
     // ──────────────────────────────────────────────────────────────────────────

@@ -386,10 +386,8 @@ public class AdvancedStructuralFormatCharacterizationTests
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Test.cs:7"));
-        Assert.That(ex.Message, Does.Contain("Test.cs:12"));
-        Assert.That(ex.Message, Does.Contain("IntroduceParameterObject"));
-        Assert.That(ex.Message, Does.Contain("contextSnippet"));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 7, 12 }));
+        Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
 
     [TestCase("    public void Run(string s, string t)")]

@@ -2558,28 +2558,8 @@ public class SymbolNavigationEngine
         var resolved = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) =>
             {
-                string hint;
-                if (callingTool == "ReadFile")
-                {
-                    // ReadFile takes no contextSnippet, so its ambiguity text lists the declaration lines and the options that do select one.
-                    if (failureMode == "ambiguous")
-                    {
-                        var entries = candidates.Select(c =>
-                        {
-                            var text = c.Preview.Length > 50 ? string.Concat(c.Preview.AsSpan(0, 47), "...") : c.Preview;
-                            return $"line {c.StartLine} `{text}`";
-                        });
-                        hint = $"'{memberName}' matches {candidates.Count} declarations in this file: {string.Join(", ", entries)}. ReadFile takes no contextSnippet; ReadFile with startLine/endLine reads one of these lines, and {ToolCallHint.Call("Member", ("operation", "view"), ("memberName", memberName), ("contextSnippet", "<its declaration line>"))} returns one by its declaration line.";
-                    }
-                    else
-                    {
-                        hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
-                    }
-                }
-                else
-                {
-                    hint = SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "view", memberName);
-                }
+                // callingTool no longer changes the text: each candidate's call is rendered for the calling tool at the boundary.
+                var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
 
                 if (failureMode == "ambiguous" && candidates.All(c => c.Kind == CandidateKind.Constructor) && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
                 {

@@ -445,28 +445,30 @@ public static class SyntaxTargetResolver
         return string.Join(" ", lines);
     }
 
+    /// <summary>The sentence that ends every ambiguity message: the retry calls are on the candidate rows.</summary>
+    public const string CandidateCallSentence = "Each candidate's call selects it.";
+
+    /// <summary>The one fact sentence for a name that matches several declarations.</summary>
+    public static string AmbiguityMessage(string name, int count) => $"'{name}' matches {count} {(count == 1 ? "declaration" : "declarations")}. {CandidateCallSentence}";
+
     /// <summary>
-    /// Describes one local-function candidate by its enclosing type and member, with the containerName retry
-    /// that selects it. Keeps a local function from being reported with the wording of a member.
+    /// The ambiguity for a per-item report, which carries no candidate rows: the fact without the pointer to their calls,
+    /// followed by where the candidates are declared.
     /// </summary>
-    private static string LocalFunctionDescription(SyntaxNodeCandidate c)
+    public static string DescribeAmbiguityWithLocations(ToolAmbiguousMatchException ambiguity)
     {
-        var owner = string.IsNullOrEmpty(c.ContainingTypeName) ? c.EnclosingMemberName : $"{c.ContainingTypeName}.{c.EnclosingMemberName}";
-        return $"local function inside {owner} (lines {c.StartLine}-{c.EndLine}); retry with containerName: \"{c.EnclosingMemberName}\"";
+        var fact = ambiguity.Message.Replace(" " + CandidateCallSentence, string.Empty);
+        return ambiguity.Candidates is not { Count: > 0 } rows
+            ? fact
+            : $"{fact} Declared at {string.Join(", ", rows.Select(r => $"{r.FilePath}:{r.Line}"))}.";
     }
 
     /// <summary>
     /// The one formatter for hint messages over a list of <see cref="SyntaxNodeCandidate"/> records,
-    /// for every member, type and enum-member lookup. Reads the precomputed
-    /// <see cref="SyntaxNodeCandidate.StartLine"/> and <see cref="SyntaxNodeCandidate.Preview"/> rather
-    /// than re-deriving them from the syntax node. This is the formatter for all hintBuilder callbacks
-    /// passed to <see cref="ResolveBySnippetOrThrow"/>.
+    /// for every member, type and enum-member lookup. This is the formatter for all hintBuilder callbacks
+    /// passed to <see cref="ResolveBySnippetOrThrow"/>. It states the fact only: the candidates and the retry call
+    /// for each travel in the structured rows.
     /// </summary>
-    /// <remarks>
-    /// Wording is deliberately identical to the two node-based formatters this replaced: each preview is
-    /// cut to 50 characters here even though <see cref="SyntaxNodeCandidate.Preview"/> allows 80, because
-    /// 50 is what agents have always been shown. Do not widen it without checking the hint-wording tests.
-    /// </remarks>
     public static string BuildHintForCandidates(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode)
     {
         if (candidates.Count == 0)
@@ -474,20 +476,7 @@ public static class SyntaxTargetResolver
             return $"contextSnippet {failureMode}: no candidates found.";
         }
 
-        var previews = candidates.Take(3).Select(c =>
-        {
-            if (c.Kind == CandidateKind.LocalFunction)
-            {
-                return LocalFunctionDescription(c);
-            }
-
-            var text = c.Preview.Length > 50 ? string.Concat(c.Preview.AsSpan(0, 47), "...") : c.Preview;
-            var inNamespace = IsTopLevelType(c) && NamespaceOf(c.Node) is { } ns ? $" in namespace {ns}" : string.Empty;
-            return $"line {c.StartLine} `{text}`{inNamespace}";
-        });
-        var count = candidates.Count;
-        var suffix = count > 3 ? $" (+{count - 3} more)" : "";
-        return $"contextSnippet {failureMode} ({count} candidates): {string.Join(", ", previews)}{suffix}. " + "Provide a more specific contextSnippet or use lineBefore/lineAfter.";
+        return AmbiguityMessage(candidates[0].Name, candidates.Count);
     }
 
     public static bool IsTopLevelType(SyntaxNodeCandidate candidate) =>
@@ -736,6 +725,9 @@ public static class SyntaxTargetResolver
         string? lineAfter,
         Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
     {
+        // Rows come with every refusal, so a caller that passes no filePath still gets them from the tree's own path.
+        filePath ??= candidates.FirstOrDefault()?.Node.SyntaxTree.FilePath is { Length: > 0 } treePath ? treePath : null;
+
         if (contextSnippet == null && candidates.Count > 1)
         {
             throw new ToolAmbiguousMatchException(hintBuilder(candidates, [], "ambiguous"), filePath == null ? null : BuildDeclarationCandidates(candidates, sourceText, filePath));
@@ -770,7 +762,8 @@ public static class SyntaxTargetResolver
 
             throw ComposeFailure(
                 SnippetErrorFormatter.Build(result, sourceText, contextSnippet, SnippetLookup.DefaultSnippetLabel),
-                lead: null, scope, hintBuilder(candidates, matchStarts, "not found"));
+                lead: null, scope, hintBuilder(candidates, matchStarts, "not found"),
+                filePath == null ? null : BuildDeclarationCandidates(candidates, sourceText, filePath));
         }
 
         var survivors = new List<(SyntaxNodeCandidate Candidate, SnippetMatch Match)>();
@@ -913,6 +906,18 @@ public static class SyntaxTargetResolver
             return selection.ContextSnippet is { } snippet ? SnippetOwners(snippet, left) : left;
         }
 
+        // The fully qualified name, with parameter types for a method or constructor.
+        string FullSymbol(SyntaxNodeCandidate declaration)
+        {
+            var own = declaration.Node switch
+            {
+                BaseMethodDeclarationSyntax method => SignatureEntries.SignatureEntryOf(method) ?? declaration.Name,
+                TypeDeclarationSyntax type => declaration.Name + type.TypeParameterList,
+                _ => declaration.Name,
+            };
+            return FullContainer(declaration.Node) is { } container ? $"{container}.{own}" : own;
+        }
+
         string? FullContainer(SyntaxNode node)
         {
             var chain = DeclarationChain(node, includeSelf: false);
@@ -978,6 +983,7 @@ public static class SyntaxTargetResolver
                 filePath, c.StartLine, c.Kind.ToString().ToLowerInvariant(), c.Preview,
                 c.ContainingTypeName, snippet, isUnique ? null : lineBefore, true)
             {
+                Symbol = FullSymbol(c),
                 IsTopLevel = isTopLevel,
                 ContainingNamespace = isTopLevel ? NamespaceOf(c.Node) : null,
                 Selections = selections[row],
@@ -1020,7 +1026,7 @@ public static class SyntaxTargetResolver
         return formatted switch
         {
             ToolAmbiguousMatchException => new ToolAmbiguousMatchException(message, candidates),
-            ToolNotFoundException nf => new ToolNotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, nf.Candidates),
+            ToolNotFoundException nf => new ToolNotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, candidates ?? nf.Candidates),
             _ => formatted,
         };
     }

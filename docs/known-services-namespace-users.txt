@@ -17,6 +17,7 @@ RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
+RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs
 RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SymbolNotFoundDetail.cs
 RoslynSentinel.Common/SymbolValidator.cs

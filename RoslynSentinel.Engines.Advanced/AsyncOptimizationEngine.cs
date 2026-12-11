@@ -2091,7 +2091,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 }
                 catch (ToolAmbiguousMatchException ex)
                 {
-                    errors.Add((idx, ex.Message));
+                    errors.Add((idx, RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeAmbiguityWithLocations(ex)));
                     resultSlots[idx] = new FlagMigrationCandidateEngineResult(
                         new DocumentChangeSet(), false, null, false, -1);
                     continue;

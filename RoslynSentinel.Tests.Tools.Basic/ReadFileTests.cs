@@ -992,8 +992,8 @@ public class ReadFileTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         var message = result.ErrorData!.Message;
-        Assert.That(message, Does.Contain("startLine"));
+        Assert.That(message, Does.Contain(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Order", 2)));
         Assert.That(message, Does.Contain("preferredTarget: class"));
-        Assert.That(message, Does.Not.Contain("Provide a more specific contextSnippet"));
+        Assert.That(result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().Count(), Is.EqualTo(2));
     }
 }

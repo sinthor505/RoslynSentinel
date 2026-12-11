@@ -7,8 +7,8 @@ using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// The ambiguity message for plain overloads/constructors names the Member call that works. Member compares the bare identifier
-// (a signature in memberName matches nothing), so the call selects the overload by its declaration line as contextSnippet.
+// The ambiguity message for overloads/constructors is the shared fact sentence; each candidate row carries the values that
+// select it (the retry call is rendered from them at the tool boundary).
 [TestFixture]
 public class OverloadAmbiguityHintTests
 {
@@ -26,41 +26,27 @@ public class OverloadAmbiguityHintTests
         "    }\n" +
         "}\n";
 
-    private static string AmbiguityMessage(string source, string name, string operation, string? containerName = null)
+    private static ToolAmbiguousMatchException Ambiguity(string source, string name, string operation)
     {
         var text = SourceText.From(source);
         var root = CSharpSyntaxTree.ParseText(source).GetRoot();
         // Same narrowing as ReplaceMemberAsync/RemoveMemberAsync: a constructor's name is also its class's name, so type kinds are dropped.
-        var members = SyntaxTargetResolver.ResolveCandidates(root, text, name)
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, name)
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
             .ToList();
-        var candidates = SyntaxTargetResolver.FilterByContainingType(members, containerName);
-        var error = Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
+        return Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
             candidates, text, contextSnippet: null, lineBefore: null, lineAfter: null,
-            (c, m, mode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(c, m, mode, text, Path, operation, name), filePath: Path));
-        return error!.Message;
+            (c, m, mode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(c, m, mode, text, Path, operation, name), filePath: Path))!;
     }
 
     [Test]
-    public void PlainOverloads_NameTheMemberCallWithTheDeclarationLineAsContextSnippet()
+    public void PlainOverloads_EachRowOffersItsSignatureAndDeclarationLine()
     {
-        var message = AmbiguityMessage(TwoOverloads, "Foo", "replace");
+        var error = Ambiguity(TwoOverloads, "Foo", "replace");
 
-        Assert.That(message, Does.Contain("differ by signature"));
-        Assert.That(message, Does.Contain("A signature in memberName is not matched"));
-        Assert.That(message, Does.Contain("Next: Member("));
-        Assert.That(message, Does.Contain("operation: replace"));
-        Assert.That(message, Does.Contain("memberName: \"Foo\""));
-        Assert.That(message, Does.Contain("contextSnippet: \"public void Foo(int x)\""));
-        Assert.That(message, Does.Contain("filePath: \"C:\\\\x\\\\C.cs\""));
-    }
-
-    [Test]
-    public void RemoveOperation_IsCarriedIntoTheNamedCall()
-    {
-        var message = AmbiguityMessage(TwoOverloads, "Foo", "remove");
-
-        Assert.That(message, Does.Contain("operation: remove"));
+        Assert.That(error.Message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
+        Assert.That(error.Candidates![0].Selections!.Select(s => s.Name), Has.Some.EqualTo("Foo(int)"));
+        Assert.That(error.Candidates[0].Selections!.Select(s => s.ContextSnippet), Has.Some.EqualTo("public void Foo(int x)"));
     }
 
     [Test]
@@ -78,7 +64,7 @@ public class OverloadAmbiguityHintTests
     }
 
     [Test]
-    public void Constructors_GetTheSameHint()
+    public void Constructors_GetTheSameRows()
     {
         const string source =
             "public class C\n" +
@@ -92,24 +78,21 @@ public class OverloadAmbiguityHintTests
             "    }\n" +
             "}\n";
 
-        var message = AmbiguityMessage(source, "C", "replace");
+        var error = Ambiguity(source, "C", "replace");
 
-        Assert.That(message, Does.Contain("overloads of 'C'"));
-        Assert.That(message, Does.Contain("contextSnippet: \"public C(int x)\""));
+        Assert.That(error.Candidates![0].Selections!.Select(s => s.ContextSnippet), Has.Some.EqualTo("public C(int x)"));
     }
 
     [Test]
-    public void SameNameInDifferentTypes_KeepsThePlainHint()
+    public void SameNameInDifferentTypes_RowsOfferTheContainer()
     {
         const string source =
             "public class A\n{\n    public void Foo(int x)\n    {\n    }\n}\n\n" +
             "public class B\n{\n    public void Foo(int x)\n    {\n    }\n}\n";
 
-        var message = AmbiguityMessage(source, "Foo", "replace");
+        var error = Ambiguity(source, "Foo", "replace");
 
-        Assert.That(message, Does.Not.Contain("differ by signature"));
-        Assert.That(message, Does.Not.Contain("Next: Member("));
-        Assert.That(message, Does.Contain("Provide a more specific contextSnippet"));
+        Assert.That(error.Candidates!.Select(c => c.Selections![0].ContainerName), Is.EqualTo(new[] { "A", "B" }));
     }
 
     [Test]

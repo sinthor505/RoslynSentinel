@@ -161,12 +161,11 @@ public class LocalFunctionCandidateTests
         Assert.That(candidates, Has.Count.EqualTo(2));
 
         var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, new List<int>(), "ambiguous");
+        var rows = SyntaxTargetResolver.BuildDeclarationCandidates(candidates, text, "Source.cs");
 
-        Assert.That(hint, Does.Contain("local function inside Type.First"));
-        Assert.That(hint, Does.Contain("local function inside Type.Second"));
-        Assert.That(hint, Does.Contain("containerName: \"First\""));
-        Assert.That(hint, Does.Contain("containerName: \"Second\""));
-        Assert.That(hint, Does.Not.Contain("overloads"));
+        Assert.That(hint, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage("Helper", 2)));
+        Assert.That(rows[0].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("First"));
+        Assert.That(rows[1].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("Second"));
     }
 
     [Test]

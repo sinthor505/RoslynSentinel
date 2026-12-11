@@ -1,29 +1,166 @@
 using System.Text.Json;
 
+using RoslynSentinel.Services.Core.Hints;
+
 namespace RoslynSentinel.Common.Resolution;
 
 /// <summary>The parameter of each tool that names its target.</summary>
 public static class TargetNameParameters
 {
-    /// <summary>The name parameter of <paramref name="toolName"/>, or null when it has none.</summary>
-    public static string? For(string toolName)
+    /// <summary>Tool name to name parameter. A tool not listed has none (its target is picked by a snippet or not at all).</summary>
+    public static IReadOnlyDictionary<string, string> All { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 6)
-    }
+        ["Search"] = "query",
+        ["FindReferences"] = "symbolName",
+        ["ReadFile"] = "memberName",
+        ["Member"] = "memberName",
+        ["GetMethodSource"] = "methodName",
+        ["ChangeSignature"] = "methodName",
+        ["GetCallGraph"] = "methodName",
+        ["GetTypeInfo"] = "typeName",
+        ["QuerySymbolRelationships"] = "name",
+        ["TraceVariableLifetime"] = "variableName",
+        ["SyncInterface"] = "interfaceName",
+        ["Generate"] = "className",
+    };
+
+    /// <summary>The name parameter of <paramref name="toolName"/>, or null when it has none.</summary>
+    public static string? For(string toolName) => toolName is not null && All.TryGetValue(toolName, out var parameter) ? parameter : null;
 }
 
 /// <summary>Renders candidate rows and automatic picks as exact retry calls built from the original arguments.</summary>
 public static class CandidateCallRenderer
 {
+    private const int OrientingLineCount = 20;
+
+    // The tools whose name parameter reads a signature such as Run(int); the others compare the bare identifier.
+    // Search and FindReferences honour it only after the plan's Steps 9 and 10.
+    private static readonly string[] SignatureNameTools = ["GetMethodSource", "ChangeSignature", "Search", "FindReferences"];
+
+    /// <summary>The parameter of <paramref name="toolName"/> that names a container, or null when it has none.</summary>
+    public static string? ContainerParameterFor(string toolName)
+    {
+        // TODO: remove the containingType mapping after the containerName rename (Step 11)
+        if (HasParameter(toolName, SelectorParameters.ContainerName))
+        {
+            return SelectorParameters.ContainerName;
+        }
+
+        return HasParameter(toolName, SelectorParameters.ContainingType) ? SelectorParameters.ContainingType : null;
+    }
+
     /// <summary>Returns <paramref name="row"/> with its wire fields filled for <paramref name="toolName"/>.</summary>
     public static AmbiguousCandidate RenderRow(AmbiguousCandidate row, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 6)
+        var call = SelectingCall(row, toolName, originalArguments);
+        return row with
+        {
+            Symbol = row.Symbol ?? DescribeSymbol(row),
+            Location = row.Line > 0 ? $"{row.FilePath}:{row.Line}" : row.FilePath,
+            Call = call ?? OrientingCall(row, originalArguments),
+            Selects = call is null ? false : null,
+        };
     }
 
     /// <summary>The note for an automatic pick, with a call per alternative; null when there is nothing to say.</summary>
     public static OtherDataItem? RenderSelectionNote(SelectionFact fact, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
     {
         throw new NotImplementedException(); // TODO: implement (Step 7)
+    }
+
+    private static bool HasParameter(string toolName, string parameterName)
+    {
+        var catalog = ToolCallHint.Current;
+        return catalog.TryGetParameters(toolName, out var parameters)
+            && (parameters.Any(p => p.Name == parameterName) || catalog.IsHidden(toolName, parameterName));
+    }
+
+    // The retry built from the first selection this tool can express; null when it can express none.
+    private static string? SelectingCall(AmbiguousCandidate row, string toolName, IReadOnlyDictionary<string, JsonElement>? originalArguments)
+    {
+        if (row.Selections is not { Count: > 0 } selections)
+        {
+            return null;
+        }
+
+        var nameParameter = TargetNameParameters.For(toolName);
+        var containerParameter = ContainerParameterFor(toolName);
+        var fileParameter = HasParameter(toolName, "filePath") ? "filePath" : HasParameter(toolName, "filepath") ? "filepath" : null;
+
+        // A tool with a name parameter that this call left out (Member addMember) names its target through the
+        // container argument itself, so that argument is kept and no name or container value may replace it.
+        var containerIsTarget = nameParameter is not null && originalArguments is not null && !originalArguments.ContainsKey(nameParameter);
+
+        bool CanExpress(CandidateSelection s) =>
+            (s.Name is null || (nameParameter is not null && !containerIsTarget && (!s.Name.Contains('(') || SignatureNameTools.Contains(toolName))))
+            && (s.ContainerName is null || (containerParameter is not null && !containerIsTarget))
+            && (s.ContextSnippet is null || HasParameter(toolName, SelectorParameters.ContextSnippet))
+            && (s.PreferredTarget is null || HasParameter(toolName, SelectorParameters.PreferredTarget))
+            && (s.SymbolKind is null || HasParameter(toolName, SelectorParameters.SymbolKind))
+            && (s.FilePath is null || fileParameter is not null);
+
+        if (selections.FirstOrDefault(CanExpress) is not { } selection)
+        {
+            return null;
+        }
+
+        // TODO: a retry call repeats every original argument, so a large one (newMemberSource) is echoed once per row; decide on a cap.
+        var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (name, value) in originalArguments ?? new Dictionary<string, JsonElement>())
+        {
+            var isTargetContainer = containerIsTarget && name is SelectorParameters.ContainerName or SelectorParameters.ContainingType;
+            if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined || (SelectorParameters.All.Contains(name) && !isTargetContainer))
+            {
+                continue;
+            }
+
+            arguments[name] = ArgumentText(value);
+        }
+
+        void Set(string? parameter, string? value)
+        {
+            if (parameter is not null && value is not null)
+            {
+                arguments[parameter] = value;
+            }
+        }
+
+        Set(nameParameter, selection.Name);
+        Set(containerParameter, selection.ContainerName);
+        Set(SelectorParameters.ContextSnippet, selection.ContextSnippet);
+        Set(SelectorParameters.PreferredTarget, selection.PreferredTarget);
+        Set(SelectorParameters.SymbolKind, selection.SymbolKind);
+        Set(fileParameter, selection.FilePath);
+
+        return ToolCallHint.Call(toolName, arguments.Select(a => (a.Key, a.Value)).ToArray());
+    }
+
+    // No selector can pick the row: a read of its lines, so the caller can see which declaration it is.
+    private static string OrientingCall(AmbiguousCandidate row, IReadOnlyDictionary<string, JsonElement>? originalArguments)
+    {
+        var arguments = new List<(string Name, string Value)> { ("filePath", row.FilePath) };
+        if (originalArguments is not null && originalArguments.TryGetValue("reason", out var reason) && reason.ValueKind == JsonValueKind.String)
+        {
+            arguments.Add(("reason", ArgumentText(reason)));
+        }
+
+        if (row.Line > 0)
+        {
+            arguments.Add(("startLine", row.Line.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            arguments.Add(("endLine", (row.Line + OrientingLineCount - 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        return ToolCallHint.Call("ReadFile", arguments.ToArray());
+    }
+
+    private static string ArgumentText(JsonElement value) => value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
+
+    // For rows whose builder set no symbol: the signature, qualified by its container when it does not already name it.
+    private static string DescribeSymbol(AmbiguousCandidate row)
+    {
+        var container = string.IsNullOrEmpty(row.ContainingType) ? row.ContainingNamespace : row.ContainingType;
+        return string.IsNullOrEmpty(container) || row.Signature.Contains(container + ".", StringComparison.Ordinal)
+            ? row.Signature
+            : $"{container}.{row.Signature}";
     }
 }

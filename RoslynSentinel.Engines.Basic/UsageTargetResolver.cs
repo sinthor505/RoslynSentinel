@@ -840,6 +840,7 @@ internal class UsageTargetResolver
                 site.File, site.Line, kind, signature, containingType, site.Snippet,
                 site.IsUnique ? null : site.LineBefore, counted)
             {
+                Symbol = c.Symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat),
                 IsTopLevel = isTopLevel,
                 ContainingNamespace = isTopLevel ? NamespaceOfTopLevelType(c.Symbol) : null,
             };

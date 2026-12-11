@@ -229,106 +229,16 @@ public static class SyntaxTargetMessages
     }
 
     /// <summary>
-    /// <see cref="SyntaxTargetResolver.BuildHintForCandidates"/> plus, for an "ambiguous" outcome over plain overloads or constructors of one type, the working next
-    /// call. Member does not read a signature out of memberName (the lookup compares the bare identifier), so the call it names selects the
-    /// overload by passing that overload's declaration line as contextSnippet. Falls back to the plain hint when the candidates are not all
-    /// methods/constructors of one type, or no declaration line picks out a single candidate.
+    /// The overload-aware spelling of <see cref="SyntaxTargetResolver.BuildHintForCandidates"/>. The overload that a retry selects is on each candidate row,
+    /// so the message is the shared fact sentence; the extra parameters are kept for the callers.
     /// </summary>
     public static string BuildOverloadHintForCandidates(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, SourceText sourceText, string filePath, string operation, string memberName)
-    {
-        var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
-        if (failureMode != "ambiguous" || candidates.Count < 2 || candidates.Any(c => c.Kind == CandidateKind.LocalFunction))
-        {
-            return hint;
-        }
-
-        if (!candidates.All(c => c.Node is MethodDeclarationSyntax or ConstructorDeclarationSyntax) || candidates.Select(c => c.ContainingTypeName).Distinct().Count() != 1)
-        {
-            return hint;
-        }
-
-        // The snippet lookup ignores whitespace and case, so compare the declaration lines the same way.
-        var lines = candidates.Select(c => DeclarationLine(c.Node, sourceText)).ToList();
-        var squeezed = lines.Select(l => string.Concat(l.Where(ch => !char.IsWhiteSpace(ch))).ToLowerInvariant()).ToList();
-        if (squeezed.Any(s => s.Length == 0) || squeezed.Distinct().Count() != squeezed.Count)
-        {
-            return hint;
-        }
-
-        // The first candidate whose line is not contained in another candidate's line (Foo(int a) is inside Foo(int a, int b) only without the closing paren).
-        var pick = Enumerable.Range(0, squeezed.Count).FirstOrDefault(i => !squeezed.Where((_, j) => j != i).Any(other => other.Contains(squeezed[i], StringComparison.Ordinal)), -1);
-        if (pick < 0)
-        {
-            return hint;
-        }
-
-        var next = ToolCallHint.Next("Member", "to act on that overload; use another candidate's declaration line as contextSnippet for a different one.",
-            ("filePath", filePath), ("operation", operation), ("memberName", memberName), ("contextSnippet", lines[pick]));
-        return $"{hint} These {candidates.Count} candidates are overloads of '{memberName}' that differ by signature. A signature in memberName is not matched, so select one by passing its declaration line as contextSnippet. {next}";
-    }
+        => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
 
     /// <summary>
-    /// <see cref="SyntaxTargetResolver.BuildHintForCandidates"/> plus, for an "ambiguous" outcome, the working next call of the Inline tool: containerName
-    /// when every candidate sits in a differently named type, otherwise the declaration line of a candidate as contextSnippet (when the lines differ and
-    /// one is not contained in another). Falls back to the plain hint when neither picks out a single candidate.
+    /// The Inline tool's spelling of <see cref="SyntaxTargetResolver.BuildHintForCandidates"/>. The container or snippet that a retry selects is on each
+    /// candidate row, so the message is the shared fact sentence; the extra parameters are kept for the callers.
     /// </summary>
     public static string BuildInlineHint(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode, SourceText sourceText, string filePath, string kindWire, string targetName)
-    {
-        var hint = SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
-        if (failureMode != "ambiguous" || candidates.Count < 2)
-        {
-            return hint;
-        }
-
-        var containers = candidates.Select(c => c.ContainingTypeName).ToList();
-        if (containers.All(name => !string.IsNullOrEmpty(name)) && containers.Distinct().Count() == containers.Count)
-        {
-            var byContainer = ToolCallHint.Next("Inline", "to inline the declaration in that type; use another candidate's type as containerName for a different one.",
-                ("filePath", filePath), ("targetName", targetName), ("kind", kindWire), ("containerName", containers[0]!));
-            return $"{hint} {byContainer}";
-        }
-
-        // The snippet lookup ignores whitespace and case, so compare the declaration lines the same way.
-        var lines = candidates.Select(c => InlineDeclarationLine(c.Node, targetName, sourceText)).ToList();
-        var squeezed = lines.Select(l => string.Concat(l.Where(ch => !char.IsWhiteSpace(ch))).ToLowerInvariant()).ToList();
-        if (squeezed.Any(s => s.Length == 0) || squeezed.Distinct().Count() != squeezed.Count)
-        {
-            return hint;
-        }
-
-        for (var i = 0; i < squeezed.Count; i++)
-        {
-            var contained = false;
-            for (var j = 0; j < squeezed.Count; j++)
-            {
-                contained |= j != i && squeezed[j].Contains(squeezed[i], StringComparison.Ordinal);
-            }
-
-            if (!contained)
-            {
-                var bySnippet = ToolCallHint.Next("Inline", "to inline that declaration; use another candidate's declaration line as contextSnippet for a different one.",
-                    ("filePath", filePath), ("targetName", targetName), ("kind", kindWire), ("contextSnippet", lines[i]));
-                return $"{hint} {bySnippet}";
-            }
-        }
-
-        return hint;
-    }
-
-    private static string InlineDeclarationLine(SyntaxNode node, string name, SourceText sourceText)
-    {
-        // Narrower than DeclarationLines on purpose: any other node kind gives no line, which keeps the plain hint.
-        SyntaxNode? target = node switch
-        {
-            MethodDeclarationSyntax or VariableDeclaratorSyntax => node,
-            FieldDeclarationSyntax field => field.Declaration.Variables.LastOrDefault(v => v.Identifier.Text == name),
-            LocalDeclarationStatementSyntax local => local.Declaration.Variables.LastOrDefault(v => v.Identifier.Text == name),
-            _ => null,
-        };
-
-        return target is null ? string.Empty : DeclarationLines.IdentifierLine(target, sourceText);
-    }
-
-    private static string DeclarationLine(SyntaxNode node, SourceText sourceText)
-        => node is MethodDeclarationSyntax or ConstructorDeclarationSyntax ? DeclarationLines.IdentifierLine(node, sourceText) : string.Empty;
+        => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode);
 }

@@ -442,10 +442,8 @@ public class RemoveNodeCharacterizationTests
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Helper", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Test.cs:3"));
-        Assert.That(ex.Message, Does.Contain("Test.cs:4"));
-        Assert.That(ex.Message, Does.Contain("DeleteUnusedSymbol"));
-        Assert.That(ex.Message, Does.Contain("contextSnippet"));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
+        Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
 
     [Test]
@@ -516,8 +514,7 @@ public class RemoveNodeCharacterizationTests
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Value", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Test.cs:3"));
-        Assert.That(ex.Message, Does.Contain("Test.cs:7"));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 7 }));
     }
 
     // ---------------------------------------------------------------- InlineField

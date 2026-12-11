@@ -253,8 +253,17 @@ public class WorkspaceReadNavigationService
 
     private const int candidateCap = 10;
 
-    private static List<AmbiguousCandidate> BuildCandidateRows(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string requestedFilePath) =>
-        matches.Take(candidateCap).Select(m => new AmbiguousCandidate(
+    private static List<AmbiguousCandidate> BuildCandidateRows(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string requestedFilePath)
+    {
+        // The retry values verified over these declarations (signature, container) come from the shared row builder.
+        var verified = matches.Count == 0
+            ? []
+            : SyntaxTargetResolver.BuildDeclarationCandidates(
+                matches.Select(m => SyntaxTargetResolver.DescribeNode(m, GetMethodOrCtorName(m), m.SyntaxTree.GetText())).ToList(),
+                matches[0].SyntaxTree.GetText(),
+                requestedFilePath);
+
+        return matches.Take(candidateCap).Select((m, i) => new AmbiguousCandidate(
             FilePath: requestedFilePath,
             Line: m.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
             Kind: m is ConstructorDeclarationSyntax ? "constructor" : "method",
@@ -262,7 +271,12 @@ public class WorkspaceReadNavigationService
             ContainingType: GetNearestTypeName(m) ?? string.Empty,
             ContextSnippet: m.ToString().Split('\n')[0].Trim(),
             LineBefore: null,
-            Counted: true)).ToList();
+            Counted: true)
+        {
+            Symbol = verified[i].Symbol,
+            Selections = verified[i].Selections,
+        }).ToList();
+    }
 
     private static string BuildSignatureRetry(string requestedFilePath, string entry, string? containerName) =>
         string.IsNullOrWhiteSpace(containerName)

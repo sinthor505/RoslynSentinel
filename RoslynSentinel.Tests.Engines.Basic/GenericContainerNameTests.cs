@@ -289,9 +289,7 @@ public class SyntaxTargetResolverTests
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, document.GetTextAsync().Result!, "Method");
 
         var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [0], "ambiguous");
-        Assert.That(message, Does.Contain("contextSnippet ambiguous"));
-        Assert.That(message, Does.Contain("candidates)"));
-        Assert.That(message, Does.Contain("Provide a more specific contextSnippet"));
+        Assert.That(message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage("Method", candidates.Count)));
     }
 
     [Test]
@@ -304,9 +302,7 @@ public class SyntaxTargetResolverTests
 
         // Empty matches array with candidates present indicates snippet did not match any candidate
         var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [], "snippet no match");
-        Assert.That(message, Does.Contain("contextSnippet snippet no match"));
-        Assert.That(message, Does.Contain("candidates)"));
-        Assert.That(message, Does.Contain("Provide a more specific contextSnippet"));
+        Assert.That(message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage("Method", candidates.Count)));
     }
 
     [Test]
@@ -329,9 +325,7 @@ public class SyntaxTargetResolverTests
             .ToList();
 
         var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [0, 1], "ambiguous");
-        Assert.That(message, Does.Contain("contextSnippet ambiguous"));
-        Assert.That(message, Does.Contain("candidates)"));
-        Assert.That(message, Does.Contain("Provide a more specific contextSnippet"));
+        Assert.That(message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage(candidates[0].Name, candidates.Count)));
     }
 
     [Test]
@@ -348,9 +342,7 @@ public class SyntaxTargetResolverTests
 
         // Empty matches array with candidates present indicates snippet did not match any candidate
         var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [], "snippet no match");
-        Assert.That(message, Does.Contain("contextSnippet snippet no match"));
-        Assert.That(message, Does.Contain("candidates)"));
-        Assert.That(message, Does.Contain("Provide a more specific contextSnippet"));
+        Assert.That(message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage(candidates[0].Name, candidates.Count)));
     }
 
     [Test]
@@ -400,49 +392,40 @@ public class SyntaxTargetResolverTests
         var sourceText = document.GetTextAsync().Result!;
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, "Container");
 
-        var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [0], "ambiguous");
-        Assert.That(message, Does.Contain("line"));
-        Assert.That(message, Does.Contain("contextSnippet ambiguous"));
+        var rows = SyntaxTargetResolver.BuildDeclarationCandidates(candidates, sourceText, "Source.cs");
+
+        Assert.That(rows.Select(r => r.Line), Is.EqualTo(candidates.Select(c => c.StartLine)));
     }
 
     [Test]
-    public void BuildHintForCandidates_LongDeclarationLines_ProduceExactWordingWithPreviewsCutTo50Characters()
+    public void BuildHintForCandidates_ManyOverloads_IsTheFactSentenceAndRowsSelectEachOne()
     {
-        // Pins the agent-visible wording byte for byte. SyntaxNodeCandidate.Preview allows 80
-        // characters but hints have always shown at most 50, so the formatter must cut again.
-        var overLimit = "public int Compute(int firstOperand, int secondOperand, int thirdOperand) { return 0; }";
-        var midLength = "public int Compute(int a, int b, int c, int d) { return 0; }";
-        var short1 = "public int Compute(int a) { return a; }";
         var source = string.Join(
             "\n",
             "namespace TestProj;",
             "",
             "public class Calc",
             "{",
-            "    " + overLimit,
-            "    " + midLength,
-            "    " + short1,
+            "    public int Compute(int firstOperand, int secondOperand) { return 0; }",
+            "    public int Compute(int a, int b, int c) { return 0; }",
+            "    public int Compute(int a) { return a; }",
             "}");
         var compilation = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", source)]);
         var document = compilation.Projects.First().Documents.First();
         var root = document.GetSyntaxRootAsync().Result!;
-        var candidates = SyntaxTargetResolver.ResolveCandidates(root, document.GetTextAsync().Result!, "Compute");
-        Assert.That(overLimit.Length, Is.GreaterThan(80));
-        Assert.That(midLength.Length, Is.InRange(51, 80));
+        var sourceText = document.GetTextAsync().Result!;
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, "Compute");
 
         var message = SyntaxTargetResolver.BuildHintForCandidates(candidates, [], "ambiguous");
+        var rows = SyntaxTargetResolver.BuildDeclarationCandidates(candidates, sourceText, "Source.cs");
 
-        var expected = "contextSnippet ambiguous (3 candidates): "
-            + "line 5 `" + overLimit.Substring(0, 47) + "...`, "
-            + "line 6 `" + midLength.Substring(0, 47) + "...`, "
-            + "line 7 `" + short1 + "`. "
-            + "Provide a more specific contextSnippet or use lineBefore/lineAfter.";
-        Assert.That(message, Is.EqualTo(expected));
+        Assert.That(message, Is.EqualTo(SyntaxTargetResolver.AmbiguityMessage("Compute", 3)));
+        Assert.That(rows.All(r => r.Selections is { Count: > 0 }), Is.True);
     }
 
     [Test]
     [Category("SyntaxNodeCandidate")] // sentinel:auto-category
-    public void ResolveBySnippetWithWarning_AmbiguousSnippet_CarriesCandidatesOnlyWhenFilePathGiven()
+    public void ResolveBySnippetWithWarning_AmbiguousSnippet_CarriesCandidatesWithOrWithoutFilePath()
     {
         var source = """
             public class Holder
@@ -467,7 +450,7 @@ public class SyntaxTargetResolverTests
         var withoutPath = Assert.Throws<ToolAmbiguousMatchException>(() =>
             SyntaxTargetResolver.ResolveBySnippetWithWarning(candidates, sourceText, "public void Run(", null, null,
                 (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode)));
-        Assert.That(withoutPath!.Candidates, Is.Null.Or.Empty);
+        Assert.That(withoutPath!.Candidates, Has.Count.EqualTo(2));
     }
 
     [Test]

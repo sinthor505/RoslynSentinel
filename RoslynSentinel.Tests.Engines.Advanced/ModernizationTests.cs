@@ -82,10 +82,8 @@ public class ModernizationTests
             async () => await _modernEngine.RecordToClassAsync("Test.cs", "Point"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        Assert.That(ex.Message, Does.Contain("Test.cs:3"));
-        Assert.That(ex.Message, Does.Contain("Test.cs:8"));
-        Assert.That(ex.Message, Does.Contain("ApplyClassCodeTransform"));
-        Assert.That(ex.Message, Does.Contain("contextSnippet"));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 8 }));
+        Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
 
     [TestCase("public record Point(int Y);")]

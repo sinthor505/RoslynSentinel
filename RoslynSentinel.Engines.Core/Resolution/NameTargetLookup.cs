@@ -5,13 +5,9 @@ namespace RoslynSentinel.Engines.Core.Resolution;
 public static class NameTargetLookup
 {
     /// <summary>
-    /// Resolves a name lookup to one declaration: null when there are no matches (the caller keeps its own not-found message), the match when there is exactly one, and ToolAmbiguousMatchException listing each candidate's file and line when there are several.
+    /// Resolves a name lookup to one declaration: null when there are no matches (the caller keeps its own not-found message), the match when there is exactly one, and ToolAmbiguousMatchException carrying a candidate row per declaration when there are several.
     /// </summary>
-    /// <param name="retryCall">
-    /// For a tool whose narrowing parameter is known: maps the first candidate's first source line to a complete retry call
-    /// (build it with ToolCallHint.Call so it names the tool's real parameter). When null the
-    /// message keeps the generic wording, which names contextSnippet and so suits only tools that accept it.
-    /// </param>
+    /// <param name="retryCall">Unused: the retry call of each candidate is rendered on its row at the tool boundary.</param>
     public static T? RequireSingle<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
         return RequireSingleCore(matches, kind, name, retryCall, false);
@@ -65,8 +61,7 @@ public static class NameTargetLookup
             return (SyntaxTargetResolver.DescribeNode(m, name, text), text, m.SyntaxTree.FilePath);
         }).ToList();
         var candidates = SyntaxTargetResolver.BuildDeclarationRows(declarations, System.Linq.Enumerable.Range(0, System.Math.Min(10, declarations.Count)).ToList());
-        throw new ToolAmbiguousMatchException(
-            $"{kind} '{name}' matches {matches.Count} declarations: {string.Join("; ", descriptions)}. {next}", candidates);
+        throw new ToolAmbiguousMatchException($"{kind} {SyntaxTargetResolver.AmbiguityMessage(name, matches.Count)}", candidates);
     }
 
     [System.Obsolete("Use RequireSingle. Keeps the interface-or-implementation pick for callers without a selector.")]

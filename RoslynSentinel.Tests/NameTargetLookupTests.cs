@@ -34,7 +34,8 @@ public class NameTargetLookupTests
 
         var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
-        Assert.That(ex!.Message, Does.Contain("matches 2 declarations").And.Contain(":3 `").And.Contain(":4 `"));
+        Assert.That(ex!.Message, Is.EqualTo("Method " + SyntaxTargetResolver.AmbiguityMessage("M", 2)));
+        Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
     }
 
     [Test]

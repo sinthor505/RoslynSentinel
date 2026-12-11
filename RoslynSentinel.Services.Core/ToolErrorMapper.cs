@@ -35,7 +35,13 @@ public static class ToolErrorMapper
     {
         // No sentence is rendered here: the facts travel on ResultError.Facts and the server's render points append it.
         var result = ToolErrorDetail.ToResultError(ex, context);
-        return result with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [] };
+        var trace = ex switch
+        {
+            ToolAmbiguousMatchException ambiguous => ambiguous.Trace,
+            ToolNotFoundException notFound => notFound.Trace,
+            _ => null,
+        };
+        return result with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [], Trace = trace };
     }
 
     /// <summary>

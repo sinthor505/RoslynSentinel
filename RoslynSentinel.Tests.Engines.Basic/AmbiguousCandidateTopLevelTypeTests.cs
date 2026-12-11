@@ -50,21 +50,20 @@ public class AmbiguousCandidateTopLevelTypeTests
     }
 
     [Test]
-    public void StructuredDetail_TopLevelType_OmitsContainingTypeOnTheWire()
+    public void StructuredDetail_Rows_OmitTheDescriptiveFieldsOnTheWire()
     {
         var (type, member) = BuildCandidates();
         var detail = ToolErrorDetail.ToStructuredDetail(SymbolNavigationEngine.BuildAmbiguousCandidates([type, member]))!;
 
         var json = JsonSerializer.SerializeToElement(detail, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
-        var typeJson = json.EnumerateArray().Single(e => e.GetProperty("kind").GetString() == "class");
-        var memberJson = json.EnumerateArray().Single(e => e.GetProperty("kind").GetString() == "method");
-        Assert.That(typeJson.TryGetProperty("containingType", out _), Is.False);
-        Assert.That(typeJson.GetProperty("isTopLevel").GetBoolean(), Is.True);
-        Assert.That(typeJson.GetProperty("containingNamespace").GetString(), Is.EqualTo("GitWorktree"));
-        Assert.That(memberJson.GetProperty("containingType").GetString(), Is.EqualTo("Widget"));
-        Assert.That(memberJson.TryGetProperty("isTopLevel", out _), Is.False);
-        Assert.That(memberJson.TryGetProperty("containingNamespace", out _), Is.False);
+        foreach (var row in json.EnumerateArray())
+        {
+            Assert.That(row.TryGetProperty("containingType", out _), Is.False);
+            Assert.That(row.TryGetProperty("isTopLevel", out _), Is.False);
+            Assert.That(row.TryGetProperty("containingNamespace", out _), Is.False);
+            Assert.That(row.GetProperty("symbol").GetString(), Does.StartWith("GitWorktree.Widget"));
+        }
     }
 
     [Test]
