@@ -58,6 +58,7 @@ public static class ResultStatusExtensions
         ToolErrorCode.TargetIneligible or ToolErrorCode.PreconditionNotMet or ToolErrorCode.ConfigurationInvalid => ResultStatus.NotApplicable,
         ToolErrorCode.Cancelled => ResultStatus.Cancelled,
         ToolErrorCode.TimedOut or ToolErrorCode.SolutionLoadTimeout => ResultStatus.TimedOut,
+        ToolErrorCode.ProviderFailed => ResultStatus.Failed,
         _ => ResultStatus.Failed
     };
 

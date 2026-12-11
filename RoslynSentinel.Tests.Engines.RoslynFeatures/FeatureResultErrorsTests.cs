@@ -20,7 +20,7 @@ public class FeatureResultErrorsTests
         (FeatureOutcome.MemberNotFound, ToolErrorCode.TargetIneligible),
         (FeatureOutcome.SelectorAmbiguous, ToolErrorCode.Ambiguous),
         (FeatureOutcome.ProviderNotFound, ToolErrorCode.NotFound),
-        (FeatureOutcome.ProviderFailed, ToolErrorCode.TargetIneligible),
+        (FeatureOutcome.ProviderFailed, ToolErrorCode.ProviderFailed),
     ];
 
     [Test]

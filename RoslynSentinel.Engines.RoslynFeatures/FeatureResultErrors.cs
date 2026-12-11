@@ -17,8 +17,8 @@ public static class FeatureResultErrors
                 or FeatureOutcome.PathAlreadyExists
                 or FeatureOutcome.CaseOnlyRename
                 or FeatureOutcome.DivergentLinkedTexts
-                or FeatureOutcome.MemberNotFound
-                or FeatureOutcome.ProviderFailed => ToolErrorCode.TargetIneligible,
+                or FeatureOutcome.MemberNotFound => ToolErrorCode.TargetIneligible,
+            FeatureOutcome.ProviderFailed => ToolErrorCode.ProviderFailed,
             FeatureOutcome.SelectorAmbiguous => ToolErrorCode.Ambiguous,
             FeatureOutcome.ProviderNotFound => ToolErrorCode.NotFound,
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "Not a refusal outcome."),

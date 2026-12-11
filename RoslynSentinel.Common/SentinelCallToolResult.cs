@@ -162,6 +162,13 @@ public static class ToolErrorCode
     public const string ConfigurationInvalid = "ConfigurationInvalid";
 
     /// <summary>
+    /// A Roslyn Features provider threw while computing actions or edits. Neither the target nor the caller's input
+    /// was at fault, so this is not <see cref="TargetIneligible"/> or <see cref="InvalidArgument"/>. Nothing was written.
+    /// Maps to <see cref="ResultStatus.Failed"/>.
+    /// </summary>
+    public const string ProviderFailed = "ProviderFailed";
+
+    /// <summary>
     /// The write-path guardrail refused a change to an existing C# file because it would alter that
     /// file's line-ending style (CRLF to LF, or a single style to mixed). Nothing was written. This is
     /// the fingerprint of a whole-file re-serialize/normalize rather than a minimal edit; the message
