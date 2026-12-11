@@ -1,6 +1,6 @@
 # Plan: shared host adapter that runs Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-2 done (6b447dd2, 0f1612fe). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-5 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
 
 ## Problem
 
@@ -261,6 +261,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors. Tests (dispatcher): T1, T2, T3, T5 pass (`ProviderKeyPinTests`); Ratchet-category tests green.
 - Defaults: a key that resolves to 0 or 2 exports is a RESCOPE (report it), never a silent first match.
 - Effort: M. Lane: implementer-senior (host), then test-writer (tests).
+- Done: ca8d45dc. A duplicate `(kind, Name)` throws `InvalidOperationException` at composition. Code and tests went in one implementer-senior dispatch.
 
 ### Step 4 - Changed-solution converter and tests
 - Files: `ChangedSolutionConverter.cs`, `RoslynSentinel.Tests.Engines.RoslynFeatures/ChangedSolutionConverterTests.cs` (new).
@@ -279,6 +280,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors. Tests T6-T16 pass; Ratchet-category tests green.
 - Defaults: tie goes to refusing with a typed outcome over writing anything uncertain; Roslyn's linked-file merger is not used.
 - Effort: M. Lane: implementer-senior, then test-writer.
+- Done: 53352378. The converter also refuses (UnsupportedChange or PathAlreadyExists): a document with no path anywhere, a Folders-only change, delete or rename of a path another document still holds, one path both deleted and written, a rename onto an existing path, a project or assembly name change. Renames set `CreatesFiles`; `ProjectName` is the first contributing project.
 
 ### Step 5 - Refactoring runner and action selector
 - Files: `RoslynFeatureRunner.cs`, `ActionSelector.cs`, `RoslynSentinel.Tests.Engines.RoslynFeatures/RoslynFeatureRunnerTests.cs` (new; holds the classes `RoslynFeatureRunnerTests` and `ActionSelectorTests`).
@@ -299,6 +301,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors. Tests T17-T26 (including T17b) pass; Ratchet-category tests green.
 - Defaults: the runner takes the caller's `Document` as given (Q6); it never picks a target project itself.
 - Effort: M. Lane: implementer-senior, then test-writer.
+- Done: 12bbbf1d. The shared convert path for Steps 7 and 10 is `RoslynFeatureRunner.ConvertOperationsAsync(IEnumerable<CodeActionOperation>, Solution, ProviderKey, Document, ct)`. T19 finds the rename offer by the title prefix "Rename file" (TODO in code, INBOX line); pin the literal title before relying on it as a title-change canary.
 
 ### Step 6 - End-to-end test class on a real workspace: multi-project load and ratchet entry
 - Files: `RoslynSentinel.Tests.Engines.RoslynFeatures/RoslynFeatureWriteEndToEndTests.cs` (new),
