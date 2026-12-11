@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -130,6 +131,105 @@ public static class SnippetSymbolLocator
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The snippet that resolves <paramref name="symbol"/>'s first source declaration: its line, trimmed, and the previous
+    /// non-blank line when that text alone does not match exactly one place. Null for a symbol with no source location.
+    /// </summary>
+    public static async Task<SymbolDeclarationSnippet?> GetDeclarationSnippetAsync(
+        Solution solution, ISymbol symbol, CancellationToken cancellationToken)
+    {
+        var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
+        if (location?.SourceTree is not { } tree)
+        {
+            return null;
+        }
+
+        var document = solution.GetDocument(tree);
+        var filePath = document?.FilePath ?? document?.Name ?? tree.FilePath;
+        var text = await tree.GetTextAsync(cancellationToken);
+        var line = text.Lines.GetLineFromPosition(location.SourceSpan.Start);
+        var snippet = line.ToString().Trim();
+
+        string? lineBefore = null;
+        if (!SnippetLookup.TryResolve(text, snippet, null, null, out _, out _))
+        {
+            // TODO: lineBefore is compared with the immediately preceding line only, and the snippet is one line, so a
+            // declaration after a blank line, or a line that also names a same-named other symbol, may not resolve back.
+            for (var i = line.LineNumber - 1; i >= 0 && lineBefore == null; i--)
+            {
+                var previous = text.Lines[i].ToString().Trim();
+                lineBefore = previous.Length > 0 ? previous : null;
+            }
+        }
+
+        return new SymbolDeclarationSnippet(filePath, line.LineNumber + 1, snippet, lineBefore);
+    }
+
+    /// <summary>
+    /// Resolves the symbol that <paramref name="symbolName"/> names inside the contextSnippet match: every identifier token
+    /// in the match with that exact (case-sensitive) name is resolved, as a declaration or as a reference. Symbols without a
+    /// source location are ignored. Returns null when none remain.
+    /// </summary>
+    /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
+    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or the name stands for several
+    /// different symbols inside it; the candidates are those symbols' declarations.</exception>
+    public static async Task<ISymbol?> FindNamedSymbolInSnippetAsync(
+        Document document, string contextSnippet, string symbolName,
+        string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    {
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        var text = await document.GetTextAsync(cancellationToken);
+        if (root == null || model == null)
+        {
+            return null;
+        }
+
+        var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
+        var span = new TextSpan(match.Start, match.Length);
+        var symbols = new List<ISymbol>();
+        var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        foreach (var token in root.DescendantTokens(span))
+        {
+            if (!token.IsKind(SyntaxKind.IdentifierToken) || token.ValueText != symbolName
+                || token.SpanStart < span.Start || token.SpanStart >= span.End || token.Parent is not { } parent)
+            {
+                continue;
+            }
+
+            // TODO: a name bound through a reduced extension method call is not mapped back to the static declaration, so
+            // it counts as a second symbol when the declaration is in the same snippet (not run, from reading).
+            var symbol = MapRecordParameterToProperty(model.GetDeclaredSymbol(parent, cancellationToken)
+                ?? model.GetSymbolInfo(parent, cancellationToken).Symbol);
+            if (symbol != null && symbol.Locations.Any(l => l.IsInSource) && seen.Add(symbol.OriginalDefinition))
+            {
+                symbols.Add(symbol.OriginalDefinition);
+            }
+        }
+
+        if (symbols.Count <= 1)
+        {
+            return symbols.FirstOrDefault();
+        }
+
+        var candidates = new List<AmbiguousCandidate>();
+        foreach (var symbol in symbols)
+        {
+            var declaration = await GetDeclarationSnippetAsync(document.Project.Solution, symbol, cancellationToken);
+            if (declaration != null)
+            {
+                candidates.Add(new AmbiguousCandidate(
+                    declaration.FilePath, declaration.Line, symbol.Kind.ToString().ToLowerInvariant(), symbol.ToDisplayString(),
+                    symbol.ContainingType?.Name, declaration.ContextSnippet, declaration.LineBefore, true));
+            }
+        }
+
+        throw new ToolAmbiguousMatchException(
+            $"symbolName '{symbolName}' names {symbols.Count} different symbols in contextSnippet \"{contextSnippet}\". " +
+            "No single symbol was selected.",
+            candidates);
     }
 
     /// <summary>
