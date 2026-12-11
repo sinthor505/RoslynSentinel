@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-15 done (`890c7095` to `ca05473b`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-19 done (`890c7095` to `4dc0a899`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -1005,6 +1005,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: S
 
 ### Step 16 - the type-name picks use TypeNameLookup
+- Done: `46ace88a`, fix `4dc0a899`
 - Files: `SymbolNavigationEngine.cs`, `RoslynSentinel.Engines.Advanced/CloneDetectionEngine.cs`,
   `RoslynSentinel.Engines.Advanced/CodeGenerationEngine.cs`, `RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs`,
   `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs` (the broaden-on-empty pass, about `:99-165`, moved here
@@ -1075,6 +1076,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 17 - QuerySymbolRelationships and GetTypeInfo take containerName
+- Done: `10b22983`, fix `4dc0a899`
 - Files: `RoslynSentinel.Tools.Basic/SymbolRelationshipTools.cs`, `RoslynSentinel.Tools.Basic/SymbolNavigationTools.cs`,
   `RoslynSentinel.Services.Basic/Navigation/SymbolRelationshipService.cs`, `RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs`,
   `RoslynSentinel.Tests.Services.Basic/TypeNameLookupToolTests.cs` (service: the parameter reaches the engine), and an engine row in
@@ -1092,6 +1094,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: S
 
 ### Step 18 - variable trace is strict (parent D19)
+- Done: `09f63b53` (one commit with Step 19)
 - Files: `SymbolNavigationEngine.cs`, `RoslynSentinel.Tools.Advanced/IntelligenceTools.cs`, `RoslynSentinel.Common/MissingTargetKinds.cs`,
   `RoslynSentinel.Tests.Engines.Basic/VariableTraceEngineTests.cs` (new; the Q5 rules against the engine),
   `RoslynSentinel.Tests.Battery.Advanced/BatteryThirtyFiveTests.cs` (existing trace tests updated to the new codes),
@@ -1112,6 +1115,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: M
 
 ### Step 19 - snippet and row picks: symbol info, blast radius, rename preview, attribute rows, constructor view
+- Done: `09f63b53`
 - Files: `SnippetSymbolLocator.cs` (re-read first: `plan_parameter_rename` added members at about `:140`, `:178`),
   `SymbolNavigationEngine.cs`, `RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs`, `RoslynSentinel.Engines.Basic/DiscoveryEngine.cs`
   (attribute rows only), `RoslynSentinel.Engines.Basic/SignatureEditEngine.cs`,
@@ -1282,6 +1286,13 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 `GetMemberSourceAsync`'s tuple (Step 13 TODO); merging the two ratchet baselines (Step 20 TODO).
 
 ## Risks and open decisions
+
+Open after Steps 16-19 (owner away):
+
+- **`new System.Text.StringBuilder()` as a snippet is now Ambiguous**, because namespace parts count as identifiers (Q4 read
+  literally). Recommendation: do not count namespaces. Needs the owner's call before a change.
+- To confirm (recommendation: keep): a `containerName` miss does not broaden to other search kinds; a missing-type decorator
+  refusal lost its `Search` retry call; the variable-trace retry also sets `lineNumber`.
 
 Open after Steps 13-15 (owner away; built behaviour is the recommendation, to confirm):
 
