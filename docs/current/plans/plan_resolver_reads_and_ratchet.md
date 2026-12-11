@@ -1,6 +1,6 @@
 # Plan: resolver plan 4 - read-side lookups refuse wrong or ambiguous targets, type lookups take a container, and the ratchet catches pick patterns
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-12 done (`890c7095` to `a9add0e8`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-15 done (`890c7095` to `ca05473b`).
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), plan 4 of 4.
 Sibling: [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) (plan 3).
@@ -882,6 +882,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: S
 
 ### Step 13 - member view and ReadFile are strict; the read default and its setting
+- Done: `332b32b8`
 - Files: `SymbolNavigationEngine.cs` (`GetMemberSourceAsync`), `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`,
   `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs` (`MemberViewAsync`),
   `RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs` (`ReadFile` member path),
@@ -969,6 +970,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: L
 
 ### Step 14 - GetMethodSource stops preferring and widening
+- Done: `aed9210d`, `ca05473b`
 - Files: `RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs`, `RoslynSentinel.Tests.Tools.Basic/GetMethodSourceTests.cs`
 - Depends on: 6 (files disjoint from Step 13)
 - Lane: implementer
@@ -984,6 +986,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
 - Effort: S
 
 ### Step 15 - call graph refuses instead of preferring
+- Done: `3b01898e`
 - Files: `SymbolNavigationEngine.cs`, `RoslynSentinel.Tests.Engines.Advanced/BugFixTests.cs` (about `:1302`, `:1326`),
   `RoslynSentinel.Tests.Engines.Basic/CallGraphNullReturnRegressionTests.cs`, `RoslynSentinel.Tests.Tools.Advanced/AmbiguousNameTargetToolTests.cs`
   (about `:96-228`), `RoslynSentinel.Tests.Tools.Advanced/BatteryTwentyTwoTests.cs` (about `:678-709`),
@@ -1279,6 +1282,12 @@ ready-call rendering for lookups outside this plan (roadmap Phase 5); a wire tra
 `GetMemberSourceAsync`'s tuple (Step 13 TODO); merging the two ratchet baselines (Step 20 TODO).
 
 ## Risks and open decisions
+
+Open after Steps 13-15 (owner away; built behaviour is the recommendation, to confirm):
+
+- **Explicit `preferredTarget: constructor`** on a type plus a same-named property, with no constructor, is now Ambiguous
+  (it returned the property). It matches writes.
+- **With `preferredTarget` omitted, a `contextSnippet` inside a constructor selects that constructor**, so retry rows work.
 
 Open after Steps 9-12 (owner away; the implemented behaviour is the recommendation in each, to confirm):
 
