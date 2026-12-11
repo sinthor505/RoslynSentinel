@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SyntaxTargetResolver.PreferNonInterfaceMember and FilterByContainingType (lenient read-side narrowing)
+- Removed: 2026-12-11
+- Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`
+- Did: dropped interface members when an implementer of the same name was present, and narrowed by containing type but
+  returned the unfiltered list when nothing matched.
+- Why removed: member reads are strict (plan_resolver_reads_and_ratchet Step 13): both picks were silent.
+- Bring back if: never for a lookup; use `FilterByContainingTypeStrict` or `FilterByContainerKeepingNamedType`.
+- Last commit containing it: ed420619
+
 ### SyntaxTargetResolver.PreferTypeOverOwnConstructors (a type shadows its own constructors in attribute edits)
 - Removed: 2026-12-09
 - Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`

@@ -95,19 +95,18 @@ public sealed class MemberAddReplaceViewTests
     [Category("MemberSourceInfo")] // sentinel:auto-category
     [Category("MemberSourceViewResult")] // sentinel:auto-category
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
-    public async Task Member_View_WithMemberNameSharedByTypeAndItsConstructor_ReturnsTheConstructor()
+    public async Task Member_View_WithMemberNameSharedByTypeAndItsConstructor_ReturnsTheTypeWithSelection()
     {
-        // Documents the name collision: the constructor named Order wins over the type of the same name, and the view carries a hint naming the preferredTarget: class option.
+        // The type wins over its own same-named constructor, and the pick is recorded for the note.
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "Order");
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData as MemberSourceViewResult;
         Assert.That(view, Is.Not.Null);
-        Assert.That(view!.Member.Kind, Is.EqualTo("constructor"));
-        Assert.That(view.Member.Source, Does.Contain("public Order("));
-        Assert.That(view.OtherData, Has.Count.EqualTo(1));
-        Assert.That(view.OtherData![0].Source, Is.EqualTo("MemberSource"));
+        Assert.That(view!.Member.Kind, Is.EqualTo("class"));
+        Assert.That(view.Selection?.Rule, Is.EqualTo(RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor));
+        Assert.That(view.OtherData, Is.Null);
     }
 
     [Test]

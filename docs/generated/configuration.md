@@ -98,6 +98,12 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | LoopLatchOptions.Enabled | `--loop-latch` | `ROSLYNSENTINEL_LOOP_LATCH` | bool | `false` | Server | Startup | Turns on the server loop latch that refuses repeated failing tool calls. |
 
+## Member read default
+
+| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MemberReadDefaultOptions.Setting | `--member-read-default` | `ROSLYNSENTINEL_MEMBER_READ_DEFAULT` | MemberReadDefault | `strict` | Server | Startup | What a member read returns when preferredTarget is omitted: strict, or class (the type over any same-named member). |
+
 ## Near-miss hints
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |

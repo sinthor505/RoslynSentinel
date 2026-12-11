@@ -86,38 +86,42 @@ public static class SyntaxTargetResolver
     }
 
     /// <summary>
-    /// Disambiguation helper: when an interface member and a same-named implementer member both
-    /// match, prefer the implementer -- mirrors the inline check previously duplicated across the
-    /// same two resolvers as PreferConstructorOverType.
+    /// The member-read pick among same-named declarations. <c>constructor</c> is <see cref="PreferKind"/>. <c>class</c> keeps
+    /// the types when there are any. Omitted (null) drops only a type's own constructors; with a snippet
+    /// (<paramref name="hasSnippet"/>) they stay and come first, so a snippet inside one selects it.
+    /// <c>PassedOver</c> holds the declarations the rule removed and <c>Rule</c> names it; both are empty when nothing was removed.
     /// </summary>
-    [System.Obsolete("Use RequireSingle, which refuses an interface-and-implementation pair; the remaining read-side callers in GetMemberSourceAsync move off it in plan 3.")]
-    public static List<SyntaxNodeCandidate> PreferNonInterfaceMember(List<SyntaxNodeCandidate> candidates)
+    public static (List<SyntaxNodeCandidate> Candidates, List<SyntaxNodeCandidate> PassedOver, string? Rule) SelectForRead(
+        List<SyntaxNodeCandidate> candidates, PreferredTarget? preferredTarget, bool hasSnippet)
     {
-        var interfaceMembers = candidates.Where(c => c.Node.Parent is InterfaceDeclarationSyntax).ToList();
-        var nonInterfaceMembers = candidates.Where(c => c.Node.Parent is not InterfaceDeclarationSyntax).ToList();
-        if (interfaceMembers.Count > 0 && nonInterfaceMembers.Count > 0)
+        if (preferredTarget == PreferredTarget.constructor)
         {
-            return nonInterfaceMembers;
+            return (PreferKind(candidates, PreferredTarget.constructor), [], null);
         }
 
-        return candidates;
-    }
-
-    /// <summary>
-    /// Disambiguation helper: narrows candidates to those declared inside a given containing type,
-    /// when doing so doesn't drop the set to empty (a caller-supplied hint that doesn't match reality
-    /// should not zero out otherwise-valid candidates).
-    /// </summary>
-    [System.Obsolete("Use FilterByContainingTypeStrict or FilterByContainerKeepingNamedType; the remaining read-side callers in GetMemberSourceAsync move to them in plan 3.")]
-    public static List<SyntaxNodeCandidate> FilterByContainingType(List<SyntaxNodeCandidate> candidates, string? containingTypeName)
-    {
-        if (containingTypeName == null || candidates.Count <= 1)
+        var types = candidates.Where(c => c.Node is BaseTypeDeclarationSyntax).ToList();
+        if (types.Count == 0)
         {
-            return candidates;
+            return (candidates, [], null);
         }
 
-        var narrowed = candidates.Where(c => c.Kind == CandidateKind.LocalFunction ? CandidateMatchesContainer(c, containingTypeName) : c.ContainingTypeName == containingTypeName).ToList();
-        return narrowed.Count > 0 ? narrowed : candidates;
+        var ownConstructors = candidates.Where(c => c.Kind == CandidateKind.Constructor && types.Any(t => t.Node == c.Node.Parent)).ToList();
+        var otherMatches = candidates.Except(types).Except(ownConstructors).ToList();
+        if (preferredTarget == PreferredTarget.@class)
+        {
+            var classRule = otherMatches.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverMembers
+                : ownConstructors.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor
+                : null;
+            return (types, [.. otherMatches, .. ownConstructors], classRule);
+        }
+
+        if (hasSnippet)
+        {
+            return ([.. ownConstructors, .. otherMatches, .. types], [], null);
+        }
+
+        return (candidates.Except(ownConstructors).ToList(), ownConstructors,
+            ownConstructors.Count > 0 ? RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor : null);
     }
 
     /// <summary>
@@ -131,8 +135,7 @@ public static class SyntaxTargetResolver
             return candidates;
         }
 
-        // Deliberate deviation from FilterByContainingType: this never falls back to the unfiltered
-        // candidates. A container the caller named must match, or the result is empty.
+        // Never falls back to the unfiltered candidates: a container the caller named must match, or the result is empty.
         return candidates.Where(c => CandidateMatchesContainer(c, containerName)).ToList();
     }
 
@@ -532,8 +535,8 @@ public static class SyntaxTargetResolver
     /// earlier attempt at throw-on-empty regressed four tests by breaking that fallback -- see the
     /// proposal's Motivation section). Disambiguation (constructor-over-type, contextSnippet
     /// narrowing, etc.) is deliberately not performed here; callers apply the narrowest helper(s)
-    /// they need over the returned list (see PreferConstructorOverType, PreferNonInterfaceMember,
-    /// FilterByContainingType, ResolveBySnippetOrThrow below).
+    /// they need over the returned list (see PreferConstructorOverType, SelectForRead,
+    /// FilterByContainingTypeStrict, ResolveBySnippetOrThrow below).
     ///
     /// Use this when you want to disambiguate down to ONE target declaration in the current file
     /// (rename it, replace it, read it, etc.) and don't need solution-wide ISymbol data. For a

@@ -969,11 +969,11 @@ public class ReadFileTests
     }
 
     [Test]
-    public async Task ReadFile_MemberNameSharedByTypeAndConstructor_ReturnsConstructorWithHint()
+    public async Task ReadFile_MemberNameSharedByTypeAndConstructor_PreferredTargetConstructor_ReturnsConstructorWithHint()
     {
         UseDocumentSource("public class Order { public Order() { } public int Id; }\n");
 
-        var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order");
+        var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor);
 
         Assert.That(result.IsError, Is.False);
         var view = (MemberSourceViewResult)result.SuccessData!;
@@ -987,7 +987,7 @@ public class ReadFileTests
     {
         UseDocumentSource("public class Order { public Order() { } public Order(int id) { } public int Id; }\n");
 
-        var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order");
+        var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));

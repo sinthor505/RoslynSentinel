@@ -291,8 +291,8 @@ public enum ToolScope
     [Test]
     [Category("MemberSourceInfo")]
     [Category("SymbolNavigationEngine")]
-    // Member(view) refuses a containerName that does not hold the member (requireContainerMatch: true).
-    public async Task GetMemberSource_WrongContainerWithStrictFlag_RefusesAsync()
+    // A containerName that does not hold the member is refused.
+    public async Task GetMemberSource_WrongContainer_RefusesAsync()
     {
         var source = """
             public class Holder
@@ -307,7 +307,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceWrongContainer.cs");
 
         await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null, requireContainerMatch: true));
+            "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null));
     }
 
     [Test]
@@ -318,7 +318,7 @@ public enum ToolScope
         SetSource("public class Holder { public int Add(int a, int b) { return a + b; } }", "MemberSourceClassWrong.cs");
 
         await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceClassWrong.cs", "Holder", "Missing", null, null, null, requireContainerMatch: true, preferredTarget: PreferredTarget.@class));
+            "MemberSourceClassWrong.cs", "Holder", "Missing", null, null, null, preferredTarget: PreferredTarget.@class));
     }
 
     [Test]
@@ -336,7 +336,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceClassOwnName.cs");
 
         var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceClassOwnName.cs", "Holder", "Holder", null, null, null, requireContainerMatch: true, preferredTarget: PreferredTarget.@class);
+            "MemberSourceClassOwnName.cs", "Holder", "Holder", null, null, null, preferredTarget: PreferredTarget.@class);
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
@@ -361,7 +361,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceInterfaceContainer.cs");
 
         var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceInterfaceContainer.cs", "Run", "IRunner", null, null, null, requireContainerMatch: true);
+            "MemberSourceInterfaceContainer.cs", "Run", "IRunner", null, null, null);
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
@@ -382,7 +382,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceCtorless.cs");
 
         var (outcome, _, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync(
-            "MemberSourceCtorless.cs", "Widget", "Widget", null, null, null, requireContainerMatch: true);
+            "MemberSourceCtorless.cs", "Widget", "Widget", null, null, null);
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
@@ -3940,14 +3940,15 @@ public class Calc
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task GetMemberSource_TypeWithConstructor_Default_ReturnsConstructorAndHint()
+    public async Task GetMemberSource_TypeWithConstructor_Default_ReturnsTypeWithSelection()
     {
         SetSource("public class Order { public Order() { } public int Id; }", "MemberSourceCtorDefault.cs");
 
         var (outcome, message, _, info) = await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceCtorDefault.cs", "Order");
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(info!.Kind, Is.EqualTo("constructor"));
-        Assert.That(message, Does.Contain("preferredTarget: class"));
+        Assert.That(info!.Kind, Is.EqualTo("class"));
+        Assert.That(info.Selection?.Rule, Is.EqualTo(RoslynSentinel.Common.Resolution.SelectionRules.TypeOverOwnConstructor));
+        Assert.That(message, Is.Null);
     }
 
     [Test]

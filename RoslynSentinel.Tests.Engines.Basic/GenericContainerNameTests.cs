@@ -239,7 +239,7 @@ public class SyntaxTargetResolverTests
     [Test]
     [Category("CandidateKind")] // sentinel:auto-category
     [Category("SyntaxNodeCandidate")] // sentinel:auto-category
-    public void ResolveCandidates_InterfaceAndImplementerShareName_ReturnsBothAndPreferNonInterfaceMemberPicksImplementer()
+    public void ResolveCandidates_InterfaceAndImplementerShareName_ReturnsBoth()
     {
         const string source = """
             namespace TestProj;
@@ -264,12 +264,6 @@ public class SyntaxTargetResolverTests
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Kind), Is.All.EqualTo(CandidateKind.Method));
         Assert.That(candidates.Select(c => c.ContainingTypeName), Is.EquivalentTo(new[] { "IGreeter", "Greeter" }));
-
-        var preferred = SyntaxTargetResolver.PreferNonInterfaceMember(candidates);
-
-        Assert.That(preferred, Has.Count.EqualTo(1));
-        Assert.That(preferred[0].ContainingTypeName, Is.EqualTo("Greeter"));
-        Assert.That(preferred[0].Node.Parent, Is.InstanceOf<ClassDeclarationSyntax>());
     }
 
     [Test]
@@ -492,12 +486,9 @@ public class SyntaxTargetResolverTests
         };
 
         var strict = SyntaxTargetResolver.FilterByContainingTypeStrict(candidates, "Box");
-        var lenient = SyntaxTargetResolver.FilterByContainingType(candidates, "Box");
 
-        // The strict filter drops the candidate; the lenient filter keeps it (a single candidate is never narrowed).
+        // The strict filter drops a lone candidate of another type.
         Assert.That(strict, Is.Empty);
-        Assert.That(lenient, Has.Count.EqualTo(1));
-        Assert.That(lenient[0].ContainingTypeName, Is.EqualTo("Other"));
     }
 
     [Test]
@@ -765,7 +756,7 @@ public class SyntaxTargetResolverTests
     }
 
     [Test]
-    public void FilterByContainingTypeStrict_TwoCandidatesInOtherTypes_ReturnsEmpty_WhereLenientFallsBackToAll()
+    public void FilterByContainingTypeStrict_TwoCandidatesInOtherTypes_ReturnsEmpty()
     {
         var compilation = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", TestSource)]);
         var root = compilation.Projects.First().Documents.First().GetSyntaxRootAsync().Result!;
@@ -776,10 +767,6 @@ public class SyntaxTargetResolverTests
         };
 
         var strict = SyntaxTargetResolver.FilterByContainingTypeStrict(candidates, "Box");
-        var lenient = SyntaxTargetResolver.FilterByContainingType(candidates, "Box");
-
-        // Lenient keeps both because no candidate matches "Box" (narrowed.Count is 0, so the input comes back).
         Assert.That(strict, Is.Empty);
-        Assert.That(lenient, Has.Count.EqualTo(2));
     }
 }

@@ -51,10 +51,10 @@ public class MemberNotFoundDetailTests
     [TearDown]
     public void TearDown() => _workspaceManager.Dispose();
 
-    private async Task<string> MessageForMissingAsync(string memberName, string? containerName = null, bool strict = false)
+    private async Task<string> MessageForMissingAsync(string memberName, string? containerName = null)
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
-            await _symbolNavigationEngine.GetMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null, strict));
+            await _symbolNavigationEngine.GetMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null));
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         return ex.Message;
     }
@@ -112,16 +112,6 @@ public class MemberNotFoundDetailTests
     }
 
     [Test]
-    public async Task WrongContainerNameWithoutStrictFlag_NamesTheTypesTheFileDeclaresAsync()
-    {
-        var message = await MessageForMissingAsync("NoSuchMember", "Missing");
-
-        Assert.That(message, Does.Contain("containerName 'Missing'"));
-        Assert.That(message, Does.Contain("Type 'Missing' is not declared in this file (types declared here: OrderPricingCalculator)"));
-        Assert.That(message, Does.Contain("methods: CalcDisc"));
-    }
-
-    [Test]
     public async Task RightContainerMissingMember_ListsOnlyThatTypesMembersAsync()
     {
         var message = await MessageForMissingAsync("NoSuchMember", "OrderPricingCalculator");
@@ -131,11 +121,11 @@ public class MemberNotFoundDetailTests
     }
 
     [Test]
-    public async Task WrongContainerNameWithStrictFlag_KeepsTheContainerMissTextAndAddsTheMemberListAsync()
+    public async Task WrongContainerName_KeepsTheContainerMissTextAndAddsTheMemberListAsync()
     {
-        var message = await MessageForMissingAsync("NoSuchMember", "Missing", strict: true);
+        var message = await MessageForMissingAsync("NoSuchMember", "Missing");
 
-        Assert.That(message, Does.Contain("Missing"));
+        Assert.That(message, Does.Contain("Type 'Missing' is not declared in this file (types declared here: OrderPricingCalculator)"));
         Assert.That(message, Does.Contain("methods: CalcDisc, DescribeOrder, SummarizeShipping"));
         Assert.That(message, Does.Contain("GetFileOutline("));
     }

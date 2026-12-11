@@ -32,7 +32,8 @@ internal static class MemberSourcePaging
 
         return new MemberSourceViewResult(member, NextStartLine: nextStartLine, Notice: longLine ? ReadNotice.LineExceedsBudget : null)
         {
-            OtherData = notes.Count > 0 ? notes : null
+            OtherData = notes.Count > 0 ? notes : null,
+            Selection = member.Selection
         };
     }
 

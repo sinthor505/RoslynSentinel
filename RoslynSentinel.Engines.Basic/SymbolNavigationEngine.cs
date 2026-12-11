@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
@@ -2456,7 +2457,12 @@ public class SymbolNavigationEngine
     /// as returned by GetMemberSourceAsync. StartLine/EndLine are 1-based; EndLine is the member's
     /// real last line even when Source was truncated (IsComplete == false).
     /// </summary>
-    public record MemberSourceInfo(string? Name, string Kind, string Source, int StartLine, int EndLine, bool IsComplete);
+    public record MemberSourceInfo(string? Name, string Kind, string Source, int StartLine, int EndLine, bool IsComplete)
+    {
+        /// <summary>The automatic pick of a type over other declarations of the name; null when there was none.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public SelectionFact? Selection { get; init; }
+    }
     /// <summary>
     /// Lists the direct members of one container (class/struct/interface/record) in one file,
     /// syntax-scoped rather than symbol-scoped -> unlike GetTypeInfo/GetTypeMembersDetailAsync
@@ -2535,17 +2541,19 @@ public class SymbolNavigationEngine
     /// file (the first line starts at the first doc-comment or declaration token, so it carries no
     /// leading indentation; later lines keep the file's own). Supports class-level members and enum
     /// members. A memberName that names a type (class, interface, struct, record, enum; nested included)
-    /// returns that whole declaration with Kind = class/interface/struct/record/enum, unless a non-type member matches first; same 200-line cap. preferredTarget: class returns the type even when a same-named member exists (default constructor); with the default constructor, a constructor that shares the type's name returns Message as a hint naming the class option. Resolution mirrors Member(remove)/Member(replace): by name, narrowed by containerName,
-    /// then contextSnippet/lineBefore/lineAfter. With requireContainerMatch a containerName that matches
-    /// no candidate is refused (NotFound, listing the types that declare the member) instead of ignored;
-    /// without it the lenient fallback applies. Unlike remove/replace, an overloaded name with no
+    /// returns that whole declaration with Kind = class/interface/struct/record/enum; same 200-line cap. With preferredTarget
+    /// omitted (null) a type is preferred over its own constructors only, and any other same-named match is Ambiguous;
+    /// class returns the type even when a same-named member exists, and constructor returns the constructor. An automatic
+    /// pick of a type is recorded in Source.Selection (see <see cref="SyntaxTargetResolver.SelectForRead"/>). Resolution is by
+    /// name, narrowed by containerName, then contextSnippet/lineBefore/lineAfter. A containerName that matches
+    /// no candidate is refused (NotFound, listing the types that declare the member). Unlike remove/replace, an overloaded name with no
     /// contextSnippet is reported as Ambiguous rather than silently resolved to the first overload,
     /// since a read that returns the wrong overload is worse than an error. Output is capped at
     /// 200 lines; past the cap Source is the first 200 lines, IsComplete is false, and EndLine is
     /// still the member's real last line so a follow-up file-read call is one precise call.
     /// callingTool names the tool whose ambiguity text is built: "Member" (default) or "ReadFile" (its memberName read).
     /// </summary>
-    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, bool requireContainerMatch = false, PreferredTarget preferredTarget = PreferredTarget.constructor, string callingTool = "Member", CancellationToken cancellationToken = default)
+    public async Task<(EditOutcome Outcome, string? Message, string? ErrorCode, MemberSourceInfo? Source)> GetMemberSourceAsync(FilePathWrapper filePath, string memberName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, PreferredTarget? preferredTarget = null, string callingTool = "Member", CancellationToken cancellationToken = default)
     {
         const int MaxSourceLines = 200;
 
@@ -2573,9 +2581,9 @@ public class SymbolNavigationEngine
         }
 
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
-        if (requireContainerMatch && !string.IsNullOrWhiteSpace(containerName))
+        if (!string.IsNullOrWhiteSpace(containerName))
         {
-            // Deliberate deviation from the lenient filter below: a named container that holds no candidate is refused, not ignored.
+            // A named container that holds no candidate is refused, not ignored.
             // A container that names a type keeps that type too; preferType lets a class target select it.
             var narrowed = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
             if (narrowed.Count == 0)
@@ -2595,57 +2603,18 @@ public class SymbolNavigationEngine
             allNameCandidates = narrowed;
         }
 
-        var typeNameCandidates = allNameCandidates
-            .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
-            .ToList();
-        var classTarget = preferredTarget == PreferredTarget.@class && typeNameCandidates.Count > 0;
-        var memberCandidates = SyntaxTargetResolver.PreferNonInterfaceMember(allNameCandidates
-            .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
-            .ToList());
-        if (classTarget)
-        {
-            // preferredTarget: class takes the type declaration over a same-named member (a constructor shares its type's name).
-            memberCandidates = typeNameCandidates;
-        }
-        else if (!requireContainerMatch)
-        {
-            memberCandidates = SyntaxTargetResolver.FilterByContainingType(memberCandidates, containerName);
-        }
-
         // Local functions rank below members and types (PreferMembersOverLocalFunctions). When one is dropped,
         // shadowHint names it so the caller can retry with containerName.
-        string? shadowHint = null;
-        if (memberCandidates.Any(c => c.Kind == CandidateKind.LocalFunction))
+        var shadowHint = SyntaxTargetResolver.BuildShadowedLocalFunctionHint(allNameCandidates, sourceText);
+        var namedCandidates = SyntaxTargetResolver.PreferMembersOverLocalFunctions(allNameCandidates);
+        if (namedCandidates.Count == 0)
         {
-            var typesInScope = string.IsNullOrWhiteSpace(containerName)
-                ? typeNameCandidates
-                : SyntaxTargetResolver.FilterByContainingType(typeNameCandidates, containerName);
-            var beforePrecedence = memberCandidates.Concat(typesInScope).ToList();
-            shadowHint = SyntaxTargetResolver.BuildShadowedLocalFunctionHint(beforePrecedence, sourceText);
-            if (SyntaxTargetResolver.PreferMembersOverLocalFunctions(beforePrecedence).Count < beforePrecedence.Count)
-            {
-                memberCandidates = memberCandidates.Where(c => c.Kind != CandidateKind.LocalFunction).ToList();
-            }
+            throw new ToolNotFoundException(
+                await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
-        // Local functions never feed the type fallback: a type declaration wins, else the not-found error.
-        var typeFallbackSource = allNameCandidates.Where(c => c.Kind != CandidateKind.LocalFunction).ToList();
-        if (memberCandidates.Count == 0)
-        {
-            if (typeFallbackSource.Count > 0)
-            {
-                // A type declaration is returned whole (owner ruling): prefer the type(s) inside containerName, else every name match.
-                var typeCandidates = SyntaxTargetResolver.FilterByContainingType(typeFallbackSource, containerName);
-                memberCandidates = typeCandidates.Count > 0 ? typeCandidates : typeFallbackSource;
-            }
-            else
-            {
-                throw new ToolNotFoundException(
-                    await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
-            }
-        }
-
-        var resolved = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+        var (readCandidates, passedOver, selectionRule) = SyntaxTargetResolver.SelectForRead(namedCandidates, preferredTarget, !string.IsNullOrWhiteSpace(contextSnippet));
+        Func<List<SyntaxNodeCandidate>, List<int>, string, string> buildHint =
             (candidates, matches, failureMode) =>
             {
                 // callingTool no longer changes the text: each candidate's call is rendered for the calling tool at the boundary.
@@ -2653,11 +2622,23 @@ public class SymbolNavigationEngine
 
                 if (failureMode == "ambiguous" && candidates.All(c => c.Kind == CandidateKind.Constructor) && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
                 {
-                    hint += " preferredTarget: class returns the type's source.";
+                    hint += $" These are constructors; preferredTarget: class returns the type '{memberName}'.";
                 }
 
                 return hint;
-            }, filePath: document.FilePath ?? string.Empty);
+            };
+
+        SyntaxNodeCandidate? resolved;
+        try
+        {
+            resolved = SyntaxTargetResolver.ResolveBySnippetOrThrow(readCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
+                buildHint, filePath: document.FilePath ?? string.Empty);
+        }
+        catch (ToolAmbiguousMatchException ambiguous) when (preferredTarget == PreferredTarget.constructor && ambiguous.Candidates is not null)
+        {
+            // A retry drops preferredTarget unless the row asks for it, and an omitted one reads the type, not the constructor.
+            throw new ToolAmbiguousMatchException(ambiguous.Message, ambiguous.Candidates.Select(SelectingTheConstructor).ToList(), ambiguous.Snippet);
+        }
 
         if (resolved == null)
         {
@@ -2700,11 +2681,17 @@ public class SymbolNavigationEngine
         };
 
         var info = new MemberSourceInfo(resolved.Name, kind, sourceText.ToString(TextSpan.FromBounds(start, end)), startLineIndex + 1, endLineIndex + 1, isComplete);
-        // Default target is the constructor; when a type shares the name, point at the preferredTarget: class option.
+        // The pick is disclosed only when the rule left the type it chose; a constructor or member was asked for by selector.
+        if (selectionRule is not null && passedOver.Count > 0 && resolved.Node is BaseTypeDeclarationSyntax)
+        {
+            info = info with { Selection = DescribeReadSelection(resolved, passedOver, selectionRule, sourceText, document.FilePath ?? string.Empty, memberName, containerName, preferredTarget, contextSnippet, allNameCandidates.Count) };
+        }
+
+        // A constructor was selected while its type shares the name: say how to read the type instead.
         string? hint = null;
         if (resolved.Kind == CandidateKind.Constructor && allNameCandidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
         {
-            hint = $"'{memberName}' also names the type {memberName}; preferredTarget: class returns the type's source.";
+            hint = $"'{memberName}' also names the type {memberName}, and this is its constructor; preferredTarget: class returns the type.";
         }
 
         if (resolved.Kind == CandidateKind.LocalFunction)
@@ -2719,6 +2706,37 @@ public class SymbolNavigationEngine
         }
 
         return (EditOutcome.Modified, hint, null, info);
+    }
+
+    // A row whose retry must ask for the constructor: an omitted preferredTarget reads the type.
+    private static AmbiguousCandidate SelectingTheConstructor(AmbiguousCandidate row)
+        => row.Kind != "constructor"
+            ? row
+            : row with
+            {
+                Selections = row.Selections?.Select(s => s with { PreferredTarget = nameof(PreferredTarget.constructor) }).ToList()
+            };
+
+    // The disclosure of a member read that chose a type: the rows for what the rule passed over, at most ten.
+    private static SelectionFact DescribeReadSelection(
+        SyntaxNodeCandidate chosen, List<SyntaxNodeCandidate> passedOver, string rule, SourceText sourceText, string filePath,
+        string memberName, string? containerName, PreferredTarget? preferredTarget, string? contextSnippet, int candidateCount)
+    {
+        var shown = passedOver.Take(10).ToList();
+        var others = SyntaxTargetResolver.BuildDeclarationCandidates([.. shown, chosen], sourceText, filePath)
+            .Take(shown.Count)
+            .Select(SelectingTheConstructor)
+            .ToList();
+        var chosenSymbol = SyntaxTargetResolver.BuildDeclarationCandidates([chosen], sourceText, filePath)[0].Symbol ?? chosen.Name;
+        var trace = ResolutionTrace.Create(
+            "file",
+            $"name={memberName} containerName={containerName} preferredTarget={preferredTarget} snippet={contextSnippet != null}",
+            candidateCount,
+            ResolutionOutcomes.Resolved,
+            rule,
+            passedOver.Select(c => new ExcludedCandidate(c.Preview, rule)).ToList(),
+            resolver: nameof(GetMemberSourceAsync));
+        return new SelectionFact(chosenSymbol, rule, others, trace);
     }
 
     /// <summary>

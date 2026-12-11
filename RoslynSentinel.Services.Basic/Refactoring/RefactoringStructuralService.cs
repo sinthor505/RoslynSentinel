@@ -6,6 +6,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
@@ -672,7 +673,7 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Member: insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'.") };
 
             if (operation == MemberAction.view)
-                return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget ?? PreferredTarget.constructor, cancellationToken), writeTarget);
+                return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken), writeTarget);
 
             if (operation == MemberAction.replace)
                 return WithFileFinding(await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, requestParams, cancellationToken), writeTarget);
@@ -711,14 +712,13 @@ public class RefactoringStructuralService
     string? contextSnippet,
     string? lineBefore,
     string? lineAfter,
-    PreferredTarget preferredTarget,
+    PreferredTarget? preferredTarget,
     CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(memberName))
         {
-            // TODO: remove requireContainerMatch and the lenient branch, no production caller passes false
             // TODO: GetMemberSourceAsync still returns a 4-tuple; return MemberSourceInfo directly (S3 item h, callers: this, WorkspaceFileEditService, 11 test sites in MemberRefactoringTests)
-            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, true, preferredTarget: preferredTarget, cancellationToken: cancellationToken);
+            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, contextSnippet, lineBefore, lineAfter, MemberReadDefaultOptions.Apply(preferredTarget), cancellationToken: cancellationToken);
             return new SentinelCallToolResult<object>() { IsError = false, SuccessData = FileEdits.MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved) };
         }
 

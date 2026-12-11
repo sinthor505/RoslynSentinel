@@ -863,7 +863,7 @@ public class WorkspaceFileEditService
         _workspaceManager.RecordWholeFileObservedAsync(path, cancellationToken);
 
     public async Task<SentinelCallToolResult<object>> ReadFile(ToolCallReason reason, string filePath, int? startLine = null,
-        int? endLine = null, string? memberName = null, string? containerName = null, LineEndingDisplay showLineEndings = LineEndingDisplay.None, PreferredTarget preferredTarget = PreferredTarget.constructor, CancellationToken cancellationToken = default)
+        int? endLine = null, string? memberName = null, string? containerName = null, LineEndingDisplay showLineEndings = LineEndingDisplay.None, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         if (!string.IsNullOrEmpty(memberName))
@@ -890,7 +890,7 @@ public class WorkspaceFileEditService
                 await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
                 await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
                 // GetMemberSourceAsync throws on failure and returns Modified with a non-null source.
-                var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, true, preferredTarget: preferredTarget, callingTool: "ReadFile", cancellationToken: cancellationToken);
+                var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), callingTool: "ReadFile", cancellationToken: cancellationToken);
                 // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
                 await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
                 return new SentinelCallToolResult<object>() { IsError = false, SuccessData = MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved) };

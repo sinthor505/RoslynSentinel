@@ -428,7 +428,7 @@ public class WorkspaceReadNavigationService
                 matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
             }
 
-            // Interface rule: a declaration in an interface yields to implementations (mirrors SyntaxTargetResolver.PreferNonInterfaceMember).
+            // Interface rule: a declaration in an interface yields to implementations.
             if (matches.Count > 1 && matches.Any(m => m.Parent is InterfaceDeclarationSyntax) && matches.Any(m => m.Parent is not InterfaceDeclarationSyntax))
             {
                 matches = matches.Where(m => m.Parent is not InterfaceDeclarationSyntax).ToList();
