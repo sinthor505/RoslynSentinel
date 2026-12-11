@@ -178,7 +178,7 @@ public class FirstMatchRatchetTests
         ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::ChangeSignatureAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::GetConstructorParametersAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync"] = 3,
-        ["RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildFindReferencesNextCallForFile"] = 1, // first identifier token named symbolName inside one already-resolved declaration, not a solution-wide lookup
+        ["RoslynSentinel.Engines.Basic/UsageTargetResolver.cs::BuildFindReferencesNextCallForFile"] = 1, // first identifier token named symbolName inside one already-resolved declaration, not a solution-wide lookup
         ["RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UpgradeToPrimaryConstructorAsync"] = 1,
         ["RoslynSentinel.Engines.Basic/TestCategoryTextEditor.cs::FindInsertionLine"] = 1,
         ["RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync"] = 1,
