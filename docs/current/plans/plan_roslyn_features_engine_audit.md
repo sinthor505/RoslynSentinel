@@ -341,6 +341,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   section "Step 5 rows". `DiffEngine` rows also cite the three-diff finding of the 2026-08 consistency
   audit (#3) and leave the editor-side answer to Step 12.
 - Effort: S
+- Done: 9cb6e1ec (Step 5a, 14 rows: call-public 0 / call-reflection 0 / copy 0 / keep 7 / none 7) and e8e39430 (Step 5b, 8 rows: call-public 0 / call-reflection 0 / copy 0 / keep 2 / none 6)
 
 ### Step 6 - Audit slice: Advanced structural and generation engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 2, for the Step 6 partition classes,
@@ -348,6 +349,7 @@ Sizing table (no implementer lanes; tiers in `.claude/implementer-tiers.json` do
   MoveStaticMembers, GenerateConstructor/Equals/Overrides with dialog) are `call-reflection`, citing the
   LS non-interactive option services (D9) where one exists.
 - Effort: S
+- Done: 8eac3dea (Step 6a, 27 rows: call-public 5 / call-reflection 2 / copy 0 / keep 6 / none 14) and 134d16d0 (Step 6b, 19 rows: call-public 3 / call-reflection 0 / copy 0 / keep 3 / none 13)
 
 ### Step 7 - Audit slice: Advanced analysis engines
 - Files, Depends on, Effect, Change, Done when, Defaults: as Step 2 plus D13, for the Step 7 partition
