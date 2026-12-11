@@ -76,6 +76,10 @@ Do not assert on message, hint or detail text, not even a short fragment, unless
 behaviour under test; mark that test `[Category("MessageTextSubject")]`. Generated or edited C# is not
 message text: check it exactly.
 
+Put each test at the layer that owns the behaviour ("Which layer a test belongs to" in the same doc): edge
+cases against the engine, at most one smoke test at the tool surface. If the brief names a project or layer
+that does not own the behaviour, write it at the owning layer and say so in your report.
+
 **No code or field separates this failure from another one?** First read the result type's declaration:
 the signal is often there and unused (a write refusal has `Code` and `FailedFiles` next to `Summary`). If it
 really is missing, do not pin the text in a new test. Write the

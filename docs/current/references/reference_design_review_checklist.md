@@ -58,7 +58,9 @@ owner-approved exception in the plan's `## Decision` log.
 
 8. **Key tests with pass criteria.** Each behaviour in the Decision log maps to at least one named
    test (class and method) with what it asserts and its pass criterion. Eval and live steps state
-   their outcome classes (`reference_model_eval_procedure.md`, "Scoring design").
+   their outcome classes (`reference_model_eval_procedure.md`, "Scoring design"). Each test sits at
+   the layer that owns the behaviour (`reference_nunit5_test_conventions.md`, "Which layer a test
+   belongs to"); a tool- or service-level row that tests an engine edge case fails this item.
 9. **Lightweight fixtures.** In-process fakes first (`FakeWorkspaceManager` in
    `RoslynSentinel.Tests/Fakes/`, not `PersistentWorkspaceManager`). A heavier fixture is justified
    in the step.
@@ -69,8 +71,8 @@ owner-approved exception in the plan's `## Decision` log.
     has one definition. A text assert is allowed only when the wording itself is under test, and then
     against the shared constant, never a literal.
 
-The test table in a plan carries, per test: name, behaviour covered, fixture, asserts, pass
-criterion, justification if heavy (items 9-10).
+The test table in a plan carries, per test: name, layer (engine, service, tool, server), behaviour
+covered, fixture, asserts, pass criterion, justification if heavy (items 9-10).
 
 ### Sequencing
 

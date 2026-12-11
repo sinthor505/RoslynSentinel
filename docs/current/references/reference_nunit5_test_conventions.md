@@ -1,6 +1,6 @@
 ---
 name: nunit5-test-conventions
-description: "Solution uses NUnit 5.0 (not 4.6) - async assertions must be awaited, removed delegate types, how to write new tests correctly first time"
+description: "Solution uses NUnit 5.0 (not 4.6) - async assertions must be awaited, removed delegate types, what to assert, which layer a test belongs to, how to write new tests correctly first time"
 metadata:
   node_type: memory
   type: reference
@@ -68,6 +68,29 @@ check, replace it with an equally specific code or field check, not with the new
 test. With no equally specific signal, keep the text check (updated to the new wording) and report the `SIGNAL-GAP:`;
 never drop it without a replacement. Leave text checks the task does not touch.
 
+## Which layer a test belongs to
+
+Applies to every agent that adds, moves or changes a test, and to reviewers. Test a behaviour at the layer that owns
+it; each higher layer tests only what it adds. Edge cases at the tool surface multiply tool tests and widen the blast
+radius of every surface change.
+
+| Layer | Owns | Test project | The test calls |
+| --- | --- | --- | --- |
+| Engine | resolution rules, edge cases, exhaustive matrices, typed exceptions and their candidate rows | `Tests.Engines.Basic` / `.Advanced` | the engine |
+| Service | composition across engines, notes and `otherData`, payload DTOs, error mapping | `Tests.Tools.Basic` (there is no service test project) | the service, not the tool method |
+| Tool | parameter binding and defaults, schema and descriptions, envelope, rendered retry calls | `Tests.Tools.*` | the tool method |
+| Server / harness | call pipeline, marshaller, toolset filtering | `Tests.Server`, `Tests.Harness` | the pipeline |
+
+Service and tool tests share `Tests.Tools.Basic`, so the layer is set by what the test calls, not by its project.
+
+- **New test:** each case goes at the lowest layer where it is observable. A higher layer gets at most one smoke test
+  per behaviour, proving it is wired through, not repeating its cases.
+- **A change broke a test:** if a tool or service test fails because an engine rule changed, move the assertion down
+  to an engine test instead of patching the tool test; delete the tool test or cut it to the smoke path, and name the
+  move in your report.
+- **"Project X cannot see type Y":** move only the tests that assert Y, never the whole group.
+- **Reviewing:** a tool- or service-level test that varies edge-case inputs is a finding.
+
 ## Process-wide writes
 
 Test assemblies with `[assembly: Parallelizable]` run fixtures side by side, so prefer passing a setting in (DI or a
@@ -90,3 +113,6 @@ Haiku-tier agents trained on NUnit 4 will write `Assert.ThrowsAsync(...)` withou
 agent adds tests, check with `Search(mode: text, query: "(?<!await )Assert\\.(ThrowsAsync|CatchAsync|DoesNotThrowAsync)")`
 - zero matches is the healthy state as of 2026-10-08. Hand this rule to `test-writer` / `implementer`
 briefs for test work.
+
+Agents also tend to put tests at the tool surface, or move a whole group there, when the engine or service owns the
+behaviour. Check each new or moved tool-level test against "Which layer a test belongs to".

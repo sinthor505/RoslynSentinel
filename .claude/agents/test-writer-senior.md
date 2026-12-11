@@ -48,6 +48,8 @@ call it was told to escalate rather than assert.
 5. Follow "What to assert" in `docs/current/references/reference_nunit5_test_conventions.md`: codes, typed
    fields and effects, not message text. Replacing a text check with an equally specific code or field
    check is not weakening. If no such signal exists, add the `SIGNAL-GAP:` line described there to your report.
+6. Follow "Which layer a test belongs to" in the same doc: a tool or service test broken by an engine rule
+   change moves down to an engine test (the tool test is deleted or cut to a smoke path); name the move.
 
 ## When you're also stuck
 

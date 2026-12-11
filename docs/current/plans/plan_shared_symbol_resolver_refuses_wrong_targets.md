@@ -1,6 +1,6 @@
 # Plan: symbol lookups go through one shared resolver that refuses wrong or ambiguous targets
 
-**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 implemented 2026-12-10, plan 4 drafted 2026-12-10 (see Progress).
+**Status:** IN PROGRESS 2026-12-09. Parent of four plans: plans 1 and 2 implemented 2026-12-09, plan 3 implemented 2026-12-10, plan 4 APPROVED 2026-12-10 (see Progress).
 
 ## Problem
 
@@ -133,7 +133,7 @@ Plan 3 design amendments (2026-12-09, [plan_resolver_selector_parameters](./clos
 | 1 [plan_resolver_foundation](./closed/plan_resolver_foundation.md) | test project, move, containers, preference, three write fixes | done 2026-12-09 |
 | 2 [plan_resolver_writing_tools](./closed/plan_resolver_writing_tools.md) | wrong-target write paths, D11-D21 (D19 moved to plan 3), D36 reopened as `Inline` selectors, side defects | done 2026-12-09 |
 | 3 [plan_resolver_selector_parameters](./closed/plan_resolver_selector_parameters.md) | signature inside `methodName` for `GetMethodSource` and `ChangeSignature`, `containerName` on `ChangeSignature`, `containingType` on `FindReferences`, D35, selector-gap reference doc and `CLAUDE.md` line | done 2026-12-10 |
-| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | **next**, drafted 2026-12-10, awaiting owner review |
+| 4 [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md) | read-side picks, `TraceVariableLifetime` (D19), helper deletion (Q3), `Search(references/callers)` signature and `symbolKind`, `QuerySymbolRelationships` and `GetTypeInfo` `containerName`, ratchet | **next**, APPROVED 2026-12-10 (21 steps; Step 11 waits on the parameter-rename route) |
 
 ## Current design
 
