@@ -1,6 +1,6 @@
 # `RenameSymbol` cannot target a parameter, and no other tool renames one
 
-**Status:** OPEN 2026-12-10. Root cause traced to source: `RenameSymbol` takes only a doc-comment id, and Roslyn defines no id format for parameters or locals.
+**Status:** OPEN 2026-12-10. Root cause traced to source: `RenameSymbol` takes only a doc-comment id, and Roslyn defines no id format for parameters or locals. Plan APPROVED 2026-12-10: [plan_parameter_rename.md](../plans/plan_parameter_rename.md).
 
 ## What was being attempted
 
