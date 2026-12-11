@@ -1315,12 +1315,6 @@ public class SignatureEditEngine
             return Refuse(hierarchy.Refusal);
         }
 
-        // TODO: remove this temporary guard once call sites use the names and defaults of the declaration they bind to (plan step 8).
-        if (ChangeSignatureHierarchy.NamesOrDefaultsDiffer(hierarchy.Declarations))
-        {
-            return Refuse(ChangeSignatureMessages.NamesOrDefaultsDiffer(methodName));
-        }
-
         // Single pass: every edit in a file (parameter lists and call sites) is planned against ONE original root per file path and applied
         // with one ReplaceNodes, so no edit can shift the span of another (re-locating a call site by span after an earlier edit missed the
         // second site in the same document). The target's file is keyed by the document's own FilePath (not the caller-supplied filePath,
@@ -1406,8 +1400,6 @@ public class SignatureEditEngine
         // new parameters the declaration makes optional: Optional is the plan for a change without a wrapper, Filled the one with a wrapper (every new parameter required). A plan
         // is null when its variant leaves the call exactly as written (that call is not edited, not even formatted) or the variant is not needed for this oldSignature.
         var callSitePlansByPath = rootByPath.Keys.ToDictionary(path => path, _ => new Dictionary<SyntaxNode, (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Optional, List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Filled)>());
-        var optionalSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: false);
-        var filledSlots = ClassifySlots(parameters, originalParams, nonConstantDefaultSlots, wrapperMode: true);
         var skippedCallSites = new List<SkippedCallSite>();
         // Doc-comment crefs with a parameter list that bind to the changed member: the original list and its replacement (the new signature's types), per file.
         var crefListsByPath = new Dictionary<FilePathWrapper, Dictionary<CrefParameterListSyntax, CrefParameterListSyntax>>();
@@ -1636,14 +1628,19 @@ public class SignatureEditEngine
                     List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? optionalPlan = null;
                     List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? filledPlan = null;
                     string? planSkipReason = null;
+                    // Names, defaults and required slots are those of the declaration this call binds to, which may differ across the hierarchy.
+                    var boundDeclaredParams = ChangeSignatureHierarchy.BoundParameters(boundMethod, changedDeclarations, originalParams);
+                    var boundHasParams = boundMethod.Parameters is [.., { IsParams: true }];
                     if (!keepRequested)
                     {
-                        (optionalPlan, planSkipReason) = PlanCallSiteArguments(parameters, originalParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, optionalSlots.AddedRequired, optionalSlots.DefaultDropped);
+                        var optionalSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: false);
+                        (optionalPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, optionalSlots.AddedRequired, optionalSlots.DefaultDropped);
                     }
 
                     if (planSkipReason is null && oldSignature != ChangeSignatureOldSignature.remove)
                     {
-                        (filledPlan, planSkipReason) = PlanCallSiteArguments(parameters, originalParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, filledSlots.AddedRequired, filledSlots.DefaultDropped);
+                        var filledSlots = ClassifySlots(parameters, boundDeclaredParams, nonConstantDefaultSlots, wrapperMode: true);
+                        (filledPlan, planSkipReason) = PlanCallSiteArguments(parameters, boundDeclaredParams, boundHasParams, argsByOriginalIndex, arguments, paramsExtraIndexes, receiverOffset, paramsOrdinal, filledSlots.AddedRequired, filledSlots.DefaultDropped);
                     }
 
                     if (planSkipReason is not null)
@@ -1874,6 +1871,7 @@ public class SignatureEditEngine
     private static (List<(int SrcIndex, ExpressionSyntax? Literal, string? Name)>? Plan, string? SkipReason) PlanCallSiteArguments(
         IReadOnlyList<SignatureParameterSpec> parameters,
         IReadOnlyList<ParameterSyntax> originalParams,
+        bool hasParams,
         ArgumentSyntax?[] argsByOriginalIndex,
         SeparatedSyntaxList<ArgumentSyntax> arguments,
         IReadOnlyList<int> paramsExtraIndexes,
@@ -1900,7 +1898,8 @@ public class SignatureEditEngine
                 {
                     carried[slot] = bound;
                     hasArgument[slot] = true;
-                    if (original.Modifiers.Any(SyntaxKind.ParamsKeyword))
+                    // From the bound symbol: an override is a params method without writing the keyword.
+                    if (hasParams && existing.OriginalIndex == paramsOrdinal)
                     {
                         paramsSlot = slot;
                     }
@@ -1963,8 +1962,8 @@ public class SignatureEditEngine
             for (var slot = receiverOffset; slot < lastArgumentSlot; slot++)
             {
                 if (!hasArgument[slot] && parameters[slot] is ExistingParameterSpec existing
-                    && originalParams[existing.OriginalIndex] is { Default: null } required
-                    && !required.Modifiers.Any(SyntaxKind.ParamsKeyword))
+                    && originalParams[existing.OriginalIndex].Default is null
+                    && !(hasParams && existing.OriginalIndex == paramsOrdinal))
                 {
                     return (null, NoDefaultToMaterialize);
                 }

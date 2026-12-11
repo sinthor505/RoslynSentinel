@@ -64,16 +64,13 @@ internal static class ChangeSignatureHierarchy
             new(declarations, ChangeSignatureMessages.MetadataMember(member.ToDisplayString()));
     }
 
-    // TODO: remove with ChangeSignatureMessages.NamesOrDefaultsDiffer once call sites use the names and defaults of the declaration they bind to (plan step 8).
-    /// <summary>True when the declarations do not all declare the same parameter names and default values.</summary>
-    internal static bool NamesOrDefaultsDiffer(IReadOnlyList<HierarchyDeclaration> declarations)
-    {
-        static List<(string Name, bool HasDefault, object? Default)> Shape(IMethodSymbol method) =>
-            method.Parameters.Select(p => (p.Name, p.HasExplicitDefaultValue, p.HasExplicitDefaultValue ? p.ExplicitDefaultValue : null)).ToList();
-
-        var first = Shape(declarations[0].Symbol);
-        return declarations.Skip(1).Any(declaration => !Shape(declaration.Symbol).SequenceEqual(first));
-    }
+    /// <summary>
+    /// The parameters, as written, of the declaration a call bound to <paramref name="bound"/> takes its argument names and defaults from;
+    /// <paramref name="targetParameters"/> when that symbol is not one of the changed declarations.
+    /// </summary>
+    // TODO: a caller in another project of a linked or retargeted declaration binds a symbol missing from changed and gets the target's names and defaults.
+    internal static IReadOnlyList<ParameterSyntax> BoundParameters(IMethodSymbol bound, IReadOnlyDictionary<ISymbol, HierarchyDeclaration> changed, IReadOnlyList<ParameterSyntax> targetParameters) =>
+        changed.TryGetValue((bound.ReducedFrom ?? bound).OriginalDefinition, out var declaration) ? declaration.ParameterList.Parameters : targetParameters;
 
     /// <summary>
     /// Re-reads every declaration's parameter list from the one root kept per file path (loading and registering a file not seen yet), so

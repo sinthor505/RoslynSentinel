@@ -22,11 +22,4 @@ internal static class ChangeSignatureMessages
             "interface members) and a wrapper covers only one. Nothing was changed. Option: " +
             $"{ToolCallHint.Call("ChangeSignature", ("oldSignature", "remove"))}.";
     }
-
-    // Temporary refusal text.
-    internal static string NamesOrDefaultsDiffer(string member)
-    {
-        return $"The declarations of '{member}' (overrides, base or interface members) differ in parameter names or default values, " +
-            "so its parameter list cannot be changed across them. Nothing was changed. Option: give every declaration the same names and defaults first.";
-    }
 }

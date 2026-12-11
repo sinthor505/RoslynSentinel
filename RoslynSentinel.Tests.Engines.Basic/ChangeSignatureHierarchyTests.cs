@@ -89,6 +89,27 @@ public class ChangeSignatureHierarchyTests
         return bindings;
     }
 
+    // The value every parameter of every call of the method receives, written or defaulted: "call index: parameter=value".
+    private static async Task<List<string>> ArgumentValuesAsync(Solution solution, string methodName)
+    {
+        var values = new List<string>();
+        foreach (var document in solution.Projects.Single().Documents)
+        {
+            var root = await document.GetSyntaxRootAsync();
+            var model = await document.GetSemanticModelAsync();
+            var calls = root!.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Select(invocation => model!.GetOperation(invocation) as IInvocationOperation)
+                .Where(operation => operation?.TargetMethod.Name == methodName)
+                .ToList();
+            for (var index = 0; index < calls.Count; index++)
+            {
+                values.AddRange(calls[index]!.Arguments.Select(argument => $"{index}: {argument.Parameter!.Name}={argument.Value.ConstantValue.Value}"));
+            }
+        }
+
+        return values;
+    }
+
     private static void AssertRefused(ChangeSignatureResult result)
     {
         Assert.That(result.IsError, Is.True);
@@ -250,16 +271,62 @@ public class ChangeSignatureHierarchyTests
     }
 
     // Temporary guard: goes away when each call site uses the names and defaults of the declaration it binds to.
-    [TestCase("int x, int y")]
-    [TestCase("int a, int b = 1")]
-    public async Task DeclarationsWithDifferingNamesOrDefaults_AreRefused(string overrideParameters)
+    [TestCase("override")]
+    [TestCase("interface")]
+    [TestCase("explicit")]
+    [TestCase("partial")]
+    public async Task DifferingNamesAndDefaults_UseBoundDeclaration(string kind)
     {
-        using var workspace = InMemoryWorkspace.Create(
-            ("Base.cs", Lines("public class Base", "{", "    public virtual void Run(int a, int b) { }", "}")),
-            ("Derived.cs", Lines("public class Derived : Base", "{", $"    public override void Run({overrideParameters}) {{ }}", "}")));
+        const string first = "int a, int b = 10, int c = 20, int d = 30";
+        const string second = "int x, int y = 11, int z = 21, int w = 31";
+        var declarations = kind switch
+        {
+            "override" => new[]
+            {
+                ("First.cs", Lines("public class First", "{", $"    public virtual void Run({first}) {{ }}", "}")),
+                ("Second.cs", Lines("public class Second : First", "{", $"    public override void Run({second}) {{ }}", "}")),
+            },
+            "interface" => new[]
+            {
+                ("First.cs", Lines("public interface First", "{", $"    void Run({first});", "}")),
+                ("Second.cs", Lines("public class Second : First", "{", $"    public void Run({second}) {{ }}", "}")),
+            },
+            "explicit" => new[]
+            {
+                ("First.cs", Lines("public interface First", "{", $"    void Run({first});", "}")),
+                ("Second.cs", Lines("public class Second : First", "{", "    void First.Run(int x, int y, int z, int w) { }", "}")),
+            },
+            _ => new[]
+            {
+                ("First.cs", Lines("public partial class First", "{", $"    public partial void Run({first});", "}")),
+                ("Second.cs", Lines("public partial class First", "{", "    public partial void Run(int x, int y, int z, int w) { }", "}")),
+            },
+        };
+        var calls = new List<string>
+        {
+            "        f.Run(1);",
+            "        f.Run(c: 3, a: 4);",
+            "        f.Run(5, d: 6);",
+        };
+        var secondType = "First";
+        if (kind is "override" or "interface")
+        {
+            secondType = "Second";
+            calls.AddRange(["        s.Run(2);", "        s.Run(z: 7, x: 8);", "        s.Run(9, w: 12);", "        s.Run(13, y: 14, z: 15);"]);
+        }
 
-        var result = await ChangeAsync(workspace, "Base.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0));
+        var caller = ("Caller.cs", Lines(["public class Caller", "{", $"    public void Use(First f, {secondType} s)", "    {", .. calls, "    }", "}"]));
+        using var workspace = InMemoryWorkspace.Create([.. declarations, caller]);
+        var original = workspace.Manager.CurrentSolution!;
+        await AssertCompilesAsync(original);
+        // Arguments of the removed parameter (c, or z where the call binds to the second declaration) go away; all others must stay.
+        var expected = (await ArgumentValuesAsync(original, "Run")).Where(binding => !binding.Contains(" c=") && !binding.Contains(" z=")).ToList();
 
-        AssertRefused(result);
+        var result = await ChangeAsync(workspace, "First.cs", "Run", ChangeSignatureOldSignature.auto, new ExistingParameterSpec(1), new ExistingParameterSpec(0), new ExistingParameterSpec(3));
+
+        Assert.That(result.Error, Is.Null);
+        var changed = Apply(original, result);
+        await AssertCompilesAsync(changed);
+        Assert.That(await ArgumentValuesAsync(changed, "Run"), Is.EquivalentTo(expected));
     }
 }
