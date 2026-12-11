@@ -1,7 +1,7 @@
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 
-namespace RoslynSentinel.Tests.Git;
+namespace RoslynSentinel.Tests.Services.Basic;
 
 [TestFixture]
 [Category("GitHint")]

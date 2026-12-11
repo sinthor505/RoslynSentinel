@@ -2,7 +2,7 @@
 // Uses the pure ServerInstancePaths.Resolve only; Current is process-static and would race under parallel tests.
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests;
 
 [TestFixture]
 [Category("ServerInstancePaths")]

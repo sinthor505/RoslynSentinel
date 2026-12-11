@@ -8,12 +8,11 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("StructuralRefactoringEngine")] // sentinel:auto-category
@@ -33,7 +32,6 @@ public class BatteryThirtyOneTests
     private LogicSimplificationEngine _logicOptimizationEngine;
     private SyntaxModernizationEngine _modernizationEngine;
     private ValidationEngine _validationEngine;
-    private AdvancedRefactoringTools _tools;
     [SetUp]
     public void SetUp()
     {
@@ -51,7 +49,6 @@ public class BatteryThirtyOneTests
         _logicOptimizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager);
         _modernizationEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config);
         _validationEngine = Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance);
-        _tools = BatteryToolFactory.CreateAdvancedRefactoringTools(_workspaceManager);
     }
 
     [TearDown]

@@ -5,7 +5,7 @@ using RoslynSentinel.Engines.Advanced;
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 /// <summary>
 /// S1a part 2: the Advanced engines' generic catches must let OperationCanceledException through

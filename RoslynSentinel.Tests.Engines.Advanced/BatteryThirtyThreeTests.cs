@@ -20,12 +20,11 @@ using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 [Category("AntiPatternEngine")] // sentinel:auto-category
@@ -47,7 +46,6 @@ public class BatteryThirtyThreeTests
     private SymbolNavigationEngine _symbolNavigationEngine;
     private DependencyInjectionEngine _dependencyInjectionEngine;
     private DiscoveryEngine _discoveryEngine;
-    private IntelligenceTools _intelligenceTools;
     // ── additional engines for QualityTools (Bug #2) ───────────────────
     private PerformanceEngine _performanceEngine;
     private SecurityEngine _securityEngine;
@@ -57,7 +55,6 @@ public class BatteryThirtyThreeTests
     private AsyncOptimizationEngine _asyncOptimizationEngine;
     private AsyncBatchEngine _asyncBatchEngine;
     private DiagnosticEngine _diagnosticEngine;
-    private QualityTools _qualityTools;
     private DiffEngine _diffEngine;
     [SetUp]
     public void SetUp()
@@ -76,7 +73,6 @@ public class BatteryThirtyThreeTests
         _symbolNavigationEngine = Support.Basic.TestEngines.SymbolNavigationEngine(_workspaceManager, NullLogger<SymbolNavigationEngine>.Instance);
         _dependencyInjectionEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DependencyInjectionEngine(_workspaceManager);
         _discoveryEngine = Support.Basic.TestEngines.DiscoveryEngine(_workspaceManager, _symbolNavigationEngine);
-        _intelligenceTools = BatteryToolFactory.CreateIntelligenceTools(_workspaceManager);
         _performanceEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.PerformanceEngine(_workspaceManager);
         _securityEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SecurityEngine(_workspaceManager);
         _testingEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.TestingEngine(_workspaceManager);
@@ -87,7 +83,6 @@ public class BatteryThirtyThreeTests
         _diffEngine = Support.Basic.TestEngines.DiffEngine();
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _asyncBatchEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, _asyncOptimizationEngine, Support.Basic.TestEngines.ValidationEngine(_workspaceManager, _diffEngine, NullLogger<ValidationEngine>.Instance), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
-        _qualityTools = BatteryToolFactory.CreateQualityTools(_workspaceManager);
     }
 
     [TearDown]

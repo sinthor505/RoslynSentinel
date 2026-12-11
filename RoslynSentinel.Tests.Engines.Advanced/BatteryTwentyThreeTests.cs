@@ -6,12 +6,11 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Tools.Advanced;
+namespace RoslynSentinel.Tests.Engines.Advanced;
 
 [TestFixture]
 public class BatteryTwentyThreeTests
@@ -29,7 +28,6 @@ public class BatteryTwentyThreeTests
     private DiagnosticEngine _diagnosticEngine;
     private AntiPatternEngine _antiPatternEngine;
     private ThreadSafetyEngine _threadSafetyEngine;
-    private QualityTools _tools;
     private const string AsyncSource = @"
 using System;
 using System.Threading;
@@ -130,7 +128,6 @@ public class QualityClass
         _antiPatternEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager, _config);
         _threadSafetyEngine = Support.Basic.TestEngines.ThreadSafetyEngine(_workspaceManager);
         _asyncBatchEngine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncBatchEngine(_workspaceManager, RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AsyncOptimizationEngine(_workspaceManager), Support.Basic.TestEngines.ValidationEngine(_workspaceManager, Support.Basic.TestEngines.DiffEngine(), NullLogger<ValidationEngine>.Instance), RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.AntiPatternEngine(_workspaceManager), new MigrationLedger(), NullLogger<AsyncBatchEngine>.Instance);
-        _tools = BatteryToolFactory.CreateQualityTools(_workspaceManager);
     }
 
     [TearDown]

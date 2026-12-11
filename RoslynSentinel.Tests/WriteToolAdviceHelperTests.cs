@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.ToolSurface;
 
-namespace RoslynSentinel.Tests.Server;
+namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// Guards the one invariant that matters here: advice never names a tool the server didn't
