@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
@@ -199,11 +200,11 @@ public class CoreRefactoringService
     }
 
     /// <summary>
-    /// The ChangeSignature summary sentence, worded from what the new parameter list does to the old one: "Adds", "Removes" and/or "Reorders" (a new entry is an add;
+    /// The ChangeSignature summary sentence, worded from what the new parameter list does to the old one: "Adds", "Removes", "Reorders" and/or "Renames" (a new entry is an add;
     /// an existing parameter missing from the list is a remove; kept parameters out of ascending index order is a reorder). Falls back to "Changes" when none of
     /// those is detectable, e.g. the declaration could not be read.
     /// </summary>
-    private static string DescribeSignatureChange(string methodName, IReadOnlyList<SignatureParameterSpec> specs, ChangeSignatureTargetShape? targetShape, string fileName)
+    private static string DescribeSignatureChange(string methodName, IReadOnlyList<SignatureParameterSpec> specs, ChangeSignatureTargetShape? targetShape, string fileName, bool renamesParameters = false)
     {
         var keptIndexes = specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex).ToList();
         var verbs = new List<string>();
@@ -222,6 +223,11 @@ public class CoreRefactoringService
             verbs.Add("reorders");
         }
 
+        if (renamesParameters)
+        {
+            verbs.Add("renames");
+        }
+
         var what = verbs.Count switch
         {
             0 => "Changes",
@@ -234,17 +240,12 @@ public class CoreRefactoringService
     }
 
     /// <summary>
-    /// A refusal for a ChangeSignature list that the engine would accept but that does not do what it says, or null when the list is fine. Two cases: an entry with
-    /// originalIndex that also carries a type or name differing from the existing parameter at that index (ChangeSignature keeps that parameter's type and name, so the
-    /// request would be silently dropped); and a list that equals the current parameters exactly (nothing would change). A missing/empty type or name, or one equal to
-    /// the existing (type compared ignoring whitespace), is not a difference. A name-only difference whose parameter has a declaration snippet carries a ready
-    /// RenameSymbol call for each such entry.
+    /// A refusal for an entry with originalIndex that carries a type differing from the existing parameter at that index (ChangeSignature keeps that parameter's type, so the
+    /// request would be silently dropped), or null. A missing/empty type, or one equal to the existing (compared ignoring whitespace), is not a difference.
     /// </summary>
-    private static ResultError? RefuseUnchangeableParameterList(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing, IReadOnlyList<SymbolDeclarationSnippet?> snippets)
+    private static ResultError? RefuseTypeChange(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
     {
         static string WithoutWhitespace(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
-        static bool TypeDiffers(ChangeSignatureParameterInput entry, MethodParameterInfo current) => !string.IsNullOrWhiteSpace(entry.Type) && WithoutWhitespace(entry.Type) != WithoutWhitespace(current.ParamType);
-        static bool NameDiffers(ChangeSignatureParameterInput entry, MethodParameterInfo current) => !string.IsNullOrWhiteSpace(entry.Name) && entry.Name.Trim() != current.ParamName;
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
@@ -254,56 +255,80 @@ public class CoreRefactoringService
             }
 
             var current = existing[index];
-            var typeDiffers = TypeDiffers(entry, current);
-            var nameDiffers = NameDiffers(entry, current);
-            if (!typeDiffers && !nameDiffers)
+            if (string.IsNullOrWhiteSpace(entry.Type) || WithoutWhitespace(entry.Type) == WithoutWhitespace(current.ParamType))
             {
                 continue;
             }
 
-            var asks = typeDiffers && nameDiffers ? $"type {entry.Type} / name {entry.Name}" : typeDiffers ? $"type {entry.Type}" : $"name {entry.Name}";
-            var options = "Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.";
-            if (!typeDiffers && index < snippets.Count && snippets[index] is not null)
-            {
-                var calls = new List<string>();
-                foreach (var renamed in entries)
-                {
-                    if (renamed.OriginalIndex is not int at || at < 0 || at >= existing.Count || at >= snippets.Count || snippets[at] is not { } snippet
-                        || TypeDiffers(renamed, existing[at]) || !NameDiffers(renamed, existing[at]))
-                    {
-                        continue;
-                    }
-
-                    var pairs = new List<(string Name, string Value)>
-                    {
-                        ("filePath", snippet.FilePath),
-                        ("contextSnippet", snippet.ContextSnippet),
-                        ("symbolName", existing[at].ParamName.TrimStart('@')),
-                        ("newName", renamed.Name!.Trim()),
-                    };
-                    if (snippet.LineBefore is not null)
-                    {
-                        pairs.Add(("lineBefore", snippet.LineBefore));
-                    }
-
-                    calls.Add(ToolCallHint.Call("RenameSymbol", pairs.ToArray()));
-                }
-
-                // TODO: the snippets are verified against the current file only; after the first rename a later call whose snippet shares that line no longer matches.
-                var staleness = calls.Count > 1 ? "\nEach contextSnippet quotes the file as it is now; a rename changes the lines the renamed parameter is on." : string.Empty;
-                options = $"One call per renamed parameter:\n{string.Join("\n", calls)}{staleness}";
-            }
-
-            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type and name; entry {i} (0-based) has originalIndex {index} and asks for {asks}, the existing parameter is {current.ParamType} {current.ParamName}. {options}");
+            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type; entry {i} (0-based) has originalIndex {index} and asks for type {entry.Type}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
         }
 
-        var isIdentity = entries.Count == existing.Count && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
+        return null;
+    }
+
+    /// <summary>A refusal for a list that equals the current parameters exactly (nothing would change), or null.</summary>
+    private static ResultError? RefuseIdentityList(IReadOnlyList<ChangeSignatureParameterInput> entries, int parameterCount)
+    {
+        var isIdentity = entries.Count == parameterCount && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
         return isIdentity
-            ? new ResultError(ToolErrorCode.InvalidArgument, $"The requested parameter list equals the current one ({existing.Count} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
+            ? new ResultError(ToolErrorCode.InvalidArgument, $"The requested parameter list equals the current one ({parameterCount} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
             : null;
     }
 
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    /// <summary>A refusal for a kept entry whose name is not a C# identifier (a leading @ is allowed), or null.</summary>
+    private static ResultError? RefuseInvalidParameterName(IReadOnlyList<ChangeSignatureParameterInput> entries)
+    {
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (entries[i].OriginalIndex is not int index || entries[i].Name is not { } name || string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+
+            var trimmed = name.Trim();
+            if (!SyntaxFacts.IsValidIdentifier(trimmed.StartsWith('@') ? trimmed[1..] : trimmed))
+            {
+                return new ResultError(ToolErrorCode.InvalidArgument, ChangeSignatureToolMessages.InvalidName(i, index, trimmed));
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The kept entries whose name differs from the existing parameter's. Empty when an originalIndex is out of range or used twice: the engine refuses that list itself.
+    /// </summary>
+    private static List<ParameterRename> ReadParameterRenames(IReadOnlyList<ChangeSignatureParameterInput> entries, IReadOnlyList<MethodParameterInfo> existing)
+    {
+        var kept = entries.Where(e => e.OriginalIndex is not null).ToList();
+        var indexes = kept.Select(e => e.OriginalIndex!.Value).ToList();
+        if (indexes.Any(i => i < 0 || i >= existing.Count) || indexes.Distinct().Count() != indexes.Count)
+        {
+            return [];
+        }
+
+        return kept
+            .Where(e => !string.IsNullOrWhiteSpace(e.Name) && e.Name.Trim().TrimStart('@') != existing[e.OriginalIndex!.Value].ParamName.TrimStart('@'))
+            .Select(e => new ParameterRename(e.OriginalIndex!.Value, e.Name!.Trim()))
+            .ToList();
+    }
+
+    /// <summary>One entry per renamed old name that is still mentioned, with the full rows stored for GetLargeResult; null when there is none.</summary>
+    private async Task<IReadOnlyList<RenamedParameterMentions>?> SummarizeRenameMentionsAsync(IReadOnlyList<RenameMentions> mentions, CancellationToken cancellationToken)
+    {
+        var views = new List<RenamedParameterMentions>();
+        foreach (var (oldName, found) in mentions)
+        {
+            var detailResultId = await ResidualMentionDetailStore.StoreAsync(found, _workspaceManager.GetSolutionRoot(), cancellationToken);
+            views.Add(new RenamedParameterMentions(oldName, ResidualMentionSummarizer.Note(oldName, found.Count, detailResultId is not null), ResidualMentionSummarizer.Summarize(found, oldName, detailResultId)));
+        }
+
+        return views.Count == 0 ? null : views;
+    }
+
+    private static SentinelCallToolResult<ChangeSignatureView> ChangeSignatureFailure(ResultError error) => new() { IsError = true, ErrorData = error };
+
+    public async Task<SentinelCallToolResult<ChangeSignatureView>> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                // [ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, // RequestContext<CallToolRequestParams> requestParams = null,
     string? containerName = null, CancellationToken cancellationToken = default)
@@ -330,35 +355,73 @@ public class CoreRefactoringService
                 }
                 else
                 {
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one).")
-                    };
+                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
                 }
             }
 
-            var result = await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry);
-            if (result.Error is not null)
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(result.Code!, result.Error)
-                };
-            var changes = result.Changes;
-            // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-            // Snippets are read only when a kept entry names itself, the one case that can end in a rename refusal.
-            var includeParameterSnippets = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrEmpty(p.Name));
-            var targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry, includeParameterSnippets: includeParameterSnippets);
-            // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
-            if (targetShape is { } shapeForRefusal && RefuseUnchangeableParameterList(parameters, shapeForRefusal.Parameters, shapeForRefusal.ParameterSnippets) is { } unchangeableRefusal)
+            // A kept entry with a name may be a rename: renames run first, on the committed solution, and the planner then works on the renamed one.
+            var target = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrWhiteSpace(p.Name))
+                ? await _signatureEditEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
+                : null;
+            ParameterRenameStageResult? renameStage = null;
+            List<ParameterRename> renames = [];
+            var renameOnly = false;
+            if (target is not null)
             {
-                return new SentinelCallToolResult<AppliedChangeSummary>()
+                if ((RefuseTypeChange(parameters, target.Parameters) ?? RefuseInvalidParameterName(parameters)) is { } argumentRefusal)
                 {
-                    IsError = true,
-                    ErrorData = unchangeableRefusal
-                };
+                    return ChangeSignatureFailure(argumentRefusal);
+                }
+
+                renames = ReadParameterRenames(parameters, target.Parameters);
             }
+
+            if (renames.Count > 0)
+            {
+                renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
+                if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
+                {
+                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
+                }
+
+                var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
+                renameStage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removedIndexes, cancellationToken);
+                if (renameStage.Error is not null)
+                {
+                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.TargetIneligible, renameStage.Error));
+                }
+            }
+
+            var renamed = renameStage?.Request;
+            var result = renamed is not null && renameOnly
+                ? new ChangeSignatureResult(new DocumentChangeSet(), [])
+                : await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
+            if (result.Error is not null)
+                return ChangeSignatureFailure(new ResultError(result.Code!, result.Error));
+            var changes = result.Changes;
+            ChangeSignatureTargetShape? targetShape;
+            IReadOnlyList<RenamedParameterMentions>? residualMentions = null;
+            if (renamed is not null)
+            {
+                targetShape = new ChangeSignatureTargetShape(target!.IsConstructor, target.Parameters);
+                var newNames = renames.Select(r => r.NewName).Concat(specs.OfType<NewParameterSpec>().Select(s => s.Name)).Select(name => name.TrimStart('@')).ToHashSet(StringComparer.Ordinal);
+                var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, renamed, result.Changes, newNames, _workspaceManager.GetSolutionRoot(), cancellationToken);
+                changes = composed.Changes;
+                residualMentions = await SummarizeRenameMentionsAsync(composed.Mentions, cancellationToken);
+            }
+            else
+            {
+                // TODO: a primary constructor has no shape here, so a retyped entry without a name is silently dropped for it.
+                // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
+                targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+                // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
+                if (targetShape is { } shape && (RefuseTypeChange(parameters, shape.Parameters) ?? RefuseIdentityList(parameters, shape.ParameterCount)) is { } unchangeableRefusal)
+                {
+                    return ChangeSignatureFailure(unchangeableRefusal);
+                }
+            }
+
+            var counterparts = renameStage?.Counterparts is { Count: > 0 } rows ? rows : null;
 
             // Reflection-style construction (ActivatorUtilities.CreateInstance and friends) compiles after a constructor change and fails at runtime: a Caution per site, in every outcome mode.
             var reflectiveSites = result.ReflectiveConstructionSites ?? [];
@@ -372,11 +435,11 @@ public class CoreRefactoringService
 
             if (!autoStage)
             {
-                var noStageSummaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath));
-                return new SentinelCallToolResult<AppliedChangeSummary>()
+                var noStageSummaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
+                return new SentinelCallToolResult<ChangeSignatureView>()
                 {
                     IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))
+                    SuccessData = new ChangeSignatureView(writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))) { Counterparts = counterparts, ResidualMentions = residualMentions }
                 };
             }
 
@@ -385,12 +448,8 @@ public class CoreRefactoringService
                 : null;
             var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
             if (apply.Error is not null)
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath));
+                return ChangeSignatureFailure(apply.Error);
+            var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
             var wrapperFindings = new List<OtherDataItem>();
             if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
             {
@@ -423,20 +482,16 @@ public class CoreRefactoringService
 
             wrapperFindings.AddRange(reflectiveFindings);
             var changeSignatureSummary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true));
-            return new SentinelCallToolResult<AppliedChangeSummary>()
+            return new SentinelCallToolResult<ChangeSignatureView>()
             {
                 IsError = false,
-                SuccessData = changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }
+                SuccessData = new ChangeSignatureView(changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }) { Counterparts = counterparts, ResidualMentions = residualMentions }
             };
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "ChangeSignature failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ChangeSignature")
-            };
+            return ChangeSignatureFailure(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ChangeSignature"));
         }
     }
 

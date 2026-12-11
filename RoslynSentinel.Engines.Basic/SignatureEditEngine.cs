@@ -1180,10 +1180,9 @@ public class SignatureEditEngine
     /// <summary>
     /// How many parameters the method or constructor ChangeSignatureAsync would edit declares today, whether it is a constructor, and each parameter's declared type text and
     /// name in order (null when the target is not found), read from the committed solution. Call it before the change is applied; the tool uses it to say whether a change
-    /// removed a parameter and to refuse an entry that asks to retype or rename a kept parameter. With <paramref name="includeParameterSnippets"/> the shape also carries
-    /// a declaration snippet per parameter, for the rename refusal's ready calls.
+    /// removed a parameter and to refuse an entry that asks to retype a kept parameter.
     /// </summary>
-    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? containerName = null, string? signatureEntry = null, bool includeParameterSnippets = false)
+    public async Task<ChangeSignatureTargetShape?> GetChangeSignatureTargetShapeAsync(FilePathWrapper filePath, string methodName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default, string? containerName = null, string? signatureEntry = null)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1199,21 +1198,7 @@ public class SignatureEditEngine
             return null;
         }
 
-        var shape = new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, DescribeParameters(target.ParameterList));
-        if (!includeParameterSnippets)
-        {
-            return shape;
-        }
-
-        var model = await document.GetSemanticModelAsync(cancellationToken);
-        var snippets = new List<SymbolDeclarationSnippet?>();
-        foreach (var parameterSyntax in target.ParameterList.Parameters)
-        {
-            var symbol = model?.GetDeclaredSymbol(parameterSyntax, cancellationToken);
-            snippets.Add(symbol is null ? null : await SnippetSymbolLocator.GetDeclarationSnippetAsync(solution, symbol, cancellationToken));
-        }
-
-        return shape with { ParameterSnippets = snippets };
+        return new ChangeSignatureTargetShape(target is ConstructorDeclarationSyntax, DescribeParameters(target.ParameterList));
     }
 
     /// <summary>
