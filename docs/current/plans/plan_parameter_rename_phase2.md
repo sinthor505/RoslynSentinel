@@ -1,6 +1,6 @@
 # Plan: ChangeSignature renames parameters and rewrites the whole member hierarchy in one call
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-3 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-6 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`, `9e4a9ca1`, `d87ae49b`, `ae916ed7`).
 
 **Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
@@ -260,6 +260,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S
 
 ### Step 4 - Contract skeleton
+- Done: `9e4a9ca1`
 - Files: `Engines.Basic/ChangeSignatureRenameStage.cs` (new); `ChangeSignatureHierarchy.cs` (new);
   `ChangeSignatureContracts.cs` (new); `ChangeSignatureMessages.cs` (new); `SignatureEditEngine.cs`
 - Depends on: 2
@@ -298,6 +299,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S
 
 ### Step 5 - Hierarchy discovery and refusals
+- Done: `d87ae49b` (compiler-synthesized members are refused too)
 - Files: `Engines.Basic/ChangeSignatureHierarchy.cs`; `ChangeSignatureMessages.cs`;
   `Tests.Engines.Basic/ChangeSignatureHierarchyDiscoveryTests.cs` (new)
 - Depends on: 4
@@ -310,6 +312,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: S-M
 
 ### Step 6 - Call-binding check accepts several changed members
+- Done: `ae916ed7`
 - Files: `Engines.Basic/ChangeSignatureCallBindingCheck.cs`; `SignatureEditEngine.cs` (caller `:2292`);
   `Tests.Engines.Basic/ChangeSignatureCallBindingTests.cs` (direct caller `:398`);
   `Tests.Engines.Basic/ChangeSignatureCallBindingCheckHierarchyTests.cs` (new)
