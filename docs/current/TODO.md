@@ -13,7 +13,7 @@ In-flight slices.
 
 Committed, not started.
 
-- [OPEN] Roslyn Features host adapter (2026-12-11) - one shared adapter that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, reflected options for dialog actions) and feeds `ChangedSolution` to the write chokepoint; prerequisite for every audit candidate below; 12 open questions (package home first); effort DS - [proposal](proposals/proposal_roslyn_features_host_adapter.md)
+- [READY] Roslyn Features host adapter (2026-12-11) - one shared adapter in a new `Engines.RoslynFeatures` trial project that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, ExtractInterface by reflected options) and returns typed results for the write chokepoint, plus an Experimental `use_index_from_end_roslyn` smoke path; prerequisite for every audit candidate below; 11 steps; effort L - [plan](plans/plan_roslyn_features_host_adapter.md)
 - [OPEN] Roslyn switch: `LogicSimplificationEngine.ConvertForEachToFor` (2026-12-11) - audit rank 1, probed pass (Roslyn refuses `IEnumerable`/`await foreach`); after the host adapter; effort DS - [finding](findings/finding_roslyn_features_engine_audit.md)
 - [OPEN] Roslyn switch: `LogicSimplificationEngine.ConvertForToForEach` (2026-12-11) - audit rank 2, probed pass on the mirrors (a write shape gives CS1656 in Roslyn's output); after the host adapter; effort DS - [finding](findings/finding_roslyn_features_engine_audit.md)
 - [OPEN] Roslyn switch: `CodeStyleEngine.UseIndexFromEnd` to IDE0056 (2026-12-11) - audit rank 3, probed pass; Roslyn refuses the two shapes ours converts wrongly; after the host adapter; effort DS - [finding](findings/finding_roslyn_features_engine_audit.md)

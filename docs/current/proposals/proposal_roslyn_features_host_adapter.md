@@ -1,6 +1,6 @@
 # Shared host adapter that calls Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** PROPOSED 2026-12-11. Awaiting review; no code written. The layering home and several adapter mechanics are open (see "Open questions"); the route itself is decided by the plan's probes.
+**Status:** APPROVED 2026-12-11. Plan: plans/plan_roslyn_features_host_adapter.md (all open questions settled there; D0-D20).
 
 ## Motivation
 
