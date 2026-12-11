@@ -7,6 +7,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Resolution;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 
@@ -349,6 +350,21 @@ public class SymbolRelationshipService
         return $" +{hiddenTestProjects.Count} more in test projects ({string.Join(", ", perProject)}), hidden because includeTests is false - rerun with includeTests: true to include them.";
     }
 
+    // A zero-result success names the symbol that had no hits, so it cannot read as an unresolved name.
+    private static string ResolvedTargetNote(ListSummary summary, UsageTarget target)
+        => summary.TotalCount != 0 || target.Symbol is not { } symbol
+            ? string.Empty
+            : $"The resolved target is {symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString()}.";
+
+    private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits, string? containingType, string? contextSnippet)
+        => hits.HiddenCount == 0
+            ? string.Empty
+            : CandidateCallRenderer.RenderHiddenFamilyNote(
+                hits.HiddenCount,
+                hits.HiddenMembers,
+                ToolCallContext.Current?.ToolName ?? "Search",
+                string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : null);
+
     public async Task<SentinelCallToolResult<object>> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default)
     {
         try
@@ -360,39 +376,43 @@ public class SymbolRelationshipService
             var droppedProjectNames = new List<string>();
             if (kind == FindReferencesKind.callers)
             {
-                var (found, target, targetSolution) = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken);
-                var result = ExcludeTestHits(found, c => c.FilePath, testDocProjects, droppedProjectNames);
+                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var result = ExcludeTestHits(hits.Items.ToList(), c => c.FilePath, testDocProjects, droppedProjectNames);
                 var summary = SummarizeListResult.Build(result, c => c.FilePath);
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
                     SuccessData = new CallersSearchResult(result, summary)
                     {
+                        Selection = hits.Target.Selection,
                         OtherData = OtherDataItem.Merge(
-                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests)),
-                            await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                                ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet)),
+                            await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
                     }
                 };
             }
 
             if (kind == FindReferencesKind.implementations)
             {
-                var result = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken);
-                result = ExcludeTestHits(result, i => i.FilePath, testDocProjects, droppedProjectNames);
+                var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var result = ExcludeTestHits(hits.Items.ToList(), i => i.FilePath, testDocProjects, droppedProjectNames);
                 var summary = SummarizeListResult.Build(result, i => i.FilePath ?? "(unknown)");
                 return new SentinelCallToolResult<object>
                 {
                     IsError = false,
                     SuccessData = new ImplementationsSearchResult(result, summary)
                     {
-                        OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests))
+                        Selection = hits.Target.Selection,
+                        OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
                     }
                 };
             }
 
             if (kind == FindReferencesKind.all)
             {
-                var (callers, target, targetSolution) = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken);
+                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests);
+                var callers = hits.Items.ToList();
                 // The implementations half is structurally inapplicable for a concrete target (sealed type,
                 // struct, non-virtual member): that is "nothing to implement", not a failure of the whole
                 // all-query, so the callers half must still be returned.
@@ -400,7 +420,7 @@ public class SymbolRelationshipService
                 List<ImplementationInfo> implementations;
                 try
                 {
-                    implementations = await _symbolNavigationEngine.FindImplementationsForMemberAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken);
+                    implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true)).Items.ToList();
                 }
                 catch (ToolTargetIneligibleException)
                 {
@@ -417,10 +437,12 @@ public class SymbolRelationshipService
                     IsError = false,
                     SuccessData = new ReferencesSearchResult(callers, implementations, summary)
                     {
+                        Selection = hits.Target.Selection,
                         OtherData = OtherDataItem.Merge(
                             Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                                ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet),
                                 implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
-                            await ConstructionSiteFindings.ForSymbolAsync(targetSolution, target, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+                            await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
                     }
                 };
             }

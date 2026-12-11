@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
@@ -10,8 +11,11 @@ namespace RoslynSentinel.Services.Basic.Navigation;
 public record CallersSearchResult(
     List<CallerInfo> Callers,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SelectionFact? Selection { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }
 
@@ -19,8 +23,11 @@ public record CallersSearchResult(
 public record ImplementationsSearchResult(
     List<ImplementationInfo> Implementations,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SelectionFact? Selection { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }
 
@@ -29,7 +36,10 @@ public record ReferencesSearchResult(
     List<CallerInfo> Callers,
     List<ImplementationInfo> Implementations,
     ListSummary Summary,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, ISelectionResult
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SelectionFact? Selection { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }

@@ -82,7 +82,8 @@ public static class SnippetSymbolLocator
             symbol != null
             && (symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctor
                 ? ctor.ContainingType?.Name == segment
-                : symbol.Name == segment)
+                // An explicit implementation's Name is IFoo.M, so compare its last segment.
+                : symbol.Name.Split('.')[^1] == segment)
             && (string.IsNullOrWhiteSpace(containingType)
                 || SyntaxTargetResolver.ContainerMatches(symbol, containingType));
 

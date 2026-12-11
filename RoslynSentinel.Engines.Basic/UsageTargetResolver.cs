@@ -13,6 +13,7 @@ using RoslynSentinel.Engines.Core.SnippetMatching;
 
 using static RoslynSentinel.Engines.Basic.SymbolNavigationEngine;
 using RoslynSentinel.Common.Resolution;
+using Microsoft.CodeAnalysis.FindSymbols;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -29,13 +30,39 @@ internal record UsageTargetQuery(
     string? LineBefore,
     string? LineAfter,
     string? ContainingType,
-    UsageTargetPurpose Purpose);
+    UsageTargetPurpose Purpose)
+{
+    /// <summary>False drops test-project candidates while a non-test candidate remains.</summary>
+    public bool IncludeTests { get; init; } = true;
+
+    /// <summary>True applies the family rule to an implementations lookup too (the implementations half of a references search).</summary>
+    public bool FamilyIsOneTarget { get; init; }
+}
 
 public sealed record UsageTarget(
     ISymbol? Symbol,
     Solution Solution,
     string? ScopedResolutionFailure,
-    bool FailureNamesCandidates);
+    bool FailureNamesCandidates)
+{
+    /// <summary>The automatic pick that produced Symbol; null when there was none.</summary>
+    public SelectionFact? Selection { get; init; }
+
+    /// <summary>True when containingType or a contextSnippet selected the target; false for the family rule.</summary>
+    public bool ExplicitlySelected { get; init; }
+}
+
+/// <summary>The hits of a usage search, the target they are about, and what an explicit selection hid.</summary>
+public sealed record UsageSearchHits<TItem>(IReadOnlyList<TItem> Items, UsageTarget Target, int HiddenCount, IReadOnlyList<string> HiddenMembers)
+{
+    // TODO: remove the 3-value Deconstruct once SnippetDeclaredNameResolutionTests uses Target.Symbol
+    public void Deconstruct(out IReadOnlyList<TItem> items, out ISymbol target, out Solution solution)
+    {
+        items = Items;
+        target = Target.Symbol!;
+        solution = Target.Solution;
+    }
+}
 
 /// <summary>Resolves the symbol a usage search (references, callers, implementations) is about.</summary>
 internal class UsageTargetResolver
@@ -61,24 +88,6 @@ internal class UsageTargetResolver
             ? ResolveCallersTargetAsync(query, cancellationToken)
             : ResolveImplementationsTargetAsync(query, cancellationToken);
 
-    // Two declarations share an overload key when they are the same overload: an interface member and its
-    // implementer, or the parts of a partial type, have equal keys and are not ambiguous. Overloads and
-    // generic-arity siblings differ in parameter types or type-parameter count.
-    private static string GetOverloadKey(SyntaxNode decl)
-    {
-        return decl switch
-        {
-            // A positional record property is a member of its own record, never the same overload as another declaration.
-            ParameterSyntax { Parent.Parent: RecordDeclarationSyntax record } => "record:" + record.Identifier.ValueText,
-            MethodDeclarationSyntax method => $"{method.TypeParameterList?.Parameters.Count ?? 0}|{ParameterOverloadKey(method.ParameterList.Parameters)}",
-            BaseMethodDeclarationSyntax baseMethod => $"0|{ParameterOverloadKey(baseMethod.ParameterList.Parameters)}",
-            TypeDeclarationSyntax type => (type.TypeParameterList?.Parameters.Count ?? 0).ToString(),
-            BaseTypeDeclarationSyntax => "0",
-            IndexerDeclarationSyntax indexer => "indexer:" + ParameterOverloadKey(indexer.ParameterList.Parameters),
-            _ => string.Empty,
-        };
-    }
-
     // The sentence a snippet miss adds when the name is a positional record parameter in the file; empty when it is not.
     private static string DescribePositionalParameters(IReadOnlyList<ParameterSyntax> parameters, string symbolName)
     {
@@ -86,11 +95,6 @@ internal class UsageTargetResolver
         return records.Count == 0
             ? string.Empty
             : $" '{symbolName}' is a positional parameter of record {string.Join(", ", records)}; point contextSnippet at that line or omit it to resolve the property by name.";
-    }
-
-    private static string ParameterOverloadKey(SeparatedSyntaxList<ParameterSyntax> parameters)
-    {
-        return string.Join(",", parameters.Select(p => string.Join(" ", p.Modifiers.Select(m => m.ValueText).Append(p.Type?.ToString().Trim() ?? string.Empty))));
     }
 
     private async Task<UsageTarget> ResolveCallersTargetAsync(UsageTargetQuery query, CancellationToken cancellationToken)
@@ -101,6 +105,7 @@ internal class UsageTargetResolver
         // document (one snapshot for lookup and analysis), the by-name branch reads it directly.
         Solution solution;
         ISymbol? symbol = null;
+        SelectionFact? selection = null;
 
         // The MCP tool layer resolves an omitted `filepath` to FilePathWrapper's empty-string default
         // (via ResolveFromWire), not a C# null -> so checking `filePath != null` alone always took this
@@ -182,42 +187,8 @@ internal class UsageTargetResolver
             }
             else
             {
-                // Preferred set: class members and positional record properties when any exist, otherwise all declarations. Only a
-                // preferred set that still holds several distinct overloads is ambiguous (see GetOverloadKey); refuse rather than pick
-                // the first. A type named like a positional property stays in the set, so that pair is ambiguous.
-                var allDecls = declCandidates.Select(c => c.Node).Where(n => n is MemberDeclarationSyntax or ParameterSyntax).ToList();
-                var hasPositional = allDecls.Any(n => n is ParameterSyntax);
-                var preferredDecls = allDecls.Where(m => m is ParameterSyntax
-                    || (hasPositional && m is BaseTypeDeclarationSyntax)
-                    || m.Ancestors().OfType<ClassDeclarationSyntax>().Any()).ToList();
-                if (preferredDecls.Count == 0)
-                {
-                    preferredDecls = allDecls;
-                }
-
-                if (preferredDecls.Select(d => GetOverloadKey(d)).Distinct().Count() > 1)
-                {
-                    var ambiguousCandidates = declCandidates.Where(c => preferredDecls.Any(p => ReferenceEquals(p, c.Node))).ToList();
-                    throw new ToolAmbiguousMatchException(SyntaxTargetResolver.BuildHintForCandidates(ambiguousCandidates, [], "ambiguous"), SyntaxTargetResolver.BuildDeclarationCandidates(ambiguousCandidates, declsSourceText, document.FilePath ?? string.Empty));
-                }
-
-                var decl = preferredDecls.FirstOrDefault();
-                if (decl is ParameterSyntax parameter)
-                {
-                    symbol = SyntaxTargetResolver.PositionalRecordProperty(model, parameter, cancellationToken);
-                }
-                else if (decl != null)
-                {
-                    // GetDeclaredSymbol returns null directly on a FieldDeclarationSyntax (it can
-                    // declare multiple variables, so the declared symbol lives on the matching
-                    // VariableDeclaratorSyntax child instead) -> fall back to that child so a field
-                    // match in `decls` doesn't spuriously read as "not found declared" below.
-                    symbol = model.GetDeclaredSymbol(decl, cancellationToken)
-                        ?? (decl as FieldDeclarationSyntax)?.Declaration.Variables
-                            .Where(v => v.Identifier.Text == symbolName)
-                            .Select(v => model.GetDeclaredSymbol(v, cancellationToken))
-                            .FirstOrDefault(s => s != null);
-                }
+                var declarationNodes = declCandidates.Select(c => c.Node).Where(n => n is MemberDeclarationSyntax or ParameterSyntax).ToList();
+                (symbol, selection) = SelectInFile(query, solution, model, declCandidates, declarationNodes, declsSourceText, document.FilePath ?? string.Empty, cancellationToken);
 
                 if (symbol == null)
                 {
@@ -231,10 +202,6 @@ internal class UsageTargetResolver
         {
             solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
-            // Defect-3 fix: no filePath supplied -> resolve by name across the solution.
-            // When multiple overloads exist, contextSnippet is used to pick one if supplied;
-            // otherwise the by-name resolution below throws unless narrowing leaves exactly one
-            // candidate - see the ambiguous-fallback fix comment further down.
             // ResolveCandidatesWithSemanticAsync's semantic half already scans every project in the
             // solution regardless of which document's root/text is passed for the free syntax half,
             // so any parseable document works here -- there is no "current file" in the by-name path.
@@ -242,90 +209,33 @@ internal class UsageTargetResolver
             var anyRoot = (await anyDoc.GetSyntaxRootAsync(cancellationToken))!;
             var anyText = await anyDoc.GetTextAsync(cancellationToken);
             var byNameCandidate = await ResolveCandidatesWithSemanticAsync(anyRoot, anyText, symbolName, includeSemantic: true, cancellationToken);
-            var allMatches = byNameCandidate.SemanticMatches ?? [];
+            var allMatches = WithOwnConstructors(byNameCandidate.SemanticMatches ?? []);
             if (!string.IsNullOrWhiteSpace(containingType))
             {
-                var containerPrefix = containingType.Split('<')[0].Trim();
-                var containerMatches = allMatches.Where(c => c.Symbol?.ContainingType?.Name == containerPrefix).ToList();
-                if (containerMatches.Count == 0 && allMatches.Count > 0)
-                {
-                    var declaringTypes = string.Join(", ", allMatches.Select(c => c.Symbol?.ContainingType?.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
-                    throw new ToolNotFoundException(
-                        $"symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
-                        "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
-                        candidates: BuildAmbiguousCandidates(allMatches.ToList()));
-                }
-
-                allMatches = containerMatches;
+                allMatches = FilterByContainer(allMatches, symbolName, containingType, string.Empty, "references");
             }
-            var memberMatches = allMatches
-                .Where(c => c.Symbol is not INamedTypeSymbol)
-                .ToList();
 
-            // Types are valid targets ("who uses record Foo"), not noise: a lone type match, or a type plus
-            // its own constructors, resolves to the type. A type plus an unrelated same-named member is
-            // ambiguous. PreferClassMember narrows the member subset only. The contextSnippet scan below
-            // stays member-only (snippet-based type resolution is a separate path).
-            var (typeMatches, otherMembers) = SplitTypeAndMemberMatches(allMatches, symbolName);
-            if (contextSnippet == null && typeMatches.Count > 0)
+            if (contextSnippet == null)
             {
-                symbol = ResolveTypeNameMatch(symbolName, typeMatches, otherMembers, PreferClassMember);
+                var (target, competing, notCounted, picked) = Narrow(query, solution, allMatches);
+                if (competing.Count > 1)
+                {
+                    throw AmbiguousByName(symbolName, competing, notCounted);
+                }
+
+                symbol = target?.Symbol;
+                selection = picked;
             }
-            else if (contextSnippet != null)
+            else
             {
-                ToolAmbiguousMatchException? firstAmbiguous = null;
-                foreach (var candidate in memberMatches)
-                {
-                    if (candidate.FilePath == null)
-                    {
-                        continue;
-                    }
-
-                    var doc = DocumentLookup.FindDocumentOrNull(solution, candidate.FilePath);
-                    if (doc == null)
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
-                        // A snippet can land on a neighbouring declaration or call site; only accept a symbol whose name matches symbolName.
-                        if (symbol != null && symbol.Name != symbolName
-                            && !(symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctorSymbol && ctorSymbol.ContainingType.Name == symbolName))
-                        {
-                            symbol = null;
-                        }
-                        if (symbol != null)
-                        {
-                            break;
-                        }
-                    }
-                    catch (ToolAmbiguousMatchException ambiguous)
-                    {
-                        // Keep the first ambiguity: if no candidate resolves, surface it instead of a misleading NotFound.
-                        firstAmbiguous ??= ambiguous;
-                    }
-                    catch (ToolNotFoundException)
-                    {
-                        // snippet not found in this document -> continue (other ToolException kinds propagate)
-                    }
-                }
-
-                if (symbol == null && firstAmbiguous != null)
-                {
-                    throw firstAmbiguous;
-                }
+                // The snippet scan stays member-only (snippet-based type resolution is a separate path).
+                var memberMatches = allMatches.Where(c => c.Symbol is not INamedTypeSymbol).ToList();
+                (symbol, selection) = await SelectBySnippetAsync(query, solution, memberMatches, cancellationToken);
 
                 if (symbol == null)
                 {
                     // The snippet was supplied specifically to disambiguate -> a miss must not
-                    // silently fall through to "pick one anyway" below. Without this guard, a
-                    // caller-supplied contextSnippet that doesn't match any candidate was dropped
-                    // on the floor and PreferClassMember(...).FirstOrDefault() picked an arbitrary
-                    // same-named symbol from anywhere in the solution instead - the root cause
-                    // traced in docs/current/blockers/closed/blocking_error_member_replace_containername_regression_setup_overload.md's
-                    // investigation, reproduced here in the solution-wide by-name path.
+                    // silently fall through to "pick one anyway".
                     throw new ToolNotFoundException(
                         $"contextSnippet did not resolve to a symbol for symbolName " +
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
@@ -335,29 +245,13 @@ internal class UsageTargetResolver
                         "specific candidate you meant, or supply filePath to pin resolution to one file." + BuildFindReferencesNextCall(symbolName, "callers", allMatches, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
                 }
             }
-            else
-            {
-                var narrowed = PreferClassMember(memberMatches);
-                if (narrowed.Count > 1)
-                {
-                    // No contextSnippet was supplied and narrowing (class-vs-interface-member)
-                    // still leaves more than one same-named candidate -> FirstOrDefault() here
-                    // would silently pick an arbitrary one across the whole solution. Force the
-                    // caller to disambiguate instead of returning results for the wrong symbol.
-                    throw new ToolAmbiguousMatchException(
-                        $"symbolName '{symbolName}' is ambiguous - {narrowed.Count} candidates " +
-                        "found across the solution and no contextSnippet was supplied to disambiguate. " +
-                        "This is NOT a confirmed result for any single symbol - resolution stopped before " +
-                        "the lookup ran. " + DescribeCandidateLocations(narrowed, memberMatches.Where(m => narrowed.All(n => !SymbolEqualityComparer.Default.Equals(n.Symbol, m.Symbol))).ToList()) +
-                        "Supply contextSnippet (a verbatim substring near the intended declaration) or " +
-                        "filePath to pin resolution to the one you mean.", BuildAmbiguousCandidates(narrowed, memberMatches.Where(m => narrowed.All(n => !SymbolEqualityComparer.Default.Equals(n.Symbol, m.Symbol))).ToList()));
-                }
-
-                symbol = narrowed.FirstOrDefault()?.Symbol;
-            }
         }
 
-        return new UsageTarget(symbol, solution, null, false);
+        return new UsageTarget(symbol, solution, null, false)
+        {
+            Selection = selection,
+            ExplicitlySelected = IsExplicitlySelected(query, selection),
+        };
     }
 
     private async Task<UsageTarget> ResolveImplementationsTargetAsync(UsageTargetQuery query, CancellationToken cancellationToken)
@@ -368,6 +262,7 @@ internal class UsageTargetResolver
         // document (one snapshot for lookup and analysis), the by-name branch reads it directly.
         Solution solution;
         ISymbol? symbol = null;
+        SelectionFact? selection = null;
         // Non-null only when the filePath/contextSnippet-scoped lookup ran but definitively failed
         // to resolve (as opposed to "no filePath was supplied, use the by-name paths below") -> used
         // to build an actionable error if every fallback is exhausted, instead of silently returning
@@ -440,9 +335,7 @@ internal class UsageTargetResolver
                 {
                     // Kind-complete lookup (methods, properties, fields, constructors and every type
                     // kind) instead of a Method/Property/Field-only switch, which silently dropped a
-                    // class/interface/record/struct/enum declared in this file. A constructor is
-                    // demoted behind any other match: for `class Foo` the name matches both the type
-                    // and its constructor, and the type is the intended target.
+                    // class/interface/record/struct/enum declared in this file.
                     var declsText = await document.GetTextAsync(cancellationToken);
                     var declCandidates = SyntaxTargetResolver.ResolveCandidates(root, declsText, symbolName, cancellationToken, includePositionalRecordProperties: true);
                     if (!string.IsNullOrWhiteSpace(containingType))
@@ -462,44 +355,10 @@ internal class UsageTargetResolver
                         .Select(c => c.Node)
                         .Where(n => n is MemberDeclarationSyntax or ParameterSyntax)
                         .ToList();
-                    // An interface member is the implementable one, so a positional record property beside it does not compete.
-                    if (decls.Any(d => d.Parent is InterfaceDeclarationSyntax))
-                    {
-                        decls = decls.Where(d => d is not ParameterSyntax).ToList();
-                    }
 
-                    // Preferred set: non-constructor declarations when any exist, otherwise all. Only a preferred set that
-                    // still holds several distinct overloads is ambiguous (see GetOverloadKey). Thrown directly (no try/catch wraps this block), so the
+                    // Several distinct symbols are thrown directly (no try/catch wraps this block), so the
                     // caller gets ToolAmbiguousMatchException rather than a scopedResolutionFailure NotFound.
-                    var preferredDecls = decls.Where(m => m is not ConstructorDeclarationSyntax).ToList();
-                    if (preferredDecls.Count == 0)
-                    {
-                        preferredDecls = decls;
-                    }
-
-                    if (preferredDecls.Select(d => GetOverloadKey(d)).Distinct().Count() > 1)
-                    {
-                        var ambiguousCandidates = declCandidates.Where(c => preferredDecls.Any(p => ReferenceEquals(p, c.Node))).ToList();
-                        throw new ToolAmbiguousMatchException(SyntaxTargetResolver.BuildHintForCandidates(ambiguousCandidates, [], "ambiguous"), SyntaxTargetResolver.BuildDeclarationCandidates(ambiguousCandidates, declsText, document.FilePath ?? string.Empty));
-                    }
-
-                    var decl = preferredDecls.FirstOrDefault();
-                    if (decl is ParameterSyntax parameter)
-                    {
-                        symbol = SyntaxTargetResolver.PositionalRecordProperty(model, parameter, cancellationToken);
-                    }
-                    else if (decl != null)
-                    {
-                        // GetDeclaredSymbol returns null directly on a FieldDeclarationSyntax (it can
-                        // declare multiple variables, so the declared symbol lives on the matching
-                        // VariableDeclaratorSyntax child instead) -> fall back to that child so a field
-                        // match here doesn't spuriously read as "not found declared" below.
-                        symbol = model.GetDeclaredSymbol(decl, cancellationToken)
-                            ?? (decl as FieldDeclarationSyntax)?.Declaration.Variables
-                                .Where(v => v.Identifier.Text == symbolName)
-                                .Select(v => model.GetDeclaredSymbol(v, cancellationToken))
-                                .FirstOrDefault(s => s != null);
-                    }
+                    (symbol, selection) = SelectInFile(query, solution, model, declCandidates, decls, declsText, document.FilePath ?? string.Empty, cancellationToken);
 
                     if (symbol == null)
                     {
@@ -521,88 +380,33 @@ internal class UsageTargetResolver
             var anyRoot = (await anyDoc.GetSyntaxRootAsync(cancellationToken))!;
             var anyText = await anyDoc.GetTextAsync(cancellationToken);
             var byNameCandidate = await ResolveCandidatesWithSemanticAsync(anyRoot, anyText, symbolName, includeSemantic: true, cancellationToken);
-            var allMatches = byNameCandidate.SemanticMatches ?? [];
+            var allMatches = WithOwnConstructors(byNameCandidate.SemanticMatches ?? []);
             if (!string.IsNullOrWhiteSpace(containingType))
             {
-                var containerPrefix = containingType.Split('<')[0].Trim();
-                var containerMatches = allMatches.Where(c => c.Symbol?.ContainingType?.Name == containerPrefix).ToList();
-                if (containerMatches.Count == 0 && allMatches.Count > 0)
-                {
-                    var declaringTypes = string.Join(", ", allMatches.Select(c => c.Symbol?.ContainingType?.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
-                    throw new ToolNotFoundException(
-                        $"FindImplementations: symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
-                        "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
-                        candidates: BuildAmbiguousCandidates(allMatches.ToList()));
-                }
-
-                allMatches = containerMatches;
+                allMatches = FilterByContainer(allMatches, symbolName, containingType, "FindImplementations: ", "implementations");
             }
-            var memberMatches = allMatches
-                .Where(c => c.Symbol is not INamedTypeSymbol)
-                .ToList();
 
-            // Same type-aware split as FindCallersAsync: a lone type (or a type plus its own constructors)
-            // resolves to the type; a type plus an unrelated same-named member is ambiguous.
-            // PreferImplementableMember narrows the member subset only; the contextSnippet scan stays member-only.
-            var (typeMatches, otherMembers) = SplitTypeAndMemberMatches(allMatches, symbolName);
-            if (contextSnippet == null && typeMatches.Count > 0)
+            if (contextSnippet == null)
             {
-                symbol = ResolveTypeNameMatch(symbolName, typeMatches, otherMembers, PreferImplementableMember);
+                var (target, competing, notCounted, picked) = Narrow(query, solution, allMatches);
+                if (competing.Count > 1)
+                {
+                    throw AmbiguousByName(symbolName, competing, notCounted);
+                }
+
+                symbol = target?.Symbol;
+                selection = picked;
             }
-            else if (contextSnippet != null)
+            else
             {
-                ToolAmbiguousMatchException? firstAmbiguous = null;
-                foreach (var candidate in memberMatches)
-                {
-                    if (candidate.FilePath == null)
-                    {
-                        continue;
-                    }
-
-                    var doc = DocumentLookup.FindDocumentOrNull(solution, candidate.FilePath);
-                    if (doc == null)
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(doc, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
-                        // A snippet can land on a neighbouring declaration or call site; only accept a symbol whose name matches symbolName.
-                        if (symbol != null && symbol.Name != symbolName
-                            && !(symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctorSymbol && ctorSymbol.ContainingType.Name == symbolName))
-                        {
-                            symbol = null;
-                        }
-                        if (symbol != null)
-                        {
-                            break;
-                        }
-                    }
-                    catch (ToolAmbiguousMatchException ambiguous)
-                    {
-                        // Keep the first ambiguity: if no candidate resolves, surface it instead of a misleading NotFound.
-                        firstAmbiguous ??= ambiguous;
-                    }
-                    catch (ToolNotFoundException)
-                    {
-                        // snippet not found in this document -> continue (other ToolException kinds propagate)
-                    }
-                }
-
-                if (symbol == null && firstAmbiguous != null)
-                {
-                    throw firstAmbiguous;
-                }
+                // The snippet scan stays member-only.
+                var memberMatches = allMatches.Where(c => c.Symbol is not INamedTypeSymbol).ToList();
+                (symbol, selection) = await SelectBySnippetAsync(query, solution, memberMatches, cancellationToken);
 
                 if (symbol == null)
                 {
                     // The snippet was supplied specifically to disambiguate -> a miss must not
-                    // silently fall through to "pick one anyway" below. Without this guard, a
-                    // caller-supplied contextSnippet that doesn't match any candidate was dropped
-                    // on the floor and PreferImplementableMember(...).FirstOrDefault() picked an
-                    // arbitrary same-named symbol from anywhere in the solution instead - the same
-                    // defect shape fixed above in FindCallersAsync.
+                    // silently fall through to "pick one anyway".
                     throw new ToolNotFoundException(
                         $"FindImplementations: contextSnippet did not resolve to a symbol for symbolName " +
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
@@ -612,29 +416,13 @@ internal class UsageTargetResolver
                         "specific candidate you meant, or supply filePath to pin resolution to one file." + BuildFindReferencesNextCall(symbolName, "implementations", allMatches, _isCallable), MissingTargetKinds.Symbol, missingTargetName: symbolName); // hint-ok: names tools in prose
                 }
             }
-            else
-            {
-                var narrowed = PreferImplementableMember(memberMatches);
-                if (narrowed.Count > 1)
-                {
-                    // No contextSnippet was supplied and narrowing (implementable-vs-concrete)
-                    // still leaves more than one same-named candidate -> FirstOrDefault() here
-                    // would silently pick an arbitrary one across the whole solution. Force the
-                    // caller to disambiguate instead of returning results for the wrong symbol.
-                    throw new ToolAmbiguousMatchException(
-                        $"symbolName '{symbolName}' is ambiguous - {narrowed.Count} " +
-                        "candidates found across the solution and no contextSnippet was supplied to " +
-                        "disambiguate. This is NOT a confirmed result for any single symbol - resolution " +
-                        "stopped before the lookup ran. " + DescribeCandidateLocations(narrowed, memberMatches.Where(m => narrowed.All(n => !SymbolEqualityComparer.Default.Equals(n.Symbol, m.Symbol))).ToList()) +
-                        "Supply contextSnippet (a verbatim substring near the intended declaration) or " +
-                        "filePath to pin resolution to the one you mean.", BuildAmbiguousCandidates(narrowed, memberMatches.Where(m => narrowed.All(n => !SymbolEqualityComparer.Default.Equals(n.Symbol, m.Symbol))).ToList()));
-                }
-
-                symbol = narrowed.FirstOrDefault()?.Symbol;
-            }
         }
 
-        return new UsageTarget(symbol, solution, scopedResolutionFailure, scopedFailureNamesCandidates);
+        return new UsageTarget(symbol, solution, scopedResolutionFailure, scopedFailureNamesCandidates)
+        {
+            Selection = selection,
+            ExplicitlySelected = IsExplicitlySelected(query, selection),
+        };
     }
 
     /// <summary>Same as the candidates overload for a file-pinned miss: the first declaration of symbolName in that file.</summary>
@@ -672,9 +460,8 @@ internal class UsageTargetResolver
     ///
     /// Use this when you need an actual ISymbol per match -- e.g. to hand to
     /// SymbolFinder.FindReferencesAsync/FindImplementationsAsync, or to resolve a name with no
-    /// filePath pinned down (see FindCallersAsync/FindImplementationsForMemberAsync) -- then apply a
-    /// disambiguation helper (PreferClassMember, PreferImplementableMember, etc.) over
-    /// SemanticMatches to pick ONE target. SemanticSymbolCandidate is deliberately lean (Symbol,
+    /// filePath pinned down (see FindCallersAsync/FindImplementationsForMemberAsync) -- then run
+    /// Narrow over SemanticMatches to reach one target or an ambiguity. SemanticSymbolCandidate is deliberately lean (Symbol,
     /// ContainingAssembly, FilePath, IsFromSource); it does not flatten display-ready fields like
     /// Signature/DocCommentId/ContainingNamespace onto every match. For that -- a report of EVERY
     /// match's metadata at once, e.g. a "did you mean" hint or a solution-wide discovery listing --
@@ -717,82 +504,6 @@ internal class UsageTargetResolver
         }
 
         return new SymbolCandidate(name, syntaxMatches, semanticMatches);
-    }
-
-    /// <summary>
-    /// Splits a by-name semantic match list into type matches and the remaining member matches.
-    /// A constructor whose containing type is named <paramref name="symbolName"/> counts as that type
-    /// (it is dropped from the member list, and its containing type is added to the type list when no
-    /// type match already covers it), so "usages of Foo" covers <c>new Foo(...)</c> without the ctor
-    /// being reported as an unrelated same-named member.
-    /// </summary>
-    private static (List<SemanticSymbolCandidate> Types, List<SemanticSymbolCandidate> Members) SplitTypeAndMemberMatches(
-        IReadOnlyList<SemanticSymbolCandidate> matches, string symbolName)
-    {
-        var types = new List<SemanticSymbolCandidate>();
-        var members = new List<SemanticSymbolCandidate>();
-        var ownConstructors = new List<SemanticSymbolCandidate>();
-        foreach (var match in matches)
-        {
-            if (match.Symbol is INamedTypeSymbol)
-            {
-                types.Add(match);
-            }
-            else if (match.Symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctor
-                && ctor.ContainingType.Name == symbolName)
-            {
-                ownConstructors.Add(match);
-            }
-            else
-            {
-                members.Add(match);
-            }
-        }
-
-        foreach (var ctorMatch in ownConstructors)
-        {
-            var owner = ctorMatch.Symbol.ContainingType.OriginalDefinition;
-            if (types.Any(t => SymbolEqualityComparer.Default.Equals(t.Symbol.OriginalDefinition, owner)))
-            {
-                continue;
-            }
-
-            var loc = owner.Locations.FirstOrDefault(l => l.IsInSource);
-            types.Add(new SemanticSymbolCandidate(owner, ctorMatch.ContainingAssembly, loc?.SourceTree?.FilePath ?? ctorMatch.FilePath, loc != null));
-        }
-
-        return (types, members);
-    }
-
-    /// <summary>
-    /// Resolves a by-name lookup in which at least one type matched. A single type with no unrelated
-    /// same-named member resolves to that type; otherwise (several types, or a type plus an unrelated
-    /// same-named member) the existing ambiguity error lists every candidate. <paramref name="preferMember"/>
-    /// (PreferClassMember / PreferImplementableMember) narrows the member subset only.
-    /// </summary>
-    private static ISymbol ResolveTypeNameMatch(
-        string symbolName,
-        List<SemanticSymbolCandidate> typeMatches,
-        List<SemanticSymbolCandidate> otherMembers,
-        Func<List<SemanticSymbolCandidate>, List<SemanticSymbolCandidate>> preferMember)
-    {
-        var narrowedMembers = otherMembers.Count > 0 ? preferMember(otherMembers) : otherMembers;
-        var candidates = typeMatches.Concat(narrowedMembers).ToList();
-        if (candidates.Count == 1)
-        {
-            return candidates[0].Symbol;
-        }
-
-        var excluded = otherMembers
-            .Where(m => narrowedMembers.All(n => !SymbolEqualityComparer.Default.Equals(n.Symbol, m.Symbol)))
-            .ToList();
-        throw new ToolAmbiguousMatchException(
-            $"symbolName '{symbolName}' is ambiguous - it matches {typeMatches.Count} type(s) and " +
-            $"{narrowedMembers.Count} unrelated member(s) across the solution. This is NOT a confirmed " +
-            "result for any single symbol - resolution stopped before the lookup ran. " +
-            DescribeCandidateLocations(candidates, excluded) +
-            "Supply filePath (plus contextSnippet when the target is a member) to pin resolution to the one you mean.",
-            BuildAmbiguousCandidates(candidates, excluded));
     }
 
     /// <summary>
@@ -858,8 +569,7 @@ internal class UsageTargetResolver
 
     // The usage rules a by-name retry applies: the containing chain, a method signature, and a contextSnippet scanned
     // document by document over the member candidates (types are not found by snippet there).
-    // TODO: the by-name retry does not yet accept these values: it compares containingType to the simple type name
-    // (plan_resolver_reads_and_ratchet Step 9) and takes no signature in symbolName (Step 10).
+    // TODO: the by-name retry takes no signature in symbolName yet (plan_resolver_reads_and_ratchet Step 10).
     private static IReadOnlyList<IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection>> BuildUsageSelections(
         IReadOnlyList<SemanticSymbolCandidate> shown, IReadOnlyList<SemanticSymbolCandidate> all)
     {
@@ -987,5 +697,364 @@ internal class UsageTargetResolver
         var lineBefore = index > 0 ? lines[index - 1].ToString().Trim() : string.Empty;
         var isUnique = lines.Where(l => l.ToString().Trim() == snippet).Count() == 1;
         return (file, index + 1, snippet, lineBefore, isUnique);
+    }
+
+    // One key per declared symbol: the definition part of a partial member, original definition, identified by its first
+    // source declaration, so one declaration seen through several compilations is one candidate.
+    private static string DeclarationKey(ISymbol symbol)
+    {
+        var declared = (symbol switch
+        {
+            IMethodSymbol method => method.PartialDefinitionPart ?? method,
+            IPropertySymbol property => property.PartialDefinitionPart ?? property,
+            _ => symbol,
+        }).OriginalDefinition;
+        return declared.Locations.FirstOrDefault(l => l.IsInSource) is { } location
+            ? $"{location.SourceTree!.FilePath}|{location.SourceSpan.Start}"
+            : declared.ToDisplayString();
+    }
+
+    private static bool IsOwnConstructor(ISymbol symbol, HashSet<string> typeKeys)
+        => symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } ctor
+            && typeKeys.Contains(DeclarationKey(ctor.ContainingType));
+
+    private static bool IsInTestProject(Solution solution, ISymbol symbol)
+    {
+        var documents = symbol.Locations.Where(l => l.IsInSource).Select(l => solution.GetDocument(l.SourceTree)).OfType<Document>().ToList();
+        return documents.Count > 0 && documents.All(d => TestProjectDetector.IsTestProject(d.Project));
+    }
+
+    // The one root of the override/implementation family a member belongs to: the top of its override chain, or the single
+    // interface member that top implements. Null for anything else, for several interface roots, and for a root declared
+    // outside the solution (two unrelated ToString overrides are not one target).
+    private static ISymbol? FamilyRoot(ISymbol symbol)
+    {
+        if (symbol is not (IMethodSymbol or IPropertySymbol or IEventSymbol))
+        {
+            return null;
+        }
+
+        static ISymbol? Overridden(ISymbol member) => member switch
+        {
+            IMethodSymbol method => method.OverriddenMethod,
+            IPropertySymbol property => property.OverriddenProperty,
+            IEventSymbol evt => evt.OverriddenEvent,
+            _ => null,
+        };
+
+        var current = symbol.OriginalDefinition;
+        while (Overridden(current) is { } baseMember)
+        {
+            current = baseMember.OriginalDefinition;
+        }
+
+        IEnumerable<ISymbol> implemented = current switch
+        {
+            IMethodSymbol method => method.ExplicitInterfaceImplementations,
+            IPropertySymbol property => property.ExplicitInterfaceImplementations,
+            IEventSymbol evt => evt.ExplicitInterfaceImplementations,
+            _ => Enumerable.Empty<ISymbol>(),
+        };
+
+        if (current.ContainingType is { TypeKind: not TypeKind.Interface } type)
+        {
+            var key = DeclarationKey(current);
+            implemented = implemented.Concat(type.AllInterfaces
+                .SelectMany(i => i.GetMembers())
+                .Where(member => type.FindImplementationForInterfaceMember(member) is { } implementation && DeclarationKey(implementation) == key));
+        }
+
+        var roots = implemented.Select(m => m.OriginalDefinition).DistinctBy(DeclarationKey).ToList();
+        var root = roots.Count switch
+        {
+            0 => current,
+            1 => roots[0],
+            _ => null,
+        };
+        return root is not null && root.Locations.Any(l => l.IsInSource) ? root : null;
+    }
+
+    private static SemanticSymbolCandidate CandidateOf(ISymbol symbol)
+    {
+        var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
+        return new SemanticSymbolCandidate(symbol, symbol.ContainingAssembly?.Name, location?.SourceTree?.FilePath, location != null);
+    }
+
+    // Applies the usage-search rules to a candidate set, in order: one candidate per declaration, test projects (includeTests),
+    // a type over its own constructors, the override/implementation family, implementation eligibility. Target is set when one
+    // candidate is left; otherwise Competing holds the candidates an ambiguity lists (NotCounted: those a rule removed).
+    private static (SemanticSymbolCandidate? Target, List<SemanticSymbolCandidate> Competing, List<SemanticSymbolCandidate> NotCounted, SelectionFact? Selection) Narrow(
+        UsageTargetQuery query, Solution solution, IReadOnlyList<SemanticSymbolCandidate> matches)
+    {
+        var candidates = matches.DistinctBy(c => DeclarationKey(c.Symbol)).ToList();
+        var excluded = new List<ExcludedCandidate>();
+        List<SemanticSymbolCandidate> alternatives = [];
+        string? rule = null;
+
+        if (!query.IncludeTests)
+        {
+            var production = candidates.Where(c => !IsInTestProject(solution, c.Symbol)).ToList();
+            if (production.Count > 0 && production.Count < candidates.Count)
+            {
+                alternatives = candidates.Except(production).ToList();
+                excluded.AddRange(alternatives.Select(c => new ExcludedCandidate(c.Symbol.ToDisplayString(), SelectionRules.IncludeTests)));
+                rule = SelectionRules.IncludeTests;
+                candidates = production;
+            }
+        }
+
+        var typeKeys = candidates.Where(c => c.Symbol is INamedTypeSymbol).Select(c => DeclarationKey(c.Symbol)).ToHashSet();
+        var ownConstructors = candidates.Where(c => IsOwnConstructor(c.Symbol, typeKeys)).ToList();
+        if (ownConstructors.Count > 0)
+        {
+            candidates = candidates.Except(ownConstructors).ToList();
+            alternatives = ownConstructors;
+            rule = SelectionRules.TypeOverOwnConstructor;
+        }
+
+        var familyApplies = query.Purpose == UsageTargetPurpose.Callers || query.FamilyIsOneTarget;
+        if (familyApplies && candidates.Count > 1)
+        {
+            var roots = candidates.Select(c => FamilyRoot(c.Symbol)).ToList();
+            if (roots.All(r => r is not null) && roots.Select(r => DeclarationKey(r!)).Distinct().Count() == 1)
+            {
+                var rootKey = DeclarationKey(roots[0]!);
+                alternatives = candidates.Where(c => DeclarationKey(c.Symbol) != rootKey).ToList();
+                rule = SelectionRules.Family;
+                candidates = [CandidateOf(roots[0]!)];
+            }
+        }
+
+        List<SemanticSymbolCandidate> notCounted = [];
+        if (query.Purpose == UsageTargetPurpose.Implementations)
+        {
+            var members = candidates.Where(c => c.Symbol is not INamedTypeSymbol).ToList();
+            var eligible = members.Count > 0 ? EligibleForImplementations(members) : members;
+            notCounted = members.Except(eligible).ToList();
+            candidates = candidates.Except(notCounted).ToList();
+        }
+
+        if (candidates.Count != 1)
+        {
+            return (null, candidates, notCounted, null);
+        }
+
+        var chosen = candidates[0];
+        if (rule is null || alternatives.Count == 0)
+        {
+            return (chosen, [], [], null);
+        }
+
+        var others = BuildAmbiguousCandidates(alternatives, [chosen]).Take(Math.Min(alternatives.Count, 10)).ToList();
+        var trace = ResolutionTrace.Create(
+            string.IsNullOrWhiteSpace(query.FilePath) ? "byName" : "file",
+            $"name={query.SymbolName} containingType={query.ContainingType} snippet={query.ContextSnippet != null} includeTests={query.IncludeTests} purpose={query.Purpose}",
+            matches.Count,
+            ResolutionOutcomes.Resolved,
+            rule,
+            excluded,
+            resolver: nameof(UsageTargetResolver));
+        return (chosen, [], [], new SelectionFact(chosen.Symbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat), rule, others, trace));
+    }
+
+    private static bool IsExplicitlySelected(UsageTargetQuery query, SelectionFact? selection)
+        => (!string.IsNullOrWhiteSpace(query.ContainingType) || query.ContextSnippet != null) && selection?.Rule != SelectionRules.Family;
+
+    // The symbols the declarations in one file declare for symbolName, each with the declaration it came from.
+    private static List<(SyntaxNode Node, SemanticSymbolCandidate Candidate)> DeclaredCandidates(
+        SemanticModel model, IReadOnlyList<SyntaxNode> declarations, string symbolName, CancellationToken cancellationToken)
+    {
+        var result = new List<(SyntaxNode Node, SemanticSymbolCandidate Candidate)>();
+        foreach (var declaration in declarations)
+        {
+            IEnumerable<ISymbol?> symbols = declaration switch
+            {
+                ParameterSyntax parameter => new[] { SyntaxTargetResolver.PositionalRecordProperty(model, parameter, cancellationToken) },
+                BaseFieldDeclarationSyntax field => field.Declaration.Variables
+                    .Where(v => v.Identifier.ValueText == symbolName)
+                    .Select(v => model.GetDeclaredSymbol(v, cancellationToken)),
+                _ => new[] { model.GetDeclaredSymbol(declaration, cancellationToken) },
+            };
+            result.AddRange(symbols.OfType<ISymbol>().Select(s => (declaration, CandidateOf(s))));
+        }
+
+        return result;
+    }
+
+    // Narrows the declarations found in the named file; several distinct symbols are refused with their declaration rows.
+    private static (ISymbol? Symbol, SelectionFact? Selection) SelectInFile(
+        UsageTargetQuery query, Solution solution, SemanticModel model, List<SyntaxNodeCandidate> declCandidates,
+        IReadOnlyList<SyntaxNode> declarations, SourceText sourceText, string documentPath, CancellationToken cancellationToken)
+    {
+        var declared = DeclaredCandidates(model, declarations, query.SymbolName, cancellationToken);
+        var (target, competing, _, selection) = Narrow(query, solution, declared.Select(d => d.Candidate).ToList());
+        if (competing.Count > 1)
+        {
+            var competingNodes = competing
+                .Select(c => DeclarationKey(c.Symbol))
+                .SelectMany(key => declared.Where(d => DeclarationKey(d.Candidate.Symbol) == key).Take(1))
+                .Select(d => d.Node)
+                .ToList();
+            var ambiguousCandidates = declCandidates.Where(c => competingNodes.Any(n => ReferenceEquals(n, c.Node))).ToList();
+            throw new ToolAmbiguousMatchException(SyntaxTargetResolver.BuildHintForCandidates(ambiguousCandidates, [], "ambiguous"), SyntaxTargetResolver.BuildDeclarationCandidates(ambiguousCandidates, sourceText, documentPath));
+        }
+
+        return (target?.Symbol, selection);
+    }
+
+    // The by-name matches plus the written constructors of each matched type, which a symbol-name lookup does not return.
+    private static List<SemanticSymbolCandidate> WithOwnConstructors(IReadOnlyList<SemanticSymbolCandidate> matches)
+    {
+        var constructors = matches
+            .Select(m => m.Symbol)
+            .OfType<INamedTypeSymbol>()
+            .SelectMany(t => t.Constructors)
+            .Where(c => c.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is ConstructorDeclarationSyntax))
+            .Select(c => CandidateOf(c));
+        return matches.Concat(constructors).ToList();
+    }
+
+    // Keeps the matches whose containing chain matches containingType; none left of several is a NotFound naming where they are.
+    private static List<SemanticSymbolCandidate> FilterByContainer(
+        List<SemanticSymbolCandidate> matches, string symbolName, string containingType, string messagePrefix, string resultNoun)
+    {
+        var filtered = matches.Where(c => SyntaxTargetResolver.ContainerMatches(c.Symbol, containingType)).ToList();
+        if (filtered.Count > 0 || matches.Count == 0)
+        {
+            return filtered;
+        }
+
+        var declaringTypes = string.Join(", ", matches
+            .Select(c => c.Symbol.ContainingType?.Name ?? (c.Symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "the global namespace"))
+            .Distinct());
+        throw new ToolNotFoundException(
+            $"{messagePrefix}symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
+            $"The lookup never ran, so this is not a zero-{resultNoun} result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
+            candidates: BuildAmbiguousCandidates(matches));
+    }
+
+    private static ToolAmbiguousMatchException AmbiguousByName(
+        string symbolName, List<SemanticSymbolCandidate> competing, List<SemanticSymbolCandidate> notCounted)
+    {
+        var typeCount = competing.Count(c => c.Symbol is INamedTypeSymbol);
+        var message = typeCount > 0
+            ? $"symbolName '{symbolName}' is ambiguous - it matches {typeCount} type(s) and " +
+                $"{competing.Count - typeCount} unrelated member(s) across the solution. This is NOT a confirmed " +
+                "result for any single symbol - resolution stopped before the lookup ran. " +
+                DescribeCandidateLocations(competing, notCounted) +
+                "Supply filePath (plus contextSnippet when the target is a member) to pin resolution to the one you mean."
+            : $"symbolName '{symbolName}' is ambiguous - {competing.Count} candidates " +
+                "found across the solution and no contextSnippet was supplied to disambiguate. " +
+                "This is NOT a confirmed result for any single symbol - resolution stopped before " +
+                "the lookup ran. " + DescribeCandidateLocations(competing, notCounted) +
+                "Supply contextSnippet (a verbatim substring near the intended declaration) or " +
+                "filePath to pin resolution to the one you mean.";
+        return new ToolAmbiguousMatchException(message, BuildAmbiguousCandidates(competing, notCounted));
+    }
+
+    // Resolves the snippet in every document that declares a member candidate: several distinct symbols, or a symbol in one
+    // document and an ambiguity in another, are refused. A null symbol means the snippet matched nothing anywhere.
+    private static async Task<(ISymbol? Symbol, SelectionFact? Selection)> SelectBySnippetAsync(
+        UsageTargetQuery query, Solution solution, IReadOnlyList<SemanticSymbolCandidate> memberMatches, CancellationToken cancellationToken)
+    {
+        var resolved = new List<SemanticSymbolCandidate>();
+        ToolAmbiguousMatchException? firstAmbiguous = null;
+        foreach (var path in memberMatches.Select(c => c.FilePath).OfType<string>().Distinct())
+        {
+            var document = DocumentLookup.FindDocumentOrNull(solution, path);
+            if (document == null)
+            {
+                continue;
+            }
+
+            try
+            {
+                var found = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, query.ContextSnippet!, query.SymbolName, query.LineBefore, query.LineAfter, cancellationToken, query.ContainingType);
+                if (found != null)
+                {
+                    resolved.Add(CandidateOf(found));
+                }
+            }
+            catch (ToolAmbiguousMatchException ambiguous)
+            {
+                // Keep the first ambiguity: if no document resolves, surface it instead of a misleading NotFound.
+                firstAmbiguous ??= ambiguous;
+            }
+            catch (ToolNotFoundException)
+            {
+                // snippet not found in this document -> continue (other ToolException kinds propagate)
+            }
+        }
+
+        if (resolved.Count == 0)
+        {
+            return firstAmbiguous != null ? throw firstAmbiguous : (null, null);
+        }
+
+        var (target, competing, notCounted, selection) = Narrow(query, solution, resolved);
+        if (firstAmbiguous != null)
+        {
+            var distinct = resolved.DistinctBy(c => DeclarationKey(c.Symbol)).ToList();
+            throw new ToolAmbiguousMatchException(
+                $"symbolName '{query.SymbolName}' is ambiguous - the contextSnippet resolves in one file and matches several declarations in another. " +
+                "This is NOT a confirmed result for any single symbol - resolution stopped before the lookup ran. " +
+                DescribeCandidateLocations(distinct) + "Supply filePath to pin resolution to the one you mean.",
+                BuildAmbiguousCandidates(distinct).Concat(firstAmbiguous.Candidates ?? Enumerable.Empty<AmbiguousCandidate>()).ToList());
+        }
+
+        if (competing.Count > 1)
+        {
+            throw new ToolAmbiguousMatchException(
+                $"symbolName '{query.SymbolName}' is ambiguous - the contextSnippet resolves to {competing.Count} different symbols. " +
+                "This is NOT a confirmed result for any single symbol - resolution stopped before the lookup ran. " +
+                DescribeCandidateLocations(competing, notCounted) + "Supply filePath or containingType to pin resolution to the one you mean.",
+                BuildAmbiguousCandidates(competing, notCounted));
+        }
+
+        return (target?.Symbol, selection);
+    }
+
+    /// <summary>
+    /// For an explicitly selected target, keeps only the reference groups that are the target's own; a group of another
+    /// family member (the search cascades over the whole family) is dropped and counted. includeTests false leaves
+    /// test-project locations out of the count.
+    /// </summary>
+    public static (List<ReferencedSymbol> Kept, int HiddenCount, IReadOnlyList<string> HiddenMembers) FilterToTarget(
+        IEnumerable<ReferencedSymbol> references, ISymbol target, bool includeTests)
+    {
+        static ISymbol Owner(ISymbol definition)
+            => definition is IMethodSymbol { AssociatedSymbol: { } associated } ? associated : definition;
+
+        var targetKey = DeclarationKey(Owner(target));
+        var kept = new List<ReferencedSymbol>();
+        var dropped = new List<ReferencedSymbol>();
+        foreach (var group in references)
+        {
+            var definition = Owner(group.Definition);
+            var isMember = definition is IPropertySymbol or IEventSymbol
+                || definition is IMethodSymbol { MethodKind: not (MethodKind.Constructor or MethodKind.StaticConstructor) };
+            (isMember && DeclarationKey(definition) != targetKey ? dropped : kept).Add(group);
+        }
+
+        static string LineKey(Location location) => $"{location.SourceTree!.FilePath}:{location.GetLineSpan().StartLinePosition.Line}";
+
+        var shown = kept.SelectMany(g => g.Locations).Where(l => l.Location.IsInSource).Select(l => LineKey(l.Location)).ToHashSet();
+        var hidden = new HashSet<string>();
+        var members = new List<string>();
+        foreach (var group in dropped)
+        {
+            var lines = group.Locations
+                .Where(l => l.Location.IsInSource && (includeTests || !TestProjectDetector.IsTestProject(l.Document.Project)))
+                .Select(l => LineKey(l.Location))
+                .Where(key => !shown.Contains(key))
+                .ToList();
+            if (lines.Count > 0)
+            {
+                hidden.UnionWith(lines);
+                members.Add(group.Definition.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat));
+            }
+        }
+
+        return (kept, hidden.Count, members.Distinct().ToList());
     }
 }

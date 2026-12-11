@@ -84,6 +84,17 @@ public static class CandidateCallRenderer
             FindingSeverity.Info);
     }
 
+    /// <summary>
+    /// The note for call sites an explicit selection left out because they bind to other members of the family.
+    /// <paramref name="narrowedBy"/> names the parameter that selected the target when it was not the container.
+    /// </summary>
+    public static string RenderHiddenFamilyNote(int count, IReadOnlyList<string> members, string toolName, string? narrowedBy = null)
+    {
+        // TODO: remove the containingType fallback after the containerName rename (Step 11)
+        var parameter = narrowedBy ?? ContainerParameterFor(toolName) ?? SelectorParameters.ContainingType;
+        return $"{count} more call sites bind to other members of this family ({string.Join(", ", members)}); omit {parameter} to include them.";
+    }
+
     private static bool HasParameter(string toolName, string parameterName)
     {
         var catalog = ToolCallHint.Current;
