@@ -12,6 +12,15 @@ Roslyn-backed C# analysis, refactoring and compiler validation: C# work is seman
   mandatory params, extra round-trips or restricted defaults.
 - **Automate the bulk, hand-fix the edge cases:** a playbook or script through the tools does most of the
   work, even via a non-compiling intermediate state; don't build a tool for every edge case.
+- **Edge cases follow likelihood and tier.** Basic tools, services and engines are the priority: most of
+  the functionality in active use. Advanced and Experimental ones are low priority and the likeliest home of
+  edge cases to fix when they bite. Before designing, planning or asking about an edge case or a rarely used
+  tool, estimate how likely a caller hits it. If unlikely, do the cheapest safe thing: refuse with a fact
+  naming the cause, or pick one action and state it in the response, plus a `// TODO:`; handle it when it
+  bites (a clear refusal is cheap and safe; untested functionality can wait). Never spend design rounds,
+  owner questions, plan steps, exhaustive scenario lists or data-flow investigation on it. A silent wrong write in a commonly
+  used tool is not an edge case: refuse it. Unsure whether a tool or issue is in scope? Ask about it in
+  general first, before reviewing, investigating or designing for it.
 
 ## What belongs in this file
 

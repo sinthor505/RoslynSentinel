@@ -75,6 +75,15 @@ The `AskUserQuestion` dialog is narrow, not resizable, and drops newlines and fo
 
 ## 2. Ground
 
+**Scale the depth to the tier and the likelihood** (CLAUDE.md, "Edge cases follow likelihood and tier").
+A clear refusal is cheap and safe; untested functionality is added when it bites. So ground in full only
+what a Basic tool does in common use. For an Advanced or Experimental tool, or a case a caller is
+unlikely to hit, take one line per anchor ("exists at file:line" or "unverified") and stop: no
+exhaustive list of scenarios, no data-flow or caller tracing, no per-member classification, no
+reproduction. Tell the explorer this limit in its brief, and have it name the cheapest safe refusal for
+each such case instead of the full fix. Unsure whether an area is in scope: ask the owner once, in
+general, before dispatching anything.
+
 Dispatch one `explore-tier2` (`model: sonnet` if the work crosses projects or the doc is long) with
 the doc path, the checklist path and this brief. Per claim or anchor in the doc, one line:
 - verified (current `file:line`), stale (what changed, with the commit), or hypothesis (untraced);
@@ -120,6 +129,14 @@ marked), and let the owner reclassify:
 | investigation | `explore-tier1` (lookups) or `explore-tier2` (multi-file); at most two at once |
 | probe | a measurement in this session (phase 4, "Probes") |
 | implementer default | low risk and reversible: the step states the default and it is no longer open |
+| low-likelihood edge | the step states "refuse with a fact" (or "pick X and say so in the response") and a `// TODO:`; fixed when it bites, never an owner question |
+
+Before listing a question, estimate how likely a caller hits the case (CLAUDE.md, "Edge cases follow
+likelihood and tier"). A case that is unlikely, or that sits in an Advanced or Experimental tool, is
+classed "low-likelihood edge", not asked and not investigated: the step refuses with a fact naming the
+cause and leaves a `// TODO:`, and it is fixed when it bites. Basic tools get the design effort. If unsure
+whether a tool or issue is in scope, ask once, in general, before investigating it. In phases 4 to 6 the
+same rule bounds probes, option tables and test rows: a low-likelihood edge gets one refusal test at most.
 
 The numbers stay fixed for the session. Group the owner decisions by topic, upstream groups first;
 phase 4 settles one group per round.
