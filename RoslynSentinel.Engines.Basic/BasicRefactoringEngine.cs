@@ -1869,6 +1869,7 @@ public class BasicRefactoringEngine
             }
 
             // Create the documentation comment
+            // TODO: the nodes carry no `///` exterior trivia, so the generated doc is bare XML that should not compile
             var newXmlDoc = SyntaxFactory.DocumentationCommentTrivia(SyntaxKind.MultiLineDocumentationCommentTrivia, SyntaxFactory.List(lines.Cast<XmlNodeSyntax>()));
             var newTrivia = SyntaxFactory.Trivia(newXmlDoc);
             var newLeadingTrivia = method.GetLeadingTrivia().Insert(0, newTrivia);

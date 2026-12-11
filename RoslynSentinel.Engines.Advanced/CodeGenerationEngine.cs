@@ -795,6 +795,7 @@ public class CodeGenerationEngine
         sb.AppendLine("    }");
         sb.AppendLine();
 
+        // TODO: decorator drops events, inherited interface members, ref/out/params modifiers and generic constraints
         foreach (var member in interfaceSymbol.GetMembers().Where(m => !m.IsImplicitlyDeclared))
         {
             if (member is IMethodSymbol method && method.MethodKind == MethodKind.Ordinary)

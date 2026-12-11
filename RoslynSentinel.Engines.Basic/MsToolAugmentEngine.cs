@@ -527,6 +527,7 @@ public class MsToolAugmentEngine
                 string idxStr = colonIdx >= 0 ? spec.Substring(0, colonIdx) : spec;
                 string? fmtSpec = colonIdx >= 0 ? spec.Substring(colonIdx) : null;
 
+                // TODO: an alignment item ({0,5}) fails this parse and is copied as text, so the result formats the constant 0
                 if (int.TryParse(idxStr, out int argIdx) && argIdx < formatArgs.Count)
                 {
                     var argExpr = formatArgs[argIdx];
@@ -595,6 +596,7 @@ public class MsToolAugmentEngine
 
         // Deduplicate: preserve first occurrence keyed on normalized name
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        // TODO: keyed on the name only, so `using static X` or `using A = X` is dropped as a duplicate of `using X`
         var deduped = original
             .Where(u => seen.Add(u.Name?.ToString() ?? u.ToString()))
             .ToList();
