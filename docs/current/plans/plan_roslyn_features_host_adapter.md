@@ -1,6 +1,6 @@
 # Plan: shared host adapter that runs Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-5 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-7 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
 
 ## Problem
 
@@ -326,6 +326,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
   `TestHostAmbientDefaults.Apply()` in its `[OneTimeSetUp]` (it normally runs from `WorkingDirectoryLeakDetector`, `RoslynSentinel.Tests/WorkingDirectoryLeakDetector.cs:27`,
   which this assembly does not copy); if it is not accessible from the test project, report it instead of copying the leak detector.
 - Effort: M. Lane: test-writer.
+- Done: cfe9c5c5. T32 proves the typed rename/move shapes on the single-target App project; on the multi-target Lib file the converter refuses rename/move with `UnsupportedChange` (a path another document still holds), pinned as part (c). Extra commit 1fa27a82 pins T19's literal title "Rename file to Foo.cs" (the title includes the target file name).
 
 ### Step 7 - Analyzers, code fixes and fix-all
 - Files: `RoslynFeatureRunner.cs`, `RoslynSentinel.Tests.Engines.RoslynFeatures/CodeFixRunnerTests.cs` (new).
@@ -342,6 +343,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors. Tests T27-T30 pass; Ratchet-category tests green.
 - Defaults: ties go to refusing; the selector for the IDE0056 fix is `ActionSelectors.UseIndexOperatorFix`.
 - Effort: M. Lane: implementer-senior, then test-writer.
+- Done: f3f40098. The fix-all loop worked (T30 whole test about 4.0 s cold); `GetFixAllProvider` not needed. `RunAnalyzerAsync` throws `InvalidOperationException` for a missing analyzer key (its return type has no failure channel); `FixAllInDocumentAsync` checks the key first and returns `ProviderNotFound`. `RunRefactoringAsync`'s selector-and-apply tail is now the private `SelectOperationsAsync`, shared with the code-fix path.
 
 ### Step 8 - Smoke path `use_index_from_end_roslyn`
 - Files: `RoslynSentinel.Tools.Experimental/CodeTransformTools.cs` (1431 lines; adds one case and an optional constructor parameter, no
