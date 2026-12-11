@@ -251,7 +251,7 @@ Owner answers of 2026-12-10 (readiness review 1; all as recommended):
 - Q26 conflicts with Step 9's "keep the empty result": `[]` on a missing type or project must throw.
   `QuerySymbolRelationships` broaden-on-empty (`SymbolRelationshipService` about `:99-165`, bare `catch`) and
   `CompilerErrorLookupHelper` (one `catch` around a whole `foreach`) must handle it.
-- Schema budget (claude-lean): superseded by the Execution rules figure (50870 of 51000, read 2026-12-10); `Search` 2470 of its
+- Schema budget (claude-lean): superseded by the Execution rules figure (51707 of 51885, 2026-12-10); `Search` 2470 of its
   own 2550 cap, so Step 10's 66-character sentence leaves 14 in the `Search` cap.
 - Q29: log lines carry neither tool name nor call id, stdio drops Debug, and the resolvers are static with no logger. Both
   values are on `ToolCallContext.Current`, so the trace message includes them, at Information.
@@ -333,9 +333,8 @@ Overlap:
   `GetDeclarationSnippetAsync` at about `:140`, `:178`; this plan's Steps 9 and 19), `AgentIdentityCapture.cs` (its Step 6; this
   plan's Steps 2 and 11), `DiscoveryEngine.PreviewRenameImpactAsync` (its Step 9 owns it, Q43) and the claude-lean budget constants
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
-  Steps 1-7 are committed at `9d90732d` (the `RenameSymbol` route Step 11 uses); its Steps 8-9 edit
-  `ChangeSignatureTargetShape.cs`, `SignatureEditEngine.cs`, `CoreRefactoringService.cs`, `CoreRefactoringTools.cs`,
-  `DiscoveryEngine.cs` and regenerate the tool-surface goldens; check `Git(log)` for them before Step 6.
+  Steps 1-9 are committed (`9d90732d`: the `RenameSymbol` route Step 11 uses; `c77d03f1`: ChangeSignature rename refusal and
+  regenerated goldens; `65c501f5`: `PreviewRenameImpactAsync` through the shared locator); its files are free.
 - [plan_unknown_parameter_rejection_reduction](./plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches
   `SymbolNavigationEngine.cs`.
 - Base: Step 1 records HEAD as the plan's base commit. Re-run `ListAgents` and `Git(status)` at the start and before Steps 6, 9, 13,
@@ -367,9 +366,10 @@ literals.
 
 DTOs: every new record carries the `NEW-DTO:` justification given in its step (`dto-conventions` skill).
 
-Schema budget (claude-lean, characters): 50870 of 51000 (headroom 130), read 2026-12-10 from
-`.roslynsentinel/schema-sizes/claude-lean-Advanced.txt`; `Search` 2470 of its 2550 cap, `ReadFile` 1823, `Member` 2951. Planned
-deltas: Step 10 +66 (`Search` 2536, total about 50936); Step 13 about +17 for the two descriptions minus the removed
+Schema budget (claude-lean, characters): 51707 of 51885 (headroom 178), reported 2026-12-10 after plan_parameter_rename
+`c77d03f1` (that plan raised the total cap); per-tool figures read earlier from
+`.roslynsentinel/schema-sizes/claude-lean-Advanced.txt`: `Search` 2470 of its 2550 cap, `ReadFile` 1823, `Member` 2951 (re-read
+before use). Planned deltas: Step 10 +66 (`Search` 2536, total about 51773); Step 13 about +17 for the two descriptions minus the removed
 `"default": "constructor"` of `ReadFile.preferredTarget` (measure); Steps 17 and 18: 0 (`QuerySymbolRelationships`, `GetTypeInfo`
 and `TraceVariableLifetime` are not lean tools); Step 11: -1 character per renamed parameter name
 (`containingType` 14 to `containerName` 13; measure, descriptions may name it too). Each step that changes a lean description reads the current total
@@ -799,7 +799,7 @@ Pairs (disjoint files; the dispatcher builds once): Steps 3 and 4 (after Step 2)
   `containingType` from `SelectorParameters.All`)
 - Depends on: 10. The `RenameSymbol` route is committed (plan_parameter_rename Steps 1-7 at `9d90732d`) and probed (Tool probes,
   Step 11 re-probe); Step 11 is in-run. Before starting, re-read `SnippetSymbolLocator.cs`, `AgentIdentityCapture.cs` and the
-  `RenameSymbol` schema (that plan's Steps 8-9 were still running on 2026-12-10).
+  `RenameSymbol` schema (that plan is fully committed through `65c501f5`).
 - Lane: implementer-sweep (dispatches A-D), then implementer-senior (dispatch E)
 - Effect: behaviour-changing (wire): the parameter is `containerName` on every tool.
 - Change: each rename is `RenameSymbol(filePath: <tool file>, contextSnippet: <the parameter's declaration line>, symbolName:
