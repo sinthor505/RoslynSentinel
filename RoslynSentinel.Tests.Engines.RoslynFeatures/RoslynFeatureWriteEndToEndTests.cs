@@ -133,6 +133,99 @@ public class RoslynFeatureWriteEndToEndTests
         Assert.That(libRenamed.Changes, Is.Empty);
     }
 
+    [Test]
+    public async Task CodeFix_WrittenThroughRealManager_FileHasIndexOperatorAndZeroErrors()
+    {
+        // Real manager and real disk write on a copied ContosoOrders solution: the only proof that the fix chokepoint writes and compiles.
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        const string relativePath = "ContosoOrders.Core/Perf/IndexProbe.cs";
+        const string source = """
+            namespace ContosoOrders.Core.Perf
+            {
+                public static class IndexProbe
+                {
+                    public static int Last(int[] arr)
+                    {
+                        return arr[arr.Length - 1];
+                    }
+                }
+            }
+            """;
+        await fixture.AddFileToSolution(manager, relativePath, source);
+
+        // GetFullPath: relativePath uses '/', and Path.Combine keeps it, but Roslyn document paths use the platform separator.
+        var path = Path.GetFullPath(Path.Combine(fixture.SolutionDirectory, relativePath));
+        var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = DocumentAt(committed, path);
+
+        var result = await Runner().FixAllInDocumentAsync(document, ProviderKeys.UseIndexOperatorAnalyzer, ProviderKeys.UseIndexOperatorFixer,
+            ActionSelectors.UseIndexOperatorFix, RoslynFeatureRunner.DefaultMaxFixes, CancellationToken.None);
+
+        Assert.That(result.Outcome, Is.EqualTo(FeatureOutcome.Changed));
+
+        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, result.Changes, "RoslynFeatureTest",
+            deletePaths: result.DeletePaths, createsFiles: result.CreatesFiles, cancellationToken: CancellationToken.None);
+
+        Assert.That(apply.Error, Is.Null);
+        var disk = await File.ReadAllTextAsync(path);
+        Assert.That(disk, Does.Contain("arr[^1]"));
+        Assert.That(disk, Does.Not.Contain("Length - 1"));
+
+        var afterApply = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var compilation = await DocumentAt(afterApply, path).Project.GetCompilationAsync(CancellationToken.None);
+        var errors = compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+        Assert.That(errors, Is.Empty);
+    }
+
+    [Test]
+    public async Task MoveFileAction_WritesNewFileAndDeletesOld()
+    {
+        // The file's namespace (ContosoOrders.Core.Elsewhere) names a folder other than the one it sits in (Misc).
+        using var fixture = new TestSolutionFixture();
+        using var manager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await manager.LoadSolutionAsync(fixture.SolutionPath);
+
+        const string relativePath = "ContosoOrders.Core/Misc/Mover.cs";
+        const string source = """
+            namespace ContosoOrders.Core.Elsewhere
+            {
+                public class Mover
+                {
+                }
+            }
+            """;
+        await fixture.AddFileToSolution(manager, relativePath, source);
+
+        var oldPath = Path.GetFullPath(Path.Combine(fixture.SolutionDirectory, relativePath));
+        var committed = await manager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var document = DocumentAt(committed, oldPath);
+        var span = CaretAt(await TextOfAsync(document), "ContosoOrders.Core.Elsewhere");
+
+        var moveOffers = await OffersAsync(document, span, ProviderKeys.SyncNamespace);
+        LogOffers("SyncNamespace (Mover)", moveOffers);
+        var move = moveOffers.Single(o => o.Title.StartsWith("Move file", StringComparison.Ordinal));
+
+        var moved = await Runner().RunRefactoringAsync(document, span, ProviderKeys.SyncNamespace, new ActionSelector(Title: move.Title), CancellationToken.None);
+
+        Assert.That(moved.Outcome, Is.EqualTo(FeatureOutcome.Changed));
+        Assert.That(moved.CreatesFiles, Is.True);
+        Assert.That(moved.DeletePaths, Does.Contain(new FilePathWrapper(oldPath, fixture.SolutionDirectory)));
+        var newPaths = moved.Changes.Keys.Where(k => !string.Equals(k.Absolute, oldPath, StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.That(newPaths, Has.Count.EqualTo(1));
+
+        var apply = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(manager), manager, NullLogger<IWorkspaceManager>.Instance, moved.Changes, "RoslynFeatureTest",
+            deletePaths: moved.DeletePaths, createsFiles: moved.CreatesFiles, cancellationToken: CancellationToken.None);
+
+        Assert.That(apply.Error, Is.Null);
+        Assert.That(File.Exists(oldPath), Is.False);
+        Assert.That(File.Exists(newPaths[0].Absolute), Is.True);
+    }
+
     private static RoslynFeatureRunner Runner() => new(RoslynFeatureHost.Instance);
 
     // Runs with a selector that matches nothing and returns the offered actions, so a test can select one by its real title.
@@ -147,7 +240,12 @@ public class RoslynFeatureWriteEndToEndTests
         => TestContext.Out.WriteLine($"{label} offered titles: {string.Join(" | ", offers.Select(o => o.Title))}");
 
     private static Document DocumentAt(Solution solution, string path)
-        => solution.GetDocument(solution.GetDocumentIdsWithFilePath(path).First())!;
+    {
+        // Multi-target projects hold one DocumentId per TFM for the same path; any of them carries the same text.
+        var ids = solution.GetDocumentIdsWithFilePath(path);
+        Assert.That(ids, Is.Not.Empty, $"no document at {path}");
+        return solution.GetDocument(ids[0])!;
+    }
 
     private static async Task<string> TextOfAsync(Document document) => (await document.GetTextAsync()).ToString();
 
