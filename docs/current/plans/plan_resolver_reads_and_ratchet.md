@@ -341,7 +341,7 @@ Overlap:
   (its Step 6 raises caps to measured + 200; this plan's rule stays measured + 20 on whatever caps are current). That plan's
   Steps 1-9 are committed (`9d90732d`: the `RenameSymbol` route Step 11 uses; `c77d03f1`: ChangeSignature rename refusal and
   regenerated goldens; `65c501f5`: `PreviewRenameImpactAsync` through the shared locator); its files are free.
-- [plan_parameter_rename_phase2](./plan_parameter_rename_phase2.md) is DRAFT (untracked, another session's; do not edit it). It
+- [plan_parameter_rename_phase2](./closed/plan_parameter_rename_phase2.md) is DRAFT (untracked, another session's; do not edit it). It
   expects to edit `SignatureEditEngine.cs` (Step 19 here), `BasicRefactoringEngine.cs` and the `ChangeSignature` result and
   goldens, and shares the claude-lean schema headroom (178).
 - [plan_unknown_parameter_rejection_reduction](./plan_unknown_parameter_rejection_reduction.md) is IN PROGRESS and touches

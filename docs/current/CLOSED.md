@@ -14,6 +14,28 @@ Roslyn Features engine audit (2026-12-11) - per engine operation a call, copy or
 
 Evidence: plan_roslyn_features_engine_audit (plans/closed/); finding findings/finding_roslyn_features_engine_audit.md; commits 9319341f..1fd0cd6f
 
+## Six parameter-rename INBOX findings - resolved (2026-12-11)
+
+- 2026-12-10 18:15 and 22:05: the rename cascade no longer expands downward from a metadata member (`1f6718fb`).
+- 2026-12-10 20:00: ChangeSignature renames in the same call, so the one-ready-call-per-parameter refusal is gone (`d7be5b54`).
+- 2026-12-10 21:00: parameter renames no longer report residual code hits that bind to another symbol (`89934777`).
+- 2026-12-10 22:00: a reorder, add or remove rewrites every override and interface declaration (`bf3651bd`).
+- 2026-12-10 23:30: every document of a linked file is updated (`8985bb3f`).
+
+Evidence: plan_parameter_rename_phase2.
+
+## Parameter rename phase 2: ChangeSignature renames and rewrites the hierarchy - resolved (2026-12-11)
+
+Parameter rename phase 2 (2026-12-10) - `ChangeSignature` renames parameters (alone or mixed with reorder/add/remove) and rewrites the whole hierarchy, interface pairs included (covers "Make ChangeSignature change both together"); linked-file write fix first; parameter type change not built; effort L - [plan](plans/closed/plan_parameter_rename_phase2.md)
+
+Evidence: 8985bb3f, 23285580, 1f6718fb, 89934777, 9e4a9ca1, d87ae49b, ae916ed7, bf3651bd, 29bf730e, 996bf712, 24cbe204, cb638bf7, 6360dd21, d7be5b54, e22caafb, 108959fd
+
+## ChangeSignature changes interface and implementations together - resolved (2026-12-11)
+
+Make ChangeSignature change both together (2026-12-08) - change an interface member and its implementations in one operation instead of refusing the pair; owner decision in the resolver plan (Q25), related to the parked refusal item below; effort L - [plan](plans/plan_shared_symbol_resolver_refuses_wrong_targets.md)
+
+Evidence: bf3651bd, 29bf730e, 996bf712, d7be5b54 (plan_parameter_rename_phase2); ChangeSignatureHierarchyTests, ChangeSignatureRenameToolTests
+
 ## Parameter and local rename via RenameSymbol - resolved (2026-12-10)
 
 Parameter and local rename via `RenameSymbol` (2026-12-10) - snippet route (`filePath` + `contextSnippet` + `symbolName`), `renameCounterparts` cascade, scoped residual scan, ChangeSignature refusal with a ready call; unblocks resolver plan 4's `containingType` rename after Step 7; ChangeSignature rename and type change are phase 2; effort L - [plan](plans/plan_parameter_rename.md)

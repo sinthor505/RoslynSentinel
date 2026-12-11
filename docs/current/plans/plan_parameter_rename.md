@@ -7,7 +7,7 @@
 | Item | State | Effort |
 | --- | --- | --- |
 | Parameter rename phase 1: `RenameSymbol` snippet route and counterpart cascade | done | L |
-| Parameter rename phase 2: `ChangeSignature` rename and hierarchy edits ([plan](plan_parameter_rename_phase2.md)) | **next**, approved | L |
+| Parameter rename phase 2: `ChangeSignature` rename and hierarchy edits ([plan](closed/plan_parameter_rename_phase2.md)) | done | L |
 | Parameter type change | deferred | U |
 
 ## Problem

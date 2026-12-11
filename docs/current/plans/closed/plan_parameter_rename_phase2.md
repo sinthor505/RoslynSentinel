@@ -1,8 +1,8 @@
 # Plan: ChangeSignature renames parameters and rewrites the whole member hierarchy in one call
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-10 done (last: `6360dd21`).
+**Status:** IMPLEMENTED 2026-12-11. All 13 steps (`8985bb3f` .. `108959fd`, step hashes below); full test run green at `80b809a3`.
 
-**Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
+**Part of:** [plan_parameter_rename.md](../plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
 ## Problem
 
@@ -405,6 +405,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 11 - Wire up the tool
+- Done: `d7be5b54`, `108959fd`
 - Files: `Services.Basic/Refactoring/CoreRefactoringService.cs`; `Services.Basic/Refactoring/ChangeSignatureView.cs` (new);
   `Services.Basic/Refactoring/ChangeSignatureToolMessages.cs` (new: invalid name, rename-only wrapper refusal);
   `Tools.Basic/CoreRefactoringTools.cs`; `Engines.Basic/ChangeSignatureTargetShape.cs`; `SignatureEditEngine.cs`;
@@ -447,6 +448,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 12 - Tool tests
+- Done: `e22caafb`
 - Files: `Tests.Tools.Basic/ChangeSignatureRenameToolTests.cs` (new)
 - Depends on: 11
 - Effect: text-neutral
@@ -457,6 +459,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 13 - Close-out
+- Done: the closing commit
 - Files: `docs/current/TODO.md`; `docs/current/INBOX.md`; `docs/current/CLOSED.md`;
   `plans/plan_parameter_rename.md` (its Progress table); this plan
 - Depends on: 12
@@ -486,3 +489,12 @@ indexers and operators stay out of `ChangeSignature`.
   definition with the rename cascade), pinned by T4b.
 - Step 7 is the largest risk: about eight coupled changes in one 620-line method.
 - Hypothesis: `Solution.WithDocumentText` leaves a linked sibling unchanged (T1 pins it).
+
+Left open by the run (2026-12-11, each with a recommendation):
+
+- A primary constructor silently drops a retyped kept entry that has no name (older than this plan; read from code).
+  Recommended: a small follow-up that gives primary constructors the same type refusal (INBOX 2026-12-11 12:00).
+- Removing a parameter whose argument is passed in a linked copy from another project is refused although safe.
+  Recommended: match by file and span, as `996bf712` does (INBOX 2026-12-11 10:30).
+- Two rename-stage cosmetics, read from code: a placeholder name can show in compile errors for a reused record
+  parameter name, and reported line numbers shift when a `<param>` line is deleted (INBOX 2026-12-11 15:00, 16:00).
