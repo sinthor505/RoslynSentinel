@@ -1,6 +1,6 @@
 # Plan: shared host adapter that runs Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-2 done (6b447dd2, 0f1612fe). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
 
 ## Problem
 
@@ -192,6 +192,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Defaults: a ratchet or test that lists projects by name and fails because of the new projects gets the new name in its list
   in this step (one file; more than one is a RESCOPE). Tie goes to copying a sibling csproj verbatim.
 - Effort: S. Lane: implementer-senior.
+- Done: 6b447dd2. Note: `Common.csproj` has no `CSharp.Features` reference (only `CSharp.Workspaces` and `Workspaces.MSBuild`, 5.12.0); the new package is pinned to 5.12.0 to match them.
 
 ### Step 2 - Contract skeleton
 - Files (all new, in `RoslynSentinel.Engines.RoslynFeatures`, namespace `RoslynSentinel.Engines.RoslynFeatures`), created in this
@@ -241,6 +242,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
   lists exactly the skeleton stubs (Step 11 requires it empty).
 - Defaults: a signature that must change during Steps 3-7 is changed in the step that needs it and named in that step's report; no extras.
 - Effort: S. Lane: implementer-senior.
+- Done: 0f1612fe. `RoslynFeatureHost.Instance` and its internal constructor are trivial real code (TODO for lazy composition in Step 3); no signature changed.
 
 ### Step 3 - Provider host, keys and pinned tests
 - Files: `RoslynFeatureHost.cs`, `ProviderKey.cs` (fill `ProviderKeys`), `RoslynSentinel.Tests.Engines.RoslynFeatures/ProviderKeyPinTests.cs` (new).
