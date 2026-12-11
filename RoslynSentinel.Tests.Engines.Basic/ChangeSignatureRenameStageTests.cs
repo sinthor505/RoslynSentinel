@@ -267,7 +267,9 @@ public class ChangeSignatureRenameStageTests
         Assert.That(FileNames(planned.Changes), Is.EquivalentTo(new[] { "Calc.cs", "Caller.cs" }));
     }
 
+    // The wording is the behaviour under test: the refusal names the original parameter and no placeholder.
     [Test]
+    [Category("MessageTextSubject")]
     public async Task RemovedNameStillUsedInBody_RefusalNamesOriginal()
     {
         using var workspace = InMemoryWorkspace.Create(
