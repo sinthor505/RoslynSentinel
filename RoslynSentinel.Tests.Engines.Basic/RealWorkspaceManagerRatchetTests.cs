@@ -271,6 +271,7 @@ public class RealWorkspaceManagerRatchetTests
         ]),
         ("Deliberate end-to-end disk smoke test",
         [
+            "RoslynSentinel.Tests.Engines.RoslynFeatures/RoslynFeatureWriteEndToEndTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/NamedArgumentsToolTests.cs",
             "RoslynSentinel.Tests.Tools.Basic/SemanticFindReplaceToolTests.cs",
         ]),
