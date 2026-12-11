@@ -1,6 +1,6 @@
 # Plan: ChangeSignature renames parameters and rewrites the whole member hierarchy in one call
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-8 done (`8985bb3f`, `23285580`, `1f6718fb`, `89934777`, `9e4a9ca1`, `d87ae49b`, `ae916ed7`, `bf3651bd`, `29bf730e`, `996bf712`).
+**Status:** IN PROGRESS 2026-12-11. Steps 1-10 done (last: `6360dd21`).
 
 **Part of:** [plan_parameter_rename.md](plan_parameter_rename.md), phase 2 (its decisions D16, D19).
 
@@ -366,6 +366,7 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 9 - Rename stage
+- Done: `24cbe204`, `cb638bf7` (also rejects an out-of-range `originalIndex`)
 - Files: `Engines.Basic/ChangeSignatureRenameStage.cs`; `Tests.Engines.Basic/ChangeSignatureRenameStageTests.cs` (new)
 - Depends on: 1, 3, 4
 - Effect: text-neutral (no caller yet)
@@ -384,6 +385,8 @@ Pairs (disjoint files, no new-member references between them): 1+2, then 3+4; 5+
 - Effort: M
 
 ### Step 10 - Planner reads the renamed solution; wrapper keeps old names
+- Done: `cb638bf7`, `6360dd21` (new `ChangeSignatureRenamedBase.cs`; refuses when a removed parameter's placeholder name
+  would survive in a changed file)
 - Files: `Engines.Basic/SignatureEditEngine.cs`; `ChangeSignatureWrapper.cs`;
   `Tests.Engines.Basic/ChangeSignatureRenameStageTests.cs`
 - Depends on: 8, 9
