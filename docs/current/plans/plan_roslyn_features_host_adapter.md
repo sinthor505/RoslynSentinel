@@ -1,6 +1,6 @@
 # Plan: shared host adapter that runs Roslyn Features refactorings, code fixes and IDE analyzers
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-7 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-9 done (6b447dd2, 0f1612fe, ca8d45dc, 53352378, 12bbbf1d, cfe9c5c5, f3f40098, 2dd64d72, 9fd2e5b6). APPROVED 2026-12-11. A self-contained `Engines.RoslynFeatures` trial project with a Roslyn Features host adapter, three stages, 11 steps, 42 tests and one Experimental smoke transform; no current tool switched.
 
 ## Problem
 
@@ -381,6 +381,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
   all green. No golden or generated-doc change is expected; if a parity or freshness test is red, regenerate per its failure message in this step.
 - Defaults: a refusal outcome with no obvious mapping is a RESCOPE.
 - Effort: M. Lane: implementer-senior, then test-writer (T33, T33b, T33c, T33d).
+- Done: 2dd64d72. Deviations: `ProviderFailed` maps to `ToolErrorCode.TargetIneligible`, not `Exception` (`ExceptionCodeUseRatchetTests` forbids a new `Exception` use; INBOX line; owner question below in Risks); T33d's "message holds no offer titles" check is its own test `MessageHoldsNoOfferTitles` tagged `[Category("MessageTextSubject")]`; `ToResultError` throws `ArgumentOutOfRangeException` for `Changed`/`NoActionOffered`; T33b asserts `ErrorData` null and the outcome (`NoCandidatesFound` makes `IsError` true by design).
 
 ### Step 9 - End-to-end write tests through the real workspace manager
 - Files: `RoslynSentinel.Tests.Engines.RoslynFeatures/RoslynFeatureWriteEndToEndTests.cs` (append two tests; the ratchet entry already exists from Step 6).
@@ -397,6 +398,7 @@ run can stop after Step 9 with stages 1 and 2 complete.
 - Done when: `Build` 0 errors; `RunTest` T35-T36 and `RealWorkspaceManagerRatchetTests` green.
 - Defaults: if `ContosoOrders` lacks a layout the move-file action needs, create the folder with `AddFileToSolution`; do not use `FakeWorkspaceManager` here (D17).
 - Effort: M. Lane: test-writer.
+- Done: 9fd2e5b6. T35/T36 need `Path.GetFullPath` on the relative test paths (mixed separators otherwise), and T36's caret must sit on the namespace name (SyncNamespace is only offered there).
 
 ### Step 10 - Dialog stage: ExtractInterface by reflected options
 - Files: `RoslynFeatureRunner.cs`, `RoslynSentinel.Tests.Engines.RoslynFeatures/ReflectionPinTests.cs` (new),
@@ -497,7 +499,7 @@ T33 compares by `Contains("^1")` only; Roslyn's output may differ from the sibli
 
 ## Risks and open decisions
 
-- No open owner decisions.
+- Open (non-blocking, raised at Step 8): keep `ProviderFailed` on `ToolErrorCode.TargetIneligible`, or add a dedicated code later as a separate wire-addition slice (recommended: later, outside this plan). Nothing in this plan depends on it.
 - The new `.cs` files in the new projects need the projects loaded; if `CreateFile` still refuses after `LoadSolution(forceReload: true)`,
   report `TOOL-GAP:` (route read from source, not run: the design session never edits the repo).
 - `RoslynFeatureRunner` signatures are the contract of Steps 5-10; a change is made in the step that needs it and reported.
