@@ -32,7 +32,7 @@ AsyncOptimizationNormalizeCharacterizationTests.cs | 1
 AsyncOptimizationRegressionTests.cs | 4
 AsyncThreadingToolsTests.cs | 15
 AugmentToolsTests.cs | 11
-BasicRefactoringNameMissTests.cs | 15
+BasicRefactoringNameMissTests.cs | 10
 BasicRefactoringNotFoundTests.cs | 7
 BatteryEighteenTests.cs | 1
 BatteryFifteenTests.cs | 2
@@ -271,6 +271,7 @@ NewFeaturesTests.cs | 3
 NewImplementationsTests.cs | 6
 NoActiveToolsStartupTests.cs | 8
 NotFoundEvidenceTests.cs | 41
+NotFoundTextAssert.cs | 9
 NotRunWireCodeTests.cs | 4
 NullForgivingRemoverTests.cs | 1
 NumericEnumArgumentTests.cs | 4
@@ -342,7 +343,7 @@ SearchModeTests.cs | 26
 SemanticFindReplaceConstructionTests.cs | 9
 SemanticFindReplaceNullForgivingTests.cs | 8
 SemanticFindReplaceToolTests.cs | 4
-SemanticRefactoringMissAdvancedTests.cs | 18
+SemanticRefactoringMissAdvancedTests.cs | 14
 SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 22
 SentinelAccuracyTests.cs | 14

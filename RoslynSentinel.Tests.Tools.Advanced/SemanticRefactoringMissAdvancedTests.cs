@@ -1,6 +1,7 @@
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
+using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -29,14 +30,6 @@ public sealed class SemanticRefactoringMissAdvancedTests
             }
         }
         """;
-
-    private static void AssertFactsAndOptionsOnly(string message)
-    {
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("You MUST"));
-        Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
-        Assert.That(message, Does.Not.Contain("Choose a range"), "No instruction sentence.");
-    }
 
     // ---- WrapRange(using, startLine, endLine): WrapInUsingAsync ----
 

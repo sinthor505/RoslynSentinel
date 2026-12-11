@@ -1,6 +1,7 @@
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
+using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -11,14 +12,6 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 [Parallelizable(ParallelScope.All)]
 public sealed class SemanticRefactoringMissAdvancedTests
 {
-    private static void AssertFactsAndOptionsOnly(string message)
-    {
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("You MUST"));
-        Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
-        Assert.That(message, Does.Not.Contain("Choose a range"), "No instruction sentence.");
-    }
-
     // ---- ConvertPropertyToMethodsAsync: no tool hosts it, so engine-direct ----
 
     private const string PricingSource = """

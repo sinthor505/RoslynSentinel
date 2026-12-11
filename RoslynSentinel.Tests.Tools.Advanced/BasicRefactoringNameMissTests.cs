@@ -6,6 +6,7 @@ using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
+using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 
@@ -30,15 +31,6 @@ public class OrderPricingCalculator
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", CalcSource)]);
         persistent.SetTestSolution(solution);
         workspace = persistent;
-    }
-
-    private static void AssertNoCandidateText(string message)
-    {
-        Assert.That(message, Does.Contain("has a similar name"));
-        Assert.That(message, Does.Contain("does not exist"));
-        Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Not.Contain("tell the user"));
-        Assert.That(message, Does.Not.Contain("You MUST"));
     }
 
     [Test]
