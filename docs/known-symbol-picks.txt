@@ -121,7 +121,6 @@
 2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::CompanionDisplayName
 2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::MoveInstanceMembersAsync
-1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::MoveMembersToBaseTypeAsync
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::PreviewInstanceMoveCallSitesAsync
 2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::RequireNoUnmovedDependencies
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::SymbolsReferencedBy

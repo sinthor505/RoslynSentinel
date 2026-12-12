@@ -307,7 +307,29 @@ public class MemberMoveEngine
         // memberNames entries are bare names or signatures like "Save(int)" (see MemberSelection). One shared selection, also used by
         // the dry-run preview, so the two cannot disagree: an overloaded bare name is refused as ambiguous and an entry matching nothing
         // is refused as not found, all before any write.
-        var membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
+        List<MemberDeclarationSyntax> membersToMove;
+        string? sourcePartNote = null;
+        try
+        {
+            membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
+        }
+        catch (ToolNotFoundException)
+        {
+            // A partial source class: the requested members may be declared in a part in another file. One such file is the source
+            // of this move (stated in the result notes); members spread over several files are refused by FindSourcePartAsync.
+            var part = await FindSourcePartAsync(solution, document, classNode, className, memberNames, cancellationToken);
+            if (part == null)
+            {
+                throw;
+            }
+
+            sourcePartNote = $"'{className}' is a partial class: the requested members are declared in '{part.Value.Node.SyntaxTree.FilePath}', which was used as the source file.";
+            document = part.Value.Document;
+            root = part.Value.Root;
+            classNode = part.Value.Node;
+            filePath = document.FilePath!;
+            membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
+        }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         var classSymbol = semanticModel?.GetDeclaredSymbol(classNode, cancellationToken) as INamedTypeSymbol;
@@ -338,7 +360,7 @@ public class MemberMoveEngine
                 targetClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
             }
 
-            var matchedTargetNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(targetClassMatches, "Class", targetClassName);
+            var matchedTargetNode = RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(targetClassMatches, "Class", targetClassName), "Class", targetClassName);
             if (matchedTargetNode != null)
             {
                 var matchedTargetDoc = solution.GetDocument(matchedTargetNode.SyntaxTree);
@@ -380,7 +402,11 @@ public class MemberMoveEngine
 
         // Every route below ends in this check on its planned changes, before anything is written (the tool writes only what
         // MoveMemberAsync returns, and a dry run takes the same path): a call that would silently bind to a different method is refused.
-        Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null) => RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
+        async Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null)
+        {
+            var checkedResult = await RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
+            return sourcePartNote == null ? checkedResult : checkedResult with { Notes = [.. (checkedResult.Notes ?? Array.Empty<string>()), sourcePartNote] };
+        }
 
         if (targetIsBaseType)
         {
@@ -391,7 +417,7 @@ public class MemberMoveEngine
             }
 
             // The real base is pinned by its documentation id (namespace and arity), so a same-named type in the changed files is not mistaken for it.
-            return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken), baseType!.OriginalDefinition.GetDocumentationCommentId());
+            return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken, targetFilePath), baseType!.OriginalDefinition.GetDocumentationCommentId());
         }
 
         // Moving an INSTANCE member to anywhere other than an existing base class requires rewriting
@@ -431,7 +457,7 @@ public class MemberMoveEngine
             candidateClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
-        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidateClassMatches, "Class", targetClassName);
+        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidateClassMatches, "Class", targetClassName), "Class", targetClassName);
         Document? targetDoc = targetClassNode == null ? null : solution.GetDocument(targetClassNode.SyntaxTree);
 
         if (nonStaticMembers.Count > 0 && targetClassSymbol is { IsStatic: true } && targetDoc?.FilePath != null && targetClassNode != null)
@@ -478,6 +504,90 @@ public class MemberMoveEngine
     /// <paramref name="name"/>: the source types a move can take members out of. Plain structs and interfaces stay excluded, as before.
     /// </summary>
     private static List<TypeDeclarationSyntax> FindClassOrRecords(SyntaxNode root, string name) => root.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => IsClassOrRecord(t) && t.Identifier.Text == name).ToList();
+
+    /// <summary>
+    /// For a partial source class whose requested members are not all in <paramref name="classNode"/>'s file: the one other part (its document, root
+    /// and first declaration in that file) that holds every member found anywhere. Null when the class has parts in one file only, or a requested
+    /// member is declared in no part (the caller keeps its not-found error). Members found in two or more files throw ToolAmbiguousMatchException,
+    /// one row per file, and nothing is written.
+    /// </summary>
+    private static async Task<(Document Document, CompilationUnitSyntax Root, TypeDeclarationSyntax Node)?> FindSourcePartAsync(Solution solution, Document document, TypeDeclarationSyntax classNode, string className, string[] memberNames, CancellationToken cancellationToken)
+    {
+        var model = await document.GetSemanticModelAsync(cancellationToken);
+        if (model?.GetDeclaredSymbol(classNode, cancellationToken) is not INamedTypeSymbol symbol)
+        {
+            return null;
+        }
+
+        var byFile = new List<(string File, List<TypeDeclarationSyntax> Nodes)>();
+        foreach (var reference in symbol.DeclaringSyntaxReferences)
+        {
+            if (await reference.GetSyntaxAsync(cancellationToken) is not TypeDeclarationSyntax part)
+            {
+                continue;
+            }
+
+            var fileIndex = byFile.FindIndex(e => PathComparison.Comparer.Equals(e.File, part.SyntaxTree.FilePath));
+            if (fileIndex < 0)
+            {
+                byFile.Add((part.SyntaxTree.FilePath, new List<TypeDeclarationSyntax> { part }));
+            }
+            else
+            {
+                byFile[fileIndex].Nodes.Add(part);
+            }
+        }
+
+        if (byFile.Count < 2)
+        {
+            return null;
+        }
+
+        var foundNames = new HashSet<string>(StringComparer.Ordinal);
+        var hitParts = new List<TypeDeclarationSyntax>();
+        foreach (var (file, nodes) in byFile)
+        {
+            var members = nodes.SelectMany(n => n.Members).ToList();
+            var foundHere = false;
+            foreach (var name in memberNames)
+            {
+                try
+                {
+                    MemberSelection.SelectMembers(members, new[] { name }, className, filePath: file);
+                    foundNames.Add(name);
+                    foundHere = true;
+                }
+                catch (ToolNotFoundException)
+                {
+                    // Not declared in this file's parts; another file may hold it.
+                }
+            }
+
+            if (foundHere && nodes is [var firstPart, ..])
+            {
+                hitParts.Add(firstPart);
+            }
+        }
+
+        if (foundNames.Count < memberNames.Distinct(StringComparer.Ordinal).Count())
+        {
+            return null;
+        }
+
+        RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(hitParts, "Source class", className);
+        if (hitParts is not [var chosen])
+        {
+            return null;
+        }
+
+        var chosenDocument = solution.GetDocument(chosen.SyntaxTree);
+        if (chosenDocument == null || await chosenDocument.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax chosenRoot)
+        {
+            return null;
+        }
+
+        return (chosenDocument, chosenRoot, chosen);
+    }
 
     private static bool IsClassOrRecord(TypeDeclarationSyntax type) => type is ClassDeclarationSyntax or RecordDeclarationSyntax;
 
@@ -920,15 +1030,23 @@ public class MemberMoveEngine
         }
     }
 
-    private static async Task<MoveMemberResult> MoveMembersToBaseTypeAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, INamedTypeSymbol baseType, IEolResolver eolResolver, CancellationToken cancellationToken)
+    private static async Task<MoveMemberResult> MoveMembersToBaseTypeAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, INamedTypeSymbol baseType, IEolResolver eolResolver, CancellationToken cancellationToken, FilePathWrapper? targetFilePath = null)
     {
         if (baseType.DeclaringSyntaxReferences.Length == 0)
         {
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Class, baseType.Name, $"Base class '{baseType.Name}' is declared in an external assembly, so it has no source in the loaded solution to move members into.", filePath.ToString());
         }
 
-        // TODO: baseFile takes the first declaration's file; a partial base split across files still uses only that one (Step 10 left it).
-        var baseFile = baseType.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree.FilePath;
+        // A partial base split across files: the part in targetFilePath when given, else the first declaring part's file.
+        string? baseFile = null;
+        foreach (var reference in baseType.DeclaringSyntaxReferences)
+        {
+            if (!targetFilePath.HasValue || PathComparison.Comparer.Equals(reference.SyntaxTree.FilePath, targetFilePath.Value.ToString()))
+            {
+                baseFile = reference.SyntaxTree.FilePath;
+                break;
+            }
+        }
         if (baseFile == null)
         {
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Class, baseType.Name, $"The declaration of base class '{baseType.Name}' carries no source file path, so the file to move members into cannot be located.");
@@ -1962,7 +2080,7 @@ public class MemberMoveEngine
             destinationClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
         }
 
-        destinationClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(destinationClassMatches, "Class", targetClassName);
+        destinationClassNode = RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(destinationClassMatches, "Class", targetClassName), "Class", targetClassName);
         if (destinationClassNode != null)
         {
             destinationDoc = solution.GetDocument(destinationClassNode.SyntaxTree);
