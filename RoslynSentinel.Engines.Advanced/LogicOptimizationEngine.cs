@@ -791,7 +791,7 @@ public class LogicSimplificationEngine
                 // Also ensure the declaring class is marked as static. The class is the converted method's own parent, found
                 // by annotation: matching "any class that contains a method with this name" would pick an enclosing class
                 // when the method sits in a nested class.
-                var classNode = updatedRoot.GetAnnotatedNodes(methodMarker).Single().Parent as ClassDeclarationSyntax;
+                var classNode = updatedRoot.GetAnnotatedNodes(methodMarker).ExactlyOne().Parent as ClassDeclarationSyntax;
                 if (classNode != null && !classNode.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))
                 {
                     // The new token gets an explicit space instead of an annotation: annotating the class would re-space

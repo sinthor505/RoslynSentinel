@@ -248,7 +248,7 @@ public class OutParamRefactoringEngine
         // --- Rewrite the method declaration ---
         var declaringDoc = updatedSolution.GetDocument(document.Id)!;
         var editor = await DocumentEditor.CreateAsync(declaringDoc, cancellationToken);
-        var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).Single();
+        var currentDecl = editor.OriginalRoot.GetAnnotatedNodes(methodMarker).ExactlyOne();
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
         editor.ReplaceNode(currentDecl, RewriteDeclarationForTuple(currentDecl, tupleType, outParams, isVoid, eol));
 
@@ -345,7 +345,7 @@ public class OutParamRefactoringEngine
     // The text before '=>' ends in a space, or nothing; the opening brace goes on its own line.
     private static SyntaxNode EndHeaderLine(SyntaxNode declaration)
     {
-        var body = declaration.ChildNodes().OfType<BlockSyntax>().Single();
+        var body = declaration.ChildNodes().OfType<BlockSyntax>().ExactlyOne();
         var lastHeaderToken = body.OpenBraceToken.GetPreviousToken();
         var comments = lastHeaderToken.TrailingTrivia.Where(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia));
         // The parsed opening brace already ends in the resolved line ending; the header line takes the same one.
