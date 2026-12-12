@@ -914,7 +914,7 @@ public static class CompilerErrorLookupHelper
                 : $"    - {c.SymbolName} ({c.Signature}) - {c.FilePath}:{c.Line}");
 
         var onNamedType = candidates.Any(c => string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase));
-        var editedOnNamedType = candidates.FirstOrDefault(c =>
+        var editedOnNamedType = candidates.AnyOneOrDefault(c =>
             string.Equals(c.ContainingType, simpleTypeName, StringComparison.OrdinalIgnoreCase) && IsEdited(c.FilePath?.ToString()));
         if (editedOnNamedType is not null)
         {
@@ -993,7 +993,7 @@ public static class CompilerErrorLookupHelper
             candidates = [];
         }
 
-        var symbol = candidates.FirstOrDefault();
+        var symbol = candidates.AnyOneOrDefault();
         if (symbol == null)
         {
             return $"  '{qualifiedName}' is inaccessible from this call site, but its declaration could not be located to report its current accessibility.";
@@ -1154,7 +1154,7 @@ public static class CompilerErrorLookupHelper
             candidates = [];
         }
 
-        var realLocation = candidates.FirstOrDefault(c =>
+        var realLocation = candidates.AnyOneOrDefault(c =>
             !string.IsNullOrEmpty(c.FilePath) &&
             !string.Equals(c.FilePath, diagnostic.FilePath.ToString(), StringComparison.OrdinalIgnoreCase));
 

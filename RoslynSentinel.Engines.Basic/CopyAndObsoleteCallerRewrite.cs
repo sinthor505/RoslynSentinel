@@ -706,7 +706,7 @@ public static class CopyAndObsoleteCallerRewrite
                     continue;
                 }
 
-                var alias = left.DescendantNodesAndSelf().OfType<AliasQualifiedNameSyntax>().FirstOrDefault();
+                var alias = left.DescendantNodesAndSelf().OfType<AliasQualifiedNameSyntax>().FirstInOrderOrDefault();
                 edits.Add((left.SpanStart, left.Span.Length, alias is null ? newNamespace : alias.Alias.Identifier.ValueText + "::" + newNamespace));
                 rewritten++;
             }

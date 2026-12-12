@@ -152,7 +152,7 @@ public static class CrefQualifier
                 var cref = root.FindToken(newStart, findInsideTrivia: true).Parent?
                     .AncestorsAndSelf()
                     .OfType<CrefSyntax>()
-                    .FirstOrDefault(c => c.Parent is XmlCrefAttributeSyntax);
+                    .FirstInOrderOrDefault(c => c.Parent is XmlCrefAttributeSyntax);
                 if (cref is null || cref.SpanStart != newStart)
                 {
                     return false;
