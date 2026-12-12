@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-13 and 15 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-16 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -657,6 +657,7 @@ the last step does not search for `NotImplementedException`.
   the ratchet reports.
 - Defaults: the rename to `kind` is not part of this step (TODO.md, Q28).
 - Effort: M. Lane: test-writer, then implementer-senior. Pairs with: Step 16.
+- Done: 68f7756f (new helper `SyntaxTargetResolver.RequireTypeForExplicitClass`; `BuildRemovalCandidates` takes the file path and member name as optional parameters instead of a bool; the class filter also applies to the `view` operation of `SummaryComment`, one resolver serves add, remove and view)
 
 ### Step 15 - Markers for the four hint-text-only sites (Q1)
 - Files: `RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs` (`:995`, `:1155`), `RoslynSentinel.Engines.Basic/MoveSetPlanner.cs` (`:231`),
@@ -687,7 +688,7 @@ Lane: implementer. Effort: S each.
 - CL swap: the `OfType<ClassDeclarationSyntax>().FirstOrDefault(name)` lookup becomes `NameTargetLookup.RequireSingle`.
 
 - **Step 16 (5 members):** `ExtractionSolutionOps.cs` (`AddImplDocumentAsync` `:96` CL, `ForwardMethodsAsync` `:450` CL), `MemberExtractionEngine.cs`
-  (`LoadClassAsync` `:374` CL, `RenameSentinelBackAsync` `:344` CL, `RefuseSharedMutableState` `:419` H2). `ResolveRoots` stays (approved exception). Pairs with: Step 14.
+  (`LoadClassAsync` `:374` CL, `RenameSentinelBackAsync` `:344` CL, `RefuseSharedMutableState` `:419` H2). `ResolveRoots` stays (approved exception). Pairs with: Step 14. Done: 63aa7ab3 (all 5 migrated; "not found" stays `InvalidOperationException`, only an ambiguous class name is now `ToolAmbiguousMatchException`).
 - **Step 17 (6 members):** `CopyAndObsoleteCallerRewrite.cs` (`CollectUsedTypes` `:940`, `LeftIsOldNamespace` `:1007`, `PlanFileEditsAsync` `:690` H1 only: count 2 to 1),
   `CopyAndObsoleteEdits.cs` (`CollectUsings` `:245`), `CopyAndObsoleteMigration.cs` (`ReferencedRewrittenAsync` `:284`, `FirstReferenceLineAsync` `:340`); all H1.
 - **Step 18 (4 members):** `CallBindingCheck.cs` (`CaptureDocumentAsync` `:251` H1, `Describe` `:350` LP), `MoveMemberUsings.cs` (`BuildMissingUsingsEdit` `:111` H1),
