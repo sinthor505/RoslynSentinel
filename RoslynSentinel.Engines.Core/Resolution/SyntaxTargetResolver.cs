@@ -415,9 +415,16 @@ public static class SyntaxTargetResolver
     /// <summary>
     /// Drops local-function candidates when a candidate of any other kind (a member or a type) is also
     /// present, so a local function never shadows a real declaration. Otherwise returns the list unchanged.
+    /// With <paramref name="hasContextSnippet"/> the list is returned unchanged: the snippet decides between a
+    /// local function and a same-named enclosing member.
     /// </summary>
-    public static List<SyntaxNodeCandidate> PreferMembersOverLocalFunctions(List<SyntaxNodeCandidate> candidates)
+    public static List<SyntaxNodeCandidate> PreferMembersOverLocalFunctions(List<SyntaxNodeCandidate> candidates, bool hasContextSnippet = false)
     {
+        if (hasContextSnippet)
+        {
+            return candidates;
+        }
+
         var hasLocalFunction = candidates.Any(c => c.Kind == CandidateKind.LocalFunction);
         var hasOtherKind = candidates.Any(c => c.Kind != CandidateKind.LocalFunction);
         if (!hasLocalFunction || !hasOtherKind)
@@ -426,6 +433,41 @@ public static class SyntaxTargetResolver
         }
 
         return candidates.Where(c => c.Kind != CandidateKind.LocalFunction).ToList();
+    }
+
+    private static bool IsTypeCandidateKind(CandidateKind kind) =>
+        kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum;
+
+    /// <summary>
+    /// The candidate a snippet position belongs to: among the candidates containing the position, the innermost
+    /// (smallest span), restricted to the same type/non-type side as the first containing candidate so a type
+    /// still beats its own constructor. Equal spans keep the earlier candidate.
+    /// </summary>
+    private static SyntaxNodeCandidate? PickInnermostContaining(IReadOnlyList<SyntaxNodeCandidate> candidates, int position)
+    {
+        SyntaxNodeCandidate? best = null;
+        var firstIsType = false;
+        foreach (var c in candidates)
+        {
+            if (!c.Node.Span.Contains(position))
+            {
+                continue;
+            }
+
+            if (best == null)
+            {
+                best = c;
+                firstIsType = IsTypeCandidateKind(c.Kind);
+                continue;
+            }
+
+            if (IsTypeCandidateKind(c.Kind) == firstIsType && c.Node.Span.Length < best.Node.Span.Length)
+            {
+                best = c;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>
@@ -773,7 +815,7 @@ public static class SyntaxTargetResolver
         foreach (var match in result.Matches)
         {
             var position = FirstNonWhitespacePosition(sourceText, match);
-            var owner = candidates.FirstOrDefault(c => c.Node.Span.Contains(position));
+            var owner = PickInnermostContaining(candidates, position);
             if (owner != null && !survivors.Any(s => ReferenceEquals(s.Candidate, owner)))
             {
                 survivors.Add((owner, match));
@@ -806,7 +848,7 @@ public static class SyntaxTargetResolver
         }
 
         string? MemberNameAt(int position) =>
-            candidates.FirstOrDefault(c => c.Node.Span.Contains(position)) is { } owner ? $"{owner.Kind} {owner.Name}" : null;
+            PickInnermostContaining(candidates, position) is { } owner ? $"{owner.Kind} {owner.Name}" : null;
 
         var outside = result.Matches.Count - survivors.Count;
         throw ComposeFailure(
