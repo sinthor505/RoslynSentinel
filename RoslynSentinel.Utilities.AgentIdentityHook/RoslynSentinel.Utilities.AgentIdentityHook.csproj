@@ -13,6 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <PlatformTarget>x64</PlatformTarget>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
