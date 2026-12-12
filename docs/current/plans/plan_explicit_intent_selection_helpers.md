@@ -314,6 +314,7 @@ None open. Risks:
 
 ## Decision log
 
+- **Run settings (owner, 2026-12-12, /implement-plan dialog):** owner present for the run; mode Batched; Step 3's high-token classifier fan-out approved (about 8 sonnet agents, 2 at a time). Review was staleness only: no commits since approval `8ee2c8ff`, tree clean, no peer holding the plan's files.
 - **Readiness (plan-design): independent review clean at 810988a5 (2026-12-12).** Four rounds by a fresh `explore-tier2` (sonnet), the same reviewer resumed after each fix list: round 1 found 7
   blocking (Step 2 guards and test layer, predicate-form gap, shard mechanics, Step 5 Done-when), round 2 found 2 blocking (guard/probe split, `?.` chains) plus count errors, round 3
   found 2 (member count, TODO anchor), round 4 CLEAN. Accepted unverified hypotheses (the reviewer could not run Roslyn): a `ReplaceNode`d statement binds in a speculative model
