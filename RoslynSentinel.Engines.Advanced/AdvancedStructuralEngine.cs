@@ -489,14 +489,14 @@ public class StructuralRefactoringEngine
     [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     private static SyntaxNode ApplyExtractConstant(SyntaxNode root, int line)
     {
-        var literal = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<LiteralExpressionSyntax>().FirstOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression) || l.IsKind(SyntaxKind.NumericLiteralExpression));
+        var literal = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression) || l.IsKind(SyntaxKind.NumericLiteralExpression));
         if (literal == null)
         {
             return root;
         }
 
         // Find enclosing class or struct to inject const field
-        var enclosingType = literal.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var enclosingType = literal.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (enclosingType == null)
         {
             return root;
@@ -506,7 +506,7 @@ public class StructuralRefactoringEngine
         const string constName = "ExtractedConstant";
         var constDecl = SyntaxFactory.FieldDeclaration(SyntaxFactory.VariableDeclaration(SyntaxFactory.ParseTypeName(typeName), SyntaxFactory.SingletonSeparatedList(SyntaxFactory.VariableDeclarator(constName).WithInitializer(SyntaxFactory.EqualsValueClause(literal))))).WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(SyntaxKind.PrivateKeyword), SyntaxFactory.Token(SyntaxKind.ConstKeyword)));
         var newRoot = root.ReplaceNode(literal, SyntaxFactory.IdentifierName(constName).WithTriviaFrom(literal));
-        var newType = newRoot.DescendantNodes().OfType<TypeDeclarationSyntax>().FirstOrDefault(t => t.Identifier.Text == enclosingType.Identifier.Text);
+        var newType = newRoot.DescendantNodes().OfType<TypeDeclarationSyntax>().ExactlyOneOrDefault(t => t.Identifier.Text == enclosingType.Identifier.Text);
         if (newType == null)
         {
             return newRoot;
@@ -1016,8 +1016,8 @@ public class StructuralRefactoringEngine
         {
             var membersToMove = SelectMembersToMove(classNode, memberNames);
             // Extract namespace
-            var namespaceDeclOpt = root?.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstOrDefault();
-            var fileScopedNamespaceOpt = root?.DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>().FirstOrDefault();
+            var namespaceDeclOpt = root?.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstInOrderOrDefault();
+            var fileScopedNamespaceOpt = root?.DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>().AnyOneOrDefault();
             var namespaceName = namespaceDeclOpt?.Name.ToString() ?? fileScopedNamespaceOpt?.Name.ToString();
             // Extract usings
             var usings = root?.ChildNodes().OfType<UsingDirectiveSyntax>().ToList() ?? new List<UsingDirectiveSyntax>();
@@ -1076,7 +1076,7 @@ public class StructuralRefactoringEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).AnyOneOrDefault();
         var root = document == null ? null : await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         if (root == null || classNode == null)
@@ -1090,9 +1090,9 @@ public class StructuralRefactoringEngine
         var rewrittenSource = root.ReplaceNode(classNode, rewrittenClass).ToFullString();
 
         // New file: align the generated declaration with the original.
-        var partialPath = partialFiles.Keys.First();
+        var partialPath = partialFiles.Keys.ExactlyOne();
         var partialRoot = SyntaxFactory.ParseCompilationUnit(partialFiles[partialPath]);
-        var generatedPart = partialRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().First(c => c.Identifier.Text == className);
+        var generatedPart = partialRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().ExactlyOne(c => c.Identifier.Text == className);
         // document is non-null here (root is null when it is). Only the annotated type parameter list and constraint clauses are formatted.
         var alignedPartialRoot = partialRoot.ReplaceNode(generatedPart, AlignPartialDeclaration(generatedPart, classNode));
         var partialPreImage = document!.WithText(Microsoft.CodeAnalysis.Text.SourceText.From(partialFiles[partialPath], (await document.GetTextAsync(cancellationToken)).Encoding));
@@ -1800,7 +1800,7 @@ public class StructuralRefactoringEngine
             }
             else if (target is PropertyDeclarationSyntax prop && prop.AccessorList != null)
             {
-                var getter = prop.AccessorList.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+                var getter = prop.AccessorList.Accessors.ExactlyOneOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
                 if (getter?.Body?.Statements.Count == 1 && getter.Body.Statements[0] is ReturnStatementSyntax pret && pret.Expression != null)
                 {
                     newTarget = prop.WithAccessorList(null).WithExpressionBody(SyntaxFactory.ArrowExpressionClause(pret.Expression)).WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
@@ -2362,7 +2362,7 @@ public class StructuralRefactoringEngine
         }
 
         var newClass = SyntaxFactory.ClassDeclaration(newClassName).AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword)).AddMembers(properties.ToArray());
-        var ns = methodNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = methodNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var classRoot = SyntaxFactory.CompilationUnit().WithUsings(root!.Usings);
         if (ns != null)
         {
@@ -2468,7 +2468,7 @@ public class StructuralRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         // TODO: first-match: converts the first anonymous object in the file; no selector, so a later one cannot be targeted (plan_resolver_writing_tools Step 18)
-        var anonType = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().FirstOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
+        var anonType = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().FirstInOrderOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 
         // One property per member, typed from the member's initializer (object only when the type cannot be named in a new
@@ -2515,7 +2515,7 @@ public class StructuralRefactoringEngine
 
         // The new file repeats the source's usings and namespace so the type names written relative to the anonymous
         // expression resolve the same way in it.
-        var ns = anonType.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = anonType.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var classRoot = SyntaxFactory.CompilationUnit().WithUsings(root.Usings);
         if (ns != null)
         {
