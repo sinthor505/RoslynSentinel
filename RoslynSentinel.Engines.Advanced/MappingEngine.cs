@@ -38,7 +38,7 @@ public class MappingEngine
         }
 
         var matches = compilation
-            .GetSymbolsWithName(n => n == typeName || n == typeName.Split('.').Last(), SymbolFilter.Type, cancellationToken)
+            .GetSymbolsWithName(n => n == typeName || n == typeName.Split('.').LastInOrder(), SymbolFilter.Type, cancellationToken)
             .OfType<INamedTypeSymbol>()
             .GroupBy(t => t.ToDisplayString())
             .Select(g => g.AnyOne())

@@ -196,7 +196,7 @@ public class DependencyInjectionEngine
             // new ServiceDescriptor(typeof(IFoo), sp => new Foo(...), ServiceLifetime.Singleton)
             foreach (var objCreation in root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
             {
-                var typeName = objCreation.Type.ToString().Split('.').Last();
+                var typeName = objCreation.Type.ToString().Split('.').LastInOrder();
                 if (!typeName.Equals("ServiceDescriptor", StringComparison.Ordinal))
                 {
                     continue;
@@ -361,7 +361,7 @@ public class DependencyInjectionEngine
 
     private static bool LooksLikeInjectedService(string typeName)
     {
-        var simpleName = typeName.Split('<')[0].Split('.').Last();
+        var simpleName = typeName.Split('<')[0].Split('.').LastInOrder();
 
         // Collection wrappers (IEnumerable<IFoo>, IReadOnlyList<T>, etc.) are always
         // resolved natively -> flagging them as "missing" is always a false positive.
@@ -388,7 +388,7 @@ public class DependencyInjectionEngine
 
     private static bool IsFrameworkProvided(string typeName)
     {
-        var simpleName = typeName.Split('<')[0].Split('.').Last();
+        var simpleName = typeName.Split('<')[0].Split('.').LastInOrder();
         foreach (var framework in _frameworkProvidedTypes)
         {
             if (simpleName.StartsWith(framework, StringComparison.OrdinalIgnoreCase))
@@ -414,7 +414,7 @@ public class DependencyInjectionEngine
         var registeredTypes = new HashSet<string>(
             registrations.SelectMany(r => new[] { r.ServiceType, r.ImplementationType }
                 .Where(t => t != null)
-                .Select(t => t!.Split('<')[0].Split('.').Last())),
+                .Select(t => t!.Split('<')[0].Split('.').LastInOrder())),
             StringComparer.OrdinalIgnoreCase);
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -458,7 +458,7 @@ public class DependencyInjectionEngine
                     }
 
                     var typeName = param.Type.ToString();
-                    var simpleName = typeName.Split('<')[0].Split('.').Last();
+                    var simpleName = typeName.Split('<')[0].Split('.').LastInOrder();
 
                     if (!LooksLikeInjectedService(typeName))
                     {
@@ -593,7 +593,7 @@ public class DependencyInjectionEngine
                     continue;
                 }
 
-                var implTypeName = lambdaOc.Type.ToString().Split('<')[0].Split('.').Last();
+                var implTypeName = lambdaOc.Type.ToString().Split('<')[0].Split('.').LastInOrder();
                 lifetimeMap.TryAdd(implTypeName, lifetime);
             }
         }
@@ -663,5 +663,5 @@ public class DependencyInjectionEngine
     }
 
     private static string SimpleName(string typeName) =>
-        typeName.Split('<')[0].Split('.').Last();
+        typeName.Split('<')[0].Split('.').LastInOrder();
 }

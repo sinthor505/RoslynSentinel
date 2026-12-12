@@ -503,7 +503,7 @@ public class ControlFlowEngine
                     .SelectMany(al => al.Attributes)
                     .Any(a =>
                     {
-                        var name = a.Name.ToString().Split('.').Last();
+                        var name = a.Name.ToString().Split('.').LastInOrder();
                         return name is "Fact" or "Theory" or "Test" or "TestMethod" or "DataTestMethod";
                     });
 
