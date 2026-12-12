@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-5 done (9da72122, 30227e6f, f257fe19, 0605de33, Step 5 commits listed there); part A IMPLEMENTED (49f02679); Step 6 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (Step commits in each Done line); part A IMPLEMENTED (49f02679); Step 7 waits for the SemanticFindReplace NRE blocker fix (dd55860f). Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -255,6 +255,7 @@ Sizing (tiers as in Grounding):
   passes after Step 6's last commit.
 - Defaults: as Step 5.
 - Effort: M
+- Done: c3c0a1d7 (Common: RS0030 39 -> 0; 6 hand fixes for parameterless `FirstOrDefault` because the tool threw an NRE there, blocker dd55860f), a3143196 (Engines.Core: 15 -> 0, 0 hand fixes). Fast run of Step 6's head: see tracker.
 
 ### Step 7 - Engines.Basic
 - Files: csproj, about 64 files with sites (re-measure; 365 lines at 2026-12-12), `IntentSelectionBanTests.cs`.
