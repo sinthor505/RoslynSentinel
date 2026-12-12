@@ -12,6 +12,7 @@
          point instead of failing the build with CS0017 (multiple entry points). -->
     <StartupObject>RoslynSentinel.Utilities.PlanStepRunner.Program</StartupObject>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +27,7 @@
 
   <ItemGroup>
     <Using Include="RoslynSentinel.Common" />
+    <Using Include="RoslynSentinel.Common.Utilities" />
   </ItemGroup>
 
 </Project>

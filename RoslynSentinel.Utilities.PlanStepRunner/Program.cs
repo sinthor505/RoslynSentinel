@@ -423,7 +423,7 @@ public static class Program
     }
 
     private static string ToolResultText(ModelContextProtocol.Protocol.CallToolResult result) =>
-        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text).FirstOrDefault() ?? "";
+        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(c => c.Text).FirstInOrderOrDefault() ?? "";
 
     private static int? ExtractIntField(string json, string fieldNameWithQuotes)
     {

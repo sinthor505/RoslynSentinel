@@ -37,7 +37,6 @@ public class IntentSelectionBanTests
         "RoslynSentinel.Engines.Basic",
         "RoslynSentinel.Engines.Core",
         "RoslynSentinel.Utilities.AgentIdentityHook",
-        "RoslynSentinel.Utilities.PlanStepRunner",
     };
 
     [Test]
