@@ -403,7 +403,7 @@ public class ControlFlowEngine
                         else
                         {
                             // Fallback: last identifier in the expression
-                            var id = label.Value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().LastOrDefault();
+                            var id = label.Value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().LastInOrderOrDefault();
                             if (id != null)
                             {
                                 handledNames.Add(id.Identifier.Text);
@@ -426,7 +426,7 @@ public class ControlFlowEngine
                 }
 
                 var containingMethod = switchStmt.Ancestors().OfType<MethodDeclarationSyntax>()
-                    .FirstOrDefault()?.Identifier.Text ?? "<top-level>";
+                    .FirstInOrderOrDefault()?.Identifier.Text ?? "<top-level>";
                 var line = switchStmt.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
                 gaps.Add(new EnumSwitchGap(docPath, line, switchType.Name, missing, containingMethod));

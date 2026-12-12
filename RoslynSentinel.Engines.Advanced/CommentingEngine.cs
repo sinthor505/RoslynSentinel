@@ -741,7 +741,7 @@ public class CommentingEngine
 
         if (containingTypeName != null && candidates.Count > 1)
         {
-            var narrowed = candidates.Where(c => c.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text == containingTypeName).ToList();
+            var narrowed = candidates.Where(c => c.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text == containingTypeName).ToList();
             if (narrowed.Count > 0)
             {
                 candidates = narrowed;
@@ -753,7 +753,7 @@ public class CommentingEngine
         // original same-kind/same-name/same-containing-type siblings -> is the only remaining way to
         // pick the right physical sibling instead of always re-targeting the first one.
         // TODO: re-find falls back to the first candidate when the ordinal is out of range (plan_resolver_writing_tools Step 18)
-        return nameOrdinal < candidates.Count ? candidates[nameOrdinal] : candidates.FirstOrDefault();
+        return nameOrdinal < candidates.Count ? candidates[nameOrdinal] : candidates.FirstInOrderOrDefault();
     }
 
     // ── Attribute class injection ────────────────────────────────────────────

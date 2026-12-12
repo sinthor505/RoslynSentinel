@@ -2674,7 +2674,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     .ExactlyOneOrDefault(m => m.Identifier.Text == item.MethodName &&
                                          m.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == item.Line) ?? rewrittenRoot.DescendantNodes()
                         .OfType<MethodDeclarationSyntax>()
-                        .FirstOrDefault(m => m.Identifier.Text == item.MethodName);
+                        .FirstInOrderOrDefault(m => m.Identifier.Text == item.MethodName);
                     if (methodNode == null)
                     {
                         continue;
@@ -2683,12 +2683,12 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     // Find the existing [MigrationCandidate] for this pattern (if any).
                     var existingCandidateAttr = methodNode.AttributeLists
                         .SelectMany(al => al.Attributes)
-                        .FirstOrDefault(a =>
+                        .FirstInOrderOrDefault(a =>
                         {
                             var n = a.Name.ToString();
                             return (n == MigrationCandidateShortName || n == MigrationCandidateFullName) &&
                                    (a.ArgumentList?.Arguments
-                                        .FirstOrDefault(arg => arg.NameEquals == null)
+                                        .FirstInOrderOrDefault(arg => arg.NameEquals == null)
                                         ?.Expression as LiteralExpressionSyntax)?.Token.ValueText == item.Pattern;
                         });
 
@@ -3073,7 +3073,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         result.MethodFound = true;
 
         // Find CancellationToken parameter
-        var ctParam = methodNode.ParameterList.Parameters.FirstOrDefault(p =>
+        var ctParam = methodNode.ParameterList.Parameters.FirstInOrderOrDefault(p =>
         {
             var typeName = p.Type?.ToString() ?? "";
             return typeName == "CancellationToken" ||
@@ -3193,7 +3193,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 }
                 else
                 {
-                    var containingType = candidates.First().ContainingType;
+                    var containingType = candidates.FirstInOrder().ContainingType;
                     if (containingType != null)
                     {
                         var overloads = containingType.GetMembers(calleeName)
@@ -3344,7 +3344,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             }
 
             // Method must have a CancellationToken parameter
-            var ctParam = methodNode.ParameterList.Parameters.FirstOrDefault(p =>
+            var ctParam = methodNode.ParameterList.Parameters.FirstInOrderOrDefault(p =>
             {
                 var typeName = p.Type?.ToString() ?? "";
                 return typeName == "CancellationToken" ||
@@ -3446,7 +3446,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     }
                     else
                     {
-                        var containingType = candidates.First().ContainingType;
+                        var containingType = candidates.FirstInOrder().ContainingType;
                         if (containingType != null)
                         {
                             var ctOverloads = containingType.GetMembers(calleeName)
@@ -3566,7 +3566,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             return Task.FromResult((source, fileResult));
         }
 
-        var ctParam = methodNode.ParameterList.Parameters.FirstOrDefault(p =>
+        var ctParam = methodNode.ParameterList.Parameters.FirstInOrderOrDefault(p =>
         {
             var typeName = p.Type?.ToString() ?? "";
             return typeName == "CancellationToken" || typeName.EndsWith(".CancellationToken");
