@@ -2094,7 +2094,7 @@ public class StructuralRefactoringEngine
 
         if (boundRoot == null || speculativeModel == null)
         {
-            throw Refuse(names.Values.First().Name, "its binding could not be verified at this call site");
+            throw Refuse(names.Values.FirstInOrder().Name, "its binding could not be verified at this call site");
         }
 
         foreach (var node in boundRoot.DescendantNodes().OfType<SimpleNameSyntax>())

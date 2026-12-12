@@ -783,7 +783,7 @@ public class PerformanceEngine
 
             foreach (var group in groups)
             {
-                var first = group.First();
+                var first = group.FirstInOrder();
                 var callText = group.Key.Length > 60 ? group.Key[..57] + "..." : group.Key;
                 var loc = first.GetLocation().GetLineSpan().StartLinePosition;
                 issues.Add(new PerformanceIssueReport(filePath, loc.Line + 1, loc.Character + 1,

@@ -1164,7 +1164,7 @@ public class CodeGenerationEngine
         SyntaxNode root, PropertyDeclarationSyntax propNode,
         PropertyDeclarationSyntax newPropNode, FieldDeclarationSyntax fieldDecl)
     {
-        var typeDecl = propNode.Ancestors().OfType<TypeDeclarationSyntax>().First();
+        var typeDecl = propNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrder();
         var members = typeDecl.Members.ToList();
         var propIdx = members.FindIndex(m => ReferenceEquals(m, propNode));
         if (propIdx < 0)

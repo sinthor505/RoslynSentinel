@@ -292,7 +292,7 @@ public class CloneDetectionEngine
 
         foreach (var group in groups)
         {
-            var first = group.First().Window;
+            var first = group.FirstInOrder().Window;
             var stmts = first.Statements;
             int statementCount = stmts.Length;
 

@@ -736,7 +736,7 @@ public sealed class StackOverflowEngine
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Body != null || m.ExpressionBody != null)
             .GroupBy(m => m.Identifier.Text)
-            .ToDictionary(g => g.Key, g => g.First());
+            .ToDictionary(g => g.Key, g => g.FirstInOrder());
 
         var callMap = methods.ToDictionary(
             kvp => kvp.Key,

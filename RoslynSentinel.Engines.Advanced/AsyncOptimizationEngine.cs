@@ -35,7 +35,7 @@ public class AsyncOptimizationEngine
         var lineBreak = original.GetTrailingTrivia().Concat(leading)
             .Where(t => t.IsKind(SyntaxKind.EndOfLineTrivia))
             .DefaultIfEmpty(SyntaxFactory.CarriageReturnLineFeed)
-            .First();
+            .FirstInOrder();
         return SyntaxFactory.TriviaList(new[] { lineBreak }.Concat(indentation));
     }
 
@@ -778,7 +778,7 @@ public class AsyncOptimizationEngine
                        .ToList(),
             (original, _) =>
             {
-                var asyncMethodName = original.GetAnnotations(BridgeCallAnnotation).First().Data!;
+                var asyncMethodName = original.GetAnnotations(BridgeCallAnnotation).FirstInOrder().Data!;
                 ExpressionSyntax? newExpr = original.Expression switch
                 {
                     IdentifierNameSyntax id =>
@@ -939,7 +939,7 @@ public class AsyncOptimizationEngine
                                .ToList(),
             (original, _) =>
             {
-                var asyncName = original.GetAnnotations(BridgeCallAnnotation).First().Data!;
+                var asyncName = original.GetAnnotations(BridgeCallAnnotation).FirstInOrder().Data!;
                 ExpressionSyntax? newExpr = original.Expression switch
                 {
                     IdentifierNameSyntax id =>
