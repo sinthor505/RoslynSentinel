@@ -32,7 +32,7 @@ internal static class ChangeSignaturePrimaryConstructor
             if (inContainer.Count == 0)
             {
                 var holders = string.Join(", ", matches.Select(type => type.Parent is BaseTypeDeclarationSyntax holder ? $"'{holder.Identifier.Text}'" : "(top level)"));
-                throw new ToolNotFoundException($"No type '{typeName}' with a primary constructor is inside container '{containerName}'; the types of that name declare it in: {holders}. Nothing was changed. Next: ChangeSignature with containerName set to one of those, or without containerName.", MissingTargetKinds.Container, containerName);
+                throw new ToolNotFoundException($"No type '{typeName}' with a primary constructor is inside container '{containerName}'; the types of that name declare it in: {holders}. Nothing was changed. {RoslynSentinel.Services.Core.Hints.ToolCallHint.Next("ChangeSignature", "with containerName set to one of those, or without containerName.")}", MissingTargetKinds.Container, containerName);
             }
 
             matches = inContainer;
