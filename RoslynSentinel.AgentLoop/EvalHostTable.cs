@@ -40,14 +40,14 @@ public static class EvalHostTable
     public static EvalHost? FindByBaseUrl(IReadOnlyList<EvalHost> table, string baseUrl)
     {
         var wanted = Normalise(baseUrl);
-        return table.FirstOrDefault(h => string.Equals(Normalise(h.BaseUrl), wanted, StringComparison.OrdinalIgnoreCase));
+        return table.FirstInOrderOrDefault(h => string.Equals(Normalise(h.BaseUrl), wanted, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Finds the entry with this alias (case-insensitive, surrounding whitespace ignored); null when none matches.</summary>
     public static EvalHost? FindByAlias(IReadOnlyList<EvalHost> table, string alias)
     {
         var wanted = alias.Trim();
-        return table.FirstOrDefault(h => string.Equals(h.Alias, wanted, StringComparison.OrdinalIgnoreCase));
+        return table.FirstInOrderOrDefault(h => string.Equals(h.Alias, wanted, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Suffix from the default table, else the sanitised URL.</summary>

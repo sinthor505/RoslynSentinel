@@ -196,7 +196,7 @@ public sealed record SubAgentEvalResult : IOperationResult
 
             var directory = Path.Combine(ResultStoreRoot(root, allowedRoot), ".roslynsentinel", "largeresults");
             var file = Directory.Exists(directory)
-                ? Directory.EnumerateFiles(directory, $"largeresult_*_{resultId}.json").FirstOrDefault()
+                ? Directory.EnumerateFiles(directory, $"largeresult_*_{resultId}.json").FirstInOrderOrDefault()
                 : null;
             if (file is null)
             {

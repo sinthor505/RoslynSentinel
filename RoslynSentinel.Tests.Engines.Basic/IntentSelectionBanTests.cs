@@ -32,7 +32,6 @@ public class IntentSelectionBanTests
     // Shrinks as plan_explicit_intent_selection_migration enables the ban per project; empty after its Step 8, then deleted.
     private static readonly string[] NotYetEnforced =
     {
-        "RoslynSentinel.AgentLoop",
         "RoslynSentinel.Common",
         "RoslynSentinel.Engines.Advanced",
         "RoslynSentinel.Engines.Basic",

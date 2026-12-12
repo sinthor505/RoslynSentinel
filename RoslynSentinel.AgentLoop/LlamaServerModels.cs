@@ -56,11 +56,11 @@ public static class LlamaServerModels
 
     /// <summary>The entry whose Loaded is true and whose id matches the requested model.</summary>
     public static LlamaServerModel? FindLoaded(IReadOnlyList<LlamaServerModel> models, string requestedModel) =>
-        models.FirstOrDefault(m => m.Loaded == true && IdsMatch(requestedModel, m.Id));
+        models.FirstInOrderOrDefault(m => m.Loaded == true && IdsMatch(requestedModel, m.Id));
 
     /// <summary>The entry whose id matches the requested model, in any state.</summary>
     public static LlamaServerModel? FindListed(IReadOnlyList<LlamaServerModel> models, string requestedModel) =>
-        models.FirstOrDefault(m => IdsMatch(requestedModel, m.Id));
+        models.FirstInOrderOrDefault(m => IdsMatch(requestedModel, m.Id));
 
     /// <summary>Case-insensitive comparison of the text after the last '/' of each id.</summary>
     public static bool IdsMatch(string requested, string listedId) =>

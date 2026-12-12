@@ -174,7 +174,7 @@ public sealed class LmStudioAgentClient
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var match = doc.RootElement.GetProperty("models").EnumerateArray()
-                .FirstOrDefault(m => string.Equals(
+                .FirstInOrderOrDefault(m => string.Equals(
                     m.TryGetProperty("key", out var k) ? k.GetString() : null, Model, StringComparison.Ordinal));
 
             if (match.ValueKind != JsonValueKind.Object)
@@ -535,7 +535,7 @@ public sealed class LmStudioAgentClient
             .SelectMany(o => o.Content ?? [])
             .Where(c => c.Type == "output_text")
             .Select(c => c.Text)
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
 
         var toolCalls = completedResponse.Output
             .Where(o => o.Type == "function_call")
@@ -651,7 +651,7 @@ public sealed class LmStudioAgentClient
             }
 
             var parsed = JsonSerializer.Deserialize<LmStudioModelsResponse>(responseText, JsonOptions);
-            var match = parsed?.Data?.FirstOrDefault(m => string.Equals(m.Id, Model, StringComparison.Ordinal));
+            var match = parsed?.Data?.FirstInOrderOrDefault(m => string.Equals(m.Id, Model, StringComparison.Ordinal));
             if (match?.LoadedContextLength is int contextLength and > 0)
             {
                 return contextLength;

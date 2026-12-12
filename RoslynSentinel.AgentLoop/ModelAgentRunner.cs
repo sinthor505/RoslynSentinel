@@ -1088,7 +1088,7 @@ public sealed class ModelAgentRunner
             .OfType<TextContentBlock>()
             .Select(c => c.Text)
             .ToList();
-        var text = blocks.FirstOrDefault() ?? "";
+        var text = blocks.FirstInOrderOrDefault() ?? "";
         var trailingText = string.Join("\n\n", blocks.Skip(1));
 
         // Check both envelope layers: the outer MCP-protocol IsError and the inner domain-level
