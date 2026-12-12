@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -60,11 +61,14 @@ public class NamedArgumentsService
         }
 
         string? resolvedScopeName = scopeName;
+        WriteTargetPath? writeTarget = null;
         if (scope == NamedArgumentsScope.file)
         {
-            // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-            resolvedScopeName = _workspaceManager.ResolveFromWire(scopeName!);
+            writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!, cancellationToken);
+            resolvedScopeName = writeTarget.Path;
         }
+
+        NamedArgumentsResult WithFinding(NamedArgumentsResult result) => writeTarget is null ? result : writeTarget.WithFinding(result);
 
         var options = new NamedArgumentsOptions(
             MinParameters: minParameters ?? (string.IsNullOrWhiteSpace(targetSymbol) ? DefaultMinParameters : 1),
@@ -87,7 +91,7 @@ public class NamedArgumentsService
         }
 
         var files = outcome.Files
-            .Select(f => new { file = f.FilePath, callSites = f.CallSites, arguments = f.Arguments })
+            .Select(f => new NamedArgumentsFileEntry(f.FilePath, f.CallSites, f.Arguments))
             .ToList();
         var totalCallSites = outcome.Files.Sum(f => f.CallSites);
         var totalArguments = outcome.Files.Sum(f => f.Arguments);
@@ -97,14 +101,14 @@ public class NamedArgumentsService
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = new
+                SuccessData = WithFinding(new NamedArgumentsResult
                 {
-                    mode = "preview",
-                    filesAffected = files.Count,
-                    totalCallSites,
-                    totalArguments,
-                    files
-                }
+                    Mode = "preview",
+                    FilesAffected = files.Count,
+                    TotalCallSites = totalCallSites,
+                    TotalArguments = totalArguments,
+                    Files = files
+                })
             };
         }
 
@@ -113,12 +117,12 @@ public class NamedArgumentsService
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
-                SuccessData = new
+                SuccessData = WithFinding(new NamedArgumentsResult
                 {
-                    mode = "apply",
-                    message = "Nothing to convert: no positional call arguments matched the scope and filters.",
-                    filesChanged = 0
-                }
+                    Mode = "apply",
+                    Message = "Nothing to convert: no positional call arguments matched the scope and filters.",
+                    FilesChanged = 0
+                })
             };
         }
 
@@ -144,15 +148,15 @@ public class NamedArgumentsService
         return new SentinelCallToolResult<object>
         {
             IsError = false,
-            SuccessData = new
+            SuccessData = WithFinding(new NamedArgumentsResult
             {
-                mode = "apply",
-                changeId = applyOutcome.ChangeId,
-                filesChanged = outcome.Changes.Count,
-                totalCallSites,
-                totalArguments,
-                files
-            }
+                Mode = "apply",
+                ChangeId = applyOutcome.ChangeId,
+                FilesChanged = outcome.Changes.Count,
+                TotalCallSites = totalCallSites,
+                TotalArguments = totalArguments,
+                Files = files
+            })
         };
     }
 

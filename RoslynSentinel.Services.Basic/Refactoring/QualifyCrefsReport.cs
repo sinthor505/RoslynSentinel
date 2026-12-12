@@ -80,8 +80,15 @@ public sealed record QualifyCrefsSummary(
     int SkippedUnresolved,
     int DroppedByRebind,
     int FailedProjects,
-    List<QualifyCrefsProjectOutcome> Projects) : IOperationResult
+    List<QualifyCrefsProjectOutcome> Projects,
+    List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult
 {
+    /// <summary>Findings such as the resolved file path. Null, and so omitted, when there are none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; init; } = OtherData is { Count: > 0 } ? OtherData : null;
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
     /// <summary>
     /// "dry_run_ok", "applied", "partially_applied" (some project failed and not every project failed, also when no file was
     /// written) or "no_changes".

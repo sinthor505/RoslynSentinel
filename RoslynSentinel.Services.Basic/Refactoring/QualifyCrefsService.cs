@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
@@ -55,10 +56,13 @@ public class QualifyCrefsService
 
         try
         {
+            var writeTarget = scope == ToolScope.file
+                ? await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!.Trim(), cancellationToken)
+                : null;
+
             var documentScope = scope switch
             {
-                // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-                ToolScope.file => DocumentScope.ForFile(_workspaceManager.ResolveFromWire(scopeName!.Trim())),
+                ToolScope.file => DocumentScope.ForFile(writeTarget!.Path),
                 ToolScope.project => DocumentScope.ForProject(scopeName!.Trim()),
                 _ => DocumentScope.WholeSolution,
             };
@@ -77,7 +81,7 @@ public class QualifyCrefsService
             // A scope with no documents (an empty project or solution) is valid input: nothing to qualify, so no_changes.
             if (groups.Count == 0)
             {
-                return Success(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion));
+                return Success(WithFinding(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion), writeTarget));
             }
 
             var filter = BuildFilter(containingType);
@@ -109,7 +113,7 @@ public class QualifyCrefsService
                 };
             }
 
-            return Success(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion));
+            return Success(WithFinding(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion), writeTarget));
         }
         catch (OperationCanceledException)
         {
@@ -236,6 +240,9 @@ public class QualifyCrefsService
             && (string.Equals(owner.Name, wanted, StringComparison.Ordinal)
                 || string.Equals(owner.ToDisplayString(), wanted, StringComparison.Ordinal));
     }
+
+    private static QualifyCrefsSummary WithFinding(QualifyCrefsSummary summary, WriteTargetPath? writeTarget) =>
+        writeTarget is null ? summary : writeTarget.WithFinding(summary);
 
     private static SentinelCallToolResult<object> Success(object data) =>
         new SentinelCallToolResult<object> { IsError = false, SuccessData = data };

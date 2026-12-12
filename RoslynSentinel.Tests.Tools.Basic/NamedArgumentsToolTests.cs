@@ -85,6 +85,32 @@ public class NamedArgumentsToolTests
     }
 
     [Test]
+    [Description("A bare file name that is the only loaded file with that name resolves to it: the arguments are named on disk and the result carries a FileResolved finding")]
+    public async Task NamedArguments_Apply_BareFileName_ResolvesAndCarriesFileResolvedFinding()
+    {
+        // Real disk on purpose: the write must land in the file the bare name resolved to.
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var tools = BuildTools(workspaceManager);
+        const string relativePath = "ContosoOrders.Core/NamedArgumentsBareName.cs";
+        await fixture.AddFileToSolution(workspaceManager, relativePath, Source);
+
+        var result = await tools.NamedArgumentsTool(
+            new ToolCallReason("testing bare file name apply"),
+            NamedArgumentsScope.file, scopeName: "NamedArgumentsBareName.cs", targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var root = JsonDocument.Parse(JsonSerializer.Serialize(result.SuccessData, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
+        Assert.That(root.TryGetProperty("otherData", out var otherData), Is.True);
+        var sources = otherData.EnumerateArray().Select(item => item.GetProperty("source").GetString()).ToList();
+        Assert.That(sources, Does.Contain("FileResolved"));
+        var disk = File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
+        Assert.That(disk, Does.Contain("M(first: 1, second: 2);"));
+        Assert.That(disk, Does.Contain("N(3);"));
+    }
+
+    [Test]
     [Description("targetSymbol narrows the conversion to one method and lowers the default minimum to 1")]
     public async Task NamedArguments_TargetSymbol_ConvertsOnlyThatMethod()
     {

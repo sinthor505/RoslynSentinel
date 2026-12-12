@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
@@ -305,6 +306,25 @@ public class QualifyCrefsToolTests
         Assert.That(await TextAsync(AlphaPath), Does.Contain("cref=\"Alpha.Count\""));
         Assert.That(await TextAsync(GammaPath), Is.EqualTo(gammaBefore));
         Assert.That(await TextAsync(GammaPath), Does.Contain("cref=\"Total\""));
+    }
+
+    [Test]
+    public async Task FileScope_BareFileName_ResolvesAndCarriesFileResolvedFinding()
+    {
+        _workspaceManager.SetTestSolution(BuildSolution(
+            (QualifyProject, AlphaPath, AlphaSource),
+            (QualifyProject, GammaPath, GammaSource)));
+        var gammaBefore = await TextAsync(GammaPath);
+
+        var summary = Summary(await QualifyAsync(ToolScope.file, scopeName: "Alpha.cs", dryRun: false));
+
+        Assert.That(summary.Status, Is.EqualTo("applied"));
+        var root = JsonDocument.Parse(JsonSerializer.Serialize(summary, new JsonSerializerOptions(JsonSerializerDefaults.Web))).RootElement;
+        Assert.That(root.TryGetProperty("otherData", out var otherData), Is.True);
+        var sources = otherData.EnumerateArray().Select(item => item.GetProperty("source").GetString()).ToList();
+        Assert.That(sources, Does.Contain("FileResolved"));
+        Assert.That(await TextAsync(AlphaPath), Does.Contain("cref=\"Alpha.Count\""));
+        Assert.That(await TextAsync(GammaPath), Is.EqualTo(gammaBefore));
     }
 
     [Test]
