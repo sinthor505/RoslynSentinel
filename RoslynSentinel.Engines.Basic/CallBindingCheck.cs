@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -248,7 +249,7 @@ public static class CallBindingCheck
             if (name is null)
             {
                 // Target-typed new(...) and base/this initializers: the type is only known once bound.
-                var typeName = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault())?.ContainingType?.Name;
+                var typeName = CandidateSymbolPick.FromSymbolInfo(info)?.ContainingType?.Name;
                 if (typeName is null || !names.Contains(typeName))
                 {
                     continue;
@@ -347,7 +348,7 @@ public static class CallBindingCheck
     private static (string Id, string Display) Describe(SymbolInfo info)
     {
         // A method group (nameof(Target.Save)) has no Symbol but one candidate: that single candidate is the bound symbol.
-        var single = info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+        var single = info.Symbol ?? (info.CandidateSymbols is [var only] ? only : null);
         if (single is { } symbol)
         {
             return (SymbolId(symbol), (SourceDefinition(symbol)).ToDisplayString(DisplayFormat));

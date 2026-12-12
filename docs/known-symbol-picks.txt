@@ -81,8 +81,6 @@
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ExtractConstantAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ResolveSummaryTargetAsync
 3	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::UpdateXmlDocsFromSignatureAsync
-1	RoslynSentinel.Engines.Basic/CallBindingCheck.cs::CaptureDocumentAsync
-1	RoslynSentinel.Engines.Basic/CallBindingCheck.cs::Describe
 1	RoslynSentinel.Engines.Basic/ChangeNamespaceEngine.cs::ShadowingFactsAsync
 1	RoslynSentinel.Engines.Basic/ChangeSignaturePrimaryConstructor.cs::FindTypeWithPrimaryConstructor
 2	RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeCallArityAsync
@@ -113,8 +111,6 @@
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::SymbolsReferencedBy
 2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::ValidateFieldMap
 2	RoslynSentinel.Engines.Basic/MoveMemberCallBindingCheck.cs::BuildPlanAsync
-1	RoslynSentinel.Engines.Basic/MoveMemberUsings.cs::BuildMissingUsingsEdit
-1	RoslynSentinel.Engines.Basic/MoveSetEdgeAnalyzer.cs::AnalyzeCoreAsync
 1	RoslynSentinel.Engines.Basic/MoveSetPlanner.cs::KeptNamespace
 1	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::DetectLayerViolationsAsync

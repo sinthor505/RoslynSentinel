@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -108,7 +109,7 @@ public static class MoveMemberUsings
             }
 
             var info = sourceModel.GetSymbolInfo(name);
-            var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+            var symbol = CandidateSymbolPick.FromSymbolInfo(info);
             var qualifiedRight = IsRightOfQualifier(name);
             switch (symbol)
             {
