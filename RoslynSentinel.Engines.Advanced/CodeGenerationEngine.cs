@@ -534,7 +534,7 @@ public class CodeGenerationEngine
         // Determine namespace
         var ns = root?.DescendantNodes()
             .OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstOrDefault()?.Name.ToString() ?? "";
+            .FirstInOrderOrDefault()?.Name.ToString() ?? "";
 
         var interfaceName = "I" + className;
 
@@ -641,7 +641,7 @@ public class CodeGenerationEngine
 
         var ns = root?.DescendantNodes()
             .OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstOrDefault()?.Name.ToString() ?? "";
+            .FirstInOrderOrDefault()?.Name.ToString() ?? "";
 
         // Collect properties: explicit body properties + primary constructor parameters (records)
         var properties = new List<(string Name, string Type)>();
@@ -1105,12 +1105,12 @@ public class CodeGenerationEngine
         var fieldName = "_" + char.ToLower(propName[0]) + propName.Substring(1);
         var propType = propNode.Type.WithoutTrivia();
 
-        var typeDecl = propNode.Ancestors().OfType<TypeDeclarationSyntax>().First();
+        var typeDecl = propNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrder();
         var backingField = typeDecl.Members.OfType<FieldDeclarationSyntax>()
-            .FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName));
+            .ExactlyOneOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName));
 
         var fieldInitializer = backingField?.Declaration.Variables
-            .FirstOrDefault(v => v.Identifier.Text == fieldName)?.Initializer;
+            .ExactlyOneOrDefault(v => v.Identifier.Text == fieldName)?.Initializer;
 
         bool hasGetter = propNode.AccessorList?.Accessors.Any(a => a.IsKind(SyntaxKind.GetAccessorDeclaration)) ?? true;
         bool hasSetter = propNode.AccessorList?.Accessors.Any(a => a.IsKind(SyntaxKind.SetAccessorDeclaration)) ?? true;

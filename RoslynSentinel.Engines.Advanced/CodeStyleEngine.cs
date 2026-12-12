@@ -95,7 +95,7 @@ public class CodeStyleEngine
         }
 
         // Only works for properties declared directly inside a class (not an interface or struct)
-        var classNode = prop.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        var classNode = prop.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (classNode == null)
         {
             throw new ToolTargetIneligibleException($"'{propertyName}' must be in a class - this tool does not support interfaces or structs.");
@@ -180,10 +180,10 @@ public class CodeStyleEngine
             throw new ToolInvalidArgumentException("Source invalid.");
         }
 
-        var classNode = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        var classNode = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         var providerField = classNode?.Members.OfType<FieldDeclarationSyntax>()
-            .FirstOrDefault(f => f.Declaration.Type.ToString().Contains("TimeProvider"));
-        var fieldName = providerField?.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? "_timeProvider";
+            .FirstInOrderOrDefault(f => f.Declaration.Type.ToString().Contains("TimeProvider"));
+        var fieldName = providerField?.Declaration.Variables.FirstInOrderOrDefault()?.Identifier.Text ?? "_timeProvider";
 
         var rewriter = new TimeAbstractionRewriter(fieldName);
         var cu = rewriter.Visit(root) as CompilationUnitSyntax;
@@ -192,7 +192,7 @@ public class CodeStyleEngine
             throw new ToolInvalidArgumentException("Source invalid.");
         }
 
-        var newClassNode = cu.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        var newClassNode = cu.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (newClassNode != null && providerField == null)
         {
             // New member: it ends its own line (put in the document's dominant ending) and is the only node formatted.
