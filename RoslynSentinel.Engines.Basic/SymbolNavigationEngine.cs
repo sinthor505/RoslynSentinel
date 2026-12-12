@@ -261,7 +261,7 @@ public class SymbolNavigationEngine
         var seen = new ConcurrentDictionary<string, byte>();
 
         var simpleName = symbolName.Contains('.')
-            ? symbolName.Split('.').Last()
+            ? symbolName.Split('.').LastInOrder()
             : symbolName;
 
         await Parallel.ForEachAsync(searchProjects, async (project, cancellationToken) =>
@@ -901,7 +901,7 @@ public class SymbolNavigationEngine
                     {
                         // Check receiver type name against our set before loading semantic model
                         var receiverTypeSyntax = method.ParameterList.Parameters[0].Type?.ToString() ?? "";
-                        var receiverSimpleName = receiverTypeSyntax.Split('.').Last().Split('<').FirstInOrder();
+                        var receiverSimpleName = receiverTypeSyntax.Split('.').LastInOrder().Split('<').FirstInOrder();
                         if (!targetTypeNames.Contains(receiverSimpleName) && !targetTypeNames.Contains(receiverTypeSyntax))
                         {
                             continue;

@@ -192,7 +192,7 @@ public class DiscoveryEngine
             foreach (var objCreation in root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
             {
                 var createdTypeName = objCreation.Type.ToString();
-                var simpleName = createdTypeName.Split('.').Last().Split('<')[0];
+                var simpleName = createdTypeName.Split('.').LastInOrder().Split('<')[0];
                 if (!simpleName.Contains(typeName, StringComparison.OrdinalIgnoreCase) && !createdTypeName.Contains(typeName, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -210,7 +210,7 @@ public class DiscoveryEngine
                     continue;
                 }
 
-                var simpleName = inferredType.Split('.').Last().Split('<')[0];
+                var simpleName = inferredType.Split('.').LastInOrder().Split('<')[0];
                 if (!simpleName.Contains(typeName, StringComparison.OrdinalIgnoreCase) && !inferredType.Contains(typeName, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -442,7 +442,7 @@ public class DiscoveryEngine
         var sameKindMembers = members.Where(m => MemberOrder(m) == requestedOrder).ToList();
         if (sameKindMembers.Count != 0)
         {
-            var last = sameKindMembers.Last();
+            var last = sameKindMembers.LastInOrder();
             var lineSpan = last.GetLocation().GetLineSpan();
             return new BestInsertionResult(filePath, containerName, memberKind, lineSpan.EndLinePosition.Line + 2, $"After last {memberKind}");
         }
@@ -456,7 +456,7 @@ public class DiscoveryEngine
         }
 
         // All existing members are of a lower kind; insert at the end
-        var lastMember = members.Last();
+        var lastMember = members.LastInOrder();
         var lastLineSpan = lastMember.GetLocation().GetLineSpan();
         return new BestInsertionResult(filePath, containerName, memberKind, lastLineSpan.EndLinePosition.Line + 2, "After last member");
     }
@@ -658,7 +658,7 @@ public class DiscoveryEngine
             {
                 foreach (var attr in attrList.Attributes)
                 {
-                    var attrText = attr.Name.ToString().Split('.').Last();
+                    var attrText = attr.Name.ToString().Split('.').LastInOrder();
                     if (!string.Equals(attrText, bare, StringComparison.OrdinalIgnoreCase) && !string.Equals(attrText, full, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
@@ -668,7 +668,7 @@ public class DiscoveryEngine
                     var parent = attrList.Parent;
                     if (hasBare is not null && !(parent?.ChildNodes().OfType<AttributeListSyntax>().SelectMany(l => l.Attributes).Any(a =>
                     {
-                        var t = a.Name.ToString().Split('.').Last();
+                        var t = a.Name.ToString().Split('.').LastInOrder();
                         return string.Equals(t, hasBare, StringComparison.OrdinalIgnoreCase) || string.Equals(t, hasBare + "Attribute", StringComparison.OrdinalIgnoreCase);
                     }) ?? false))
                     {

@@ -149,7 +149,7 @@ public static class CompilerErrorLookupHelper
 
                 var memberName = match.Groups[2].Value;
 
-                var simpleTypeName = match.Groups[1].Value.Split('.').Last().Split('<').FirstInOrder();
+                var simpleTypeName = match.Groups[1].Value.Split('.').LastInOrder().Split('<').FirstInOrder();
                 var memberNames = await LocateVisibleMemberNamesAsync(simpleTypeName, symbolNavigationEngine, cancellationToken);
 
                 var closestMember = CorrectedLineHint.FindClosest(memberName, memberNames);
@@ -237,7 +237,7 @@ public static class CompilerErrorLookupHelper
         {
             if (diagnostic.Id == "CS0111"
                 && Cs0111DuplicateMemberRegex.Match(diagnostic.Message) is { Success: true } cs0111
-                && cs0111.Groups[1].Value.Split('.').Last() is var typeName
+                && cs0111.Groups[1].Value.Split('.').LastInOrder() is var typeName
                 && duplicatedTypes.Contains(typeName))
             {
                 return $"  This follows from '{typeName}' being declared twice (see its CS0101); removing the extra '{typeName}' declaration fixes this too.";
@@ -374,7 +374,7 @@ public static class CompilerErrorLookupHelper
         }
         else if (diagnostic.Id == "CS1501" && Cs1501CalleeRegex.Match(diagnostic.Message) is { Success: true } cs1501)
         {
-            methodName = cs1501.Groups[1].Value.Split('.').Last();
+            methodName = cs1501.Groups[1].Value.Split('.').LastInOrder();
         }
 
         if (string.IsNullOrEmpty(methodName))
@@ -440,8 +440,8 @@ public static class CompilerErrorLookupHelper
             return null;
         }
 
-        var sourceName = source.Split('.').Last();
-        var targetName = target.Split('.').Last();
+        var sourceName = source.Split('.').LastInOrder();
+        var targetName = target.Split('.').LastInOrder();
         try
         {
             var targetReport = await symbolNavigationEngine.GetTypeHierarchyAsync(target, cancellationToken: cancellationToken);
@@ -452,7 +452,7 @@ public static class CompilerErrorLookupHelper
 
             var sourceReport = await symbolNavigationEngine.GetTypeHierarchyAsync(source, cancellationToken: cancellationToken);
             if (sourceReport.IsInterface
-                || sourceReport.ImplementedInterfaces.Any(i => i.Split('.').Last() == targetName))
+                || sourceReport.ImplementedInterfaces.Any(i => i.Split('.').LastInOrder() == targetName))
             {
                 return null;
             }
@@ -812,7 +812,7 @@ public static class CompilerErrorLookupHelper
         // generic-decorated (e.g. "System.Collections.Generic.List<int>"), so reduce to a simple
         // name before using it as a scope filter. If reduction still doesn't match, the solution-wide
         // fallback below still finds the member by name alone.
-        var simpleTypeName = typeName.Split('.').Last().Split('<').FirstInOrder();
+        var simpleTypeName = typeName.Split('.').LastInOrder().Split('<').FirstInOrder();
 
         List<SymbolLocation> candidates;
         try
@@ -979,7 +979,7 @@ public static class CompilerErrorLookupHelper
         var qualifiedName = match.Groups[1].Value;
         var lastDot = qualifiedName.LastIndexOf('.');
         var simpleTypeName = lastDot >= 0 ? qualifiedName[..lastDot] : qualifiedName;
-        simpleTypeName = simpleTypeName.Split('.').Last();
+        simpleTypeName = simpleTypeName.Split('.').LastInOrder();
         var memberName = lastDot >= 0 ? qualifiedName[(lastDot + 1)..].Split('(').FirstInOrder() : simpleTypeName;
 
         List<SymbolLocation> candidates;
@@ -1035,7 +1035,7 @@ public static class CompilerErrorLookupHelper
         var cs0102 = Cs0102DuplicateTypeMemberRegex.Match(diagnostic.Message);
         if (cs0102.Success)
         {
-            containerName = cs0102.Groups[1].Value.Split('.').Last();
+            containerName = cs0102.Groups[1].Value.Split('.').LastInOrder();
             name = cs0102.Groups[2].Value;
         }
         else if (Cs0101DuplicateNamespaceMemberRegex.Match(diagnostic.Message) is { Success: true } cs0101)
@@ -1126,7 +1126,7 @@ public static class CompilerErrorLookupHelper
         var cs0111Match = Cs0111DuplicateMemberRegex.Match(diagnostic.Message);
         if (cs0111Match.Success)
         {
-            typeName = cs0111Match.Groups[1].Value.Split('.').Last();
+            typeName = cs0111Match.Groups[1].Value.Split('.').LastInOrder();
             memberName = cs0111Match.Groups[2].Value;
         }
         else
