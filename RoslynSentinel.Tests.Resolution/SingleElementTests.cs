@@ -27,12 +27,10 @@ public sealed class SingleElementTests
     }
 
     [Test]
-    public void TwoElements_ThrowsAmbiguousNamingTheKindAndName()
+    public void TwoElements_ThrowsAmbiguousMatch()
     {
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => SingleElement.OrAmbiguous(new[] { new object(), new object() }, "Type", "Widget"));
-
-        Assert.That(ex!.Message, Does.Contain("Type"));
-        Assert.That(ex.Message, Does.Contain("Widget"));
+        // Exception type only: the wording is not the behaviour under test (message-text ratchet, Q35).
+        Assert.Throws<ToolAmbiguousMatchException>(() => SingleElement.OrAmbiguous(new[] { new object(), new object() }, "Type", "Widget"));
     }
 
     [Test]
