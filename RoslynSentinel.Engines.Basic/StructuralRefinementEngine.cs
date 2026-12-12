@@ -145,11 +145,11 @@ public class StructuralRefinementEngine
         var parts = DeclaringPartsInTree(symbol, root!.SyntaxTree, cancellationToken);
         if (parts.Count == 0)
         {
-            var declaringPath = symbol.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree.FilePath ?? string.Empty;
+            var declaringPath = symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.SyntaxTree.FilePath ?? string.Empty;
             throw new ToolTargetIneligibleException($"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'. Next: {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath))}");
         }
 
-        var declarationNode = SelectPart(symbol, parts, parts.FirstOrDefault(p => p.FullSpan.Contains(position)), root.SyntaxTree, filePath);
+        var declarationNode = SelectPart(symbol, parts, RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(parts.Where(p => p.FullSpan.Contains(position)), "Symbol", symbol.Name), root.SyntaxTree, filePath);
 
         var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
         var externalLocations = ExternalReferenceLocations(references, symbol, document.FilePath ?? string.Empty);
@@ -196,7 +196,7 @@ public class StructuralRefinementEngine
         // A single-declarator field matches twice (the FieldDeclarationSyntax and its VariableDeclaratorSyntax);
         // count it once, as the declarator that GetDeclaredSymbol resolves.
         var candidates = declared
-            .Where(n => n is not FieldDeclarationSyntax f || f.Declaration.Variables.Count != 1 || !declared.Contains(f.Declaration.Variables[0]))
+            .Where(n => n is not FieldDeclarationSyntax { Declaration.Variables: [var onlyDeclarator] } || !declared.Contains(onlyDeclarator))
             .ToList();
 
         SyntaxNode? target;
@@ -205,7 +205,7 @@ public class StructuralRefinementEngine
         {
             if (candidates.Count <= 1)
             {
-                target = candidates.FirstOrDefault();
+                target = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(candidates, "Symbol", symbolName);
                 selectedPart = target;
             }
             else

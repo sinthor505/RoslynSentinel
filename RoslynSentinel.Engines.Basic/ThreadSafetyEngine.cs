@@ -43,7 +43,7 @@ public class ThreadSafetyEngine
             throw new ToolTargetIneligibleException("Method '" + methodName + "' has no block body (it is abstract, extern or expression-bodied).");
         }
 
-        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (typeNode == null)
         {
             throw new ToolNotFoundException(
@@ -53,7 +53,7 @@ public class ThreadSafetyEngine
 
         // Check if a field with lockFieldName already exists
         var existingLockField = typeNode.Members.OfType<FieldDeclarationSyntax>()
-        .FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == lockFieldName));
+        .ExactlyOneOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == lockFieldName));
 
         bool addLockField;
         if (existingLockField != null)
@@ -91,7 +91,7 @@ public class ThreadSafetyEngine
 
         if (addLockField)
         {
-            newTypeNode = newTypeNode.InsertNodesBefore(newTypeNode.Members.First(), new[] { lockField });
+            newTypeNode = newTypeNode.InsertNodesBefore(newTypeNode.Members.FirstInOrder(), new[] { lockField });
         }
 
         return new DocumentEditResult
@@ -133,7 +133,7 @@ public class ThreadSafetyEngine
             };
         }
 
-        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault() ?? throw new ToolNotFoundException(
+        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault() ?? throw new ToolNotFoundException(
             $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a semaphore field to. {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows where the method sits.",
             MissingTargetKinds.Type, methodName);
 
@@ -145,7 +145,7 @@ public class ThreadSafetyEngine
         }
 
         // Get the lock object identifier (e.g., "_lock")
-        var lockExpression = lockStatements.First().Expression.ToString().Trim();
+        var lockExpression = lockStatements.FirstInOrder().Expression.ToString().Trim();
 
         // Find ALL lock statements in the entire type that use the same lock object
         var allLockStatementsInType = typeNode.DescendantNodes().OfType<LockStatementSyntax>()
@@ -247,7 +247,7 @@ public class ThreadSafetyEngine
                 ? new[] { SyntaxFactory.Token(SyntaxKind.PrivateKeyword), SyntaxFactory.Token(SyntaxKind.StaticKeyword), SyntaxFactory.Token(SyntaxKind.ReadOnlyKeyword) }
                 : new[] { SyntaxFactory.Token(SyntaxKind.PrivateKeyword), SyntaxFactory.Token(SyntaxKind.ReadOnlyKeyword) });
 
-            newTypeNode = newTypeNode.InsertNodesBefore(newTypeNode.Members.First(), new[] { semaphoreField });
+            newTypeNode = newTypeNode.InsertNodesBefore(newTypeNode.Members.FirstInOrder(), new[] { semaphoreField });
         }
 
         return new DocumentEditResult
@@ -536,7 +536,7 @@ public class ThreadSafetyEngine
 
                     // Outer if body must directly contain a lock statement
                     var lockStmt = outerIf.Statement is BlockSyntax outerBlock
-                        ? outerBlock.Statements.OfType<LockStatementSyntax>().FirstOrDefault()
+                        ? outerBlock.Statements.OfType<LockStatementSyntax>().FirstInOrderOrDefault()
                         : outerIf.Statement as LockStatementSyntax;
                     if (lockStmt == null)
                     {
@@ -544,7 +544,7 @@ public class ThreadSafetyEngine
                     }
 
                     // Lock body must contain an inner if checking the same field
-                    var innerIf = lockStmt.DescendantNodes().OfType<IfStatementSyntax>().FirstOrDefault();
+                    var innerIf = lockStmt.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
                     if (innerIf == null)
                     {
                         continue;

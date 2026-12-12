@@ -138,12 +138,12 @@ public static class TestCategoryTextEditor
         if (edit.Level == TestCategoryLevel.Method)
         {
             declaration = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
-                .FirstOrDefault(m => m.Identifier.Text == edit.MethodName && LineOf(m.Identifier.GetLocation()) == edit.Line);
+                .ExactlyOneOrDefault(m => m.Identifier.Text == edit.MethodName && LineOf(m.Identifier.GetLocation()) == edit.Line);
         }
         else
         {
             declaration = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-                .FirstOrDefault(t => LineOf(t.Identifier.GetLocation()) == edit.Line);
+                .ExactlyOneOrDefault(t => LineOf(t.Identifier.GetLocation()) == edit.Line);
         }
 
         if (declaration is null)
