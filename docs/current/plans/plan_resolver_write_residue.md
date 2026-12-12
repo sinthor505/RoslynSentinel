@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15, 4, 5 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15, 4, 5, 6, 7 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -472,6 +472,7 @@ the last step does not search for `NotImplementedException`.
   `FirstMatchRatchetTests` green after the dispatcher lowers the baselines.
 - Defaults: refuse, never pick the first part; existing correct single-part calls unchanged.
 - Effort: M. Lane: test-writer, then implementer-senior.
+- Done: a8ce6735, f47b6fed (T17 reproduced and fixed; part (b) worked, no RESCOPE; adds `PartialPartsGuard.cs` in Engines.Core/Resolution and `FindSourcePartAsync` in MemberMoveEngine)
 
 ### Step 7 - Attributes: parse and add side (Q6 add, Q8, Q26; T8 part)
 - Files: `RoslynSentinel.Engines.Basic/AttributeTextEditBuilder.cs` (231), `RoslynSentinel.Engines.Basic/DeclarationModifierEngine.cs` (1128),
@@ -495,6 +496,7 @@ the last step does not search for `NotImplementedException`.
   dispatcher lowers the baseline lines that exist (`AddAttributeAsync`, `ReplaceAttributeAsync`).
 - Defaults: output ordering of added lists is the order written.
 - Effort: M. Lane: test-writer, then implementer-senior. Pairs with: Step 6.
+- Done: 9efd2061 (an add of only duplicate attributes returns `EditOutcome.AlreadyInTargetState` with a message; the replace path still takes the first list, `// TODO: Step 8`)
 
 ### Step 8 - Attributes: replace, remove, batch parity (Q6 replace, Q7, plan 4 Q19, Q25, Q33; T8)
 - Files: `RoslynSentinel.Engines.Basic/DeclarationModifierEngine.cs`,
