@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -93,7 +94,7 @@ internal static class ExtractionSolutionOps
         var document = solution.GetDocument(sourceDocument) ?? throw new InvalidOperationException("The source document is not part of the solution.");
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
         var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
-        var sentinel = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == sentinelName)
+        var sentinel = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == sentinelName).ToList(), "class", sentinelName)
             ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' was not found in '{document.Name}'.");
         var directory = Path.GetDirectoryName(document.FilePath) ?? throw new InvalidOperationException($"Document '{document.Name}' has no file path.");
         var path = Path.Combine(directory, targetClassName + ".cs");
@@ -447,7 +448,7 @@ internal static class ExtractionSolutionOps
     {
         var document = solution.GetDocument(sourceDocument) ?? throw new InvalidOperationException("The source document is not part of the solution.");
         var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
-        var sentinel = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == sentinelName)
+        var sentinel = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == sentinelName).ToList(), "class", sentinelName)
             ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' was not found in '{document.Name}'.");
         var names = new HashSet<string>(methodNames);
         var members = new List<MemberDeclarationSyntax>();

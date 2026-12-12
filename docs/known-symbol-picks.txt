@@ -101,8 +101,6 @@
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
 2	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::PairRenames
-1	RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::AddImplDocumentAsync
-1	RoslynSentinel.Engines.Basic/ExtractionSolutionOps.cs::ForwardMethodsAsync
 1	RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs::FindInitializationSourceAsync
 1	RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs::TryAddPlanAsync
 1	RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs::ResolveInstanceReceiver
@@ -112,9 +110,6 @@
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::RequireNoDependentDeclarationsAsync
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveInsertAnchorIndex
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveReplaceTargetAsync
-1	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::LoadClassAsync
-1	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::RefuseSharedMutableState
-1	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::RenameSentinelBackAsync
 2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::CompanionDisplayName
 2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::MoveInstanceMembersAsync

@@ -341,7 +341,7 @@ public class MemberExtractionEngine
         var document = solution.GetDocument(sourceDocument) ?? throw new InvalidOperationException("The source document is not part of the solution.");
         var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
         var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
-        var sentinel = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == sentinelName)
+        var sentinel = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == sentinelName).ToList(), "class", sentinelName)
             ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' was not found in '{document.Name}'.");
         var symbol = model.GetDeclaredSymbol(sentinel, cancellationToken) ?? throw new InvalidOperationException($"Sentinel class '{sentinelName}' has no declared symbol.");
         return await ExtractionSolutionOps.RenameTypeAsync(solution, symbol, className, cancellationToken);
@@ -371,7 +371,7 @@ public class MemberExtractionEngine
         var document = solution.GetDocument(documentId) ?? throw new InvalidOperationException("A document of the extraction is not part of the solution.");
         var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no C# syntax tree.");
         var model = await document.GetSemanticModelAsync(cancellationToken) ?? throw new InvalidOperationException($"Document '{document.Name}' has no semantic model.");
-        var declaration = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstOrDefault(c => c.Identifier.ValueText == name)
+        var declaration = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == name).ToList(), "class", name)
             ?? throw new InvalidOperationException($"Class '{name}' was not found in '{document.Name}'.");
         var symbol = model.GetDeclaredSymbol(declaration, cancellationToken) ?? throw new InvalidOperationException($"Class '{name}' has no declared symbol.");
         return (declaration, model, symbol);
@@ -416,7 +416,7 @@ public class MemberExtractionEngine
             }
         }
 
-        static bool HasInitializer(IFieldSymbol field) => field.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is VariableDeclaratorSyntax { Initializer: not null };
+        static bool HasInitializer(IFieldSymbol field) => SingleElement.OrAmbiguous(field.DeclaringSyntaxReferences, "field", field.Name)?.GetSyntax() is VariableDeclaratorSyntax { Initializer: not null };
     }
 
     // Referenced: a use of the field other than a constructor's `field = expr;` / `this.field = expr;` statement. AssignedOtherwise: such a statement whose value is not a constructor parameter.
