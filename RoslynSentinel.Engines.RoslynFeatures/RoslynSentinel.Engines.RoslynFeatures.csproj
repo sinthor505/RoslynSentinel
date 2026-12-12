@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
     <RootNamespace>RoslynSentinel.Engines.RoslynFeatures</RootNamespace>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +19,7 @@
 
   <ItemGroup>
     <Using Include="RoslynSentinel.Common" />
+    <Using Include="RoslynSentinel.Common.Utilities" />
   </ItemGroup>
 
   <ItemGroup>

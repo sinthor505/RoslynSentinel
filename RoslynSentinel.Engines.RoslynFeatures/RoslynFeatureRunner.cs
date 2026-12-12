@@ -67,8 +67,8 @@ public sealed class RoslynFeatureRunner(RoslynFeatureHost host)
             return (new FeatureResult { Outcome = FeatureOutcome.SelectorAmbiguous, Provider = provider, Offers = offers }, []);
         }
 
-        var chosen = matches.Single();
-        var selected = candidates.Single(c => ReferenceEquals(c.Offer, chosen)).Action;
+        var chosen = matches.ExactlyOne();
+        var selected = candidates.ExactlyOne(c => ReferenceEquals(c.Offer, chosen)).Action;
         if (selected is CodeActionWithOptions)
         {
             return (new FeatureResult { Outcome = FeatureOutcome.OptionsRequired, Provider = provider, Offers = offers }, []);
@@ -235,7 +235,7 @@ public sealed class RoslynFeatureRunner(RoslynFeatureHost host)
                 }
 
                 var applies = operations.OfType<ApplyChangesOperation>().ToList();
-                var next = applies.Count == 1 ? applies.Single().ChangedSolution.GetDocument(current.Id) : null;
+                var next = applies.Count == 1 ? applies.ExactlyOne().ChangedSolution.GetDocument(current.Id) : null;
                 if (next is null)
                 {
                     // Not a plain single-solution change: let the converter classify it against the original.
@@ -291,7 +291,7 @@ public sealed class RoslynFeatureRunner(RoslynFeatureHost host)
                 return new FeatureResult { Outcome = FeatureOutcome.SelectorAmbiguous, Provider = provider, Offers = offers };
             }
 
-            var action = (CodeActionWithOptions)dialogs.Single().Action;
+            var action = (CodeActionWithOptions)dialogs.ExactlyOne().Action;
 
             var type = await FindTypeAtSpanAsync(document, span, ct).ConfigureAwait(false);
             if (type is null)
