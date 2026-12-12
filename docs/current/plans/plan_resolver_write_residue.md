@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15, 4, 5 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -420,6 +420,7 @@ the last step does not search for `NotImplementedException`.
   the dispatcher lowers the `SafeDeleteSymbolAsync` baseline.
 - Defaults: reference checks as today (Q32); a retry row that cannot be verified carries facts only.
 - Effort: M. Lane: test-writer, then implementer-senior.
+- Done: f4a569d2 (also: a same-file partial method definition/implementation pair is now Ambiguous without a selector; a line/column on a usage with several same-file parts is Ambiguous)
 
 ### Step 5 - Primary-constructor ChangeSignature and RemoveConstructorParameter (Q13, Q14; T6, T7)
 - Files: `RoslynSentinel.Engines.Basic/ChangeSignaturePrimaryConstructor.cs` (88), `RoslynSentinel.Engines.Basic/SignatureEditEngine.cs` (2511),
@@ -443,6 +444,7 @@ the last step does not search for `NotImplementedException`.
   lowers the baselines (including the name-keyed entry for `RemoveConstructorParameterAsync`, `FirstMatchRatchetTests.cs:192`).
 - Defaults: a container or snippet that is absent keeps today's behaviour.
 - Effort: M. Lane: test-writer, then implementer-senior. Pairs with: Step 4.
+- Done: 2153a047 (also: a non-matching `contextSnippet` on a single primary-constructor type is now NotFound; it was ignored)
 
 ### Step 6 - MoveMember into a partial target (Q1, Q5, Q10 B; T4, T17)
 - Files: `RoslynSentinel.Engines.Basic/MemberMoveEngine.cs` (2309), `RoslynSentinel.Tests.Tools.Basic/MoveMemberRefusalTests.cs`,
