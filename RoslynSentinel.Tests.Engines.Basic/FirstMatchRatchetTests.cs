@@ -21,7 +21,7 @@ public class FirstMatchRatchetTests
 {
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
 
-    private static bool IsProductionProject(string projectName) =>
+    internal static bool IsProductionProject(string projectName) =>
     projectName == "RoslynSentinel.Common"
     || projectName == "RoslynSentinel.Git"
     || projectName.StartsWith("RoslynSentinel.Engines.", StringComparison.Ordinal)
@@ -233,12 +233,12 @@ public class FirstMatchRatchetTests
             }
         }
 
-        var unexpected = actual.Keys.Where(key => !Baseline.ContainsKey(key)).ToList();
-        var stale = Baseline.Keys.Where(key => !actual.ContainsKey(key)).Order(StringComparer.Ordinal).ToList();
-        var countMismatch = Baseline
-            .Where(entry => actual.TryGetValue(entry.Key, out var count) && count != entry.Value)
-            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
-            .Select(entry => $"  {entry.Key}: baseline says {entry.Value}, tree has {actual[entry.Key]}")
+        // Intentional: decreases are accepted while plan_explicit_intent_selection_migration renames picks; its Step 9 switches back to strict.
+        var refused = RefusedKeys(actual, Baseline, tolerateDecreases: true);
+        var unexpected = refused.Where(key => !Baseline.ContainsKey(key)).ToList();
+        var countMismatch = refused
+            .Where(key => Baseline.ContainsKey(key))
+            .Select(key => $"  {key}: baseline says {Baseline[key]}, tree has {actual.GetValueOrDefault(key)}")
             .ToList();
 
         var problems = new List<string>();
@@ -252,18 +252,85 @@ public class FirstMatchRatchetTests
 
         if (countMismatch.Count > 0)
         {
-            problems.Add("Name-keyed pick count differs from the baseline for a baselined member. A higher count is a new silent "
-                + "first-match pick to route through a lookup helper; a lower count means the baseline value must shrink to match:"
+            problems.Add("Name-keyed pick count is higher than the baseline for a baselined member. A higher count is a new silent "
+                + "first-match pick to route through a lookup helper:"
                 + Environment.NewLine + string.Join(Environment.NewLine, countMismatch));
         }
 
-        if (stale.Count > 0)
+        Assert.That(problems, Is.Empty, string.Join(Environment.NewLine + Environment.NewLine, problems));
+    }
+
+    /// <summary>
+    /// Keys of <paramref name="actual"/> (and, in strict mode, of <paramref name="baseline"/>) that the baseline refuses.
+    /// Strict: any difference - a higher or lower count, a new key or a stale key. Tolerant: only a key whose actual count
+    /// exceeds the baseline count or that is absent from the baseline. Returned in ordinal order.
+    /// </summary>
+    internal static List<string> RefusedKeys(
+        IReadOnlyDictionary<string, int> actual,
+        IReadOnlyDictionary<string, int> baseline,
+        bool tolerateDecreases)
+    {
+        var refused = new List<string>();
+        foreach (var (key, count) in actual)
         {
-            problems.Add("Stale baseline entries (no longer present in the tree). Remove them so the baseline only shrinks:"
-                + Environment.NewLine + string.Join(Environment.NewLine, stale.Select(key => "  " + key)));
+            var allowed = baseline.GetValueOrDefault(key);
+            if (tolerateDecreases ? count > allowed : count != allowed)
+            {
+                refused.Add(key);
+            }
         }
 
-        Assert.That(problems, Is.Empty, string.Join(Environment.NewLine + Environment.NewLine, problems));
+        if (!tolerateDecreases)
+        {
+            refused.AddRange(baseline.Keys.Where(key => !actual.ContainsKey(key)));
+        }
+
+        refused.Sort(StringComparer.Ordinal);
+        return refused;
+    }
+
+    private static readonly IReadOnlyDictionary<string, int> RatchetBaselineSample = new Dictionary<string, int>
+    {
+        ["a.cs::M"] = 2,
+        ["b.cs::N"] = 1,
+    };
+
+    [Test]
+    public void Compare_Tolerant_LowerCountIsAccepted()
+    {
+        var actual = new Dictionary<string, int> { ["a.cs::M"] = 1, ["b.cs::N"] = 1 };
+        Assert.That(RefusedKeys(actual, RatchetBaselineSample, tolerateDecreases: true), Is.Empty);
+
+        var removed = new Dictionary<string, int> { ["a.cs::M"] = 2 };
+        Assert.That(RefusedKeys(removed, RatchetBaselineSample, tolerateDecreases: true), Is.Empty);
+    }
+
+    [Test]
+    public void Compare_Tolerant_HigherCountIsRefused()
+    {
+        var actual = new Dictionary<string, int> { ["a.cs::M"] = 3, ["b.cs::N"] = 1 };
+        Assert.That(RefusedKeys(actual, RatchetBaselineSample, tolerateDecreases: true), Is.EqualTo(new[] { "a.cs::M" }));
+    }
+
+    [Test]
+    public void Compare_Tolerant_NewKeyIsRefused()
+    {
+        var actual = new Dictionary<string, int> { ["a.cs::M"] = 2, ["b.cs::N"] = 1, ["c.cs::P"] = 1 };
+        Assert.That(RefusedKeys(actual, RatchetBaselineSample, tolerateDecreases: true), Is.EqualTo(new[] { "c.cs::P" }));
+    }
+
+    [Test]
+    public void Compare_Strict_LowerCountIsRefused()
+    {
+        var actual = new Dictionary<string, int> { ["a.cs::M"] = 1, ["b.cs::N"] = 1 };
+        Assert.That(RefusedKeys(actual, RatchetBaselineSample, tolerateDecreases: false), Is.EqualTo(new[] { "a.cs::M" }));
+    }
+
+    [Test]
+    public void Compare_Strict_RemovedKeyIsRefused()
+    {
+        var actual = new Dictionary<string, int> { ["a.cs::M"] = 2 };
+        Assert.That(RefusedKeys(actual, RatchetBaselineSample, tolerateDecreases: false), Is.EqualTo(new[] { "b.cs::N" }));
     }
 
     private const string SymbolPickBaselinePath = "docs/known-symbol-picks.txt";
@@ -438,25 +505,18 @@ public class FirstMatchRatchetTests
         }
 
         var baseline = ReadSymbolPickBaseline();
-        var changed = actual
-            .Where(entry => baseline.GetValueOrDefault(entry.Key) != entry.Value)
-            .Select(entry => $"{entry.Value}\t{entry.Key}")
-            .ToList();
-        var stale = baseline.Keys.Where(key => !actual.ContainsKey(key)).Order(StringComparer.Ordinal).ToList();
+
+        // Intentional: decreases are accepted while plan_explicit_intent_selection_migration renames picks; its Step 9 switches back to strict.
+        var refused = RefusedKeys(actual, baseline, tolerateDecreases: true);
+        var changed = refused.Select(key => $"{actual[key]}\t{key}").ToList();
 
         var problems = new List<string>();
         if (changed.Count > 0)
         {
-            problems.Add("Symbol picks differ from " + SymbolPickBaselinePath + ". A pick by position over syntax or symbols guesses "
-                + "a target; resolve it through a shared lookup that refuses several matches. A count that went down must be "
-                + "lowered in the file. Lines as the tree has them now:"
+            problems.Add("Symbol picks exceed " + SymbolPickBaselinePath + ". A pick by position over syntax or symbols guesses "
+                + "a target; resolve it through a shared lookup that refuses several matches. "
+                + "Lines as the tree has them now:"
                 + Environment.NewLine + string.Join(Environment.NewLine, changed));
-        }
-
-        if (stale.Count > 0)
-        {
-            problems.Add("Stale lines in " + SymbolPickBaselinePath + " (no pick left). Remove them:"
-                + Environment.NewLine + string.Join(Environment.NewLine, stale));
         }
 
         Assert.That(problems, Is.Empty, string.Join(Environment.NewLine + Environment.NewLine, problems));
