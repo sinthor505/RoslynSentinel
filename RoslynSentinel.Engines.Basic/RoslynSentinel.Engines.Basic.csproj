@@ -19,6 +19,7 @@
 
 	<ItemGroup>
 	  <Using Include="RoslynSentinel.Common" />
+	  <Using Include="RoslynSentinel.Common.Utilities" />
 	</ItemGroup>
 
 	<ItemGroup>
