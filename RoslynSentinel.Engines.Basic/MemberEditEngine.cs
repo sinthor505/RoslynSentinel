@@ -894,7 +894,7 @@ public class MemberEditEngine
     {
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         var typeSymbol = semanticModel?.GetDeclaredSymbol(typeNode, cancellationToken);
-        return typeSymbol == null ? null : await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePath, typeSymbol, cancellationToken);
+        return typeSymbol == null ? null : await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePath, typeSymbol, typeNode, cancellationToken);
     }
 
     /// <summary>

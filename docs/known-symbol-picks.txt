@@ -154,7 +154,7 @@
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::SeveralDeclarations
 1	RoslynSentinel.Engines.Basic/StaticConversionEdits.cs::FindInstanceStateUses
 1	RoslynSentinel.Engines.Basic/StaticConversionEngine.cs::MakeMethodStaticAsync
-4	RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs::SafeDeleteSymbolAsync
+2	RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs::SafeDeleteSymbolAsync
 2	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildCallGraphNodeAsync
 1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildFindReferencesNextCall
 1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::DescribeReadSelection

@@ -141,14 +141,15 @@ public class StructuralRefinementEngine
         RequireDeletableDeclaration(symbol);
 
         // The position may sit on a usage; remove the symbol's declaration, not the reference node.
-        var declaringReference = symbol.DeclaringSyntaxReferences.FirstOrDefault(r => r.SyntaxTree == root!.SyntaxTree);
-        if (declaringReference == null)
+        // Several parts: the one whose span contains the position; a position on a usage selects none and is ambiguous.
+        var parts = DeclaringPartsInTree(symbol, root!.SyntaxTree, cancellationToken);
+        if (parts.Count == 0)
         {
             var declaringPath = symbol.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree.FilePath ?? string.Empty;
             throw new ToolTargetIneligibleException($"'{symbol.Name}' is declared in {Path.GetFileName(declaringPath)}, not in '{filePath}'. Next: {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", declaringPath))}");
         }
 
-        var declarationNode = await declaringReference.GetSyntaxAsync(cancellationToken);
+        var declarationNode = SelectPart(symbol, parts, parts.FirstOrDefault(p => p.FullSpan.Contains(position)), root.SyntaxTree, filePath);
 
         var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
         var externalLocations = ExternalReferenceLocations(references, symbol, document.FilePath ?? string.Empty);
@@ -199,21 +200,27 @@ public class StructuralRefinementEngine
             .ToList();
 
         SyntaxNode? target;
+        SyntaxNode? selectedPart = null;
         if (string.IsNullOrWhiteSpace(contextSnippet))
         {
             if (candidates.Count <= 1)
             {
                 target = candidates.FirstOrDefault();
+                selectedPart = target;
             }
             else
             {
-                target = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(candidates, "Symbol", symbolName,
+                var match = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidates, "Symbol", symbolName,
                     retryCall: firstLine => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbolName), ("contextSnippet", firstLine)));
+                target = match?.Node;
+                // A match with several parts has no selected part: the delete reports the parts as ambiguous.
+                selectedPart = match is { Parts.Count: 1 } ? target : null;
             }
         }
         else
         {
             target = candidates.Count == 0 ? null : ResolveSnippetOwner(sourceText, candidates, contextSnippet, lineBefore, lineAfter);
+            selectedPart = target;
         }
 
         if (target == null)
@@ -234,7 +241,8 @@ public class StructuralRefinementEngine
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Symbol, symbolName, $"No symbol could be resolved for '{symbolName}' at the matched location of '{filePath}': the matched node ({target.GetType().Name}) is not a declaration that resolves to a symbol.", filePath.ToString());
         }
 
-        return await SafeDeleteSymbolAsync(filePath, symbol, cancellationToken);
+        // Several parts of one partial type collapse to one match with no selector; the delete then reports them as ambiguous.
+        return await SafeDeleteSymbolAsync(filePath, symbol, selectedPart, cancellationToken);
     }
 
     /// <summary>
@@ -392,6 +400,45 @@ public class StructuralRefinementEngine
     }
 
     /// <summary>
+    /// The declarations of <paramref name="symbol"/> in <paramref name="tree"/> (the syntax tree of the file the caller named);
+    /// declarations in other files are not candidate parts.
+    /// </summary>
+    private static List<SyntaxNode> DeclaringPartsInTree(ISymbol symbol, SyntaxTree tree, CancellationToken cancellationToken)
+    {
+        return symbol.DeclaringSyntaxReferences
+            .Where(r => r.SyntaxTree == tree
+                || (!string.IsNullOrEmpty(tree.FilePath) && string.Equals(r.SyntaxTree.FilePath, tree.FilePath, StringComparison.OrdinalIgnoreCase)))
+            .Select(r => r.GetSyntax(cancellationToken))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Picks the one declaration to delete: <paramref name="selectedPart"/> when it is one of <paramref name="parts"/>, the only
+    /// part when there is one, and an ambiguity (one row per part, nothing written) when there are several and none is selected.
+    /// </summary>
+    private static SyntaxNode SelectPart(ISymbol symbol, IReadOnlyList<SyntaxNode> parts, SyntaxNode? selectedPart, SyntaxTree tree, FilePathWrapper filePath)
+    {
+        if (selectedPart != null && parts.FirstOrDefault(p => p.Span == selectedPart.Span) is { } selected)
+        {
+            return selected;
+        }
+
+        if (parts.Count == 1)
+        {
+            return parts[0];
+        }
+
+        var text = tree.GetText();
+        var described = parts.Select(p => RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeNode(p, symbol.Name, text)).ToList();
+        var rows = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, filePath.ToString());
+        var lines = described.Select(d => d.StartLine.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        throw new ToolAmbiguousMatchException(
+            $"'{symbol.Name}' has {parts.Count} declarations in '{filePath}', starting at line {string.Join(", ", lines)}; exactly one is deleted. "
+            + $"Next: retry {ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath.ToString()), ("symbolName", symbol.Name))} with the contextSnippet of the candidate row to delete.",
+            rows);
+    }
+
+    /// <summary>
     /// Refuses a delete whose resolved symbol is not a type or member declaration. A position on
     /// <c>namespace X;</c> resolves to the namespace, and the declaration-span exclusion in
     /// <see cref="ExternalReferenceLocations"/> would otherwise let the whole namespace be deleted.
@@ -415,7 +462,17 @@ public class StructuralRefinementEngine
     /// <summary>
     /// Safe deletes a symbol only if it has no usages in the entire solution (handle-based resolution).
     /// </summary>
-    public async Task<DocumentEditResult> SafeDeleteSymbolAsync(FilePathWrapper filePath, ISymbol symbol, CancellationToken cancellationToken = default)
+    public Task<DocumentEditResult> SafeDeleteSymbolAsync(FilePathWrapper filePath, ISymbol symbol, CancellationToken cancellationToken = default)
+    {
+        return SafeDeleteSymbolAsync(filePath, symbol, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Safe deletes one declaration of a symbol (handle-based resolution). The candidate parts are the symbol's declarations
+    /// in the syntax tree of <paramref name="filePath"/>: <paramref name="selectedPart"/> picks one of them, a single part is
+    /// deleted as is, and several parts with no selector are an ambiguity (nothing is written).
+    /// </summary>
+    public async Task<DocumentEditResult> SafeDeleteSymbolAsync(FilePathWrapper filePath, ISymbol symbol, SyntaxNode? selectedPart, CancellationToken cancellationToken = default)
     {
         RequireDeletableDeclaration(symbol);
 
@@ -439,15 +496,9 @@ public class StructuralRefinementEngine
 
         var warnings = await FindStringLiteralMatchWarningAsync(solution, symbol, filePath, cancellationToken);
 
-        // Find the node that declares this symbol in the document
-        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
-        if (semanticModel == null)
-        {
-            throw new ToolInvalidArgumentException($"Could not get the semantic model of '{filePath}'; the file did not compile far enough to analyze.");
-        }
-
-        var node = root.DescendantNodes().FirstOrDefault(n =>
-            SymbolEqualityComparer.Default.Equals(semanticModel.GetDeclaredSymbol(n, cancellationToken), symbol));
+        // The declarations of this symbol in the document; one of them is deleted.
+        var parts = DeclaringPartsInTree(symbol, root.SyntaxTree, cancellationToken);
+        var node = parts.Count == 0 ? null : SelectPart(symbol, parts, selectedPart, root.SyntaxTree, filePath);
 
         if (node == null)
         {
