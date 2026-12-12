@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (Step commits in each Done line); part A IMPLEMENTED (49f02679); Step 7 waits for the SemanticFindReplace NRE blocker fix (dd55860f). Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (Step commits in each Done line); part A IMPLEMENTED (49f02679); Step 7 done (NRE blocker dd55860f fixed in 62e72002); Step 8 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -267,6 +267,7 @@ Sizing (tiers as in Grounding):
   `ProjectReference`s show) pass one at a time; ban and ratchet tests pass.
 - Defaults: as Step 5; a file that peer sessions hold is deferred, not skipped silently: report it and finish when it frees.
 - Effort: L
+- Done: 05439272, 9520738f, b6bf6541, 96600496, 2c980f49, 88221cf9 (classified A-L); 6e71e70d, d215b785, a66a83bd, b6803081, 73e082cf, c6b4d967, 84ffb1de, 1070fe24, 655224fd, 95273d59, e7f65819 (classified M-Z); sweep 7712da9c, d2018122, a353b75d, fd74c8fe, 2a130f22, 363fc0c4; enforce 76ef3a95. RS0030 214 after the classified rewrites -> 0; 0 skipped, 0 hand fixes. 8 classified sites were deferred with `// TODO:` and an INBOX line (CrefQualifier H1, MoveAllTypesToFilesForDocumentAsync indexer, 2 H1 in MemberMoveEngine, SemanticReplaceEngine file-name fallback, 3 indexer picks) and renamed mechanically by the sweep.
 
 ### Step 8 - Engines.Advanced
 - Files: csproj, about 26 files with sites (262 lines at 2026-12-12), `IntentSelectionBanTests.cs`.
