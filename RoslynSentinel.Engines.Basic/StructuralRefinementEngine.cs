@@ -273,7 +273,7 @@ public class StructuralRefinementEngine
             SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
         }
 
-        return owners.Count == 1 ? owners.Single() : null;
+        return owners.Count == 1 ? owners.ExactlyOne() : null;
     }
 
     /// <summary>

@@ -185,7 +185,7 @@ public static class OutlineWalker
                 continue;
             }
 
-            var match = result.Matches.Single();
+            var match = result.Matches.ExactlyOne();
             if (match.Start >= declaration.Span.Start && match.Start < declaration.Span.End)
             {
                 return candidate;

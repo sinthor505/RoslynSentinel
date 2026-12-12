@@ -180,7 +180,7 @@ public static class SnippetSymbolLocator
                     continue;
                 }
 
-                var match = result.Matches.Single();
+                var match = result.Matches.ExactlyOne();
                 var named = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), name, cancellationToken);
                 if (named.Count == 1 && SymbolEqualityComparer.Default.Equals(named[0], symbol.OriginalDefinition))
                 {
@@ -355,7 +355,7 @@ public static class SnippetSymbolLocator
                 return false;
             }
 
-            var match = result.Matches.Single();
+            var match = result.Matches.ExactlyOne();
             var named = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), symbolName, cancellationToken);
             return named.Count == 1 && SymbolEqualityComparer.Default.Equals(named[0], symbol.OriginalDefinition);
         }
@@ -521,7 +521,7 @@ public static class SnippetSymbolLocator
                     return false;
                 }
 
-                var match = result.Matches.Single();
+                var match = result.Matches.ExactlyOne();
                 var picked = InspectSpan(root, model, text, new TextSpan(match.Start, match.Length), cancellationToken);
                 return SymbolEqualityComparer.Default.Equals(picked?.OriginalDefinition, symbol.OriginalDefinition);
             }
@@ -656,7 +656,7 @@ public static class SnippetSymbolLocator
                     return false;
                 }
 
-                var match = result.Matches.Single();
+                var match = result.Matches.ExactlyOne();
                 var found = Outermost(DeclaredInSpan(node.SyntaxTree.GetRoot(), new TextSpan(match.Start, match.Length)));
                 return found is [var onlyFound] && onlyFound.Node == node;
             }

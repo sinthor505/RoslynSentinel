@@ -1061,7 +1061,7 @@ public class BasicRefactoringEngine
         MethodDeclarationSyntax? method = null;
         if (contextSnippet != null)
         {
-            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.Single().Start : -1;
+            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.ExactlyOne().Start : -1;
             if (pos >= 0)
             {
                 method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
@@ -1103,7 +1103,7 @@ public class BasicRefactoringEngine
         MethodDeclarationSyntax? method = null;
         if (contextSnippet != null)
         {
-            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.Single().Start : -1;
+            var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.ExactlyOne().Start : -1;
             if (pos >= 0)
             {
                 method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
