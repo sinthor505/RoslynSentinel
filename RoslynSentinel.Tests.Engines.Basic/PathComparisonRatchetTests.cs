@@ -68,6 +68,9 @@ public class PathComparisonRatchetTests
     {
         "Where", "First", "FirstOrDefault", "Single", "SingleOrDefault", "Last", "LastOrDefault",
         "Any", "All", "Count", "SkipWhile", "TakeWhile", "Exists", "Find", "FindAll",
+        // The IntentSelection helpers that replace First/Last/Single (plan_explicit_intent_selection_migration): a renamed scan must stay counted.
+        "AnyOne", "AnyOneOrDefault", "FirstInOrder", "FirstInOrderOrDefault", "LastInOrder", "LastInOrderOrDefault",
+        "ExactlyOne", "ExactlyOneOrDefault",
     };
 
     // True when the subtree reads a member with this name ("x.Name" or the "?.Name" binding form).
