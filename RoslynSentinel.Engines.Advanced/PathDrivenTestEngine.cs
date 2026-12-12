@@ -59,25 +59,25 @@ public class PathDrivenTestEngine
                 $"// ErrorDetails: Method '{methodName}' not found in {filePath}.");
         }
 
-        var method = methods.Count == 1
-            ? methods[0]
+        var method = methods is [var onlyMethod]
+            ? onlyMethod
             : disambiguateLine.HasValue
-                ? methods.FirstOrDefault(m =>
+                ? methods.AnyOneOrDefault(m =>
                 {
                     var span = m.GetLocation().GetLineSpan();
                     return disambiguateLine.Value >= span.StartLinePosition.Line + 1
                         && disambiguateLine.Value <= span.EndLinePosition.Line + 1;
-                }) ?? methods[0]
-                : methods[0];
+                }) ?? methods.FirstInOrder()
+                : methods.FirstInOrder();
 
-        var classNode = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        var classNode = method.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         var className = classNode?.Identifier.Text ?? "UnknownClass";
         var ns = classNode?.Ancestors().OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstOrDefault()?.Name.ToString() ?? "Global";
+            .FirstInOrderOrDefault()?.Name.ToString() ?? "Global";
 
         var ctorParams = classNode?.Members
             .OfType<ConstructorDeclarationSyntax>()
-            .FirstOrDefault()?.ParameterList.Parameters.ToList() ?? [];
+            .FirstInOrderOrDefault()?.ParameterList.Parameters.ToList() ?? [];
 
         var interfaceParams = ctorParams
             .Where(p =>

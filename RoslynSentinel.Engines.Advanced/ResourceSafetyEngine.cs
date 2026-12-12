@@ -120,7 +120,8 @@ public class ResourceSafetyEngine
                     continue;
                 }
 
-                var disposeMethod = classNode.Members.OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Identifier.Text == "Dispose");
+                // TODO: confirm intent: first Dispose overload in declaration order is analysed; other overloads are ignored
+                var disposeMethod = classNode.Members.OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault(m => m.Identifier.Text == "Dispose");
                 if (disposeMethod?.Body == null)
                 {
                     continue;
@@ -143,7 +144,7 @@ public class ResourceSafetyEngine
                         continue;
                     }
 
-                    var fieldDecl = classNode.Members.OfType<FieldDeclarationSyntax>().FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName));
+                    var fieldDecl = classNode.Members.OfType<FieldDeclarationSyntax>().AnyOneOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == fieldName));
                     var line = (fieldDecl?.GetLocation().GetLineSpan().StartLinePosition.Line + 1) ?? 0;
                     results.Add($"{target.Document.FilePath ?? target.Document.Name}:{line} " + $"- Class '{classNode.Identifier.Text}': IDisposable field '{fieldName}' is never disposed in Dispose(). " + "Call Dispose() on it to release unmanaged resources.");
                 }
@@ -214,7 +215,7 @@ public class ResourceSafetyEngine
                     continue;
                 }
 
-                var finalizer = classDecl.Members.OfType<DestructorDeclarationSyntax>().FirstOrDefault();
+                var finalizer = classDecl.Members.OfType<DestructorDeclarationSyntax>().AnyOneOrDefault();
                 if (finalizer == null)
                 {
                     continue;
