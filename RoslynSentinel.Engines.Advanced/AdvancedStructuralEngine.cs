@@ -79,7 +79,7 @@ public class StructuralRefactoringEngine
             var factoryMethod = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName(className), "Create").AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.StaticKeyword)).WithParameterList(constructor.ParameterList).WithBody(SyntaxFactory.Block(SyntaxFactory.ReturnStatement(SyntaxFactory.ObjectCreationExpression(SyntaxFactory.ParseTypeName(className)).WithArgumentList(SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(constructor.ParameterList.Parameters.Select(p => SyntaxFactory.Argument(SyntaxFactory.IdentifierName(p.Identifier)))))))));
             // The new modifier takes over the leading trivia of the first modifier it replaces (or of the identifier when
             // there was none), so the constructor's indentation and comments stay in place.
-            var ctorFirstToken = constructor.Modifiers.Count > 0 ? constructor.Modifiers[0] : constructor.Identifier;
+            var ctorFirstToken = constructor.Modifiers is [var firstModifier, ..] ? firstModifier : constructor.Identifier;
             var privateToken = SyntaxFactory.Token(ctorFirstToken.LeadingTrivia, SyntaxKind.PrivateKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space));
             var ctorWithoutLeadingTrivia = constructor.Modifiers.Count > 0 ? constructor : constructor.WithIdentifier(constructor.Identifier.WithLeadingTrivia());
             var privateCtor = ctorWithoutLeadingTrivia.WithModifiers(SyntaxFactory.TokenList(privateToken));
@@ -515,9 +515,9 @@ public class StructuralRefactoringEngine
         // The constant is a new first member: a line break after it, the formatter annotation, and a blank line between it
         // and the member that used to come first.
         var members = newType.Members;
-        if (members.Count > 0)
+        if (members is [var firstMember, ..])
         {
-            members = members.Replace(members[0], members[0].WithLeadingTrivia(WithBlankLineSeparator(members[0].GetLeadingTrivia())));
+            members = members.Replace(firstMember, firstMember.WithLeadingTrivia(WithBlankLineSeparator(firstMember.GetLeadingTrivia())));
         }
 
         var annotatedConst = constDecl.WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed).WithAdditionalAnnotations(Formatter.Annotation);
@@ -621,7 +621,7 @@ public class StructuralRefactoringEngine
             throw new ToolNotFoundException($"Method '{methodName}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
         }
 
-        if (method.ParameterList.Parameters.Count != 1)
+        if (method.ParameterList.Parameters is not [var parameter])
         {
             throw new ToolTargetIneligibleException($"Cannot convert '{methodName}' to an indexer - it must have exactly one parameter (has {method.ParameterList.Parameters.Count}).");
         }
@@ -650,7 +650,6 @@ public class StructuralRefactoringEngine
 
         // Exclude modifiers that are invalid on indexers (static, abstract, extern, etc.)
         var validModifiers = method.Modifiers.Where(m => !m.IsKind(SyntaxKind.StaticKeyword) && !m.IsKind(SyntaxKind.AbstractKeyword) && !m.IsKind(SyntaxKind.ExternKeyword)).ToArray();
-        var parameter = method.ParameterList.Parameters[0];
         var indexer = SyntaxFactory.IndexerDeclaration(method.ReturnType).AddModifiers(validModifiers).WithParameterList(SyntaxFactory.BracketedParameterList(SyntaxFactory.SingletonSeparatedList(parameter))).WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.SingletonList(SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration).WithBody(getterBody))));
         return new DocumentEditResult
         {
@@ -1485,6 +1484,7 @@ public class StructuralRefactoringEngine
                     throw new ToolTargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
                 }
 
+                // TODO: not rewritten to a list pattern: editable[0] is guarded only by the earlier Count > 1 throw plus the implemented.Count > 0 branch, so a pattern would need an extra unreachable throw
                 if (editable[0].Declaration.ParameterList.Parameters.Count != allParams.Count)
                 {
                     throw new ToolTargetIneligibleException($"'{methodName}' implements {Describe([editable[0].Member])}, but that declaration has a different parameter count, so the parameters cannot be mapped by position. Nothing was changed.");
@@ -1789,7 +1789,7 @@ public class StructuralRefactoringEngine
             if (target is MethodDeclarationSyntax meth && meth.Body != null)
             {
                 var stmts = meth.Body.Statements;
-                if (stmts.Count == 1 && stmts[0] is ReturnStatementSyntax ret && ret.Expression != null)
+                if (stmts is [ReturnStatementSyntax ret] && ret.Expression != null)
                 {
                     newTarget = meth.WithBody(null).WithExpressionBody(SyntaxFactory.ArrowExpressionClause(ret.Expression)).WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
                 }
@@ -1801,7 +1801,7 @@ public class StructuralRefactoringEngine
             else if (target is PropertyDeclarationSyntax prop && prop.AccessorList != null)
             {
                 var getter = prop.AccessorList.Accessors.ExactlyOneOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
-                if (getter?.Body?.Statements.Count == 1 && getter.Body.Statements[0] is ReturnStatementSyntax pret && pret.Expression != null)
+                if (getter?.Body is { Statements: [ReturnStatementSyntax pret] } && pret.Expression != null)
                 {
                     newTarget = prop.WithAccessorList(null).WithExpressionBody(SyntaxFactory.ArrowExpressionClause(pret.Expression)).WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
                 }

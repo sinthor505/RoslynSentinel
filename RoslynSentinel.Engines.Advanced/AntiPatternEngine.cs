@@ -1432,6 +1432,7 @@ public class AntiPatternEngine
                 foreach (var invocation in body.DescendantNodes().OfType<InvocationExpressionSyntax>())
                 {
                     var si = model.GetSymbolInfo(invocation, cancellationToken);
+                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types and has no OfType<IMethodSymbol> filter, so callee (and the reported findings) could change
                     var callee = si.Symbol as IMethodSymbol ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
                     if (callee == null)
                     {
@@ -3586,6 +3587,7 @@ public class AntiPatternEngine
                     if (containingSymbol != null && model != null)
                     {
                         var info = model.GetSymbolInfo(inv, cancellationToken);
+                        // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the overload filter below and change results
                         var calledSymbol = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                         if (calledSymbol != null && !SymbolEqualityComparer.Default.Equals(calledSymbol.OriginalDefinition, containingSymbol.OriginalDefinition))
                         {
