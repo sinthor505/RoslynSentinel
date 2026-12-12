@@ -198,7 +198,7 @@ public static class ToolParams
 
     // existingAttribute: ModifyAttribute = "The " + clause; Declaration = "attribute: the " + clause.
     public const string AttributeNameClause =
-        "attribute to add/replace/remove, with or without [ ] brackets.";
+        "attribute to add/replace/remove, with or without [ ] brackets. remove deletes every same-named attribute on the target; argument text (for example Obsolete(\"old\")) narrows it to one.";
 
     // newAttribute: ModifyAttribute = "action=replace: " + clause; Declaration = "attribute, action=replace: " + clause.
     public const string NewAttributeClause =

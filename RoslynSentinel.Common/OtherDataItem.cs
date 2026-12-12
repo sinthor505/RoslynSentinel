@@ -40,6 +40,7 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string Resolution = nameof(Resolution);
         public const string FileResolved = nameof(FileResolved);
         public const string ParameterListResolved = nameof(ParameterListResolved);
+        public const string ModifyAttribute = nameof(ModifyAttribute);
     }
 }
 

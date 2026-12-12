@@ -391,6 +391,12 @@ public class RefactoringStructuralService
         return string.IsNullOrWhiteSpace(existingAttribute) ? attribute : existingAttribute;
     }
 
+    /// <summary>One Info <see cref="OtherDataItem"/> per engine report line (the wording stays defined by the engine formatter); null when there are none.</summary>
+    private static List<OtherDataItem>? AttributeReportItems(IReadOnlyList<string>? lines)
+        => lines is { Count: > 0 }
+            ? lines.Select(line => new OtherDataItem(OtherDataItem.Sources.ModifyAttribute, line, FindingSeverity.Info)).ToList()
+            : null;
+
     private async Task<SentinelCallToolResult<AppliedChangeSummary>> ModifyAttributeBatch(List<AttributeEdit> edits, bool dryRun, bool returnDiff, CancellationToken cancellationToken)
     {
         if (edits.Count > MaxModifierFamilyEditsPerBatch)
@@ -451,6 +457,7 @@ public class RefactoringStructuralService
         var touchedFiles = new List<FilePathWrapper>();
         var appliedIndexes = new HashSet<int>();
         var engineErrorCodes = new List<string>();
+        var removedReportLines = new List<string>();
         foreach (var fileGroup in editsByFile)
         {
             var filePathResolved = fileGroup.Key;
@@ -499,6 +506,8 @@ public class RefactoringStructuralService
 
             finalContents[filePathResolved] = updated.UpdatedText;
             touchedFiles.Add(filePathResolved);
+            if (updated.Warnings is { Count: > 0 })
+                removedReportLines.AddRange(updated.Warnings);
         }
 
         if (perEditErrors.Count > 0)
@@ -531,6 +540,8 @@ public class RefactoringStructuralService
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
+        // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
+        summary = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, AttributeReportItems(removedReportLines)) };
         if (noEffect.Count > 0)
         {
             var noEffectEdits = Enumerable.Range(0, edits.Count)
@@ -1322,10 +1333,14 @@ public class RefactoringStructuralService
                 var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
                     ? new DocumentChangeSet()
                     : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+                var noStageSummary = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} attribute '{existingAttribute}' on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+                // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
+                if (action == AttributeModifyAction.remove)
+                    noStageSummary = noStageSummary with { OtherData = OtherDataItem.Merge(noStageSummary.OtherData, AttributeReportItems(updated.Warnings)) };
                 return new SentinelCallToolResult<AppliedChangeSummary>()
                 {
                     IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} attribute '{existingAttribute}' on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
+                    SuccessData = noStageSummary
                 };
             }
 
@@ -1335,6 +1350,9 @@ public class RefactoringStructuralService
                 return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
             var description = $"{(action == AttributeModifyAction.add ? "Added" : action == AttributeModifyAction.replace ? "Replaced" : "Removed")} '{existingAttribute}' attribute on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
             var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
+            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
+            if (action == AttributeModifyAction.remove)
+                summary = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, AttributeReportItems(updated.Warnings)) };
 
             return new SentinelCallToolResult<AppliedChangeSummary> { IsError = false, SuccessData = summary };
         }
