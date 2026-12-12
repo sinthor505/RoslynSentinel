@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** APPROVED 2026-12-12. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12 (approved same day; run started, owner away, batched). Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -331,6 +331,7 @@ None open. Risks:
 
 ## Decision log
 
+- **Run settings (owner, 2026-12-12):** owner AWAY; mode BATCHED; may restart the session's own server instance (so Step 4's restart is in-run). Part A gate: Steps 1-3 start before part A is IMPLEMENTED (they need only part A Steps 1, 2 and 4, done; part A Step 5 close-out is session eac99855's); Step 4 waits for part A to be IMPLEMENTED. Staleness review clean at 5ffa40b6: since 810988a5 only part A's files changed, no engine files.
 - **Readiness (plan-design): independent review clean at 810988a5 (2026-12-12).** Four rounds by a fresh `explore-tier2` (sonnet), resumed after each fix list: round 1 found 9 blocking (Common
   reachability, ratchet equality, tier numbers, Step 9 and Step 3 mechanics, D4), round 2 found 4 (Step 9 vs tolerant mode, INBOX anchor, unprobed comment syntax, PARTIAL path), round 3
   found 1 (workspace reload after csproj edits), round 4 CLEAN (it also confirmed `LoadSolution` has `forceReload`, which restores first, from source). Accepted unverified: a live reload of the
