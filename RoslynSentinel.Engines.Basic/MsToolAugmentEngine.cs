@@ -1131,9 +1131,41 @@ new DocumentChangeSet { [filePath] = updatedContent },
 
         // Find the nearest literal expression at or near the snippet position
         var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
-        // TODO: first-match: falls back to the first literal under the snippet node, so a snippet spanning several literals extracts the first (plan_resolver_writing_tools Step 18)
-        var literal = node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault()
-                   ?? node.DescendantNodes().OfType<LiteralExpressionSyntax>().FirstOrDefault();
+        LiteralExpressionSyntax? literal = null;
+        if (node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().ToList() is [var enclosingLiteral, ..])
+        {
+            literal = enclosingLiteral;
+        }
+        else
+        {
+            // One representative per distinct literal (same kind and value text); identical repeats are all replaced below.
+            var seenLiterals = new HashSet<(SyntaxKind Kind, string Text)>();
+            var distinctLiterals = new List<LiteralExpressionSyntax>();
+            foreach (var candidateLiteral in node.DescendantNodes().OfType<LiteralExpressionSyntax>())
+            {
+                if (seenLiterals.Add((candidateLiteral.Kind(), candidateLiteral.Token.ValueText)))
+                {
+                    distinctLiterals.Add(candidateLiteral);
+                }
+            }
+
+            if (distinctLiterals.Count > 1)
+            {
+                var rows = distinctLiterals
+                    .Select(l => new AmbiguousCandidate(filePath.ToString(), sourceText.Lines.GetLineFromPosition(l.SpanStart).LineNumber + 1, "literal", l.ToString(), null, l.ToString(), null, true))
+                    .ToList();
+                var listed = string.Join("; ", rows.Select(r => $"line {r.Line} `{r.Signature}`"));
+                throw new ToolAmbiguousMatchException(
+                    $"Cannot extract a constant: the snippet contains {rows.Count} distinct literals: {listed}. "
+                    + "Only one literal can be extracted per call; use a contextSnippet that contains exactly one of them (the listed text of one literal).",
+                    rows);
+            }
+
+            if (distinctLiterals is [var onlyLiteral])
+            {
+                literal = onlyLiteral;
+            }
+        }
 
         if (literal == null)
         {
@@ -1178,16 +1210,16 @@ new DocumentChangeSet { [filePath] = updatedContent },
             .ToList();
 
         var constantRef = SyntaxFactory.IdentifierName(constantName);
-        var replacedRoot = root.ReplaceNodes(allMatching,
-            (old, _) => (SyntaxNode)constantRef.WithTriviaFrom(old));
+        // The containing type is tracked by annotation (not by name) so same-named types in one file stay distinct.
+        var containingTypeAnnotation = new SyntaxAnnotation();
+        var nodesToReplace = new List<SyntaxNode>(allMatching) { containingType };
+        var replacedRoot = root.ReplaceNodes(nodesToReplace,
+            (old, rewritten) => old == containingType
+                ? rewritten.WithAdditionalAnnotations(containingTypeAnnotation)
+                : (SyntaxNode)constantRef.WithTriviaFrom(old));
 
         // Locate the containing type in the rewritten tree and prepend the constant
-        var newContainingType = replacedRoot.DescendantNodes()
-            .OfType<TypeDeclarationSyntax>()
-            // TODO: re-find by simple name picks the first match, so two same-named types in one file can receive the constant in the wrong one (plan_resolver_writing_tools Step 18)
-.FirstOrDefault(t => t.Identifier.Text == containingType.Identifier.Text);
-
-        if (newContainingType == null)
+        if (replacedRoot.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
             return MsAugmentResult.Fail("Could not locate containing type after literal replacement.", ToolErrorCode.Exception);
         }
@@ -1870,14 +1902,15 @@ new DocumentChangeSet { [filePath] = updatedContent },
 
         var editAnnotation = Formatter.Annotation;
         var newBlock = block.WithStatements(SyntaxFactory.List(newStmts));
-        var newRoot1 = root.ReplaceNode(block, newBlock);
+        // The containing type is tracked by annotation (not by name) so same-named types in one file stay distinct.
+        var containingTypeAnnotation = new SyntaxAnnotation();
+        var newRoot1 = root.ReplaceNodes(new SyntaxNode[] { block, containingType },
+            (old, rewritten) => old == block
+                ? newBlock
+                : rewritten.WithAdditionalAnnotations(containingTypeAnnotation));
 
-        // Locate the containing type in the modified tree (by name) and add the new method
-        // TODO: lookup by simple name picks the first match, so two same-named types in one file can receive the method in the wrong one
-        var newContainingType = newRoot1.DescendantNodes()
-            .OfType<TypeDeclarationSyntax>()
-            .FirstOrDefault(t => t.Identifier.Text == containingType.Identifier.Text);
-        if (newContainingType == null)
+        // Locate the containing type in the modified tree and add the new method
+        if (newRoot1.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
             return MsAugmentResult.Fail("Could not re-locate containing type after transformation.", ToolErrorCode.Exception);
         }

@@ -126,8 +126,7 @@
 1	RoslynSentinel.Engines.Basic/MoveMemberUsings.cs::BuildMissingUsingsEdit
 1	RoslynSentinel.Engines.Basic/MoveSetEdgeAnalyzer.cs::AnalyzeCoreAsync
 1	RoslynSentinel.Engines.Basic/MoveSetPlanner.cs::KeptNamespace
-2	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractConstantSafeAsync
-2	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
+1	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::DetectLayerViolationsAsync
 2	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FixMismatchedNamespacesAsync
