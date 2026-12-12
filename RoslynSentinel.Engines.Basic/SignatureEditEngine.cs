@@ -363,7 +363,7 @@ public class SignatureEditEngine
         // TODO: RemoveConstructorParameter picks the first constructor declaring the parameter; it does not select by constructor like AddConstructorParameter (plan_resolver_writing_tools Step 18)
         // Overloads may each declare the parameter: never take the first one silently.
         var ctorMatches = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
-            .Where(c => c.Body != null && c.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
+            .Where(c => c.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
             .ToList();
         ConstructorDeclarationSyntax? ctor = ctorMatches.Count == 1 ? ctorMatches[0] : null;
         if (ctorMatches.Count > 1)
@@ -406,11 +406,14 @@ public class SignatureEditEngine
         var newStatements = assignment != null ? ctor.Body.Statements.Where(s => s != assignment).ToList() : ctor.Body.Statements.ToList();
         var newCtor = ctor.WithParameterList(newParams).WithBody(ctor.Body.WithStatements(SyntaxFactory.List(newStatements)));
         var fieldDecl = candidateFieldName != null ? classDecl.Members.OfType<FieldDeclarationSyntax>().FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == candidateFieldName)) : null;
+        // For `int a, b;` only the declarator the assignment feeds is the candidate; the others stay.
+        var fieldDeclarator = fieldDecl?.Declaration.Variables.Where(v => v.Identifier.Text == candidateFieldName).ToList() is [var matchedDeclarator] ? matchedDeclarator : null;
+        var fieldRemoved = false;
         var newMembers = classDecl.Members.Select(m => m == ctor ? (MemberDeclarationSyntax)newCtor : m).ToList();
         if (fieldDecl != null)
         {
             var semanticModel = await document.Project.GetCompilationAsync(cancellationToken) is { } compilation ? compilation.GetSemanticModel(root.SyntaxTree) : null;
-            var fieldSymbol = semanticModel?.GetDeclaredSymbol(fieldDecl.Declaration.Variables.First(), cancellationToken);
+            var fieldSymbol = semanticModel?.GetDeclaredSymbol(fieldDeclarator!, cancellationToken);
             var fieldStillUsedElsewhere = false;
             if (fieldSymbol != null)
             {
@@ -450,7 +453,10 @@ public class SignatureEditEngine
 
             if (!fieldStillUsedElsewhere)
             {
-                newMembers = newMembers.Where(m => m != fieldDecl).ToList();
+                fieldRemoved = true;
+                newMembers = fieldDecl.Declaration.Variables.Count == 1
+                    ? newMembers.Where(m => m != fieldDecl).ToList()
+                    : newMembers.Select(m => m == fieldDecl ? fieldDecl.WithDeclaration(fieldDecl.Declaration.WithVariables(SyntaxFactory.SeparatedList(fieldDecl.Declaration.Variables.Where(v => v != fieldDeclarator)))) : m).ToList();
             }
         }
 
@@ -460,8 +466,8 @@ public class SignatureEditEngine
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, classDecl, newClassNode, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken),
-            Message = fieldDecl != null ? $"// paramName='{paramName}', fieldName='{candidateFieldName}', fieldRemoved='{newMembers.All(m => m != fieldDecl)}'" : $"// paramName='{paramName}'",
-            BackingFieldRemoved = fieldDecl != null && newMembers.All(m => m != fieldDecl)
+            Message = fieldDecl != null ? $"// paramName='{paramName}', fieldName='{candidateFieldName}', fieldRemoved='{fieldRemoved}'" : $"// paramName='{paramName}'",
+            BackingFieldRemoved = fieldRemoved
         };
     }
 
@@ -1273,8 +1279,7 @@ public class SignatureEditEngine
             return (methodDecl, null);
         }
 
-        // TODO: containerName does not narrow the primary-constructor path (two types with a primary constructor of the same name)
-        var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName);
+        var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName, containerName, await document.GetTextAsync(cancellationToken), contextSnippet);
         if (primaryType != null && signatureEntry is not null)
         {
             throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);

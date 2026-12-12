@@ -3,8 +3,10 @@ using System.Threading;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -15,13 +17,36 @@ internal static class ChangeSignaturePrimaryConstructor
 {
     /// <summary>
     /// The type named <paramref name="typeName"/> that declares a primary constructor (a parameter list on the type), or null when there is none. Two such types
-    /// of that name in one file (nested or in different namespaces) cannot be told apart by name, so that is refused instead of picking one.
+    /// of that name in one file (nested or in different namespaces) are told apart by <paramref name="containerName"/> (the same rule as for a declared constructor)
+    /// or by <paramref name="contextSnippet"/> (needs <paramref name="text"/>); with neither they cannot be told apart by name, so that is refused instead of picking one.
+    /// A container that holds none of them, or a snippet that selects none, is NotFound.
     /// </summary>
-    internal static TypeDeclarationSyntax? FindTypeWithPrimaryConstructor(CompilationUnitSyntax root, string typeName)
+    internal static TypeDeclarationSyntax? FindTypeWithPrimaryConstructor(CompilationUnitSyntax root, string typeName, string? containerName = null, SourceText? text = null, string? contextSnippet = null)
     {
         var matches = root.DescendantNodes().OfType<TypeDeclarationSyntax>()
             .Where(type => type.Identifier.Text == typeName && type.ParameterList != null)
             .ToList();
+        if (matches.Count > 0 && !string.IsNullOrWhiteSpace(containerName))
+        {
+            var inContainer = matches.Where(type => SyntaxTargetResolver.ContainerMatches(type, containerName)).ToList();
+            if (inContainer.Count == 0)
+            {
+                var holders = string.Join(", ", matches.Select(type => type.Parent is BaseTypeDeclarationSyntax holder ? $"'{holder.Identifier.Text}'" : "(top level)"));
+                throw new ToolNotFoundException($"No type '{typeName}' with a primary constructor is inside container '{containerName}'; the types of that name declare it in: {holders}. Nothing was changed. Next: ChangeSignature with containerName set to one of those, or without containerName.", MissingTargetKinds.Container, containerName);
+            }
+
+            matches = inContainer;
+        }
+
+        if (matches.Count > 0 && text is not null && !string.IsNullOrWhiteSpace(contextSnippet))
+        {
+            var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, typeName, CancellationToken.None)
+                .Where(candidate => candidate.Node is TypeDeclarationSyntax type && matches.Contains(type))
+                .ToList();
+            return SyntaxTargetResolver.ResolveBySnippetOrThrow(candidates, text, contextSnippet, null, null,
+                (found, snippetMatches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(found, snippetMatches, failureMode))?.Node as TypeDeclarationSyntax;
+        }
+
         if (matches.Count > 1)
         {
             var lines = string.Join(", ", matches.Select(type => type.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
