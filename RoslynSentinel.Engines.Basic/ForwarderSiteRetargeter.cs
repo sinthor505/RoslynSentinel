@@ -153,9 +153,9 @@ public static class ForwarderSiteRetargeter
 
         // The lookup position is the receiver's SpanStart, not the member name's (see the comment on lookupPosition in MemberMoveEngine.PreviewInstanceMoveCallSitesAsync).
         var candidates = ReceiverCandidateLookup.FindCandidates(model, memberAccess.Expression.SpanStart, forwarder.TargetType, cancellationToken).Select(s => s.Name).Distinct(StringComparer.Ordinal).ToList();
-        if (candidates.Count == 1)
+        if (candidates is [var onlyCandidate])
         {
-            return candidates[0];
+            return onlyCandidate;
         }
 
         if (candidates.Count == 0)

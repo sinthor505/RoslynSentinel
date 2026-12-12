@@ -91,7 +91,7 @@ public static class SymbolNotFoundDetail
             CollectTypesNamed(compilation.Assembly.GlobalNamespace, wanted, matches, cancellationToken);
         }
 
-        return matches.Count == 1 ? matches[0] : null;
+        return matches is [var onlyMatch] ? onlyMatch : null;
     }
 
     /// <summary>

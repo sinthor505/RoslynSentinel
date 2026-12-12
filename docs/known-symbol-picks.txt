@@ -3,7 +3,6 @@
 1	RoslynSentinel.Common/ProjectLookup.cs::FindProject
 1	RoslynSentinel.Common/ResultPager.cs::Fit
 1	RoslynSentinel.Common/ResultPager.cs::LargestOf
-1	RoslynSentinel.Common/SymbolNotFoundDetail.cs::FindContainerFileAsync
 1	RoslynSentinel.Common/SymbolValidator.cs::IsValidSymbolId
 1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ApplyExtractConstant
 1	RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs::ConvertAnonymousToNamedAsync
@@ -93,7 +92,6 @@
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
 2	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::PairRenames
-1	RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs::ResolveInstanceReceiver
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::IsDeclarationStillPresentAsync
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::RequireNoDependentDeclarationsAsync
