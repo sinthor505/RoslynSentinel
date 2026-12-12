@@ -1909,8 +1909,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
         string? previousPattern = methodNode.AttributeLists
             .SelectMany(al => al.Attributes)
             .Where(a => { var n = a.Name.ToString(); return n == MigrationCandidateShortName || n == MigrationCandidateFullName; })
-            .Select(a => (a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
-            .FirstOrDefault();
+            .Select(a => (a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
+            .FirstInOrderOrDefault();
 
         // ── Build the new [MigrationCandidate(...)] attribute ────────────────
         // Preserve the existing FlaggedDate if the method was already flagged for this pattern
@@ -1918,10 +1918,10 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var flaggedDate = methodNode.AttributeLists
             .SelectMany(al => al.Attributes)
             .Where(a => { var n = a.Name.ToString(); return n == MigrationCandidateShortName || n == MigrationCandidateFullName; })
-            .Where(a => (a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText == pattern)
-            .Select(a => a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate"))
+            .Where(a => (a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText == pattern)
+            .Select(a => a.ArgumentList?.Arguments.ExactlyOneOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate"))
             .Select(arg => (arg?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
-            .FirstOrDefault()
+            .FirstInOrderOrDefault()
             ?? System.DateTime.UtcNow.ToString("yyyy-MM-dd");
         var arguments = new System.Collections.Generic.List<AttributeArgumentSyntax>
         {
@@ -2049,7 +2049,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
             var document = solution.GetDocumentIdsWithFilePath(filePath)
                                    .Select(solution.GetDocument)
-                                   .FirstOrDefault();
+                                   .AnyOneOrDefault();
             if (document == null)
             {
                 foreach (var i in indices)
@@ -2110,17 +2110,17 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 string? previousPattern = methodNode.AttributeLists
                     .SelectMany(al => al.Attributes)
                     .Where(a => { var n = a.Name.ToString(); return n == MigrationCandidateShortName || n == MigrationCandidateFullName; })
-                    .Select(a => (a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
-                    .FirstOrDefault();
+                    .Select(a => (a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
+                    .FirstInOrderOrDefault();
 
                 // Build new attribute. Preserve existing FlaggedDate to avoid spurious Git churn.
                 var flaggedDate = methodNode.AttributeLists
                     .SelectMany(al => al.Attributes)
                     .Where(a => { var n = a.Name.ToString(); return n == MigrationCandidateShortName || n == MigrationCandidateFullName; })
-                    .Where(a => (a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText == pattern)
-                    .Select(a => a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate"))
+                    .Where(a => (a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null)?.Expression as LiteralExpressionSyntax)?.Token.ValueText == pattern)
+                    .Select(a => a.ArgumentList?.Arguments.AnyOneOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate"))
                     .Select(arg => (arg?.Expression as LiteralExpressionSyntax)?.Token.ValueText)
-                    .FirstOrDefault()
+                    .FirstInOrderOrDefault()
                     ?? System.DateTime.UtcNow.ToString("yyyy-MM-dd");
                 var args = new List<AttributeArgumentSyntax>
                 {
