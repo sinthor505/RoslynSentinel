@@ -302,7 +302,7 @@ internal static class ExtractionSolutionOps
             {
                 var nextIsPlain = next.LeadingTrivia.All(t => t.IsKind(SyntaxKind.WhitespaceTrivia) || t.IsKind(SyntaxKind.EndOfLineTrivia));
                 cls = cls.ReplaceToken(next, next.WithLeadingTrivia(nextIsPlain ? list.GetLeadingTrivia() : list.GetLeadingTrivia().AddRange(next.LeadingTrivia)));
-                list = (AttributeListSyntax)cls.GetAnnotatedNodes(annotation).First();
+                list = (AttributeListSyntax)cls.GetAnnotatedNodes(annotation).FirstInOrder();
             }
 
             cls = cls.RemoveNode(list, SyntaxRemoveOptions.KeepNoTrivia) ?? cls;
@@ -688,7 +688,7 @@ internal static class ExtractionSolutionOps
 
             foreach (var group in candidates.GroupBy(c => c.Document))
             {
-                var root = group.First().Declaration.SyntaxTree.GetRoot(cancellationToken);
+                var root = group.FirstInOrder().Declaration.SyntaxTree.GetRoot(cancellationToken);
                 var removedDeclarations = group.Select(c => c.Declaration).ToHashSet();
                 var remove = new HashSet<SyntaxNode>();
                 foreach (var candidate in group)

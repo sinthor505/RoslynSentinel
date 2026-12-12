@@ -301,7 +301,7 @@ internal static class ConstructorCallSiteFinder
         var result = new Dictionary<DocumentId, Document>();
         foreach (var group in edits.GroupBy(e => e.Site.Document.Id))
         {
-            var document = group.First().Site.Document;
+            var document = group.FirstInOrder().Site.Document;
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             if (root == null)
             {

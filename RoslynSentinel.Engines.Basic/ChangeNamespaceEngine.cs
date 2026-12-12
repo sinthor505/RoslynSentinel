@@ -116,7 +116,7 @@ public static class ChangeNamespaceEngine
         var targets = moves.GroupBy(move => move.NewNamespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).ToList();
         if (targets.Count > 1)
         {
-            var described = targets.Select(group => $"'{group.Key}' ({group.Count()} file(s), for example '{group.OrderBy(move => move.FilePath).First().FilePath.Absolute}')");
+            var described = targets.Select(group => $"'{group.Key}' ({group.Count()} file(s), for example '{group.OrderBy(move => move.FilePath).FirstInOrder().FilePath.Absolute}')");
             return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
                 $"The files expect {targets.Count} different namespaces: {string.Join(", ", described.Take(MaxNamed))}{(targets.Count > MaxNamed ? $" and {targets.Count - MaxNamed} more" : string.Empty)}. One call changes the files to one namespace. Options: call once per target namespace (one folder at a time), or pass newNamespace to give every file the same one.");
         }
@@ -190,7 +190,7 @@ public static class ChangeNamespaceEngine
 
         var documents = candidates
             .GroupBy(document => document.FilePath!, PathComparison.Comparer)
-            .Select(group => group.First())
+            .Select(group => group.FirstInOrder())
             .OrderBy(document => document.FilePath, PathComparison.Comparer)
             .ToList();
         if (documents.Count == 0)

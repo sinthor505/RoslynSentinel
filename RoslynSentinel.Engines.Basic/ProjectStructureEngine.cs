@@ -1494,7 +1494,7 @@ public class SolutionStructureEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw ProjectNotFound(projectName, solution);
         var projectRefs = project.ProjectReferences
-            .Select(r => solution.Projects.First(p => p.Id == r.ProjectId).Name)
+            .Select(r => solution.Projects.FirstInOrder(p => p.Id == r.ProjectId).Name)
             .ToList();
 
         var packageRefs = new List<string>();

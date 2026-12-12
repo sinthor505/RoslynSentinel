@@ -326,7 +326,7 @@ public class MsToolAugmentEngine
 
         var snippetMatch = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
         var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length));
-        var sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().First();
+        var sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().FirstInOrder();
         string? targetVariable = null;
         bool isReturnSwitch = true;
 

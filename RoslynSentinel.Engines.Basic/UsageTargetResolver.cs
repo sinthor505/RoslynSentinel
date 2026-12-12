@@ -242,7 +242,7 @@ internal class UsageTargetResolver
             // ResolveCandidatesWithSemanticAsync's semantic half already scans every project in the
             // solution regardless of which document's root/text is passed for the free syntax half,
             // so any parseable document works here -- there is no "current file" in the by-name path.
-            var anyDoc = solution.Projects.SelectMany(p => p.Documents).First();
+            var anyDoc = solution.Projects.SelectMany(p => p.Documents).FirstInOrder();
             var anyRoot = (await anyDoc.GetSyntaxRootAsync(cancellationToken))!;
             var anyText = await anyDoc.GetTextAsync(cancellationToken);
             var byNameCandidate = await ResolveCandidatesWithSemanticAsync(anyRoot, anyText, symbolName, includeSemantic: true, cancellationToken);
@@ -423,7 +423,7 @@ internal class UsageTargetResolver
             // ResolveCandidatesWithSemanticAsync's semantic half already scans every project in the
             // solution regardless of which document's root/text is passed for the free syntax half,
             // so any parseable document works here -- there is no "current file" in the by-name path.
-            var anyDoc = solution.Projects.SelectMany(p => p.Documents).First();
+            var anyDoc = solution.Projects.SelectMany(p => p.Documents).FirstInOrder();
             var anyRoot = (await anyDoc.GetSyntaxRootAsync(cancellationToken))!;
             var anyText = await anyDoc.GetTextAsync(cancellationToken);
             var byNameCandidate = await ResolveCandidatesWithSemanticAsync(anyRoot, anyText, symbolName, includeSemantic: true, cancellationToken);

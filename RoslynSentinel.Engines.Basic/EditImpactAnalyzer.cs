@@ -493,7 +493,7 @@ public static class EditImpactAnalyzer
         {
             var distinctUses = uses
                 .GroupBy(u => (File: Path.GetFileName(u.Diagnostic.FilePath.ToString()), u.Diagnostic.StartLine))
-                .Select(g => g.First())
+                .Select(g => g.FirstInOrder())
                 .ToList();
             var more = distinctUses.Count > MaxUsesShown ? $" (+{distinctUses.Count - MaxUsesShown} more)" : string.Empty;
             var outsideCount = EditImpactLocalDiff.IsLocal(change) ? $"; {distinctUses.Count} use(s) outside your edit" : string.Empty;

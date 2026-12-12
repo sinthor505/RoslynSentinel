@@ -384,7 +384,7 @@ public class BasicRefactoringEngine
         // Promote `file` modifier to `internal` -> the type is now in its own file and must be accessible
         if (cleanNode.Modifiers.Any(m => m.IsKind(SyntaxKind.FileKeyword)))
         {
-            var fileToken = cleanNode.Modifiers.First(m => m.IsKind(SyntaxKind.FileKeyword));
+            var fileToken = cleanNode.Modifiers.FirstInOrder(m => m.IsKind(SyntaxKind.FileKeyword));
             var internalToken = SyntaxFactory.Token(SyntaxKind.InternalKeyword).WithLeadingTrivia(fileToken.LeadingTrivia).WithTrailingTrivia(fileToken.TrailingTrivia);
             var newModifiers = cleanNode.Modifiers.Replace(fileToken, internalToken);
             cleanNode = (BaseTypeDeclarationSyntax)cleanNode.WithModifiers(newModifiers);
@@ -668,14 +668,14 @@ public class BasicRefactoringEngine
         {
             var location = symbol.Locations.First(l => l.IsInSource);
             var originalRoot = await location.SourceTree!.GetRootAsync(cancellationToken);
-            var originalMember = originalRoot.FindToken(location.SourceSpan.Start).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First();
+            var originalMember = originalRoot.FindToken(location.SourceSpan.Start).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrder();
             var document = updated.GetDocument(original.GetDocumentId(location.SourceTree)!)!;
             var updatedRoot = (await document.GetSyntaxRootAsync(cancellationToken))!;
             // The member's own start does not move: every rewritten token is inside it. A top-level statement's locals
             // are visible to the other top-level statements, so there the whole file is the scope.
             var scope = originalMember is GlobalStatementSyntax
                 ? updatedRoot.FullSpan
-                : updatedRoot.FindToken(originalMember.SpanStart).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().First().FullSpan;
+                : updatedRoot.FindToken(originalMember.SpanStart).Parent!.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrder().FullSpan;
             return await ResidualMentionScanner.ScanAsync(document, scope, _workspaceManager.GetSolutionRoot(), name, cancellationToken);
         }
 

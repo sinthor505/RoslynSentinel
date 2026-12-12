@@ -266,7 +266,7 @@ public class TestRunEngine
 
         var testGroups = failedCaseResults
             .GroupBy(r => Signature(r.ErrorMessage))
-            .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.First().TestName))
+            .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.FirstInOrder().TestName))
             .OrderByDescending(g => g.Count)
             .ToList();
         // Per-project test failures are already counted above from failedCaseResults; the fixture
@@ -494,7 +494,7 @@ public class TestRunEngine
 
         return entries
             .GroupBy(e => e.Signature)
-            .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.First().Fixture))
+            .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.FirstInOrder().Fixture))
             .ToList();
     }
 
@@ -698,7 +698,7 @@ public class TestRunEngine
 
             var failureSummary = failedResults
                 .GroupBy(r => Signature(r.ErrorMessage))
-                .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.First().TestName))
+                .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.FirstInOrder().TestName))
                 .OrderByDescending(g => g.Count)
                 .ToList();
             return new TestRunResult(

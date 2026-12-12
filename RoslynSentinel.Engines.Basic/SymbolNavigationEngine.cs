@@ -901,7 +901,7 @@ public class SymbolNavigationEngine
                     {
                         // Check receiver type name against our set before loading semantic model
                         var receiverTypeSyntax = method.ParameterList.Parameters[0].Type?.ToString() ?? "";
-                        var receiverSimpleName = receiverTypeSyntax.Split('.').Last().Split('<').First();
+                        var receiverSimpleName = receiverTypeSyntax.Split('.').Last().Split('<').FirstInOrder();
                         if (!targetTypeNames.Contains(receiverSimpleName) && !targetTypeNames.Contains(receiverTypeSyntax))
                         {
                             continue;
@@ -2099,7 +2099,7 @@ public class SymbolNavigationEngine
             }
         }
 
-        var distinct = declared.GroupBy(d => d.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
+        var distinct = declared.GroupBy(d => d.Name, StringComparer.Ordinal).Select(g => g.FirstInOrder()).ToList();
         var parts = new List<string>
         {
             $"Variable '{variableName}' was not found near line {lineNumber} in '{filePath}' (searched variable declarations and parameters on that line; no line of the file declares that name)."
@@ -2244,7 +2244,7 @@ public class SymbolNavigationEngine
         var previews = candidates.Take(3).Select(c =>
         {
             var line = (c.SyntaxTree?.GetLineSpan(c.Span).StartLinePosition.Line + 1) ?? -1;
-            var text = c.ToString().Split('\n').First().Trim();
+            var text = c.ToString().Split('\n').FirstInOrder().Trim();
             if (text.Length > 50)
             {
                 text = string.Concat(text.AsSpan(0, 47), "...");

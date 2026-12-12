@@ -150,7 +150,7 @@ public class MemberMoveEngine
                 continue;
             }
 
-            var user = name.Ancestors().OfType<MemberDeclarationSyntax>().First();
+            var user = name.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrder();
             var line = name.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
             users.Add($"{MemberSelection.DeclaredNames(user).FirstOrDefault() ?? user.Kind().ToString()} (line {line})");
         }
@@ -1084,7 +1084,7 @@ public class MemberMoveEngine
 
         // Base and derived class routinely live in the same file (a small hierarchy kept together
         // rather than split one-type-per-file); then both edits target the same document's text.
-        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
+        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
         bool sameFile = sourceDocument.Id == baseDoc.Id;
         var sourceText = await sourceDocument.GetTextAsync(cancellationToken);
         var baseText = sameFile ? sourceText : await baseDoc.GetTextAsync(cancellationToken);
@@ -1203,8 +1203,8 @@ public class MemberMoveEngine
     /// </summary>
     private static async Task<MoveMemberResult> MoveMembersToExistingClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, FilePathWrapper targetFilePath, TypeDeclarationSyntax targetClassNode, string targetClassName, List<ISymbol> memberSymbols, List<MemberDeclarationSyntax>? convertToStatic, List<string>? notesSink, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken)
     {
-        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
-        var targetDocument = solution.GetDocumentIdsWithFilePath(targetFilePath).Select(solution.GetDocument).First()!;
+        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
+        var targetDocument = solution.GetDocumentIdsWithFilePath(targetFilePath).Select(solution.GetDocument).FirstInOrder()!;
         bool sameFile = sourceDocument.Id == targetDocument.Id;
         var sourceText = await sourceDocument.GetTextAsync(cancellationToken);
         var targetText = sameFile ? sourceText : await targetDocument.GetTextAsync(cancellationToken);
@@ -1299,7 +1299,7 @@ public class MemberMoveEngine
     {
         // Static members only (guaranteed by MoveMemberAsync's caller) -> no `this.Member()` case to
         // rewrite, and no accessor property needed; bare Member() becomes NewClassName.Member() directly.
-        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
+        var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
         var sourceText = await sourceDocument.GetTextAsync(cancellationToken);
         var eol = eolResolver.ResolveEol(sourceDocument.FilePath ?? string.Empty, sourceText.ToString());
 
@@ -1489,7 +1489,7 @@ public class MemberMoveEngine
         // a member that stays behind also carries (an overload), by binding: name plus line cannot tell `a.Save(1)` from `a.Save("x")` on
         // one line, so only a site that binds to a MOVED symbol is rewritten. A name with no staying namesake keeps the name-and-line match.
         var movedNames = membersToMove.SelectMany(MemberSelection.DeclaredNames).ToHashSet(StringComparer.Ordinal);
-        var callSiteSourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
+        var callSiteSourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
         var callSiteSourceModel = await callSiteSourceDocument.GetSemanticModelAsync(cancellationToken);
         var movedSymbolSet = callSiteSourceModel == null ? new HashSet<ISymbol>(SymbolEqualityComparer.Default) : MovedSymbolsOf(membersToMove, callSiteSourceModel, cancellationToken);
         var overloadSharedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -1563,7 +1563,7 @@ public class MemberMoveEngine
         var sameClassAmbiguousReasons = new Dictionary<(FilePathWrapper FilePath, int Line), string>();
         if (oldMember == MoveMemberOldMember.remove && rows.Count > 0)
         {
-            var sameClassDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
+            var sameClassDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
             var sameClassRoot = (CompilationUnitSyntax)(await sameClassDocument.GetSyntaxRootAsync(cancellationToken))!;
             var sameClassText = await sameClassDocument.GetTextAsync(cancellationToken);
             var sameClassModel = await sameClassDocument.GetSemanticModelAsync(cancellationToken);
@@ -1628,7 +1628,7 @@ public class MemberMoveEngine
             skippedCallSites = pendingLedgerEntries.Select(e => new SkippedCallSite(e.FilePath, e.Line, $"{e.Status}: {e.BlockReason} (ledger entry {e.EntryId})")).ToList();
         }
 
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).First()!;
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
         var root = (CompilationUnitSyntax)(await document.GetSyntaxRootAsync(cancellationToken))!;
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(root, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
 

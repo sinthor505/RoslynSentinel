@@ -333,7 +333,7 @@ public class DeclarationModifierEngine
         {
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
-                var laterTargetName = edits.First(e => e.Index == kvp.Key).TargetName;
+                var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TargetName;
                 failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else
@@ -473,7 +473,7 @@ public class DeclarationModifierEngine
         {
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
-                var laterTargetName = edits.First(e => e.Index == kvp.Key).TargetName;
+                var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TargetName;
                 failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else
@@ -1103,7 +1103,7 @@ public class DeclarationModifierEngine
         {
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
-                var laterTargetName = edits.First(e => e.Index == kvp.Key).TypeName;
+                var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TypeName;
                 failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else

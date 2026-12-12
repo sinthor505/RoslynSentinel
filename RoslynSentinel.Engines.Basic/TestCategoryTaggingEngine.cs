@@ -995,7 +995,7 @@ public sealed class TestCategoryTaggingEngine
                 && implementers.TryGetValue(fullName, out var implementing)
                 && implementing.Count == 1)
             {
-                fullName = implementing.First();
+                fullName = implementing.FirstInOrder();
             }
 
             if (candidates.ContainsKey(fullName))

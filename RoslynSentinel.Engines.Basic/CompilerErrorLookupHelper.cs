@@ -149,7 +149,7 @@ public static class CompilerErrorLookupHelper
 
                 var memberName = match.Groups[2].Value;
 
-                var simpleTypeName = match.Groups[1].Value.Split('.').Last().Split('<').First();
+                var simpleTypeName = match.Groups[1].Value.Split('.').Last().Split('<').FirstInOrder();
                 var memberNames = await LocateVisibleMemberNamesAsync(simpleTypeName, symbolNavigationEngine, cancellationToken);
 
                 var closestMember = CorrectedLineHint.FindClosest(memberName, memberNames);
@@ -812,7 +812,7 @@ public static class CompilerErrorLookupHelper
         // generic-decorated (e.g. "System.Collections.Generic.List<int>"), so reduce to a simple
         // name before using it as a scope filter. If reduction still doesn't match, the solution-wide
         // fallback below still finds the member by name alone.
-        var simpleTypeName = typeName.Split('.').Last().Split('<').First();
+        var simpleTypeName = typeName.Split('.').Last().Split('<').FirstInOrder();
 
         List<SymbolLocation> candidates;
         try
@@ -980,7 +980,7 @@ public static class CompilerErrorLookupHelper
         var lastDot = qualifiedName.LastIndexOf('.');
         var simpleTypeName = lastDot >= 0 ? qualifiedName[..lastDot] : qualifiedName;
         simpleTypeName = simpleTypeName.Split('.').Last();
-        var memberName = lastDot >= 0 ? qualifiedName[(lastDot + 1)..].Split('(').First() : simpleTypeName;
+        var memberName = lastDot >= 0 ? qualifiedName[(lastDot + 1)..].Split('(').FirstInOrder() : simpleTypeName;
 
         List<SymbolLocation> candidates;
         try
