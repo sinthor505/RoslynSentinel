@@ -48,7 +48,7 @@ public class ExtractConstantMultiLiteralTests
 
     private static bool DeclaresConst(TypeDeclarationSyntax type, string name) =>
         type.Members.OfType<FieldDeclarationSyntax>().Any(f =>
-            f.Modifiers.Any(m => m.Kind() == SyntaxKind.ConstKeyword)
+            f.Modifiers.Any(m => m.ValueText == "const")
             && f.Declaration.Variables.Any(v => v.Identifier.ValueText == name));
 
     [Test]
