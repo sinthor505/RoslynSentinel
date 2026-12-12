@@ -1575,7 +1575,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
             var node = root.FindNode(SelectionSpan);
 
             // Walk up to the nearest block so we can work with statement-level items
-            block = node.AncestorsAndSelf().OfType<BlockSyntax>().FirstOrDefault();
+            block = node.AncestorsAndSelf().OfType<BlockSyntax>().FirstInOrderOrDefault();
             if (block == null)
             {
                 return MsAugmentResult.Fail(
@@ -1590,7 +1590,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
             if (stmtsInSelection.Count == 0)
             {
                 // Fall back to the single statement that contains the Selection
-                var single = node.AncestorsAndSelf().OfType<StatementSyntax>().FirstOrDefault();
+                var single = node.AncestorsAndSelf().OfType<StatementSyntax>().FirstInOrderOrDefault();
                 if (single != null && block.Statements.Contains(single))
                 {
                     stmtsInSelection.Add(single);
@@ -1668,7 +1668,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
                 var singleIndex = block.Statements.IndexOf(single);
                 var laterLoop = singleIndex >= 0
                     ? block.Statements.Skip(singleIndex + 1)
-                        .FirstOrDefault(s => s is ForEachStatementSyntax or ForStatementSyntax
+                        .FirstInOrderOrDefault(s => s is ForEachStatementSyntax or ForStatementSyntax
                             or WhileStatementSyntax or DoStatementSyntax)
                     : null;
 
@@ -1704,8 +1704,8 @@ new DocumentChangeSet { [filePath] = updatedContent },
             }
         }
 
-        var firstStmt = stmtsInSelection.First();
-        var lastStmt = stmtsInSelection.Last();
+        var firstStmt = stmtsInSelection.FirstInOrder();
+        var lastStmt = stmtsInSelection.LastInOrder();
 
         // Determine the return type of the extracted method
         string returnTypeStr = "void";
@@ -1801,14 +1801,14 @@ new DocumentChangeSet { [filePath] = updatedContent },
         // Preserve static-ness from the containing method
         var containingMethod = block.Ancestors()
             .OfType<BaseMethodDeclarationSyntax>()
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
         bool isStatic = containingMethod?
             .Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) == true;
 
         // Determine the containing type BEFORE any tree modifications
         var containingType = block.Ancestors()
             .OfType<TypeDeclarationSyntax>()
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
         if (containingType == null)
         {
             return MsAugmentResult.Fail(
