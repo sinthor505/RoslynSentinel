@@ -1,6 +1,6 @@
 # Finding: 156 baselined symbol picks (209 picks) are reachable from a writing tool
 
-**Status:** OPEN 2026-12-11. No fix steps here: Advanced and Experimental write picks are the approved D6 exception (resolver plan 4, Q9); Basic write picks belong to plan 5 (`plan_resolver_write_residue`).
+**Status:** Basic part DONE 2026-12-11: resolver plan 5 (`plan_resolver_write_residue`, Steps 1-23 committed) fixed the real wrong-target writes and migrated 35 picks, and the 89 Basic members are classified in "Classification of the 89 Basic members" below (36 approved exceptions recorded). The Advanced and Experimental part stays OPEN as the approved D6 exception (resolver plan 4, Q9); no fix steps here.
 
 ## Context
 
@@ -282,6 +282,115 @@ The walk ended at a member with no production reference: dead engine methods, to
 - **S55** Basic: Git
 - **S56** Basic: LoadSolution
 
+## Classification of the 89 Basic members (plan_resolver_write_residue, closed 2026-12-11)
+
+Source: the plan's Grounding (read from source at `00c09160`, nothing run) and its Done lines for Steps 1-23. Every member of the "Basic writing tools" table above is in exactly one class below: 35 migrated + 10 A fixed + 6 B + 2 E + 36 approved exceptions = 89. Reconciled by walking the table row by row; no member is missing or counted twice, and every migrated member name in Steps 16-23 matches a table row (file and member name).
+
+This section does not re-verify behaviour. The evidence for each fix is the new test class named in its step of [plan_resolver_write_residue](../plans/plan_resolver_write_residue.md) (each written to fail first, Q17) and the step's commit; the baseline numbers below are the ratchet's, which counts picks and says nothing about whether a remaining pick is correct. A baseline line that is still present for a fixed member (listed per row) means the guarded or deliberately kept form of the pick remains, not that the defect remains.
+
+### Migrated onto shared helpers or list patterns (35)
+
+| Step (commit) | Members |
+| --- | --- |
+| 16 (`63aa7ab3`), 5 | `ExtractionSolutionOps.AddImplDocumentAsync`, `ExtractionSolutionOps.ForwardMethodsAsync`, `MemberExtractionEngine.LoadClassAsync`, `MemberExtractionEngine.RenameSentinelBackAsync` (all `NameTargetLookup.RequireSingle`); `MemberExtractionEngine.RefuseSharedMutableState` (H2) |
+| 17 (`85ce6635`), 6 | `CopyAndObsoleteCallerRewrite.CollectUsedTypes`, `.LeftIsOldNamespace`, `.PlanFileEditsAsync` (count 2 to 1); `CopyAndObsoleteEdits.CollectUsings`; `CopyAndObsoleteMigration.ReferencedRewrittenAsync`, `.FirstReferenceLineAsync` (all H1) |
+| 18 (`9b9b8825`), 4 | `CallBindingCheck.CaptureDocumentAsync` (H1), `CallBindingCheck.Describe` (list pattern), `MoveMemberUsings.BuildMissingUsingsEdit` (H1), `MoveSetEdgeAnalyzer.AnalyzeCoreAsync` (H1) |
+| 19 (`f72f6869`), 4 | `StaticConversionEdits.FindInstanceStateUses`, `TestCategoryTaggingEngine.TryGetCategoryName`, `TestCategoryTaggingEngine.Resolve`, `CrefQualifier.QualifyDocumentAsync` (count 2 to 1) (all H1) |
+| 20 (`1a17d256`), 3 | `MemberMoveEngine.ValidateFieldMap` (H2; now Ambiguous for several same-named fields), `MemberMoveEngine.MoveInstanceMembersAsync`, `MemberMoveEngine.PreviewInstanceMoveCallSitesAsync` (list patterns) |
+| 21 (`123f7893`), 7 | `SemanticReplaceEngine.DescribeDeclaration`, `.GetInverseAliasTargets`, `.IsPassThrough`, `.GetRecordPrimaryParameter`; `SnippetSymbolLocator.FindNamedSymbolInSnippetAsync`; `FixtureFieldIntroducer.FindInitializationSourceAsync` (list patterns); `FixtureFieldIntroducer.TryAddPlanAsync` (H2) |
+| 22 (`8798a734`), 4 | `MemberEditEngine.ResolveInsertAnchorIndex`, `MemberEditEngine.ReplaceMemberWithAdditionsAsync`, `SignatureEditEngine.FindInterfaceDeclarationOfPairAsync`, `AddMemberCallBindingCheck.LocateNewMembersAsync` (list patterns) |
+| 23 (`23abe969`), 2 | `ForwarderSiteRetargeter.ResolveInstanceReceiver`, `SymbolNotFoundDetail.FindContainerFileAsync` (list patterns) |
+
+Total 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 `RequireSingle`, 13 H1, 3 H2, 15 list patterns). Note: `MemberMoveEngine.MoveInstanceMembersAsync` also carried the suspected receiver defect (a same-named type in another namespace, T17); it was reproduced and fixed in Step 6 (`a8ce6735`, `f47b6fed`), then its count-guarded picks became list patterns in Step 20.
+
+### A: real wrong-target write defects, fixed (10)
+
+| Member | Defect | Fixed by (commit) | Baseline line now |
+| --- | --- | --- | --- |
+| `StructuralRefinementEngine.SafeDeleteSymbolAsync` | partial type with two parts in one file: first part deleted, not the selected one | Step 4 (`f4a569d2`) | 2 (was 4) |
+| `SignatureEditEngine.RemoveConstructorParameterAsync` | expression-bodied constructor dropped before the count; `int a, b;` removed whole | Step 5 (`2153a047`) | 3 (unchanged) |
+| `ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor` | ignored `containerName` and `contextSnippet` | Step 5 (`2153a047`) | 1 (unchanged) |
+| `MemberMoveEngine.MoveMembersToBaseTypeAsync` | ignored `targetFilePath` for a partial base | Step 6 (`a8ce6735`, `f47b6fed`) | none |
+| `AttributeTextEditBuilder.ParseAttributeList` | `[A][B]`: only the first list written | Step 7 (`9efd2061`) | none |
+| `DeclarationModifierEngine.AddAttributeAsync` | same, success reported | Step 7 (`9efd2061`) | none |
+| `DeclarationModifierEngine.ReplaceAttributeAsync` | first duplicate attribute replaced | Step 8 (`21e31201`) | none |
+| `MemberEditEngine.ResolveReplaceTargetAsync` | snippet in a local function selected the outer method | Step 10 (`789e68a2`) | 1 (unchanged) |
+| `MemberEditEngine.BuildRemovalCandidates` | same | Step 10 (`789e68a2`); Step 14 (`68f7756f`) added optional parameters | 1 (unchanged) |
+| `SyntaxTargetResolver.ResolveBySnippetWithWarning` | nested same-named types: outer one won | Step 10 (`789e68a2`) | 3 (unchanged) |
+
+Three A sites sit outside the 89 (not in the Basic table above; `ExtractConstantSafeAsync` is in the Advanced-only table, `ApplyAttributeBatchAsync` and `NamedArgumentsEngine.ResolveTargetAsync` carry no baseline line):
+
+| Site | Fixed by (commit) | Note |
+| --- | --- | --- |
+| `DeclarationModifierEngine.ApplyAttributeBatchAsync` | Step 7 (`9efd2061`, add side), Step 8 (`21e31201`, replace and remove parity) | extra new attributes were dropped; first duplicate replaced |
+| `MsToolAugmentEngine.ExtractConstantSafeAsync` | Step 13 (`a702873d`) | Advanced `Introduce` only; reopens plan 4 Q20 under plan 5 Q2; Ambiguous rows built by hand |
+| `NamedArgumentsEngine.ResolveTargetAsync` | Step 11 (`a266442c`) | minimal refusal (Q9): an id declared at several distinct source locations is Ambiguous; converting one declaration is not built (declaring-project parameter, INBOX line and `// TODO:` in place) |
+
+Not reproduced: none. No Done line of Steps 1-23 records a fix dropped under Q17; T17 (suspected `MoveInstanceMembersAsync` receiver, not an A site) was reproduced and fixed in Step 6.
+
+### B: wrong refusal or message (6)
+
+| Member | Disposition |
+| --- | --- |
+| `NameTargetLookup.RequireSingleCore` | fixed: Step 2 (`e2ac61b9`) keeps the partial parts (`RequireSingleWithParts`), Step 6 (`a8ce6735`, `f47b6fed`) uses them so a member in a second part is found; baseline 4 unchanged |
+| `MsToolAugmentEngine.ExtractMethodSafeAsync` | fixed: Step 13 (`a702873d`) re-finds the source type by annotation; baseline 1 (was 2) |
+| `CompilerErrorLookupHelper.DescribeCs0122Async` | marked: `// TODO:` at `CompilerErrorLookupHelper.cs:967` (Step 15, `3a30c7ef`); first-match pick in hint text only; INBOX line |
+| `CompilerErrorLookupHelper.DescribeDuplicateDefinitionAsync` | marked: `// TODO:` at `CompilerErrorLookupHelper.cs:1117` (Step 15); INBOX line |
+| `MoveSetPlanner.KeptNamespace` | marked: `// TODO:` at `MoveSetPlanner.cs:222` (Step 15); INBOX line |
+| `SymbolNavigationEngine.GetFileUsingContextAsync` | marked: `// TODO:` at `SymbolNavigationEngine.cs:1041` (Step 15); INBOX line |
+
+### E: unclear, settled by plan 5 Q11 (2)
+
+Q11: an explicit `preferredTarget` is a filter, never a fallback; omitted stays D37. Step 14 (`68f7756f`) added `SyntaxTargetResolver.RequireTypeForExplicitClass`; `class` with no type declaration among the candidates is NotFound on the write callers (`SummaryComment` including `view`, `Member(remove)`). Read callers keep the fallback (Q30). Both baseline lines remain (1 each).
+
+- `SyntaxTargetResolver.PreferKind`
+- `BasicRefactoringEngine.ResolveSummaryTargetAsync`
+
+### Approved exceptions to parent D6 (2) (36)
+
+Fourteen excluded by Q31 after the readiness review, each with its rule:
+
+| Member | Rule |
+| --- | --- |
+| `CompilerErrorLookupHelper.DescribeCallArityAsync` | error or hint text only |
+| `DocumentationService.ReadFile` | document lookup (parent D3) |
+| `CopyAndObsoleteCallerRewrite.FindNameConflicts`, `CopyAndObsoleteCallerRewrite.NamespaceExists`, `SymbolNavigationEngine.DescribeReadSelection`, `SignatureEditEngine.BuildCrefParameterList` | one possible element, no gain from a helper |
+| `MemberMoveEngine.CompanionDisplayName`, `SnippetSymbolLocator.MapRecordParameterToProperty`, `SemanticReplaceEngine.ResolveBoolMemberAsync` (keeps its `// TODO:`), `SemanticReplaceEngine.CollectSitesAsync` | the picked symbol can be partial or overloaded, so H2 would refuse valid code, or the pick is an existence or collision test |
+| `EditImpactSymbolDiff.FindTakenMember` | not a resolved symbol (reads parsed-text records) |
+| `MemberMoveEngine.RequireNoUnmovedDependencies`, `MemberMoveEngine.SymbolsReferencedBy` | the `MoveMember` dependency precheck keeps its `// TODO:` (plan 4 Q18); an H1 null would turn an ambiguous reference into "no dependency" |
+| `MoveMemberCallBindingCheck.BuildPlanAsync` | a gate that reports through returned messages; an H2 throw would bypass that channel |
+
+Twenty-two with no lookup to migrate. The plan records only category counts for these (Q19, superseded by Q31), so the one-line reasons below were read from source at this step (2026-12-11) and are not a re-audit:
+
+| Member | Reason |
+| --- | --- |
+| `DocumentLookup.TryResolveUniqueBareName` | document lookup (D3); takes two distinct paths and returns null unless exactly one |
+| `ProjectLookup.FindProject` | project lookup (D3); already refuses same-named projects with different file paths, picks only among multi-target instances of one path |
+| `ResultPager.Fit` | result paging; the pick is a payload budget decision, not a target |
+| `ResultPager.LargestOf` | result paging; picks the largest serialized node |
+| `ChangeNamespaceEngine.ShadowingFactsAsync` | fact text only; the first same-named type names a clash in a message |
+| `CompilerErrorLookupHelper.DescribeMissingMemberAsync` | hint text only; the first candidate names a file in a hint |
+| `MemberExtractionEngine.ResolveRoots` | error text only (Q3) |
+| `SyntaxTargetResolver.BuildHintForCandidates` | hint text only; names the first candidate in an ambiguity hint |
+| `SnippetErrorFormatter.BuildAmbiguous`, `SnippetErrorFormatter.BuildLooser` | error text only; the first match's tier is quoted in the message |
+| `TypeNameLookup.MatchAsync` | ordering; sorts matches by first declaring reference path and span |
+| `TypeNameLookup.BuildRowsAsync`, `DocCommentIdResolver.RequireSingle` | candidate rows of the shared resolvers; the first declaring reference of an already resolved symbol gives the row's file and line |
+| `GitProcess.ResolveGitExecutablePath` | PATH order for an executable, not a symbol |
+| `WorkspaceProjectManagementService.ResolveSolutionPathForRestore` | candidate path order for a solution file (D3 file lookup) |
+| `WholeFileWriteService.ComposeNamespaceUpdateAsync` | document lookup by destination path (D3) and a namespace-name pick, not a symbol |
+| `DocTrailerEngine.CloseDocCore` | not a lookup: docs path handling (Q23 non-lookup) |
+| `EditImpactSymbolDiff.PairRenames` | not a lookup: pairs declaration records that are unique by shape (Q23 non-lookup) |
+| `GitStatusRenameHints.ReadMovePairsFromBlob` | not a lookup: reads git blob text (Q23 non-lookup) |
+| `MemberEditEngine.IsDeclarationStillPresentAsync` | existence test after an edit; keeps the local-function precedence on purpose (Step 10) |
+| `SymbolNavigationEngine.GetMemberSourceAsync` | read path (reads are plan 4's); keeps the local-function precedence on purpose (Step 10) |
+| `SyntaxTargetResolver.SelectForRead` | read caller; keeps the `preferredTarget` fallback (Q30) |
+
+Counts: 14 + 22 = 36. Reasons by group for the 22: text only 6, ordering, paging and PATH order 5, D3 document and project lookups 3, not a lookup 3, read path or existence test 3, shared resolver rows 2.
+
+### Baseline after plan 5
+
+`docs/known-symbol-picks.txt` at HEAD (read 2026-12-11): 214 picks in 163 members, down from 262 picks in 201 members at `00c09160` (minus 48 picks and 38 members). The tables at the top of this finding are the snapshot at `00c09160` and are not rewritten. The 67 Advanced-only members stay baselined under plan 4 Q9.
+
 ## Root cause
 
 Not traced per entry. The picks predate the rule; the older ratchet only matched name-keyed `First`/`Single` lambdas.
@@ -292,4 +401,4 @@ A positional pick on a write path can edit the first of several matches without 
 
 ## Recommendation
 
-Decided: plan 5 takes the open Basic write sites its "Plan 5 inputs" name; Advanced and Experimental stay baselined (Q9). Open: whether plan 5 reads the rest of the Basic table for further real write picks (recommended: yes, one read-only classification pass before it is written).
+Decided: plan 5 takes the open Basic write sites its "Plan 5 inputs" name; Advanced and Experimental stay baselined (Q9). Done 2026-12-11: plan 5 read the rest of the Basic table (one classification pass), found 10 more real defects, and the whole table is classified in "Classification of the 89 Basic members". Open: nothing for the Basic table; the Advanced and Experimental members stay under plan 4 Q9.

@@ -298,6 +298,13 @@ stale TODO in `SignatureEditEngine.RemoveConstructorParameterAsync`; (2) `Member
 / `QualifyCrefsService` (:60) call raw `ResolveFromWire` instead of `WriteTargetResolver` (D13). Q18: leave the `MemberMoveEngine`
 :613/:700 TODOs. Five S slices, about 6 steps.
 
+Stale claims in the paragraph above and in Q18-Q21, corrected by [plan_resolver_write_residue](../plan_resolver_write_residue.md) (Grounding, read from source 2026-12-11):
+
+- Corrected by plan_resolver_write_residue: `ExtractConstantSafeAsync` (item 4) is not a Basic write site; it is reached only by the Advanced `Introduce` tool. Plan 5 kept the fix anyway (its Q2).
+- Corrected by plan_resolver_write_residue: `NamedArgumentsEngine.ResolveTargetAsync` (item 5) does not take the first project; it returns only the id string, so the rewriter converts calls to every declaration with that id (over-conversion, not a first-match pick). Plan 5 Q9 refuses an id declared at several distinct source locations.
+- Corrected by plan_resolver_write_residue: the raw `ResolveFromWire` calls in `NamedArgumentsService` (`:65`) and `QualifyCrefsService` (`:60`) (item 5) cause no wrong write, only a lost `FileResolved` note. Plan 5 Q27 and Q34 move both onto `WriteTargetResolver` with named result types.
+- Corrected by plan_resolver_write_residue: the shared retry renderer cannot express the `existingAttribute` argument-text, `scope` or `targetFilePath` retries that Q19-Q21 assume. Plan 5 Q10 B gives those rows facts only plus the existing orienting call; no renderer change.
+
 ## Current design
 
 Built:
