@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FirstMatchRatchetTests rule 1 (name-keyed First/Single detector) and its Baseline
+- Removed: 2026-12-12
+- Was: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs` (`FindNameKeyedPicks`, `IsNameKeyedPair`, `IsNameKeyedComparison`, the `Baseline` dictionary, `NameKeyedPicks_AreOnlyInTheBaseline` and the `FindNameKeyedPicks_*` tests, the `Compare_Tolerant_*` tests)
+- Did: counted `First/FirstOrDefault/Single/SingleOrDefault` calls whose lambda compared a name-like member with a non-literal, per `file::member`, against a shrink-only in-code baseline.
+- Why removed: the RS0030 intent-selection ban now rejects the bare `First*`/`Last*`/`Single*` names in every production project, so the ratchet no longer guards anything.
+- Bring back if: the ban is lifted for a project and name-keyed first-match picks need counting again.
+- Last commit containing it: c373eac5
+
 ### SyntaxTargetResolver.PreferNonInterfaceMember and FilterByContainingType (lenient read-side narrowing)
 - Removed: 2026-12-11
 - Was: `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs`
