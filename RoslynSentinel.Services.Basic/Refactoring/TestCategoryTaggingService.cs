@@ -104,7 +104,7 @@ public class TestCategoryTaggingService
                 return Success(BuildSummary(plan, selected, string.IsNullOrWhiteSpace(applyProjects) ? null : selected.Select(p => p.ProjectName).ToList()));
             }
 
-            var project = plan.Projects.FirstOrDefault(p => string.Equals(p.ProjectName, reportProject.Trim(), StringComparison.OrdinalIgnoreCase));
+            var project = plan.Projects.FirstInOrderOrDefault(p => string.Equals(p.ProjectName, reportProject.Trim(), StringComparison.OrdinalIgnoreCase));
             if (project is null)
             {
                 var valid = plan.Projects.Count == 0
@@ -158,7 +158,7 @@ public class TestCategoryTaggingService
         var selected = new List<TestProjectPlan>();
         foreach (var name in names)
         {
-            var match = plan.Projects.FirstOrDefault(p => string.Equals(p.ProjectName, name, StringComparison.OrdinalIgnoreCase));
+            var match = plan.Projects.FirstInOrderOrDefault(p => string.Equals(p.ProjectName, name, StringComparison.OrdinalIgnoreCase));
             if (match is null)
             {
                 var valid = plan.Projects.Count == 0

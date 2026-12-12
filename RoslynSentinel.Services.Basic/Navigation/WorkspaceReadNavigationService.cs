@@ -200,7 +200,7 @@ public class WorkspaceReadNavigationService
                     .Where(c => c.MethodKind == MethodKind.Constructor && !c.IsImplicitlyDeclared));
                 foreach (var symbol in candidates)
                 {
-                    var location = symbol.Locations.FirstOrDefault(l => l.IsInSource);
+                    var location = symbol.Locations.AnyOneOrDefault(l => l.IsInSource);
                     if (location == null || location.SourceTree == null)
                     {
                         continue;
@@ -215,7 +215,7 @@ public class WorkspaceReadNavigationService
                     if (seen.Add(entry))
                     {
                         found.Add(entry);
-                        if (symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is BaseMethodDeclarationSyntax declSyntax)
+                        if (symbol.DeclaringSyntaxReferences.AnyOneOrDefault()?.GetSyntax(cancellationToken) is BaseMethodDeclarationSyntax declSyntax)
                         {
                             if (!declsByFile.TryGetValue(fullPath, out var fileDecls))
                             {
@@ -275,18 +275,18 @@ public class WorkspaceReadNavigationService
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
-    private static string? GetNearestTypeName(SyntaxNode member) => member.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+    private static string? GetNearestTypeName(SyntaxNode member) => member.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text;
 
     private const int candidateCap = 10;
 
     private static List<AmbiguousCandidate> BuildCandidateRows(IReadOnlyList<BaseMethodDeclarationSyntax> matches, string requestedFilePath)
     {
         // The retry values verified over these declarations (signature, container) come from the shared row builder.
-        var verified = matches.Count == 0
+        var verified = matches is not [var firstMatch, ..]
             ? []
             : SyntaxTargetResolver.BuildDeclarationCandidates(
                 matches.Select(m => SyntaxTargetResolver.DescribeNode(m, GetMethodOrCtorName(m), m.SyntaxTree.GetText())).ToList(),
-                matches[0].SyntaxTree.GetText(),
+                firstMatch.SyntaxTree.GetText(),
                 requestedFilePath);
 
         return matches.Take(candidateCap).Select((m, i) => new AmbiguousCandidate(
@@ -318,9 +318,9 @@ public class WorkspaceReadNavigationService
         var declared = named.Select(m => MemberSelection.SignatureEntryOf(m)).OfType<string>().ToList();
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
         var message = $"No overload of '{bareName}' matches '{signatureEntry}' (searched '{requestedFilePath}'{narrowed}).";
-        if (declared.Count > 0)
+        if (declared is [var firstDeclared, ..])
         {
-            message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, declared[0], containerName)}.";
+            message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, firstDeclared, containerName)}.";
         }
 
         return new ResultError(ToolErrorCode.MethodNotFound, message, null, ToolErrorDetail.ToStructuredDetail(BuildCandidateRows(named, requestedFilePath)));
@@ -397,7 +397,7 @@ public class WorkspaceReadNavigationService
             await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).AnyOneOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).AnyOneOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
             // Findings that describe how this call resolved its file; the success returns carry them.
             var readFindings = new List<OtherDataItem>();
             if (document == null)
@@ -460,15 +460,14 @@ public class WorkspaceReadNavigationService
                 };
             }
 
-            if (matches.Count == 0)
+            if (matches is not [var method])
             {
                 if (!hasContainer)
                 {
                     // A name that is not a method here may still be exactly one local function: resolve it and say so in a finding.
                     var localFunctions = FindLocalFunctions(root, methodName).Where(l => l.Identifier.Text.Equals(methodName, StringComparison.Ordinal)).ToList();
-                    if (signatureEntry is null && localFunctions.Count == 1)
+                    if (signatureEntry is null && localFunctions is [var localFunction])
                     {
-                        var localFunction = localFunctions[0];
                         var localSource = localFunction.ToFullString();
                         var localChars = localSource.Length;
                         var localFileText = await document.GetTextAsync(cancellationToken);
@@ -538,8 +537,6 @@ public class WorkspaceReadNavigationService
                     ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows))
                 };
             }
-
-            var method = matches[0];
 
             var methodSource = method.ToFullString();
             var methodChars = methodSource.Length;
@@ -617,7 +614,7 @@ public class WorkspaceReadNavigationService
         {
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
             // Findings that describe how this call resolved its file; the success return carries them.
             var readFindings = new List<OtherDataItem>();
             if (document == null)
@@ -1886,7 +1883,7 @@ public class WorkspaceReadNavigationService
     /// </summary>
     private static (string Owner, string? RetryMethodName) DescribeLocalFunctionContainer(LocalFunctionStatementSyntax local)
     {
-        var member = local.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+        var member = local.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
         var typeName = GetNearestTypeName(local);
         string? memberName = member switch
         {
@@ -2080,7 +2077,7 @@ public class WorkspaceReadNavigationService
 
         string FetchHint(int? fromOffset, string forPath) => LargeResultHints.FetchCall(resultId, offset: fromOffset, path: forPath);
 
-        string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstOrDefault() : path.Trim();
+        string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstInOrderOrDefault() : path.Trim();
         if (effectivePath is null)
         {
             return new SentinelCallToolResult<object>
@@ -2167,7 +2164,7 @@ public class WorkspaceReadNavigationService
             // A cut anywhere but the page's own list or text means a single element is itself too big for a page.
             count = omitted.Any(p => p.Path != mainPath)
                 ? 0
-                : omitted.FirstOrDefault(p => p.Path == mainPath)?.Returned ?? want;
+                : omitted.FirstInOrderOrDefault(p => p.Path == mainPath)?.Returned ?? want;
         }
 
         // The warning is part of the page, so it is measured with it (the warning names the count it explains).
@@ -2283,7 +2280,7 @@ public class WorkspaceReadNavigationService
             {
                 resolvedPath = Directory
                     .EnumerateFiles(dir, $"largeresult_*_{resultId}.json")
-                    .FirstOrDefault();
+                    .FirstInOrderOrDefault();
             }
         }
         if (resolvedPath == null)

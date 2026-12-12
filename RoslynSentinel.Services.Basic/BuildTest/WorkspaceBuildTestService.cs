@@ -171,7 +171,7 @@ public class WorkspaceBuildTestService
     // the large result to pick one. The row carries no project name, so only the filter is passed.
     public static string? FirstFailureRerunHint(TestRunResult run)
     {
-        var firstFailed = run.Results.FirstOrDefault(r => r.Outcome == TestOutcome.Failed);
+        var firstFailed = run.Results.FirstInOrderOrDefault(r => r.Outcome == TestOutcome.Failed);
         if (run.Outcome != TestRunOutcome.TestsFailed || run.FailedCount == 0 || firstFailed is null)
         {
             return null;
@@ -292,7 +292,7 @@ public class WorkspaceBuildTestService
                 // State is "assets missing", or "<csprojTicks>|<propsTicks>|<assetsTicks>|<mismatch reason>" for stale assets.
                 var cause = state == "assets missing"
                     ? "obj/project.assets.json is missing (no restore assets)"
-                    : $"obj/project.assets.json is older than the project's restore inputs and no longer matches them ({state.Split('|', 4).Last()})";
+                    : $"obj/project.assets.json is older than the project's restore inputs and no longer matches them ({state.Split('|', 4).LastInOrder()})";
                 findings.Add(new OtherDataItem(
                     "RestoreState",
                     $"{name}: {cause}, so its package and project references are not resolved; its CS0246/CS0234 errors can follow from that. "

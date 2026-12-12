@@ -40,7 +40,6 @@ public class IntentSelectionBanTests
         "RoslynSentinel.Engines.RoslynFeatures",
         "RoslynSentinel.Rendering",
         "RoslynSentinel.Server.Advanced",
-        "RoslynSentinel.Services.Basic",
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Tools.Basic",
         "RoslynSentinel.Tools.Core",

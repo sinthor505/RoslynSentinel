@@ -262,8 +262,8 @@ public class RefactoringSignatureService
         // stands. NewFilePath is the symbol's declaring file after the rename: the moved-to path when this rename also moved that file
         // (the file move is recorded as a separate FileMoved effect per moved file).
         var renamedSymbol = symbol;
-        var declaringPath = renamedSymbol.Locations.Where(l => l.IsInSource).Select(l => l.SourceTree!.FilePath).FirstOrDefault(p => !string.IsNullOrEmpty(p));
-        var movedDeclaringPath = declaringPath is null ? null : fileMoves.Where(m => string.Equals(m.From.Absolute, declaringPath, StringComparison.OrdinalIgnoreCase)).Select(m => m.To.Absolute).FirstOrDefault();
+        var declaringPath = renamedSymbol.Locations.Where(l => l.IsInSource).Select(l => l.SourceTree!.FilePath).FirstInOrderOrDefault(p => !string.IsNullOrEmpty(p));
+        var movedDeclaringPath = declaringPath is null ? null : fileMoves.Where(m => string.Equals(m.From.Absolute, declaringPath, StringComparison.OrdinalIgnoreCase)).Select(m => m.To.Absolute).FirstInOrderOrDefault();
         var effectFilePath = movedDeclaringPath ?? declaringPath;
         var effectNewFilePath = effectFilePath is null ? null : EditEffectNames.DisplayPath(effectFilePath, solutionRoot);
         void RecordRenameEffect()

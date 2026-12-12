@@ -75,7 +75,7 @@ public sealed class RewrittenLineMemory
             // Over the file cap: drop the files whose newest rewrite is oldest.
             while (_byFile.Count > MaxFiles)
             {
-                _byFile.Remove(_byFile.OrderBy(kv => kv.Value.Max(e => e.At)).First().Key);
+                _byFile.Remove(_byFile.OrderBy(kv => kv.Value.Max(e => e.At)).FirstInOrder().Key);
             }
         }
     }

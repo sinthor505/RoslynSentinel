@@ -180,7 +180,7 @@ public class RefactoringStructuralService
     /// that carried one and they all agree (so a model can branch on NotFound vs Ambiguous), else InvalidArgument.
     /// </summary>
     private static string BatchErrorCode(IReadOnlyCollection<string> engineCodes, int totalErrorCount)
-        => engineCodes.Count == totalErrorCount && engineCodes.Distinct().Count() == 1 ? engineCodes.First() : ToolErrorCode.InvalidArgument;
+        => engineCodes.Count == totalErrorCount && engineCodes.Distinct().Count() == 1 ? engineCodes.FirstInOrder() : ToolErrorCode.InvalidArgument;
 
     /// <summary>
     /// Records one engine rejection: each failed edit of a <see cref="ToolBatchEditException"/> becomes its own message and
@@ -1592,7 +1592,7 @@ public class RefactoringStructuralService
             if (result.Outcome == EditOutcome.AlreadyInTargetState)
                 return WithFileFinding(RefactoringToolHelpers.RequireUpdatedText(result, "SyncTypeAndFilename", filePathResolved)!, writeTarget);
 
-            var (newPath, content) = result.Changes.First();
+            var (newPath, content) = result.Changes.FirstInOrder();
             if (TypeFileRename.TargetExists(newPath))
             {
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.TargetIneligible, $"SyncTypeAndFilename: target file '{newPath}' already exists - refusing to overwrite. Pass targetTypeName to pick a different type, or rename or delete the existing file first.") };

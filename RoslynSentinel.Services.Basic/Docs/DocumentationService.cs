@@ -145,14 +145,14 @@ public class DocumentationService
         // Handles a bare name or a wrong/missing extension -> both observed model behaviors when
         // the exact relative path isn't already known.
         var matches = FindByBasename(primaryScope, filename);
-        if (matches.Count == 1)
+        if (matches is [var onlyMatch])
         {
             return new DocReadResult
             {
                 Found = true,
-                Filename = matches[0],
-                Content = File.ReadAllText(Path.Combine(primaryScope, matches[0])),
-                Warning = BuildFallbackWarning(filename, matches[0])
+                Filename = onlyMatch,
+                Content = File.ReadAllText(Path.Combine(primaryScope, onlyMatch)),
+                Warning = BuildFallbackWarning(filename, onlyMatch)
             };
         }
 
@@ -174,14 +174,14 @@ public class DocumentationService
         if (!ignoreDocType)
         {
             var rootMatches = FindByBasename(docsRoot, filename);
-            if (rootMatches.Count == 1)
+            if (rootMatches is [var onlyRootMatch])
             {
                 return new DocReadResult
                 {
                     Found = true,
-                    Filename = rootMatches[0],
-                    Content = File.ReadAllText(Path.Combine(docsRoot, rootMatches[0])),
-                    Warning = BuildFallbackWarning(filename, rootMatches[0])
+                    Filename = onlyRootMatch,
+                    Content = File.ReadAllText(Path.Combine(docsRoot, onlyRootMatch)),
+                    Warning = BuildFallbackWarning(filename, onlyRootMatch)
                 };
             }
 

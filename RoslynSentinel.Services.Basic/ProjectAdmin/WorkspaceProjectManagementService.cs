@@ -511,7 +511,7 @@ public class WorkspaceProjectManagementService
             }
 
             var wanted = (string?)reference.Attribute("Version")
-                ?? reference.Elements().FirstOrDefault(e => e.Name.LocalName == "Version")?.Value
+                ?? reference.Elements().FirstInOrderOrDefault(e => e.Name.LocalName == "Version")?.Value
                 ?? (string?)reference.Attribute("VersionOverride")
                 ?? (central.TryGetValue(id, out var centralVersion) ? centralVersion : null);
             var wantedNormalized = wanted is null ? null : NormalizePlainVersion(wanted);
@@ -775,7 +775,7 @@ public class WorkspaceProjectManagementService
         }
 
         candidates.Add(Path.GetFullPath(path));
-        return candidates.FirstOrDefault(File.Exists);
+        return candidates.FirstInOrderOrDefault(File.Exists);
     }
 
     internal static string DescribeRestoreResult(SolutionRestoreResult result, TimeSpan timeout, int? unrestoredCount = null, string target = "the solution")

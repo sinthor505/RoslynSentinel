@@ -319,7 +319,7 @@ public class WholeFileWriteService
             if (namespaceHandling != MoveFileNamespaceHandling.keep)
             {
                 // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
-                if (resolved.Select(p => p.SourcePath).FirstOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p)) is { } nonCs)
+                if (resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p)) is { } nonCs)
                 {
                     return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
@@ -655,14 +655,14 @@ public class WholeFileWriteService
         var moves = new List<NamespaceMove>();
         foreach (var move in plan.Moves.Where(m => IsCSharpPath(m.Destination.Absolute)))
         {
-            var documentId = candidate.GetDocumentIdsWithFilePath(move.Destination.Absolute).FirstOrDefault();
+            var documentId = candidate.GetDocumentIdsWithFilePath(move.Destination.Absolute).AnyOneOrDefault();
             if (documentId is null || candidate.GetDocument(documentId) is not { } document)
             {
                 continue;
             }
 
             var declared = await ChangeNamespaceEngine.DeclaredNamespacesAsync(document, cancellationToken);
-            if (declared.Count == 0)
+            if (declared is not [var firstDeclared, ..])
             {
                 findings.Add(new OtherDataItem("MoveFile", $"'{move.Destination.Absolute}' declares no top-level type, so it was left out of the namespace update.", FindingSeverity.Info));
                 continue;
@@ -674,7 +674,7 @@ public class WholeFileWriteService
             }
 
             // A file whose types sit in several namespaces is passed with one that differs from the target, so the planner's own refusal for it fires.
-            moves.Add(new NamespaceMove(move.Destination, declared.FirstOrDefault(ns => !string.Equals(ns, target, StringComparison.Ordinal)) ?? declared[0], target));
+            moves.Add(new NamespaceMove(move.Destination, declared.AnyOneOrDefault(ns => !string.Equals(ns, target, StringComparison.Ordinal)) ?? firstDeclared, target));
         }
 
         if (moves.Count == 0)
@@ -683,9 +683,9 @@ public class WholeFileWriteService
         }
 
         var targets = moves.GroupBy(m => m.NewNamespace, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
-        if (targets.Count > 1)
+        if (targets is not [var onlyTarget])
         {
-            var described = targets.Take(5).Select(g => $"'{g.Key}' ({g.Count()} file(s), for example '{g.OrderBy(m => m.FilePath).First().FilePath.Absolute}')");
+            var described = targets.Take(5).Select(g => $"'{g.Key}' ({g.Count()} file(s), for example '{g.FirstInOrderBy(m => m.FilePath).FilePath.Absolute}')");
             return (null, outsideFiles, findings, null, Refused($"MoveFile: namespaceHandling update gives every moved .cs file the namespace its destination folder gives, and the planner changes one namespace per call; the files expect {targets.Count} different namespaces: {string.Join(", ", described)}{(targets.Count > 5 ? $" and {targets.Count - 5} more" : string.Empty)}. Options: one MoveFile call per destination namespace, or namespaceHandling keep. Nothing was moved."));
         }
 
@@ -713,7 +713,7 @@ public class WholeFileWriteService
         var changedFiles = moves.Count(m => !string.Equals(m.OldNamespace, m.NewNamespace, StringComparison.Ordinal));
         var summary = changedFiles == 0
             ? "every moved .cs file already declares the namespace its destination folder gives, so no namespace changed (namespaceHandling update)."
-            : $"{changedFiles} moved .cs file(s) now declare '{targets[0].Key}', the namespace their destination folder gives (namespaceHandling update): {rewrite.Files.Count} file(s) rewritten, {rewrite.Files.Sum(f => f.ReferencesRewritten)} reference(s) updated{(outsideFiles.Count > 0 ? $", {outsideFiles.Count} of them outside the move set" : string.Empty)}.";
+            : $"{changedFiles} moved .cs file(s) now declare '{onlyTarget.Key}', the namespace their destination folder gives (namespaceHandling update): {rewrite.Files.Count} file(s) rewritten, {rewrite.Files.Sum(f => f.ReferencesRewritten)} reference(s) updated{(outsideFiles.Count > 0 ? $", {outsideFiles.Count} of them outside the move set" : string.Empty)}.";
         if (rewrite.DanglingUsings is { Count: > 0 } dangling)
         {
             summary += $" {dangling.Count} using directive(s) of the old namespace bound to nothing after the move ({dangling.Count(d => d.Resolution == DanglingUsingResolution.Removed)} removed, the rest are global usings left as written).";
@@ -796,7 +796,7 @@ public class WholeFileWriteService
         var names = edges.Select(e => e.FromProject)
             .Concat(edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference).Select(e => e.ToProject))
             .Distinct();
-        return names.FirstOrDefault(name => ProjectLookup.FindProject(committed, name)?.FilePath is not { } path || !File.Exists(path));
+        return names.FirstInOrderOrDefault(name => ProjectLookup.FindProject(committed, name)?.FilePath is not { } path || !File.Exists(path));
     }
 
     // The change set plus one spliced project file per project that gains an edge. The csproj is read as bytes and its text goes in verbatim (the Step 25 contract), keyed by its path, so

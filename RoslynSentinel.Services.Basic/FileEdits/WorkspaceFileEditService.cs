@@ -914,7 +914,7 @@ public class WorkspaceFileEditService
             await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
 
             SourceText sourceText;
             // Findings that describe how this read resolved its file; the success paths below append to them.
@@ -1192,7 +1192,7 @@ public class WorkspaceFileEditService
         var result = ResolveWithTokenStep(new SnippetSelectors(withinMember, matchLine, lineBefore, lineAfter));
         if (result.Outcome == SnippetMatchOutcome.Matched)
         {
-            var single = result.Matches.Single();
+            var single = result.Matches.ExactlyOne();
             return (single, single.MatcherName == SnippetTokenEquivalence.MatcherName ? TokenNote(single) : null);
         }
 
@@ -1204,7 +1204,7 @@ public class WorkspaceFileEditService
             var retry = ResolveWithTokenStep(new SnippetSelectors(withinMember, null, lineBefore, lineAfter));
             if (retry.Outcome == SnippetMatchOutcome.Matched)
             {
-                var only = retry.Matches.Single();
+                var only = retry.Matches.ExactlyOne();
                 int pos = only.Start;
                 while (char.IsWhiteSpace(sourceText[pos]) && pos < only.Start + only.Length - 1)
                 {
@@ -1368,7 +1368,7 @@ public class WorkspaceFileEditService
         {
             var diagnosticPath = diagnostic.FilePath.ToString();
             var at = new LinePosition(Math.Max(diagnostic.StartLine - 1, 0), Math.Max(diagnostic.StartColumn - 1, 0));
-            var owner = itemSpans.FirstOrDefault(s => SamePath(s.FilePath, diagnosticPath) && s.Start <= at && (at < s.End || at == s.Start));
+            var owner = itemSpans.FirstInOrderOrDefault(s => SamePath(s.FilePath, diagnosticPath) && s.Start <= at && (at < s.End || at == s.Start));
             if (owner is null)
             {
                 outside.Add((Path.GetFileName(diagnosticPath), diagnostic.Id));
@@ -1825,7 +1825,7 @@ public class WorkspaceFileEditService
                     // The matched span in the baseline text and its replacement, for rename lifting (same key instance as snippetChanges).
                     IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
                     {
-                        [snippetChanges.Keys.Single()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
+                        [snippetChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
                     };
                     // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
                     using var inFlight = _inFlightEdits.Register([((string)targetPath, newContent ?? string.Empty)]);
@@ -2066,7 +2066,7 @@ public class WorkspaceFileEditService
             // The replaced span in the baseline text and its replacement, for impact attribution (same key instance as rangeChanges).
             IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
             {
-                [rangeChanges.Keys.Single()] = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), reindent.InsertedTexts[0])]
+                [rangeChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(rangeStart, rangeEnd - rangeStart), reindent.InsertedTexts[0])]
             };
             // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
             using var inFlight = _inFlightEdits.Register([((string)targetPath, reindent.InsertedTexts[0])]);
@@ -2477,7 +2477,7 @@ public class WorkspaceFileEditService
                 .SelectMany(kv => kv.Value.Select(c => (Path: kv.Key, c.OldContent, c.NewContent, InsertedText: (string?)null)))
                 .ToList();
             return await ApplyEditTailAsync(
-                "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.First(), finalContents, liftSpans,
+                "ReplaceSnippet", "replace_snippet_batch", newContentsByFile.Keys.FirstInOrder(), finalContents, liftSpans,
                 "ReplaceSnippet batch: every edit matched, but the resulting code introduces new compiler errors, so nothing was changed; every file is exactly as you last read it. ",
                 selectorNotes, validateOnApply, returnDiff,
                 enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);

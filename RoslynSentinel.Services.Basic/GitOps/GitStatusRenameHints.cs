@@ -301,12 +301,11 @@ internal static class GitStatusRenameHints
                     : deleted
                         .Where(d => string.Equals(d.FilePath, destination.AfterSourceFromFilePath, StringComparison.OrdinalIgnoreCase))
                         .ToList();
-                if (matches.Count != 1)
+                if (matches is not [var source])
                 {
                     continue;
                 }
 
-                var source = matches[0];
                 if (source.BeforeSource is { } sourceText && identicalBefore.Contains(sourceText))
                 {
                     continue;

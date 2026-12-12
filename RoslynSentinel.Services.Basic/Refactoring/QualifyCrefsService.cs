@@ -73,7 +73,7 @@ public class QualifyCrefsService
             var groups = initial
                 .Where(d => d.FilePath is not null)
                 .GroupBy(d => d.FilePath!, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
+                .Select(g => g.FirstInOrder())
                 .GroupBy(d => d.Project.Name, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .ToList();
