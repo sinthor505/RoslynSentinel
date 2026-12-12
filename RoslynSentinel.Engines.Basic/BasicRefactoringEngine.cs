@@ -1356,7 +1356,7 @@ public class BasicRefactoringEngine
         // baseIndent is derived first because docText bakes it into every line of the synthetic doc
         // comment (ParseMemberDeclaration has no notion of "the target's real indent" -> whatever
         // whitespace is in the string is exactly what ends up in the parsed trivia).
-        var baseIndent = target.GetLeadingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia));
+        var baseIndent = target.GetLeadingTrivia().LastInOrderOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia));
         var indentText = baseIndent != default ? baseIndent.ToFullString() : "";
         var normalizedSummary = NormalizeSummaryText(summaryText);
         var docText = BuildDocCommentText(target, indentText, normalizedSummary, await _workspaceManager.ResolveEolAsync(document, cancellationToken));

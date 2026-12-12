@@ -478,7 +478,7 @@ internal static class ExtractionSolutionOps
     // Whitespace that precedes the node on its first line.
     private static string IndentOf(SyntaxNode node)
     {
-        var last = node.GetLeadingTrivia().LastOrDefault();
+        var last = node.GetLeadingTrivia().LastInOrderOrDefault();
         return last.IsKind(SyntaxKind.WhitespaceTrivia) ? last.ToString() : string.Empty;
     }
 
