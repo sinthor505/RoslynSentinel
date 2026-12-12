@@ -482,7 +482,7 @@ public class AsyncOptimizationEngine
         // Reject ref/out parameters: the bridge call cannot forward them without matching ref/out
         // keywords on the argument, and the async overload signature becomes ambiguous.
         var refOrOutParam = methodNode.ParameterList.Parameters
-            .FirstOrDefault(p => p.Modifiers.Any(m =>
+            .AnyOneOrDefault(p => p.Modifiers.Any(m =>
                 m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword)));
         if (refOrOutParam != null)
         {
@@ -1834,7 +1834,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         // File-scoped namespace (C# 10+): namespace Foo;
         var fileScoped = root.DescendantNodes()
             .OfType<FileScopedNamespaceDeclarationSyntax>()
-            .FirstOrDefault();
+            .AnyOneOrDefault();
         if (fileScoped != null)
         {
             return fileScoped.Name.ToString();
@@ -1843,7 +1843,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         // Block-scoped namespace: namespace Foo { ... }
         var blockScoped = root.DescendantNodes()
             .OfType<NamespaceDeclarationSyntax>()
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
         if (blockScoped != null)
         {
             return blockScoped.Name.ToString();
@@ -2539,7 +2539,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
                 var containingClass = method.Ancestors()
                     .OfType<ClassDeclarationSyntax>()
-                    .FirstOrDefault();
+                    .FirstInOrderOrDefault();
                 var className = containingClass?.Identifier.Text ?? string.Empty;
                 var lineNo = method.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
@@ -2564,7 +2564,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                             return false;
                         }
 
-                        var firstArg = a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null);
+                        var firstArg = a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null);
                         return (firstArg?.Expression as LiteralExpressionSyntax)?.Token.ValueText == "NeedsManualReview";
                     });
                 if (isNeedsManualReview)
@@ -2585,7 +2585,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                                 return false;
                             }
 
-                            var firstArg = a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null);
+                            var firstArg = a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null);
                             return (firstArg?.Expression as LiteralExpressionSyntax)?.Token.ValueText == effectivePattern;
                         });
                     if (isAlreadyFlagged)
@@ -2629,8 +2629,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
                             var sym = docSemanticModel.GetSymbolInfo(inv, cancellationToken).Symbol
                                 as IMethodSymbol;
                             var msg = sym?.GetAttributes()
-                                .FirstOrDefault(a => a.AttributeClass?.Name is "ObsoleteAttribute")
-                                ?.ConstructorArguments.FirstOrDefault().Value as string;
+                                .ExactlyOneOrDefault(a => a.AttributeClass?.Name is "ObsoleteAttribute")
+                                ?.ConstructorArguments.FirstInOrderOrDefault().Value as string;
                             return msg?.StartsWith("Asyncify-bridge:", StringComparison.Ordinal) == true;
                         }) == true;
                     if (callsObsolete)
@@ -2671,7 +2671,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     // Match by name and line; fall back to the first method with that name.
                     var methodNode = rewrittenRoot.DescendantNodes()
                     .OfType<MethodDeclarationSyntax>()
-                    .FirstOrDefault(m => m.Identifier.Text == item.MethodName &&
+                    .ExactlyOneOrDefault(m => m.Identifier.Text == item.MethodName &&
                                          m.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == item.Line) ?? rewrittenRoot.DescendantNodes()
                         .OfType<MethodDeclarationSyntax>()
                         .FirstOrDefault(m => m.Identifier.Text == item.MethodName);
@@ -2694,7 +2694,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
                     // Preserve existing FlaggedDate to avoid spurious Git churn.
                     var flaggedDate = (existingCandidateAttr?.ArgumentList?.Arguments
-                        .FirstOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate")
+                        .ExactlyOneOrDefault(arg => arg.NameEquals?.Name.Identifier.Text == "FlaggedDate")
                         ?.Expression as LiteralExpressionSyntax)?.Token.ValueText
                         ?? today;
 
@@ -2704,7 +2704,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     {
                         int? existingScore = null;
                         var scoreLit = existingCandidateAttr.ArgumentList?.Arguments
-                            .FirstOrDefault(a => a.NameEquals?.Name.Identifier.Text == "Score")
+                            .ExactlyOneOrDefault(a => a.NameEquals?.Name.Identifier.Text == "Score")
                             ?.Expression as LiteralExpressionSyntax;
                         if (scoreLit != null && scoreLit.Token.Value is int sv)
                         {
@@ -2712,7 +2712,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                         }
 
                         var existingReason = (existingCandidateAttr.ArgumentList?.Arguments
-                            .FirstOrDefault(a => a.NameEquals?.Name.Identifier.Text == "Reason")
+                            .ExactlyOneOrDefault(a => a.NameEquals?.Name.Identifier.Text == "Reason")
                             ?.Expression as LiteralExpressionSyntax)?.Token.ValueText;
 
                         if (existingScore == item.Score && existingReason == item.Reason)
