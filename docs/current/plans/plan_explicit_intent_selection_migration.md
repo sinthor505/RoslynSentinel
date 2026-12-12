@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-3 done (9da72122, 30227e6f, f257fe19); part A IMPLEMENTED (49f02679); Step 4 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-4 done (9da72122, 30227e6f, f257fe19, 0605de33); part A IMPLEMENTED (49f02679); Step 5 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -231,7 +231,7 @@ Sizing (tiers as in Grounding):
 - Done when: `Build` 0 errors with `Git` enforcing; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Git)` passes; `FirstMatchRatchetTests` and `IntentSelectionBanTests` pass; the report shows skipped
   sites at 10% or less of found, or the wave stops (RESCOPE of part A Step 2).
 - Defaults: a skipped site is fixed by hand only if 10 or fewer in the project; counts by distinct call site, not by line.
-- Effort: M
+- Effort: M`r`n- Done: 0605de33 (10 sites, 0 skipped, RS0030 10 -> 0; Tests.Git 126/0)
 
 ### Step 5 - Small projects
 - Files: per project csproj and files with sites; `IntentSelectionBanTests.cs` (`NotYetEnforced`).
