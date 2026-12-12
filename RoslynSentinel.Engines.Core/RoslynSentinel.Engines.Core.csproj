@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
   </PropertyGroup>
 
 	<ItemGroup>
@@ -13,6 +14,7 @@
 
 	<ItemGroup>
 	  <Using Include="RoslynSentinel.Common" />
+	  <Using Include="RoslynSentinel.Common.Utilities" />
 	</ItemGroup>
 
 	<ItemGroup>

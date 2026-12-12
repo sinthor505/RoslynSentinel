@@ -198,7 +198,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         // and options in a later slice (outside inventory rows C6a-C6e).
         private static ToolMatchedLooserTierException BuildLooser(SnippetMatchResult result, string label)
         {
-            var tier = result.NearMatches.Count > 0 ? result.NearMatches[0].LowestTier : result.RequestedTolerance;
+            var tier = result.NearMatches is [var firstNear, ..] ? firstNear.LowestTier : result.RequestedTolerance;
             var sb = new StringBuilder();
             sb.Append($"{label} matched only at a looser whitespace tolerance than this call accepts: it matches at {tier}, ");
             sb.Append($"but this call requires {result.RequestedTolerance}. The near-match was NOT used and nothing was applied.");
@@ -309,7 +309,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             }
             else
             {
-                var tier = matches.Count > 0 ? matches[0].Tier.ToString() : result.RequestedTolerance.ToString();
+                var tier = matches is [var first, ..] ? first.Tier.ToString() : result.RequestedTolerance.ToString();
                 sb.Append($"{label} is ambiguous: it matches {matches.Count} places in the file (at {tier}). Select one: ");
                 sb.Append(AmbiguityAdvice(label, selectorsSupported, adjacentLinesSupported, anyMember));
             }

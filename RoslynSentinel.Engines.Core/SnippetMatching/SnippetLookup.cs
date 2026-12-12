@@ -67,7 +67,7 @@ public static class SnippetLookup
         var result = Resolve(sourceText, snippet, lineBefore, lineAfter);
         if (result.Outcome == SnippetMatchOutcome.Matched)
         {
-            match = result.Matches.Single();
+            match = result.Matches.ExactlyOne();
             error = null;
             return true;
         }
@@ -94,6 +94,6 @@ public static class SnippetLookup
             throw SnippetErrorFormatter.Build(result, sourceText, snippet, snippetLabel);
         }
 
-        return result.Matches.Single();
+        return result.Matches.ExactlyOne();
     }
 }

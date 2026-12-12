@@ -103,7 +103,7 @@ public static class CandidateSelectionBuilder
             }
         }
 
-        return widened.FirstOrDefault(s => SnippetLookup.TryResolve(text, s, null, null, out _, out _) && selects(s)) ?? single;
+        return widened.FirstInOrderOrDefault(s => SnippetLookup.TryResolve(text, s, null, null, out _, out _) && selects(s)) ?? single;
     }
 
     /// <summary>The span of a line without its indentation and trailing whitespace.</summary>

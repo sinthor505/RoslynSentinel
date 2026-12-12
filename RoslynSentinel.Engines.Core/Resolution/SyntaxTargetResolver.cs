@@ -197,7 +197,7 @@ public static class SyntaxTargetResolver
             return false;
         }
 
-        var enclosingMember = declaration.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+        var enclosingMember = declaration.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
         var enclosingName = enclosingMember is null ? null : GetMemberName(enclosingMember);
         if (enclosingName is null)
         {
@@ -393,10 +393,10 @@ public static class SyntaxTargetResolver
     public static SyntaxNodeCandidate DescribeNode(SyntaxNode node, string name, SourceText sourceText, CandidateKind? kind = null, string? enclosingMemberName = null)
     {
         var lines = sourceText.Lines;
-        var containingTypeName = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+        var containingTypeName = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text;
         var startLine = lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
         var endLine = lines.GetLineFromPosition(node.Span.End).LineNumber + 1;
-        var preview = node.ToString().Split('\n').First().Trim();
+        var preview = node.ToString().Split('\n').FirstInOrder().Trim();
         if (preview.Length > 80)
         {
             preview = string.Concat(preview.AsSpan(0, 77), "...");
@@ -536,12 +536,12 @@ public static class SyntaxTargetResolver
     /// </summary>
     public static string BuildHintForCandidates(List<SyntaxNodeCandidate> candidates, List<int> matches, string failureMode)
     {
-        if (candidates.Count == 0)
+        if (candidates is not [var first, ..])
         {
             return $"contextSnippet {failureMode}: no candidates found.";
         }
 
-        return AmbiguityMessage(candidates[0].Name, candidates.Count);
+        return AmbiguityMessage(first.Name, candidates.Count);
     }
 
     public static bool IsTopLevelType(SyntaxNodeCandidate candidate) =>
@@ -675,7 +675,7 @@ public static class SyntaxTargetResolver
         {
             foreach (var localFunction in root.DescendantNodes().OfType<LocalFunctionStatementSyntax>().Where(l => l.Identifier.Text == name))
             {
-                var enclosingMember = localFunction.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+                var enclosingMember = localFunction.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
                 Add(localFunction, CandidateKind.LocalFunction, localFunction.Identifier.Text, enclosingMember is null ? null : GetMemberName(enclosingMember));
             }
         }
@@ -720,7 +720,7 @@ public static class SyntaxTargetResolver
             return null;
         }
 
-        return recordSymbol.GetMembers(parameter.Identifier.ValueText).OfType<IPropertySymbol>().SingleOrDefault();
+        return recordSymbol.GetMembers(parameter.Identifier.ValueText).OfType<IPropertySymbol>().ExactlyOneOrDefault();
     }
 
     /// <summary>
@@ -791,7 +791,7 @@ public static class SyntaxTargetResolver
         Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
     {
         // Rows come with every refusal, so a caller that passes no filePath still gets them from the tree's own path.
-        filePath ??= candidates.FirstOrDefault()?.Node.SyntaxTree.FilePath is { Length: > 0 } treePath ? treePath : null;
+        filePath ??= candidates.AnyOneOrDefault()?.Node.SyntaxTree.FilePath is { Length: > 0 } treePath ? treePath : null;
 
         if (contextSnippet == null && candidates.Count > 1)
         {
@@ -800,13 +800,13 @@ public static class SyntaxTargetResolver
 
         if (contextSnippet == null || candidates.Count == 0)
         {
-            return (candidates.FirstOrDefault(), null);
+            return (candidates.ExactlyOneOrDefault(), null);
         }
 
         // A blank snippet cannot be validated against anything; with one candidate it is the same as no snippet.
-        if (candidates.Count == 1 && string.IsNullOrWhiteSpace(contextSnippet))
+        if (candidates is [var single] && string.IsNullOrWhiteSpace(contextSnippet))
         {
-            return (candidates[0], null);
+            return (single, null);
         }
 
         var result = SnippetLookup.Resolve(sourceText, contextSnippet, lineBefore, lineAfter);
@@ -842,9 +842,9 @@ public static class SyntaxTargetResolver
             }
         }
 
-        if (survivors.Count == 1)
+        if (survivors is [var survivor])
         {
-            return (survivors[0].Candidate, null);
+            return (survivor.Candidate, null);
         }
 
         var outcome = result.Outcome == SnippetMatchOutcome.StillAmbiguous
@@ -894,9 +894,8 @@ public static class SyntaxTargetResolver
         string? lineAfter,
         Func<List<SyntaxNodeCandidate>, List<int>, string, string> hintBuilder, string? filePath = null)
     {
-        if (contextSnippet != null && candidates.Count == 1)
+        if (contextSnippet != null && candidates is [var only])
         {
-            var only = candidates[0];
             if (string.IsNullOrWhiteSpace(contextSnippet) || SnippetMatchesInside(sourceText, contextSnippet, lineBefore, lineAfter, only.Node.Span))
             {
                 return (only, null);
@@ -940,7 +939,7 @@ public static class SyntaxTargetResolver
                 owners = [];
                 foreach (var file in everything.GroupBy(i => all[i].Declaration.Node.SyntaxTree))
                 {
-                    var text = all[file.First()].Text;
+                    var text = all[file.AnyOne()].Text;
                     foreach (var match in SnippetLookup.Resolve(text, snippet).Matches)
                     {
                         var position = FirstNonWhitespacePosition(text, match);
@@ -987,7 +986,7 @@ public static class SyntaxTargetResolver
         {
             var chain = DeclarationChain(node, includeSelf: false);
             if (node is LocalFunctionStatementSyntax
-                && node.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault() is { } member
+                && node.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault() is { } member
                 && GetMemberName(member) is { } enclosing)
             {
                 chain.Add(enclosing);
@@ -1005,7 +1004,7 @@ public static class SyntaxTargetResolver
                 && everything.Any(i => i != index && all[i].Declaration.Node is BaseMethodDeclarationSyntax other && FullContainer(other) == container);
 
             SyntaxNode identified = node is BaseFieldDeclarationSyntax field
-                ? field.Declaration.Variables.FirstOrDefault(v => v.Identifier.Text == declaration.Name) ?? node
+                ? SingleElement.OrAmbiguous(field.Declaration.Variables.Where(v => v.Identifier.Text == declaration.Name), "field declarator", declaration.Name) ?? node
                 : node;
             var identifierLine = DeclarationLines.IdentifierLine(identified, text);
             var last = text.Lines.GetLineFromPosition(node.Span.End).LineNumber;

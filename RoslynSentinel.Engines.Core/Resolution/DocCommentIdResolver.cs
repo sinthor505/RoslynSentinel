@@ -26,9 +26,9 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
             throw new ToolNotFoundException($"No declaration found for docCommentId '{DocCommentId}'.", MissingTargetKinds.Declaration, DocCommentId);
         }
 
-        if (Declarations.Count == 1)
+        if (Declarations is [var only])
         {
-            return Declarations[0];
+            return only;
         }
 
         var candidates = new List<AmbiguousCandidate>(Declarations.Count);
@@ -38,7 +38,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
             var filePath = "";
             var line = 0;
             var contextSnippet = "";
-            var reference = declaration.Symbol.DeclaringSyntaxReferences.FirstOrDefault();
+            var reference = declaration.Symbol.DeclaringSyntaxReferences.AnyOneOrDefault();
             if (reference is not null)
             {
                 var lineIndex = reference.SyntaxTree.GetLineSpan(reference.Span).StartLinePosition.Line;
@@ -61,7 +61,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
             });
 
             // TODO: retryCall takes one project name, so the example names only the first project of each declaration.
-            var example = declaration.SeenFromProjects.Count == 0 ? null : retryCall?.Invoke(declaration.SeenFromProjects[0]);
+            var example = declaration.SeenFromProjects is [var first, ..] ? retryCall?.Invoke(first) : null;
             if (!string.IsNullOrEmpty(example))
             {
                 examples.Add(example);

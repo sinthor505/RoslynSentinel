@@ -64,7 +64,7 @@ public static class NameTargetLookup
         }
         matches = collapsed;
         if (matches.Count == 0) { return null; }
-        if (matches.Count == 1) { return new PartialMatch<T>(matches[0], partsOfCollapsed[0]); }
+        if (matches is [var only] && partsOfCollapsed is [var onlyParts]) { return new PartialMatch<T>(only, onlyParts); }
         // An interface declaration plus its one implementation is one logical member, not ambiguity.
         var interfaceMembers = matches.Where(m => m.Parent is Microsoft.CodeAnalysis.CSharp.Syntax.InterfaceDeclarationSyntax).ToList();
         if (collapseInterfacePair && interfaceMembers.Count <= 1 && matches.Count - interfaceMembers.Count <= 1) { return new PartialMatch<T>(matches[0], partsOfCollapsed[0]); }

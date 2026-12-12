@@ -266,21 +266,21 @@ public sealed record SnippetMatchResult
     /// <summary>The one accepted match. Throws <see cref="InvalidOperationException"/> unless <see cref="IsSingleMatch"/>.</summary>
     public SnippetMatch Single()
     {
-        if (Matches.Count != 1)
+        if (Matches is [var only])
         {
-            throw new InvalidOperationException(
-                $"Single() requires exactly one accepted match, but there are {Matches.Count}. Check IsSingleMatch first.");
+            return only;
         }
 
-        return Matches[0];
+        throw new InvalidOperationException(
+            $"Single() requires exactly one accepted match, but there are {Matches.Count}. Check IsSingleMatch first.");
     }
 
     /// <summary>Gets the one accepted match; returns false (and null) when there are zero or several.</summary>
     public bool TryGetSingle(out SnippetMatch match)
     {
-        if (Matches.Count == 1)
+        if (Matches is [var only])
         {
-            match = Matches[0];
+            match = only;
             return true;
         }
 

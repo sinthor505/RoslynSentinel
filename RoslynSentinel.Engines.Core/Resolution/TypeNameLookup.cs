@@ -107,8 +107,8 @@ public static class TypeNameLookup
             var declared = await SymbolFinder.FindSourceDeclarationsAsync(project, name, false, SymbolFilter.Type, cancellationToken);
             var types = declared.OfType<INamedTypeSymbol>()
                 .Where(t => t.DeclaringSyntaxReferences.Length > 0)
-                .OrderBy(t => t.DeclaringSyntaxReferences[0].SyntaxTree.FilePath, PathComparison.Comparer)
-                .ThenBy(t => t.DeclaringSyntaxReferences[0].Span.Start);
+                .OrderBy(t => t.DeclaringSyntaxReferences is [var first, ..] ? first.SyntaxTree.FilePath : string.Empty, PathComparison.Comparer)
+                .ThenBy(t => t.DeclaringSyntaxReferences is [var first, ..] ? first.Span.Start : 0);
             foreach (var type in types)
             {
                 var alreadySeen = false;

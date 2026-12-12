@@ -240,7 +240,7 @@ public static class NewContentIndenter
         }
 
         // Most common positive difference; a tie goes to the smaller step.
-        var best = diffCounts.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).First().Key;
+        var best = diffCounts.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).FirstInOrder().Key;
         return (false, Math.Clamp(best, 1, 8));
     }
 
@@ -327,7 +327,7 @@ public static class NewContentIndenter
             else
             {
                 // Line 1 of an insertion that starts inside this line's leading whitespace (prefix P before it).
-                var span = insertedSpans.FirstOrDefault(s => s.Length > 0 && line.Start < s.Start && s.Start <= wsEnd);
+                var span = insertedSpans.FirstInOrderOrDefault(s => s.Length > 0 && line.Start < s.Start && s.Start <= wsEnd);
                 if (span.Length == 0)
                 {
                     continue;
