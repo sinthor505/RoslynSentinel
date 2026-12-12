@@ -86,6 +86,26 @@ public static class SyntaxTargetResolver
     }
 
     /// <summary>
+    /// An explicit <c>preferredTarget: class</c> on a write path is a filter, never a fallback: when <paramref name="candidates"/>
+    /// (the same-named declarations that passed the container filter) are not empty and none is a type declaration, throws
+    /// <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Class"/>) carrying the declarations found as rows.
+    /// Returns otherwise. Read callers keep their fallback and do not call this.
+    /// </summary>
+    public static void RequireTypeForExplicitClass(IReadOnlyList<SyntaxNodeCandidate> candidates, SourceText sourceText, string filePath, string targetName, string toolName, string operation, string nameParameter)
+    {
+        if (candidates.Count == 0
+            || candidates.Any(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum))
+        {
+            return;
+        }
+
+        var next = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, targetName));
+        throw new ToolNotFoundException(
+            $"No type named '{targetName}' exists here, but other declarations of that name do (listed as candidates). Omit preferredTarget or pick the member with containerName or contextSnippet: {next}.",
+            MissingTargetKinds.Class, targetName, candidates: BuildDeclarationCandidates(candidates, sourceText, filePath));
+    }
+
+    /// <summary>
     /// The member-read pick among same-named declarations. <c>constructor</c> is <see cref="PreferKind"/>. <c>class</c> keeps
     /// the types when there are any. Omitted (null) drops only a type's own constructors; with a snippet
     /// (<paramref name="hasSnippet"/>) they stay and come first, so a snippet inside one selects it.

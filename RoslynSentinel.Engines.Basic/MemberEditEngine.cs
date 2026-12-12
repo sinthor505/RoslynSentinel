@@ -772,7 +772,7 @@ public class MemberEditEngine
         var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, memberName, cancellationToken, includeLocalFunctions: true);
         await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "remove", cancellationToken);
         RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
-        var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null);
+        var (removalCandidates, shadowedLocalFunctionHint) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
         member = SyntaxTargetResolver.ResolveBySnippetOrThrow(removalCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) => BuildRemovalHint(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, memberName),
             filePath: document.FilePath ?? string.Empty)?.Node;
@@ -969,7 +969,7 @@ public class MemberEditEngine
         await RequireContainerMatchCoreAsync(solution, root, sourceText, allNameCandidates, document.FilePath ?? string.Empty, memberName, containerName, "remove", cancellationToken);
         RequireDeclaredConstructor(allNameCandidates, memberName, containerName, preferredTarget);
 
-        var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null);
+        var (removalCandidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget, hasContextSnippet: contextSnippet != null, requireExplicitClassInFile: document.FilePath ?? string.Empty, memberName: memberName);
         var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
         var memberCandidates = removalCandidates.Where(c => !IsTypeKind(c.Kind)).ToList();
         var typeCandidates = removalCandidates.Where(c => IsTypeKind(c.Kind)).ToList();
@@ -1075,11 +1075,17 @@ public class MemberEditEngine
     /// constructors and null both. A local function yields to any member or type of the same name; the shadowed-local-function hint
     /// is built before that precedence is applied (null when none was shadowed).
     /// </summary>
-    private static (List<SyntaxNodeCandidate> Candidates, string? ShadowedLocalFunctionHint) BuildRemovalCandidates(List<SyntaxNodeCandidate> allNameCandidates, string? containerName, SourceText sourceText, PreferredTarget? preferredTarget, bool hasContextSnippet = false)
+    private static (List<SyntaxNodeCandidate> Candidates, string? ShadowedLocalFunctionHint) BuildRemovalCandidates(List<SyntaxNodeCandidate> allNameCandidates, string? containerName, SourceText sourceText, PreferredTarget? preferredTarget, bool hasContextSnippet = false, string? requireExplicitClassInFile = null, string memberName = "")
     {
         var filtered = SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class);
         var memberMatches = filtered.Where(c => !IsTypeKind(c.Kind) && c.Kind != CandidateKind.EnumMember).ToList();
         var typeMatches = filtered.Where(c => IsTypeKind(c.Kind)).ToList();
+        if (requireExplicitClassInFile is not null && preferredTarget == PreferredTarget.@class)
+        {
+            // Write paths only (the boolean-predicate callers leave requireExplicitClassInFile null): an explicit class is a filter, never a fallback.
+            SyntaxTargetResolver.RequireTypeForExplicitClass(filtered, sourceText, requireExplicitClassInFile, memberName, "Member", "remove", "memberName");
+        }
+
         var shadowedHint = hasContextSnippet ? null : SyntaxTargetResolver.BuildShadowedLocalFunctionHint(memberMatches.Concat(typeMatches).ToList(), sourceText);
         var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(memberMatches.Concat(typeMatches).ToList(), hasContextSnippet);
         var candidates = SyntaxTargetResolver.IncludeOwnTypeBesideConstructors(memberMatches.Where(kept.Contains).ToList(), typeMatches);
