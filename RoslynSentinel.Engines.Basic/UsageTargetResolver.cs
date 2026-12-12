@@ -876,12 +876,12 @@ internal class UsageTargetResolver
         if (familyApplies && candidates.Count > 1)
         {
             var roots = candidates.Select(c => FamilyRoot(c.Symbol)).ToList();
-            if (roots.All(r => r is not null) && roots.Select(r => DeclarationKey(r!)).Distinct().Count() == 1)
+            if (roots.All(r => r is not null) && roots.Select(r => DeclarationKey(r!)).Distinct().Count() == 1 && roots is [var firstRoot, ..])
             {
-                var rootKey = DeclarationKey(roots[0]!);
+                var rootKey = DeclarationKey(firstRoot!);
                 alternatives = candidates.Where(c => DeclarationKey(c.Symbol) != rootKey).ToList();
                 rule = SelectionRules.Family;
-                candidates = [CandidateOf(roots[0]!)];
+                candidates = [CandidateOf(firstRoot!)];
             }
         }
 
@@ -894,12 +894,11 @@ internal class UsageTargetResolver
             candidates = candidates.Except(notCounted).ToList();
         }
 
-        if (candidates.Count != 1)
+        if (candidates is not [var chosen])
         {
             return (null, candidates, notCounted, null);
         }
 
-        var chosen = candidates[0];
         if (rule is null || alternatives.Count == 0)
         {
             return (chosen, [], [], null);
