@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-11 and 15 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-13 and 15 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -611,6 +611,7 @@ the last step does not search for `NotImplementedException`.
   `// TODO:` lines at `:65` and `:60` are gone.
 - Defaults: JSON field names unchanged; a field not present in a shape is omitted, never `null`.
 - Effort: M. Lane: test-writer, then implementer-senior (4 source files). Pairs with: Step 13.
+- Done: a6dee313 (`NamedArgumentsFileEntry` kept as named in Q34 although dto-conventions discourages `*Entry`)
 
 ### Step 13 - ExtractConstant and ExtractMethod re-find the type by annotation (Q2, Q16; T14, T15)
 - Files: `RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs` (1939), `RoslynSentinel.Tests.Engines.Basic/ExtractConstantMultiLiteralTests.cs` (new),
@@ -631,6 +632,7 @@ the last step does not search for `NotImplementedException`.
   `FirstMatchRatchetTests.cs:185` and the neighbouring `ExtractMethodSafeAsync` entry).
 - Defaults: the tool is Advanced: no retry call beyond the row facts; edge cases beyond the two tests are `// TODO:`.
 - Effort: M. Lane: test-writer, then implementer-senior. Pairs with: Step 12.
+- Done: a702873d (`ExtractConstant` builds its Ambiguous rows by hand, not with `CandidateSelectionBuilder.Build`; Advanced-only, low priority)
 
 ### Step 14 - Explicit preferredTarget is a filter on write paths (Q11, Q30; T16)
 - Files: `RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs` (2070, `ResolveSummaryTargetAsync` `:1561-1588`),
