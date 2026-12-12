@@ -183,7 +183,7 @@ public class OutParamRefactoringEngine
                 var newInvocation = invocation.WithArgumentList(newArgList);
 
                 // Determine statement context
-                var statement = invocation.Ancestors().OfType<StatementSyntax>().FirstOrDefault();
+                var statement = invocation.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
                 if (statement == null)
                 {
                     callSiteWarnings.Add($"Could not rewrite complex call site at {location.Location.GetLineSpan()}");

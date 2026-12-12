@@ -202,13 +202,13 @@ public class TestingEngine
             throw new ToolNotFoundException($"Class '{className}' not found in {Path.GetFileName(filePath)}. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
         }
 
-        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() ?? "Global";
+        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault()?.Name.ToString() ?? "Global";
         var testClassName = $"{className}Tests";
         var testNamespace = $"{ns}.Tests";
 
         var ctorParams = classNode.Members
             .OfType<ConstructorDeclarationSyntax>()
-            .FirstOrDefault()?.ParameterList.Parameters.ToList() ?? new List<ParameterSyntax>();
+            .FirstInOrderOrDefault()?.ParameterList.Parameters.ToList() ?? new List<ParameterSyntax>();
 
         var interfaceParams = ctorParams
             .Where(p =>

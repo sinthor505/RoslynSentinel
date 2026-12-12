@@ -41,7 +41,7 @@ public class MappingEngine
             .GetSymbolsWithName(n => n == typeName || n == typeName.Split('.').Last(), SymbolFilter.Type, cancellationToken)
             .OfType<INamedTypeSymbol>()
             .GroupBy(t => t.ToDisplayString())
-            .Select(g => g.First())
+            .Select(g => g.AnyOne())
             .ToList();
 
         if (matches.Count == 0)
@@ -49,16 +49,17 @@ public class MappingEngine
             return null;
         }
 
-        if (matches.Count == 1)
+        if (matches is [var onlyMatch])
         {
-            return matches[0];
+            return onlyMatch;
         }
 
         var shown = matches.Take(10).Select(t => t.ToDisplayString()).ToList();
+        var exampleName = shown is [var firstShown, ..] ? firstShown : string.Empty;
         var listing = string.Join("; ", shown) + (matches.Count > shown.Count ? "; ..." : string.Empty);
         throw new ToolAmbiguousMatchException(
             $"Type name '{typeName}' matches {matches.Count} types: {listing} (listing at most 10 by display string). " +
-            $"ResolveType never picks one for you. Next: pass the fully-qualified name, e.g. '{shown[0]}'.");
+            $"ResolveType never picks one for you. Next: pass the fully-qualified name, e.g. '{exampleName}'.");
     }
 
     /// <summary>
@@ -90,7 +91,7 @@ public class MappingEngine
         var assignments = new List<StatementSyntax>();
         foreach (var toProp in toProps)
         {
-            var match = fromProps.FirstOrDefault(p => p.Name == toProp.Name && p.Type.Equals(toProp.Type, SymbolEqualityComparer.Default));
+            var match = fromProps.AnyOneOrDefault(p => p.Name == toProp.Name && p.Type.Equals(toProp.Type, SymbolEqualityComparer.Default));
             if (match != null)
             {
                 assignments.Add(SyntaxFactory.ExpressionStatement(
@@ -139,7 +140,7 @@ public class MappingEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).AnyOneOrDefault();
         var compilation = document == null ? null : await document.Project.GetCompilationAsync(cancellationToken);
         var fromSymbol = ResolveType(compilation, fromType, cancellationToken);
         var toSymbol = ResolveType(compilation, toType, cancellationToken);
@@ -148,7 +149,7 @@ public class MappingEngine
             throw new ToolNotFoundException($"Could not find the document or the types '{fromType}' and '{toType}' for '{filePath}'. Searched: the document in the loaded solution and both type symbols. Next: {ToolCallHint.Call("Search", ("mode", "class"), ("query", fromType))} and {ToolCallHint.Call("Search", ("mode", "class"), ("query", toType))} to confirm the names, and confirm the file is in the loaded solution.", document == null ? MissingTargetKinds.Document : MissingTargetKinds.Type, document == null ? (string)filePath : (fromSymbol == null ? fromType : toType));
         }
 
-        var sourceTree = fromSymbol.DeclaringSyntaxReferences.FirstOrDefault()?.SyntaxTree;
+        var sourceTree = fromSymbol.DeclaringSyntaxReferences.AnyOneOrDefault()?.SyntaxTree;
         string sourcePath = sourceTree?.FilePath ?? document.FilePath ?? (string)filePath;
         var directory = Path.GetDirectoryName(sourcePath);
         var className = $"{fromSymbol.Name}To{toSymbol.Name}Mapper";
