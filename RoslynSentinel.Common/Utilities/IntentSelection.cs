@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace RoslynSentinel.Common.Utilities;
 
 /// <summary>
@@ -5,6 +7,7 @@ namespace RoslynSentinel.Common.Utilities;
 /// the call site records why the choice is safe. Bodies call Enumerable statically so an
 /// extension-syntax sweep cannot make a helper call itself.
 /// </summary>
+[SuppressMessage("ApiDesign", "RS0030:Do not use banned APIs", Justification = "The selection helpers wrap the banned Enumerable overloads.")]
 public static class IntentSelection
 {
     /// <summary>
