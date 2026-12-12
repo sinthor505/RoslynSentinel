@@ -286,7 +286,7 @@ The walk ended at a member with no production reference: dead engine methods, to
 
 Source: the plan's Grounding (read from source at `00c09160`, nothing run) and its Done lines for Steps 1-23. Every member of the "Basic writing tools" table above is in exactly one class below: 35 migrated + 10 A fixed + 6 B + 2 E + 36 approved exceptions = 89. Reconciled by walking the table row by row; no member is missing or counted twice, and every migrated member name in Steps 16-23 matches a table row (file and member name).
 
-This section does not re-verify behaviour. The evidence for each fix is the new test class named in its step of [plan_resolver_write_residue](../plans/plan_resolver_write_residue.md) (each written to fail first, Q17) and the step's commit; the baseline numbers below are the ratchet's, which counts picks and says nothing about whether a remaining pick is correct. A baseline line that is still present for a fixed member (listed per row) means the guarded or deliberately kept form of the pick remains, not that the defect remains.
+This section does not re-verify behaviour. The evidence for each fix is the new test class named in its step of [plan_resolver_write_residue](../plans/closed/plan_resolver_write_residue.md) (each written to fail first, Q17) and the step's commit; the baseline numbers below are the ratchet's, which counts picks and says nothing about whether a remaining pick is correct. A baseline line that is still present for a fixed member (listed per row) means the guarded or deliberately kept form of the pick remains, not that the defect remains.
 
 ### Migrated onto shared helpers or list patterns (35)
 

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Resolver plan 5, Basic write residue (plan_resolver_write_residue) - resolved (2026-12-11)
+
+Resolver plan 5, Basic write residue (2026-12-11) - fixes 10 wrong-target writes among the Basic first-match picks (SafeDelete and Member(remove) on partial types, primary-constructor ChangeSignature, RemoveConstructorParameter, MoveMember partial target, duplicate and multi-list attributes, local-function and nested-type snippets, NamedArguments, ExtractConstant/ExtractMethod re-finds, explicit preferredTarget), migrates 35 ad-hoc picks onto shared helpers and classifies the rest of the Basic table; 25 steps, 14 waves; effort L - [plan](plans/closed/plan_resolver_write_residue.md), [finding](findings/finding_write_capable_symbol_picks_remaining.md)
+
+Evidence: Steps 1-25 committed 04555a45..23abe969, closing commit carries Closes: plan_resolver_write_residue; full test pass 0 failures at 532646ed; finding classification of the 89 Basic members
+
 ## Roslyn Features host adapter - resolved (2026-12-11)
 
 Roslyn Features host adapter (2026-12-11) - one shared adapter in a new `Engines.RoslynFeatures` trial project that composes Roslyn Features headless (refactoring providers, code fixes, IDE analyzers, ExtractInterface by reflected options) and returns typed results for the write chokepoint, plus an Experimental `use_index_from_end_roslyn` smoke path; prerequisite for every audit candidate below; 11 steps; effort L - [plan](plans/plan_roslyn_features_host_adapter.md)

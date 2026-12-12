@@ -1,15 +1,15 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-23 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3, 85ce6635, 9b9b8825, f72f6869, 123f7893, 1a17d256, 8798a734, 23abe969). Steps 24 and 25 left. Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IMPLEMENTED 2026-12-11. All 25 steps done: 04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3, 85ce6635, 9b9b8825, f72f6869, 123f7893, 1a17d256, 8798a734, 23abe969; Step 24 docs 532646ed; Step 25 verification below. Closing commit carries `Closes: plan_resolver_write_residue`. Was: 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
-**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
+**Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](../plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
 ## Problem
 
 Parent success criterion D6 (2), "every write-capable site is on the shared resolver or an approved exception", does not hold:
-[finding_write_capable_symbol_picks_remaining](../findings/finding_write_capable_symbol_picks_remaining.md) lists 123 baselined
+[finding_write_capable_symbol_picks_remaining](../../findings/finding_write_capable_symbol_picks_remaining.md) lists 123 baselined
 picks in 89 members reachable from a Basic writing tool. The write defects known before this design are listed in
-"Plan 5 inputs" of [plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md).
+"Plan 5 inputs" of [plan_resolver_reads_and_ratchet](./plan_resolver_reads_and_ratchet.md).
 
 Success: every real wrong-target write among those picks either resolves exactly or refuses (parent D2), correctly targeted
 calls behave as before with no new mandatory parameter (parent D6 (4)), and the rest of the Basic table is classified so that
@@ -726,6 +726,7 @@ Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35
 - Done when: the four docs updated; no `[OPEN]` TODO.md line about this plan other than the two named (`kind` rename, typed report).
 - Defaults: a fix dropped under Q17 is listed as "not reproduced" with its test name, not as fixed.
 - Effort: S. Lane: dispatcher (docs).
+- Done: 532646ed (no fix was dropped; TODO.md also keeps the open line "Per-operation engine result types instead of `DocumentEditResult`", deferred by Q33)
 
 ### Step 25 - Full verification
 - Files: none.
@@ -736,13 +737,14 @@ Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35
 - Done when: all four hold; the plan closes (`IMPLEMENTED`) in the same commit as the last step.
 - Defaults: any failing test is reported as new (baseline is 0).
 - Effort: S. Lane: dispatcher.
+- Done (2026-12-11, at 532646ed plus 1a925e3d): `scripts/build.ps1 -Flavor Solution` builds with 0 errors, layering holds, and its full test pass reports 0 failing tests in every project (Tests.Engines.Basic 3622 passed, Tests.Tools.Basic 1774, Tests.Git 1141, and the rest). Warnings: the script lists 202 "NEW" against `docs/known-build-warnings.Solution.txt`, but the baseline is from 2026-12-07 and 200 of them are CS0618 on the `[Obsolete]` `NameTargetLookup.RequireSinglePreferringInterfacePair` from resolver foundation step 16 (`3719f19d`, files this plan never touched); one CA2016 is at `StructuralRefinementEngine.SyncTypeAndFilenameAsync:75`, which this plan did not change; one RS1034 in this plan's `ExtractConstantMultiLiteralTests` was fixed in `1a925e3d`. The baseline file was not refreshed (`-UpdateBaseline` left to its owner). `FirstMatchRatchetTests` green (214 picks in 163 members). A separate worktree full run at `8c78b834` (Steps 1-8, 10) also had 0 failures.
 
 ## Out of scope
 
 Parent D3 and D32; Advanced and Experimental write picks (plan 4 Q9) except the Q2 `ExtractConstant` fix; the 36 approved exceptions; the
 `preferredTarget` to `kind` rename and the typed removed-attribute field (TODO.md); `targetFilePath` and attribute-text renderer keys; a
 declaring-project parameter for `NamedArguments`; repo-wide `First*` replacement
-([idea](../ideas/idea_explicit_intent_selection_helpers.md)); the C# 13 partial-property eligibility gap in `ResolveBoolMemberAsync`.
+([idea](../../ideas/idea_explicit_intent_selection_helpers.md)); the C# 13 partial-property eligibility gap in `ResolveBoolMemberAsync`.
 
 ## Risks and open decisions
 
@@ -765,7 +767,7 @@ implementer defaults. The notes below are the grounding record. The migration co
   21 picks, or 19 lines and 25 picks for all. **Q23: B.** Swap all 16 mechanical members to list patterns (`is [var x]`); the 3 non-lookups
   (`CloseDocCore`, `PairRenames`, `ReadMovePairsFromBlob`) are approved exceptions. **Q22: B.** Build H1 and H2 only (Q3, Q21);
   no repo-wide replacement; the sweep idea is
-  [idea_explicit_intent_selection_helpers](../ideas/idea_explicit_intent_selection_helpers.md). Blanket `SingleOrDefault` rejected.
+  [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md). Blanket `SingleOrDefault` rejected.
   Suspected, not reproduced (Q17 default applies, so each starts with a failing test): `MemberMoveEngine.MoveInstanceMembersAsync:1457-1459`
   picks the receiver field by simple type name, so a same-named type in another namespace could be taken; `TryAddPlanAsync:424` has
   only an indirect guard through its caller (`:116`); `SemanticReplaceEngine.ResolveBoolMemberAsync` inspects one part of a
