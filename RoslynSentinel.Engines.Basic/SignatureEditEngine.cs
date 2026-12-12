@@ -365,7 +365,7 @@ public class SignatureEditEngine
         var ctorMatches = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
             .Where(c => c.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
             .ToList();
-        ConstructorDeclarationSyntax? ctor = ctorMatches.Count == 1 ? ctorMatches[0] : null;
+        ConstructorDeclarationSyntax? ctor = ctorMatches is [var onlyCtorMatch] ? onlyCtorMatch : null;
         if (ctorMatches.Count > 1)
         {
             if (string.IsNullOrWhiteSpace(contextSnippet) && string.IsNullOrWhiteSpace(lineBefore) && string.IsNullOrWhiteSpace(lineAfter))
@@ -391,11 +391,11 @@ public class SignatureEditEngine
             throw MemberRefactoringNotFound.ConstructorParameter(paramName, className, classDecl, filePath.ToString());
         }
 
-        var targetParam = ctor.ParameterList.Parameters.First(p => p.Identifier.Text == paramName);
+        var targetParam = ctor.ParameterList.Parameters.ExactlyOne(p => p.Identifier.Text == paramName);
 
         // Locate the `<field> = <paramName>;` assignment this parameter feeds, so we know which
         // field is the removal candidate and which statement to drop alongside the parameter.
-        var assignment = ctor.Body.Statements.OfType<ExpressionStatementSyntax>().FirstOrDefault(s => s.Expression is AssignmentExpressionSyntax { Right: IdentifierNameSyntax rhs } assign && rhs.Identifier.Text == paramName && (assign.Left is IdentifierNameSyntax || (assign.Left is MemberAccessExpressionSyntax ma && ma.Expression is ThisExpressionSyntax)));
+        var assignment = ctor.Body.Statements.OfType<ExpressionStatementSyntax>().FirstInOrderOrDefault(s => s.Expression is AssignmentExpressionSyntax { Right: IdentifierNameSyntax rhs } assign && rhs.Identifier.Text == paramName && (assign.Left is IdentifierNameSyntax || (assign.Left is MemberAccessExpressionSyntax ma && ma.Expression is ThisExpressionSyntax)));
         string? candidateFieldName = assignment != null && assignment.Expression is AssignmentExpressionSyntax a ? a.Left switch
         {
             IdentifierNameSyntax id => id.Identifier.Text,
@@ -405,7 +405,7 @@ public class SignatureEditEngine
         var newParams = ctor.ParameterList.WithParameters(SyntaxFactory.SeparatedList(ctor.ParameterList.Parameters.Where(p => p != targetParam)));
         var newStatements = assignment != null ? ctor.Body.Statements.Where(s => s != assignment).ToList() : ctor.Body.Statements.ToList();
         var newCtor = ctor.WithParameterList(newParams).WithBody(ctor.Body.WithStatements(SyntaxFactory.List(newStatements)));
-        var fieldDecl = candidateFieldName != null ? classDecl.Members.OfType<FieldDeclarationSyntax>().FirstOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == candidateFieldName)) : null;
+        var fieldDecl = candidateFieldName != null ? classDecl.Members.OfType<FieldDeclarationSyntax>().ExactlyOneOrDefault(f => f.Declaration.Variables.Any(v => v.Identifier.Text == candidateFieldName)) : null;
         // For `int a, b;` only the declarator the assignment feeds is the candidate; the others stay.
         var fieldDeclarator = fieldDecl?.Declaration.Variables.Where(v => v.Identifier.Text == candidateFieldName).ToList() is [var matchedDeclarator] ? matchedDeclarator : null;
         var fieldRemoved = false;
@@ -506,12 +506,12 @@ public class SignatureEditEngine
         var instanceConstructors = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
             .Where(c => !c.Modifiers.Any(SyntaxKind.StaticKeyword))
             .ToList();
-        if (instanceConstructors.Count == 0)
+        if (instanceConstructors is not [var firstInstanceConstructor, ..])
         {
             return [];
         }
 
-        var ctor = instanceConstructors[0];
+        var ctor = firstInstanceConstructor;
         if (instanceConstructors.Count > 1)
         {
             // A snippet that only picked the class (for example its declaration line) selects no constructor.
@@ -539,7 +539,7 @@ public class SignatureEditEngine
         foreach (var param in ctor.ParameterList.Parameters)
         {
             var paramName = param.Identifier.Text;
-            var match = assignments.FirstOrDefault(a => ((IdentifierNameSyntax)a!.Right).Identifier.Text == paramName);
+            var match = assignments.FirstInOrderOrDefault(a => ((IdentifierNameSyntax)a!.Right).Identifier.Text == paramName);
             string? fieldName = match?.Left switch
             {
                 IdentifierNameSyntax id => id.Identifier.Text,
@@ -1410,7 +1410,7 @@ public class SignatureEditEngine
 
         // A new parameter's defaultValue is its declaration default and, where the parameter ends up required, the fill-in argument of every call site, so a new parameter
         // without one is refused up front (keepAsDeprecatedWrapper refuses it in Prepare with the wrapper-specific text).
-        if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
+        if (!keepRequested && parameters.OfType<NewParameterSpec>().FirstInOrderOrDefault(s => string.IsNullOrWhiteSpace(s.DefaultValueExpression)) is { } noDefault)
         {
             return Refuse($"New parameter '{noDefault.Name}' has no defaultValue, and every migrated call site receives it as its fill-in argument. Nothing was changed. Pass defaultValue for '{noDefault.Name}'.");
         }
@@ -1531,7 +1531,7 @@ public class SignatureEditEngine
                     // A reference inside a doc comment is a cref, not a call: FindToken without findInsideTrivia would land on the token the comment is attached to. A cref
                     // with a parameter list is rewritten from the new signature (it would stop binding, CS1574/CS1580); a name-only cref binds by name and stays as written.
                     var crefToken = refRoot.FindToken(span.Start, findInsideTrivia: true);
-                    if (crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span))
+                    if (crefToken.Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstInOrderOrDefault() is { } crefMember && crefMember.Name.Span.Contains(crefToken.Span))
                     {
                         if (crefMember.Parameters is not { } crefParameters)
                         {
@@ -1617,7 +1617,7 @@ public class SignatureEditEngine
                         }
                     }
 
-                    if (receiverOffset == 1 && !(parameters.Count > 0 && parameters[0] is ExistingParameterSpec { OriginalIndex: 0 }))
+                    if (receiverOffset == 1 && !(parameters is [ExistingParameterSpec { OriginalIndex: 0 }, ..]))
                     {
                         skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, "Call is an extension method called on its receiver, and the change moves or removes the receiver (the 'this' parameter), so the call cannot keep that form."));
                         continue;
@@ -1642,7 +1642,7 @@ public class SignatureEditEngine
                         int originalIndex;
                         if (arg.NameColon != null)
                         {
-                            var namedParam = boundMethod.Parameters.FirstOrDefault(p => p.Name == arg.NameColon.Name.Identifier.Text);
+                            var namedParam = boundMethod.Parameters.ExactlyOneOrDefault(p => p.Name == arg.NameColon.Name.Identifier.Text);
                             if (namedParam == null || namedParam.Ordinal + receiverOffset >= originalParams.Count)
                             {
                                 continue;
@@ -1693,7 +1693,7 @@ public class SignatureEditEngine
 
                     var unboundDefault = scopeCheckedDefaults
                         .Select(d => (Default: d, Problem: ChangeSignatureWrapper.DefaultBindingProblem(refSemanticModel, invocation.SpanStart, d.Expression, d.ParameterType, ChangeSignatureWrapper.IsInstanceContext(invocation))))
-                        .FirstOrDefault(check => check.Problem is not null);
+                        .FirstInOrderOrDefault(check => check.Problem is not null);
                     if (unboundDefault.Problem is not null)
                     {
                         skippedCallSites.Add(new SkippedCallSite(refDocPath, refLineNumber, $"defaultValue '{unboundDefault.Default.Text}' of new parameter '{unboundDefault.Default.Name}' does not bind in this scope: {unboundDefault.Problem}."));
@@ -1754,9 +1754,8 @@ public class SignatureEditEngine
         // The old-signature decision, made here from the planned call sites and before any write (so a dry run decides identically): keepAsDeprecatedWrapper always
         // keeps the wrapper; auto keeps it only when some call site cannot be migrated AND a wrapper is possible; otherwise the old signature is removed.
         var wrapperMode = keepRequested || (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
-        if (autoRequested && skippedCallSites.Count > 0 && wrapperRefusal is null && declarations.Count > 1)
+        if (autoRequested && skippedCallSites is [var unmigrated, ..] && wrapperRefusal is null && declarations.Count > 1)
         {
-            var unmigrated = skippedCallSites[0];
             return new ChangeSignatureResult(new DocumentChangeSet(), skippedCallSites, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})"));
         }
 
@@ -2466,8 +2465,8 @@ public class SignatureEditEngine
 
         var expected = "(" + string.Join(", ", entries) + ")";
         var docTrivia = SyntaxFactory.ParseLeadingTrivia("/// <see cref=\"M" + expected + "\"/>\n");
-        var structure = docTrivia.Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstOrDefault();
-        var parsed = structure?.DescendantNodes().OfType<CrefParameterListSyntax>().FirstOrDefault();
+        var structure = docTrivia.Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstInOrderOrDefault();
+        var parsed = structure?.DescendantNodes().OfType<CrefParameterListSyntax>().FirstInOrderOrDefault();
         if (parsed is null || parsed.ToFullString() != expected || parsed.ContainsDiagnostics
             || parsed.DescendantTokens().Any(token => token.IsMissing) || parsed.DescendantTrivia().Any(trivia => trivia.IsKind(SyntaxKind.SkippedTokensTrivia)))
         {
