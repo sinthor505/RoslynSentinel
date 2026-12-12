@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12 (approved same day; run started, owner away, batched). Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-3 done (9da72122, 30227e6f, f257fe19); part A IMPLEMENTED (49f02679); Step 4 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -190,6 +190,7 @@ Sizing (tiers as in Grounding):
   `RS0030` line.
 - Defaults: version 5.6.0 (restored in the 2026-12-11 probe); no `Directory.Packages.props`; a documentation-comment-id typo is caught by Step 3's tests; the file has no comment lines; the D6 gap note goes in an XML comment inside the new `ItemGroup` in `Directory.Build.props`.
 - Effort: S
+- Done: 9da72122
 
 ### Step 2 - Ratchet fails only on increases
 - Files: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs`.
@@ -203,6 +204,7 @@ Sizing (tiers as in Grounding):
 - Done when: `Build` 0 errors; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Engines.Basic, filter: FullyQualifiedName~FirstMatchRatchetTests)` passes.
 - Defaults: the name and body of every other member stay; unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 30227e6f
 
 ### Step 3 - Ban tests and suppression of the helper bodies
 - Files: `RoslynSentinel.Tests.Engines.Basic/IntentSelectionBanTests.cs` (new), `RoslynSentinel.Common/Utilities/IntentSelection.cs`.
@@ -218,6 +220,7 @@ Sizing (tiers as in Grounding):
 - Defaults: no behaviour outside the tests; `DocumentationCommentId.GetFirstSymbolForDeclarationId` resolves IDs; a mismatch between the six method names and the public overloads is a
   test failure listing the missing IDs.
 - Effort: S
+- Done: f257fe19
 
 ### Step 4 - Pilot: Git (the first live run of the fixed tool)
 - Files: `RoslynSentinel.Git/RoslynSentinel.Git.csproj`, the five files with bare picks (see Grounding), `RoslynSentinel.Tests.Engines.Basic/IntentSelectionBanTests.cs` (`NotYetEnforced`).
