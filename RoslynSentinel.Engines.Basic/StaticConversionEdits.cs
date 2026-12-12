@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -144,7 +145,7 @@ public static class StaticConversionEdits
             }
 
             var info = model.GetSymbolInfo(name, cancellationToken);
-            var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+            var symbol = CandidateSymbolPick.FromSymbolInfo(info);
             if (symbol == null || IsConverted(symbol, convertedSymbols))
             {
                 continue;

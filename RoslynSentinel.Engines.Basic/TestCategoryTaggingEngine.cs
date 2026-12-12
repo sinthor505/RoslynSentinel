@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -549,7 +550,7 @@ public sealed class TestCategoryTaggingEngine
     private static string? TryGetCategoryName(AttributeSyntax attribute, SemanticModel model, TestCategoryFramework framework, string attributeTypeName, CancellationToken cancellationToken)
     {
         var info = model.GetSymbolInfo(attribute, cancellationToken);
-        var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+        var symbol = CandidateSymbolPick.FromSymbolInfo(info);
         if (symbol?.ContainingType?.ToDisplayString() != attributeTypeName)
         {
             return null;
@@ -958,7 +959,7 @@ public sealed class TestCategoryTaggingEngine
             }
         }
 
-        private static ISymbol? Resolve(SymbolInfo info) => info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+        private static ISymbol? Resolve(SymbolInfo info) => CandidateSymbolPick.FromSymbolInfo(info);
 
         private void AddSymbol(ISymbol? symbol)
         {

@@ -90,7 +90,7 @@
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::FindNameConflicts
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::NamespaceExists
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::PlanFileEditsAsync
-2	RoslynSentinel.Engines.Basic/CrefQualifier.cs::QualifyDocumentAsync
+1	RoslynSentinel.Engines.Basic/CrefQualifier.cs::QualifyDocumentAsync
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
 2	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::PairRenames
@@ -133,7 +133,6 @@
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::NamingIdentifiers
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::ResolveAtStart
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::SeveralDeclarations
-1	RoslynSentinel.Engines.Basic/StaticConversionEdits.cs::FindInstanceStateUses
 1	RoslynSentinel.Engines.Basic/StaticConversionEngine.cs::MakeMethodStaticAsync
 2	RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs::SafeDeleteSymbolAsync
 2	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::BuildCallGraphNodeAsync
@@ -146,8 +145,6 @@
 1	RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UpgradeToPrimaryConstructorAsync
 1	RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UseExceptionExpressionsAsync
 1	RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UseNameofExpressionAsync
-1	RoslynSentinel.Engines.Basic/TestCategoryTaggingEngine.cs::Resolve
-1	RoslynSentinel.Engines.Basic/TestCategoryTaggingEngine.cs::TryGetCategoryName
 1	RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
 2	RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::FindDoubleCheckedLockingAsync
 2	RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync

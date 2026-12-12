@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -89,11 +90,7 @@ public static class CrefQualifier
             if (fromCandidates)
             {
                 // Overload group: usable only when every candidate lives on the same type.
-                var first = info.CandidateSymbols[0];
-                if (info.CandidateSymbols.All(c => SymbolEqualityComparer.Default.Equals(c.ContainingType, first.ContainingType)))
-                {
-                    symbol = first;
-                }
+                symbol = CandidateSymbolPick.FromSymbolInfo(info);
             }
 
             if (symbol is null)
