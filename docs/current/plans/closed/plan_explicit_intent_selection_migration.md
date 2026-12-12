@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (Step commits in each Done line); part A IMPLEMENTED (49f02679); Step 7 done (NRE blocker dd55860f fixed in 62e72002); Step 8 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IMPLEMENTED 2026-12-12. Steps 1-10 done (Step commits in each Done line; Step 9 = 5c35b974; Step 10 = this commit); part A IMPLEMENTED (49f02679). Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -13,7 +13,7 @@ project, bans the bare `System.Linq.Enumerable` calls with `Microsoft.CodeAnalys
 and retires the `FirstMatchRatchetTests` `First*` rules and rule 1's baseline. Owner direction: Q24 (per project at zero), Q25 (slim indexer
 ratchet), D2 (migrate then ban), Q23 (classified, never blanket).
 
-Source idea: [idea_explicit_intent_selection_helpers](../ideas/idea_explicit_intent_selection_helpers.md).
+Source idea: [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md).
 
 Success: every production project builds with the ban enabled at 0 `RS0030` errors; `FirstMatchRatchetTests` keeps only the indexer and
 named-pick rules with a smaller baseline; a new bare `Enumerable.First*/Last*/Single*` call in a production project fails the build; the test
@@ -92,7 +92,7 @@ reclassify):
 | `IntentSelectionBanTests.BannedSymbols_CoverEveryEnumerableOverload` | the ban is total over the six names | the set of public `System.Linq.Enumerable` overloads named `First`, `FirstOrDefault`, `Last`, `LastOrDefault`, `Single`, `SingleOrDefault` vs the IDs in the file | sets equal |
 | `IntentSelectionBanTests.BannedSymbols_HasNoDuplicateLines` | duplicate lines raise RS0031 | duplicate count | 0 |
 | `IntentSelectionBanTests.Rs0030_IsOnlySuppressedWithAJustification` | D8 | syntax scan of production sources (`SuppressMessage` with `RS0030` lacking a non-empty `Justification`; `#pragma warning disable RS0030`; `[assembly: SuppressMessage]` for it) plus a text scan of csprojs, props, targets and `.editorconfig` for `RS0030` (only the one `severity = error` line and the one `Justification`-carrying attribute on `IntentSelection` and any approved exception) | zero violations |
-| `IntentSelectionBanTests.ProductionProjects_AreEnforcingOrListed` | a project cannot escape the ban (Q24) | production csprojs (names through `IsProductionProject`) containing `<EnforceIntentSelection>true</EnforceIntentSelection>` vs the constant `NotYetEnforced` | each production project is in exactly one of the two; the constant is empty after Step 8 and is then deleted |
+| `IntentSelectionBanTests.ProductionProjects_AreEnforcing` (was `ProductionProjects_AreEnforcingOrListed`) | a project cannot escape the ban (Q24) | production csprojs (names through `IsProductionProject`) containing `<EnforceIntentSelection>true</EnforceIntentSelection>`, plus a non-empty guard | every production project enforces; the `NotYetEnforced` constant used during the rollout was deleted in c373eac5 |
 | `FirstMatchRatchetTests` slim set, re-pointed in Step 9 | slim indexer ratchet (Q25) | counts per key | `SymbolPicks_AreOnlyInTheBaseline` passes at the new, smaller baseline; rule 1 tests deleted with `Baseline` |
 | every affected project's own tests (engine, service, tool) | behaviour preserved by the renames | pass/fail | test baseline 0 failures after each project |
 
@@ -231,7 +231,8 @@ Sizing (tiers as in Grounding):
 - Done when: `Build` 0 errors with `Git` enforcing; `RunTest(scope: project, scopeName: RoslynSentinel.Tests.Git)` passes; `FirstMatchRatchetTests` and `IntentSelectionBanTests` pass; the report shows skipped
   sites at 10% or less of found, or the wave stops (RESCOPE of part A Step 2).
 - Defaults: a skipped site is fixed by hand only if 10 or fewer in the project; counts by distinct call site, not by line.
-- Effort: M`r`n- Done: 0605de33 (10 sites, 0 skipped, RS0030 10 -> 0; Tests.Git 126/0)
+- Effort: M
+- Done: 0605de33 (10 sites, 0 skipped, RS0030 10 -> 0; Tests.Git 126/0)
 
 ### Step 5 - Small projects
 - Files: per project csproj and files with sites; `IntentSelectionBanTests.cs` (`NotYetEnforced`).
@@ -273,10 +274,11 @@ Sizing (tiers as in Grounding):
 - Files: csproj, about 26 files with sites (262 lines at 2026-12-12), `IntentSelectionBanTests.cs`.
 - Depends on: Step 7.
 - Effect: behaviour-preserving renames; ban enabled; `NotYetEnforced` becomes empty if no project was skipped.
-- Change: per-project procedure for `RoslynSentinel.Engines.Advanced`. If `NotYetEnforced` is then empty, delete the constant and simplify `ProductionProjects_AreEnforcingOrListed` to "every production project enforces".
+- Change: per-project procedure for `RoslynSentinel.Engines.Advanced`. If `NotYetEnforced` is then empty, delete the constant and simplify the test to "every production project enforces" (done in c373eac5: `ProductionProjects_AreEnforcing`, with a non-empty guard).
 - Done when: `Build` 0 errors; the tests of every test project referencing it pass; `scripts/build.ps1 -Flavor Solution -Mode Build` reports no new warning key and no `RS0030`.
 - Defaults: as Step 7.
 - Effort: L
+- Done: 23435dbc, fca9442f, b84ce8ea (mechanical sweeps), c373eac5 (enforce; RS0030 119 after the classified rewrites -> 0; `NotYetEnforced` deleted).
 
 ### Step 9 - Retire the First* ratchet rules, keep the slim indexer rule
 - Files: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs`, `docs/known-symbol-picks.txt`, `docs/current/references/reference_removed_code.md`.
@@ -294,6 +296,7 @@ Sizing (tiers as in Grounding):
   query: "FindNameKeyedPicks")` finds nothing; `docs/known-symbol-picks.txt` has fewer lines than at the start of the step and contains only `NAMED-PICK` and `INDEXER` members.
 - Defaults: counts go by distinct `file::member`; a remaining pick that is a bare `First*` in a project outside the production set keeps its rule 2 name and is noted.
 - Effort: M
+- Done: 5c35b974 (slim baseline 163 -> 60 members; see the Decision log for the Done-when deviation).
 
 ### Step 10 - Closure
 - Files: `docs/current/INBOX.md`, `docs/current/ideas/idea_explicit_intent_selection_helpers.md`, `docs/current/TODO.md`, `docs/pick-intent-classification.txt` (delete via `DeleteFile`) and this plan.
@@ -305,6 +308,7 @@ Sizing (tiers as in Grounding):
 - Done when: the docs and the plan are updated, the classification file is gone from `git ls-files`, `Search(mode: text, query: "NotYetEnforced")` finds none (or only the PARTIAL case's constant).
 - Defaults: ASCII only; the `Plan:` trailer on the commit.
 - Effort: S
+- Done: this commit.
 
 ## Out of scope
 
@@ -335,8 +339,18 @@ None open. Risks:
 - Exceptions: none beyond part A's Q12 (helpers in `Common`).
 - Simplest version (checklist item 7): one all-solution sweep with the global using everywhere and one commit; rejected because the ban must be enabled per project at zero (Q24) and a wave failure should not block the others.
 
+## Result (2026-12-12)
+
+- Bare-call sites rewritten per project at the wave start: Git 10, Services.Basic 33, Server.Advanced 6, AgentLoop 9, Engines.RoslynFeatures 4, Utilities.PlanStepRunner 1, Common 39, Engines.Core 15; Engines.Basic 214 left after the classified rewrites, then 0; Engines.Advanced 119 left after the classified rewrites, then 0; the other 5 small projects had 0.
+- `RS0030` is 0 in every production project (17 enforce; `Utilities.AgentIdentityHook` has 0 sites and no using).
+- Slim ratchet baseline 163 -> 60 members (`docs/known-symbol-picks.txt`).
+- Test baseline 0 failures: full run of 5c35b974 15,042 tests, 0 failures, 1324 s; fast runs of every wave head green.
+- Solution build 0 errors with the same 292 warnings as before the plan (no `RS0030`).
+- Build time: the `Git` project builds in about 5 s with the ban on; no solution-wide time delta was measured.
+
 ## Decision log
 
+- **Closure (2026-12-12):** (a) Step 6 found `SemanticFindReplace` throwing an NRE for receivers of a later `?.` link; fixed in 62e72002 (blocker dd55860f closed). (b) `PathComparisonRatchetTests.ScanMethodNames` gained the helper names in ba22187e because a strict ratchet outside D11 lost counted scans to the rename. (c) Step 9 deviation: after the First* retirement 38 of the 60 remaining baseline members are classified other than NAMED-PICK/INDEXER (INBOX line 2026-12-12 06:40), so the Done-when "only NAMED-PICK and INDEXER" was not met literally. (d) Deferred classified sites (`CandidateSymbolPick.FromSymbolInfo` H1 picks and guarded indexes a list pattern would change) carry `// TODO:` markers plus INBOX lines and were renamed mechanically. (e) The part A gate was opened early for Steps 1-3 by owner ruling.
 - **Run settings (owner, 2026-12-12):** owner AWAY; mode BATCHED; may restart the session's own server instance (so Step 4's restart is in-run). Part A gate: Steps 1-3 start before part A is IMPLEMENTED (they need only part A Steps 1, 2 and 4, done; part A Step 5 close-out is session eac99855's); Step 4 waits for part A to be IMPLEMENTED. Staleness review clean at 5ffa40b6: since 810988a5 only part A's files changed, no engine files.
 - **Readiness (plan-design): independent review clean at 810988a5 (2026-12-12).** Four rounds by a fresh `explore-tier2` (sonnet), resumed after each fix list: round 1 found 9 blocking (Common
   reachability, ratchet equality, tier numbers, Step 9 and Step 3 mechanics, D4), round 2 found 4 (Step 9 vs tolerant mode, INBOX anchor, unprobed comment syntax, PARTIAL path), round 3

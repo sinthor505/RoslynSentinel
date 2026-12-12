@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Intent selection part B: migrate bare First/Last/Single to the helpers, ban them per project (RS0030), retire the First* ratchet rules - resolved (2026-12-12)
+
+Intent selection, part B: migrate bare First/Last/Single, ban them per project with BannedApiAnalyzers (2026-12-12) - gated on part A; about 800 sites in 17 projects, RS0030 at zero per project, ratchet cut to the indexer rule; effort L - [plan](plans/closed/plan_explicit_intent_selection_migration.md)
+
+Evidence: plan_explicit_intent_selection_migration Steps 1-10: 9da72122, 30227e6f, f257fe19, 0605de33, Step 5 e42e055f..30d4f40b, Step 6 c3c0a1d7 and a3143196, Step 7 76ef3a95 (enforce), Step 8 c373eac5, Step 9 5c35b974; RS0030 at 0 in every production project; full run of 5c35b974 15042 tests 0 failures
+
+## INBOX: the two FirstMatchRatchetTests rules keep separate baselines - resolved (2026-12-12)
+
+The two FirstMatchRatchetTests rules kept separate baselines (in-code dictionary with reasons, docs/known-symbol-picks.txt without) - resolver plan 4 Step 20.
+
+Evidence: rule 1 (name-keyed picks, in-code `Baseline`) was retired in plan_explicit_intent_selection_migration Step 9, commit 5c35b974; the one remaining rule uses docs/known-symbol-picks.txt only
+
 ## Intent selection part A: helper family, SemanticFindReplace extension-syntax fix (TOOL-GAP closed), pick classification - resolved (2026-12-12)
 
 Intent selection, part A: helper family, `SemanticFindReplace` extension-syntax fix, pick classification (2026-12-12) - `IntentSelection` helpers in `Common.Utilities` (AnyOne, FirstInOrder, LastInOrder, ExactlyOne), closes the TOOL-GAP that `replaceInvocation` skips every extension-syntax call (124 of 124 in `Engines.Basic`), and a reviewed intent class for the baselined picks; effort L - [plan](plans/plan_explicit_intent_selection_helpers.md)

@@ -26,12 +26,12 @@ Notes:
 - The helper bodies call `Enumerable` in static style, so an extension-syntax sweep over `Common` cannot turn a helper into a call to itself.
 - `ElementAt*` and the `ImmutableArrayExtensions` forms have no helper and are not banned in v1. Indexer picks (`[0]`, `?[0]`) stay with the slim ratchet.
 - Moving existing sites: `SemanticFindReplace(operation: replaceInvocation)` retargets extension-syntax calls (`x.FirstOrDefault()` to `x.FirstInOrderOrDefault()`): the receiver and arguments are untouched, only the name changes. The site must bind to the target in a speculative model, so the helper namespace must be in scope (part B adds a project-level global using for `RoslynSentinel.Common.Utilities`). A site that does not bind is skipped with the usual "would not bind" reason.
-- The reviewed intent class of every baselined pick is `docs/pick-intent-classification.txt` (a work list, deleted at the end of part B). Rows marked medium or low confidence in `why` were not escalated to `UNCLEAR`; `UNCLEAR` rows rewrite to the cheapest safe form with `// TODO: confirm intent`.
+- The reviewed intent class of every baselined pick was `docs/pick-intent-classification.txt` (a work list; deleted at plan close, see git history at e367160e). Rows marked medium or low confidence in `why` were not escalated to `UNCLEAR`; `UNCLEAR` rows rewrite to the cheapest safe form with `// TODO: confirm intent`.
 
 ## Usage
 
 - New code: choose from the table; a pick you cannot name is a design question, not an `AnyOne`.
-- The ban (part B): per project, `Microsoft.CodeAnalysis.BannedApiAnalyzers` `RS0030` on the bare `Enumerable` forms, turned on at zero warnings, with `[SuppressMessage]` plus a justification where a bare call is deliberate and for the helper bodies. See plan `plan_explicit_intent_selection_migration` (`../plans/plan_explicit_intent_selection_migration.md`).
+- The ban (part B): per project, `Microsoft.CodeAnalysis.BannedApiAnalyzers` `RS0030` on the bare `Enumerable` forms, turned on at zero warnings, with `[SuppressMessage]` plus a justification where a bare call is deliberate and for the helper bodies. See plan `plan_explicit_intent_selection_migration` (`../plans/closed/plan_explicit_intent_selection_migration.md`).
 - Design and decisions: [plan_explicit_intent_selection_helpers](../plans/closed/plan_explicit_intent_selection_helpers.md) and [idea_explicit_intent_selection_helpers](../ideas/idea_explicit_intent_selection_helpers.md).
 
 ## Gotchas
