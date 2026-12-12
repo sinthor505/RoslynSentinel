@@ -1566,8 +1566,13 @@ public class MemberMoveEngine
             var sameClassText = await sameClassDocument.GetTextAsync(cancellationToken);
             var sameClassModel = await sameClassDocument.GetSemanticModelAsync(cancellationToken);
             var sameClassNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(FindClassOrRecords(sameClassRoot, className), "Class", className) ?? throw MemberRefactoringNotFound.Class(className, sameClassRoot, filePath.ToString());
-            var receiverCandidates = sameClassModel?.GetDeclaredSymbol(sameClassNode, cancellationToken) is { } sameClassSymbol
-                ? sameClassSymbol.GetMembers().Where(m => !m.IsStatic && !m.IsImplicitlyDeclared && (m is IFieldSymbol || m is IPropertySymbol) && (m is IFieldSymbol f ? f.Type : ((IPropertySymbol)m).Type).Name == targetClassName).Select(m => m.Name).ToList()
+            // Match the receiver's type SYMBOL against the existing target class (a same-named type in another namespace is not the target).
+            // A not-yet-existing target class cannot be held by any field, so there are no candidates then.
+            var receiverTargetType = existingTargetDoc is null || existingTargetClassNode is null
+                ? null
+                : (await existingTargetDoc.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(existingTargetClassNode, cancellationToken) as INamedTypeSymbol;
+            var receiverCandidates = receiverTargetType is not null && sameClassModel?.GetDeclaredSymbol(sameClassNode, cancellationToken) is { } sameClassSymbol
+                ? sameClassSymbol.GetMembers().Where(m => !m.IsStatic && !m.IsImplicitlyDeclared && (m is IFieldSymbol || m is IPropertySymbol) && SymbolEqualityComparer.Default.Equals((m is IFieldSymbol f ? f.Type : ((IPropertySymbol)m).Type).OriginalDefinition, receiverTargetType.OriginalDefinition)).Select(m => m.Name).ToList()
                 : new List<string>();
             foreach (var row in rows.Where(r => (r.Status == CallSiteStatus.NoCandidateIntroducible || r.Status == CallSiteStatus.Valid || r.Status == CallSiteStatus.Ambiguous) && solution.GetDocumentIdsWithFilePath(r.FilePath).Contains(sameClassDocument.Id)))
             {
