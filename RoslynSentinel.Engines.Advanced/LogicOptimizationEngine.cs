@@ -733,9 +733,8 @@ public class LogicSimplificationEngine
         {
             throw new ToolTargetIneligibleException($"Method '{methodName}' has no parameters, so it is not an extension method.");
         }
-        if (methodNode != null && methodNode.ParameterList.Parameters.Any())
+        if (methodNode != null && methodNode.ParameterList.Parameters is [var firstParam, ..])
         {
-            var firstParam = methodNode.ParameterList.Parameters[0];
             if (firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)))
             {
                 var newParam = firstParam.WithModifiers(firstParam.Modifiers.Remove(firstParam.Modifiers.AnyOne(m => m.IsKind(SyntaxKind.ThisKeyword)))).WithAdditionalAnnotations(Formatter.Annotation);
@@ -781,9 +780,8 @@ public class LogicSimplificationEngine
         {
             throw new ToolTargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{hostClass.Identifier.Text}' is nested. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
         }
-        if (methodNode != null && methodNode.ParameterList.Parameters.Any())
+        if (methodNode != null && methodNode.ParameterList.Parameters is [var firstParam, ..])
         {
-            var firstParam = methodNode.ParameterList.Parameters[0];
             if (!firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)))
             {
                 var newParam = firstParam.WithModifiers(firstParam.Modifiers.Insert(0, SyntaxFactory.Token(SyntaxKind.ThisKeyword).WithTrailingTrivia(SyntaxFactory.Space))).WithAdditionalAnnotations(Formatter.Annotation);
@@ -804,11 +802,11 @@ public class LogicSimplificationEngine
                         ? classNode.WithKeyword(classNode.Keyword.WithLeadingTrivia()).WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(classNode.Keyword.LeadingTrivia, SyntaxKind.StaticKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space))))
                         : partialIndex < 0
                             ? classNode.WithModifiers(classNode.Modifiers.Add(SyntaxFactory.Token(SyntaxKind.StaticKeyword).WithTrailingTrivia(SyntaxFactory.Space)))
-                            : partialIndex == 0
+                            : partialIndex == 0 && classNode.Modifiers is [var partialModifier, ..]
                                 // Only 'partial' present: the keyword's leading trivia (indentation, doc comment) moves onto 'static'.
                                 ? classNode.WithModifiers(SyntaxFactory.TokenList(
-                                    SyntaxFactory.Token(classNode.Modifiers[0].LeadingTrivia, SyntaxKind.StaticKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space)),
-                                    classNode.Modifiers[0].WithLeadingTrivia()))
+                                    SyntaxFactory.Token(partialModifier.LeadingTrivia, SyntaxKind.StaticKeyword, SyntaxFactory.TriviaList(SyntaxFactory.Space)),
+                                    partialModifier.WithLeadingTrivia()))
                                 : classNode.WithModifiers(classNode.Modifiers.Insert(partialIndex, SyntaxFactory.Token(SyntaxKind.StaticKeyword).WithTrailingTrivia(SyntaxFactory.Space)));
                     updatedRoot = updatedRoot.ReplaceNode(classNode, newClass);
                 }
@@ -1162,7 +1160,7 @@ public class LogicSimplificationEngine
         //     if (!condition) return;
         //     /* logic */
         // }
-        if (methodNode.Body.Statements.Count == 1 && methodNode.Body.Statements[0] is IfStatementSyntax ifStmt)
+        if (methodNode.Body.Statements is [IfStatementSyntax ifStmt])
         {
             if (ifStmt.Else == null) // Must not have an else
             {

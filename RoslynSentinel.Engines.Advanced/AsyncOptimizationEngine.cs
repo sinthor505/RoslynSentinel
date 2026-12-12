@@ -178,10 +178,10 @@ public class AsyncOptimizationEngine
                     awaitedExpr = awaitExpr1.Expression;
                 }
                 else if (stmt is LocalDeclarationStatementSyntax localDecl &&
-                         localDecl.Declaration.Variables.Count == 1 &&
-                         localDecl.Declaration.Variables[0].Initializer?.Value is AwaitExpressionSyntax awaitExpr2)
+                         localDecl.Declaration.Variables is [var declVar] &&
+                         declVar.Initializer?.Value is AwaitExpressionSyntax awaitExpr2)
                 {
-                    varName = localDecl.Declaration.Variables[0].Identifier.Text;
+                    varName = declVar.Identifier.Text;
                     awaitedExpr = awaitExpr2.Expression;
                 }
 
@@ -250,10 +250,15 @@ public class AsyncOptimizationEngine
                         {
                             // var a = await aTask;
                             var origDecl = (LocalDeclarationStatementSyntax)stmt;
+                            // varName is non-null only for single-variable declarations (batch built above).
+                            if (origDecl.Declaration.Variables is not [var origVar])
+                            {
+                                throw new InvalidOperationException("Batched declaration must declare exactly one variable.");
+                            }
                             var awaitedTaskVar = SyntaxFactory.LocalDeclarationStatement(
                                 origDecl.Declaration.WithVariables(
                                     SyntaxFactory.SingletonSeparatedList(
-                                        origDecl.Declaration.Variables[0]
+                                        origVar
                                         .WithInitializer(SyntaxFactory.EqualsValueClause(
                                             SyntaxFactory.AwaitExpression(
                                                 SyntaxFactory.IdentifierName(taskVarName)))))));
@@ -1213,11 +1218,11 @@ public class AsyncOptimizationEngine
                     invStmt.Expression is MemberAccessExpressionSyntax maStmt &&
                     maStmt.Expression.ToString() == resultsVar &&
                     maStmt.Name.Identifier.Text == "Add" &&
-                    invStmt.ArgumentList.Arguments.Count == 1)
+                    invStmt.ArgumentList.Arguments is [var yieldArg])
                     {
                         newStatements.Add(SyntaxFactory.YieldStatement(
                             SyntaxKind.YieldReturnStatement,
-                            invStmt.ArgumentList.Arguments[0].Expression));
+                            yieldArg.Expression));
                     }
                     else
                     {
@@ -1729,12 +1734,12 @@ public class AsyncOptimizationEngine
         string? callerContainingType,
         SemanticModel? semanticModel = null)
     {
-        if (matches.Count < 2 || string.IsNullOrEmpty(callerContainingType) || callerContainingType == "<unknown>")
+        if (matches is not [var firstMatch, _, ..] || string.IsNullOrEmpty(callerContainingType) || callerContainingType == "<unknown>")
         {
             return matches;
         }
 
-        var tree = matches[0].SyntaxTree;
+        var tree = firstMatch.SyntaxTree;
         var model = semanticModel ?? CSharpCompilation.Create("ContainingTypeLookup", new[] { tree }).GetSemanticModel(tree);
         var sameType = matches
             .Where(m => model.GetDeclaredSymbol(m)?.ContainingType?.ToDisplayString() == callerContainingType)
@@ -3149,6 +3154,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             {
                 var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                 var sym = si.Symbol as IMethodSymbol
+                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
                     ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
                 if (sym != null)
                 {
@@ -3411,7 +3417,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 {
                     var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                     var sym = si.Symbol as IMethodSymbol
-                        ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+                        // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
+                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
                     if (sym != null)
                     {
                         var retType = sym.ReturnType.ToDisplayString();

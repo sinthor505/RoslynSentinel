@@ -894,7 +894,7 @@ public class CodeGenerationEngine
         {
             throw new RoslynSentinel.Common.ToolAmbiguousMatchException($"Interface '{interfaceName}' matches {ifaceMatches.Count} interfaces on class: {string.Join(", ", ifaceMatches.Select(i => i.ToDisplayString()))}. Next: pass the full generic form, e.g. IFoo<int>.");
         }
-        var ifaceSymbol = ifaceMatches.FirstOrDefault();
+        var ifaceSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(ifaceMatches, "Interface", interfaceName);
         if (ifaceSymbol == null)
         {
             throw new ToolNotFoundException($"Interface '{interfaceName}' is not in the base list of class '{className}'." + " " + DeclarationNotFoundDetail.Build("interface", nameof(interfaceName), interfaceName, classDecl.BaseList?.Types.Select(bt => bt.Type.ToString()) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Interface, interfaceName);
@@ -1018,7 +1018,7 @@ public class CodeGenerationEngine
             propNode = contextSnippet == null && candidates.Count > 1
                 ? RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(candidates, "Property", propertyName)
                 // TODO: first-match: a single name candidate is taken without verifying it is the intended property (plan_resolver_writing_tools Step 18)
-: candidates.FirstOrDefault();
+: RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(candidates, "Property", propertyName);
         }
         else
         {
@@ -1029,7 +1029,7 @@ public class CodeGenerationEngine
                 throw new ToolNotFoundException($"{snippetError}", MissingTargetKinds.Snippet, propertyName);
             }
 
-            propNode = candidates.FirstOrDefault(p => p.Span.Contains(pos));
+            propNode = candidates.AnyOneOrDefault(p => p.Span.Contains(pos));
         }
 
         if (propNode == null)
