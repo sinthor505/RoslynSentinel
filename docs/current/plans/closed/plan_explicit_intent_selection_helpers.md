@@ -1,8 +1,8 @@
 # Plan: selection intent is explicit in code, part A: helper family, tool extension, pick classification
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (8abf193d, 8dad331e); Steps 3-5 left. Part A of the intent-selection programme: 5 steps, owner decisions Q21-Q26 settled, independent readiness review clean after 4 rounds; part B (`plan_explicit_intent_selection_migration`) is gated on it.
+**Status:** IMPLEMENTED 2026-12-12. Steps 1-5 done (8abf193d, 8dad331e, e367160e, 5ffa40b6, closing commit); full test run 0 failures. Part A of the intent-selection programme: 5 steps, owner decisions Q21-Q26 settled, independent readiness review clean after 4 rounds; part B (`plan_explicit_intent_selection_migration`) is gated on it.
 
-**Part of:** the intent-selection programme; part B is plan `plan_explicit_intent_selection_migration` (migration, ban rollout, ratchet retirement; gated on this plan; referenced by id, not by link, because plans move to `closed/`). Follows [plan_resolver_write_residue](./closed/plan_resolver_write_residue.md) (resolver plan 5, IMPLEMENTED 2026-12-11, closing commit `810988a5`; built H1 `CandidateSymbolPick.FromSymbolInfo` and H2 `SingleElement.OrAmbiguous` in `RoslynSentinel.Engines.Core.Resolution`).
+**Part of:** the intent-selection programme; part B is plan `plan_explicit_intent_selection_migration` (migration, ban rollout, ratchet retirement; gated on this plan; referenced by id, not by link, because plans move to `closed/`). Follows [plan_resolver_write_residue](./plan_resolver_write_residue.md) (resolver plan 5, IMPLEMENTED 2026-12-11, closing commit `810988a5`; built H1 `CandidateSymbolPick.FromSymbolInfo` and H2 `SingleElement.OrAmbiguous` in `RoslynSentinel.Engines.Core.Resolution`).
 
 ## Problem
 
@@ -12,7 +12,7 @@ first in a meaningful order". Resolver plans 1-5 found most wrong-target writes 
 direction (2026-12-11): move every usage to intent-named helpers, then ban the bare calls with an analyzer so a new accidental
 pick fails the build and a deliberate one is named.
 
-Source idea: [idea_explicit_intent_selection_helpers](../ideas/idea_explicit_intent_selection_helpers.md).
+Source idea: [idea_explicit_intent_selection_helpers](../../ideas/idea_explicit_intent_selection_helpers.md).
 
 Success: (1) the helper family exists and covers every banned form; (2) `SemanticFindReplace(replaceInvocation)` can retarget
 extension-syntax calls, so the roughly 800 production sites move by tool calls, not hand edits; (3) every baselined pick has a
@@ -252,6 +252,7 @@ Steps 3 and 4 touch no code and are independent of Steps 1-2; they may start fir
 - Defaults: one row per detected site; a member the classifier cannot open is reported, not skipped; reading uses `GetMethodSource`
   and `ReadFile`, no edits.
 - Effort: M (dispatcher time and tokens; flag high-token to the owner before starting per CLAUDE.md)
+- Done: e367160e (419 rows over all 176 members, coverage check passed, 8 sonnet classifiers about 944k tokens; ORDERED-SEQ 124, GUARDED-INDEX 100, NAMED-PICK 50, ANY 47, FALSE-POSITIVE 23, NAME-LOOKUP 23, UNIQUE 23, H1 12, INDEXER 12, ORDERED-KEY 4, UNCLEAR 1; 124 rows carry a medium/low confidence note in `why` instead of UNCLEAR)
 
 ### Step 4 - Owner checkpoint on the classification
 - Files: none.
@@ -266,6 +267,7 @@ Steps 3 and 4 touch no code and are independent of Steps 1-2; they may start fir
 - Defaults: the sample is not a gate by itself; a sample error rate of 20% or more (3 or more of 15) sends that class back to its classifier
   for a re-run of the affected members.
 - Effort: S
+- Done: 5ffa40b6 (owner approved the table as is, 2026-12-12; the single UNCLEAR row, `ResourceSafetyEngine.cs::DetectMemoryLeaksAsync` #1, stays UNCLEAR with an owner note; the 15-row sample had at most 1 questionable row)
 
 ### Step 5 - Reference doc, TOOL-GAP closure and hand-off
 - Files: `docs/current/references/reference_selection_helpers.md` (new), `docs/current/plans/plan_explicit_intent_selection_helpers.md`,
@@ -280,6 +282,7 @@ Steps 3 and 4 touch no code and are independent of Steps 1-2; they may start fir
 - Done when: the reference exists, this plan's Status reads IMPLEMENTED and `TODO.md` has part A's line closed and the TOOL-GAP line recorded.
 - Defaults: ASCII only; the reference links, never copies, the plan.
 - Effort: S
+- Done: 5ffa40b6 (reference), closing commit (Status, move to `closed/`, TODO.md). Full run on `e367160e`: 0 failures in every project (1,337 s).
 
 ## Out of scope
 

@@ -1,6 +1,6 @@
 # Idea: explicit-intent selection helpers instead of bare First/FirstOrDefault
 
-**Status:** APPROVED 2026-12-12. Plans: plans/plan_explicit_intent_selection_helpers.md (part A) and plans/plan_explicit_intent_selection_migration.md (part B). Raised by the owner during plan-design of resolver plan 5: bare `First`, `FirstOrDefault` and `SingleOrDefault` hide whether the code means "the one" or "any one".
+**Status:** APPROVED 2026-12-12. Part A IMPLEMENTED 2026-12-12 (plans/closed/plan_explicit_intent_selection_helpers.md); part B in progress (plans/plan_explicit_intent_selection_migration.md). Raised by the owner during plan-design of resolver plan 5: bare `First`, `FirstOrDefault` and `SingleOrDefault` hide whether the code means "the one" or "any one".
 
 ## What happened
 

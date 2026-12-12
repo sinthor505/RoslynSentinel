@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Intent selection, part A: helper family, `SemanticFindReplace` extension-syntax fix, pick classification (2026-12-12) - `IntentSelection` helpers in `Common.Utilities` (AnyOne, FirstInOrder, LastInOrder, ExactlyOne), closes the TOOL-GAP that `replaceInvocation` skips every extension-syntax call (124 of 124 in `Engines.Basic`), and a reviewed intent class for the baselined picks; effort L - [plan](plans/plan_explicit_intent_selection_helpers.md)
 - [READY] Intent selection, part B: migrate bare First/Last/Single, ban them per project with BannedApiAnalyzers (2026-12-12) - gated on part A; about 800 sites in 17 projects, RS0030 at zero per project, ratchet cut to the indexer rule; effort L - [plan](plans/plan_explicit_intent_selection_migration.md)
 - [OPEN] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - converter, key catalog, code-fix loop and options builders move to their proper layers if the trial passes (plan D13 layering exception); effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
