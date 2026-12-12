@@ -1414,7 +1414,7 @@ public class AsyncBatchEngine
         // Fall back to CancellationToken.None for methods that have no CT parameter (e.g. event
         // handlers whose signature is fixed by the delegate contract, or older async helpers).
         var ctParam = callerAsyncMethod.ParameterList.Parameters
-            .FirstOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
+            .AnyOneOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
         var ctExpression = ctParam?.Identifier.Text ?? "CancellationToken.None";
 
         // Apply the rewriter scoped to only this method's subtree.
@@ -1508,7 +1508,7 @@ public class AsyncBatchEngine
             callerAsyncNameOverride = callerMethodName;
             bool callerReturnsVoid = callerMethodNode?.ReturnType.ToString() == "void";
             var callerCtParam = callerMethodNode?.ParameterList.Parameters
-                .FirstOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
+                .AnyOneOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
             semanticCtExpression = callerReturnsVoid ? null
                 : (callerCtParam?.Identifier.Text ?? "CancellationToken.None");
             useSemanticRewrite = true;
@@ -1531,7 +1531,7 @@ public class AsyncBatchEngine
             }
 
             var asyncCtParam = asyncOverloadNode?.ParameterList.Parameters
-                .FirstOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
+                .AnyOneOrDefault(p => (p.Type?.ToString() ?? "").Contains("CancellationToken"));
             semanticCtExpression = asyncCtParam?.Identifier.Text ?? "CancellationToken.None";
             useSemanticRewrite = true;
         }
@@ -1638,7 +1638,7 @@ public class AsyncBatchEngine
                 var callerSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
                 var callerDocument = callerSolution.GetDocumentIdsWithFilePath(callerFilePath)
                                                    .Select(callerSolution.GetDocument)
-                                                   .FirstOrDefault();
+                                                   .AnyOneOrDefault();
                 if (callerDocument == null)
                 {
                     return (null, null, new UpliftSkippedInfo(
@@ -1724,7 +1724,7 @@ public class AsyncBatchEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = solution.GetDocumentIdsWithFilePath(filePath)
                                .Select(solution.GetDocument)
-                               .FirstOrDefault();
+                               .AnyOneOrDefault();
         if (document == null)
         {
             return null;
@@ -1766,8 +1766,8 @@ public class AsyncBatchEngine
             }
 
             var obsoleteMsg = sym.GetAttributes()
-                .FirstOrDefault(a => a.AttributeClass?.Name is "ObsoleteAttribute")
-                ?.ConstructorArguments.FirstOrDefault().Value as string;
+                .ExactlyOneOrDefault(a => a.AttributeClass?.Name is "ObsoleteAttribute")
+                ?.ConstructorArguments.FirstInOrderOrDefault().Value as string;
             if (obsoleteMsg != null && obsoleteMsg.StartsWith("Asyncify-bridge:", StringComparison.Ordinal))
             {
                 bridgeCallNodes[inv] = true;

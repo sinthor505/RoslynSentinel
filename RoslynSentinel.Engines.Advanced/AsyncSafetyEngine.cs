@@ -711,7 +711,7 @@ public class AsyncAnalysisEngine
                         var line = (method.DescendantNodes()
                             .OfType<AwaitExpressionSyntax>()
                             .Where(a => a.Expression is IdentifierNameSyntax id2 && id2.Identifier.Text == name)
-                            .Skip(1).FirstOrDefault()?.GetLocation().GetLineSpan().StartLinePosition.Line + 1) ?? 0;
+                            .Skip(1).FirstInOrderOrDefault()?.GetLocation().GetLineSpan().StartLinePosition.Line + 1) ?? 0;
                         reports.Add(new AsyncSafetyReport(docPath, methodName,
                             $"Line {line}: ValueTask variable '{name}' is awaited more than once. ValueTask may only be awaited once."));
                     }

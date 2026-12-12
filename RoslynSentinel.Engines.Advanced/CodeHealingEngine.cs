@@ -163,11 +163,11 @@ public class CodeHealingEngine
             }
 
             var lineSpan = text.Lines[target.Line - 1].Span;
-            var node = root?.FindNode(lineSpan).DescendantNodesAndSelf().OfType<ThrowStatementSyntax>().FirstOrDefault();
+            var node = root?.FindNode(lineSpan).DescendantNodesAndSelf().OfType<ThrowStatementSyntax>().FirstInOrderOrDefault();
 
             if (node?.Expression is ObjectCreationExpressionSyntax oce)
             {
-                var ns = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
+                var ns = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault()?.Name.ToString();
                 var newExceptionName = target.NewExceptionName;
                 var newOce = oce.WithType(SyntaxFactory.ParseTypeName(newExceptionName).WithTriviaFrom(oce.Type).WithAdditionalAnnotations(Formatter.Annotation));
                 var newRoot = root!.ReplaceNode(oce, newOce);
