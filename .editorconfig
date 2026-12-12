@@ -3,6 +3,7 @@ root = true
 
 # C# files
 [*.cs]
+dotnet_diagnostic.RS0030.severity = error
 
 # Hide Diagnostic warnings
 dotnet_diagnostic.CA1852.severity = none
