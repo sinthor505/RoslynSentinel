@@ -82,7 +82,7 @@ public class StructuralRefinementEngine
                     typed);
             }
 
-            primaryType = topLevelTypes.FirstOrDefault();
+            primaryType = topLevelTypes.FirstInOrderOrDefault();
         }
 
         if (primaryType == null)
@@ -334,7 +334,7 @@ public class StructuralRefinementEngine
     /// </summary>
     private static async Task<IReadOnlyList<string>?> FindStringLiteralMatchWarningAsync(Solution solution, ISymbol symbol, FilePathWrapper filePath, CancellationToken cancellationToken)
     {
-        var targetPath = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault()?.FilePath;
+        var targetPath = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault()?.FilePath;
         var locations = new List<string>();
 
         foreach (var proj in solution.Projects)
@@ -418,7 +418,7 @@ public class StructuralRefinementEngine
     /// </summary>
     private static SyntaxNode SelectPart(ISymbol symbol, IReadOnlyList<SyntaxNode> parts, SyntaxNode? selectedPart, SyntaxTree tree, FilePathWrapper filePath)
     {
-        if (selectedPart != null && parts.FirstOrDefault(p => p.Span == selectedPart.Span) is { } selected)
+        if (selectedPart != null && parts.FirstInOrderOrDefault(p => p.Span == selectedPart.Span) is { } selected)
         {
             return selected;
         }

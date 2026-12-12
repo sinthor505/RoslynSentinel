@@ -359,7 +359,7 @@ public class DiscoveryEngine
 
     private static string? ExtractXmlDocSummary(SyntaxNode node)
     {
-        var trivia = node.GetLeadingTrivia().FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
+        var trivia = node.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
         if (trivia == default)
         {
             return null;
@@ -448,7 +448,7 @@ public class DiscoveryEngine
         }
 
         // Find first member of a higher kind
-        var higherKindMember = members.FirstOrDefault(m => MemberOrder(m) > requestedOrder);
+        var higherKindMember = members.FirstInOrderOrDefault(m => MemberOrder(m) > requestedOrder);
         if (higherKindMember != null)
         {
             var lineSpan = higherKindMember.GetLocation().GetLineSpan();
@@ -677,20 +677,20 @@ public class DiscoveryEngine
 
                     var(kind, targetName, containingType) = parent switch
                     {
-                        MethodDeclarationSyntax m => ("Method", m.Identifier.Text, m.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
-                        PropertyDeclarationSyntax p => ("Property", p.Identifier.Text, p.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
-                        FieldDeclarationSyntax f => ("Field", f.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? "", f.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
+                        MethodDeclarationSyntax m => ("Method", m.Identifier.Text, m.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? ""),
+                        PropertyDeclarationSyntax p => ("Property", p.Identifier.Text, p.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? ""),
+                        FieldDeclarationSyntax f => ("Field", f.Declaration.Variables.FirstOrDefault()?.Identifier.Text ?? "", f.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? ""),
                         // containingType: null (not "") for top-level declarations -- LocateSymbolAsync's
                         // filter only activates on a non-null containingType, and a top-level type's
                         // symbol.ContainingType is itself null, so passing "" here filtered out every
                         // top-level attribute-usage site (null != "").
-                        ClassDeclarationSyntax c => ("Class", c.Identifier.Text, c.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text),
-                        InterfaceDeclarationSyntax i => ("Interface", i.Identifier.Text, i.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text),
-                        RecordDeclarationSyntax r => ("Record", r.Identifier.Text, r.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text),
-                        StructDeclarationSyntax s => ("Struct", s.Identifier.Text, s.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text),
-                        EnumDeclarationSyntax e => ("Enum", e.Identifier.Text, e.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text),
-                        ParameterSyntax param => ("Parameter", param.Identifier.Text, param.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
-                        ConstructorDeclarationSyntax ctor => ("Constructor", ctor.Identifier.Text, ctor.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? ""),
+                        ClassDeclarationSyntax c => ("Class", c.Identifier.Text, c.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text),
+                        InterfaceDeclarationSyntax i => ("Interface", i.Identifier.Text, i.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text),
+                        RecordDeclarationSyntax r => ("Record", r.Identifier.Text, r.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text),
+                        StructDeclarationSyntax s => ("Struct", s.Identifier.Text, s.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text),
+                        EnumDeclarationSyntax e => ("Enum", e.Identifier.Text, e.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text),
+                        ParameterSyntax param => ("Parameter", param.Identifier.Text, param.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? ""),
+                        ConstructorDeclarationSyntax ctor => ("Constructor", ctor.Identifier.Text, ctor.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? ""),
                         _ => ("Unknown", parent?.GetType().Name ?? "", "")};
                     // The symbol facts are filled only when exactly one symbol is declared where this row's target is named
                     // (same-named overloads share the name and the file); otherwise they stay null.
@@ -854,7 +854,7 @@ public class DiscoveryEngine
                     // are references too, but their syntax is not inside an AttributeSyntax name.
                     var root = await refTree.GetRootAsync(cancellationToken);
                     var node = root.FindNode(location.Location.SourceSpan);
-                    var attributeNode = node.AncestorsAndSelf().OfType<AttributeSyntax>().FirstOrDefault();
+                    var attributeNode = node.AncestorsAndSelf().OfType<AttributeSyntax>().FirstInOrderOrDefault();
                     if (attributeNode == null || !attributeNode.Name.Span.Contains(location.Location.SourceSpan))
                     {
                         continue;

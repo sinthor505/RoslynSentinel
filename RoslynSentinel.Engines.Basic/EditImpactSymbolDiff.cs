@@ -179,7 +179,7 @@ internal static class EditImpactSymbolDiff
 
             foreach (var o in olds.ToList())
             {
-                var exact = news.FirstOrDefault(n => n.Params == o.Params && n.ReturnType == o.ReturnType && n.Accessibility == o.Accessibility);
+                var exact = news.FirstInOrderOrDefault(n => n.Params == o.Params && n.ReturnType == o.ReturnType && n.Accessibility == o.Accessibility);
                 if (exact is not null)
                 {
                     olds.Remove(o);
@@ -189,7 +189,7 @@ internal static class EditImpactSymbolDiff
 
             foreach (var o in olds.ToList())
             {
-                var sameShape = news.FirstOrDefault(n => n.Params == o.Params && n.ReturnType == o.ReturnType);
+                var sameShape = news.FirstInOrderOrDefault(n => n.Params == o.Params && n.ReturnType == o.ReturnType);
                 if (sameShape is null)
                 {
                     continue;

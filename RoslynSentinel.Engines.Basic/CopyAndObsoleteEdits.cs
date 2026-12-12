@@ -312,7 +312,7 @@ public static class CopyAndObsoleteEdits
             {
                 edits.Add((root.Usings[0].SpanStart, 0, line));
             }
-            else if (plain.FirstOrDefault(directive => CompareNamespaces(ns, directive.Name?.ToString() ?? string.Empty) < 0) is { } next)
+            else if (plain.FirstInOrderOrDefault(directive => CompareNamespaces(ns, directive.Name?.ToString() ?? string.Empty) < 0) is { } next)
             {
                 edits.Add((next.SpanStart, 0, line));
             }

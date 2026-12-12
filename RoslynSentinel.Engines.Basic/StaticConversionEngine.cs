@@ -76,7 +76,7 @@ public class StaticConversionEngine
             return new StaticConversionResult(handled, new DocumentChangeSet(), new List<string>());
         }
 
-        var duplicate = targets.GroupBy(t => t.Symbol, SymbolEqualityComparer.Default).FirstOrDefault(g => g.Count() > 1);
+        var duplicate = targets.GroupBy(t => t.Symbol, SymbolEqualityComparer.Default).FirstInOrderOrDefault(g => g.Count() > 1);
         if (duplicate != null)
         {
             throw new ToolInvalidArgumentException($"edits [{string.Join(", ", duplicate.Select(t => t.Request.Index))}] all resolve to '{duplicate.Key!.ContainingType?.Name}.{duplicate.Key.Name}'. List each member once.");

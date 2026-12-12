@@ -198,7 +198,7 @@ public class BasicRefactoringEngine
         }
 
         var (newRoot, cleanTypeNode) = BuildSplitFileRoot(root!, typeNode);
-        var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (ns != null)
         {
             var newNs = ns is FileScopedNamespaceDeclarationSyntax ? (BaseNamespaceDeclarationSyntax)SyntaxFactory.FileScopedNamespaceDeclaration(ns.Name) : SyntaxFactory.NamespaceDeclaration(ns.Name);
@@ -529,7 +529,7 @@ public class BasicRefactoringEngine
         var ifaceMembers = ifaceProperties.Concat(ifaceMethods).ToArray();
         var ifaceNode = SyntaxFactory.InterfaceDeclaration(interfaceName).AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword)).AddMembers(ifaceMembers);
         // Wrap in namespace + usings to produce a compilable file
-        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var sourceUsings = root!.Usings;
         CompilationUnitSyntax ifaceCompUnit;
         if (ns != null)
@@ -878,7 +878,7 @@ public class BasicRefactoringEngine
         // below -> that fallback exists for a genuinely partial contextSnippet, not a whitespace variant
         // of a complete one.
         var normalizedSnippet = System.Text.RegularExpressions.Regex.Replace(contextSnippet.Trim(), @"\s+", " ");
-        var exactMatch = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == pos && System.Text.RegularExpressions.Regex.Replace(e.ToString().Trim(), @"\s+", " ") == normalizedSnippet).FirstOrDefault();
+        var exactMatch = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == pos && System.Text.RegularExpressions.Regex.Replace(e.ToString().Trim(), @"\s+", " ") == normalizedSnippet).FirstInOrderOrDefault();
         // No nearest-enclosing-expression fallback (D21): a snippet that is only part of an expression is
         // refused, listing the whole expressions that start at the match or enclose its first token, so the
         // caller picks one instead of silently extracting a larger expression than it named.
@@ -892,14 +892,14 @@ public class BasicRefactoringEngine
         }
 
         // Find the containing method
-        var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+        var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod == null || containingMethod.Body == null)
         {
             throw new ToolTargetIneligibleException("Cannot convert: containing method not found.");
         }
 
         // Find the containing statement and block
-        var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstOrDefault();
+        var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
         if (containingStatement == null)
         {
             throw new ToolTargetIneligibleException("Cannot convert: containing statement not found.");
@@ -1264,7 +1264,7 @@ public class BasicRefactoringEngine
 
         var targetName = namespaceName.StartsWith("static ") ? namespaceName[7..] : namespaceName;
         var isStaticTarget = namespaceName.StartsWith("static ");
-        var existing = root.Usings.FirstOrDefault(u => u.Name?.ToString() == targetName && u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) == isStaticTarget);
+        var existing = root.Usings.FirstInOrderOrDefault(u => u.Name?.ToString() == targetName && u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) == isStaticTarget);
         if (existing == null)
         {
             var usingNames = root.Usings.Select(u => (u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword) ? "static " : "") + u.Name?.ToString()).OfType<string>().ToList();
@@ -1326,7 +1326,7 @@ public class BasicRefactoringEngine
             SyntaxKind.DelegateDeclaration => "delegate",
             _ => "declaration",
         };
-        var containingType = target.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+        var containingType = target.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text;
         return containingType is null ? $"{kind} '{targetName}'" : $"{kind} '{targetName}' in '{containingType}'";
     }
 
@@ -1536,7 +1536,7 @@ public class BasicRefactoringEngine
             throw new ToolNotFoundException($"Target '{targetName}' not found in '{filePath}'. Searched: symbols named '{targetName}' in the file. Next: {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", targetName))} or {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}. {DeclarationNotFoundDetail.Build("declaration", nameof(targetName), targetName, DeclarationNamesIn(root), filePath, includeOutlineCall: false)}", MissingTargetKinds.Symbol, targetName);
         }
 
-        var docTrivia = target.GetLeadingTrivia().FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
+        var docTrivia = target.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia));
         if (docTrivia == default)
         {
             return (EditOutcome.NoCandidatesFound, $"No summary comment present on '{targetName}' in '{filePath}'. Next: {ToolCallHint.Call("SummaryComment", ("operation", "add"), ("targetName", targetName), ("filePath", filePath))} to add one.", null);
@@ -1629,7 +1629,7 @@ public class BasicRefactoringEngine
         {
             var ls = tree.GetLineSpan(b.Span, cancellationToken);
             return ls.StartLinePosition.Line + 1 <= startLine && ls.EndLinePosition.Line + 1 >= endLine;
-        }).OrderBy(b => b.Span.Length).FirstOrDefault();
+        }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
             throw new ToolNotFoundException($"No block body of '{filePath}', which has {tree.GetText(cancellationToken).Lines.Count} line(s), contains lines {startLine}-{endLine}. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
@@ -1704,7 +1704,7 @@ public class BasicRefactoringEngine
         {
             var ls = tree.GetLineSpan(b.Span, cancellationToken);
             return ls.StartLinePosition.Line + 1 <= startLine && ls.EndLinePosition.Line + 1 >= endLine;
-        }).OrderBy(b => b.Span.Length).FirstOrDefault();
+        }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
             throw new ToolNotFoundException($"The snippet matched at line {startLine} of '{filePath}', which has {sourceText.Lines.Count} line(s), and no block body contains that line. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
@@ -2042,7 +2042,7 @@ public class BasicRefactoringEngine
 
         var unusedUsings = semanticModel.GetDiagnostics(cancellationToken: cancellationToken)
             .Where(d => d.Id == "CS8019")
-            .Select(d => root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<UsingDirectiveSyntax>().FirstOrDefault())
+            .Select(d => root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<UsingDirectiveSyntax>().FirstInOrderOrDefault())
             .OfType<UsingDirectiveSyntax>()
             .Distinct()
             .ToList();

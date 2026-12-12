@@ -546,7 +546,7 @@ public static class ConstructionReplacer
         var unknown = filter.Where(n => !projectNames.Contains(n, StringComparer.OrdinalIgnoreCase)).ToList();
         return unknown.Count == 0
             ? null
-            : $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.";
+            : $"projectFilter: no project named {string.Join(", ", unknown.Select(n => $"'{n}'"))}. Pass project names separated by commas, for example '{projectNames.FirstInOrderOrDefault() ?? "MyProject"}'. Available: {string.Join(", ", projectNames.Take(40))}.";
     }
 
     // The docCommentId a parameter carried resolved in no project: the shared text (ranked candidates with their exact ids and the

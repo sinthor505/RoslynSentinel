@@ -146,7 +146,7 @@ internal static class NestedTypeReferenceLifter
         foreach (var site in sites)
         {
             var node = root.DescendantNodes(site.Span, descendIntoChildren: null, descendIntoTrivia: true)
-                .FirstOrDefault(n => n.Span == site.Span && n.IsKind(site.Kind));
+                .FirstInOrderOrDefault(n => n.Span == site.Span && n.IsKind(site.Kind));
             if (node == null)
             {
                 continue;
@@ -164,7 +164,7 @@ internal static class NestedTypeReferenceLifter
             rewrittenRoot = AddUsing(rewrittenRoot, namespaceName, eol);
         }
 
-        var newTracked = tracked == null ? null : rewrittenRoot.GetAnnotatedNodes(annotation).FirstOrDefault();
+        var newTracked = tracked == null ? null : rewrittenRoot.GetAnnotatedNodes(annotation).FirstInOrderOrDefault();
         return (rewrittenRoot, newTracked);
     }
 

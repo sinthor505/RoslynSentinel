@@ -168,7 +168,7 @@ public static class TestCategoryTextEditor
     {
         reason = null;
         var list = root.DescendantNodes().OfType<AttributeListSyntax>()
-            .FirstOrDefault(l => LineOf(l.GetLocation()) == edit.Line
+            .FirstInOrderOrDefault(l => LineOf(l.GetLocation()) == edit.Line
                 && l.CloseBracketToken.TrailingTrivia.Any(t =>
                     t.IsKind(SyntaxKind.SingleLineCommentTrivia) && t.ToString().Contains(TestCategoryTaggingEngine.GeneratedMarker, StringComparison.Ordinal)));
         if (list is null)

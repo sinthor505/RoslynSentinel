@@ -62,7 +62,7 @@ public static class MoveMemberTextEdits
     public static TextChange? BuildReferenceEdit(SyntaxNode root, TextSpan referenceSpan, string targetClassName)
     {
         var node = root.FindNode(referenceSpan, findInsideTrivia: true, getInnermostNodeForTie: true);
-        var name = node.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault(n => n.Identifier.Span == referenceSpan);
+        var name = node.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == referenceSpan);
         if (name == null)
         {
             return null;
@@ -325,7 +325,7 @@ public static class MoveMemberTextEdits
     internal static string FormatForwarderArgument(ParameterSyntax parameter)
     {
         var name = parameter.Identifier.Text;
-        var passMode = parameter.Modifiers.FirstOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));
+        var passMode = parameter.Modifiers.FirstInOrderOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));
         return passMode.IsKind(SyntaxKind.None) ? name : passMode.ValueText + " " + name;
     }
 
@@ -359,7 +359,7 @@ public static class MoveMemberTextEdits
             return edits;
         }
 
-        var overrideToken = modifiers.FirstOrDefault(t => t.IsKind(SyntaxKind.OverrideKeyword));
+        var overrideToken = modifiers.FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.OverrideKeyword));
         var hasOverride = overrideToken.RawKind != 0;
         var hasVirtualOrAbstract = modifiers.Any(t => t.IsKind(SyntaxKind.VirtualKeyword) || t.IsKind(SyntaxKind.AbstractKeyword));
         if (hasOverride)

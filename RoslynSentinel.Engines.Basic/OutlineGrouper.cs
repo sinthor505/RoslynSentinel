@@ -160,7 +160,7 @@ public static class OutlineGrouper
     /// <summary>Namespace name of the nearest namespace ancestor (nested and file-scoped), or null in the global namespace.</summary>
     private static string? NamespaceOf(SyntaxNode node)
     {
-        BaseNamespaceDeclarationSyntax? ns = node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        BaseNamespaceDeclarationSyntax? ns = node.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (ns is null)
         {
             return null;

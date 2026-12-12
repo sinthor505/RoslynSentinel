@@ -162,8 +162,8 @@ public class ImpactAnalyzer
         var firstToken = syntaxRoot.FindToken(startPosition);
         var lastToken = syntaxRoot.FindToken(endPosition);
 
-        var firstStatement = firstToken.Parent?.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.StatementSyntax>().FirstOrDefault();
-        var lastStatement = lastToken.Parent?.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.StatementSyntax>().FirstOrDefault();
+        var firstStatement = firstToken.Parent?.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.StatementSyntax>().FirstInOrderOrDefault();
+        var lastStatement = lastToken.Parent?.AncestorsAndSelf().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.StatementSyntax>().FirstInOrderOrDefault();
 
         if (firstStatement == null || lastStatement == null)
         {

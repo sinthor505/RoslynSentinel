@@ -102,7 +102,7 @@ public static class NearMissDetector
         foreach (var error in errors)
         {
             // Rule 1 (an uncovered error), rule 3 (declared elsewhere) and rule 2 (not exactly one name in range) each mean no correction at all.
-            var item = nearMisses.FirstOrDefault(n => IsItemFor(n, error));
+            var item = nearMisses.FirstInOrderOrDefault(n => IsItemFor(n, error));
             if (item is null || item.WrongNameDeclaredElsewhere)
             {
                 return null;
@@ -328,7 +328,7 @@ public static class NearMissDetector
     // Qualifier is the receiver text plus a dot, so Replacement reads as written (ShippingKinds.Overnight, order.Total).
     private static (string WrongName, string? ReceiverType, string Qualifier, List<CommonSymbolCandidate> Members)? FindMemberAccessSlip(SemanticModel model, SyntaxNode root, int position, CancellationToken cancellationToken)
     {
-        var access = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(a => a.Name.Span.Contains(position));
+        var access = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstInOrderOrDefault(a => a.Name.Span.Contains(position));
         if (access is null)
         {
             return null;
@@ -370,7 +370,7 @@ public static class NearMissDetector
     // bare-name slip is retyped as a value, member or type, and a namespace-shaped name would invite a wrong replacement.
     private static (string WrongName, string? ReceiverType, string Qualifier, List<CommonSymbolCandidate> Members)? FindBareNameSlip(SemanticModel model, SyntaxNode root, int position)
     {
-        var identifier = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<IdentifierNameSyntax>().FirstOrDefault(n => n.Identifier.Span.Contains(position));
+        var identifier = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<IdentifierNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span.Contains(position));
         if (identifier is null)
         {
             return null;

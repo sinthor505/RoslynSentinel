@@ -221,7 +221,7 @@ public static class RefactoringToolHelpers
             return string.Empty;
         }
 
-        var firstLine = message.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? string.Empty;
+        var firstLine = message.Split('\n').Select(l => l.Trim()).FirstInOrderOrDefault(l => l.Length > 0) ?? string.Empty;
         var line = CommentMarkerPrefix.Replace(firstLine, string.Empty).Trim();
         return line.Length > maxLength ? line[..Math.Max(0, maxLength - 3)].TrimEnd() + "..." : line;
     }

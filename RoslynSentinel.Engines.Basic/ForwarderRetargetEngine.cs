@@ -165,12 +165,12 @@ public sealed class ForwarderRetargetEngine
         if (document is not null && await document.GetSyntaxRootAsync(cancellationToken) is { } root)
         {
             var span = edit.Change.Span;
-            var memberAccess = root.FindNode(span, findInsideTrivia: true).AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(a => a.Expression.Span == span);
+            var memberAccess = root.FindNode(span, findInsideTrivia: true).AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstInOrderOrDefault(a => a.Expression.Span == span);
             if (memberAccess is not null)
             {
                 callExpression = memberAccess.ToString();
             }
-            else if (root.FindToken(span.Start, findInsideTrivia: true).Parent?.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault() is { } name)
+            else if (root.FindToken(span.Start, findInsideTrivia: true).Parent?.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault() is { } name)
             {
                 callExpression = name.ToString();
             }

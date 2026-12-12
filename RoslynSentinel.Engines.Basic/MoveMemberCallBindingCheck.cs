@@ -153,7 +153,7 @@ public static class MoveMemberCallBindingCheck
         {
             // A new file is only compiled in the trial when it lies under a project's directory (ValidationEngine adds it to that project);
             // otherwise the new class is never seen and the move cannot be verified. Name the file (not its path) and the fix.
-            var uncompiled = changedPaths.FirstOrDefault(p => !trial.GetDocumentIdsWithFilePath(p).Any());
+            var uncompiled = changedPaths.FirstInOrderOrDefault(p => !trial.GetDocumentIdsWithFilePath(p).Any());
             return (null, null, uncompiled is null
                 ? $"the target type '{targetClassName}' was not found in the files the move changes"
                 : $"the target type '{targetClassName}' was not found in the files the move changes: the new file '{Path.GetFileName(uncompiled)}' is not under any project's directory, so it is not compiled. Create the class inside a project folder first, then move into it");
@@ -239,7 +239,7 @@ public static class MoveMemberCallBindingCheck
         }
 
         Collect(newType);
-        var missing = mapped.FirstOrDefault(id => !trialIds.Contains(id));
+        var missing = mapped.FirstInOrderOrDefault(id => !trialIds.Contains(id));
         return missing is null ? null : $"the moved type '{oldType.Name}' could not be mapped member by member: '{missing}' has no symbol in the target after the move";
     }
 

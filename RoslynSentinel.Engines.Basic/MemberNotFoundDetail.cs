@@ -60,7 +60,7 @@ public static class MemberNotFoundDetail
         {
             var typeNodes = root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().ToList();
             var types = typeNodes.Select(t => t.Identifier.Text).Distinct().ToList();
-            var matching = typeNodes.FirstOrDefault(t => SyntaxTargetResolver.IsNamedContainer(t, containerName))?.Identifier.Text;
+            var matching = typeNodes.FirstInOrderOrDefault(t => SyntaxTargetResolver.IsNamedContainer(t, containerName))?.Identifier.Text;
             if (matching is null)
             {
                 var listedTypes = types.Count == 0 ? "none" : string.Join(", ", types.Take(MaxTypesListed)) + (types.Count > MaxTypesListed ? $" (+{types.Count - MaxTypesListed} more)" : string.Empty);

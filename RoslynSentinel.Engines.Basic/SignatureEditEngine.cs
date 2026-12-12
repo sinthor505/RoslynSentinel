@@ -84,7 +84,7 @@ public class SignatureEditEngine
 
         if (instanceConstructors.Count <= 1)
         {
-            return new ConstructorTarget(classDecl, instanceConstructors.FirstOrDefault());
+            return new ConstructorTarget(classDecl, instanceConstructors.FirstInOrderOrDefault());
         }
 
         var candidates = instanceConstructors.Select(c => SyntaxTargetResolver.DescribeNode(c, className, sourceText)).ToList();
@@ -749,7 +749,7 @@ public class SignatureEditEngine
                     var token = refRoot.FindToken(span.Start);
                     // The reference must lie inside the invocation's callee expression; otherwise `Wrap(Compute)` (a method
                     // group argument) would match the enclosing Wrap(...) call and silently drop ITS last argument.
-                    var invocation = token.Parent?.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstOrDefault(i => i.Expression.Span.Contains(span));
+                    var invocation = token.Parent?.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault(i => i.Expression.Span.Contains(span));
                     if (invocation == null)
                     {
                         throw new ToolTargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} is not a simple invocation expression (e.g. method group or delegate conversion) - cannot safely update it.");
@@ -1039,7 +1039,7 @@ public class SignatureEditEngine
             }
 
             var span = location.Location.SourceSpan;
-            var invocation = refRoot.FindNode(span, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstOrDefault(i => i.Expression.Span.Contains(span));
+            var invocation = refRoot.FindNode(span, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault(i => i.Expression.Span.Contains(span));
             if (invocation == null || model.GetOperation(invocation, cancellationToken) is not Microsoft.CodeAnalysis.Operations.IInvocationOperation operation)
             {
                 continue;
@@ -1146,7 +1146,7 @@ public class SignatureEditEngine
         var pool = scoped.Count > 0 ? scoped : unfilteredMatches;
         // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
         var uniqueEntry = pool.Select(MemberSelection.SignatureEntryOf).OfType<string>()
-            .FirstOrDefault(entry => pool.Count(m => MemberSelection.MatchesSignature(m, entry)) == 1);
+            .FirstInOrderOrDefault(entry => pool.Count(m => MemberSelection.MatchesSignature(m, entry)) == 1);
         var retryPairs = new List<(string Name, string Value)> { ("filePath", filePath.ToString()) };
         if (hasContainer && scoped.Count > 0)
         {
@@ -2401,7 +2401,7 @@ public class SignatureEditEngine
 
     /// <summary>The nearest enclosing node that carries an argument list a ChangeSignature call site could be: an invocation, an object creation (`new T(...)` or target-typed `new(...)`) with an argument list, a constructor initializer, or a primary-constructor base call.</summary>
     internal static SyntaxNode? FindNearestCall(SyntaxToken token) =>
-        token.Parent?.AncestorsAndSelf().FirstOrDefault(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax { ArgumentList: not null } or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax);
+        token.Parent?.AncestorsAndSelf().FirstInOrderOrDefault(n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax { ArgumentList: not null } or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax);
 
     /// <summary>True when <paramref name="token"/> names the thing <paramref name="call"/> calls (the callee of an invocation, the `new` keyword or type of a creation, the `this`/`base` keyword of an initializer, the base type of a primary-constructor base call), not one of its arguments.</summary>
     internal static bool IsCalleeToken(SyntaxNode call, SyntaxToken token) => call switch

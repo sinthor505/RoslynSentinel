@@ -33,7 +33,7 @@ public class SemanticRefactoringEngine
     public async Task<string> InlineVariableAsync(FilePathWrapper filePath, string variableName, string? containerName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return "";
@@ -83,14 +83,14 @@ public class SemanticRefactoringEngine
         }
 
         // Find the containing variable declaration statement
-        var declarationStatement = variable.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstOrDefault();
+        var declarationStatement = variable.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault();
         if (declarationStatement == null)
         {
             return root.ToFullString();
         }
 
         // Find the containing method
-        var containingMethod = declarationStatement.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+        var containingMethod = declarationStatement.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod?.Body == null)
         {
             return root.ToFullString();

@@ -376,11 +376,11 @@ public static class CallBindingCheck
     /// <summary>Doc-comment id of the member that holds the node; a local function or lambda is part of its enclosing member.</summary>
     private static string EnclosingMemberId(SyntaxNode anchor, SemanticModel model, string documentName, CancellationToken cancellationToken)
     {
-        var member = anchor.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+        var member = anchor.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
         ISymbol? symbol = null;
         if (member is BaseFieldDeclarationSyntax field)
         {
-            var declarator = anchor.AncestorsAndSelf().OfType<VariableDeclaratorSyntax>().FirstOrDefault(v => field.Declaration.Variables.Contains(v)) ?? field.Declaration.Variables.First();
+            var declarator = anchor.AncestorsAndSelf().OfType<VariableDeclaratorSyntax>().FirstInOrderOrDefault(v => field.Declaration.Variables.Contains(v)) ?? field.Declaration.Variables.First();
             symbol = model.GetDeclaredSymbol(declarator, cancellationToken);
         }
         else if (member is not null and not GlobalStatementSyntax)

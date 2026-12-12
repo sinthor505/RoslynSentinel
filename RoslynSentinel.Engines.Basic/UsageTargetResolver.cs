@@ -101,7 +101,7 @@ internal class UsageTargetResolver
         var declaration = root is null || !root.FullSpan.Contains(declarationSpan)
             ? null
             : root.FindNode(declarationSpan).DescendantNodesAndSelf()
-                .FirstOrDefault(n => n.Span == declarationSpan && n is MemberDeclarationSyntax or ParameterSyntax);
+                .FirstInOrderOrDefault(n => n.Span == declarationSpan && n is MemberDeclarationSyntax or ParameterSyntax);
 
         List<ISymbol?> symbols = (model is null ? null : declaration) switch
         {

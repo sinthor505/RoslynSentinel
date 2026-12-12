@@ -64,7 +64,7 @@ public static class ForwarderSiteRetargeter
 
         // findInsideTrivia so a doc-comment cref yields the cref node, not the whole member declaration.
         var referenceNode = root.FindNode(span, findInsideTrivia: true);
-        var name = referenceNode.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault(n => n.Identifier.Span == span);
+        var name = referenceNode.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == span);
         var memberAccess = name?.Parent is MemberAccessExpressionSyntax parentAccess && parentAccess.Name == name ? parentAccess : referenceNode.Parent as MemberAccessExpressionSyntax;
         // The MoveMember convention, so the de-duplication key of the engine matches the introducer's rows.
         var callExpression = memberAccess?.ToString() ?? referenceNode.ToString();
@@ -196,13 +196,13 @@ public static class ForwarderSiteRetargeter
     private static IntroductionPlan? FindPlan(SemanticModel model, SyntaxNode siteNode, ForwarderMethod forwarder, IReadOnlyList<IntroductionPlan> plannedIntroductions, CancellationToken cancellationToken)
     {
         // The introducer plans a field on the innermost type declaration that holds the site.
-        var holderDeclaration = siteNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var holderDeclaration = siteNode.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (holderDeclaration is null || model.GetDeclaredSymbol(holderDeclaration, cancellationToken) is not INamedTypeSymbol holder)
         {
             return null;
         }
 
-        return plannedIntroductions.FirstOrDefault(p => SameType(p.HolderType, holder) && SameType(p.NewEngineType, forwarder.TargetType));
+        return plannedIntroductions.FirstInOrderOrDefault(p => SameType(p.HolderType, holder) && SameType(p.NewEngineType, forwarder.TargetType));
     }
 
     private static bool IsInsideOldClass(SemanticModel model, SyntaxNode node, INamedTypeSymbol oldClass, CancellationToken cancellationToken)

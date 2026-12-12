@@ -310,8 +310,8 @@ public class MemberEditEngine
     /// <summary>"Type.Member" naming the type and member that hold a local function; a part is omitted when absent.</summary>
     private static string DescribeLocalFunctionOwner(LocalFunctionStatementSyntax localFunction)
     {
-        var ownerMember = localFunction.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault();
-        var ownerType = localFunction.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var ownerMember = localFunction.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
+        var ownerType = localFunction.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         var memberName = ownerMember == null ? null : SyntaxTargetResolver.GetMemberName(ownerMember);
         return string.Join(".", new[] { ownerType?.Identifier.ValueText, memberName }.Where(part => !string.IsNullOrEmpty(part)));
     }
@@ -707,7 +707,7 @@ public class MemberEditEngine
         BaseNamespaceDeclarationSyntax? targetNamespace;
         if (namespaceName != null)
         {
-            targetNamespace = namespaces.FirstOrDefault(n => n.Name.ToString() == namespaceName);
+            targetNamespace = namespaces.FirstInOrderOrDefault(n => n.Name.ToString() == namespaceName);
             if (targetNamespace == null)
             {
                 throw MemberRefactoringNotFound.Namespace(namespaceName, root, filePath.ToString());
@@ -715,7 +715,7 @@ public class MemberEditEngine
         }
         else if (namespaces.Count <= 1)
         {
-            targetNamespace = namespaces.FirstOrDefault();
+            targetNamespace = namespaces.FirstInOrderOrDefault();
         }
         else
         {
@@ -929,7 +929,7 @@ public class MemberEditEngine
             return;
         }
 
-        var type = filtered.FirstOrDefault(c => IsTypeKind(c.Kind));
+        var type = filtered.FirstInOrderOrDefault(c => IsTypeKind(c.Kind));
         if (type is null)
         {
             return;

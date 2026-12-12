@@ -846,7 +846,7 @@ public static class CopyAndObsoleteCallerRewrite
     // Adds "using <newNamespace>;" (sorted among the plain usings of the scope that held the old using, else at the top of the file) and removes the old usings.
     private static void AddUsingEdits(List<(int Position, int Length, string Text)> edits, CompilationUnitSyntax root, string text, string eol, int bomOffset, List<UsingDirectiveSyntax> oldUsings, string newNamespace, bool removeOld)
     {
-        var container = oldUsings.Select(directive => directive.Parent).FirstOrDefault() ?? root;
+        var container = oldUsings.Select(directive => directive.Parent).FirstInOrderOrDefault() ?? root;
         var usings = UsingsOf(container);
         var alreadyThere = usings.Concat(root.Usings).Any(directive => IsPlain(directive) && string.Equals(UsingName(directive), newNamespace, StringComparison.Ordinal));
         var line = $"using {newNamespace};";
@@ -854,7 +854,7 @@ public static class CopyAndObsoleteCallerRewrite
         if (!alreadyThere)
         {
             var plain = usings.Where(IsPlain).ToList();
-            if (plain.FirstOrDefault(directive => CompareNamespaces(newNamespace, UsingName(directive)) < 0) is { } next)
+            if (plain.FirstInOrderOrDefault(directive => CompareNamespaces(newNamespace, UsingName(directive)) < 0) is { } next)
             {
                 edits.Add(InsertBefore(text, eol, bomOffset, next, line));
             }

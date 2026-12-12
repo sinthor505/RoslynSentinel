@@ -519,7 +519,7 @@ public class TestRunEngine
         static string? SignatureLine(string text) => text
             .Split('\n')
             .Select(line => line.Trim())
-            .FirstOrDefault(line => line.Contains(InvalidFilterSignature, StringComparison.Ordinal));
+            .FirstInOrderOrDefault(line => line.Contains(InvalidFilterSignature, StringComparison.Ordinal));
 
         var line = SignatureLine(stderr) ?? SignatureLine(stdout);
         if (line is null)

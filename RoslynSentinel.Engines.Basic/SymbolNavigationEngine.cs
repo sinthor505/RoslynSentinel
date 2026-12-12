@@ -1128,7 +1128,7 @@ public class SymbolNavigationEngine
 
         var position = text.Lines[line - 1].Start + Math.Max(0, column - 1);
         var token = root.FindToken(Math.Min(position, root.FullSpan.End));
-        return token.Parent?.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+        return token.Parent?.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text;
     }
 
     /// <summary>
@@ -1590,7 +1590,7 @@ public class SymbolNavigationEngine
                 if (enclosing is INamedTypeSymbol)
                 {
                     var refNode = refTree.GetRoot(cancellationToken).FindNode(location.Location.SourceSpan);
-                    var memberSyntax = refNode.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstOrDefault();
+                    var memberSyntax = refNode.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
                     var memberSymbol = memberSyntax switch
                     {
                         FieldDeclarationSyntax field => refModel.GetDeclaredSymbol(field.Declaration.Variables[0], cancellationToken),
@@ -1866,7 +1866,7 @@ public class SymbolNavigationEngine
         // Scope description from enclosing method
         var enclosingMethod = declNode.Ancestors()
             .OfType<MethodDeclarationSyntax>()
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
         string scopeDesc = enclosingMethod != null
             ? $"method: {enclosingMethod.Identifier.Text}"
             : "unknown scope";
@@ -2022,7 +2022,7 @@ public class SymbolNavigationEngine
             };
             var verified = snippets
                 .Select(span => text.ToString(span).Trim())
-                .FirstOrDefault(snippet => sameLine.Where(d => Picks(snippet, d.Identifier)).Select(d => d.Node).SequenceEqual([target.Node]));
+                .FirstInOrderOrDefault(snippet => sameLine.Where(d => Picks(snippet, d.Identifier)).Select(d => d.Node).SequenceEqual([target.Node]));
             return verified is null ? [] : [selection with { ContextSnippet = verified }];
         }
 
@@ -2081,7 +2081,7 @@ public class SymbolNavigationEngine
     private static string DescribeVariableMiss(SyntaxNode root, TextSpan targetLineSpan, string variableName, int lineNumber, string filePath)
     {
         const int MaxListedNames = 15;
-        var scopeNode = root.FindToken(targetLineSpan.Start).Parent?.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstOrDefault() ?? root;
+        var scopeNode = root.FindToken(targetLineSpan.Start).Parent?.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault() ?? root;
         var scope = scopeNode is MemberDeclarationSyntax ? $"the member that contains line {lineNumber}" : $"'{filePath}'";
 
         var declared = new List<(string Name, int Line)>();
@@ -2129,7 +2129,7 @@ public class SymbolNavigationEngine
         }
 
         // ref/out argument
-        var argList = node.Ancestors().OfType<ArgumentSyntax>().FirstOrDefault();
+        var argList = node.Ancestors().OfType<ArgumentSyntax>().FirstInOrderOrDefault();
         if (argList != null)
         {
             if (argList.RefKindKeyword.IsKind(SyntaxKind.RefKeyword))
@@ -2150,7 +2150,7 @@ public class SymbolNavigationEngine
         }
 
         // assignment -> LHS?
-        var assignment = node.Ancestors().OfType<AssignmentExpressionSyntax>().FirstOrDefault();
+        var assignment = node.Ancestors().OfType<AssignmentExpressionSyntax>().FirstInOrderOrDefault();
         if (assignment != null)
         {
             var lhsText = assignment.Left.ToString();
@@ -2161,7 +2161,7 @@ public class SymbolNavigationEngine
         }
 
         // local variable declaration initializer
-        var declarator = node.Ancestors().OfType<VariableDeclaratorSyntax>().FirstOrDefault();
+        var declarator = node.Ancestors().OfType<VariableDeclaratorSyntax>().FirstInOrderOrDefault();
         if (declarator?.Identifier.Text == varName)
         {
             return "Declaration";

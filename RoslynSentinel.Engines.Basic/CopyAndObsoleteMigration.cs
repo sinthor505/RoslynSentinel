@@ -115,7 +115,7 @@ public static class CopyAndObsoleteMigration
                     var finalByPath = finalErrors.ToLookup(error => error.FilePath);
                     foreach (var path in current.Keys.ToList())
                     {
-                        blocked[path] = finalByPath[path].FirstOrDefault() ?? finalErrors[0];
+                        blocked[path] = finalByPath[path].FirstInOrderOrDefault() ?? finalErrors[0];
                     }
 
                     current.Clear();
@@ -255,7 +255,7 @@ public static class CopyAndObsoleteMigration
     // The rewritten files that declare the symbols an unrewritten erroring file binds to: first in the member the error sits in, then in the whole file.
     private static async Task<IReadOnlyCollection<FilePathWrapper>> ReferencedRewrittenAsync(Solution candidate, DiagnosticInfo error, IReadOnlyCollection<FilePathWrapper> rewritten, CancellationToken cancellationToken)
     {
-        var document = candidate.GetDocumentIdsWithFilePath(error.FilePath.Absolute).Select(candidate.GetDocument).FirstOrDefault(found => found is not null);
+        var document = candidate.GetDocumentIdsWithFilePath(error.FilePath.Absolute).Select(candidate.GetDocument).FirstInOrderOrDefault(found => found is not null);
         if (document is null || await document.GetSyntaxRootAsync(cancellationToken) is not { } root || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
         {
             return [];
@@ -267,7 +267,7 @@ public static class CopyAndObsoleteMigration
         {
             var line = text.Lines[error.StartLine - 1];
             var position = Math.Min(line.Start + Math.Max(error.StartColumn - 1, 0), line.End);
-            var member = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstOrDefault(declaration => declaration is not BaseNamespaceDeclarationSyntax);
+            var member = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault(declaration => declaration is not BaseNamespaceDeclarationSyntax);
             if (member is not null)
             {
                 scopes.Add(member);
@@ -322,7 +322,7 @@ public static class CopyAndObsoleteMigration
     // 1-based line of the first name in the unchanged file that binds to one of the moved types (a constructor stands for its type); 1 when none is found.
     private static async Task<int> FirstReferenceLineAsync(Solution baseline, FilePathWrapper path, string oldNamespace, HashSet<string> typeNames, CancellationToken cancellationToken)
     {
-        var document = baseline.GetDocumentIdsWithFilePath(path.Absolute).Select(baseline.GetDocument).FirstOrDefault(found => found is not null);
+        var document = baseline.GetDocumentIdsWithFilePath(path.Absolute).Select(baseline.GetDocument).FirstInOrderOrDefault(found => found is not null);
         if (document is null || await document.GetSyntaxRootAsync(cancellationToken) is not { } root || await document.GetSemanticModelAsync(cancellationToken) is not { } model)
         {
             return 1;

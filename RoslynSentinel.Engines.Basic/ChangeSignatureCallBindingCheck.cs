@@ -89,7 +89,7 @@ public static class ChangeSignatureCallBindingCheck
     {
         var isCandidateSet = site.BoundId.StartsWith(CandidatesPrefix, StringComparison.Ordinal);
         var before = isCandidateSet ? site.BoundId[CandidatesPrefix.Length..].Split('|') : new[] { site.BoundId };
-        var oldId = before.FirstOrDefault(idMap.ContainsKey);
+        var oldId = before.FirstInOrderOrDefault(idMap.ContainsKey);
         if (oldId is null)
         {
             return null;

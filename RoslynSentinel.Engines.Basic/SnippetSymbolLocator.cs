@@ -564,7 +564,7 @@ public static class SnippetSymbolLocator
         var span = new TextSpan(match.Start, match.Length);
         var types = root.DescendantTokens(span)
             .Where(t => t.ValueText == name && t.SpanStart >= span.Start && t.SpanStart < span.End)
-            .Select(t => t.Parent?.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault(type => type.Identifier != t)?.Identifier.ValueText)
+            .Select(t => t.Parent?.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault(type => type.Identifier != t)?.Identifier.ValueText)
             .Distinct()
             .ToList();
         return types.Count == 1 ? types[0] : null;
@@ -739,7 +739,7 @@ public static class SnippetSymbolLocator
 
             int headerEnd = candidate is BaseTypeDeclarationSyntax type
                 ? (type.OpenBraceToken.Span.IsEmpty ? candidate.Span.End : type.OpenBraceToken.SpanStart)
-                : (candidate.ChildNodes().FirstOrDefault(c => c is BlockSyntax or ArrowExpressionClauseSyntax or AccessorListSyntax)?.SpanStart
+                : (candidate.ChildNodes().FirstInOrderOrDefault(c => c is BlockSyntax or ArrowExpressionClauseSyntax or AccessorListSyntax)?.SpanStart
                    ?? candidate.Span.End);
 
             if (pos >= candidate.SpanStart && pos <= headerEnd)

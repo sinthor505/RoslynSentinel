@@ -367,7 +367,7 @@ public class ThreadSafetyEngine
                 }
 
                 // Skip Lazy<T> wrappers
-                var containingClass = ifStmt.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+                var containingClass = ifStmt.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
                 if (containingClass != null)
                 {
                     bool isLazyField = containingClass.Members.OfType<FieldDeclarationSyntax>()

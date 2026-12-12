@@ -329,8 +329,8 @@ public class SyntaxUpgradeEngine
                 var accessors = prop.AccessorList.Accessors;
 
                 // Expect exactly get + set (or get + init), both expression-bodied, no custom body
-                var getAcc = accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
-                var setAcc = accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
+                var getAcc = accessors.FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
+                var setAcc = accessors.FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration) || a.IsKind(SyntaxKind.InitAccessorDeclaration));
 
                 if (getAcc == null || getAcc.ExpressionBody == null)
                 {

@@ -109,7 +109,7 @@ internal static class ExtractionSolutionOps
         var implClass = StripToolsOnlyAttributes(TrimConstructorTails(TrimToReachable(sentinel, model, rootMethodNames)), stripAttributeNames ?? new HashSet<string>());
         var classText = RetargetSentinelName(implClass, sentinelName, targetClassName).TrimStart('\r', '\n').TrimEnd();
         // Usings of the compilation unit and the enclosing namespace, minus global usings.
-        var ns = sentinel.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = sentinel.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var usings = root.Usings.Concat(ns?.Usings ?? Enumerable.Empty<UsingDirectiveSyntax>()).Where(u => u.GlobalKeyword.IsKind(SyntaxKind.None)).ToList();
         Document AddImpl(IReadOnlyList<UsingDirectiveSyntax> kept, string body) =>
             document.Project.AddDocument(targetClassName + ".cs", SourceText.From(BuildImplFileText(kept, ns, body, eol), sourceText.Encoding ?? Encoding.UTF8), document.Folders, path);
@@ -294,7 +294,7 @@ internal static class ExtractionSolutionOps
         var annotation = new SyntaxAnnotation("StrippedAttributeList");
         var whole = cls.DescendantNodes().OfType<AttributeListSyntax>().Where(l => l.Attributes.All(Stripped)).ToList();
         cls = cls.ReplaceNodes(whole, (original, _) => original.WithAdditionalAnnotations(annotation));
-        while (cls.GetAnnotatedNodes(annotation).FirstOrDefault() is AttributeListSyntax list)
+        while (cls.GetAnnotatedNodes(annotation).FirstInOrderOrDefault() is AttributeListSyntax list)
         {
             // The next token has its own indentation, so the removed list's leading trivia (indent, comments) is handed to it instead of being kept beside it.
             var next = list.GetLastToken().GetNextToken();

@@ -263,7 +263,7 @@ public class MsToolAugmentEngine
         {
             snippetMatch = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
             var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length));
-            sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().FirstOrDefault();
+            sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
         }
         catch (ToolException ex)
         {
@@ -463,7 +463,7 @@ public class MsToolAugmentEngine
         var invocation = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length))
             .AncestorsAndSelf()
             .OfType<InvocationExpressionSyntax>()
-            .FirstOrDefault(inv =>
+            .FirstInOrderOrDefault(inv =>
             {
                 var name = inv.Expression switch
                 {
@@ -845,7 +845,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
         }
 
         var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
-        var forEach = node.AncestorsAndSelf().OfType<ForEachStatementSyntax>().FirstOrDefault();
+        var forEach = node.AncestorsAndSelf().OfType<ForEachStatementSyntax>().FirstInOrderOrDefault();
 
         if (forEach == null)
         {
@@ -1017,7 +1017,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
             var node = root.FindNode(span);
             var simpleName = node.AncestorsAndSelf()
                 .OfType<SimpleNameSyntax>()
-                .FirstOrDefault();
+                .FirstInOrderOrDefault();
             if (simpleName != null)
             {
                 unresolvedNames.Add(simpleName.Identifier.Text);
@@ -1185,7 +1185,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
         }
 
         // Find the containing type -> needed to place the constant declaration
-        var containingType = literal.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var containingType = literal.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingType == null)
         {
             return MsAugmentResult.Fail("No containing type found - cannot place the constant declaration.", ToolErrorCode.TargetIneligible);
@@ -1949,7 +1949,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
 
         var wsDoc = currentSolution?.GetDocumentIdsWithFilePath(filePath)
             .Select(currentSolution.GetDocument)
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
 
         if (wsDoc != null)
         {

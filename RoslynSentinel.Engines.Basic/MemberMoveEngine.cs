@@ -135,7 +135,7 @@ public class MemberMoveEngine
         var users = new List<string>();
         foreach (var name in sourceType.DescendantNodes().OfType<SimpleNameSyntax>().Where(n => n.Identifier.ValueText == helperName))
         {
-            var movedOwner = membersToMove.FirstOrDefault(m => m.Span.Contains(name.Span));
+            var movedOwner = membersToMove.FirstInOrderOrDefault(m => m.Span.Contains(name.Span));
             var inKeptDefault = movedOwner is MethodDeclarationSyntax kept && !MovesWithoutForwarder(kept)
                 && kept.ParameterList.Parameters.Any(p => p.Default?.Span.Contains(name.Span) == true);
             if (movedOwner != null && !inKeptDefault)
@@ -152,7 +152,7 @@ public class MemberMoveEngine
 
             var user = name.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrder();
             var line = name.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            users.Add($"{MemberSelection.DeclaredNames(user).FirstOrDefault() ?? user.Kind().ToString()} (line {line})");
+            users.Add($"{MemberSelection.DeclaredNames(user).FirstInOrderOrDefault() ?? user.Kind().ToString()} (line {line})");
         }
 
         if (users.Count > 0)
@@ -215,13 +215,13 @@ public class MemberMoveEngine
                 var document = location.Document;
                 var root = await document.GetSyntaxRootAsync(cancellationToken);
                 var model = await document.GetSemanticModelAsync(cancellationToken);
-                var name = root?.FindNode(location.Location.SourceSpan, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault();
+                var name = root?.FindNode(location.Location.SourceSpan, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault();
                 if (name == null || model == null || model.GetSymbolInfo(name, cancellationToken).Symbol is not IMethodSymbol { ReducedFrom: not null })
                 {
                     continue;
                 }
 
-                var call = (SyntaxNode?)name.Ancestors().OfType<InvocationExpressionSyntax>().FirstOrDefault() ?? name.Parent ?? name;
+                var call = (SyntaxNode?)name.Ancestors().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault() ?? name.Parent ?? name;
                 var callText = string.Join(" ", call.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
                 if (callText.Length > 80)
                 {
@@ -1320,7 +1320,7 @@ public class MemberMoveEngine
         }
         else
         {
-            var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
+            var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault()?.Name.ToString();
             var qualifiedReceiver = newClassNamespace == null ? $"global::{newClassName}" : $"global::{newClassNamespace}.{newClassName}";
             var deprecated = oldMember == MoveMemberOldMember.keepAsDeprecatedWrapper;
             sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, movedBodyEdits, membersToMove.Where(m => !MovesWithoutForwarder(m)).ToHashSet(), m => MoveMemberTextEdits.BuildForwarder((MethodDeclarationSyntax)m, qualifiedReceiver, deprecated, newClassName, eol), out insideMovedMemberEdits);
@@ -1328,7 +1328,7 @@ public class MemberMoveEngine
 
         editsByDocument[sourceDocument.Id] = sourceEdits;
 
-        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var newFilePath = Path.Combine(Path.GetDirectoryName(filePath)!, $"{newClassName}.cs");
         RequireNewClassFileFree(sourceDocument.Project.Solution, newFilePath, newClassName);
         // Edits are reported only for EXISTING files (the source and any caller files). The new class file has no original
@@ -1424,7 +1424,7 @@ public class MemberMoveEngine
         }
         else if (createNewClassFile)
         {
-            var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+            var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
             var newFilePath = Path.Combine(Path.GetDirectoryName(sourceDocument.FilePath)!, $"{targetClassName}.cs");
             RequireNewClassFileFree(sourceDocument.Project.Solution, newFilePath, targetClassName);
             newFiles[newFilePath] = MoveMemberTextEdits.BuildNewClassFileText(root.Usings.Select(u => u.ToString()).ToList(), ns?.Name.ToString(), ns is FileScopedNamespaceDeclarationSyntax, targetClassName, sourceText, membersToMove, insideMovedMemberEdits, eolResolver.ResolveEol(newFilePath, string.Empty));
@@ -1578,10 +1578,10 @@ public class MemberMoveEngine
                 : new List<string>();
             foreach (var row in rows.Where(r => (r.Status == CallSiteStatus.NoCandidateIntroducible || r.Status == CallSiteStatus.Valid || r.Status == CallSiteStatus.Ambiguous) && solution.GetDocumentIdsWithFilePath(r.FilePath).Contains(sameClassDocument.Id)))
             {
-                var invocation = sameClassRoot.DescendantNodes().OfType<InvocationExpressionSyntax>().FirstOrDefault(inv => inv.Expression is IdentifierNameSyntax callName && movedNames.Contains(callName.Identifier.Text) && callName.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == row.Line && BindsToMovedSymbol(sameClassModel, inv, callName.Identifier.Text));
+                var invocation = sameClassRoot.DescendantNodes().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault(inv => inv.Expression is IdentifierNameSyntax callName && movedNames.Contains(callName.Identifier.Text) && callName.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == row.Line && BindsToMovedSymbol(sameClassModel, inv, callName.Identifier.Text));
                 if (invocation == null
-                    || invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault(IsClassOrRecord) != sameClassNode
-                    || invocation.Ancestors().OfType<MemberDeclarationSyntax>().FirstOrDefault()?.Modifiers.Any(SyntaxKind.StaticKeyword) == true
+                    || invocation.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault(IsClassOrRecord) != sameClassNode
+                    || invocation.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault()?.Modifiers.Any(SyntaxKind.StaticKeyword) == true
                     || membersToMove.Any(m => m.Span.Contains(invocation.Span)))
                 {
                     continue;
@@ -1651,7 +1651,7 @@ public class MemberMoveEngine
         foreach (var group in resolvedReceivers.GroupBy(kv => kv.Key.FilePath, StringComparer.OrdinalIgnoreCase))
         {
             var docFilePath = group.Key;
-            var doc = solution.GetDocumentIdsWithFilePath(docFilePath).Select(solution.GetDocument).FirstOrDefault();
+            var doc = solution.GetDocumentIdsWithFilePath(docFilePath).Select(solution.GetDocument).FirstInOrderOrDefault();
             if (doc?.FilePath == null)
             {
                 continue;
@@ -1843,7 +1843,7 @@ public class MemberMoveEngine
                 ? null
                 : (await existingTargetDoc.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(existingTargetClassNode, cancellationToken) as INamedTypeSymbol;
             // The namespace is the one AddInstanceMoveStructuralEditsAsync writes the new class file into.
-            var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString();
+            var newClassNamespace = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault()?.Name.ToString();
             var staticReceiver = existingTargetDoc is null || existingTargetClassNode is null
                 ? (newClassNamespace == null ? $"global::{targetClassName}" : $"global::{newClassNamespace}.{targetClassName}")
                 : targetType?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? targetClassName;
@@ -2163,7 +2163,7 @@ public class MemberMoveEngine
                 var refDoc = refLocation.Document;
                 var refRoot = await refDoc.GetSyntaxRootAsync(cancellationToken);
                 var refNode = refRoot?.FindNode(refLocation.Location.SourceSpan);
-                var memberAccess = refNode?.Ancestors().OfType<MemberAccessExpressionSyntax>().FirstOrDefault(ma => ma.Name.Span.Contains(refLocation.Location.SourceSpan)) ?? refNode?.Parent as MemberAccessExpressionSyntax;
+                var memberAccess = refNode?.Ancestors().OfType<MemberAccessExpressionSyntax>().FirstInOrderOrDefault(ma => ma.Name.Span.Contains(refLocation.Location.SourceSpan)) ?? refNode?.Parent as MemberAccessExpressionSyntax;
                 var lineSpan = refLocation.Location.GetLineSpan();
                 var callExpression = memberAccess?.ToString() ?? refNode?.ToString() ?? symbol.Name;
                 // TextSpan carries no document identity, so this must not compare spans across
@@ -2326,7 +2326,7 @@ public class MemberMoveEngine
     /// </summary>
     private static string BuildIntroduceFieldSuggestion(string targetClassName, SyntaxNode? refNode, MemberAccessExpressionSyntax? memberAccess)
     {
-        var containingType = refNode?.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "the calling type";
+        var containingType = refNode?.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? "the calling type";
         var receiver = memberAccess?.Expression;
         var initialization = receiver == null || receiver is ThisExpressionSyntax ? "initialize it with the same constructor arguments the current instance was created with" : $"initialize it where the current receiver '{receiver}' is initialized, with the same constructor arguments";
         return $"Add a field of type {targetClassName} to {containingType} ({initialization}), then retry {ToolCallHint.Call("MoveMember")} - the call site will then auto-resolve.";
@@ -2367,7 +2367,7 @@ public class MemberMoveEngine
         var name = targetType.Name;
         var keyList = string.Join(", ", newKeys.Take(maxKeysShown).Select(k => $"\"{k}\"")) + (newKeys.Count > maxKeysShown ? $" (+{newKeys.Count - maxKeysShown} more)" : "");
         var signatures = targetType.InstanceConstructors.Length == 0 ? "(none)" : string.Join("; ", targetType.InstanceConstructors.Select(c => FormatConstructorSignature(c, name)));
-        var widest = targetType.InstanceConstructors.OrderByDescending(c => c.Parameters.Length).FirstOrDefault();
+        var widest = targetType.InstanceConstructors.OrderByDescending(c => c.Parameters.Length).FirstInOrderOrDefault();
         var example = widest is { Parameters.Length: > 0 } ? $"new {name}({string.Join(", ", widest.Parameters.Select(p => $"<{p.Name}>"))})" : $"new {name}(<args>)";
         var kindNote = targetType.IsStatic ? " (it is static)" : targetType.IsAbstract ? " (it is abstract)" : "";
         throw new ToolInvalidArgumentException($"{newKeys.Count} callSiteFixups key(s) use the value \"new\": {keyList}. \"new\" means a zero-argument constructor call only ('new {name}()'), " + $"but '{name}' has no accessible constructor callable with zero arguments{kindNote}. Its constructor(s): {signatures}. " + $"Pass a full receiver expression instead, e.g. \"{example}\", or the name of an existing in-scope field/property of type '{name}'. " + "Supply ALL constructor arguments explicitly, including configuration/options arguments: omitting an optional one can compile but silently change behavior. " + "No changes were made.");

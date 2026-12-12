@@ -314,7 +314,7 @@ public class SolutionStructureEngine
                     var semaphores = root.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString().EndsWith(".Wait") || i.Expression.ToString().EndsWith(".WaitAsync"));
                     foreach (var sem in semaphores)
                     {
-                        var parentBlock = sem.Ancestors().OfType<BlockSyntax>().FirstOrDefault();
+                        var parentBlock = sem.Ancestors().OfType<BlockSyntax>().FirstInOrderOrDefault();
                         if (parentBlock != null && !parentBlock.DescendantNodes().OfType<FinallyClauseSyntax>().Any(f => f.ToString().Contains(".Release()")))
                         {
                             var line = sem.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
@@ -1145,7 +1145,7 @@ public class SolutionStructureEngine
         }
 
         var segments = namespaceName.Split('.');
-        return segments.FirstOrDefault(s => LayerRank.ContainsKey(s));
+        return segments.FirstInOrderOrDefault(s => LayerRank.ContainsKey(s));
     }
 
     private async Task<IEnumerable<(Document Document, SyntaxNode Root, SemanticModel? SemanticModel)>> GetTargetDocumentsAsync(Solution solution, string? projectName, string? filePath, bool includeSemantic = false, CancellationToken cancellationToken = default)
@@ -1637,13 +1637,13 @@ public class SolutionStructureEngine
                 var ns = doc.Root?.Name.Namespace ?? XNamespace.None;
 
                 // Handle both <TargetFramework> and <TargetFrameworks>
-                var tfElement = doc.Descendants(ns + "TargetFramework").FirstOrDefault()
-                             ?? doc.Descendants("TargetFramework").FirstOrDefault();
-                var tfsElement = doc.Descendants(ns + "TargetFrameworks").FirstOrDefault()
-                              ?? doc.Descendants("TargetFrameworks").FirstOrDefault();
+                var tfElement = doc.Descendants(ns + "TargetFramework").FirstInOrderOrDefault()
+                             ?? doc.Descendants("TargetFramework").FirstInOrderOrDefault();
+                var tfsElement = doc.Descendants(ns + "TargetFrameworks").FirstInOrderOrDefault()
+                              ?? doc.Descendants("TargetFrameworks").FirstInOrderOrDefault();
 
                 var framework = tfElement?.Value?.Trim()
-                    ?? tfsElement?.Value?.Split(';').FirstOrDefault()?.Trim();
+                    ?? tfsElement?.Value?.Split(';').FirstInOrderOrDefault()?.Trim();
 
                 if (!string.IsNullOrEmpty(framework))
                 {
@@ -1699,7 +1699,7 @@ public class SolutionStructureEngine
 
         // Detect the root prefix (most common first segment of project names)
         var prefixes = projects
-            .Select(p => p.Name.Split('.').FirstOrDefault() ?? "")
+            .Select(p => p.Name.Split('.').FirstInOrderOrDefault() ?? "")
             .Where(p => !string.IsNullOrEmpty(p))
             .GroupBy(p => p)
             .OrderByDescending(g => g.Count())
@@ -1756,8 +1756,8 @@ public class SolutionStructureEngine
                 {
                     var xml = await File.ReadAllTextAsync(project.FilePath, cancellationToken);
                     var doc = XDocument.Parse(xml);
-                    framework = doc.Descendants("TargetFramework").FirstOrDefault()?.Value?.Trim()
-                             ?? doc.Descendants("TargetFrameworks").FirstOrDefault()?.Value?.Trim();
+                    framework = doc.Descendants("TargetFramework").FirstInOrderOrDefault()?.Value?.Trim()
+                             ?? doc.Descendants("TargetFrameworks").FirstInOrderOrDefault()?.Value?.Trim();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { /* malformed - leave null */ }
             }

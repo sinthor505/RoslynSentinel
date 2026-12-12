@@ -152,7 +152,7 @@ internal static class MemberSnippetParser
             .Where(t => t.IsKind(SyntaxKind.SkippedTokensTrivia))
             .SelectMany(t => t.GetStructure()!.DescendantTokens())
             .Select(tok => (int?)tok.SpanStart)
-            .FirstOrDefault();
+            .FirstInOrderOrDefault();
 
         var trailingPreview = firstSkippedTokenStart is int offset && offset < source.Length
             ? source[offset..].Trim()
@@ -319,11 +319,11 @@ internal static class MemberSnippetParser
                     continue;
                 }
 
-                var memberError = probeMembers[i].GetDiagnostics().FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
+                var memberError = probeMembers[i].GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
                 throw new ToolInvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations; declaration {i + 1} ({DescribeParsedMember(probeMembers[i])}) does not parse: {memberError}. The declarations are applied together or not at all.");
             }
 
-            var listError = probe.GetDiagnostics().FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
+            var listError = probe.GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
             throw new ToolInvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations but does not parse as a list: {listError}. The declarations are applied together or not at all.");
         }
 
@@ -369,7 +369,7 @@ internal static class MemberSnippetParser
         {
             if (declarations[i] is IncompleteMemberSyntax || declarations[i].ContainsDiagnostics)
             {
-                var error = declarations[i].GetDiagnostics().FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "incomplete member";
+                var error = declarations[i].GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "incomplete member";
                 throw new ToolInvalidArgumentException($"newMemberSource holds {declarations.Count} member declaration(s); declaration {i + 1} does not parse as a full member: {error}. The declarations are applied together or not at all.");
             }
         }

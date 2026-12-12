@@ -259,7 +259,7 @@ public class SemanticReplaceEngine
             return propertyBody.Expression;
         }
 
-        var accessor = declaration.AccessorList?.Accessors.FirstOrDefault(a => accessorKinds.Contains(a.Kind()));
+        var accessor = declaration.AccessorList?.Accessors.FirstInOrderOrDefault(a => accessorKinds.Contains(a.Kind()));
         if (accessor is null)
         {
             return null;
@@ -817,7 +817,7 @@ public class SemanticReplaceEngine
 
                     // Find the document for this site
                     // TODO: file names repeat across projects, so OrAmbiguous would throw on a legitimate multi-match; needs a path-based lookup or a first-match decision.
-                    var doc = DocumentLookup.FindDocumentOrNull(solution, site.FilePath) ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => d.Name == site.FilePath);
+                    var doc = DocumentLookup.FindDocumentOrNull(solution, site.FilePath) ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => d.Name == site.FilePath);
                     if (doc is null)
                     {
                         inaccessibleSite = site; // conservative: if we can't find the document, treat as inaccessible

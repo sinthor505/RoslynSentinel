@@ -86,7 +86,7 @@ public static class CorrectedLineHint
             return null;
         }
 
-        var chosen = occurrences.FirstOrDefault(m => m.Index <= startColumn - 1) ?? occurrences[0];
+        var chosen = occurrences.FirstInOrderOrDefault(m => m.Index <= startColumn - 1) ?? occurrences[0];
         return string.Concat(sourceLine.AsSpan(0, chosen.Index), closestName, sourceLine.AsSpan(chosen.Index + chosen.Length));
     }
 

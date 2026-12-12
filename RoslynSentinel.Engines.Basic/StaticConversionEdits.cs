@@ -344,7 +344,7 @@ public sealed class StaticConversionReferenceCollector
 
             var span = location.Location.SourceSpan;
             var node = root.FindNode(span, findInsideTrivia: true, getInnermostNodeForTie: true);
-            var name = node.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault(n => n.Identifier.Span == span);
+            var name = node.AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == span);
             if (name == null)
             {
                 continue;
@@ -404,7 +404,7 @@ public sealed class StaticConversionReferenceCollector
                 }
 
                 var root = await location.Document.GetSyntaxRootAsync(cancellationToken);
-                var name = root?.FindNode(span, findInsideTrivia: true, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstOrDefault(n => n.Identifier.Span == span);
+                var name = root?.FindNode(span, findInsideTrivia: true, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == span);
                 SyntaxNode? use = name;
                 if (name?.Parent is MemberAccessExpressionSyntax qualified && qualified.Name == name)
                 {
@@ -432,7 +432,7 @@ public sealed class StaticConversionReferenceCollector
 
     private void AddConditionalAccessEdit(Document document, SemanticModel model, MemberBindingExpressionSyntax binding, SimpleNameSyntax name, string qualifier, string site)
     {
-        var conditional = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault(c => c.WhenNotNull.SpanStart == binding.SpanStart);
+        var conditional = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstInOrderOrDefault(c => c.WhenNotNull.SpanStart == binding.SpanStart);
         if (conditional == null)
         {
             Problems.Add($"{site}: '{name.Identifier.Text}' is used inside a null-conditional chain whose shape cannot be rewritten to a static call; rewrite that call by hand");
@@ -487,7 +487,7 @@ public sealed class StaticConversionReferenceCollector
     {
         foreach (var binding in receiver.DescendantNodesAndSelf().Where(n => n is MemberBindingExpressionSyntax or ElementBindingExpressionSyntax))
         {
-            var owner = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault(c => c.WhenNotNull.Span.Contains(binding.Span));
+            var owner = binding.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstInOrderOrDefault(c => c.WhenNotNull.Span.Contains(binding.Span));
             if (owner == null || !receiver.Span.Contains(owner.Span))
             {
                 return true;

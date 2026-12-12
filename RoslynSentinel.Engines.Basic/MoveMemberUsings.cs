@@ -163,7 +163,7 @@ public static class MoveMemberUsings
 
         // No usings yet: go above the first declaration's doc comment (or the declaration itself), below any header comment.
         var firstToken = targetRoot.GetFirstToken();
-        var docComment = firstToken.LeadingTrivia.FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
+        var docComment = firstToken.LeadingTrivia.FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
         var anchor = docComment.IsKind(SyntaxKind.None) ? firstToken.SpanStart : docComment.SpanStart;
         var lineStart = targetText.Lines.GetLineFromPosition(anchor).Start;
         return new TextChange(new TextSpan(lineStart, 0), block + eol + eol);

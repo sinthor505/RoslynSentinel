@@ -338,7 +338,7 @@ public sealed class MovePositionMap
     private PositionMapLineMismatch? ClassifyLine(FilePathWrapper path, DocumentEdits doc, int lineIndex, Dictionary<FilePathWrapper, SourceText> trials, out LineMapResult result)
     {
         var line = doc.Original.Lines[lineIndex];
-        var member = _moved.FirstOrDefault(m => m.Region.SourceDocument == path && m.Region.SourceSpan.Start <= line.Start && line.Start < m.Region.SourceSpan.End);
+        var member = _moved.FirstInOrderOrDefault(m => m.Region.SourceDocument == path && m.Region.SourceSpan.Start <= line.Start && line.Start < m.Region.SourceSpan.End);
         if (member != null)
         {
             return ClassifyMovedLine(path, member, lineIndex, trials, out result);

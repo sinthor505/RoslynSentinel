@@ -455,7 +455,7 @@ public class MemberExtractionEngine
                 return false;
             }
 
-            var constructor = assignment.Ancestors().OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+            var constructor = assignment.Ancestors().OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
             if (constructor is null || assignment.Ancestors().TakeWhile(a => a != constructor).Any(a => a is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             {
                 return false;

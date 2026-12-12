@@ -109,7 +109,7 @@ public static class EditImpactGate
 
             var path = diagnostic.FilePath.ToString();
             var correctedLine = nearMisses?
-                .FirstOrDefault(n => n.Line == diagnostic.StartLine
+                .FirstInOrderOrDefault(n => n.Line == diagnostic.StartLine
                     && n.Column == diagnostic.StartColumn
                     && string.Equals(n.FilePath, path, StringComparison.OrdinalIgnoreCase))
                 ?.CorrectedLine;

@@ -531,13 +531,13 @@ public static class EditImpactAnalyzer
         IReadOnlyDictionary<string, IReadOnlyList<TextSpan>>? editedRegions)
     {
         var path = diagnostic.FilePath.ToString();
-        var edited = editedPaths.FirstOrDefault(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
+        var edited = editedPaths.FirstInOrderOrDefault(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
         if (edited is null)
         {
             return true;
         }
 
-        if (editedRegions is null || editedRegions.FirstOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path)).Value is not { } regions
+        if (editedRegions is null || editedRegions.FirstInOrderOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path)).Value is not { } regions
             || !candidateTexts.TryGetValue(edited, out var candidateText) || candidateText is null)
         {
             return false;
@@ -588,7 +588,7 @@ public static class EditImpactAnalyzer
                     continue;
                 }
 
-                var file = declaredByFile.Where(kv => kv.Value.Contains(name)).Select(kv => kv.Key).FirstOrDefault();
+                var file = declaredByFile.Where(kv => kv.Value.Contains(name)).Select(kv => kv.Key).FirstInOrderOrDefault();
                 if (file is not null)
                 {
                     result.Add(new SymbolChange(SymbolChangeKind.Unapplied, "name", string.Empty, name, null, file, 0, null, null));
@@ -674,7 +674,7 @@ public static class EditImpactAnalyzer
             SymbolChangeKind.AccessibilityChanged => ["ChangeAccessibility"],
             _ => Array.Empty<string>(),
         };
-        return tools.FirstOrDefault(isToolActive);
+        return tools.FirstInOrderOrDefault(isToolActive);
     }
 
     /// <summary>
@@ -949,7 +949,7 @@ public static class EditImpactAnalyzer
         }
 
         var path = diagnostic.FilePath.ToString();
-        var match = unchangedTexts.FirstOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path));
+        var match = unchangedTexts.FirstInOrderOrDefault(kv => ValidateAndApplyHelper.IsSameFilePath(kv.Key, path));
         if (match.Value is null)
         {
             return null;

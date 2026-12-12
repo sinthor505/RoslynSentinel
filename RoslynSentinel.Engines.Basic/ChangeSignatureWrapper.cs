@@ -125,7 +125,7 @@ internal static class ChangeSignatureWrapper
     // "ref int" / "string": the passing mode (when not by value) plus the declared type, as shown in the [Obsolete] message and errors.
     private static string DescribeParameterType(ParameterSyntax parameter)
     {
-        var mode = parameter.Modifiers.FirstOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));
+        var mode = parameter.Modifiers.FirstInOrderOrDefault(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword));
         var type = (parameter.Type?.ToString() ?? string.Empty).Trim();
         return mode.IsKind(SyntaxKind.None) ? type : mode.ValueText + " " + type;
     }
