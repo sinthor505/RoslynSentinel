@@ -214,7 +214,7 @@ public class CommentingEngine
             {
                 var hasTag = HasContentHashAttribute(member, out var existingHash);
                 var currentHash = ComputeStableContentHash(member);
-                var memberContainingType = member.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text;
+                var memberContainingType = member.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text;
                 var ordinalKey = (member.GetType(), GetTaggableMemberName(member) ?? "", memberContainingType);
                 nameOrdinals.TryGetValue(ordinalKey, out var thisOrdinal);
                 nameOrdinals[ordinalKey] = thisOrdinal + 1;
@@ -611,7 +611,7 @@ public class CommentingEngine
     // member carries no line break at all.
     private static string DetectMemberEol(MemberDeclarationSyntax member)
     {
-        var eolTrivia = member.DescendantTrivia().FirstOrDefault(t => t.IsKind(SyntaxKind.EndOfLineTrivia));
+        var eolTrivia = member.DescendantTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.EndOfLineTrivia));
         return eolTrivia.IsKind(SyntaxKind.EndOfLineTrivia) ? eolTrivia.ToString() : Environment.NewLine;
     }
 
@@ -708,7 +708,7 @@ public class CommentingEngine
 
         var bySpanStart = currentRoot.DescendantNodes().OfType<MemberDeclarationSyntax>()
             .Where(IsTaggableMember)
-            .FirstOrDefault(m => m.GetType() == original.GetType() && GetTaggableMemberName(m) == originalName && m.SpanStart == original.SpanStart);
+            .FirstInOrderOrDefault(m => m.GetType() == original.GetType() && GetTaggableMemberName(m) == originalName && m.SpanStart == original.SpanStart);
         if (bySpanStart != null)
         {
             return bySpanStart;
@@ -719,7 +719,7 @@ public class CommentingEngine
             .Where(m => m.GetType() == original.GetType() && GetTaggableMemberName(m) == originalName)
             .ToList();
         // TODO: re-find falls back to the first same-name sibling when the ordinal is out of range (plan_resolver_writing_tools Step 18)
-        return nameOrdinal < sameNameSiblings.Count ? sameNameSiblings[nameOrdinal] : sameNameSiblings.FirstOrDefault();
+        return nameOrdinal < sameNameSiblings.Count ? sameNameSiblings[nameOrdinal] : sameNameSiblings.FirstInOrderOrDefault();
     }
 
     // Sibling types can declare identically-named, identically-shaped members (e.g. two records each

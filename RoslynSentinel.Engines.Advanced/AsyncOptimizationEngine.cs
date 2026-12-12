@@ -896,7 +896,7 @@ public class AsyncOptimizationEngine
         }
 
         // Find the CancellationToken parameter to forward.
-        var ctParam = methodNode.ParameterList.Parameters.FirstOrDefault(p =>
+        var ctParam = methodNode.ParameterList.Parameters.FirstInOrderOrDefault(p =>
         {
             var t = p.Type?.ToString() ?? "";
             return t == "CancellationToken" || t.EndsWith(".CancellationToken", StringComparison.Ordinal);
@@ -1457,7 +1457,7 @@ public class AsyncOptimizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = solution.GetDocumentIdsWithFilePath(filePath)
                                .Select(solution.GetDocument)
-                               .FirstOrDefault();
+                               .FirstInOrderOrDefault();
         if (document == null)
         {
             return ($"// ErrorDetails: File '{filePath}' not found in the loaded solution.", modified, skipped);
@@ -2284,7 +2284,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                             }
 
                             var firstPositional = a.ArgumentList?.Arguments
-                                .FirstOrDefault(arg => arg.NameEquals == null);
+                                .FirstInOrderOrDefault(arg => arg.NameEquals == null);
                             return (firstPositional?.Expression as LiteralExpressionSyntax)
                                 ?.Token.ValueText == "NeedsManualReview";
                         });
@@ -2305,7 +2305,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
                             // Extract positional pattern argument.
                             var firstArg = attr.ArgumentList?.Arguments
-                                .FirstOrDefault(a => a.NameEquals == null);
+                                .FirstInOrderOrDefault(a => a.NameEquals == null);
                             var attrPattern = (firstArg?.Expression as LiteralExpressionSyntax)
                                 ?.Token.ValueText ?? string.Empty;
 
@@ -3006,7 +3006,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                             return false; // strip all instances
                         }
 
-                        var firstArg = a.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null);
+                        var firstArg = a.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null);
                         var argVal = (firstArg?.Expression as LiteralExpressionSyntax)?.Token.ValueText;
                         if (argVal == patternKey)
                         {
@@ -3155,7 +3155,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                 var sym = si.Symbol as IMethodSymbol
                     // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
-                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
                 if (sym != null)
                 {
                     var retType = sym.ReturnType.ToDisplayString();
@@ -3418,7 +3418,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                     var sym = si.Symbol as IMethodSymbol
                         // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
-                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
                     if (sym != null)
                     {
                         var retType = sym.ReturnType.ToDisplayString();
@@ -3777,7 +3777,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     {
                         MethodDeclarationSyntax m => m.Identifier.Text,
                         _ => attrList.Parent?.Ancestors().OfType<MethodDeclarationSyntax>()
-                                 .FirstOrDefault()?.Identifier.Text ?? "Unknown"
+                                 .FirstInOrderOrDefault()?.Identifier.Text ?? "Unknown"
                     };
                     if (methodName != null && ownerMethodName != methodName)
                     {
@@ -3785,14 +3785,14 @@ internal sealed class MigrationCandidateAttribute : Attribute
                     }
 
                     var ownerNode = attrList.Parent as MethodDeclarationSyntax
-                        ?? attrList.Parent?.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                        ?? attrList.Parent?.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                     if (allowedOwners != null && (ownerNode == null || !allowedOwners.Contains(ownerNode)))
                     {
                         continue;
                     }
 
                     var removedPattern = (attr.ArgumentList?.Arguments
-                        .FirstOrDefault(arg => arg.NameEquals == null)?.Expression
+                        .FirstInOrderOrDefault(arg => arg.NameEquals == null)?.Expression
                         as LiteralExpressionSyntax)?.Token.ValueText ?? "";
                     var line = attr.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                     removed.Add(new RemovedCandidateInfo(doc.FilePath, ownerMethodName, removedPattern, line));
@@ -3828,7 +3828,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             return true;
         }
 
-        var firstArg = attr.ArgumentList?.Arguments.FirstOrDefault(arg => arg.NameEquals == null);
+        var firstArg = attr.ArgumentList?.Arguments.FirstInOrderOrDefault(arg => arg.NameEquals == null);
         return (firstArg?.Expression as LiteralExpressionSyntax)?.Token.ValueText == pattern;
     }
 
@@ -3839,7 +3839,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             if (methodName != null)
             {
                 var ownerMethod = node.Parent as MethodDeclarationSyntax
-                    ?? node.Parent?.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                    ?? node.Parent?.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 if (ownerMethod?.Identifier.Text != methodName)
                 {
                     return node;

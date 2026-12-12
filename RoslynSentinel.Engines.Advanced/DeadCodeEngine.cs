@@ -73,7 +73,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> DetectUnusedPrivateFieldsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<DeadCodeReport>();
@@ -117,7 +117,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> DetectUnusedLocalVariablesAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<DeadCodeReport>();
@@ -168,7 +168,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> FindUnusedConstructorsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<DeadCodeReport>();
@@ -214,7 +214,7 @@ public class DeadCodeEngine
     public async Task<List<DeadCodeReport>> CheckForUnusedEventSubscriptionsAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<DeadCodeReport>();

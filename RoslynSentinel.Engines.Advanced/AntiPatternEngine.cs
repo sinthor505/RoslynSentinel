@@ -526,7 +526,7 @@ public class AntiPatternEngine
             }
 
             // Skip if the containing local variable declaration name suggests it is intentionally named
-            var localDecl = literal.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstOrDefault();
+            var localDecl = literal.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault();
             if (localDecl != null)
             {
                 var varName = localDecl.Declaration.Variables.FirstOrDefault()?.Identifier.Text?.ToLowerInvariant() ?? "";
@@ -1055,7 +1055,7 @@ public class AntiPatternEngine
                         continue;
                     }
 
-                    var setAccessor = prop.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
+                    var setAccessor = prop.AccessorList?.Accessors.FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
                     if (setAccessor == null)
                     {
                         continue;
@@ -1433,7 +1433,7 @@ public class AntiPatternEngine
                 {
                     var si = model.GetSymbolInfo(invocation, cancellationToken);
                     // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types and has no OfType<IMethodSymbol> filter, so callee (and the reported findings) could change
-                    var callee = si.Symbol as IMethodSymbol ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+                    var callee = si.Symbol as IMethodSymbol ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
                     if (callee == null)
                     {
                         continue;
@@ -2121,7 +2121,7 @@ public class AntiPatternEngine
                     continue;
                 }
 
-                var containingType = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "<unknown>";
+                var containingType = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? "<unknown>";
                 var outParamNames = outParams.Select(p => p.Identifier.Text).ToList();
                 var outParamTypes = outParams.Select(p => p.Type?.ToString() ?? "?").ToList();
                 var tupleElements = outParams.Select(p => $"{p.Type} {p.Identifier.Text}");
@@ -2657,7 +2657,7 @@ public class AntiPatternEngine
                 var lines = method.GetLocation().GetLineSpan().EndLinePosition.Line - method.GetLocation().GetLineSpan().StartLinePosition.Line;
                 if (lines > maxLines)
                 {
-                    var typeName = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "Global";
+                    var typeName = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? "Global";
                     reports.Add(new LargeMethodReport(target.Document.FilePath ?? target.Document.Name, typeName, method.Identifier.Text, lines));
                 }
             }
@@ -2688,7 +2688,7 @@ public class AntiPatternEngine
                     methodHashes[hash] = value;
                 }
 
-                var typeName = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.Identifier.Text ?? "Global";
+                var typeName = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.Text ?? "Global";
                 value.Add(new MethodLocation(target.Document.FilePath ?? target.Document.Name, typeName, method.Identifier.Text));
             }
         }
@@ -3095,7 +3095,7 @@ public class AntiPatternEngine
             {
                 if (!HasExitStatement(loop.Statement))
                 {
-                    var method = loop.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                    var method = loop.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                     var line = loop.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                     results.Add($"{target.Document.FilePath ?? target.Document.Name}:{line} " + $"- Potential infinite loop (while(true)) in '{method?.Identifier.Text ?? "<unknown>"}' - no break/return/throw found.");
                 }
@@ -3106,7 +3106,7 @@ public class AntiPatternEngine
             {
                 if (!HasExitStatement(loop.Statement))
                 {
-                    var method = loop.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                    var method = loop.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                     var line = loop.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                     results.Add($"{target.Document.FilePath ?? target.Document.Name}:{line} " + $"- Potential infinite loop (for(;;)) in '{method?.Identifier.Text ?? "<unknown>"}' - no break/return/throw found.");
                 }
@@ -3261,7 +3261,7 @@ public class AntiPatternEngine
 
                 // Skip: await using -> the await keyword is on the using declaration, not the invocation directly
                 // e.g.  await using var conn = OpenConnectionAsync(cancellationToken);
-                var ancestorLocalDecl = invocation.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstOrDefault();
+                var ancestorLocalDecl = invocation.Ancestors().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault();
                 if (ancestorLocalDecl?.AwaitKeyword.IsKind(SyntaxKind.AwaitKeyword) == true)
                 {
                     continue;

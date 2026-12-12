@@ -1007,7 +1007,7 @@ public class AsyncBatchEngine
         {
             var document = solution.GetDocumentIdsWithFilePath(fileGroup.Key)
                                    .Select(solution.GetDocument)
-                                   .FirstOrDefault();
+                                   .FirstInOrderOrDefault();
             var root = document == null ? null : await document.GetSyntaxRootAsync(cancellationToken);
             SemanticModel? model = null;
             foreach (var candidate in fileGroup)
@@ -1015,7 +1015,7 @@ public class AsyncBatchEngine
                 // The line decides among same-named methods, so this is a position match, not a name-keyed first pick.
                 var method = root?.DescendantNodes().OfType<MethodDeclarationSyntax>()
                     .Where(m => m.Identifier.Text == candidate.MethodName)
-                    .FirstOrDefault(m => m.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == candidate.Line);
+                    .FirstInOrderOrDefault(m => m.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == candidate.Line);
                 if (method == null)
                 {
                     types[candidate] = null;
@@ -1268,7 +1268,7 @@ public class AsyncBatchEngine
                         sol = null;
                     }
                     var wsDoc = sol?.GetDocumentIdsWithFilePath(callerFilePath)
-                        .Select(id => sol.GetDocument(id)).FirstOrDefault();
+                        .Select(id => sol.GetDocument(id)).FirstInOrderOrDefault();
                     currentSource = wsDoc != null
                         ? (await wsDoc.GetTextAsync(cancellationToken)).ToString()
                         : await File.ReadAllTextAsync(callerFilePath, cancellationToken);
@@ -2078,7 +2078,7 @@ public class AsyncBatchEngine
                 _logger.LogWarning(
                     "PropagateCtBatch validation failed for '{File}' ({N} errors): {First}",
                     target.FilePath, validation.Diagnostics.Count,
-                    diagMessages.FirstOrDefault() ?? "");
+                    diagMessages.FirstInOrderOrDefault() ?? "");
 
                 var failure = new PropagateCtFileFailure
                 {

@@ -447,7 +447,7 @@ public class DependencyInjectionEngine
 
             foreach (var ctor in root.DescendantNodes().OfType<ConstructorDeclarationSyntax>())
             {
-                var containingClass = ctor.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+                var containingClass = ctor.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
                 var className = containingClass?.Identifier.Text ?? "<unknown>";
 
                 foreach (var param in ctor.ParameterList.Parameters)

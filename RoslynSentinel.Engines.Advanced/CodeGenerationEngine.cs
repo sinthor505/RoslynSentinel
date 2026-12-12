@@ -145,7 +145,7 @@ public class CodeGenerationEngine
             JsonValueKind.True => "bool",
             JsonValueKind.False => "bool",
             JsonValueKind.Object => Capitalize(propertyName),
-            JsonValueKind.Array => $"List<{GetCSharpType(element.EnumerateArray().FirstOrDefault(), propertyName)}>",
+            JsonValueKind.Array => $"List<{GetCSharpType(element.EnumerateArray().FirstInOrderOrDefault(), propertyName)}>",
             _ => "object"
         };
     }
@@ -1221,7 +1221,7 @@ public class CodeGenerationEngine
         var invocation = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0))
             .AncestorsAndSelf()
             .OfType<InvocationExpressionSyntax>()
-            .FirstOrDefault(IsStringFormatCall);
+            .FirstInOrderOrDefault(IsStringFormatCall);
 
         if (invocation == null)
         {

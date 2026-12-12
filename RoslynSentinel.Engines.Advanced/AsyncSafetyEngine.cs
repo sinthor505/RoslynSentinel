@@ -97,7 +97,7 @@ public class AsyncAnalysisEngine
 
             foreach (var call in yieldCalls)
             {
-                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 var lineSpan = call.GetLocation().GetLineSpan();
                 reports.Add(new AsyncSafetyReport(
                     document.FilePath ?? document.Name,
@@ -137,7 +137,7 @@ public class AsyncAnalysisEngine
 
             foreach (var call in delayCalls)
             {
-                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 var lineSpan = call.GetLocation().GetLineSpan();
                 reports.Add(new AsyncSafetyReport(
                     document.FilePath ?? document.Name,
@@ -204,7 +204,7 @@ public class AsyncAnalysisEngine
 
             foreach (var call in delayZeroCalls)
             {
-                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                var method = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 var lineSpan = call.GetLocation().GetLineSpan();
                 reports.Add(new AsyncSafetyReport(
                     document.FilePath ?? document.Name,
@@ -352,7 +352,7 @@ public class AsyncAnalysisEngine
                     continue;
                 }
 
-                var containingClass = awaitExpr.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+                var containingClass = awaitExpr.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
                 if (containingClass != null)
                 {
                     var className = containingClass.Identifier.Text;
@@ -362,7 +362,7 @@ public class AsyncAnalysisEngine
                     }
                 }
 
-                var method = awaitExpr.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                var method = awaitExpr.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 var lineSpan = awaitExpr.GetLocation().GetLineSpan();
                 reports.Add(new AsyncSafetyReport(
                     document.FilePath ?? document.Name,
@@ -534,7 +534,7 @@ public class AsyncAnalysisEngine
                     ma.Expression.ToString().EndsWith("Task") &&
                     ma.Name.Identifier.Text == "Run")
                 {
-                    var method = awaitExpr.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                    var method = awaitExpr.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                     var lineSpan = awaitExpr.GetLocation().GetLineSpan();
                     reports.Add(new AsyncSafetyReport(document.FilePath ?? document.Name,
                         method?.Identifier.Text ?? "<unknown>",
@@ -569,7 +569,7 @@ public class AsyncAnalysisEngine
 
             foreach (var lockStmt in root.DescendantNodes().OfType<LockStatementSyntax>())
             {
-                var containingType = lockStmt.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+                var containingType = lockStmt.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
                 if (containingType == null)
                 {
                     continue;
@@ -589,7 +589,7 @@ public class AsyncAnalysisEngine
                 {
                     if (collectionFields.Contains(id.Identifier.Text))
                     {
-                        var method = lockStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                        var method = lockStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                         var lineSpan = lockStmt.GetLocation().GetLineSpan();
                         reports.Add(new AsyncSafetyReport(document.FilePath ?? document.Name,
                             method?.Identifier.Text ?? "<unknown>",
@@ -984,7 +984,7 @@ public class AsyncAnalysisEngine
                 }
 
                 // Method must have a CancellationToken parameter
-                var ctParam = method.ParameterList.Parameters.FirstOrDefault(p =>
+                var ctParam = method.ParameterList.Parameters.FirstInOrderOrDefault(p =>
                 {
                     var typeName = p.Type?.ToString() ?? "";
                     return typeName == "CancellationToken" || typeName.EndsWith(".CancellationToken");
@@ -1157,7 +1157,7 @@ public class AsyncAnalysisEngine
 
                     if (isTaskReturning)
                     {
-                        var containingMethod = exprStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                        var containingMethod = exprStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                         var lineSpan = exprStmt.GetLocation().GetLineSpan();
                         reports.Add(new AsyncSafetyReport(
                             document.FilePath ?? document.Name,
@@ -1227,7 +1227,7 @@ public class AsyncAnalysisEngine
 
                     if (isTaskReturning)
                     {
-                        var containingMethod = exprStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                        var containingMethod = exprStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                         var lineSpan = exprStmt.GetLocation().GetLineSpan();
                         reports.Add(new AsyncSafetyReport(
                             document.FilePath ?? document.Name,

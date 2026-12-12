@@ -81,7 +81,7 @@ public class ControlFlowEngine
     public async Task<PathCoverageReport> AnalyzePathCoverageAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new PathCoverageReport(methodName, new List<string>());
@@ -147,7 +147,7 @@ public class ControlFlowEngine
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new ControlFlowAnalysisResult(methodName, false, [], [], [], [], $"File not found: {filePath}");
@@ -171,7 +171,7 @@ public class ControlFlowEngine
         }
         else if (disambiguateLine.HasValue)
         {
-            method = methods.FirstOrDefault(m =>
+            method = methods.FirstInOrderOrDefault(m =>
             {
                 var span = m.GetLocation().GetLineSpan();
                 return disambiguateLine.Value >= span.StartLinePosition.Line + 1 &&
@@ -244,7 +244,7 @@ public class ControlFlowEngine
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new DataFlowAnalysisResult(methodName, [], [], [], [], [], [], $"File not found: {filePath}");
@@ -267,7 +267,7 @@ public class ControlFlowEngine
         }
         else if (disambiguateLine.HasValue)
         {
-            method = methods.FirstOrDefault(m =>
+            method = methods.FirstInOrderOrDefault(m =>
             {
                 var span = m.GetLocation().GetLineSpan();
                 return disambiguateLine.Value >= span.StartLinePosition.Line + 1 &&

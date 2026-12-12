@@ -836,7 +836,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var forEach = root.DescendantNodes().OfType<ForEachStatementSyntax>().FirstOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
+        var forEach = root.DescendantNodes().OfType<ForEachStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (forEach == null)
         {
             throw new ToolNotFoundException($"No foreach statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
@@ -918,7 +918,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var forStmt = root.DescendantNodes().OfType<ForStatementSyntax>().FirstOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
+        var forStmt = root.DescendantNodes().OfType<ForStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (forStmt == null)
         {
             throw new ToolNotFoundException($"No for statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
@@ -963,7 +963,7 @@ public class LogicSimplificationEngine
             throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
-        var whileStmt = root.DescendantNodes().OfType<WhileStatementSyntax>().FirstOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
+        var whileStmt = root.DescendantNodes().OfType<WhileStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (whileStmt == null)
         {
             throw new ToolNotFoundException($"No while loop found at line {line} in '{filePath}'.", MissingTargetKinds.Statement);

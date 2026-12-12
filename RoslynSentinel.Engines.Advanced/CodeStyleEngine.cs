@@ -540,7 +540,7 @@ public class CodeStyleAnalysisEngine
 
                 // Must have a public setter (not init, not private set)
                 var setter = prop.AccessorList?.Accessors
-                    .FirstOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
+                    .FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
                 if (setter == null)
                 {
                     continue;
@@ -561,7 +561,7 @@ public class CodeStyleAnalysisEngine
                     continue;
                 }
 
-                var containingType = prop.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+                var containingType = prop.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
                 var loc = prop.GetLocation().GetLineSpan().StartLinePosition;
                 results.Add(
                     $"{fp}:{loc.Line + 1} - Public property '{prop.Identifier.Text}' of type '{prop.Type}' " +

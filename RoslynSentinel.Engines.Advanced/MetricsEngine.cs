@@ -333,7 +333,7 @@ public class MetricsEngine
         var firstWords = methodNames.Select(FirstWord).Where(w => w.Length >= 3).ToList();
         var dominant = firstWords.GroupBy(w => w, StringComparer.OrdinalIgnoreCase)
                                  .OrderByDescending(g => g.Count())
-                                 .FirstOrDefault();
+                                 .FirstInOrderOrDefault();
 
         if (dominant != null && dominant.Count() == methodNames.Count)
         {

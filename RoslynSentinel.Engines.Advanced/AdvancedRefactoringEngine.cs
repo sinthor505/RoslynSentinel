@@ -80,7 +80,7 @@ public class AdvancedRefactoringEngine
 
         void CollectMethod(SyntaxNode node)
         {
-            var m = node.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+            var m = node.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
             if (m != null && methodSpans.Add(m.SpanStart))
             {
                 methodsToMakeAsync.Add(m);

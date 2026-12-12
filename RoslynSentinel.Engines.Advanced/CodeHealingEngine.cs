@@ -48,7 +48,7 @@ public class CodeHealingEngine
             var call = node.Expression.ToString();
             if (call is "Thread.Sleep" or "System.Threading.Thread.Sleep")
             {
-                var asyncMethod = node.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault(m => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.AsyncKeyword)));
+                var asyncMethod = node.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault(m => m.Modifiers.Any(mod => mod.IsKind(SyntaxKind.AsyncKeyword)));
                 if (asyncMethod != null)
                 {
                     var delay = SyntaxFactory.InvocationExpression(
@@ -77,13 +77,13 @@ public class CodeHealingEngine
         MethodDeclarationSyntax? method = null;
         if (sl > 0 && el > 0)
         {
-            method = methods.FirstOrDefault(m =>
+            method = methods.FirstInOrderOrDefault(m =>
             {
                 var span = m.GetLocation().GetLineSpan();
                 return span.StartLinePosition.Line + 1 >= sl && span.EndLinePosition.Line + 1 <= el;
             });
         }
-        method ??= methods.FirstOrDefault();
+        method ??= methods.FirstInOrderOrDefault();
         if (method?.Body == null)
         {
             var withBody = methods.Where(m => m.Body != null).Select(m => m.Identifier.ValueText).Distinct().ToList();

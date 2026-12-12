@@ -22,7 +22,7 @@ public class PerformanceEngine
     public async Task<List<PerformanceIssueReport>> AnalyzePerformanceAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<PerformanceIssueReport>();
@@ -359,7 +359,7 @@ public class PerformanceEngine
                 sleepMa.Expression.ToString() is "Thread" or "System.Threading.Thread" &&
                 sleepMa.Name.Identifier.Text == "Sleep")
             {
-                var containingMethod = inv.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                var containingMethod = inv.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                 bool isAsync = containingMethod?.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword)) == true;
                 if (isAsync)
                 {
@@ -377,7 +377,7 @@ public class PerformanceEngine
     {
         foreach (var lockStmt in root.DescendantNodes().OfType<LockStatementSyntax>())
         {
-            var containingMethod = lockStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+            var containingMethod = lockStmt.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
             bool isAsync = containingMethod?.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword)) == true;
             if (!isAsync)
             {
@@ -509,7 +509,7 @@ public class PerformanceEngine
             }
 
             // OK if it's inside a static field initializer (that IS the correct pattern)
-            var containingField = oc.Ancestors().OfType<FieldDeclarationSyntax>().FirstOrDefault();
+            var containingField = oc.Ancestors().OfType<FieldDeclarationSyntax>().FirstInOrderOrDefault();
             if (containingField != null &&
                 containingField.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword) || m.IsKind(SyntaxKind.ReadOnlyKeyword)))
             {
@@ -893,7 +893,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<PerformanceIssueReport>();
@@ -943,7 +943,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<PerformanceIssueReport>();
@@ -985,7 +985,7 @@ public class PerformanceEngine
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return new List<PerformanceIssueReport>();

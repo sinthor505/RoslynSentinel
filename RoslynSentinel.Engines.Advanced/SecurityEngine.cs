@@ -158,7 +158,7 @@ public class SecurityEngine
         foreach (var r in randomCreations)
         {
             var ancestor = r.Ancestors()
-                .FirstOrDefault(a => a is MethodDeclarationSyntax or VariableDeclaratorSyntax or PropertyDeclarationSyntax);
+                .FirstInOrderOrDefault(a => a is MethodDeclarationSyntax or VariableDeclaratorSyntax or PropertyDeclarationSyntax);
             string contextName = ancestor switch
             {
                 MethodDeclarationSyntax m => m.Identifier.Text,
@@ -745,11 +745,11 @@ public class SecurityEngine
                 bool hasExplicitDispose = false;
                 if (!inUsing)
                 {
-                    var enclosingMethod = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                    var enclosingMethod = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                     if (enclosingMethod != null)
                     {
                         // Find the variable name this Parse() is assigned to
-                        var varDeclarator = invocation.Ancestors().OfType<VariableDeclaratorSyntax>().FirstOrDefault();
+                        var varDeclarator = invocation.Ancestors().OfType<VariableDeclaratorSyntax>().FirstInOrderOrDefault();
                         if (varDeclarator != null)
                         {
                             var varName = varDeclarator.Identifier.Text;
@@ -825,7 +825,7 @@ public class SecurityEngine
                     if (varDecl != null)
                     {
                         var varName = varDecl.Identifier.Text;
-                        var enclosingMethod = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                        var enclosingMethod = invocation.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
                         if (enclosingMethod != null)
                         {
                             // Check that the variable has at least one null guard

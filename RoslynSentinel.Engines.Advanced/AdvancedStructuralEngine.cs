@@ -120,7 +120,7 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var changes = new DocumentChangeSet();
         var firstFile = filePaths[0];
-        var document = solution.GetDocumentIdsWithFilePath(firstFile).Select(solution.GetDocument).FirstOrDefault();
+        var document = solution.GetDocumentIdsWithFilePath(firstFile).Select(solution.GetDocument).FirstInOrderOrDefault();
         if (document == null)
         {
             return changes;
@@ -135,7 +135,7 @@ public class StructuralRefactoringEngine
 
         var properties = classNode.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Modifiers.Any(m => m.IsKind(SyntaxKind.PublicKeyword))).ToList();
         var baseClassNode = SyntaxFactory.ClassDeclaration(newBaseClassName).AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.AbstractKeyword)).AddMembers(properties.ToArray());
-        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var ns = classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         var baseUnit = SyntaxFactory.CompilationUnit().WithUsings(((CompilationUnitSyntax)root!).Usings);
         if (ns != null)
         {
@@ -379,7 +379,7 @@ public class StructuralRefactoringEngine
     [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     private static SyntaxNode ApplyTypeToVar(SyntaxNode root, int line)
     {
-        var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line && !n.IsConst && !n.Declaration.Type.IsVar && n.Declaration.Variables.Count == 1 && n.Declaration.Variables[0].Initializer != null);
+        var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line && !n.IsConst && !n.Declaration.Type.IsVar && n.Declaration.Variables.Count == 1 && n.Declaration.Variables[0].Initializer != null);
         if (target == null)
         {
             return root;
@@ -392,7 +392,7 @@ public class StructuralRefactoringEngine
     [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
     private static SyntaxNode ApplyRemoveLocalAtLine(SyntaxNode root, int line)
     {
-        var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
+        var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         return target == null ? root : (root.RemoveNode(target, SyntaxRemoveOptions.KeepNoTrivia) ?? root);
     }
 
@@ -409,7 +409,7 @@ public class StructuralRefactoringEngine
     private static SyntaxNode ApplyAddBraces(SyntaxNode root, int line)
     {
         // Find an if/while/for at the target line that has a braceless body
-        var target = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<StatementSyntax>().FirstOrDefault(n => n is IfStatementSyntax || n is WhileStatementSyntax || n is ForStatementSyntax || n is ForEachStatementSyntax);
+        var target = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<StatementSyntax>().FirstInOrderOrDefault(n => n is IfStatementSyntax || n is WhileStatementSyntax || n is ForStatementSyntax || n is ForEachStatementSyntax);
         if (target == null)
         {
             return root;
@@ -469,7 +469,7 @@ public class StructuralRefactoringEngine
     private static SyntaxNode ApplyRemoveBraces(SyntaxNode root, int line)
     {
         // Find an if/while/for at the target line with a single-statement block body
-        var target = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<StatementSyntax>().FirstOrDefault(n => n is IfStatementSyntax || n is WhileStatementSyntax || n is ForStatementSyntax || n is ForEachStatementSyntax);
+        var target = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<StatementSyntax>().FirstInOrderOrDefault(n => n is IfStatementSyntax || n is WhileStatementSyntax || n is ForStatementSyntax || n is ForEachStatementSyntax);
         if (target == null)
         {
             return root;
@@ -557,7 +557,7 @@ public class StructuralRefactoringEngine
 
         var value = field.Declaration.Variables[0].Initializer!.Value;
         // With several same-named fields in the file, only the selected field's own type is rewritten; another type's field of that name is a different symbol.
-        var scope = sameNameFieldCount > 1 ? field.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault() : null;
+        var scope = sameNameFieldCount > 1 ? field.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault() : null;
         var trackedRoot = root!.TrackNodes(new SyntaxNode[] { field }.Concat(scope is null ? [] : [scope]));
         var trackedScope = scope is null ? null : trackedRoot.GetCurrentNode(scope);
         var usagesInTracked = (trackedScope ?? trackedRoot).DescendantNodes().OfType<IdentifierNameSyntax>().Where(i => i.Identifier.Text == fieldName).ToList();
@@ -675,13 +675,13 @@ public class StructuralRefactoringEngine
         var position = snippetMatch.Start;
         var token = root.FindToken(position);
         // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
+        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
         if (expression == null)
         {
             throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
         }
 
-        var containingClass = expression.Ancestors().OfType<ClassDeclarationSyntax>().FirstOrDefault();
+        var containingClass = expression.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingClass == null)
         {
             throw new ToolNotFoundException("Containing class not found.", MissingTargetKinds.Class);
@@ -770,13 +770,13 @@ public class StructuralRefactoringEngine
 
         var token = root.FindToken(position);
         // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
+        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
         if (expression == null)
         {
             throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, paramMatch!, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
         }
 
-        var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+        var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod == null)
         {
             throw new ToolNotFoundException("Containing method not found.", MissingTargetKinds.Method);
@@ -836,15 +836,15 @@ public class StructuralRefactoringEngine
         // Primary: find an expression whose span starts at position and whose text matches
         // the snippet -> handles compound expressions like "a + b".
         var trimmedSnippet = contextSnippet.Trim();
-        var expression = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == position && e.ToString().Trim() == trimmedSnippet).FirstOrDefault() // Fallback: walk from the token at the position up to the first expression.
+        var expression = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == position && e.ToString().Trim() == trimmedSnippet).FirstInOrderOrDefault() // Fallback: walk from the token at the position up to the first expression.
         // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        ?? root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstOrDefault();
+        ?? root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
         if (expression == null)
         {
             throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
         }
 
-        var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstOrDefault();
+        var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
         if (containingStatement == null)
         {
             throw new ToolTargetIneligibleException("Expression is not inside a statement, so a local variable cannot be introduced for it.");
@@ -919,7 +919,7 @@ public class StructuralRefactoringEngine
         }
 
         // Check if type is actually nested (parent is a type, not namespace/file scope)
-        var parentType = nestedType.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var parentType = nestedType.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (parentType == null)
         {
             return new DocumentEditResult
@@ -968,7 +968,7 @@ public class StructuralRefactoringEngine
         // The removal and the re-add must act on the same tree. The container and the type are tracked in the ORIGINAL
         // root so the container can be found again after the removal (a node taken from the original root is not in the
         // trimmed tree, so replacing it there would silently do nothing and the type would be lost).
-        SyntaxNode container = nestedType.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault() ?? (SyntaxNode)root;
+        SyntaxNode container = nestedType.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault() ?? (SyntaxNode)root;
         var trackedRoot = root.TrackNodes(nestedType, container);
         var trackedNestedType = trackedRoot.GetCurrentNode(nestedType);
         var newRoot = trackedNestedType == null
@@ -2099,7 +2099,7 @@ public class StructuralRefactoringEngine
 
         foreach (var node in boundRoot.DescendantNodes().OfType<SimpleNameSyntax>())
         {
-            var annotation = node.GetAnnotations(annotationKind).FirstOrDefault();
+            var annotation = node.GetAnnotations(annotationKind).FirstInOrderOrDefault();
             if (annotation?.Data == null)
             {
                 continue;
@@ -2250,7 +2250,7 @@ public class StructuralRefactoringEngine
 
                 // A reference must be the callee of an invocation of this very method; method groups, nameof and
                 // conditional access (a?.M(x)) cannot be replaced by the expression.
-                var invocation = referenceNode.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstOrDefault();
+                var invocation = referenceNode.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault();
                 if (invocation == null
                     || !invocation.Expression.Span.Contains(token.Span)
                     || invocation.Expression is MemberBindingExpressionSyntax

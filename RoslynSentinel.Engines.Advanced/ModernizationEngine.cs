@@ -792,7 +792,7 @@ public class SyntaxModernizationEngine
             }
             else if (member is PropertyDeclarationSyntax prop)
             {
-                var setter = prop.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
+                var setter = prop.AccessorList?.Accessors.FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.SetAccessorDeclaration));
                 if (setter != null)
                 {
                     changed = true;

@@ -1146,7 +1146,7 @@ public sealed class StackOverflowEngine
             MethodDeclarationSyntax m => (SyntaxNode?)m.Body ?? m.ExpressionBody,
             PropertyDeclarationSyntax p => (SyntaxNode?)p.ExpressionBody
                 ?? p.AccessorList?.Accessors
-                    .FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body,
+                    .FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body,
             _ => null
         };
 
@@ -1156,7 +1156,7 @@ public sealed class StackOverflowEngine
             MethodDeclarationSyntax m => (SyntaxNode?)m.Body ?? m.ExpressionBody,
             PropertyDeclarationSyntax p => (SyntaxNode?)p.ExpressionBody
                 ?? p.AccessorList?.Accessors
-                    .FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body,
+                    .FirstInOrderOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body,
             AccessorDeclarationSyntax a => (SyntaxNode?)a.Body ?? a.ExpressionBody,
             _ => null
         };
