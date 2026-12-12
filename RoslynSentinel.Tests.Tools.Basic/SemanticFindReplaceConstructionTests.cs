@@ -754,7 +754,7 @@ public class SemanticFindReplaceConstructionTests
 
     [Test]
     [Description("Extension-method syntax is skipped; the static form of the same method is rewritten")]
-    public async Task ReplaceInvocation_ExtensionSyntax_IsSkipped()
+    public async Task ReplaceInvocation_ExtensionSyntax_FactoryNotExtension_IsSkipped()
     {
         var callers = "using Inv.Lib;\n\n" + CallersFile("public int Reduced() => 5.Twice();", "public int Static() => Old.Twice(6);");
         await SeedInvocationAsync(callers);
@@ -763,6 +763,40 @@ public class SemanticFindReplaceConstructionTests
 
         AssertSkipped(data, "5.Twice()");
         Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("Old.Twice(6)", "New.Double(6)")));
+    }
+
+    private const string ExtCalleesPath = "ContosoOrders.Core/Inv/ExtCallees.cs";
+
+    private const string ExtCalleesSource = """
+        namespace Inv.Ext;
+
+        public static class Old
+        {
+            public static int Twice(this int value) => value * 2;
+        }
+
+        public static class New
+        {
+            public static int Double(this int value) => value * 2;
+        }
+        """;
+
+    [Test]
+    [Description("An extension-syntax call whose source and factory are both extension methods is retargeted by name; the receiver and arguments stay as written")]
+    public async Task ReplaceInvocation_ExtensionSyntax_ExtensionFactory_RewritesCall()
+    {
+        var callers = "using Inv.Ext;\n\n" + CallersFile("public int Reduced() => 5.Twice();", "public int Static() => Old.Twice(6);");
+        await SeedInvocationAsync(callers, (ExtCalleesPath, ExtCalleesSource));
+
+        var preview = Data(await RunInvocationAsync(SemanticReplaceMode.preview, "M:Inv.Ext.Old.Twice(System.Int32)", "M:Inv.Ext.New.Double(System.Int32)"));
+        Assert.That(preview.GetProperty("rewritten").GetInt32(), Is.EqualTo(2));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers), "Preview writes nothing");
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Ext.Old.Twice(System.Int32)", "M:Inv.Ext.New.Double(System.Int32)"));
+
+        Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(2));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("5.Twice()", "5.Double()").Replace("Old.Twice(6)", "New.Double(6)")));
+        Assert.That(ReadSeeded(ExtCalleesPath), Is.EqualTo(ExtCalleesSource));
     }
 
     [Test]

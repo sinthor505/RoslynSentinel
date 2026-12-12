@@ -16,9 +16,11 @@ namespace RoslynSentinel.Engines.Basic;
 /// <remarks>
 /// A signature that differs (parameter count, type, ref kind, params, optional default, caller-info attribute, generic
 /// arity or constraints, incompatible return type) refuses the whole operation, because no site could be rewritten safely.
-/// Only the callee expression is replaced, so nested calls never produce overlapping edits. Each rewritten call is
+/// Only the callee expression is replaced (for a call in extension syntax whose source and target are both extension methods,
+/// only the called name, so the receiver stays untouched), so nested calls never produce overlapping edits. Each rewritten call is
 /// speculatively bound at its site and must resolve to the target; every other use of the source method (method group,
-/// nameof, extension syntax, mismatched named arguments, calls inside the target's own type) is reported as skipped.
+/// nameof, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target's
+/// own type) is reported as skipped.
 /// </remarks>
 public static class InvocationReplacer
 {
@@ -186,6 +188,8 @@ public static class InvocationReplacer
                     var before = invocation is null ? callee.ToString() : invocation.ToString();
 
                     string? newCallee = null;
+                    var editSpan = callee.Span;
+                    var isNameEdit = false;
                     string? skipReason;
                     if (IsInNameOf(name, model, ct))
                     {
@@ -201,7 +205,17 @@ public static class InvocationReplacer
                     }
                     else if (bound.MethodKind == MethodKind.ReducedExtension)
                     {
-                        skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                        if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
+                        {
+                            // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
+                            skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                            editSpan = name.Span;
+                            isNameEdit = true;
+                        }
+                        else
+                        {
+                            skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                        }
                     }
                     else
                     {
@@ -214,7 +228,9 @@ public static class InvocationReplacer
                         continue;
                     }
 
-                    var after = newCallee + invocation!.ArgumentList.ToString();
+                    var after = isNameEdit
+                        ? invocation!.ToString()[..(name.SpanStart - invocation.SpanStart)] + newCallee + invocation.ToString()[(name.Span.End - invocation.SpanStart)..]
+                        : newCallee + invocation!.ArgumentList.ToString();
                     sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Invocation, before, after, null));
                     if (!editsByFile.TryGetValue(document.FilePath, out var fileEdits))
                     {
@@ -223,7 +239,7 @@ public static class InvocationReplacer
                         textByFile[document.FilePath] = text;
                     }
 
-                    fileEdits.Add((callee.Span, newCallee!));
+                    fileEdits.Add((editSpan, newCallee!));
                 }
             }
         }
@@ -255,6 +271,60 @@ public static class InvocationReplacer
         out string? newCallee)
     {
         newCallee = null;
+        var position = invocation.SpanStart;
+
+        var guard = GetGuardSkipReason(invocation, invocation.Expression, model, source, target, targetHere, targetTypeIds, projectName);
+        if (guard is not null)
+        {
+            return guard;
+        }
+
+        // The guards return a reason when targetHere is null; this tells the compiler so.
+        ArgumentNullException.ThrowIfNull(targetHere);
+
+        var callee = invocation.Expression;
+        var calledName = callee switch
+        {
+            MemberAccessExpressionSyntax access => access.Name,
+            SimpleNameSyntax simple => simple,
+            _ => null,
+        };
+        var typeArguments = calledName is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : string.Empty;
+        var methodName = SyntaxFacts.GetKeywordKind(targetHere.Name) == SyntaxKind.None ? targetHere.Name : "@" + targetHere.Name;
+
+        // The shortest qualification first; the global:: form covers a site where the short name binds to something else.
+        var qualifiers = new[]
+        {
+            targetHere.ContainingType.ToMinimalDisplayString(model, position),
+            targetHere.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+        };
+        foreach (var qualifier in qualifiers)
+        {
+            var candidate = $"{qualifier}.{methodName}{typeArguments}";
+            var probe = SyntaxFactory.ParseExpression(candidate + invocation.ArgumentList.ToString());
+            if (model.GetSpeculativeSymbolInfo(position, probe, SpeculativeBindingOption.BindAsExpression).Symbol is IMethodSymbol bound
+                && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, targetHere.OriginalDefinition))
+            {
+                newCallee = candidate;
+                return null;
+            }
+        }
+
+        return WouldNotBindReason(target);
+    }
+
+    // The guards both rewrite paths share. commentScope is the node whose interior trivia a rewrite would drop: the whole callee
+    // on the ordinary path, only the invocation's name on the extension path (the receiver stays untouched there).
+    private static string? GetGuardSkipReason(
+        InvocationExpressionSyntax invocation,
+        SyntaxNode commentScope,
+        SemanticModel model,
+        IMethodSymbol source,
+        IMethodSymbol target,
+        IMethodSymbol? targetHere,
+        HashSet<string> targetTypeIds,
+        string projectName)
+    {
         var position = invocation.SpanStart;
 
         // The whole containing type is excluded, not only the target method: the target may reach a sibling helper that
@@ -293,40 +363,99 @@ public static class InvocationReplacer
             }
         }
 
-        var callee = invocation.Expression;
-        if (callee.DescendantTrivia().Any(t => callee.Span.Contains(t.Span) && !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia)))
+        if (commentScope.DescendantTrivia().Any(t => commentScope.Span.Contains(t.Span) && !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia)))
         {
             return "the called name has a comment or directive inside it, which a rewrite would drop";
         }
 
-        var calledName = callee switch
-        {
-            MemberAccessExpressionSyntax access => access.Name,
-            SimpleNameSyntax simple => simple,
-            _ => null,
-        };
-        var typeArguments = calledName is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : string.Empty;
-        var methodName = SyntaxFacts.GetKeywordKind(targetHere.Name) == SyntaxKind.None ? targetHere.Name : "@" + targetHere.Name;
+        return null;
+    }
 
-        // The shortest qualification first; the global:: form covers a site where the short name binds to something else.
-        var qualifiers = new[]
+    private static string WouldNotBindReason(IMethodSymbol target) =>
+        $"the rewritten call would not bind to {target.ContainingType.Name}.{target.Name} here (another overload or a conversion applies)";
+
+    // Extension-syntax call (recv.Name(args), a?.Name(args)): only the invocation's name is replaced, so the receiver and the argument
+    // list stay as written. The renamed call is bound speculatively in place (the receiver of a ?. chain cannot be parsed alone).
+    private static string? GetExtensionSkipReason(
+        InvocationExpressionSyntax invocation,
+        SimpleNameSyntax name,
+        SemanticModel model,
+        IMethodSymbol source,
+        IMethodSymbol target,
+        IMethodSymbol? targetHere,
+        HashSet<string> targetTypeIds,
+        string projectName,
+        out string? newName)
+    {
+        newName = null;
+        var guard = GetGuardSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, projectName);
+        if (guard is not null)
         {
-            targetHere.ContainingType.ToMinimalDisplayString(model, position),
-            targetHere.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-        };
-        foreach (var qualifier in qualifiers)
+            return guard;
+        }
+
+        // The guards return a reason when targetHere is null; this tells the compiler so.
+        ArgumentNullException.ThrowIfNull(targetHere);
+
+        var typeArguments = name is GenericNameSyntax generic ? generic.TypeArgumentList.ToString() : string.Empty;
+        var methodName = SyntaxFacts.GetKeywordKind(targetHere.Name) == SyntaxKind.None ? targetHere.Name : "@" + targetHere.Name;
+        var candidate = methodName + typeArguments;
+        if (SyntaxFactory.ParseName(candidate) is not SimpleNameSyntax parsed)
         {
-            var candidate = $"{qualifier}.{methodName}{typeArguments}";
-            var probe = SyntaxFactory.ParseExpression(candidate + invocation.ArgumentList.ToString());
-            if (model.GetSpeculativeSymbolInfo(position, probe, SpeculativeBindingOption.BindAsExpression).Symbol is IMethodSymbol bound
-                && SymbolEqualityComparer.Default.Equals(bound.OriginalDefinition, targetHere.OriginalDefinition))
+            return WouldNotBindReason(target);
+        }
+
+        var annotation = new SyntaxAnnotation("RoslynSentinel.InvocationReplacer.ExtensionName");
+        ExpressionSyntax expression = invocation;
+        while (expression.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == expression)
+        {
+            expression = conditional;
+        }
+
+        var renamed = expression.ReplaceNode(name, parsed.WithAdditionalAnnotations(annotation));
+
+        // Which speculative root can be bound depends on where the call sits: a statement inside a body, an arrow body or an
+        // initializer (precedent: AdvancedStructuralEngine.ThrowIfInlinedNamesDoNotRebind). None binds: skip rather than guess.
+        var position = expression.SpanStart;
+        SyntaxNode? boundRoot = null;
+        SemanticModel? speculative;
+        var statement = SyntaxFactory.ExpressionStatement(renamed);
+        if (model.TryGetSpeculativeSemanticModel(position, statement, out speculative) && speculative is not null)
+        {
+            boundRoot = statement;
+        }
+        else
+        {
+            var arrowBody = SyntaxFactory.ArrowExpressionClause(renamed);
+            if (model.TryGetSpeculativeSemanticModel(position, arrowBody, out speculative) && speculative is not null)
             {
-                newCallee = candidate;
-                return null;
+                boundRoot = arrowBody;
+            }
+            else
+            {
+                var initializer = SyntaxFactory.EqualsValueClause(renamed);
+                if (model.TryGetSpeculativeSemanticModel(position, initializer, out speculative) && speculative is not null)
+                {
+                    boundRoot = initializer;
+                }
             }
         }
 
-        return $"the rewritten call would not bind to {target.ContainingType.Name}.{target.Name} here (another overload or a conversion applies)";
+        if (boundRoot is null || speculative is null)
+        {
+            return WouldNotBindReason(target);
+        }
+
+        var renamedName = boundRoot.GetAnnotatedNodes(annotation).OfType<SimpleNameSyntax>().SingleOrDefault();
+        if (renamedName?.Parent?.Parent is InvocationExpressionSyntax renamedInvocation
+            && speculative.GetSymbolInfo(renamedInvocation).Symbol is IMethodSymbol bound
+            && SymbolEqualityComparer.Default.Equals((bound.ReducedFrom ?? bound).OriginalDefinition, targetHere.OriginalDefinition))
+        {
+            newName = candidate;
+            return null;
+        }
+
+        return WouldNotBindReason(target);
     }
 
     // Parameter names are unique within one method (CS0100), so at most one parameter matches; -1 when none does.
