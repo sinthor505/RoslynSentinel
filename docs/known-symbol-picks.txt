@@ -98,7 +98,6 @@
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::FirstReferenceLineAsync
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::ReferencedRewrittenAsync
 2	RoslynSentinel.Engines.Basic/CrefQualifier.cs::QualifyDocumentAsync
-1	RoslynSentinel.Engines.Basic/DeclarationModifierEngine.cs::ReplaceAttributeAsync
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
 2	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::PairRenames

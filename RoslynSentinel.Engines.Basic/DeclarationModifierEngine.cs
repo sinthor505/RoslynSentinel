@@ -490,10 +490,10 @@ public class DeclarationModifierEngine
         var eol = _workspaceManager.ResolveEol(filePath.ToString(), sourceText.ToString());
         var textEdits = new List<AttributeTextEditBuilder.TextEdit>();
         var appliedIndexes = new List<int>();
+        var removedAttributes = new List<(string TargetName, AttributeSyntax Attribute)>();
         foreach (var edit in edits)
         {
             var targetNode = resolvedTargets[edit.Index];
-            var attrLists = targetNode is MemberDeclarationSyntax memberForRead ? memberForRead.AttributeLists : default;
 
             if (edit.Action == AttributeModifyAction.add)
             {
@@ -525,23 +525,28 @@ public class DeclarationModifierEngine
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): newAttribute is required for action 'replace'."));
                     continue;
                 }
-                // TODO: Step 8 (plan_resolver_write_residue) replace takes several lists
-                var newAttrList = AttributeTextEditBuilder.ParseAttributeLists(edit.NewAttribute) is [var firstNewList, ..] ? firstNewList : null;
-                if (newAttrList == null)
+                var newAttributes = AttributeTextEditBuilder.ParseAttributeLists(edit.NewAttribute).SelectMany(l => l.Attributes).ToList();
+                if (newAttributes.Count == 0)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
                     continue;
                 }
-                // TODO: first-match by attribute name; two attributes of the same name on one target replace the first (plan_resolver_writing_tools Step 18)
-                var oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == edit.ExistingAttribute);
-                if (oldAttr == null)
+                var matches = MatchExistingAttributes(targetNode, edit.ExistingAttribute);
+                if (matches.Count > 1)
+                {
+                    var ambiguous = BuildAmbiguousAttributeMatch(filePath.ToString(), edit.TargetName, edit.ExistingAttribute, sourceText, matches);
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ambiguous.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ambiguous.Message}"));
+                    continue;
+                }
+
+                if (matches is not [var oldAttr])
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): attribute '{edit.ExistingAttribute}' not found on target."));
                     continue;
                 }
                 try
                 {
-                    textEdits.Add(AttributeTextEditBuilder.BuildReplaceEdit(edit.Index, oldAttr, newAttrList.Attributes.First(), eol));
+                    textEdits.Add(AttributeTextEditBuilder.BuildReplaceEdit(edit.Index, oldAttr, newAttributes, eol));
                 }
                 catch (ToolInvalidArgumentException ex)
                 {
@@ -553,22 +558,18 @@ public class DeclarationModifierEngine
             }
             else
             {
-                var attrCore = edit.ExistingAttribute.EndsWith("Attribute") ? edit.ExistingAttribute[..^9] : edit.ExistingAttribute;
-                bool AttrMatches(AttributeSyntax a)
-                {
-                    var name = a.Name.ToString();
-                    return name == edit.ExistingAttribute || name == attrCore || name == attrCore + "Attribute";
-                }
                 if (targetNode is not MemberDeclarationSyntax memberTarget2)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): action 'remove' requires a declaration target."));
                     continue;
                 }
-                var removeEdits = AttributeTextEditBuilder.BuildRemoveEdits(edit.Index, memberTarget2, AttrMatches, sourceText);
+                var removing = MatchExistingAttributes(memberTarget2, edit.ExistingAttribute);
+                var removeEdits = AttributeTextEditBuilder.BuildRemoveEdits(edit.Index, memberTarget2, removing.Contains, sourceText);
                 if (removeEdits.Count > 0)
                 {
                     textEdits.AddRange(removeEdits);
                     appliedIndexes.Add(edit.Index);
+                    removedAttributes.AddRange(removing.Select(a => (edit.TargetName, a)));
                 }
             }
         }
@@ -591,7 +592,9 @@ public class DeclarationModifierEngine
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
             UpdatedText = updatedText,
-            AppliedEditIndexes = appliedIndexes
+            AppliedEditIndexes = appliedIndexes,
+            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
+            Warnings = FormatRemovedAttributeReport(removedAttributes)
         };
     }
 
@@ -777,6 +780,48 @@ public class DeclarationModifierEngine
         };
     }
 
+    /// <summary>The attributes of <paramref name="target"/> that <paramref name="existingAttribute"/> names (shared by the single and batch routes).</summary>
+    private static List<AttributeSyntax> MatchExistingAttributes(SyntaxNode target, string existingAttribute)
+    {
+        var lists = target is MemberDeclarationSyntax member ? member.AttributeLists : default;
+        return AttributeTextEditBuilder.FindMatchingAttributes(lists.SelectMany(l => l.Attributes), existingAttribute);
+    }
+
+    /// <summary>
+    /// The refusal for a replace whose <c>existingAttribute</c> names several attributes. One row per match with its
+    /// file, line and argument text (facts only); the message names the retry.
+    /// </summary>
+    private static ToolAmbiguousMatchException BuildAmbiguousAttributeMatch(string filePath, string targetName, string existingAttribute, SourceText text, IReadOnlyList<AttributeSyntax> matches)
+    {
+        var candidates = matches
+            .Select(a => new AmbiguousCandidate(filePath, text.Lines.GetLineFromPosition(a.SpanStart).LineNumber + 1, "attribute", a.ToString(), targetName, a.ToString(), null, true))
+            .ToList();
+        var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
+        return new ToolAmbiguousMatchException(
+            $"Cannot replace attribute '{existingAttribute}' on '{targetName}' in '{filePath}': {matches.Count} attributes match: {described}. "
+            + "Next: repeat the call with existingAttribute set to the full text of the one attribute to replace, including its arguments.",
+            candidates);
+    }
+
+    /// <summary>
+    /// The one wording definition of the attribute-removal report: one line per (target, attribute name) group. A group of
+    /// one reads as a single attribute (name, source text); a group of several as multiple same-named attributes (name,
+    /// count, each removed attribute's source text).
+    /// </summary>
+    private static List<string> FormatRemovedAttributeReport(IEnumerable<(string TargetName, AttributeSyntax Attribute)> removed)
+    {
+        var lines = new List<string>();
+        foreach (var group in removed.GroupBy(r => (r.TargetName, Name: AttributeTextEditBuilder.GetAttributeName(r.Attribute))))
+        {
+            var sources = group.Select(r => $"`{r.Attribute}`").ToList();
+            lines.Add(sources.Count == 1
+                ? $"Removed single attribute '{group.Key.Name}' from '{group.Key.TargetName}': {sources[0]}."
+                : $"Removed multiple same-named attributes '{group.Key.Name}' from '{group.Key.TargetName}': {sources.Count} attributes: {string.Join(", ", sources)}.");
+        }
+
+        return lines;
+    }
+
     public async Task<DocumentEditResult> ReplaceAttributeAsync(FilePathWrapper filePath, string targetName, string oldAttributeName, string newAttributeSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -790,21 +835,13 @@ public class DeclarationModifierEngine
             throw new ToolInvalidArgumentException("Cannot edit: invalid syntax root.");
         }
 
-        // Parse new attribute
-        var normalizedNew = newAttributeSource.Trim();
-        if (!normalizedNew.StartsWith("["))
-        {
-            normalizedNew = $"[{normalizedNew}]";
-        }
-
-        var snippet = SyntaxFactory.ParseCompilationUnit($"{normalizedNew}\npublic class __Dummy__ {{}}");
-        var newAttrList = snippet.DescendantNodes().OfType<AttributeListSyntax>().FirstOrDefault();
-        if (newAttrList == null)
+        // Parse new attribute: every attribute of every list replaces the matched one (Q6)
+        var newAttributes = AttributeTextEditBuilder.ParseAttributeLists(newAttributeSource).SelectMany(l => l.Attributes).ToList();
+        if (newAttributes.Count == 0)
         {
             throw new ToolInvalidArgumentException("Cannot edit: invalid new attribute source.");
         }
 
-        var newAttr = newAttrList.Attributes.First();
         // Locate target node (member first, then type)
         SyntaxNode? targetNode = null;
         var allCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, targetName, cancellationToken);
@@ -831,21 +868,25 @@ public class DeclarationModifierEngine
             throw MemberRefactoringNotFound.Target(targetName, root, filePath.ToString());
         }
 
-        // Find the attribute by name within the target's attribute lists
-        var attrLists = targetNode is MemberDeclarationSyntax m2 ? m2.AttributeLists : ((BaseTypeDeclarationSyntax)targetNode).AttributeLists;
-        // TODO: first-match by attribute name; two attributes of the same name on one target replace the first (plan_resolver_writing_tools Step 18)
-        AttributeSyntax? oldAttr = attrLists.SelectMany(al => al.Attributes).FirstOrDefault(a => AttributeTextEditBuilder.GetAttributeName(a) == oldAttributeName);
-        if (oldAttr == null)
+        // Find the attribute within the target's attribute lists: several matches are Ambiguous, none is NotFound
+        var matches = MatchExistingAttributes(targetNode, oldAttributeName);
+        if (matches.Count > 1)
+        {
+            throw BuildAmbiguousAttributeMatch(filePath.ToString(), targetName, oldAttributeName, sourceText, matches);
+        }
+
+        if (matches is not [var oldAttr])
         {
             // The retry names the tool parameter (ModifyAttribute's existingAttribute), not this method's oldAttributeName: the caller sets the tool's.
             throw MemberRefactoringNotFound.Attribute(oldAttributeName, targetName, targetNode, filePath.ToString(), "existingAttribute");
         }
 
+        var textEdit = AttributeTextEditBuilder.BuildReplaceEdit(0, oldAttr, newAttributes, await _workspaceManager.ResolveEolAsync(document, cancellationToken));
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
-            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, oldAttr, newAttr, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+            UpdatedText = AttributeTextEditBuilder.TryApply(sourceText, [textEdit], out _)!
         };
     }
 
@@ -860,13 +901,6 @@ public class DeclarationModifierEngine
         if (root == null || sourceText == null)
         {
             throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
-        }
-
-        var attrCore = attributeName.EndsWith("Attribute") ? attributeName[..^9] : attributeName;
-        bool AttrMatches(AttributeSyntax a)
-        {
-            var name = a.Name.ToString();
-            return name == attributeName || name == attrCore || name == attrCore + "Attribute";
         }
 
         MemberDeclarationSyntax? memberTarget = null;
@@ -892,18 +926,21 @@ public class DeclarationModifierEngine
             throw MemberRefactoringNotFound.Target(targetName, root, filePath.ToString());
         }
 
-        if (!memberTarget.AttributeLists.SelectMany(al => al.Attributes).Any(AttrMatches))
+        var removed = MatchExistingAttributes(memberTarget, attributeName);
+        if (removed.Count == 0)
         {
             throw MemberRefactoringNotFound.Attribute(attributeName, targetName, memberTarget, filePath.ToString(), "existingAttribute");
         }
 
-        var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !AttrMatches(a))))).Where(al => al.Attributes.Count > 0).ToList();
+        var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !removed.Contains(a))))).Where(al => al.Attributes.Count > 0).ToList();
         var newMember = memberTarget.WithAttributeLists(SyntaxFactory.List(newAttrLists));
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
-            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, memberTarget, newMember, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
+            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, memberTarget, newMember, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken),
+            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
+            Warnings = FormatRemovedAttributeReport(removed.Select(a => (targetName, a)))
         };
     }
 

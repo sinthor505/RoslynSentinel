@@ -147,13 +147,59 @@ public static class AttributeTextEditBuilder
     /// </summary>
     public static TextEdit BuildReplaceEdit(int editIndex, AttributeSyntax oldAttribute, AttributeSyntax newAttribute, string eol)
     {
-        if (newAttribute.Parent is AttributeListSyntax parsedList)
+        return BuildReplaceEdit(editIndex, oldAttribute, new[] { newAttribute }, eol);
+    }
+
+    /// <summary>
+    /// Like the single-attribute overload, but writes every attribute of <paramref name="newAttributes"/>, in the order
+    /// given and comma-separated, in the place of <paramref name="oldAttribute"/>, so the replaced attribute's own list
+    /// keeps its other attributes (<c>[Old, Keep]</c> becomes <c>[A, B, Keep]</c>). Comments are rejected exactly as in
+    /// the single-attribute overload, checked on every list the new attributes were parsed from.
+    /// </summary>
+    public static TextEdit BuildReplaceEdit(int editIndex, AttributeSyntax oldAttribute, IReadOnlyList<AttributeSyntax> newAttributes, string eol)
+    {
+        foreach (var parsedList in newAttributes.Select(a => a.Parent).OfType<AttributeListSyntax>().Distinct())
         {
             _ = NormalizeAttributeText(parsedList, eol);
         }
 
-        var attributeText = NormalizeAttributeText(newAttribute, eol);
+        var attributeText = string.Join(", ", newAttributes.Select(a => NormalizeAttributeText(a, eol)));
         return new TextEdit(oldAttribute.SpanStart, oldAttribute.Span.End, attributeText, editIndex);
+    }
+
+    /// <summary>
+    /// Returns the attributes among <paramref name="attributes"/> that <paramref name="existingAttribute"/> names. It is
+    /// parsed once with <see cref="ParseExistingAttribute"/>: brackets are ignored and the <c>Attribute</c> suffix counts
+    /// the same on either side. When it carries argument text, an attribute matches only when its own argument text is
+    /// equal after whitespace normalisation (the same normalisation as the duplicate check). Empty when nothing matches
+    /// or the text holds no attribute.
+    /// </summary>
+    public static List<AttributeSyntax> FindMatchingAttributes(IEnumerable<AttributeSyntax> attributes, string existingAttribute)
+    {
+        if (ParseExistingAttribute(existingAttribute) is not { } existing)
+        {
+            return [];
+        }
+
+        var name = CoreAttributeName(existing.Name);
+        string? argumentsKey = null;
+        if (existing.ArgumentText is not null)
+        {
+            var parsedArguments = ParseAttributeLists(existing.Name + "(" + existing.ArgumentText + ")") is [var list, ..] && list.Attributes is [var parsed, ..] ? parsed.ArgumentList : null;
+            argumentsKey = ArgumentListKey(parsedArguments);
+        }
+
+        return attributes
+            .Where(a => CoreAttributeName(GetAttributeName(a)) == name && (argumentsKey is null || ArgumentListKey(a.ArgumentList) == argumentsKey))
+            .ToList();
+    }
+
+    private static string? ArgumentListKey(AttributeArgumentListSyntax? arguments) => arguments?.WithoutTrivia().NormalizeWhitespace().ToString();
+
+    private static string CoreAttributeName(string name)
+    {
+        var simple = name.Contains('.') ? name[(name.LastIndexOf('.') + 1)..] : name;
+        return simple.Length > "Attribute".Length && simple.EndsWith("Attribute", StringComparison.Ordinal) ? simple[..^"Attribute".Length] : simple;
     }
 
     /// <summary>
