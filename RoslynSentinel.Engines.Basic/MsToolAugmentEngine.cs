@@ -1550,6 +1550,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
                         : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), ToolErrorCode.Ambiguous);
             }
 
+            // TODO: GUARDED-INDEX kept as candidates[0]; a list pattern needs the two earlier returns merged into one guard (plan_explicit_intent_selection_migration).
             var sourceMethod = candidates[0];
             if (sourceMethod.Body == null)
             {
