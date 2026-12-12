@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -281,7 +282,7 @@ public static class CopyAndObsoleteMigration
             foreach (var name in scope.DescendantNodes().OfType<SimpleNameSyntax>())
             {
                 var info = model.GetSymbolInfo(name, cancellationToken);
-                foreach (var declaringPath in DeclaringPaths(info.Symbol ?? info.CandidateSymbols.FirstOrDefault()))
+                foreach (var declaringPath in DeclaringPaths(CandidateSymbolPick.FromSymbolInfo(info)))
                 {
                     var wrapped = new FilePathWrapper(declaringPath);
                     if (!PathComparison.Comparer.Equals(declaringPath, error.FilePath.Absolute) && rewrittenSet.Contains(wrapped))
@@ -337,7 +338,7 @@ public static class CopyAndObsoleteMigration
             }
 
             var info = model.GetSymbolInfo(name, cancellationToken);
-            var type = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) switch
+            var type = CandidateSymbolPick.FromSymbolInfo(info) switch
             {
                 INamedTypeSymbol named => named,
                 IMethodSymbol { MethodKind: MethodKind.Constructor } constructor => constructor.ContainingType,

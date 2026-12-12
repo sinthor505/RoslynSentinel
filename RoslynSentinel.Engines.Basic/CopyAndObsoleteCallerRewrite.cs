@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 using static RoslynSentinel.Engines.Basic.CopyAndObsoleteEdits;
 
@@ -687,7 +688,7 @@ public static class CopyAndObsoleteCallerRewrite
         {
             // A call of a moved class's extension method (x.M()): nothing names the class, so it can only be fixed by a using of the new namespace (qualifying the
             // method name would be wrong). A static-form call (Ext.M(x)) is a reference to the class and is handled through that reference; skip the method site.
-            if (model.GetSymbolInfo(name, cancellationToken) is { } nameInfo && (nameInfo.Symbol ?? nameInfo.CandidateSymbols.FirstOrDefault()) is IMethodSymbol { MethodKind: not MethodKind.Constructor } calledMethod)
+            if (model.GetSymbolInfo(name, cancellationToken) is { } nameInfo && CandidateSymbolPick.FromSymbolInfo(nameInfo) is IMethodSymbol { MethodKind: not MethodKind.Constructor } calledMethod)
             {
                 if (calledMethod.ReducedFrom is not null || (calledMethod.IsExtensionMethod && name.Parent is MemberAccessExpressionSyntax { Expression: var receiver } && model.GetSymbolInfo(receiver, cancellationToken).Symbol is not INamedTypeSymbol))
                 {
@@ -937,7 +938,7 @@ public static class CopyAndObsoleteCallerRewrite
             }
 
             var info = model.GetSymbolInfo(name, cancellationToken);
-            var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+            var symbol = CandidateSymbolPick.FromSymbolInfo(info);
             if (OwnerType(symbol) is { } type && seen.Add(type))
             {
                 result.Add(type);
@@ -1004,7 +1005,7 @@ public static class CopyAndObsoleteCallerRewrite
     private static bool LeftIsOldNamespace(SemanticModel model, ExpressionSyntax left, string oldNamespace, CancellationToken cancellationToken)
     {
         var info = model.GetSymbolInfo(left, cancellationToken);
-        if ((info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) is INamespaceSymbol ns)
+        if (CandidateSymbolPick.FromSymbolInfo(info) is INamespaceSymbol ns)
         {
             return string.Equals(ns.ToDisplayString(), oldNamespace, StringComparison.Ordinal);
         }

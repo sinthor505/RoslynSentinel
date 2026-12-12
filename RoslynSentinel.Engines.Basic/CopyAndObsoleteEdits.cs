@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -242,7 +243,7 @@ public static class CopyAndObsoleteEdits
             }
 
             var info = model.GetSymbolInfo(name, cancellationToken);
-            var symbol = info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+            var symbol = CandidateSymbolPick.FromSymbolInfo(info);
             var qualifiedRight = IsQualifiedRight(name);
             INamedTypeSymbol? target = null;
             switch (symbol)

@@ -89,14 +89,9 @@
 1	RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeCs0122Async
 2	RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeDuplicateDefinitionAsync
 1	RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs::DescribeMissingMemberAsync
-1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::CollectUsedTypes
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::FindNameConflicts
-1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::LeftIsOldNamespace
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::NamespaceExists
-2	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::PlanFileEditsAsync
-1	RoslynSentinel.Engines.Basic/CopyAndObsoleteEdits.cs::CollectUsings
-1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::FirstReferenceLineAsync
-1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::ReferencedRewrittenAsync
+1	RoslynSentinel.Engines.Basic/CopyAndObsoleteCallerRewrite.cs::PlanFileEditsAsync
 2	RoslynSentinel.Engines.Basic/CrefQualifier.cs::QualifyDocumentAsync
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
