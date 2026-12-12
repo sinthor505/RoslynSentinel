@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part A: helper family, tool extension, pick classification
 
-**Status:** APPROVED 2026-12-12. Part A of the intent-selection programme: 5 steps, owner decisions Q21-Q26 settled, independent readiness review clean after 4 rounds; part B (`plan_explicit_intent_selection_migration`) is gated on it.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (8abf193d, 8dad331e); Steps 3-5 left. Part A of the intent-selection programme: 5 steps, owner decisions Q21-Q26 settled, independent readiness review clean after 4 rounds; part B (`plan_explicit_intent_selection_migration`) is gated on it.
 
 **Part of:** the intent-selection programme; part B is plan `plan_explicit_intent_selection_migration` (migration, ban rollout, ratchet retirement; gated on this plan; referenced by id, not by link, because plans move to `closed/`). Follows [plan_resolver_write_residue](./closed/plan_resolver_write_residue.md) (resolver plan 5, IMPLEMENTED 2026-12-11, closing commit `810988a5`; built H1 `CandidateSymbolPick.FromSymbolInfo` and H2 `SingleElement.OrAmbiguous` in `RoslynSentinel.Engines.Core.Resolution`).
 
@@ -178,6 +178,7 @@ Steps 3 and 4 touch no code and are independent of Steps 1-2; they may start fir
   `ImmutableArray<T>` receivers use the `IEnumerable<T>` overloads (boxing is acceptable); no `defaultValue` overloads (D6). The bodies call
   `Enumerable` in static style (`Enumerable.First(source)`, not `source.First()`) so a later extension-syntax sweep over `Common` cannot turn a helper into a call to itself.
 - Effort: S
+- Done: 8abf193d
 
 ### Step 2 - SemanticFindReplace retargets extension-syntax calls
 - Files: `RoslynSentinel.Engines.Basic/InvocationReplacer.cs`, `RoslynSentinel.Tests.Engines.Basic/InvocationReplacerExtensionTests.cs` (new),
@@ -215,6 +216,7 @@ Steps 3 and 4 touch no code and are independent of Steps 1-2; they may start fir
   does not specify is a RESCOPE. Tool error text carries facts only (the namespace to import), no policy; the existing missing typed-reason gap
   (TODO at `InvocationReplacer.cs:95`) is not widened.
 - Effort: M
+- Done: 8dad331e (the speculative model covers the invocation expression or its enclosing `?.` chain, not the whole statement, to avoid redeclared-local noise; part B's pilot is the real check)
 
 ### Step 3 - Classify the baselined picks (read-only fan-out)
 - Files: `docs/pick-intent-classification.txt` (new, written by the dispatcher from the shards); shards under
