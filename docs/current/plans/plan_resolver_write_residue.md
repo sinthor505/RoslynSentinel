@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-19 and 21 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3, 85ce6635, 9b9b8825, f72f6869, 123f7893). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-23 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3, 85ce6635, 9b9b8825, f72f6869, 123f7893, 1a17d256, 8798a734, 23abe969). Steps 24 and 25 left. Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -708,7 +708,7 @@ Lane: implementer. Effort: S each.
 - **Step 23 (2 members):** `ForwarderSiteRetargeter.cs` (`ResolveInstanceReceiver` `:158` LP), `RoslynSentinel.Common/SymbolNotFoundDetail.cs` (`FindContainerFileAsync` `:94` LP; edit in place, no
   new code in `Common`).
 
-Done: Step 17 85ce6635, Step 18 9b9b8825, Step 19 f72f6869, Step 21 123f7893 (the helper swaps return null for a cross-type candidate set, the intended Q31 refusal; `TryAddPlanAsync` now returns null for a field with zero declaring references, which its only caller cannot reach).
+Done: Step 17 85ce6635, Step 18 9b9b8825, Step 19 f72f6869, Step 20 1a17d256, Step 21 123f7893, Step 22 8798a734, Step 23 23abe969 (Step 20: `ValidateFieldMap` now throws `ToolAmbiguousMatchException` for several same-named fields, the intended Q35 refusal; final `docs/known-symbol-picks.txt` is 214 picks in 163 members; the helper swaps return null for a cross-type candidate set, the intended Q31 refusal; `TryAddPlanAsync` now returns null for a field with zero declaring references, which its only caller cannot reach).
 
 Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35 + 36 exceptions + 18 A, B and E = 89.
 
