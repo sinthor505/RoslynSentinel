@@ -44,7 +44,7 @@ internal static class SolutionFolderItemReader
                 var eq = line.IndexOf('=');
                 if (eq >= 0)
                 {
-                    var firstField = line[(eq + 1)..].Split(',').FirstOrDefault();
+                    var firstField = line[(eq + 1)..].Split(',').FirstInOrderOrDefault();
                     currentFolderName = firstField?.Trim().Trim('"') ?? "";
                 }
                 continue;

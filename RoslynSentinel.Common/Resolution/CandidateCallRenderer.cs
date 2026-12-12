@@ -117,7 +117,7 @@ public static class CandidateCallRenderer
             && (s.LineNumber is null || HasParameter(toolName, "lineNumber"))
             && (s.FilePath is null || fileParameter is not null);
 
-        if (selections.FirstOrDefault(CanExpress) is not { } selection)
+        if (selections.FirstInOrderOrDefault(CanExpress) is not { } selection)
         {
             return null;
         }

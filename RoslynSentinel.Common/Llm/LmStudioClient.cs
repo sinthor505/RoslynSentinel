@@ -66,7 +66,7 @@ public sealed class LmStudioClient : ILlmClient
         }
 
         var parsed = JsonSerializer.Deserialize<ChatCompletionResponse>(responseText, _jsonOptions);
-        var completion = parsed?.Choices?.FirstOrDefault()?.Message?.Content;
+        var completion = parsed?.Choices?.FirstInOrderOrDefault()?.Message?.Content;
         if (string.IsNullOrWhiteSpace(completion))
         {
             throw new InvalidOperationException("LM Studio returned an empty completion.");
@@ -145,7 +145,7 @@ public sealed class LmStudioClient : ILlmClient
             }
 
             var parsed = JsonSerializer.Deserialize<LmStudioModelsResponse>(responseText, _jsonOptions);
-            var match = parsed?.Data?.FirstOrDefault(m => string.Equals(m.Id, _model, StringComparison.Ordinal));
+            var match = parsed?.Data?.FirstInOrderOrDefault(m => string.Equals(m.Id, _model, StringComparison.Ordinal));
             if (match?.LoadedContextLength is int contextLength and > 0)
             {
                 return contextLength;

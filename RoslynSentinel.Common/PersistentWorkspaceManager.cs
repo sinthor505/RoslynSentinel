@@ -2267,7 +2267,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
                 if (staleFiles.Count > 0)
                 {
-                    var firstStale = staleFiles.Keys.First();
+                    var firstStale = staleFiles.Keys.FirstInOrder();
                     return Refuse(
                         ToolErrorCode.StaleRead,
                         $"{ToolErrorCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)firstStale))}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",

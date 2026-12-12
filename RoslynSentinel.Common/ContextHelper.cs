@@ -50,7 +50,7 @@ public static class ContextHelper
             .Where(t => t.SpanStart >= snippetStart && t.SpanStart < snippetEnd &&
                         t.IsKind(SyntaxKind.IdentifierToken))
             .Select(t => (SyntaxToken?)t)
-            .LastOrDefault();
+            .LastInOrderOrDefault();
 
         return ident.HasValue ? ident.Value.SpanStart : snippetStart;
     }

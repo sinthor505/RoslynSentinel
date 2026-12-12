@@ -199,21 +199,21 @@ public static class RoslynFormattingHelper
             annotatedRoot = annotatedRoot.ReplaceToken(tokenBefore, tokenBefore.WithAdditionalAnnotations(beforeAnnotation));
         if (afterAnnotation != null)
         {
-            var currentTokenAfter = annotatedRoot.DescendantTokens().Single(t => t.IsEquivalentTo(tokenAfter) && t.Span == tokenAfter.Span);
+            var currentTokenAfter = annotatedRoot.DescendantTokens().ExactlyOne(t => t.IsEquivalentTo(tokenAfter) && t.Span == tokenAfter.Span);
             annotatedRoot = annotatedRoot.ReplaceToken(currentTokenAfter, currentTokenAfter.WithAdditionalAnnotations(afterAnnotation));
         }
 
-        var trackedNodeToRemove = annotatedRoot.DescendantNodesAndSelf().Single(n => n.IsEquivalentTo(nodeToRemove) && n.Span == nodeToRemove.Span);
+        var trackedNodeToRemove = annotatedRoot.DescendantNodesAndSelf().ExactlyOne(n => n.IsEquivalentTo(nodeToRemove) && n.Span == nodeToRemove.Span);
         var newRoot = annotatedRoot.RemoveNode(trackedNodeToRemove, removeOptions)!;
 
         if (beforeAnnotation != null)
         {
-            var trackedTokenBefore = newRoot.GetAnnotatedTokens(beforeAnnotation).Single();
+            var trackedTokenBefore = newRoot.GetAnnotatedTokens(beforeAnnotation).ExactlyOne();
             newRoot = newRoot.ReplaceToken(trackedTokenBefore, trackedTokenBefore.WithTrailingTrivia(originalTrailingTrivia).WithoutAnnotations(beforeAnnotation));
         }
         if (afterAnnotation != null)
         {
-            var trackedTokenAfter = newRoot.GetAnnotatedTokens(afterAnnotation).Single();
+            var trackedTokenAfter = newRoot.GetAnnotatedTokens(afterAnnotation).ExactlyOne();
             newRoot = newRoot.ReplaceToken(trackedTokenAfter, trackedTokenAfter.WithLeadingTrivia(originalLeadingTrivia).WithoutAnnotations(afterAnnotation));
         }
 
@@ -269,8 +269,8 @@ public static class RoslynFormattingHelper
         // A private tracking annotation finds the surviving container; Formatter.Annotation marks it for formatting.
         var tracking = new SyntaxAnnotation();
         var annotatedRoot = root.ReplaceNode(container, container.WithAdditionalAnnotations(tracking, Formatter.Annotation));
-        var annotatedContainer = annotatedRoot.GetAnnotatedNodes(tracking).Single();
-        var trackedNodeToRemove = annotatedContainer.DescendantNodesAndSelf().Single(n => n.IsEquivalentTo(nodeToRemove) && n.Span == nodeToRemove.Span);
+        var annotatedContainer = annotatedRoot.GetAnnotatedNodes(tracking).ExactlyOne();
+        var trackedNodeToRemove = annotatedContainer.DescendantNodesAndSelf().ExactlyOne(n => n.IsEquivalentTo(nodeToRemove) && n.Span == nodeToRemove.Span);
         var newRoot = annotatedRoot.RemoveNode(trackedNodeToRemove, removeOptions)!;
         return await FormatAnnotatedTextAsync(document, newRoot, eol, cancellationToken);
     }
@@ -314,7 +314,7 @@ public static class RoslynFormattingHelper
         var precedingMember = insertIndex > 0 ? members[insertIndex - 1] : null;
         var followingMember = insertIndex < members.Count ? members[insertIndex] : null;
 
-        var indentTrivia = (precedingMember ?? followingMember)?.GetLeadingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)) ?? default;
+        var indentTrivia = (precedingMember ?? followingMember)?.GetLeadingTrivia().LastInOrderOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)) ?? default;
         var indentText = indentTrivia != default ? indentTrivia.ToFullString() : "    ";
 
         // Each new member gets a leading separator (a line ending when it has a preceding sibling or
@@ -347,7 +347,7 @@ public static class RoslynFormattingHelper
             var hasBlankLine = followingLeadingTrivia.Count(t => t.IsKind(SyntaxKind.EndOfLineTrivia)) >= 2;
             if (!hasBlankLine)
             {
-                var followingIndentTrivia = followingLeadingTrivia.LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia));
+                var followingIndentTrivia = followingLeadingTrivia.LastInOrderOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia));
                 var followingIndentText = followingIndentTrivia != default ? followingIndentTrivia.ToFullString() : indentText;
                 var nonWhitespaceLeading = followingLeadingTrivia.Where(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia));
                 // Only one line ending here: the last new member's trailing trivia already ends its line.

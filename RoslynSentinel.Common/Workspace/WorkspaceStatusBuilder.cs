@@ -18,18 +18,18 @@ internal static class WorkspaceStatusBuilder
     {
         var roslynVersion = typeof(Solution).Assembly.GetName().Version?.ToString() ?? "Unknown";
         var msbuildInstance = MSBuildLocator.IsRegistered
-            ? MSBuildLocator.QueryVisualStudioInstances().FirstOrDefault(i => i.MSBuildPath == MSBuildLocator.QueryVisualStudioInstances().First().MSBuildPath)
+            ? MSBuildLocator.QueryVisualStudioInstances().FirstInOrderOrDefault(i => i.MSBuildPath == MSBuildLocator.QueryVisualStudioInstances().FirstInOrder().MSBuildPath)
             : null; // Simplified logic to find registered instance
 
         // Better way to find if any instance is registered
         var instances = MSBuildLocator.QueryVisualStudioInstances().ToList();
-        var registeredInstance = instances.FirstOrDefault(); // MSBuildLocator doesn't expose which one is registered easily without trying
+        var registeredInstance = instances.FirstInOrderOrDefault(); // MSBuildLocator doesn't expose which one is registered easily without trying
 
         return new HealthComponents(
             RoslynAvailable: true,
             RoslynVersion: roslynVersion,
             MsBuildFound: MSBuildLocator.IsRegistered || instances.Count != 0,
-            MsBuildVersion: instances.FirstOrDefault()?.Version.ToString(),
+            MsBuildVersion: instances.FirstInOrderOrDefault()?.Version.ToString(),
             DotnetSdkAvailable: true, // We know it's available since we are running
             DotnetSdkVersion: Environment.Version.ToString()
         );

@@ -210,7 +210,7 @@ public static class ToolCallHint
     }
 
     private static ToolParameterSpec? FindSpec(IReadOnlyList<ToolParameterSpec> parameters, string? name) =>
-        name is null ? null : parameters.FirstOrDefault(parameter => parameter.Name == name);
+        name is null ? null : parameters.ExactlyOneOrDefault(parameter => parameter.Name == name);
 
     /// <summary>Renders a value for a hidden (schema-stripped) parameter with no spec: bool bare, otherwise a quoted string.</summary>
     private static string RenderHidden(string value)

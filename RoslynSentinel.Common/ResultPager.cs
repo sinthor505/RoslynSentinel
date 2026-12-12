@@ -131,7 +131,7 @@ public static class ResultPager
                 break;
             }
 
-            BulkNode chosen = candidates.FirstOrDefault(c => recordsPath is not null && c.Path == recordsPath);
+            BulkNode chosen = candidates.AnyOneOrDefault(c => recordsPath is not null && c.Path == recordsPath);
             bool declared = chosen.Node is not null;
             if (!declared)
             {
@@ -360,7 +360,7 @@ public static class ResultPager
 
     private static void CutToFit(JsonNode root, BulkNode node, int budget, JsonSerializerOptions options, List<OmittedPart> omitted, bool inferred)
     {
-        int originalTotal = omitted.FirstOrDefault(p => p.Path == node.Path)?.Total ?? node.Count;
+        int originalTotal = omitted.FirstInOrderOrDefault(p => p.Path == node.Path)?.Total ?? node.Count;
         int current = node.Count;
 
         Action<int> setKeep;
@@ -424,7 +424,7 @@ public static class ResultPager
 
     private static void ReplaceWithEmpty(BulkNode node, List<OmittedPart> omitted, bool inferred)
     {
-        int originalTotal = omitted.FirstOrDefault(p => p.Path == node.Path)?.Total ?? node.Count;
+        int originalTotal = omitted.FirstInOrderOrDefault(p => p.Path == node.Path)?.Total ?? node.Count;
         string unit;
         if (node.Node is JsonArray array)
         {

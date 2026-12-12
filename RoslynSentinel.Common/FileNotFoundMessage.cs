@@ -268,13 +268,13 @@ public static class FileNotFoundMessage
                 var files = Directory.Exists(directory)
                     ? Directory.EnumerateFiles(directory).OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList()
                     : [];
-                var solution = files.FirstOrDefault(f => HasExtension(f, ".sln") || HasExtension(f, ".slnx"));
+                var solution = files.FirstInOrderOrDefault(f => HasExtension(f, ".sln") || HasExtension(f, ".slnx"));
                 if (solution is not null)
                 {
                     return solution;
                 }
 
-                var project = files.FirstOrDefault(f => HasExtension(f, ".csproj"));
+                var project = files.FirstInOrderOrDefault(f => HasExtension(f, ".csproj"));
                 if (project is not null)
                 {
                     return project;

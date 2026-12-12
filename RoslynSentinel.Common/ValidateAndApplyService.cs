@@ -358,7 +358,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
         foreach (var newPath in newFilePaths)
         {
             var name = Path.GetFileName(newPath);
-            var existing = loaded.FirstOrDefault(p => string.Equals(Path.GetFileName(p), name, StringComparison.OrdinalIgnoreCase) && !string.Equals(p, newPath, StringComparison.OrdinalIgnoreCase));
+            var existing = loaded.FirstInOrderOrDefault(p => string.Equals(Path.GetFileName(p), name, StringComparison.OrdinalIgnoreCase) && !string.Equals(p, newPath, StringComparison.OrdinalIgnoreCase));
             if (existing is not null)
             {
                 return (newPath, existing);

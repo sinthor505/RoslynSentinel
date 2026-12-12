@@ -244,7 +244,7 @@ public static class OperationBlobWriter
                 continue;
             }
 
-            var source = items.FirstOrDefault(other =>
+            var source = items.AnyOneOrDefault(other =>
                 !string.Equals(other.FilePath, item.FilePath, StringComparison.OrdinalIgnoreCase)
                 && other.BeforeSource is not null
                 && string.Equals(other.BeforeSource, item.AfterSource, StringComparison.Ordinal));
@@ -336,7 +336,7 @@ public static class OperationBlobWriter
             return null;
         }
 
-        return Directory.EnumerateFiles(dir, $"*_{changeId}.json").FirstOrDefault();
+        return Directory.EnumerateFiles(dir, $"*_{changeId}.json").FirstInOrderOrDefault();
     }
 
     /// <summary>Extension of the marker file <see cref="MarkUndone"/> writes beside a blob. Not <c>.json</c>, so every reader that enumerates <c>*.json</c> blobs ignores it.</summary>

@@ -65,7 +65,7 @@ public static class WriteRefusal
               + (count > MaxListedFiles ? $"; and {count - MaxListedFiles} more" : string.Empty);
         var reread = count == 0
             ? $"re-read the file(s) you are editing with {ToolCallHint.Call("ReadFile", ("filePath", "<file you are editing>"))}"
-            : $"re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)files.Keys.First()))}";
+            : $"re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)files.Keys.FirstInOrder()))}";
         IReadOnlyList<object>? structuredDetail = count > MaxListedFiles
             ? files.Select(f => (object)Entry(f)).ToList()
             : null;

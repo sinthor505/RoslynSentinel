@@ -34,7 +34,7 @@ public static class EolUtilities
             // Ties break CRLF, LF, CR, then other terminators, matching EolCounts.Dominant.
             .ThenBy(g => g.Key == "\r\n" ? 0 : g.Key == "\n" ? 1 : g.Key == "\r" ? 2 : 3)
             .Select(g => g.Key)
-            .FirstOrDefault() ?? Environment.NewLine;
+            .FirstInOrderOrDefault() ?? Environment.NewLine;
     }
 
     /// <summary>

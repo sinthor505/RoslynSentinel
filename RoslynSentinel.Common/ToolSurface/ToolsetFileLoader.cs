@@ -43,7 +43,7 @@ public static class ToolsetFileLoader
     /// <param name="name">The shipped toolset name.</param>
     public static ToolsetDefinition? TryLoadShipped(string name)
     {
-        var match = ShippedNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        var match = ShippedNames.FirstInOrderOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
         if (match is null)
         {
             return null;

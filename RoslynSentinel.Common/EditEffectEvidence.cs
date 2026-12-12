@@ -185,7 +185,7 @@ public static class EditEffectEvidence
             }
 
             var sameStem = index.FindIgnoreCase(stem).Where(e => IsSameCaller(e, sessionId, serverInstanceId)).ToList();
-            var head = sameStem.FirstOrDefault(e =>
+            var head = sameStem.FirstInOrderOrDefault(e =>
                 (e.Kind == EditEffectKind.FileDeleted && (PathsMatch(filePath, e.SymbolDisplay) || PathsMatch(filePath, e.NewFilePath)))
                 || (e.Kind == EditEffectKind.FileMoved && PathsMatch(filePath, e.SymbolDisplay)));
             if (head is null)
@@ -227,7 +227,7 @@ public static class EditEffectEvidence
 
             bool SameCaller(EditEffect e) => IsSameCaller(e, sessionId, serverInstanceId);
 
-            var head = index.Find(simple).FirstOrDefault(e => SameCaller(e) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
+            var head = index.Find(simple).FirstInOrderOrDefault(e => SameCaller(e) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
             if (head is null || head.Kind == EditEffectKind.Added)
             {
                 // The newest fact about the name is that a symbol with it was declared: nothing to explain.
@@ -271,7 +271,7 @@ public static class EditEffectEvidence
                 return false;
             }
 
-            var head = index.Find(simple).FirstOrDefault(e => IsSameCaller(e, sessionId, serverInstanceId) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
+            var head = index.Find(simple).FirstInOrderOrDefault(e => IsSameCaller(e, sessionId, serverInstanceId) && QualifierMatches(e.SymbolDisplay, qualifier, simple, queriedType));
             return head is not null && head.Kind != EditEffectKind.Added;
         }
         catch (Exception ex)
@@ -425,7 +425,7 @@ public static class EditEffectEvidence
                     && e.Kind is EditEffectKind.Renamed or EditEffectKind.Removed or EditEffectKind.Moved or EditEffectKind.SignatureChanged
                     && ContainerLast(e.SymbolDisplay) == nextContainer
                     && !steps.Contains(e))
-                .LastOrDefault();
+                .LastInOrderOrDefault();
             if (next is null)
             {
                 break;

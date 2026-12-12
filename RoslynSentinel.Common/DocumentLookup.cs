@@ -245,7 +245,7 @@ public static class DocumentLookup
 
         var exact = solution.GetDocumentIdsWithFilePath(requested)
             .Select(solution.GetDocument)
-            .FirstOrDefault(d => d is not null);
+            .FirstInOrderOrDefault(d => d is not null);
         if (exact is not null)
         {
             return new DocumentLookupResult(DocumentLookupStatus.Found, requested, exact, [], projectCount);
@@ -557,6 +557,6 @@ public static class DocumentLookup
             .Take(2)
             .ToList();
 
-        return matches.Count == 1 ? new FileCandidate(matches[0], 0, true) : null;
+        return matches is [var only] ? new FileCandidate(only, 0, true) : null;
     }
 }

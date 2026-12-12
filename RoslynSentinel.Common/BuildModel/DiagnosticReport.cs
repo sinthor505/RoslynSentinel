@@ -48,7 +48,7 @@ public static class DiagnosticReportExtensions
     {
         return diagnostics.GroupBy(d => d.Id).Select(g =>
         {
-            var first = g.First();
+            var first = g.FirstInOrder();
             var locations = g.Select(d => $"{d.FilePath}:{d.StartLine}").Distinct().Take(10).ToList();
             return new DiagnosticGroupSummary(DiagnosticId: g.Key, Severity: first.Severity, MessageTemplate: first.Message, Count: g.Count(), Locations: locations);
         }).OrderByDescending(g => g.Count).Take(topN).ToList();

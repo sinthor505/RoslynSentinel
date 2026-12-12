@@ -10,14 +10,14 @@ public static class ProjectLookup
         if (string.IsNullOrEmpty(name)) { return null; }
         var comparison = ignoreCase ? System.StringComparison.OrdinalIgnoreCase : System.StringComparison.Ordinal;
         var matches = solution.Projects.Where(p => string.Equals(p.Name, name, comparison)).ToList();
-        if (matches.Count == 0) { return null; }
+        if (matches is not [var first, ..]) { return null; }
         if (matches.Select(p => (p.FilePath ?? "<null>").ToUpperInvariant()).Distinct().Count() > 1)
         {
             var candidates = string.Join("; ", matches.Select(p => $"{p.Name} ({p.FilePath ?? "<null>"})"));
             throw new ToolAmbiguousMatchException(
                 $"Project name '{name}' matches {matches.Count} projects in the loaded solution: {candidates}. Next: rename one of the projects or scope by file instead.");
         }
-        return matches[0];
+        return first;
     }
 
     /// <summary>

@@ -220,7 +220,7 @@ public static class ServerBinaryStaleness
     public static ServerBinaryStalenessReport Evaluate(IReadOnlyList<LoadedBinary> loaded, IEnumerable<string> candidatePaths, string? scanRoot)
     {
         var byName = loaded.GroupBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(g => g.Key, g => g.FirstInOrder(), StringComparer.OrdinalIgnoreCase);
         var newest = new Dictionary<string, StaleAssembly>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var path in candidatePaths)

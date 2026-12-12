@@ -72,7 +72,6 @@ internal class SymbolValidator
                                                 $"Re-run {ToolCallHint.Call("Search", ("mode", "symbol"))}; the workspace may have changed since the id was issued.");
         }
 
-        ISymbol symbol = symbols[0]; // see ambiguity note below
         return SymbolValidationResult.Valid();
     }
 }

@@ -102,7 +102,7 @@ public static class ValidateAndApplyHelper
 
         var rows = changes.Select(entry => new ChangedFile((string)entry.Key, entry.Value)).ToList();
         // The batches of one call are applied one after another, so the list needs no lock.
-        if (context.Detached.FirstOrDefault(detached => detached.Name == ChangedFilesPayloadName).Payload is List<ChangedFile> existing)
+        if (context.Detached.ExactlyOneOrDefault(detached => detached.Name == ChangedFilesPayloadName).Payload is List<ChangedFile> existing)
         {
             existing.AddRange(rows);
             return;

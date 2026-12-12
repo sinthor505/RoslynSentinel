@@ -86,7 +86,7 @@ public static class WorkspaceReloadCause
         }
 
         var firstLine = message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line));
+            .FirstInOrderOrDefault(line => !string.IsNullOrWhiteSpace(line));
         if (firstLine is null)
         {
             return "unknown";
