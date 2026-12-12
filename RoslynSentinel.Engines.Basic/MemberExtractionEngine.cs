@@ -136,7 +136,7 @@ public class MemberExtractionEngine
                 continue;
             }
 
-            var shaped = methods.Select(overload => (Method: overload, Shape: UnsupportedShape(overload))).FirstOrDefault(x => x.Shape is not null);
+            var shaped = methods.Select(overload => (Method: overload, Shape: UnsupportedShape(overload))).FirstInOrderOrDefault(x => x.Shape is not null);
             if (shaped.Shape is not null)
             {
                 failures.Add((name, ExtractionRefusalReason.UnsupportedMethodShape, $"'{name}' has an unsupported shape: {shaped.Shape}.", LineOf(shaped.Method)));
@@ -146,14 +146,14 @@ public class MemberExtractionEngine
             valid.Add(name);
         }
 
-        if (failures.Count == 0)
+        if (failures is not [var firstFailure, ..])
         {
             return valid;
         }
 
         if (errorPolicy == ExtractionErrorPolicy.rejectAll || valid.Count == 0)
         {
-            var first = failures[0];
+            var first = firstFailure;
             var others = failures.Skip(1).Select(f => f.Name).ToList();
             var detail = others.Count == 0 ? first.Detail : $"{first.Detail} Other failing names: {string.Join(", ", others)}.";
             throw new ExtractionRefusedException(first.Reason, detail);

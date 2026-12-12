@@ -1392,7 +1392,7 @@ public class MemberEditEngine
         if (containingType.TypeKind == TypeKind.Class)
         {
             var derived = (await SymbolFinder.FindDerivedClassesAsync(containingType, solution, cancellationToken: cancellationToken)).ToList();
-            var clash = derived.FirstOrDefault(t => t.GetMembers(name).Length > 0);
+            var clash = derived.AnyOneOrDefault(t => t.GetMembers(name).Length > 0);
             if (clash != null)
             {
                 throw CannotConvertToProperty($"derived type '{clash.Name}' declares a member named '{name}'.");
@@ -1405,7 +1405,7 @@ public class MemberEditEngine
         foreach (var type in types)
         {
             var implemented = type.AllInterfaces.SelectMany(i => i.GetMembers(name))
-                .FirstOrDefault(m => type.FindImplementationForInterfaceMember(m)?.OriginalDefinition.GetDocumentationCommentId() == methodId);
+                .AnyOneOrDefault(m => type.FindImplementationForInterfaceMember(m)?.OriginalDefinition.GetDocumentationCommentId() == methodId);
             if (implemented != null)
             {
                 throw CannotConvertToProperty($"'{name}' implements '{implemented.ContainingType.Name}.{name}'.");

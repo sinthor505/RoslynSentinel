@@ -38,7 +38,7 @@ public class SolutionStructureEngine
         var relativePath = fileDir.Substring(projectDir.Length).Trim(Path.DirectorySeparatorChar);
         var expectedNamespace = string.IsNullOrEmpty(relativePath) ? defaultNamespace : $"{defaultNamespace}.{relativePath.Replace(Path.DirectorySeparatorChar, '.')}";
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsNode != null && nsNode.Name.ToString() != expectedNamespace)
         {
             var newNsName = SyntaxFactory.ParseName(expectedNamespace).WithTriviaFrom(nsNode.Name);
@@ -67,7 +67,7 @@ public class SolutionStructureEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+        var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsNode == null)
         {
             throw new ToolTargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.");
@@ -1101,7 +1101,7 @@ public class SolutionStructureEngine
 
             var docPath = doc.FilePath ?? doc.Name;
             // Determine which layer this file belongs to from its own namespace
-            var ownNamespace = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() ?? "";
+            var ownNamespace = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault()?.Name.ToString() ?? "";
             var ownLayer = GetLayerSegment(ownNamespace);
             if (ownLayer == null)
             {
@@ -1338,9 +1338,9 @@ public class SolutionStructureEngine
                 {
                     declaredNs = null; // global namespace
                 }
-                else if (nsDecls.Count == 1)
+                else if (nsDecls is [var onlyNs])
                 {
-                    declaredNs = nsDecls[0] switch
+                    declaredNs = onlyNs switch
                     {
                         NamespaceDeclarationSyntax ns => ns.Name.ToString().Trim(),
                         FileScopedNamespaceDeclarationSyntax fns => fns.Name.ToString().Trim(),
@@ -1454,13 +1454,13 @@ public class SolutionStructureEngine
                 // Find the files that contain this partial type.
                 var involvedFiles = findings.Where(f => f.TypeNames.Contains(typeName, StringComparer.OrdinalIgnoreCase)).Select(f => f.Doc.FilePath!).ToList();
                 // Only report once per type (use first file).
-                if (involvedFiles.Count > 0)
+                if (involvedFiles is [var firstInvolved, ..])
                 {
-                    var first = involvedFiles[0];
+                    var first = firstInvolved;
                     // Avoid double-reporting a file already in errors/warnings.
                     if (!errors.Any(e => e.FilePath == first) && !warnings.Any(w => w.FilePath == first))
                     {
-                        warnings.Add(new NamespacePathMismatch { FilePath = first, ProjectName = findings.First(f => f.Doc.FilePath == first).ProjectName, DeclaredNamespace = string.Join(", ", namespaces), ExpectedNamespace = "", Severity = "Warning", Reason = "PartialClassAcrossNamespaces", ConflictingFiles = involvedFiles.Skip(1).ToList() });
+                        warnings.Add(new NamespacePathMismatch { FilePath = first, ProjectName = findings.ExactlyOne(f => f.Doc.FilePath == first).ProjectName, DeclaredNamespace = string.Join(", ", namespaces), ExpectedNamespace = "", Severity = "Warning", Reason = "PartialClassAcrossNamespaces", ConflictingFiles = involvedFiles.Skip(1).ToList() });
                     }
                 }
             }
