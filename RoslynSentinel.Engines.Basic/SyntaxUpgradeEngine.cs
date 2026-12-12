@@ -104,7 +104,7 @@ public class SyntaxUpgradeEngine
         var snippetMatch = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
 
         var node = root?.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length))
-            .DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression));
+            .DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression));
 
         if (node != null)
         {
@@ -132,7 +132,7 @@ public class SyntaxUpgradeEngine
             throw MemberRefactoringNotFound.Method(methodName, root, filePath);
         }
 
-        var switchStmt = method.DescendantNodes().OfType<SwitchStatementSyntax>().FirstOrDefault();
+        var switchStmt = method.DescendantNodes().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
         if (switchStmt == null)
         {
             throw new ToolNotFoundException(
@@ -142,9 +142,9 @@ public class SyntaxUpgradeEngine
 
         var arms = switchStmt.Sections.Select(s =>
         {
-            var label = s.Labels.FirstOrDefault();
+            var label = s.Labels.FirstInOrderOrDefault();
             var pattern = label is CaseSwitchLabelSyntax c ? SyntaxFactory.ConstantPattern(c.Value) : (PatternSyntax)SyntaxFactory.DiscardPattern();
-            var result = s.Statements.OfType<ReturnStatementSyntax>().FirstOrDefault()?.Expression ?? SyntaxFactory.ParseExpression("default");
+            var result = s.Statements.OfType<ReturnStatementSyntax>().FirstInOrderOrDefault()?.Expression ?? SyntaxFactory.ParseExpression("default");
             return SyntaxFactory.SwitchExpressionArm(pattern, result);
         });
 
@@ -470,7 +470,7 @@ public class SyntaxUpgradeEngine
 
         // Find the constructor that consists entirely of field assignments
         var ctors = classNode.Members.OfType<ConstructorDeclarationSyntax>().ToList();
-        var ctor = ctors.FirstOrDefault(c => c.Body != null && c.Body.Statements.Count > 0 &&
+        var ctor = ctors.FirstInOrderOrDefault(c => c.Body != null && c.Body.Statements.Count > 0 &&
             c.Body.Statements.All(s => s is ExpressionStatementSyntax es && es.Expression is AssignmentExpressionSyntax));
 
         if (ctor == null)
@@ -547,7 +547,7 @@ public class SyntaxUpgradeEngine
         foreach (var (param, field) in paramToField)
         {
             var fieldDecl = classNode.Members.OfType<FieldDeclarationSyntax>()
-                .FirstOrDefault(f =>
+                .ExactlyOneOrDefault(f =>
                     f.Declaration.Variables.Any(v => v.Identifier.Text == field) &&
                     f.Modifiers.Any(m => m.IsKind(SyntaxKind.ReadOnlyKeyword)));
             if (fieldDecl == null)
@@ -654,7 +654,7 @@ public class SyntaxUpgradeEngine
             };
         }
 
-        var nsDecl = root.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstOrDefault();
+        var nsDecl = root.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsDecl == null)
         {
             throw new ToolNotFoundException("No block-form namespace declaration found in this file.", MissingTargetKinds.Namespace);
@@ -711,16 +711,16 @@ public class SyntaxUpgradeEngine
             var typeName = objCreate.Type.ToString();
             var args = objCreate.ArgumentList?.Arguments ?? default;
 
-            if (typeName == "ArgumentNullException" && args.Count >= 1)
+            if (typeName == "ArgumentNullException" && args is [var nullFirstArg, ..])
             {
                 // throw new ArgumentNullException(nameof(x)) -> ArgumentNullException.ThrowIfNull(x);
-                var nameofArg = args[0].Expression;
+                var nameofArg = nullFirstArg.Expression;
                 string? paramName = null;
                 if (nameofArg is InvocationExpressionSyntax nameofInv &&
                     nameofInv.Expression is IdentifierNameSyntax nameofId &&
                     nameofId.Identifier.Text == "nameof")
                 {
-                    paramName = nameofInv.ArgumentList.Arguments.FirstOrDefault()?.Expression.ToString();
+                    paramName = nameofInv.ArgumentList.Arguments.FirstInOrderOrDefault()?.Expression.ToString();
                 }
 
                 if (paramName != null)
@@ -739,15 +739,15 @@ public class SyntaxUpgradeEngine
                     replacements[throwStmt] = replacement;
                 }
             }
-            else if (typeName == "ArgumentOutOfRangeException" && args.Count >= 1)
+            else if (typeName == "ArgumentOutOfRangeException" && args is [var rangeFirstArg, ..])
             {
-                var nameofArg = args[0].Expression;
+                var nameofArg = rangeFirstArg.Expression;
                 string? paramName = null;
                 if (nameofArg is InvocationExpressionSyntax nameofInv &&
                     nameofInv.Expression is IdentifierNameSyntax nameofId &&
                     nameofId.Identifier.Text == "nameof")
                 {
-                    paramName = nameofInv.ArgumentList.Arguments.FirstOrDefault()?.Expression.ToString();
+                    paramName = nameofInv.ArgumentList.Arguments.FirstInOrderOrDefault()?.Expression.ToString();
                 }
 
                 if (paramName != null)

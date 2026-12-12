@@ -229,7 +229,7 @@ public static class MoveSetPlanner
 
         var declared = CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
             .OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstOrDefault()?.Name.ToString();
+            .FirstInOrderOrDefault()?.Name.ToString();
         if (declared is null || string.Equals(declared, expected, StringComparison.Ordinal))
         {
             return null;
