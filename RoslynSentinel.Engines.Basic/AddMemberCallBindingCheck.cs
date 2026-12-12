@@ -238,7 +238,7 @@ public static class AddMemberCallBindingCheck
             matches = matches.Where(t => t.SpanStart == container.SpanStart).ToList();
         }
 
-        if (matches.Count != 1 || insertIndex < 0 || insertIndex + added > matches[0].Members.Count)
+        if (matches is not [var locatedContainer] || insertIndex < 0 || insertIndex + added > locatedContainer.Members.Count)
         {
             return (Array.Empty<string>(), false, "the added member could not be located in the trial");
         }
@@ -246,7 +246,7 @@ public static class AddMemberCallBindingCheck
         var addedMembers = new List<MemberDeclarationSyntax>(added);
         for (var i = 0; i < added; i++)
         {
-            var addedMember = matches[0].Members[insertIndex + i];
+            var addedMember = locatedContainer.Members[insertIndex + i];
             if (addedMember.Kind() != newMembers[i].Kind() || CheckedNameOf(addedMember) != CheckedNameOf(newMembers[i]))
             {
                 return (Array.Empty<string>(), false, "the added member could not be matched in the trial");

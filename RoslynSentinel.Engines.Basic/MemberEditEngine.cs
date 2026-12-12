@@ -129,9 +129,9 @@ public class MemberEditEngine
         var matches = Enumerable.Range(0, members.Count)
             .Where(i => SyntaxTargetResolver.GetMemberName(members[i]) == anchorName)
             .ToList();
-        if (matches.Count == 1)
+        if (matches is [var anchorIndex])
         {
-            return matches[0];
+            return anchorIndex;
         }
 
         if (matches.Count == 0)
@@ -523,12 +523,11 @@ public class MemberEditEngine
         var matches = declarations
             .Where(d => d.Kind() == target.Kind() && string.Equals(SyntaxTargetResolver.GetMemberName(d), targetName, StringComparison.Ordinal))
             .ToList();
-        if (matches.Count != 1)
+        if (matches is not [var replacement])
         {
             throw new ToolInvalidArgumentException($"{multipleMembersIssue} Matching: replace-with-additions needs exactly one declaration of kind {target.Kind().ToString().Replace("Declaration", string.Empty)} named '{targetName}' to replace the target, and newMemberSource has {matches.Count}.");
         }
 
-        var replacement = matches[0];
         var additions = declarations.Where(d => !ReferenceEquals(d, replacement)).ToList();
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
 

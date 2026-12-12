@@ -74,7 +74,6 @@
 2	RoslynSentinel.Engines.Advanced/StackOverflowEngine.cs::DetectMisboundOverloadChains
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::CalculateComplexityAsync
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::GenerateTestScaffoldAsync
-2	RoslynSentinel.Engines.Basic/AddMemberCallBindingCheck.cs::LocateNewMembersAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ConvertIndexerToMethodAsync
@@ -97,9 +96,7 @@
 1	RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs::ResolveInstanceReceiver
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::IsDeclarationStillPresentAsync
-1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ReplaceMemberWithAdditionsAsync
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::RequireNoDependentDeclarationsAsync
-1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveInsertAnchorIndex
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveReplaceTargetAsync
 2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::CompanionDisplayName
@@ -115,7 +112,6 @@
 2	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync
 3	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::ResolveBoolMemberAsync
 2	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::BuildCrefParameterList
-1	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::FindInterfaceDeclarationOfPairAsync
 3	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync
 2	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::FindSymbolAtSnippetAsync
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::InspectSpan

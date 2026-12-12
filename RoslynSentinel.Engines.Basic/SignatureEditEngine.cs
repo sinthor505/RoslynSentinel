@@ -1172,7 +1172,7 @@ public class SignatureEditEngine
         }
 
         var interfaceMatches = matches.Where(m => m.Parent is InterfaceDeclarationSyntax).ToList();
-        if (interfaceMatches.Count != 1)
+        if (interfaceMatches is not [var interfaceMethod])
         {
             return null;
         }
@@ -1183,7 +1183,6 @@ public class SignatureEditEngine
             return null;
         }
 
-        var interfaceMethod = interfaceMatches[0];
         if (semanticModel.GetDeclaredSymbol(interfaceMethod, cancellationToken) is not IMethodSymbol interfaceSymbol)
         {
             return null;
