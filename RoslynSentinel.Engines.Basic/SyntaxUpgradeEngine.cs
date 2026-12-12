@@ -254,7 +254,7 @@ public class SyntaxUpgradeEngine
             var newTree = tree.WithRootAndOptions(newRoot, tree.Options);
             var newCompilation = compilation.ReplaceSyntaxTree(tree, newTree);
             var newModel = newCompilation.GetSemanticModel(newTree);
-            if (newTree.GetRoot(cancellationToken).GetAnnotatedNodes(marker).SingleOrDefault() is not ExpressionSyntax receiver
+            if (newTree.GetRoot(cancellationToken).GetAnnotatedNodes(marker).ExactlyOneOrDefault() is not ExpressionSyntax receiver
                 || newModel.GetTypeInfo(receiver, cancellationToken).ConvertedType?.ToDisplayString() != spanType
                 || !EnclosingBindings(model, call, cancellationToken).SequenceEqual(EnclosingBindings(newModel, receiver, cancellationToken))
                 || AddsCompilerError(model, newModel, cancellationToken))

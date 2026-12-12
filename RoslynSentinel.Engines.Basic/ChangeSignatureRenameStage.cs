@@ -173,7 +173,7 @@ public static class ChangeSignatureRenameStage
                 var ownerId = owner is null ? null : model!.GetDeclaredSymbol(owner, cancellationToken)?.GetDocumentationCommentId();
 
                 // The target's name serves a comment on a type declaration (a primary constructor's parameters).
-                var declaration = declarations.SingleOrDefault(d => d.GetDocumentationCommentId() == ownerId) ?? declarations[0];
+                var declaration = declarations.ExactlyOneOrDefault(d => d.GetDocumentationCommentId() == ownerId) ?? declarations[0];
                 replacements.Add(new TextChange(element.Span, $"<c>{declaration.Parameters[index].Name}</c>"));
             }
 

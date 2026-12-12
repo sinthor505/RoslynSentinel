@@ -1864,7 +1864,7 @@ public class SignatureEditEngine
             {
                 // The wrapper (old signature, [Obsolete], forwards to the new member) lands right after the member in the SAME edit set, so it is
                 // applied, validated and rolled back together with the call-site edits. A blank line before it and a line end after it come from the text.
-                var newMember = newRoot.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().SingleOrDefault();
+                var newMember = newRoot.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
                 var wrapperText = ChangeSignatureWrapper.BuildWrapperText(methodDecl!, declaredSymbol!, parameters, originalParams, newSignatureText, eol, renamedBase?.OldNames);
                 if (newMember == null || SyntaxFactory.ParseMemberDeclaration(eol + wrapperText + eol) is not BaseMethodDeclarationSyntax wrapperNode)
                 {

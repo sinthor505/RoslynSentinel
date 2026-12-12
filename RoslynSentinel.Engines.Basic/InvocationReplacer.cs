@@ -459,7 +459,7 @@ public static class InvocationReplacer
             return WouldNotBindReason(target);
         }
 
-        var renamedName = boundRoot.GetAnnotatedNodes(annotation).OfType<SimpleNameSyntax>().SingleOrDefault();
+        var renamedName = boundRoot.GetAnnotatedNodes(annotation).OfType<SimpleNameSyntax>().ExactlyOneOrDefault();
         if (renamedName?.Parent?.Parent is InvocationExpressionSyntax renamedInvocation
             && speculative.GetSymbolInfo(renamedInvocation).Symbol is IMethodSymbol bound
             && SymbolEqualityComparer.Default.Equals((bound.ReducedFrom ?? bound).OriginalDefinition, targetHere.OriginalDefinition))

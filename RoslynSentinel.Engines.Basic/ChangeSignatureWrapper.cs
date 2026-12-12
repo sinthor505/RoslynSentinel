@@ -176,8 +176,8 @@ internal static class ChangeSignatureWrapper
     /// </summary>
     internal static string? VerifyBinding(SemanticModel semanticModel, SyntaxNode root, SyntaxAnnotation wrapperAnnotation, SyntaxAnnotation memberAnnotation, string newSignature)
     {
-        var wrapper = root.GetAnnotatedNodes(wrapperAnnotation).OfType<BaseMethodDeclarationSyntax>().SingleOrDefault();
-        var member = root.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().SingleOrDefault();
+        var wrapper = root.GetAnnotatedNodes(wrapperAnnotation).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
+        var member = root.GetAnnotatedNodes(memberAnnotation).Select(n => n.Parent).OfType<BaseMethodDeclarationSyntax>().ExactlyOneOrDefault();
         // A method wrapper forwards with an expression-bodied invocation; a constructor wrapper with its `: this(...)` initializer.
         SyntaxNode? call = wrapper switch
         {

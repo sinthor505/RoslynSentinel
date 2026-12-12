@@ -721,7 +721,7 @@ public static class SnippetSymbolLocator
         }
 
         var containingType = p.ContainingType ?? p.ContainingSymbol?.ContainingType;
-        return containingType?.GetMembers(p.Name).OfType<IPropertySymbol>().SingleOrDefault() ?? s;
+        return containingType?.GetMembers(p.Name).OfType<IPropertySymbol>().ExactlyOneOrDefault() ?? s;
     }
 
     /// <summary>

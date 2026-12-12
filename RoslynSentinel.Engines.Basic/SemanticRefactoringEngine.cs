@@ -74,7 +74,7 @@ public class SemanticRefactoringEngine
         }
 
         var variable = variableNode is LocalDeclarationStatementSyntax resolvedStatement
-            ? resolvedStatement.Declaration.Variables.Where(v => v.Identifier.Text == variableName).SingleOrDefault()
+            ? resolvedStatement.Declaration.Variables.Where(v => v.Identifier.Text == variableName).ExactlyOneOrDefault()
             : variableNode as VariableDeclaratorSyntax;
 
         if (variable?.Initializer?.Value == null)
