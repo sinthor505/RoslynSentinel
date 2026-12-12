@@ -2741,7 +2741,7 @@ public class AntiPatternEngine
         }
 
         var diagnostics = semanticModel.GetDiagnostics(method.Span, cancellationToken);
-        return diagnostics.Where(d => d.Id == "CS0162").Select(d => $"Unreachable code at line {d.Location.GetLineSpan().StartLinePosition.Line + 1}: {string.Join(" ", (root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<StatementSyntax>().FirstOrDefault()?.ToString() ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim()}").ToList();
+        return diagnostics.Where(d => d.Id == "CS0162").Select(d => $"Unreachable code at line {d.Location.GetLineSpan().StartLinePosition.Line + 1}: {string.Join(" ", (root.FindNode(d.Location.SourceSpan).AncestorsAndSelf().OfType<StatementSyntax>().FirstInOrderOrDefault()?.ToString() ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim()}").ToList();
     }
 
     private bool HasCycle(ProjectId current, HashSet<ProjectId> visited, List<ProjectId> path, Dictionary<ProjectId, Project> projects)
@@ -3029,8 +3029,8 @@ public class AntiPatternEngine
                     }
                 }
 
-                var method = wait.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
-                var containingType = wait.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+                var method = wait.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
+                var containingType = wait.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
                 if (method == null)
                 {
                     continue;
@@ -3060,7 +3060,7 @@ public class AntiPatternEngine
                             return false;
                         }
 
-                        var syntaxRef = calledMethod.DeclaringSyntaxReferences.FirstOrDefault();
+                        var syntaxRef = calledMethod.DeclaringSyntaxReferences.AnyOneOrDefault();
                         return syntaxRef?.GetSyntax(cancellationToken).ToString().Contains(".Release(") == true;
                     });
                 }
@@ -3687,7 +3687,7 @@ public class AntiPatternEngine
                 {
                     var tName = typeParam.Identifier.Text;
                     // Find existing constraints declared for this type parameter
-                    var constraintClause = method.ConstraintClauses.FirstOrDefault(cc => cc.Name.Identifier.Text == tName);
+                    var constraintClause = method.ConstraintClauses.ExactlyOneOrDefault(cc => cc.Name.Identifier.Text == tName);
                     var existingConstraints = constraintClause?.Constraints.Select(c => c.ToString()).ToHashSet(StringComparer.Ordinal) ?? new HashSet<string>();
                     SyntaxNode bodyNode = (SyntaxNode?)method.Body ?? method.ExpressionBody!;
                     // Collect parameter names whose declared type is exactly this type parameter.

@@ -73,7 +73,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         // TODO: first-match: takes the class's first constructor (static ones included) with no way to select one; should route through the resolver (plan_resolver_writing_tools Step 18)
-        var constructor = classNode?.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+        var constructor = classNode?.Members.OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
         if (classNode != null && constructor != null)
         {
             var factoryMethod = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName(className), "Create").AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.StaticKeyword)).WithParameterList(constructor.ParameterList).WithBody(SyntaxFactory.Block(SyntaxFactory.ReturnStatement(SyntaxFactory.ObjectCreationExpression(SyntaxFactory.ParseTypeName(className)).WithArgumentList(SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(constructor.ParameterList.Parameters.Select(p => SyntaxFactory.Argument(SyntaxFactory.IdentifierName(p.Identifier)))))))));
@@ -599,7 +599,7 @@ public class StructuralRefactoringEngine
             throw new ToolInvalidArgumentException("Source invalid.");
         }
 
-        var parameter = method.ParameterList.Parameters.FirstOrDefault(p => p.Identifier.Text == parameterName);
+        var parameter = method.ParameterList.Parameters.ExactlyOneOrDefault(p => p.Identifier.Text == parameterName);
         if (parameter == null)
         {
             throw new ToolNotFoundException($"Parameter '{parameterName}' not found in method '{methodName}'. " + DeclarationNotFoundDetail.Build("parameter", nameof(parameterName), parameterName, method.ParameterList.Parameters.Select(p => p.Identifier.Text), filePath.ToString()), MissingTargetKinds.Parameter, parameterName);
@@ -1332,7 +1332,7 @@ public class StructuralRefactoringEngine
                 return symbol.OriginalDefinition;
             }
 
-            return ImplicitInterfaceMembers(symbol).FirstOrDefault()?.OriginalDefinition ?? symbol;
+            return ImplicitInterfaceMembers(symbol).AnyOneOrDefault()?.OriginalDefinition ?? symbol;
         }
         // Interface members this (non-explicit) method implements by name and signature.
         static IEnumerable<IMethodSymbol> ImplicitInterfaceMembers(IMethodSymbol symbol) =>
@@ -1366,7 +1366,7 @@ public class StructuralRefactoringEngine
             MethodDeclarationSyntax? snippetTarget = null;
             if (RoslynSentinel.Engines.Core.SnippetMatching.SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var familySnippetMatch, out _))
             {
-                snippetTarget = methodMatches.FirstOrDefault(m => m.FullSpan.Contains(familySnippetMatch.Start));
+                snippetTarget = methodMatches.ExactlyOneOrDefault(m => m.FullSpan.Contains(familySnippetMatch.Start));
             }
 
             methodNode = snippetTarget ?? throw new ToolNotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
@@ -1617,7 +1617,7 @@ public class StructuralRefactoringEngine
                 var annotatedRecordDecl = recordDecl.WithAdditionalAnnotations(editAnnotation);
                 // The record goes into the namespace that holds the target method (the file's only one in the usual case);
                 // a target outside any namespace gets a top-level record.
-                var targetNamespace = compilationUnit.GetAnnotatedNodes(targetMarker).FirstOrDefault()?.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+                var targetNamespace = compilationUnit.GetAnnotatedNodes(targetMarker).ExactlyOneOrDefault()?.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
                 editedNewRoot = targetNamespace switch
                 {
                     NamespaceDeclarationSyntax blockNamespace => compilationUnit.ReplaceNode(blockNamespace, blockNamespace.AddMembers(annotatedRecordDecl)),
