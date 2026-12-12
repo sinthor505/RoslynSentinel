@@ -26,8 +26,11 @@ public static class AttributeTextEditBuilder
     /// <summary>One replacement of <c>[Start, End)</c> in the original text; a zero-length span is a pure insertion.</summary>
     public readonly record struct TextEdit(int Start, int End, string NewText, int EditIndex);
 
-    /// <summary>Parses attribute source (with or without surrounding brackets) into an attribute list, or null if none was produced.</summary>
-    public static AttributeListSyntax? ParseAttributeList(string attributeSource)
+    /// <summary>An existingAttribute string parsed into its name (as written, brackets removed) and optional argument text.</summary>
+    public sealed record ExistingAttributeText(string Name, string? ArgumentText);
+
+    /// <summary>Parses attribute source (with or without surrounding brackets) into every attribute list written; empty when none was produced.</summary>
+    public static IReadOnlyList<AttributeListSyntax> ParseAttributeLists(string attributeSource)
     {
         var normalized = attributeSource.Trim();
         if (!normalized.StartsWith('['))
@@ -36,8 +39,51 @@ public static class AttributeTextEditBuilder
         }
 
         var snippet = SyntaxFactory.ParseCompilationUnit($"{normalized}\npublic class __Dummy__ {{}}");
-        return snippet.DescendantNodes().OfType<AttributeListSyntax>().FirstOrDefault();
+        return snippet.DescendantNodes().OfType<AttributeListSyntax>().ToList();
     }
+
+    /// <summary>
+    /// Parses an existingAttribute string (with or without brackets, name with or without the <c>Attribute</c> suffix,
+    /// kept as written) into its name and optional argument text (the text between the parentheses, trimmed).
+    /// Returns null when no attribute was produced.
+    /// </summary>
+    public static ExistingAttributeText? ParseExistingAttribute(string existingAttribute)
+    {
+        if (ParseAttributeLists(existingAttribute) is not [var list, ..] || list.Attributes is not [var attribute, ..])
+        {
+            return null;
+        }
+
+        var arguments = attribute.ArgumentList?.Arguments.ToString().Trim();
+        return new ExistingAttributeText(attribute.Name.ToString(), string.IsNullOrEmpty(arguments) ? null : arguments);
+    }
+
+    /// <summary>
+    /// Builds one insertion per list in <paramref name="newLists"/>, in the order written, skipping every attribute the
+    /// target already carries and any repeat inside <paramref name="newLists"/> (same name and arguments, whitespace
+    /// normalised). A list whose attributes are all duplicates writes nothing; a list with some duplicates keeps only
+    /// the new attributes. Returns an empty list when nothing is left to write.
+    /// </summary>
+    public static List<TextEdit> BuildAddEdits(int editIndex, SyntaxNode target, IReadOnlyList<AttributeListSyntax> newLists, SourceText text, string eol)
+    {
+        var seen = new HashSet<string>(GetAttributeLists(target).SelectMany(l => l.Attributes).Select(DuplicateKey));
+        var edits = new List<TextEdit>();
+        foreach (var list in newLists)
+        {
+            var fresh = list.Attributes.Where(a => seen.Add(DuplicateKey(a))).ToList();
+            if (fresh.Count == 0)
+            {
+                continue;
+            }
+
+            var toWrite = fresh.Count == list.Attributes.Count ? list : list.WithAttributes(SyntaxFactory.SeparatedList(fresh));
+            edits.Add(BuildAddEdit(editIndex, target, toWrite, text, eol));
+        }
+
+        return edits;
+    }
+
+    private static string DuplicateKey(AttributeSyntax attribute) => attribute.WithoutTrivia().NormalizeWhitespace().ToString();
 
     /// <summary>
     /// Builds the insertion of <paramref name="newList"/> as a new attribute list on <paramref name="target"/>, after any

@@ -497,23 +497,26 @@ public class DeclarationModifierEngine
 
             if (edit.Action == AttributeModifyAction.add)
             {
-                var attrList = AttributeTextEditBuilder.ParseAttributeList(edit.ExistingAttribute);
-                if (attrList == null)
+                var addLists = AttributeTextEditBuilder.ParseAttributeLists(edit.ExistingAttribute);
+                if (addLists.Count == 0)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid attribute source."));
                     continue;
                 }
                 try
                 {
-                    textEdits.Add(AttributeTextEditBuilder.BuildAddEdit(edit.Index, targetNode, attrList, sourceText, eol));
+                    var addEdits = AttributeTextEditBuilder.BuildAddEdits(edit.Index, targetNode, addLists, sourceText, eol);
+                    if (addEdits.Count > 0)
+                    {
+                        textEdits.AddRange(addEdits);
+                        appliedIndexes.Add(edit.Index);
+                    }
                 }
                 catch (ToolInvalidArgumentException ex)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}"));
                     continue;
                 }
-
-                appliedIndexes.Add(edit.Index);
             }
             else if (edit.Action == AttributeModifyAction.replace)
             {
@@ -522,7 +525,8 @@ public class DeclarationModifierEngine
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): newAttribute is required for action 'replace'."));
                     continue;
                 }
-                var newAttrList = AttributeTextEditBuilder.ParseAttributeList(edit.NewAttribute);
+                // TODO: Step 8 (plan_resolver_write_residue) replace takes several lists
+                var newAttrList = AttributeTextEditBuilder.ParseAttributeLists(edit.NewAttribute) is [var firstNewList, ..] ? firstNewList : null;
                 if (newAttrList == null)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
@@ -705,16 +709,8 @@ public class DeclarationModifierEngine
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
-        var normalizedSource = attributeSource.Trim();
-        if (!normalizedSource.StartsWith("["))
-        {
-            normalizedSource = $"[{normalizedSource}]";
-        }
-
-        // Parse by embedding in a dummy class declaration
-        var snippet = SyntaxFactory.ParseCompilationUnit($"{normalizedSource}\npublic class __Dummy__ {{}}");
-        var attrList = snippet.DescendantNodes().OfType<AttributeListSyntax>().FirstOrDefault();
-        if (attrList == null)
+        var attrLists = AttributeTextEditBuilder.ParseAttributeLists(attributeSource);
+        if (attrLists.Count == 0)
         {
             throw new ToolInvalidArgumentException("Cannot edit: invalid attribute source.");
         }
@@ -754,9 +750,20 @@ public class DeclarationModifierEngine
         // Insert only the attribute list as a text edit: replacing the target node and formatting it would re-format
         // every member of a type that merely needed one attribute line (see AttributeTextEditBuilder).
         var eol = _workspaceManager.ResolveEol(filePath.ToString(), sourceText.ToString());
-        var addEdit = AttributeTextEditBuilder.BuildAddEdit(0, targetNode, attrList, sourceText, eol);
+        var addEdits = AttributeTextEditBuilder.BuildAddEdits(0, targetNode, attrLists, sourceText, eol);
+        if (addEdits.Count == 0)
+        {
+            // Every attribute is already on the target: nothing to write, not an error.
+            return new DocumentEditResult
+            {
+                Outcome = EditOutcome.AlreadyInTargetState,
+                FilePath = filePath,
+                Message = "// Attribute already present; nothing to add.",
+                UpdatedText = sourceText.ToString()
+            };
+        }
 
-        var updatedText = AttributeTextEditBuilder.TryApply(sourceText, [addEdit], out var applyError);
+        var updatedText = AttributeTextEditBuilder.TryApply(sourceText, addEdits, out var applyError);
         if (updatedText == null)
         {
             throw new ToolTargetIneligibleException(applyError ?? "Attribute edit could not be applied.");

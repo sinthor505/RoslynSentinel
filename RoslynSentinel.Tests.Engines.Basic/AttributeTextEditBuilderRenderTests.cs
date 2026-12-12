@@ -31,7 +31,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n}\n");
         var target = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList(attributeSource);
+        var list = ParseList(attributeSource);
         Assert.That(list, Is.Not.Null);
         var edit = AttributeTextEditBuilder.BuildAddEdit(0, target, list!, text, eol);
         TestContext.Out.WriteLine(edit.NewText.Replace("\r", "\\r").Replace("\n", "\\n"));
@@ -45,6 +45,41 @@ public class AttributeTextEditBuilderRenderTests
         var ex = Assert.Throws<ToolInvalidArgumentException>(() => act());
         Assert.That(ex!.Message, Is.EqualTo(CommentsRejectedMessage));
         Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+    }
+
+    private static AttributeListSyntax? ParseList(string attributeSource) =>
+        AttributeTextEditBuilder.ParseAttributeLists(attributeSource) is [var first, ..] ? first : null;
+
+    [Test]
+    public void ParseAttributeLists_TwoBracketedLists_ReturnsBothInOrder()
+    {
+        var lists = AttributeTextEditBuilder.ParseAttributeLists("[A][B]");
+
+        Assert.That(lists.Select(l => l.ToString()), Is.EqualTo(new[] { "[A]", "[B]" }));
+    }
+
+    [Test]
+    public void ParseAttributeLists_NameWithoutBrackets_ReturnsOneList()
+    {
+        var lists = AttributeTextEditBuilder.ParseAttributeLists("A");
+
+        Assert.That(lists.Select(l => l.ToString()), Is.EqualTo(new[] { "[A]" }));
+    }
+
+    [Test]
+    public void ParseExistingAttribute_BracketedNameOnly_HasNoArgumentText()
+    {
+        var parsed = AttributeTextEditBuilder.ParseExistingAttribute("[Obsolete]");
+
+        Assert.That(parsed, Is.EqualTo(new AttributeTextEditBuilder.ExistingAttributeText("Obsolete", null)));
+    }
+
+    [Test]
+    public void ParseExistingAttribute_SuffixKeptAndArgumentTextTrimmed()
+    {
+        var parsed = AttributeTextEditBuilder.ParseExistingAttribute("ObsoleteAttribute( \"x\" )");
+
+        Assert.That(parsed, Is.EqualTo(new AttributeTextEditBuilder.ExistingAttributeText("ObsoleteAttribute", "\"x\"")));
     }
 
     [TestCase("Obsolete", "[Obsolete]")]
@@ -67,7 +102,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n    [Serializable]\n    public void M() { }\n}\n");
         var target = root.DescendantNodes().OfType<MethodDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList("Conditional( \"X\" )")!;
+        var list = ParseList("Conditional( \"X\" )")!;
 
         var edit = AttributeTextEditBuilder.BuildAddEdit(2, target, list, text, eol);
 
@@ -80,7 +115,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C { [Serializable] public void M() { } }\n");
         var target = root.DescendantNodes().OfType<MethodDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList("Conditional( \"X\" )")!;
+        var list = ParseList("Conditional( \"X\" )")!;
 
         var edit = AttributeTextEditBuilder.BuildAddEdit(0, target, list, text, "\r\n");
 
@@ -92,7 +127,7 @@ public class AttributeTextEditBuilderRenderTests
     public void BuildReplaceEdit_AttachedAttribute_RendersSpacingAndKeepsSpan()
     {
         var oldAttribute = OldAttribute();
-        var newAttribute = AttributeTextEditBuilder.ParseAttributeList("[Obsolete,  Foo( 1 ,named:2 )]")!.Attributes[1];
+        var newAttribute = ParseList("[Obsolete,  Foo( 1 ,named:2 )]")!.Attributes[1];
 
         var edit = AttributeTextEditBuilder.BuildReplaceEdit(5, oldAttribute, newAttribute, "\r\n");
 
@@ -106,7 +141,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n}\n");
         var target = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList("Obsolete")!;
+        var list = ParseList("Obsolete")!;
 
         var addEx = Assert.Throws<ArgumentException>(() => AttributeTextEditBuilder.BuildAddEdit(0, target, list, text, eol));
         var replaceEx = Assert.Throws<ArgumentException>(() => AttributeTextEditBuilder.BuildReplaceEdit(0, OldAttribute(), list.Attributes[0], eol));
@@ -120,7 +155,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n}\n");
         var target = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList("Obsolete")!;
+        var list = ParseList("Obsolete")!;
 
         var ex = Assert.Throws<ArgumentNullException>(() => AttributeTextEditBuilder.BuildAddEdit(0, target, list, text, null!));
 
@@ -132,7 +167,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n}\n");
         var target = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList("Obsolete(/* why */)")!;
+        var list = ParseList("Obsolete(/* why */)")!;
 
         var ex = Assert.Throws<ArgumentException>(() => AttributeTextEditBuilder.BuildAddEdit(0, target, list, text, "\r"));
 
@@ -151,7 +186,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var (text, root) = ParseSource("public class C\n{\n}\n");
         var target = root.DescendantNodes().OfType<ClassDeclarationSyntax>().First();
-        var list = AttributeTextEditBuilder.ParseAttributeList(attributeSource)!;
+        var list = ParseList(attributeSource)!;
 
         AssertCommentsRejected(() => AttributeTextEditBuilder.BuildAddEdit(0, target, list, text, "\n"));
     }
@@ -164,7 +199,7 @@ public class AttributeTextEditBuilderRenderTests
     [TestCase("[Obsolete, B(/* inside sibling */)]", 0)]
     public void BuildReplaceEdit_CommentAnywhereInTheParsedList_IsRejected(string attributeSource, int attributeIndex)
     {
-        var newAttribute = AttributeTextEditBuilder.ParseAttributeList(attributeSource)!.Attributes[attributeIndex];
+        var newAttribute = ParseList(attributeSource)!.Attributes[attributeIndex];
 
         AssertCommentsRejected(() => AttributeTextEditBuilder.BuildReplaceEdit(0, OldAttribute(), newAttribute, "\n"));
     }
@@ -173,7 +208,7 @@ public class AttributeTextEditBuilderRenderTests
     public void BuildReplaceEdit_DetachedAttribute_OnlyItsOwnTriviaIsChecked()
     {
         // Once detached from its list, a sibling's comment is no longer reachable: only the attribute itself is checked.
-        var newAttribute = AttributeTextEditBuilder.ParseAttributeList("[A /* sibling */, Obsolete( 1 )]")!.Attributes[1].WithoutTrivia();
+        var newAttribute = ParseList("[A /* sibling */, Obsolete( 1 )]")!.Attributes[1].WithoutTrivia();
 
         var edit = AttributeTextEditBuilder.BuildReplaceEdit(0, OldAttribute(), newAttribute, "\n");
 
@@ -183,7 +218,7 @@ public class AttributeTextEditBuilderRenderTests
     [Test]
     public void BuildReplaceEdit_DetachedAttributeWithInnerComment_IsRejected()
     {
-        var newAttribute = AttributeTextEditBuilder.ParseAttributeList("Obsolete(1 /* why */)")!.Attributes[0].WithoutTrivia();
+        var newAttribute = ParseList("Obsolete(1 /* why */)")!.Attributes[0].WithoutTrivia();
 
         AssertCommentsRejected(() => AttributeTextEditBuilder.BuildReplaceEdit(0, OldAttribute(), newAttribute, "\n"));
     }

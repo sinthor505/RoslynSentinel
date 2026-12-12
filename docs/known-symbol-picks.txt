@@ -75,7 +75,6 @@
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::CalculateComplexityAsync
 1	RoslynSentinel.Engines.Advanced/TestingEngine.cs::GenerateTestScaffoldAsync
 2	RoslynSentinel.Engines.Basic/AddMemberCallBindingCheck.cs::LocateNewMembersAsync
-1	RoslynSentinel.Engines.Basic/AttributeTextEditBuilder.cs::ParseAttributeList
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AnalyzeControlFlowAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ConvertIndexerToMethodAsync
@@ -99,7 +98,6 @@
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::FirstReferenceLineAsync
 1	RoslynSentinel.Engines.Basic/CopyAndObsoleteMigration.cs::ReferencedRewrittenAsync
 2	RoslynSentinel.Engines.Basic/CrefQualifier.cs::QualifyDocumentAsync
-1	RoslynSentinel.Engines.Basic/DeclarationModifierEngine.cs::AddAttributeAsync
 1	RoslynSentinel.Engines.Basic/DeclarationModifierEngine.cs::ReplaceAttributeAsync
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
