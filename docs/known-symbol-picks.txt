@@ -103,11 +103,8 @@
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveReplaceTargetAsync
 2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::CompanionDisplayName
-2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::MoveInstanceMembersAsync
-1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::PreviewInstanceMoveCallSitesAsync
 2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::RequireNoUnmovedDependencies
 1	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::SymbolsReferencedBy
-2	RoslynSentinel.Engines.Basic/MemberMoveEngine.cs::ValidateFieldMap
 2	RoslynSentinel.Engines.Basic/MoveMemberCallBindingCheck.cs::BuildPlanAsync
 1	RoslynSentinel.Engines.Basic/MoveSetPlanner.cs::KeptNamespace
 1	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync

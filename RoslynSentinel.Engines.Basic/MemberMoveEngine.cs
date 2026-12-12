@@ -920,7 +920,7 @@ public class MemberMoveEngine
 
         foreach (var (sourceName, targetName) in fieldMap)
         {
-            var sourceField = classSymbol.GetMembers(sourceName).OfType<IFieldSymbol>().FirstOrDefault();
+            var sourceField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(classSymbol.GetMembers(sourceName).OfType<IFieldSymbol>(), "field", sourceName);
             if (sourceField == null)
             {
                 throw new ToolInvalidArgumentException($"fieldMap key '{sourceName}' is not a field of '{className}'. Keys must name a private field of the source class.");
@@ -937,7 +937,7 @@ public class MemberMoveEngine
                 throw new ToolInvalidArgumentException($"fieldMap key '{sourceName}' is not referenced by the moved member(s). Remove it from fieldMap; only fields the moved bodies use can be mapped.");
             }
 
-            var targetField = targetClassSymbol!.GetMembers(targetName).OfType<IFieldSymbol>().FirstOrDefault();
+            var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol!.GetMembers(targetName).OfType<IFieldSymbol>(), "field", targetName);
             if (targetField == null)
             {
                 throw new ToolInvalidArgumentException($"fieldMap value '{targetName}' (for key '{sourceName}') is not a field of '{targetClassName}'. Values must name a field of the target class.");
@@ -1586,9 +1586,9 @@ public class MemberMoveEngine
                 }
 
                 var invocationText = sameClassText.ToString(invocation.Span);
-                if (receiverCandidates.Count == 1)
+                if (receiverCandidates is [var onlyReceiver])
                 {
-                    var rewrittenText = $"this.{receiverCandidates[0]}.{invocationText}";
+                    var rewrittenText = $"this.{onlyReceiver}.{invocationText}";
                     sameClassRewriteEdits.Add((sameClassDocument.Id, new TextChange(invocation.Span, rewrittenText)));
                     sameClassRewriteRecords.Add(new RewrittenCallSite(sameClassDocument.FilePath!, row.Line, invocationText, rewrittenText));
                     sameClassRewriteKeys.Add((row.FilePath, row.Line));
@@ -1868,13 +1868,13 @@ public class MemberMoveEngine
                     : sourceType.GetMembers()
                         .Where(s => !s.IsStatic && !s.IsImplicitlyDeclared && (s is IFieldSymbol { Type: var ft } ? ft : s is IPropertySymbol { Type: var pt } ? pt : null) is { } memberType && SymbolEqualityComparer.Default.Equals(memberType, targetType))
                         .Select(s => s.Name).ToList();
-                if (candidates.Count != 1)
+                if (candidates is not [var onlyCandidate])
                 {
                     var listed = candidates.Count == 0 ? "none" : string.Join(", ", candidates);
                     throw new ToolInvalidArgumentException($"oldMember '{oldMember}' needs a forwarder receiver in '{className}': found {candidates.Count} field or property of type '{targetClassName}' ({listed}). Pass forwarderReceiver with the receiver expression to use inside '{className}'.");
                 }
 
-                receiver = $"this.{candidates[0]}";
+                receiver = $"this.{onlyCandidate}";
             }
 
             var deprecated = oldMember == MoveMemberOldMember.keepAsDeprecatedWrapper;
@@ -2298,14 +2298,14 @@ public class MemberMoveEngine
                     continue;
                 }
 
-                if (candidates.Count == 1)
+                if (candidates is [var onlyCandidate])
                 {
                     // SuggestedFix (like callSiteFixups) is a receiver-only expression: the rewrite in
                     // MoveInstanceMembersAsync calls original.WithExpression(...) on the existing
                     // member-access node, which keeps its own .Name segment. A value that already
                     // includes ".{symbol.Name}" here produced a doubled method name on apply (e.g.
                     // "_apiGenerationEngine.AddValidationToPocoAsync.AddValidationToPocoAsync").
-                    results.Add(new PreviewCallSite(refDoc.FilePath!, lineSpan.StartLinePosition.Line + 1, callExpression, CallSiteStatus.Valid, null, candidates[0], candidates));
+                    results.Add(new PreviewCallSite(refDoc.FilePath!, lineSpan.StartLinePosition.Line + 1, callExpression, CallSiteStatus.Valid, null, onlyCandidate, candidates));
                     continue;
                 }
 
