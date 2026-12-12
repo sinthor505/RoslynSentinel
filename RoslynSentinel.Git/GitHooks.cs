@@ -333,7 +333,7 @@ internal static class GitHooks
         var interpreter = tokens.Length > 0 ? BaseName(tokens[0]) : string.Empty;
         if (interpreter == "env")
         {
-            interpreter = tokens.Skip(1).Where(token => !token.StartsWith('-')).Select(BaseName).FirstOrDefault() ?? string.Empty;
+            interpreter = tokens.Skip(1).Where(token => !token.StartsWith('-')).Select(BaseName).FirstInOrderOrDefault() ?? string.Empty;
         }
 
         return ShellInterpreters.Contains(interpreter, StringComparer.OrdinalIgnoreCase)

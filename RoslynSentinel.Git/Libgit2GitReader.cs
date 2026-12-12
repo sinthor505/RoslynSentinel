@@ -739,7 +739,7 @@ internal sealed partial class Libgit2GitReader : IGitReader
         }
 
         // git takes the first object name of the file (an octopus merge lists one per line). Anything but a plain hash (a symbolic ref, a SHA-256 name, an empty file) is git's to read.
-        var firstLine = File.ReadLines(file).FirstOrDefault()?.TrimEnd();
+        var firstLine = File.ReadLines(file).FirstInOrderOrDefault()?.TrimEnd();
         if (firstLine is null || !PlainObjectLine.IsMatch(firstLine))
         {
             throw new NotSupportedException("MERGE_HEAD does not start with one plain lower-case 40-digit object name, so git reads it.");
@@ -1267,7 +1267,7 @@ internal sealed partial class Libgit2GitReader : IGitReader
 
         // git diff <rev>^ <rev>: a merge commit against its first parent, a root commit against the empty tree.
         var options = new CompareOptions { Similarity = SimilarityOptions.None };
-        using var changes = repo.Diff.Compare<TreeChanges>(commit.Parents.FirstOrDefault()?.Tree, commit.Tree, options);
+        using var changes = repo.Diff.Compare<TreeChanges>(commit.Parents.FirstInOrderOrDefault()?.Tree, commit.Tree, options);
         return ToNameStatus(changes, specs, againstIndex: false);
     }
 

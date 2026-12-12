@@ -394,6 +394,6 @@ internal sealed partial class Libgit2GitReader
     private static string ReflogSubject(string message)
     {
         var lines = message.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        return lines.FirstOrDefault(line => !string.IsNullOrWhiteSpace(line))?.TrimEnd() ?? string.Empty;
+        return lines.FirstInOrderOrDefault(line => !string.IsNullOrWhiteSpace(line))?.TrimEnd() ?? string.Empty;
     }
 }

@@ -111,7 +111,7 @@ internal sealed partial class Libgit2GitReader
         }
 
         // git diff <rev>^ <rev>: a merge commit against its first parent, a root commit against the empty tree.
-        using var patch = repo.Diff.Compare<Patch>(commit.Parents.FirstOrDefault()?.Tree, commit.Tree, PatchPathLimit(specs), BuildPatchOptions(settings));
+        using var patch = repo.Diff.Compare<Patch>(commit.Parents.FirstInOrderOrDefault()?.Tree, commit.Tree, PatchPathLimit(specs), BuildPatchOptions(settings));
         return AssemblePatchText(repo, workingDirectory, patch, specs, settings, cliTimeout);
     }
 
@@ -446,7 +446,7 @@ internal sealed partial class Libgit2GitReader
         if (missingFromWorkingTree.Count > 0)
         {
             RequireNoSplitIndex(repo);
-            if (missingFromWorkingTree.FirstOrDefault(relative => repo.Index[relative] is not null) is { } indexOnly)
+            if (missingFromWorkingTree.FirstInOrderOrDefault(relative => repo.Index[relative] is not null) is { } indexOnly)
             {
                 throw Decline($"'{indexOnly}' is in the index but not in the working tree; git reads the index copy, so git answers.");
             }

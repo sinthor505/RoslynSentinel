@@ -785,7 +785,7 @@ public class GitEngine : IGitOperations
             Action = "push",
             IsError = false,
             Created = true,
-            Message = top.Entries.FirstOrDefault()?.Message ?? message,
+            Message = top.Entries.FirstInOrderOrDefault()?.Message ?? message,
             Note = GitMessages.TrackedFilesChangedOnDisk + " Staged changes come back unstaged on pop/apply (--index is not used).",
             Facts = [new GitHint(GitHintKey.StashChangedDisk)],
             Status = await StatusAsync(gitRoot, DefaultStatusMaxEntries, cancellationToken),
@@ -1145,7 +1145,7 @@ public class GitEngine : IGitOperations
         // (f) git allows a branch to be checked out in one worktree only.
         if (!createBranch)
         {
-            var holder = entries.FirstOrDefault(e => string.Equals(e.Branch, branch, StringComparison.Ordinal));
+            var holder = entries.FirstInOrderOrDefault(e => string.Equals(e.Branch, branch, StringComparison.Ordinal));
             if (holder is not null)
                 return WorktreeFailure("add", GitErrorCodes.AlreadyExists,
                     $"Branch '{branch}' is already checked out in the worktree at '{holder.Path}'; a branch can be checked out in only one worktree. Nothing was changed." + " " + GitMessages.NeverOverwritten,
@@ -1209,7 +1209,7 @@ public class GitEngine : IGitOperations
 
         // A relative path is never resolved against the server's working directory.
         var entry = Path.IsPathFullyQualified(path)
-            ? entries.FirstOrDefault(e => string.Equals(e.Path, NormalizeWorktreePath(path), StringComparison.OrdinalIgnoreCase))
+            ? entries.FirstInOrderOrDefault(e => string.Equals(e.Path, NormalizeWorktreePath(path), StringComparison.OrdinalIgnoreCase))
             : null;
         if (entry is null)
             return WorktreeFailure("remove", GitErrorCodes.TargetNotFound,
@@ -2394,7 +2394,7 @@ public class GitEngine : IGitOperations
 
         if (stat)
         {
-            var summary = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            var summary = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).LastInOrderOrDefault();
             var match = summary is null
                 ? null
                 : System.Text.RegularExpressions.Regex.Match(summary, @"(\d+) files? changed");
