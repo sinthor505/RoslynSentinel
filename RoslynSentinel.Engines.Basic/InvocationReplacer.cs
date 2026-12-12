@@ -191,35 +191,44 @@ public static class InvocationReplacer
                     var editSpan = callee.Span;
                     var isNameEdit = false;
                     string? skipReason;
-                    if (IsInNameOf(name, model, ct))
+                    try
                     {
-                        skipReason = "reference is inside nameof, not a call";
-                    }
-                    else if (invocation is null)
-                    {
-                        skipReason = "method group use (for example a delegate conversion), not a call";
-                    }
-                    else if (info.Symbol is not IMethodSymbol bound)
-                    {
-                        skipReason = "call does not bind to a single method (dynamic argument or compile error)";
-                    }
-                    else if (bound.MethodKind == MethodKind.ReducedExtension)
-                    {
-                        if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
+                        if (IsInNameOf(name, model, ct))
                         {
-                            // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
-                            skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
-                            editSpan = name.Span;
-                            isNameEdit = true;
+                            skipReason = "reference is inside nameof, not a call";
+                        }
+                        else if (invocation is null)
+                        {
+                            skipReason = "method group use (for example a delegate conversion), not a call";
+                        }
+                        else if (info.Symbol is not IMethodSymbol bound)
+                        {
+                            skipReason = "call does not bind to a single method (dynamic argument or compile error)";
+                        }
+                        else if (bound.MethodKind == MethodKind.ReducedExtension)
+                        {
+                            if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
+                            {
+                                // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
+                                skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                                editSpan = name.Span;
+                                isNameEdit = true;
+                            }
+                            else
+                            {
+                                skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                            }
                         }
                         else
                         {
-                            skipReason = "call uses extension-method syntax; the receiver would have to move into the argument list";
+                            skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
                         }
                     }
-                    else
+                    catch (Exception ex) when (ex is not OperationCanceledException)
                     {
-                        skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                        // One site the analysis cannot handle must not fail a project-wide scan: report it as skipped, naming the cause.
+                        newCallee = null;
+                        skipReason = $"could not analyse this call ({ex.GetType().Name} at {document.FilePath}:{line}); rewrite it by hand";
                     }
 
                     if (skipReason is not null)
@@ -407,7 +416,11 @@ public static class InvocationReplacer
 
         var annotation = new SyntaxAnnotation("RoslynSentinel.InvocationReplacer.ExtensionName");
         ExpressionSyntax expression = invocation;
-        while (expression.Parent is ConditionalAccessExpressionSyntax conditional && conditional.WhenNotNull == expression)
+        // The call is either the WhenNotNull part of a ?. link (a?.First()) or, when a later link hangs off it, the receiver of one
+        // (a?.B?.First()?.C: First() is the receiver of the last link). A receiver that starts with a member binding is only
+        // bindable inside the ?. link that supplies it, so the climb continues until no binding is left without its link.
+        while (expression.Parent is ConditionalAccessExpressionSyntax conditional
+            && (conditional.WhenNotNull == expression || (conditional.Expression == expression && StartsWithConditionalBinding(expression))))
         {
             expression = conditional;
         }
@@ -456,6 +469,34 @@ public static class InvocationReplacer
         }
 
         return WouldNotBindReason(target);
+    }
+
+    // True when the leftmost part of the receiver chain is a .Name or [i] binding that only a surrounding ?. link can supply.
+    private static bool StartsWithConditionalBinding(ExpressionSyntax expression)
+    {
+        ExpressionSyntax current = expression;
+        while (true)
+        {
+            switch (current)
+            {
+                case MemberBindingExpressionSyntax or ElementBindingExpressionSyntax:
+                    return true;
+                case MemberAccessExpressionSyntax access:
+                    current = access.Expression;
+                    break;
+                case InvocationExpressionSyntax call:
+                    current = call.Expression;
+                    break;
+                case ElementAccessExpressionSyntax element:
+                    current = element.Expression;
+                    break;
+                case ConditionalAccessExpressionSyntax conditionalAccess:
+                    current = conditionalAccess.Expression;
+                    break;
+                default:
+                    return false;
+            }
+        }
     }
 
     // Parameter names are unique within one method (CS0100), so at most one parameter matches; -1 when none does.

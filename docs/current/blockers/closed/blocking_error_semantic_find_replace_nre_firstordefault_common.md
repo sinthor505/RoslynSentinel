@@ -1,6 +1,13 @@
 # `SemanticFindReplace` replaceInvocation throws NullReferenceException for parameterless `Enumerable.FirstOrDefault` in RoslynSentinel.Common
 
-**Status:** OPEN 2026-12-12. Root cause NOT traced; the failing site was not identified, and the suspects below are hypotheses read from source only (nothing was run).
+**Status:** CLOSED 2026-12-12. Fixed in `InvocationReplacer`; the live server needs a restart to pick it up.
+
+## Resolution
+
+Root cause (reproduced in `InvocationReplacerExtensionTests.Extension_CallIsReceiverInsideConditionalChain_IsRewritten`; stack: `SyntaxFactory.FindConditionalAccessNodeForBinding` <- `Binder.GetReceiverForConditionalBinding`): suspect 1 was right, but the shape is a call that is the receiver (`Expression`) of a later `?.` link, such as `a?.B?.FirstOrDefault()?.C` (`Llm/LmStudioClient.cs:69`). `GetExtensionSkipReason` only climbed to the enclosing `ConditionalAccessExpressionSyntax` when the call was its `WhenNotNull`, so it speculatively bound a bare `.FirstOrDefault()` member binding with no `?.` link around it, and Roslyn threw a NullReferenceException. Fix: the climb also continues when the call is the receiver of a link and the receiver chain starts with a member or element binding (`StartsWithConditionalBinding`). Second fix: `PlanAsync` now catches an unexpected exception per site and records it as an Unsupported site whose reason names the exception type and file:line, so one bad site cannot fail a project-wide scan. No test covers that catch (it needs an injected failure); the root-cause test covers the shape.
+
+Original report follows.
+
 
 ## What was being attempted
 

@@ -247,4 +247,65 @@ public sealed class InvocationReplacerExtensionTests
         Assert.That(text, Does.Contain("a?.Yell()"));
         Assert.That(text, Does.Contain("x?.Items.Yell()"));
     }
+
+    [Test]
+    [Description("The call is the receiver of a later ?. link (a?.B?.First()?.C): the leading member binding is bound inside the whole chain, so the site is rewritten and never throws")]
+    public async Task Extension_CallIsReceiverInsideConditionalChain_IsRewritten()
+    {
+        const string source = """
+            using System.Collections.Generic;
+
+            namespace Ext7;
+
+            public static class Old
+            {
+                public static T First<T>(this IEnumerable<T> items) => default;
+            }
+
+            public static class New
+            {
+                public static T FirstIn<T>(this IEnumerable<T> items) => default;
+            }
+
+            public class Item
+            {
+                public string Name => "";
+                public Item Version => this;
+            }
+
+            public class Holder
+            {
+                public Holder Next => this;
+                public List<Item> Items => new();
+            }
+
+            public class User
+            {
+                private readonly string _field = new Holder()?.Items?.First()?.Name;
+
+                public string Chain(Holder a) => a?.Next?.Items?.First()?.Name;
+
+                public string Tail(List<Item> x) => x.First()?.Version.Name;
+
+                public string Lambda(Holder a)
+                {
+                    System.Func<string> f = () => a?.Items?.First()?.Name;
+                    return f();
+                }
+
+                public string MultiLine(Holder a) =>
+                    a?.Next
+                        ?.Items
+                        ?.First()
+                        ?.Name;
+            }
+            """;
+
+        var outcome = await PlanAsync(source, "M:Ext7.Old.First``1(System.Collections.Generic.IEnumerable{``0})", "M:Ext7.New.FirstIn``1(System.Collections.Generic.IEnumerable{``0})");
+
+        Assert.That(outcome.Error, Is.Null);
+        Assert.That(Skipped(outcome), Is.Empty);
+        Assert.That(Rewritten(outcome), Has.Count.EqualTo(5));
+        Assert.That(outcome.Changes.Values.Single(), Does.Not.Contain(".First()"));
+    }
 }
