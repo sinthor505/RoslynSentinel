@@ -53,7 +53,7 @@ internal static class ChangeSignaturePrimaryConstructor
             throw new ToolTargetIneligibleException($"More than one type named '{typeName}' declares a primary constructor in this file (lines {lines}), so the target is ambiguous. Nothing was changed. Rename one of them first.");
         }
 
-        return matches.Count == 1 ? matches[0] : null;
+        return matches is [var only] ? only : null;
     }
 
     /// <summary>

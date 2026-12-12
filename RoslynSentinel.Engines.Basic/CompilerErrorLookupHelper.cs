@@ -402,7 +402,7 @@ public static class CompilerErrorLookupHelper
 
         if (displayedSignature != null)
         {
-            var where = candidates.Count == 1 ? $" ({candidates[0].FilePath}:{candidates[0].Line})" : string.Empty;
+            var where = candidates is [var only] ? $" ({only.FilePath}:{only.Line})" : string.Empty;
             return $"  The callee is currently declared as '{displayedSignature}'{where}; no batchEdits item edits that declaration.\n{Options}";
         }
 
@@ -870,9 +870,9 @@ public static class CompilerErrorLookupHelper
                 membersClause = $" Members of '{typeName}': {string.Join(", ", memberNames)}.";
                 // Ranked over every member (not only the 20 listed) in ordinal order, so a tie resolves the same way on every run.
                 var closest = RoslynSentinel.Common.Snippets.NameCandidates.Rank(memberName, allMemberNames.OrderBy(n => n, StringComparer.Ordinal), n => n, cap: 1);
-                if (closest.Count > 0)
+                if (closest is [var closestFirst, ..])
                 {
-                    var closestName = closest[0].Item;
+                    var closestName = closestFirst.Item;
                     var spelling = closestName.Length <= 30
                         ? $" ({closestName.Length} letters: {string.Join("-", closestName.Select(ch => ch.ToString()))})"
                         : $" ({closestName.Length} letters)";
@@ -1166,8 +1166,7 @@ public static class CompilerErrorLookupHelper
             var diagnosticFile = diagnostic.FilePath.ToString();
             var sameFile = candidates
                 .Where(c => !string.IsNullOrEmpty(c.FilePath) && ValidateAndApplyHelper.IsSameFilePath(c.FilePath, diagnosticFile))
-                .OrderBy(c => c.Line == diagnostic.StartLine ? 1 : 0)
-                .FirstOrDefault();
+                .FirstInOrderByOrDefault(c => c.Line == diagnostic.StartLine ? 1 : 0);
             if (sameFile != null)
             {
                 // Worded for both an edit that re-declares the member and a rename onto an existing name (RenameSymbolTests).

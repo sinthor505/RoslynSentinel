@@ -268,13 +268,13 @@ public static class ChangeNamespaceEngine
     private static async Task<List<string>> ShadowingFactsAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, CancellationToken cancellationToken)
     {
         var shadows = new List<string>();
-        if (active.Count == 0)
+        if (active is not [var firstActive, ..])
         {
             return shadows;
         }
 
         // One target per call (checked by the caller), so the first move names it.
-        var target = active[0].Move.NewNamespace;
+        var target = firstActive.Move.NewNamespace;
         var segments = target.Split('.');
         var segmentNames = new HashSet<string>(segments, StringComparer.Ordinal);
         var chain = new HashSet<string>(StringComparer.Ordinal) { string.Empty };

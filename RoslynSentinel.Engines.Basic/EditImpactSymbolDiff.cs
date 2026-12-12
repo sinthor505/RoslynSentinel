@@ -234,12 +234,12 @@ internal static class EditImpactSymbolDiff
             foreach (var r in removedHere)
             {
                 var addedMatches = addedHere.Where(a => SameShape(r, a)).ToList();
-                if (addedMatches.Count != 1 || removedHere.Count(o => SameShape(o, addedMatches[0])) != 1)
+                if (addedMatches is not [var onlyAdded] || removedHere.Count(o => SameShape(o, onlyAdded)) != 1)
                 {
                     continue;
                 }
 
-                pairs.Add((r, addedMatches[0]));
+                pairs.Add((r, onlyAdded));
             }
         }
 
