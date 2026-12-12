@@ -293,7 +293,7 @@ public static class ChangeNamespaceEngine
             var parent = compilation.GlobalNamespace;
             for (var i = 0; i < segments.Length; i++)
             {
-                if (parent.GetTypeMembers(segments[i]).FirstOrDefault() is { } clash)
+                if (parent.GetTypeMembers(segments[i]).AnyOneOrDefault() is { } clash)
                 {
                     var where = i == 0 ? "the global namespace" : $"'{string.Join('.', segments.Take(i))}'";
                     shadows.Add($"Name shadowing: '{clash.ToDisplayString()}' is a type in {where}, and the new namespace '{target}' also gives '{segments[i]}' there as a namespace; code in {where} that writes '{segments[i]}.' would bind to the namespace.");

@@ -329,7 +329,7 @@ public class BasicRefactoringEngine
         }
 
         var fileBaseName = Path.GetFileNameWithoutExtension(document.FilePath ?? document.Name);
-        var primaryType = allTypes.FirstOrDefault(t => t.Identifier.Text == fileBaseName) ?? allTypes[0];
+        var primaryType = allTypes.FirstInOrderOrDefault(t => t.Identifier.Text == fileBaseName) ?? allTypes[0];
         var typesToMove = allTypes.Where(t => t != primaryType).ToList();
         if (typesToMove.Count == 0)
         {
@@ -342,7 +342,7 @@ public class BasicRefactoringEngine
         var sourceDirectory = Path.GetDirectoryName(document.FilePath) ?? "";
         foreach (var typeNode in typesToMove)
         {
-            var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault();
+            var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
             var (newRoot, cleanTypeNode) = BuildSplitFileRoot(root, typeNode);
             if (ns != null)
             {
@@ -750,7 +750,7 @@ public class BasicRefactoringEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var indexer = root?.DescendantNodes().OfType<IndexerDeclarationSyntax>().FirstOrDefault();
+        var indexer = root?.DescendantNodes().OfType<IndexerDeclarationSyntax>().FirstInOrderOrDefault();
         if (indexer == null)
         {
             throw new ToolNotFoundException("Indexer not found. " + DeclarationNotFoundDetail.BuildNoneDeclared("indexer", filePath.ToString()), MissingTargetKinds.Property);
@@ -797,13 +797,13 @@ public class BasicRefactoringEngine
         }
 
         var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, snippetMatch!.Length));
-        var literal = node.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault() ?? node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstOrDefault();
+        var literal = node.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault() ?? node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault();
         if (literal == null)
         {
             throw new ToolTargetIneligibleException("Cannot convert: literal not found.");
         }
 
-        var containingType = literal.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault();
+        var containingType = literal.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingType == null)
         {
             throw new ToolTargetIneligibleException("Cannot convert: containing type not found.");
@@ -1063,7 +1063,7 @@ public class BasicRefactoringEngine
             var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.Single().Start : -1;
             if (pos >= 0)
             {
-                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
             }
         }
 
@@ -1105,7 +1105,7 @@ public class BasicRefactoringEngine
             var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var lookup) ? lookup.Matches.Single().Start : -1;
             if (pos >= 0)
             {
-                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+                method = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0)).AncestorsAndSelf().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
             }
         }
 
@@ -1855,7 +1855,7 @@ public class BasicRefactoringEngine
 
         var currentParams = method.ParameterList.Parameters.Select(p => p.Identifier.Text).ToList();
         // Find the XML doc comment trivia preceding the method
-        var xmlTrivia = method.GetLeadingTrivia().FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
+        var xmlTrivia = method.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
         // If no XML doc exists, generate one
         if (xmlTrivia == default)
         {

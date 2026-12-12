@@ -116,7 +116,7 @@ internal static class EditImpactSymbolDiff
         var decls = Collect(candidateTexts)
             .Where(d => !d.IsType && d.Container == renamed.Container && d.Name == renamed.NewName && d.Kind is ("method" or "property" or "field" or "event"))
             .ToList();
-        var self = decls.FirstOrDefault(d => d.File == renamed.File && d.Line == renamed.Line);
+        var self = decls.AnyOneOrDefault(d => d.File == renamed.File && d.Line == renamed.Line);
         if (self is null)
         {
             return null;
