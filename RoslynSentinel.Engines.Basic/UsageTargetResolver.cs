@@ -478,13 +478,13 @@ internal class UsageTargetResolver
     /// <summary>Same as the candidates overload for a file-pinned miss: the first declaration of symbolName in that file.</summary>
     private static string BuildFindReferencesNextCallForFile(string symbolName, string kind, string filePath, IReadOnlyList<MemberDeclarationSyntax> declarations, Func<string, bool>? isCallable)
     {
-        var decl = declarations.FirstOrDefault();
+        var decl = declarations.FirstInOrderOrDefault();
         if (decl?.SyntaxTree == null)
         {
             return string.Empty;
         }
 
-        var token = decl.DescendantTokens().FirstOrDefault(t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == symbolName);
+        var token = decl.DescendantTokens().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == symbolName);
         if (token == default)
         {
             token = decl.GetFirstToken();
@@ -563,7 +563,7 @@ internal class UsageTargetResolver
     /// </summary>
     private static string DescribeTypeMatchHint(IReadOnlyList<SemanticSymbolCandidate> matches, string symbolName)
     {
-        var typeMatch = matches.FirstOrDefault(c => c.Symbol is INamedTypeSymbol);
+        var typeMatch = matches.FirstInOrderOrDefault(c => c.Symbol is INamedTypeSymbol);
         if (typeMatch == null)
         {
             return string.Empty;
@@ -622,7 +622,7 @@ internal class UsageTargetResolver
     private static IReadOnlyList<IReadOnlyList<RoslynSentinel.Common.Resolution.CandidateSelection>> BuildUsageSelections(
         IReadOnlyList<SemanticSymbolCandidate> shown, IReadOnlyList<SemanticSymbolCandidate> all)
     {
-        static Location? SourceLocation(ISymbol symbol) => symbol.Locations.FirstOrDefault(l => l.IsInSource);
+        static Location? SourceLocation(ISymbol symbol) => symbol.Locations.FirstInOrderOrDefault(l => l.IsInSource);
 
         // One entry per declaration: a project built for several frameworks lists the same one several times.
         static string Key(ISymbol symbol) => SourceLocation(symbol) is { } location
@@ -630,7 +630,7 @@ internal class UsageTargetResolver
             : symbol.ToDisplayString();
 
         static BaseMethodDeclarationSyntax? MethodDeclaration(ISymbol symbol)
-            => symbol is IMethodSymbol ? symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() as BaseMethodDeclarationSyntax : null;
+            => symbol is IMethodSymbol ? symbol.DeclaringSyntaxReferences.FirstInOrderOrDefault()?.GetSyntax() as BaseMethodDeclarationSyntax : null;
 
         static string? FullContainer(ISymbol symbol)
         {
@@ -666,12 +666,12 @@ internal class UsageTargetResolver
                     && SourceLocation(s)!.SourceSpan.Start < m.Start + m.Length)).ToList();
 
                 // Several matches, or a match that declares none of them, could answer the retry with something else.
-                if (matches.Count > 1 || inside.Count != 1)
+                if (matches.Count > 1 || inside is not [var onlyInside])
                 {
                     return [];
                 }
 
-                owners.Add(inside[0]);
+                owners.Add(onlyInside);
             }
 
             return owners;

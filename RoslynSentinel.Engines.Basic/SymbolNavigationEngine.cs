@@ -1057,7 +1057,7 @@ public class SymbolNavigationEngine
         }
 
         string? declaredNamespace = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstOrDefault()?.Name.ToString();
+            .FirstInOrderOrDefault()?.Name.ToString();
 
         var namespaces = new HashSet<string>(StringComparer.Ordinal);
 
@@ -1242,7 +1242,7 @@ public class SymbolNavigationEngine
         HashSet<string> visited,
         CancellationToken cancellationToken = default)
     {
-        var loc = method.Locations.FirstOrDefault(l => l.IsInSource);
+        var loc = method.Locations.FirstInOrderOrDefault(l => l.IsInSource);
         var filePath = loc?.SourceTree?.FilePath;
         var line = loc != null ? loc.GetLineSpan().StartLinePosition.Line + 1 : (int?)null;
 
@@ -1262,7 +1262,7 @@ public class SymbolNavigationEngine
             return node;
         }
 
-        var syntaxRef = method.DeclaringSyntaxReferences.FirstOrDefault();
+        var syntaxRef = method.DeclaringSyntaxReferences.FirstInOrderOrDefault();
         if (syntaxRef == null)
         {
             return node;
@@ -1302,7 +1302,7 @@ public class SymbolNavigationEngine
             var si = model.GetSymbolInfo(invocation, cancellationToken);
             // A call that binds to several candidates names none of them, so it is left out rather than guessed.
             var callee = si.Symbol as IMethodSymbol
-                ?? (si.CandidateSymbols.Length == 1 ? si.CandidateSymbols[0] as IMethodSymbol : null);
+                ?? (si.CandidateSymbols is [var onlyCandidate] ? onlyCandidate as IMethodSymbol : null);
             if (callee == null)
             {
                 continue;
@@ -2303,7 +2303,7 @@ public class SymbolNavigationEngine
     /// </summary>
     public static string BuildFindReferencesNextCall(string symbolName, string kind, IReadOnlyList<SemanticSymbolCandidate> candidates, Func<string, bool>? isCallable = null)
     {
-        var best = candidates.OrderBy(c => RankCandidate(c.Symbol)).FirstOrDefault();
+        var best = candidates.FirstInOrderByOrDefault(c => RankCandidate(c.Symbol));
         if (best == null)
         {
             return string.Empty;
@@ -2654,7 +2654,7 @@ public class SymbolNavigationEngine
 
         var member = resolved.Node;
         var docComment = member.GetLeadingTrivia()
-            .FirstOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
+            .FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
         // Use FullSpan: a documentation-comment trivia's Span starts after its leading "///" (or "/**") marker.
         var start = docComment != default ? docComment.FullSpan.Start : member.SpanStart;
         var end = member.Span.End;
