@@ -1038,6 +1038,7 @@ public class SymbolNavigationEngine
     /// already in this set cannot be fixed by adding a `using`, so the real problem is a missing
     /// qualifier, accessibility, or a genuinely different symbol.
     /// </summary>
+    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
     public async Task<FileUsingContext?> GetFileUsingContextAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {

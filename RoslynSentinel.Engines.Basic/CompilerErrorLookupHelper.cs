@@ -964,6 +964,7 @@ public static class CompilerErrorLookupHelper
         return editedFilePaths.Any(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
     }
 
+    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
     private static async Task<string> DescribeCs0122Async(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -1113,6 +1114,7 @@ public static class CompilerErrorLookupHelper
     /// This looks up the colliding symbol by name and, if found at a location other than the
     /// diagnostic's own (wrong) path, names that real file directly.
     /// </summary>
+    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
     private static async Task<string> DescribeDuplicateDefinitionAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
