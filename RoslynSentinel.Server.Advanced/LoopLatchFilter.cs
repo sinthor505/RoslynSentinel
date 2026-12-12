@@ -82,7 +82,7 @@ public static class LoopLatchFilter
     public static (string Code, string? Message, string? DiagnosticText) ReadFailure(CallToolResult result)
     {
         var code = ToolTelemetryRecorder.ExtractErrorCode(result);
-        var text = result.Content?.OfType<TextContentBlock>().Select(b => b.Text).FirstOrDefault(t => !string.IsNullOrEmpty(t));
+        var text = result.Content?.OfType<TextContentBlock>().Select(b => b.Text).FirstInOrderOrDefault(t => !string.IsNullOrEmpty(t));
         if (text is null)
         {
             return (code, null, null);

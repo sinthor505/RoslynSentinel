@@ -995,7 +995,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                 try
                 {
-                    var block = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().FirstOrDefault();
+                    var block = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().FirstInOrderOrDefault();
                     if (block is not null && TransportStamp.CanStamp(block.Text))
                     {
                         var workspaceVersion = context.Server.Services?.GetService<IWorkspaceManager>()?.WorkspaceVersion;

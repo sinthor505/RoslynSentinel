@@ -158,7 +158,7 @@ public static class ErrorPolicyFilter
             return true;
         }
 
-        var text = result.Content?.OfType<TextContentBlock>().Select(b => b.Text).FirstOrDefault(t => !string.IsNullOrEmpty(t));
+        var text = result.Content?.OfType<TextContentBlock>().Select(b => b.Text).FirstInOrderOrDefault(t => !string.IsNullOrEmpty(t));
         if (text is null)
         {
             return false;

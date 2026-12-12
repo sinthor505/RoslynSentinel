@@ -507,7 +507,7 @@ public static class ConsoleMode
                 return;
             }
 
-            var tool = toolsArr.FirstOrDefault(t =>
+            var tool = toolsArr.FirstInOrderOrDefault(t =>
                 string.Equals(t?["name"]?.GetValue<string>(), toolName, StringComparison.OrdinalIgnoreCase));
 
             if (tool is null)

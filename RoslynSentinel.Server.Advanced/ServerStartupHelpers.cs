@@ -459,7 +459,7 @@ public static class ServerStartupHelpers
 
         var server = app.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.Server.IServer>();
         var bound = server.Features.Get<Microsoft.AspNetCore.Hosting.Server.Features.IServerAddressesFeature>()
-            ?.Addresses.FirstOrDefault();
+            ?.Addresses.FirstInOrderOrDefault();
         if (bound is null || !Uri.TryCreate(bound.Replace("[::]", "localhost").Replace("0.0.0.0", "localhost"), UriKind.Absolute, out var uri))
         {
             throw new InvalidOperationException(

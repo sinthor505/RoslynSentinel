@@ -815,10 +815,10 @@ public static class ToolArgumentValidator
             }
 
             // Repair only when exactly one match exists.
-            if (caseInsensitiveMatches.Count == 1)
+            if (caseInsensitiveMatches is [var onlyMatch])
             {
                 (repairs ??= new System.Collections.Generic.List<(string, string)>())
-                    .Add((argument.Key, caseInsensitiveMatches[0]));
+                    .Add((argument.Key, onlyMatch));
             }
             else if (caseInsensitiveMatches.Count == 0 &&
                      EnumValueAliases.TryGetValue(toolName, out var toolAliases) &&

@@ -27,7 +27,7 @@ internal sealed class ToolSurfaceFilterBuilder
     /// <summary>Returns the builder registered in <paramref name="services"/>, registering it and the filter factory on first use.</summary>
     public static ToolSurfaceFilterBuilder GetOrAdd(IServiceCollection services)
     {
-        var existing = services.FirstOrDefault(d => d.ServiceType == typeof(ToolSurfaceFilterBuilder))?.ImplementationInstance as ToolSurfaceFilterBuilder;
+        var existing = services.FirstInOrderOrDefault(d => d.ServiceType == typeof(ToolSurfaceFilterBuilder))?.ImplementationInstance as ToolSurfaceFilterBuilder;
         if (existing is not null)
         {
             return existing;

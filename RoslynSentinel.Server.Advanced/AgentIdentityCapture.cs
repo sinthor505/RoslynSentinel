@@ -179,7 +179,7 @@ public static class AgentIdentityCapture
             }
         }
 
-        return candidates.Count > 0 ? candidates[0] : null;
+        return candidates is [var first, ..] ? first : null;
     }
 
     // InspectSymbol names no symbol: contextSnippet is a source line such as "public int Bar(int x)". Its identifier tokens are candidates in
