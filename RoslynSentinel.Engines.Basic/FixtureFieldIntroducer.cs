@@ -11,6 +11,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -257,12 +258,12 @@ public static class FixtureFieldIntroducer
     /// </summary>
     private static async Task<ExpressionSyntax?> FindInitializationSourceAsync(Solution solution, IFieldSymbol field, CancellationToken cancellationToken)
     {
-        if (field.DeclaringSyntaxReferences.Length != 1)
+        if (field.DeclaringSyntaxReferences is not [var declarationRef])
         {
             return null;
         }
 
-        var declaratorNode = await field.DeclaringSyntaxReferences[0].GetSyntaxAsync(cancellationToken);
+        var declaratorNode = await declarationRef.GetSyntaxAsync(cancellationToken);
         if (declaratorNode is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Variables.Count: 1, Parent: FieldDeclarationSyntax } } declarator)
         {
             return null;
@@ -421,7 +422,9 @@ public static class FixtureFieldIntroducer
     /// </summary>
     private static async Task<string?> TryAddPlanAsync(Solution solution, string? solutionRoot, INamedTypeSymbol holder, IFieldSymbol oldField, ExpressionSyntax source, ForwarderMethod forwarder, string template, HashSet<string> plannedNames, Dictionary<DocumentId, SortedDictionary<int, StringBuilder>> editsByDocument, List<IntroducedField> introduced, CancellationToken cancellationToken)
     {
-        if (await oldField.DeclaringSyntaxReferences[0].GetSyntaxAsync(cancellationToken) is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax fieldDeclaration } } declarator)
+        var declaringReference = SingleElement.OrAmbiguous(oldField.DeclaringSyntaxReferences, "field", oldField.Name);
+        if (declaringReference is null
+            || await declaringReference.GetSyntaxAsync(cancellationToken) is not VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: FieldDeclarationSyntax fieldDeclaration } } declarator)
         {
             return null;
         }

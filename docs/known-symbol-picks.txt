@@ -94,8 +94,6 @@
 1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::FindTakenMember
 2	RoslynSentinel.Engines.Basic/EditImpactSymbolDiff.cs::PairRenames
-1	RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs::FindInitializationSourceAsync
-1	RoslynSentinel.Engines.Basic/FixtureFieldIntroducer.cs::TryAddPlanAsync
 1	RoslynSentinel.Engines.Basic/ForwarderSiteRetargeter.cs::ResolveInstanceReceiver
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::IsDeclarationStillPresentAsync
@@ -118,15 +116,10 @@
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FixMismatchedNamespacesAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::PreviewMoveFileToNamespaceFolderAsync
 2	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync
-2	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::DescribeDeclaration
-1	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::GetInverseAliasTargets
-1	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::GetRecordPrimaryParameter
-1	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::IsPassThrough
 3	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::ResolveBoolMemberAsync
 2	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::BuildCrefParameterList
 1	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::FindInterfaceDeclarationOfPairAsync
 3	RoslynSentinel.Engines.Basic/SignatureEditEngine.cs::RemoveConstructorParameterAsync
-1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::FindNamedSymbolInSnippetAsync
 2	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::FindSymbolAtSnippetAsync
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::InspectSpan
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::MapRecordParameterToProperty

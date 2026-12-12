@@ -174,8 +174,8 @@ public class SemanticReplaceEngine
     {
         if (property.IsIndexer
             || property.ContainingType is null
-            || property.DeclaringSyntaxReferences.Length != 1
-            || property.DeclaringSyntaxReferences[0].GetSyntax() is not PropertyDeclarationSyntax declaration)
+            || property.DeclaringSyntaxReferences is not [var declarationRef]
+            || declarationRef.GetSyntax() is not PropertyDeclarationSyntax declaration)
         {
             return null;
         }
@@ -211,8 +211,8 @@ public class SemanticReplaceEngine
     {
         if (candidate.IsIndexer
             || candidate.Type.SpecialType != SpecialType.System_Boolean
-            || candidate.DeclaringSyntaxReferences.Length != 1
-            || candidate.DeclaringSyntaxReferences[0].GetSyntax() is not PropertyDeclarationSyntax declaration)
+            || candidate.DeclaringSyntaxReferences is not [var declarationRef]
+            || declarationRef.GetSyntax() is not PropertyDeclarationSyntax declaration)
         {
             return false;
         }
@@ -332,12 +332,10 @@ public class SemanticReplaceEngine
         // Handle property symbols
         if (symbol is IPropertySymbol propSymbol)
         {
-            if (propSymbol.DeclaringSyntaxReferences.Length != 1)
+            if (propSymbol.DeclaringSyntaxReferences is not [var syntaxRef])
             {
                 return null;
             }
-
-            var syntaxRef = propSymbol.DeclaringSyntaxReferences[0];
             var syntax = syntaxRef.GetSyntax(cancellationToken);
 
             if (syntax is PropertyDeclarationSyntax propDecl)
@@ -369,12 +367,10 @@ public class SemanticReplaceEngine
         // Handle field symbols
         if (symbol is IFieldSymbol fieldSymbol)
         {
-            if (fieldSymbol.DeclaringSyntaxReferences.Length != 1)
+            if (fieldSymbol.DeclaringSyntaxReferences is not [var syntaxRef])
             {
                 return null;
             }
-
-            var syntaxRef = fieldSymbol.DeclaringSyntaxReferences[0];
             var syntax = syntaxRef.GetSyntax(cancellationToken);
 
             if (syntax is VariableDeclaratorSyntax varDecl)
@@ -1154,8 +1150,8 @@ public class SemanticReplaceEngine
     /// <summary>For a record positional property, the primary constructor parameter declared by the same ParameterSyntax; else null.</summary>
     private static IParameterSymbol? GetRecordPrimaryParameter(IPropertySymbol property, CancellationToken cancellationToken)
     {
-        if (property.DeclaringSyntaxReferences.Length != 1
-            || property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken) is not ParameterSyntax { Parent: ParameterListSyntax { Parent: RecordDeclarationSyntax } } parameterSyntax)
+        if (property.DeclaringSyntaxReferences is not [var declarationRef]
+            || declarationRef.GetSyntax(cancellationToken) is not ParameterSyntax { Parent: ParameterListSyntax { Parent: RecordDeclarationSyntax } } parameterSyntax)
         {
             return null;
         }

@@ -293,7 +293,7 @@ public static class SnippetSymbolLocator
         var symbols = SymbolsNamedInSpan(root, model, new TextSpan(match.Start, match.Length), symbolName, cancellationToken);
         if (symbols.Count <= 1)
         {
-            return symbols.FirstOrDefault();
+            return symbols is [var only] ? only : null;
         }
 
         var candidates = new List<AmbiguousCandidate>();
