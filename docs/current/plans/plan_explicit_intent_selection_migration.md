@@ -1,6 +1,6 @@
 # Plan: selection intent is explicit in code, part B: migration, ban rollout, ratchet retirement
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-4 done (9da72122, 30227e6f, f257fe19, 0605de33); part A IMPLEMENTED (49f02679); Step 5 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-5 done (9da72122, 30227e6f, f257fe19, 0605de33, Step 5 commits listed there); part A IMPLEMENTED (49f02679); Step 6 next. Run: owner away, batched. Part B of the intent-selection programme: 10 steps, no owner questions open, independent readiness review clean after 4 rounds; gated on part A (`plan_explicit_intent_selection_helpers`) being IMPLEMENTED. Step 4 (the Git pilot) is out-of-run until the dispatcher restarts the server.
 
 **Part of:** the intent-selection programme; part A is plan `plan_explicit_intent_selection_helpers` (helper family, `SemanticFindReplace` extension fix, reviewed classification), which this plan depends on. Plans are referenced by id, not by link, because a closed plan moves to `closed/`.
 
@@ -243,6 +243,7 @@ Sizing (tiers as in Grounding):
 - Done when: per project the same as Step 4; all 12 removed from `NotYetEnforced`.
 - Defaults: one `RunTest` at a time; a project that forces a RESCOPE is skipped, listed in the report and left in `NotYetEnforced` (the wave continues; the plan then closes as PARTIAL, Step 10).
 - Effort: M
+- Done: e42e055f, dd5e719f, e4e9dfa4, e1e152f7, b193b690, 86aeb272, a182811e, e274a736, 377981a1, 16968c4c, 7bbdb35a, 30d4f40b (only Services.Basic 33, Server.Advanced 6, AgentLoop 9, Engines.RoslynFeatures 4, PlanStepRunner 1 had sites; 0 skipped, 0 hand fixes). Follow-up ba22187e: `PathComparisonRatchetTests.ScanMethodNames` includes the helper names (a strict ratchet outside D11 lost 3 counted scans to the rename).
 
 ### Step 6 - Common and Engines.Core
 - Files: the two csprojs, their files with sites (about 70 call lines), `IntentSelectionBanTests.cs`.
