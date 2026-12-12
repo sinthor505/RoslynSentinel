@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15, 4, 5, 6, 7 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15, 4, 5, 6, 7, 10, 8 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -519,6 +519,7 @@ the last step does not search for `NotImplementedException`.
 - Defaults: a replace whose `existingAttribute` has argument text matches the attribute's source text without brackets, whitespace
   normalised (Q25); no match is `NotFound` as today.
 - Effort: M. Lane: test-writer, then implementer-senior.
+- Done: 21e31201 (single-route replace now writes a minimal text edit like the batch route and rejects comments in `newAttribute` with `ToolInvalidArgumentException`; replace-with-several worked, no RESCOPE; INBOX line: batch remove with no match is a silent no-op)
 
 ### Step 9 - Attribute removal report, description and budget (Q7; T9)
 - Files: `RoslynSentinel.Services.Basic/Refactoring/RefactoringStructuralService.cs` (1611; `ModifyAttribute` `:1228`, success text
@@ -567,6 +568,7 @@ the last step does not search for `NotImplementedException`.
   lowers the baselines.
 - Defaults: a snippet that matches nothing keeps today's `NotFound`.
 - Effort: M. Lane: test-writer, then implementer-senior. Pairs with: Step 8.
+- Done: 789e68a2 (T11 corpus note: `class Outer { class Outer {} }` is illegal, CS0542; tests use `Outer<T>` containing `Outer`. `ResolveBySnippetWithWarning` has 8 direct references in 4 files, not about 59. The shadowed-local-function hint is null when a snippet keeps the local function.)
 
 ### Step 11 - NamedArguments refuses an id declared at several source locations (Q9; T12)
 - Files: `RoslynSentinel.Engines.Basic/NamedArgumentsEngine.cs` (502), `RoslynSentinel.Tests.Engines.Basic/NamedArgumentsDuplicateIdTests.cs` (new).

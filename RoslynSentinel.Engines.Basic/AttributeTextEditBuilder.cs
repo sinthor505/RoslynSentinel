@@ -83,7 +83,7 @@ public static class AttributeTextEditBuilder
         return edits;
     }
 
-    private static string DuplicateKey(AttributeSyntax attribute) => attribute.WithoutTrivia().NormalizeWhitespace().ToString();
+    private static string DuplicateKey(AttributeSyntax attribute) => string.Join(" ", attribute.DescendantTokens().Select(token => token.Text));
 
     /// <summary>
     /// Builds the insertion of <paramref name="newList"/> as a new attribute list on <paramref name="target"/>, after any
@@ -194,7 +194,7 @@ public static class AttributeTextEditBuilder
             .ToList();
     }
 
-    private static string? ArgumentListKey(AttributeArgumentListSyntax? arguments) => arguments?.WithoutTrivia().NormalizeWhitespace().ToString();
+    private static string? ArgumentListKey(AttributeArgumentListSyntax? arguments) => arguments is null ? null : string.Join(" ", arguments.DescendantTokens().Select(token => token.Text));
 
     private static string CoreAttributeName(string name)
     {
