@@ -329,6 +329,7 @@ public class BasicRefactoringEngine
         }
 
         var fileBaseName = Path.GetFileNameWithoutExtension(document.FilePath ?? document.Name);
+        // TODO: allTypes[0] is guarded by the earlier allTypes.Count <= 1 return; a list pattern would need a new throw message, left as an index (plan_explicit_intent_selection_migration)
         var primaryType = allTypes.FirstInOrderOrDefault(t => t.Identifier.Text == fileBaseName) ?? allTypes[0];
         var typesToMove = allTypes.Where(t => t != primaryType).ToList();
         if (typesToMove.Count == 0)

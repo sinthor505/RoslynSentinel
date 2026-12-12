@@ -159,6 +159,7 @@ public static class CrefQualifier
                 }
 
                 var info = model.GetSymbolInfo(cref, ct);
+                // TODO: H1 pick (Symbol ?? first candidate) not moved to CandidateSymbolPick.FromSymbolInfo: it returns null when candidates have different containing types, which changes behaviour here (plan_explicit_intent_selection_migration)
                 var bound = info.Symbol ?? (info.CandidateSymbols.Length > 0 ? info.CandidateSymbols[0] : null);
                 var boundId = bound?.OriginalDefinition.GetDocumentationCommentId();
                 return expectedDocId is not null && boundId is not null && boundId == expectedDocId;
