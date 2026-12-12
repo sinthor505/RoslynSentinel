@@ -330,7 +330,7 @@ public class OutParamRefactoringEngine
     private static BlockSyntax BlockFromExpressionBody(
         SyntaxNode declaration, ArrowExpressionClauseSyntax arrow, SyntaxToken semicolon, bool isVoid, string eol)
     {
-        var indent = declaration.GetLeadingTrivia().LastOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)).ToString();
+        var indent = declaration.GetLeadingTrivia().LastInOrderOrDefault(t => t.IsKind(SyntaxKind.WhitespaceTrivia)).ToString();
         var expression = arrow.Expression.WithoutTrivia();
         var statement = expression is ThrowExpressionSyntax thrown ? $"throw {thrown.Expression};"
             : isVoid ? $"{expression};"
@@ -370,7 +370,7 @@ public class OutParamRefactoringEngine
         var newStmts = localDecls.Concat(stmts);
 
         // Only a void method can fall off the end; a non-void one already returns or throws on every path.
-        if (isVoid && stmts.LastOrDefault() is not (ReturnStatementSyntax or ThrowStatementSyntax))
+        if (isVoid && stmts.LastInOrderOrDefault() is not (ReturnStatementSyntax or ThrowStatementSyntax))
         {
             newStmts = newStmts.Append(SyntaxFactory.ParseStatement($"return ({string.Join(", ", outParamNames)});\n")
                 .WithLeadingTrivia(SyntaxFactory.TriviaList(SyntaxFactory.Whitespace("    "))));
