@@ -148,7 +148,7 @@ public class MsToolAugmentEngine
         bool isReadOnly = field.Modifiers.Any(m => m.IsKind(SyntaxKind.ReadOnlyKeyword));
         bool isStatic = field.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword));
         var fieldType = field.Declaration.Type;
-        var varDecl = field.Declaration.Variables.First(v => v.Identifier.Text == fieldName);
+        var varDecl = field.Declaration.Variables.ExactlyOne(v => v.Identifier.Text == fieldName);
         var initializer = varDecl.Initializer;
 
         // ── Step 1: rename all usages of fieldName -> backingName in the tree
@@ -1612,12 +1612,12 @@ new DocumentChangeSet { [filePath] = updatedContent },
             // has no way to detect from a success response. Refuse and point at the ambiguity
             // instead of guessing a narrower scope than the caller likely intended (confirmed
             // regression: ContosoOrders BuildOrderSummary/ComputeTotals).
-            if (stmtsInSelection.Count == 1
+            if (stmtsInSelection is [var onlyLoopBodyStmt]
                 && block.Statements.Count > 1
                 && block.Parent is ForEachStatementSyntax or ForStatementSyntax
                     or WhileStatementSyntax or DoStatementSyntax)
             {
-                var single = stmtsInSelection[0];
+                var single = onlyLoopBodyStmt;
                 var loopLocalNames = new HashSet<string>(
                     block.Parent switch
                     {
@@ -1659,12 +1659,12 @@ new DocumentChangeSet { [filePath] = updatedContent },
             // `decimal runningTotal = 0m;` alone was matched and extracted, leaving the `foreach`
             // that actually accumulates into `runningTotal` -> two statements later in the same
             // block -> behind in the caller).
-            if (stmtsInSelection.Count == 1
+            if (stmtsInSelection is [var onlyLoopBeforeStmt]
                 && block.Statements.Count > 1
                 && block.Parent is not (ForEachStatementSyntax or ForStatementSyntax
                     or WhileStatementSyntax or DoStatementSyntax))
             {
-                var single = stmtsInSelection[0];
+                var single = onlyLoopBeforeStmt;
                 var singleIndex = block.Statements.IndexOf(single);
                 var laterLoop = singleIndex >= 0
                     ? block.Statements.Skip(singleIndex + 1)
@@ -1786,8 +1786,8 @@ new DocumentChangeSet { [filePath] = updatedContent },
         if (!returnsValue && outVars.Count > 0)
         {
             returnsOutVars = true;
-            returnTypeStr = outVars.Count == 1
-                ? outVars[0].TypeStr
+            returnTypeStr = outVars is [var onlyOutVarA]
+                ? onlyOutVarA.TypeStr
                 : $"({string.Join(", ", outVars.Select(v => $"{v.TypeStr} {v.Name}"))})";
         }
 
@@ -1842,8 +1842,8 @@ new DocumentChangeSet { [filePath] = updatedContent },
 
         if (returnsOutVars)
         {
-            var returnExpr = outVars.Count == 1
-                ? outVars[0].Name
+            var returnExpr = outVars is [var onlyOutVarB]
+                ? onlyOutVarB.Name
                 : $"({string.Join(", ", outVars.Select(v => v.Name))})";
             sb.AppendLine($"    return {returnExpr};");
         }
@@ -1872,8 +1872,8 @@ new DocumentChangeSet { [filePath] = updatedContent },
             // assigned, not re-declared. Per-element `var` correctly expresses a mix of both in a
             // single deconstruction (e.g. `(existing, var fresh) = Method();`).
             var declaredOutNames = new HashSet<string>(declaredOutVars.Select(v => v.Name));
-            var targetExpr = outVars.Count == 1
-                ? (declaredOutNames.Contains(outVars[0].Name) ? $"var {outVars[0].Name}" : outVars[0].Name)
+            var targetExpr = outVars is [var onlyOutVarC]
+                ? (declaredOutNames.Contains(onlyOutVarC.Name) ? $"var {onlyOutVarC.Name}" : onlyOutVarC.Name)
                 : $"({string.Join(", ", outVars.Select(v => declaredOutNames.Contains(v.Name) ? $"var {v.Name}" : v.Name))})";
             callText = $"{targetExpr} = {invocation};";
         }
