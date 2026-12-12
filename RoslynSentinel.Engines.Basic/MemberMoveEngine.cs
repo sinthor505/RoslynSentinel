@@ -721,6 +721,7 @@ public class MemberMoveEngine
 
                 var symbolInfo = semanticModel.GetSymbolInfo(identifier);
                 // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
+                // TODO: CandidateSymbolPick.FromSymbolInfo returns null for candidates in different containing types, which would silently skip a dependency here; decide the refusal first.
                 var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
                 // A name shared with a moved overload stays in siblingsByName when another overload stays behind, so the symbol itself decides.
                 // Only real members count: a parameter, local or local function that shares a sibling's name also has ContainingType == classSymbol.
@@ -738,7 +739,7 @@ public class MemberMoveEngine
 
                 if (resolved is IFieldSymbol sourceField && targetClassSymbol != null)
                 {
-                    var targetField = targetClassSymbol.GetMembers(sourceField.Name).OfType<IFieldSymbol>().FirstOrDefault();
+                    var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol.GetMembers(sourceField.Name).OfType<IFieldSymbol>(), "Field", sourceField.Name);
                     if (targetField != null)
                     {
                         bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
@@ -808,6 +809,7 @@ public class MemberMoveEngine
             {
                 var symbolInfo = model.GetSymbolInfo(identifier);
                 // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
+                // TODO: CandidateSymbolPick.FromSymbolInfo returns null for candidates in different containing types, which would drop a referenced symbol here; decide the refusal first.
                 var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
                 if (resolved != null)
                 {
@@ -883,7 +885,7 @@ public class MemberMoveEngine
     {
         if (companion is IMethodSymbol && classSymbol.GetMembers(companion.Name).Length > 1
                 // TODO: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.
-                && companion.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is MethodDeclarationSyntax declaration)
+                && companion.DeclaringSyntaxReferences.AnyOneOrDefault()?.GetSyntax() is MethodDeclarationSyntax declaration)
         {
             return MemberSelection.SignatureOf(declaration);
         }

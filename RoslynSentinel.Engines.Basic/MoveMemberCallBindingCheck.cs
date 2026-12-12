@@ -75,11 +75,11 @@ public static class MoveMemberCallBindingCheck
                 return Fail($"the moved member '{moved.Name}' has no documentation id");
             }
 
-            sourceProject ??= moved.DeclaringSyntaxReferences.Select(r => original.GetDocument(r.SyntaxTree)?.Project.Name).FirstOrDefault(n => n != null);
+            sourceProject ??= moved.DeclaringSyntaxReferences.Select(r => original.GetDocument(r.SyntaxTree)?.Project.Name).AnyOneOrDefault(n => n != null);
             names.Add(moved.Name);
             if (moved is INamedTypeSymbol movedType)
             {
-                var newType = target.GetTypeMembers(movedType.Name, movedType.Arity).FirstOrDefault();
+                var newType = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(target.GetTypeMembers(movedType.Name, movedType.Arity), "Type", movedType.Name);
                 if (newType is null)
                 {
                     return Fail($"the moved type '{moved.Name}' was not found in the target after the move");

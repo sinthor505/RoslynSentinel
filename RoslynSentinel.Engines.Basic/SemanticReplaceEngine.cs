@@ -121,9 +121,9 @@ public class SemanticReplaceEngine
             }
 
             // Check for expression-bodied properties (public bool X => ...)
-            if (propSymbol.DeclaringSyntaxReferences.Length > 0)
+            if (propSymbol.DeclaringSyntaxReferences is [var propFirstRef, ..])
             {
-                var propSyntax = await propSymbol.DeclaringSyntaxReferences[0].GetSyntaxAsync(ct);
+                var propSyntax = await propFirstRef.GetSyntaxAsync(ct);
                 if (propSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax propDecl && propDecl.ExpressionBody != null)
                 {
                     return (null, new ResultError(ToolErrorCode.TargetIneligible, "Property is expression-bodied; inverting a computed property is not meaningful. " + AliasRetargetHint));
@@ -131,9 +131,9 @@ public class SemanticReplaceEngine
             }
 
             // Check for custom accessor bodies (includes expression-bodied accessors)
-            if (propSymbol.GetMethod != null && propSymbol.GetMethod.DeclaringSyntaxReferences.Length > 0)
+            if (propSymbol.GetMethod is { DeclaringSyntaxReferences: [var getFirstRef, ..] })
             {
-                var getSyntax = await propSymbol.GetMethod.DeclaringSyntaxReferences[0].GetSyntaxAsync(ct);
+                var getSyntax = await getFirstRef.GetSyntaxAsync(ct);
                 if (getSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
@@ -141,9 +141,9 @@ public class SemanticReplaceEngine
                 }
             }
 
-            if (propSymbol.SetMethod != null && propSymbol.SetMethod.DeclaringSyntaxReferences.Length > 0)
+            if (propSymbol.SetMethod is { DeclaringSyntaxReferences: [var setFirstRef, ..] })
             {
-                var setSyntax = await propSymbol.SetMethod.DeclaringSyntaxReferences[0].GetSyntaxAsync(ct);
+                var setSyntax = await setFirstRef.GetSyntaxAsync(ct);
                 if (setSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
@@ -769,7 +769,7 @@ public class SemanticReplaceEngine
 
                 var node = parsed.Root.FindNode(span, findInsideTrivia: true, getInnermostNodeForTie: true);
                 var identifier = node as IdentifierNameSyntax
-                    ?? node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().FirstOrDefault(i => i.Span == span);
+                    ?? RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Where(i => i.Span == span), "Identifier", span.ToString());
                 if (identifier is null)
                 {
                     var line = parsed.Text.Lines.GetLinePosition(span.Start).Line + 1;
@@ -803,7 +803,7 @@ public class SemanticReplaceEngine
         if (symbol is IPropertySymbol propSymbol && IsAliasRetarget(propSymbol, newName))
         {
             var containingType = propSymbol.ContainingType!;
-            var newNameSymbol = containingType.GetMembers(newName).FirstOrDefault();
+            var newNameSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(containingType.GetMembers(newName), "Member", newName);
             if (newNameSymbol is not null && newNameSymbol.DeclaredAccessibility == Accessibility.Private)
             {
                 // Use SemanticModel.IsAccessible to check if newNameSymbol is accessible from each site location.
@@ -816,6 +816,7 @@ public class SemanticReplaceEngine
                     }
 
                     // Find the document for this site
+                    // TODO: file names repeat across projects, so OrAmbiguous would throw on a legitimate multi-match; needs a path-based lookup or a first-match decision.
                     var doc = DocumentLookup.FindDocumentOrNull(solution, site.FilePath) ?? solution.Projects.SelectMany(p => p.Documents).FirstOrDefault(d => d.Name == site.FilePath);
                     if (doc is null)
                     {
@@ -1174,7 +1175,7 @@ public class SemanticReplaceEngine
     private static ArgumentSyntax? FindArgumentFor(ArgumentListSyntax argumentList, IParameterSymbol parameter)
     {
         var arguments = argumentList.Arguments;
-        var named = arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name);
+        var named = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(arguments.Where(a => a.NameColon?.Name.Identifier.ValueText == parameter.Name), "Named argument", parameter.Name);
         if (named is not null)
         {
             return named;
