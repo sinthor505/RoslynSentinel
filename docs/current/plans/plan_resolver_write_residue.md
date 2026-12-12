@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** IN PROGRESS 2026-12-11. Steps 1-16 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1-19 and 21 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef, f4a569d2, 2153a047, a8ce6735, f47b6fed, 9efd2061, 789e68a2, 21e31201, 45ee33d3, a266442c, a6dee313, a702873d, 68f7756f, 63aa7ab3, 85ce6635, 9b9b8825, f72f6869, 123f7893). Full run at 8c78b834: 0 failures. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -545,7 +545,7 @@ the last step does not search for `NotImplementedException`.
   `ArchitectureDocFreshnessTests` and `ModifyAttributeBatchTests` pass; `Build` 0 errors.
 - Defaults: the budget is raised, never the sentence cut below stating both facts; ties go to the shorter wording.
 - Effort: M. Lane: test-writer, then implementer-senior. Overlap check: `RefactoringStructuralService.cs` (Execution rules).
-- Done: 45ee33d3 (budget and doc-freshness tests passed untouched, no raise or regeneration; the new test file uses the literal `"ModifyAttribute"` instead of the constant, harmless)
+- Done: 45ee33d3 (plan gap found by the fast run: the changed `AttributeNameClause` also changes the `ModifyAttribute` hash in the tool-surface goldens of `Tests.Harness` and `Tests.ModelEval` (15 case files, 2 catalogs); regenerated with `ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1` in the commit after Step 21; budget and doc-freshness tests passed untouched, no raise or regeneration; the new test file uses the literal `"ModifyAttribute"` instead of the constant, harmless)
 
 ### Step 10 - Local-function precedence and nested same-named types (Q15; T10, T11)
 - Files: `RoslynSentinel.Engines.Basic/MemberEditEngine.cs`, `RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs` (1135),
@@ -707,6 +707,8 @@ Lane: implementer. Effort: S each.
   `SignatureEditEngine.cs` (`FindInterfaceDeclarationOfPairAsync` `:1180` LP), `AddMemberCallBindingCheck.cs` (`LocateNewMembersAsync` `:241`, `:249` LP).
 - **Step 23 (2 members):** `ForwarderSiteRetargeter.cs` (`ResolveInstanceReceiver` `:158` LP), `RoslynSentinel.Common/SymbolNotFoundDetail.cs` (`FindContainerFileAsync` `:94` LP; edit in place, no
   new code in `Common`).
+
+Done: Step 17 85ce6635, Step 18 9b9b8825, Step 19 f72f6869, Step 21 123f7893 (the helper swaps return null for a cross-type candidate set, the intended Q31 refusal; `TryAddPlanAsync` now returns null for a field with zero declaring references, which its only caller cannot reach).
 
 Check: members 5 + 6 + 4 + 4 + 3 + 7 + 4 + 2 = 35 (4 CL, 13 H1, 3 H2, 15 LP); 35 + 36 exceptions + 18 A, B and E = 89.
 
