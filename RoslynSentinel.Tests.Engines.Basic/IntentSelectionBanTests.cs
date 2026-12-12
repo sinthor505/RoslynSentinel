@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// <summary>
 /// Guards the RS0030 ban plumbing of plan_explicit_intent_selection_migration. BannedSymbols.txt must resolve and
 /// cover every banned Enumerable overload, RS0030 may only be suppressed with a justification, and every production
-/// project must either enforce the ban or be listed in NotYetEnforced.
+/// project must enforce the ban.
 /// </summary>
 [TestFixture]
 [Category("Ratchet")]
@@ -28,12 +28,6 @@ public class IntentSelectionBanTests
 
     private const string EnforceFlagLine = "<EnforceIntentSelection>true</EnforceIntentSelection>";
     private const string AllowedEditorconfigLine = "dotnet_diagnostic.RS0030.severity = error";
-
-    // Shrinks as plan_explicit_intent_selection_migration enables the ban per project; empty after its Step 8, then deleted.
-    private static readonly string[] NotYetEnforced =
-    {
-        "RoslynSentinel.Engines.Advanced",
-    };
 
     [Test]
     public void BannedSymbols_AllIdsResolve()
@@ -121,33 +115,22 @@ public class IntentSelectionBanTests
     }
 
     [Test]
-    public void ProductionProjects_AreEnforcingOrListed()
+    public void ProductionProjects_AreEnforcing()
     {
         var root = RepoRoot();
         var production = ProductionProjectNames();
+        Assert.That(production, Is.Not.Empty, "No production projects found; the scan must not pass on an empty set");
         var problems = new List<string>();
         foreach (var name in production)
         {
-            var enforcing = IsEnforcing(Path.Combine(root, name, name + ".csproj"));
-            var listed = Array.IndexOf(NotYetEnforced, name) >= 0;
-            if (enforcing == listed)
+            if (!IsEnforcing(Path.Combine(root, name, name + ".csproj")))
             {
-                problems.Add(enforcing
-                    ? name + " enforces the ban but is still listed in NotYetEnforced"
-                    : name + " neither enforces the ban nor is listed in NotYetEnforced");
-            }
-        }
-
-        foreach (var listedName in NotYetEnforced)
-        {
-            if (!production.Contains(listedName))
-            {
-                problems.Add(listedName + " is listed in NotYetEnforced but is not an existing production project");
+                problems.Add(name + " does not enforce the ban (its csproj lacks " + EnforceFlagLine + ")");
             }
         }
 
         Assert.That(problems, Is.Empty,
-            "Production projects out of step with NotYetEnforced: " + string.Join(" | ", problems));
+            "Production projects that do not enforce the intent-selection ban: " + string.Join(" | ", problems));
     }
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);

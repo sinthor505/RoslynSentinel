@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
   </PropertyGroup>
 
