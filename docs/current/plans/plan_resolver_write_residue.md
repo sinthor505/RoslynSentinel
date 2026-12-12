@@ -1,6 +1,6 @@
 # Plan: Basic writing tools stop picking the first of several matches (resolver plan 5)
 
-**Status:** APPROVED 2026-12-11. 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
+**Status:** IN PROGRESS 2026-12-11. Steps 1, 2, 3, 15 done (04555a45, e2ac61b9, 9eeb8ca9, 3a30c7ef). 25 steps in 14 waves fix the real wrong-target writes among the Basic picks, migrate 35 ad-hoc picks onto shared helpers and classify the rest of the Basic table; readiness review clean after three rounds.
 
 **Part of:** [plan_shared_symbol_resolver_refuses_wrong_targets](./plan_shared_symbol_resolver_refuses_wrong_targets.md), row 5 of its Progress table.
 
@@ -364,6 +364,7 @@ the last step does not search for `NotImplementedException`.
 - Done when: `Build` 0 errors and `FirstMatchRatchetTests` green with no baseline change.
 - Defaults: unspecified behaviour is a RESCOPE; an H2 over a `struct` element is not needed (`where T : class`).
 - Effort: S. Lane: implementer.
+- Done: 04555a45
 
 ### Step 2 - Part-aware lookup (text-neutral)
 - Files: `RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs` (73 lines), `RoslynSentinel.Engines.Core/Resolution/PartialMatch.cs` (new).
@@ -379,6 +380,7 @@ the last step does not search for `NotImplementedException`.
   dispatcher if the refactor moves picks; Execution rules, Ratchet).
 - Defaults: the collapse key stays as is; an interface pair keeps its current handling.
 - Effort: S. Lane: implementer.
+- Done: e2ac61b9
 
 ### Step 3 - Tests T1, T2, T3
 - Files: `RoslynSentinel.Tests.Resolution/CandidateSymbolPickTests.cs` (new), `SingleElementTests.cs` (new), `NameTargetLookupPartsTests.cs` (new).
@@ -390,6 +392,7 @@ the last step does not search for `NotImplementedException`.
 - Done when: the three classes pass (dispatcher runs `RunTest`).
 - Defaults: assert type and structured fields only.
 - Effort: S. Lane: test-writer. Pairs with: Step 15.
+- Done: 9eeb8ca9
 
 ### Step 4 - SafeDelete and Member(remove) delete the selected part (Q4, Q24, Q32; T5)
 - Files: `RoslynSentinel.Engines.Basic/StructuralRefinementEngine.cs` (470), `RoslynSentinel.Engines.Basic/MemberEditEngine.cs` (1442, caller `:897`),
@@ -655,6 +658,7 @@ the last step does not search for `NotImplementedException`.
 - Done when: `Build` 0 errors; four markers present.
 - Defaults: no code change.
 - Effort: S. Lane: implementer. Pairs with: Step 3.
+- Done: 3a30c7ef
 
 ### Steps 16-23 - Migration of 35 ad-hoc picks (Q3, Q18, Q21, Q22, Q23, Q31; T18)
 Each of Steps 16-23 is its own step with its own commit; the lines below are their Files and Change, and the common fields are
