@@ -56,9 +56,9 @@ public static class SnippetSymbolLocator
             throw SeveralDeclarations(document, text, declared);
         }
 
-        if (declared.Count == 1)
+        if (declared is [var onlyDeclared1])
         {
-            return MapRecordParameterToProperty(model.GetDeclaredSymbol(declared[0].Node, cancellationToken));
+            return MapRecordParameterToProperty(model.GetDeclaredSymbol(onlyDeclared1.Node, cancellationToken));
         }
 
         return ResolveAtStart(document, root, model, text, match.Start, cancellationToken);
@@ -105,9 +105,9 @@ public static class SnippetSymbolLocator
             throw SeveralDeclarations(document, text, declared);
         }
 
-        if (declared.Count == 1)
+        if (declared is [var onlyDeclared2])
         {
-            return MapRecordParameterToProperty(model.GetDeclaredSymbol(declared[0].Node, cancellationToken));
+            return MapRecordParameterToProperty(model.GetDeclaredSymbol(onlyDeclared2.Node, cancellationToken));
         }
 
         var pos = SkipLeadingWhitespace(text, match.Start);
@@ -128,9 +128,9 @@ public static class SnippetSymbolLocator
                 : [model.GetDeclaredSymbol(declaration, cancellationToken)];
 
             var hit = candidates.Select(MapRecordParameterToProperty).Where(Matches).Take(2).ToList();
-            if (hit.Count == 1)
+            if (hit is [var onlyHit])
             {
-                return hit[0];
+                return onlyHit;
             }
         }
 
@@ -429,8 +429,8 @@ public static class SnippetSymbolLocator
         var declared = Outermost(DeclaredInSpan(root, span));
         if (declared.Count > 0)
         {
-            return declared.Count == 1
-                ? MapRecordParameterToProperty(model.GetDeclaredSymbol(declared[0].Node, cancellationToken))
+            return declared is [var onlyDeclared3]
+            ? MapRecordParameterToProperty(model.GetDeclaredSymbol(onlyDeclared3.Node, cancellationToken))
                 : null;
         }
 
@@ -453,7 +453,7 @@ public static class SnippetSymbolLocator
 
         var atStart = MapRecordParameterToProperty(model.GetDeclaredSymbol(node, cancellationToken)
             ?? model.GetSymbolInfo(node, cancellationToken).Symbol);
-        return atStart ?? (named.Count == 1 ? named[0].Symbol : null);
+        return atStart ?? (named is [var onlyNamed] ? onlyNamed.Symbol : null);
     }
 
     /// <summary>
@@ -477,7 +477,7 @@ public static class SnippetSymbolLocator
             if (symbol == null)
             {
                 var info = model.GetSymbolInfo(parent, cancellationToken);
-                symbol = info.Symbol ?? (info.CandidateSymbols.Length == 1 ? info.CandidateSymbols[0] : null);
+                symbol = info.Symbol ?? (info.CandidateSymbols is [var onlyCandidate] ? onlyCandidate : null);
             }
 
             symbol = MapRecordParameterToProperty(symbol);
@@ -584,7 +584,7 @@ public static class SnippetSymbolLocator
                ?? model.GetSymbolInfo(node, cancellationToken).Symbol
                ?? node.DescendantNodes().OfType<VariableDeclaratorSyntax>()
                       .Select(v => model.GetDeclaredSymbol(v, cancellationToken))
-                      .FirstOrDefault(s => s != null));
+                      .FirstInOrderOrDefault(s => s != null));
     }
 
     /// <summary>The member-level declarations whose name starts inside the span, in document order.</summary>
@@ -646,7 +646,7 @@ public static class SnippetSymbolLocator
             var snippet = text.ToString(TextSpan.FromBounds(name.SpanStart, end)).TrimEnd();
             var isUnique = SnippetLookup.TryResolve(text, snippet, null, null, out _, out _);
             var lineBefore = !isUnique && line.LineNumber > 0 ? text.Lines[line.LineNumber - 1].ToString().Trim() : null;
-            var container = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstOrDefault()?.Identifier.ValueText;
+            var container = node.Ancestors().OfType<BaseTypeDeclarationSyntax>().FirstInOrderOrDefault()?.Identifier.ValueText;
             // Resolving the retry snippet again must declare this member alone.
             bool Selects(string retry)
             {
@@ -657,7 +657,7 @@ public static class SnippetSymbolLocator
 
                 var match = result.Matches.Single();
                 var found = Outermost(DeclaredInSpan(node.SyntaxTree.GetRoot(), new TextSpan(match.Start, match.Length)));
-                return found.Count == 1 && found[0].Node == node;
+                return found is [var onlyFound] && onlyFound.Node == node;
             }
 
             var widened = CandidateSelectionBuilder.WidenedSnippet(text, new TextSpan(name.SpanStart, snippet.Length), Selects);
@@ -713,7 +713,7 @@ public static class SnippetSymbolLocator
             return s;
         }
 
-        var syntax = p.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+        var syntax = p.DeclaringSyntaxReferences.AnyOneOrDefault()?.GetSyntax();
         if (syntax is not ParameterSyntax { Parent: ParameterListSyntax { Parent: RecordDeclarationSyntax } })
         {
             return s;

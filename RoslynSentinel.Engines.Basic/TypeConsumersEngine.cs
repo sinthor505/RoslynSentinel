@@ -212,7 +212,7 @@ public sealed class TypeConsumersEngine
                     .Select(r => r.SyntaxTree.FilePath)
                     .Where(p => !string.IsNullOrEmpty(p))
                     .OrderBy(p => p, StringComparer.Ordinal)
-                    .FirstOrDefault() ?? string.Empty;
+                    .FirstInOrderOrDefault() ?? string.Empty;
                 var key = TypeUseWalker.KeyOf(type);
                 declared.TryAdd(key, new DeclaredTypeBuilder(key, filePath, kind.Value, type.TypeKind == TypeKind.Delegate));
             }

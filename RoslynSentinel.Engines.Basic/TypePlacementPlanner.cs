@@ -133,7 +133,7 @@ public static class TypePlacementPlanner
             }
 
             componentCandidates[ci] = candidates.ToArray();
-            componentPlacement[ci] = candidates.Count == 1 && string.Equals(candidates[0], declaringProject, StringComparison.Ordinal)
+            componentPlacement[ci] = candidates is [var onlyCandidate] && string.Equals(onlyCandidate, declaringProject, StringComparison.Ordinal)
                 ? Placement.Stays
                 : Placement.Moves;
         }
