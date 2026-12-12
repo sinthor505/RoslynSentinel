@@ -186,6 +186,9 @@ Implementer defaults added at step writing (2026-12-11, from the member inventor
 - **Q36:** a retry row that cannot be rendered by the shared renderer (`targetFilePath`, attribute argument text) carries facts only
   (Q10 B); the `ExtractConstant` rows carry the snippet and line.
 
+**Run mode (implement-plan, 2026-12-11):** owner away, Batched, one orchestrator per plan wave; baseline start commit `a6b69d52`;
+tracker `.claude/handoff/2026-12-11_plan_resolver_write_residue_1a89f1e4.progress.md`.
+
 **Readiness (plan-design): independent review clean at 50f806fc** (2026-12-11). A fresh reviewer found 8 blocking and 8 minor items in
 round 1 and 1 blocking and 5 minor in round 2; round 3 found all fixed and only the Status line and a Step 7 wording residue, both
 fixed afterwards. Not checked by the reviewer: the line anchors in `FirstMatchRatchetTests.cs`, the Step 6 (b) source re-route being
