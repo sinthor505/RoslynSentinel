@@ -33,7 +33,6 @@ public class IntentSelectionBanTests
     private static readonly string[] NotYetEnforced =
     {
         "RoslynSentinel.Engines.Advanced",
-        "RoslynSentinel.Engines.Basic",
     };
 
     [Test]
