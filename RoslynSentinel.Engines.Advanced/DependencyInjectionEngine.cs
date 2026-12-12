@@ -43,7 +43,7 @@ public class DependencyInjectionEngine
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found in {Path.GetFileName(filePath)}. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
         var reports = new List<DependencyReport>();
-        var constructor = classNode.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+        var constructor = classNode.Members.OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
 
         if (constructor != null)
         {
@@ -261,7 +261,7 @@ public class DependencyInjectionEngine
             .AddModifiers(SyntaxFactory.Token(SyntaxKind.PrivateKeyword), SyntaxFactory.Token(SyntaxKind.ReadOnlyKeyword));
 
         // 2. Update/Create constructor
-        var constructor = classNode.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+        var constructor = classNode.Members.OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
         var newParameter = SyntaxFactory.Parameter(SyntaxFactory.Identifier(dependencyName)).WithType(SyntaxFactory.ParseTypeName(dependencyType));
         var assignment = SyntaxFactory.ExpressionStatement(
             SyntaxFactory.AssignmentExpression(
@@ -285,7 +285,7 @@ public class DependencyInjectionEngine
             newClassNode = classNode.AddMembers(newConstructor);
         }
 
-        newClassNode = newClassNode.InsertNodesBefore(newClassNode.Members.First(), new[] { fieldDecl });
+        newClassNode = newClassNode.InsertNodesBefore(newClassNode.Members.FirstInOrder(), new[] { fieldDecl });
 
         var newRoot = root!.ReplaceNode(classNode, newClassNode);
         return new DocumentEditResult
@@ -627,7 +627,7 @@ public class DependencyInjectionEngine
                     continue; // Only Singletons can trap shorter-lived deps
                 }
 
-                var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstOrDefault();
+                var ctor = classDecl.Members.OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
                 if (ctor == null)
                 {
                     continue;

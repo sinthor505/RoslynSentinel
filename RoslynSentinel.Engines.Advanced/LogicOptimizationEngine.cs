@@ -639,7 +639,7 @@ public class LogicSimplificationEngine
             throw new ToolNotFoundException($"Method '{methodName}' was not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath), MissingTargetKinds.Method, methodName);
         }
 
-        var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstOrDefault();
+        var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
@@ -685,7 +685,7 @@ public class LogicSimplificationEngine
             throw new ToolNotFoundException($"Method '{methodName}' was not found in '{filePath}'. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath), MissingTargetKinds.Method, methodName);
         }
 
-        var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstOrDefault();
+        var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
         {
             throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
@@ -738,7 +738,7 @@ public class LogicSimplificationEngine
             var firstParam = methodNode.ParameterList.Parameters[0];
             if (firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)))
             {
-                var newParam = firstParam.WithModifiers(firstParam.Modifiers.Remove(firstParam.Modifiers.First(m => m.IsKind(SyntaxKind.ThisKeyword)))).WithAdditionalAnnotations(Formatter.Annotation);
+                var newParam = firstParam.WithModifiers(firstParam.Modifiers.Remove(firstParam.Modifiers.AnyOne(m => m.IsKind(SyntaxKind.ThisKeyword)))).WithAdditionalAnnotations(Formatter.Annotation);
                 var newMethod = methodNode.WithParameterList(methodNode.ParameterList.WithParameters(methodNode.ParameterList.Parameters.Replace(firstParam, newParam)));
                 return new DocumentEditResult
                 {
