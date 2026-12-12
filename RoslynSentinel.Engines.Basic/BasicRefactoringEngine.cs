@@ -756,8 +756,8 @@ public class BasicRefactoringEngine
             throw new ToolNotFoundException("Indexer not found. " + DeclarationNotFoundDetail.BuildNoneDeclared("indexer", filePath.ToString()), MissingTargetKinds.Property);
         }
 
-        var blockBody = indexer.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body;
-        var arrowExpr = indexer.ExpressionBody?.Expression ?? indexer.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.ExpressionBody?.Expression;
+        var blockBody = indexer.AccessorList?.Accessors.ExactlyOneOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.Body;
+        var arrowExpr = indexer.ExpressionBody?.Expression ?? indexer.AccessorList?.Accessors.ExactlyOneOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration))?.ExpressionBody?.Expression;
         MethodDeclarationSyntax getter;
         if (blockBody != null)
         {
@@ -1893,13 +1893,13 @@ public class BasicRefactoringEngine
 
         // Find existing param tags
         var existingParamTags = xmlDoc.Content.OfType<XmlElementSyntax>().Where(e => e.StartTag.Name.LocalName.Text == "param").ToList();
-        var existingParamNames = existingParamTags.Select(e => e.StartTag.Attributes.OfType<XmlNameAttributeSyntax>().FirstOrDefault()?.Identifier.Identifier.Text ?? "").Where(n => !string.IsNullOrEmpty(n)).ToHashSet();
+        var existingParamNames = existingParamTags.Select(e => e.StartTag.Attributes.OfType<XmlNameAttributeSyntax>().ExactlyOneOrDefault()?.Identifier.Identifier.Text ?? "").Where(n => !string.IsNullOrEmpty(n)).ToHashSet();
         // Params to add (in current signature but not in XML)
         var toAdd = currentParams.Except(existingParamNames).ToList();
         // Param tags to remove (in XML but not in current signature)
         var toRemove = existingParamTags.Where(e =>
         {
-            var name = e.StartTag.Attributes.OfType<XmlNameAttributeSyntax>().FirstOrDefault()?.Identifier.Identifier.Text;
+            var name = e.StartTag.Attributes.OfType<XmlNameAttributeSyntax>().ExactlyOneOrDefault()?.Identifier.Identifier.Text;
             return name != null && !currentParams.Contains(name);
         }).ToList();
         if (toAdd.Count == 0 && toRemove.Count == 0)

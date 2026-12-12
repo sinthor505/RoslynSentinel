@@ -491,7 +491,7 @@ public static class CopyAndObsoleteCallerRewrite
         INamespaceSymbol? scope = compilation.GlobalNamespace;
         foreach (var part in ns.Split('.'))
         {
-            scope = scope?.GetMembers(part).OfType<INamespaceSymbol>().FirstOrDefault();
+            scope = scope?.GetMembers(part).OfType<INamespaceSymbol>().ExactlyOneOrDefault();
         }
 
         return scope is not null;
@@ -985,7 +985,7 @@ public static class CopyAndObsoleteCallerRewrite
         INamespaceSymbol? scope = compilation.GlobalNamespace;
         foreach (var part in newNamespace.Split('.'))
         {
-            scope = scope?.GetMembers(part).OfType<INamespaceSymbol>().FirstOrDefault();
+            scope = scope?.GetMembers(part).OfType<INamespaceSymbol>().ExactlyOneOrDefault();
         }
 
         if (scope is null)
