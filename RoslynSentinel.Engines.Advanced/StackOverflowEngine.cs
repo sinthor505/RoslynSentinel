@@ -136,6 +136,7 @@ public sealed class StackOverflowEngine
                 if (containingSymbol != null)
                 {
                     var info = model!.GetSymbolInfo(call);
+                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
                     var calledSymbol = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol != null && !SymbolEqualityComparer.Default.Equals(
                             calledSymbol.OriginalDefinition, containingSymbol.OriginalDefinition))
@@ -277,7 +278,7 @@ public sealed class StackOverflowEngine
         var classMap = root.DescendantNodes()
             .OfType<ClassDeclarationSyntax>()
             .GroupBy(c => c.Identifier.Text)
-            .ToDictionary(g => g.Key, g => g.First());
+            .ToDictionary(g => g.Key, g => g.FirstInOrder());
 
         if (classMap.Count < 2)
         {
@@ -288,7 +289,7 @@ public sealed class StackOverflowEngine
         var inheritance = new Dictionary<FilePathWrapper, string>();
         foreach (var (name, decl) in classMap)
         {
-            var baseTypeName = decl.BaseList?.Types.FirstOrDefault()?.Type switch
+            var baseTypeName = decl.BaseList?.Types.FirstInOrderOrDefault()?.Type switch
             {
                 IdentifierNameSyntax id => id.Identifier.Text,
                 GenericNameSyntax gn => gn.Identifier.Text,
@@ -367,7 +368,7 @@ public sealed class StackOverflowEngine
                         var isDirectLoop = virtualDispatch == overrideName;
 
                         var dispatchedOverride = derivedOverrides
-                            .FirstOrDefault(m => (m is MethodDeclarationSyntax md && md.Identifier.Text == virtualDispatch)
+                            .AnyOneOrDefault(m => (m is MethodDeclarationSyntax md && md.Identifier.Text == virtualDispatch)
                                               || (m is PropertyDeclarationSyntax pd && pd.Identifier.Text == virtualDispatch));
                         var dispatchedBody = dispatchedOverride != null ? GetMemberBodyNode(dispatchedOverride) : null;
                         var dispatchedCalls = dispatchedBody != null
@@ -381,7 +382,7 @@ public sealed class StackOverflowEngine
                         // Is the virtual dispatch in the base unconditional?
                         var dispatchNode = baseBody.DescendantNodes()
                             .OfType<InvocationExpressionSyntax>()
-                            .FirstOrDefault(inv => GetSimpleInvocationName(inv) == virtualDispatch
+                            .FirstInOrderOrDefault(inv => GetSimpleInvocationName(inv) == virtualDispatch
                                 || (inv.Expression is MemberAccessExpressionSyntax ma
                                     && ma.Name.Identifier.Text == virtualDispatch));
 
@@ -483,7 +484,7 @@ public sealed class StackOverflowEngine
 
                 foreach (var calledName in calledByBase.Where(overrideNames.Contains))
                 {
-                    var cycleOverride = derivedOverrides.FirstOrDefault(o => o.Name == calledName);
+                    var cycleOverride = derivedOverrides.AnyOneOrDefault(o => o.Name == calledName);
                     if (cycleOverride.Syntax == null)
                     {
                         continue;
@@ -564,6 +565,7 @@ public sealed class StackOverflowEngine
                 if (containingSymbol != null)
                 {
                     var info = model.GetSymbolInfo(call);
+                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
                     var calledSymbol = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol != null && !SymbolEqualityComparer.Default.Equals(
                             calledSymbol.OriginalDefinition, containingSymbol.OriginalDefinition))
@@ -845,6 +847,7 @@ public sealed class StackOverflowEngine
                     }
 
                     var callInfo = model.GetSymbolInfo(call);
+                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
                     var calledSymbol =
                         (callInfo.Symbol ?? callInfo.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol == null)
@@ -891,7 +894,7 @@ public sealed class StackOverflowEngine
                     var paramPos = new Dictionary<string, int>();
                     for (int ai = 0; ai < positionalArgs.Count; ai++)
                     {
-                        var match = callingParams.FirstOrDefault(p => positionalArgs[ai] == p);
+                        var match = callingParams.AnyOneOrDefault(p => positionalArgs[ai] == p);
                         if (match != null && !paramPos.ContainsKey(match))
                         {
                             paramPos[match] = ai;
@@ -932,6 +935,7 @@ public sealed class StackOverflowEngine
                                 .Any(inv2 =>
                                 {
                                     var i2 = model.GetSymbolInfo(inv2);
+                                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
                                     var s2 = (i2.Symbol ?? i2.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                                     return s2 != null && SymbolEqualityComparer.Default.Equals(
                                         s2.OriginalDefinition, containingSymbol.OriginalDefinition);
