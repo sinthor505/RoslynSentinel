@@ -4,6 +4,7 @@ using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common.ErrorVocabulary;
 

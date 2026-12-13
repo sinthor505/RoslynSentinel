@@ -1,16 +1,17 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-6 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d).
+**Status:** IMPLEMENTED 2026-12-13. Steps 1-9: 75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d, 450dab4c, afd6561a, 9ede3f6c;
+step 10 in the closing commit. 61 files stay in the root namespace. Fast runs on 037315c1: 0 failures.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
 ## Problem
 
-The first sweep ([plan_common_family_namespace_sweep.md](closed/plan_common_family_namespace_sweep.md), IMPLEMENTED 2026-12-01) moved the
+The first sweep ([plan_common_family_namespace_sweep.md](plan_common_family_namespace_sweep.md), IMPLEMENTED 2026-12-01) moved the
 easy and medium families and deferred the hubs (its D-Q3, D-Q19). Those files still sit in the root `RoslynSentinel.Common` namespace, so
 their `using` lines show no cross-family dependencies, which is the evidence Phase 6 is planned from. 152 files were listed in
 `docs/known-common-root-namespace-files.txt` on 2026-12-12 (hub, result-envelope and tool-layer files together). Per-file families:
-[reference_common_family_map.md](../references/reference_common_family_map.md) (snapshot 2026-12-01).
+[reference_common_family_map.md](../../references/reference_common_family_map.md) (snapshot 2026-12-01).
 
 Goal: every file of the families in scope sits in `RoslynSentinel.Common/<Family>/` with namespace `RoslynSentinel.Common.<Family>`; the
 root baseline then lists only result-envelope and tool-layer files. No behaviour or wire text change.
@@ -221,6 +222,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Done when: `Build` 0 errors; ratchets and the sweep class green.
 - Defaults: recipe.
 - Effort: M
+- Done: 450dab4c
 
 ### Step 8 - WorkspaceManagement, batch A
 - Files: `CompilationWarmupModels`, `CompilationWarmupOptions`, `DriftMessages`, `EdgeGateLease`, `HealthReport`,
@@ -237,6 +239,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
   file.
 - Defaults: recipe.
 - Effort: M
+- Done: afd6561a
 
 ### Step 9 - WorkspaceManagement, batch B
 - Files: `IWorkspaceManager.cs`; baselines.
@@ -247,11 +250,12 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Defaults: the manager logs through `ILogger<IWorkspaceManager>` (`PersistentWorkspaceManager.cs:42`), so its log category changes with
   this step (log text only). The snapshot's constructor row (near line 24) changes here too.
 - Effort: S
+- Done: 9ede3f6c
 
 ### Step 10 - Closing
-- Files: [reference_common_family_map.md](../references/reference_common_family_map.md), the roadmap (Phase 4.0b section, its Progress row
+- Files: [reference_common_family_map.md](../../references/reference_common_family_map.md), the roadmap (Phase 4.0b section, its Progress row
   and Status bullets), `docs/current/TODO.md`, current reference docs that name a moved path,
-  [finding_per_area_data_carrier_variants.md](../findings/finding_per_area_data_carrier_variants.md) (anchors),
+  [finding_per_area_data_carrier_variants.md](../../findings/finding_per_area_data_carrier_variants.md) (anchors),
   `docs/generated/todo_markers.md` (regenerate with `scripts/Get-TodoMarkers.ps1`).
 - Depends on: 2-9
 - Effect: text-neutral.

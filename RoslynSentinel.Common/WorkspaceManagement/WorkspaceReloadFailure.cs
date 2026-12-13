@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>What started a workspace reload attempt.</summary>
 public enum WorkspaceReloadTriggerKind

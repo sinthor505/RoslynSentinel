@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests;
 

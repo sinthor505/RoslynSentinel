@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.CompilationWarmup;
 

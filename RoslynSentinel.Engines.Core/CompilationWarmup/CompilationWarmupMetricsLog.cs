@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using System.Threading;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Core.CompilationWarmup;
 

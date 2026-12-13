@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;
 

@@ -9,6 +9,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Support.Advanced;

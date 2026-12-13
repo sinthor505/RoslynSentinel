@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;

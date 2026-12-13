@@ -11,6 +11,7 @@ using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness.Fixtures;
 using RoslynSentinel.Tools.Advanced;

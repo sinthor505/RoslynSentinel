@@ -20,6 +20,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Refactoring;
@@ -177,7 +178,7 @@ public class UndoChangeTests
         // operation-blob write just above is a second, separate out-of-band write (outside
         // ApplyProposedChangesAsync) that the FileSystemWatcher also records as external drift, so it
         // needs its own acknowledgment here -> otherwise the revert write below is refused by the drift
-        // guard in ApplyProposedChangesAsync (RoslynSentinel.Common/PersistentWorkspaceManager.cs)
+        // guard in ApplyProposedChangesAsync (RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs)
         // before it ever reaches undo logic.
         workspaceManager.ClearExternalFileChanges();
 

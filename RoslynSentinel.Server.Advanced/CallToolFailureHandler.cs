@@ -11,6 +11,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

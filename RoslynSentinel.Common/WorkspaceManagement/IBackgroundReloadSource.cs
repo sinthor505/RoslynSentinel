@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Tells a caller whether the solution load it is waiting on is a background reload after a project-file write. Implemented by

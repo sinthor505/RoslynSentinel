@@ -6,6 +6,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 

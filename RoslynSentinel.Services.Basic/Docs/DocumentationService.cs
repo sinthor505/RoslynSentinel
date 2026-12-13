@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Services.Core.Hints;

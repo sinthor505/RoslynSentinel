@@ -3,7 +3,7 @@
 // All tests use in-memory AdhocWorkspace via TestSolutionBuilder (no MSBuild/project loading).
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;

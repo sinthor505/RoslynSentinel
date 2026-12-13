@@ -13,8 +13,8 @@ operation blobs, project-documentation output and debug dumps (see "Not source-c
 
 ### The chokepoint
 
-`PersistentWorkspaceManager.ApplyProposedChangesAsync` (`RoslynSentinel.Common/PersistentWorkspaceManager.cs`;
-interface `Common/IWorkspaceMutator.cs`; the in-memory test double is `Tests/Fakes/FakeWorkspaceManager`).
+`PersistentWorkspaceManager.ApplyProposedChangesAsync` (`RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs`;
+interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`; the in-memory test double is `Tests/Fakes/FakeWorkspaceManager`).
 `IWorkspaceManager`, `ISolutionProvider` and `IWorkspaceReader` all resolve to the same
 `PersistentWorkspaceManager` singleton, so nothing structurally stops a caller from writing a file itself:
 the rule is a convention, repeated in the method's remarks.
@@ -60,7 +60,7 @@ In order, the method:
    `StaleReadPolicyRatchetTests` fails any production `ApplyProposedChangesAsync(` call outside `Common` that does not name
    `staleReadPolicy:` unless allowlisted (presence only, not the value). Tools turn every failed write except a compile
    rejection (`ApplyChangesResult.IsCompileRejection`) into a `ResultError` with `WriteRefusal.TryMap`
-   (`Common/WriteRefusal.cs`): a refusal keeps its own code, and a write with no refusal code is
+   (`Common/EditApplication/WriteRefusal.cs`): a refusal keeps its own code, and a write with no refusal code is
    `ToolErrorCode.WriteFailed`, with one `WriteFailureFile` (path, `NotWritten`/`Written`/`NotRestored`, reason) per file in
    `StructuredDetail`. The Asyncify, batch-engine and commenting callers carry a refusal in summary text instead.
    Details: `reference_file_watcher_and_drift_detection.md` section 5.
@@ -154,7 +154,7 @@ and the `DocumentationService` `.md`/`.json`/`.yaml` writes.
 
 ### Callers (2026-10-04, non-test)
 
-Most tools do not call the chokepoint raw: they call the injected `Common/ValidateAndApplyService.ValidateAndApplyAsync`, which adds
+Most tools do not call the chokepoint raw: they call the injected `Common/EditApplication/ValidateAndApplyService.ValidateAndApplyAsync`, which adds
 compile validation, the collateral-change check, dry-run and a diff, then calls it.
 
 | Caller | Project | Notes |
@@ -229,8 +229,8 @@ These write files but are outside the chokepoint by design:
 
 - `Services.Basic/Docs/DocumentationService.cs` (`ProjectDoc` and its helpers): project documentation and state files under `docs/`
   (written through `EolFileWriter`, so they follow the EOL policy).
-- `Common/OperationBlobWriter.cs`: forensic operation JSON used by `UndoChange` for pre-image lookup.
-- `Common/Migration/MigrationLedger.cs` (`SaveAsync`): ledger JSON persistence.
+- `Common/OperationLedger/OperationBlobWriter.cs`: forensic operation JSON used by `UndoChange` for pre-image lookup.
+- `Engines.Advanced/Migration/MigrationLedger.cs` (`SaveAsync`): ledger JSON persistence.
 - `Common/LargeResultHelper.cs`: offloaded oversized tool results under `.roslynsentinel/largeresults/`.
 - `Server.Advanced/ConsoleMode.cs`: `tool_list_*.json` and method-inventory dumps in the server bin folder.
 - `Tools.Advanced/AsyncifyTools.cs` (`AsyncifyLoop`): debug-dump JSON.

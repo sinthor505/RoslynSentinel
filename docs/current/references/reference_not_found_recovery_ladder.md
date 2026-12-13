@@ -62,7 +62,7 @@ verified it. Preferred shape:
 
 ## Gotchas
 - Do not leak raw exceptions, stack traces or internal paths while building the hint (CLAUDE.md).
-- `ToolErrorMapper.ToResultError` (`RoslynSentinel.Common/ToolException.cs`) currently repeats the
+- `ToolErrorMapper.ToResultError` (`RoslynSentinel.Services.Core/ToolErrorMapper.cs`) currently repeats the
   message in `Detail`; put ladder results in `Message` once, not in both.
 - Ladder passes must stay bounded (cap candidates, no regex relaxation) so a failure path never
   costs more than one extra scan.

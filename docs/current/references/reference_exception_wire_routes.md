@@ -11,7 +11,7 @@ only gets its sentences on the wire if its route carries them to a render point.
 
 ### Current state
 
-- `ToolException.Facts` (`RoslynSentinel.Common/ToolException.cs`) carries the facts; it is empty by default.
+- `ToolException.Facts` (`RoslynSentinel.Common/ErrorVocabulary/ToolException.cs`) carries the facts; it is empty by default.
 - `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the kernel; it copies no facts.
 - `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. `ToResultError` calls the kernel, then copies the exception's
   facts onto the wire-ignored `ResultError.Facts`. It renders nothing. `ToErrorMessage` (bare string) drops the facts (`// TODO` there).
@@ -42,7 +42,7 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | Central call-tool filter, general branch | `Server.Advanced/CallToolFailureHandler.cs:78` | mapper renders |
 | `ToErrorMessage`, string stored in `OperationItemRecord.Reason` and `FailureDetail.Reason` | `Tools.Advanced/AsyncifyTools.cs:3955` | mapper string form: facts dropped |
 | Member replace / remove / add enum member: mapped, then a tool-layer hint appended (counted in the 146). Moved, see these anchors (was `:709,809,928`) | `Services.Basic/Refactoring/RefactoringStructuralService.cs:711-712,811-812,930-931` | mapper renders; tool-layer hint allowed |
-| Pre-image read and pre-validate catches, kernel call. Moved, see these anchors (was `:76,136`) | `Common/ValidateAndApplyService.cs:75,135` | accepted gap: un-rendered, no facts expected (hypothesis, from reading only) |
+| Pre-image read and pre-validate catches, kernel call. Moved, see these anchors (was `:76,136`) | `Common/EditApplication/ValidateAndApplyService.cs:75,135` | accepted gap: un-rendered, no facts expected (hypothesis, from reading only) |
 | `JsonException` branch, `ex.Message` direct | `Server.Advanced/CallToolFailureHandler.cs:75` | tool/server text, allowed |
 | `UnknownToolError` (`:99-144`), `ToolCallHint.Call` at `:116,117,131,142` | `Server.Advanced/CallToolFailureHandler.cs:99` | tool/server text, allowed |
 | `BuildAmbiguousMethodError` result; container miss result | `Services.Basic/Navigation/WorkspaceReadNavigationService.cs:292,405` | tool/server text, allowed |
@@ -52,7 +52,7 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | ConstructorParameter `UnresolvedCallSites` result | `Services.Basic/Refactoring/RefactoringSignatureService.cs:546` | same |
 | ListWorkspaceSolutions result; LoadSolution timeout result | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:283,875` | same |
 | Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Services.Basic/Refactoring/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
-| `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
+| `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ErrorVocabulary/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
 | Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `Facts` when the area converts |
 | `Build` and `RunTest` `catch (ToolException)` build a `ResultError` directly and copy the exception's facts (`Facts = ex.Facts`, no mapper prefix). Facts ride `ToolException.Facts` for the Build zero-project errors (`BuildEngine.cs:96,99,216,259`, `BuildHint`) and are rendered by `RenderingResultMarshaller`; the `catch (Exception)` fallbacks (`ToolErrorCode.Exception`) carry none | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:465` (Build), `:580` (RunTest); fallbacks `:470`, `:585` | Build/RunTest, done in 4.2 (ToolException catches); fallbacks accepted gap |
 | Build/RunTest throw texts: zero-project texts name no tool (facts instead); gate-busy throws keep the message and add `GateBusyDetail` as `StructuredDetail` | `Engines.Basic/BuildEngine.cs:303`, `Engines.Basic/TestRunEngine.cs:243` | Build/RunTest, done in 4.2 |

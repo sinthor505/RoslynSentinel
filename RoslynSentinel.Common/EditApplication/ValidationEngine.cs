@@ -9,6 +9,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core;
 
 namespace RoslynSentinel.Common.EditApplication;

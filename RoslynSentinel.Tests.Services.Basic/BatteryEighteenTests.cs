@@ -1,4 +1,5 @@
 // Battery #18 workspace health tests (the MsToolAugmentEngine tests live in Tests.Engines.Basic).
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Fakes;
 

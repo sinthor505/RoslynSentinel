@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>Reports workspace drift, load errors, and overall health/status.</summary>
 public interface IWorkspaceHealthReporter

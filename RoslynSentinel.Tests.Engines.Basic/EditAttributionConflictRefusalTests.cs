@@ -8,6 +8,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

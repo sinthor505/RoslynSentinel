@@ -21,6 +21,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core.Hints;

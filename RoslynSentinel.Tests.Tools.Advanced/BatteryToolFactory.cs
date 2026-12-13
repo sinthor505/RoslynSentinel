@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 

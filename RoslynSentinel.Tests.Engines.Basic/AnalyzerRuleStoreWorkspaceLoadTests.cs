@@ -2,9 +2,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

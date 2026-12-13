@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618

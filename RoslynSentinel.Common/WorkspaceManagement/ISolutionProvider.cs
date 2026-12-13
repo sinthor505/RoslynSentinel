@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>Read-only access to the currently loaded solution and its on-disk location.</summary>
 public interface ISolutionProvider

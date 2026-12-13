@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.NotFound;

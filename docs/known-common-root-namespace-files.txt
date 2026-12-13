@@ -3,29 +3,17 @@
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
 RoslynSentinel.Common/ActiveToolSurface.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/CompilationWarmupModels.cs
-RoslynSentinel.Common/CompilationWarmupOptions.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
-RoslynSentinel.Common/DriftMessages.cs
-RoslynSentinel.Common/EdgeGateLease.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/OtherDataItem.cs
-RoslynSentinel.Common/HealthReport.cs
-RoslynSentinel.Common/IBackgroundReloadSource.cs
 RoslynSentinel.Common/IKnownToolClassNames.cs
 RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
 RoslynSentinel.Common/IResultStatus.cs
-RoslynSentinel.Common/ISolutionProvider.cs
 RoslynSentinel.Common/IToolResultMarshaller.cs
-RoslynSentinel.Common/IWorkspaceHealthReporter.cs
-RoslynSentinel.Common/IWorkspaceManager.cs
-RoslynSentinel.Common/IWorkspaceMutator.cs
-RoslynSentinel.Common/IWorkspaceReader.cs
-RoslynSentinel.Common/IWorkspaceWarmup.cs
 RoslynSentinel.Common/InlineBudgetAttribute.cs
 RoslynSentinel.Common/InlineBudgetClass.cs
 RoslynSentinel.Common/InlineBudgetOptions.cs
@@ -40,7 +28,6 @@ RoslynSentinel.Common/OffloadPointerResult.cs
 RoslynSentinel.Common/OmittedPart.cs
 RoslynSentinel.Common/OversizeUnitSignal.cs
 RoslynSentinel.Common/PagingHints.cs
-RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
@@ -52,7 +39,6 @@ RoslynSentinel.Common/SentinelCallToolResult.cs
 RoslynSentinel.Common/SentinelToolFactory.cs
 RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs
-RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/TabToolsetState.cs
@@ -76,10 +62,3 @@ RoslynSentinel.Common/ToolsetCatalog.cs
 RoslynSentinel.Common/ToolsetService.cs
 RoslynSentinel.Common/WirePathOptions.cs
 RoslynSentinel.Common/WirePathRewriter.cs
-RoslynSentinel.Common/Workspace/ReloadTriggerClassifier.cs
-RoslynSentinel.Common/Workspace/SolutionFolderItemReader.cs
-RoslynSentinel.Common/Workspace/WatcherPathFilters.cs
-RoslynSentinel.Common/Workspace/WorkspaceFileContent.cs
-RoslynSentinel.Common/Workspace/WorkspaceStatusBuilder.cs
-RoslynSentinel.Common/WorkspaceHealthReport.cs
-RoslynSentinel.Common/WorkspaceReloadFailure.cs

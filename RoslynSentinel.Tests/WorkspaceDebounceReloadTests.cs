@@ -1,6 +1,7 @@
 // DTO-EXEMPT: test fixture class, not a DTO.
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests;
 

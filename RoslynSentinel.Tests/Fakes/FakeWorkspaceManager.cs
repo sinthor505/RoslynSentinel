@@ -14,6 +14,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Fakes;
 

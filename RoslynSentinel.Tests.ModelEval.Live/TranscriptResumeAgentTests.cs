@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.Harness.Fixtures;
 

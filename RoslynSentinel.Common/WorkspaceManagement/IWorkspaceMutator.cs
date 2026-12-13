@@ -4,7 +4,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>Selects whether ApplyProposedChangesAsync checks writes against the calling agent's observed-content ledger.</summary>
 public enum StaleReadPolicy

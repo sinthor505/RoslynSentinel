@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.CompilationWarmup;
 
 namespace RoslynSentinel.Tests;

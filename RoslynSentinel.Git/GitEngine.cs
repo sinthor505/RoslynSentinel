@@ -8,6 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Git;
 

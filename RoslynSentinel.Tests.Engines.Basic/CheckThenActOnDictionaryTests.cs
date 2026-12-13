@@ -3,6 +3,7 @@
 // negative (should NOT flag, verifying false-positive guards).
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;

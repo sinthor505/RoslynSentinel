@@ -65,7 +65,7 @@ shows, per endpoint, whether it is reachable, which model ids are loaded, the co
   (state `Refused`, reason `Not run: host <h> serves loaded: <ids or (none)>, requested: <model>.`); a host
   that reports no loaded state runs the job. Read the loaded id from `Get-EvalHostStatus.ps1 -Json`.
 
-## Env vars (read by `RoslynSentinel.Common/LlmOptions.cs` and the ModelEval tests)
+## Env vars (read by `RoslynSentinel.Common/Llm/LlmOptions.cs` and the ModelEval tests)
 
 | Var | Purpose | Default |
 |---|---|---|
@@ -580,7 +580,7 @@ Standing preferences (user, 2026-09-13):
 
 ### Tool surface of a PlanStepRunner run (lean allow-list)
 
-- The model sees and may call only `AgentToolAllowLists.PlanStepRunnerSurface` (`RoslynSentinel.Common/AgentLoop`):
+- The model sees and may call only `AgentToolAllowLists.PlanStepRunnerSurface` (`RoslynSentinel.AgentLoop/AgentToolAllowLists.cs`):
   the 18-tool lean surface (`AgentToolAllowLists.Lean`, also the source of `ChainEvalToolSurface.LeanAllowList`)
   plus `GetDiagnostics`. `Program.cs` wraps the MCP client in `FilteringToolHost`, a model-side `IAgentToolHost`
   filter: `ListToolsAsync` returns only allowed tools, and `CallToolAsync` for any other name returns a

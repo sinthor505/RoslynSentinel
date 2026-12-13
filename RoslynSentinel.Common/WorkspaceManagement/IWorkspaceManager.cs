@@ -2,7 +2,8 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Full workspace contract: solution access, mutation, health reporting, and breaker/session

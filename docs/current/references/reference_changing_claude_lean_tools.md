@@ -24,7 +24,7 @@ Behaviour changes go in the shared impl or engine (for MethodSignature: `Service
 **A. Change a tool's behaviour (all modes).** Edit the impl or engine. No surface edits. Run the behaviour tests (section 3, rows marked B).
 
 **B. Change a tool's description or parameter schema.**
-- Text duplicated between a merged tool and its source tools lives in shared constants in `RoslynSentinel.Common/ToolParams.cs` (the "Merged-tool shared text" block). Edit the constant once; both tools change.
+- Text duplicated between a merged tool and its source tools lives in shared constants in `RoslynSentinel.Tools.Core/ToolParams.cs` (the "Merged-tool shared text" block). Edit the constant once; both tools change.
 - Wrapper text that differs on purpose (per-tool examples) stays on each tool.
 - `MergedToolDescriptionSyncTests` fails if a listed parameter description or shared clause differs between a merged tool and a source tool. Its failure message names the `ToolParams` constant.
 - `ClaudeLeanSchemaBudgetTests` fails if the core surface grows past its absolute budget (see Gotchas).

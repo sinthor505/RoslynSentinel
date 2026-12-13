@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests;
