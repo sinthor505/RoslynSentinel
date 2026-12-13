@@ -87,7 +87,7 @@ returns it" (`SentinelCallToolResult.cs:~98-103`) yet 84 `Search NoMatches` even
 a re-run restricted to `-Since 2026-10-23` (64 transcripts) shows none, so these are from builds that
 predate the successful-empty change (hypothesis; the commit history was not checked). (c) The `kind`
 (subject) field is the alternative to inventing a code per noun; whether it is a new `ResultError`
-member or a prefix is open. (d) Relation to `plans/plan_error_codes_follow_cause.md`: that plan makes
+member or a prefix is open. (d) Relation to `plans/closed/plan_error_codes_follow_cause.md`: that plan makes
 existing codes follow the real cause (typed throws, `DocumentEditResult.ErrorCode`); it lists "renaming
 or reorganising `ToolErrorCode`" and the numeric scheme and telemetry as out of scope
 (`project_tool_error_code_taxonomy_proposal`). This proposal does not touch those; it only
@@ -171,7 +171,7 @@ Policy: `references/reference_not_found_recovery_ladder.md`.
 ## Related
 - `proposals/closed/proposal_shared_result_status_interface.md`, `plans/closed/plan_shared_result_status_interface.md`
   (the work this extends; its step 7 smoke gate is the model for the gate here).
-- `plans/plan_error_codes_follow_cause.md`; memory `project_tool_error_code_taxonomy_proposal`.
+- `plans/closed/plan_error_codes_follow_cause.md`; memory `project_tool_error_code_taxonomy_proposal`.
 - `references/reference_not_found_recovery_ladder.md`; `plans/closed/plan_search_text_scan_all_projects_and_recovery_hints.md`.
 - `ideas/closed/idea_server_telemetry.md` (would consume `status`); `scripts/Get-NotFoundRecoveryReport.ps1`.
 

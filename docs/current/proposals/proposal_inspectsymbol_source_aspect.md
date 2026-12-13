@@ -127,7 +127,7 @@ builds on that method and would otherwise ship a correct `source` next to a wron
 
 ## Related
 - `findings/finding_member_view_signature_truncated_at_attribute_line.md` (prerequisite defect).
-- `plans/plan_error_codes_follow_cause.md` (error-code vocabulary; `Member(view)` and
+- `plans/closed/plan_error_codes_follow_cause.md` (error-code vocabulary; `Member(view)` and
   `InspectSymbol(info)` both miscode resolution failures as `Exception`).
 - CLAUDE.md "Dog-fooding" table (the "methods only" row this would change).
 - Journal 2026-10-01 (`.claude/journal/2026-10-01_cc715aa0.md`): `Search`, `ReadFile`,

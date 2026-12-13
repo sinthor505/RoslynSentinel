@@ -3,7 +3,7 @@
 **Status:** OPEN 2026-10-01. Report-only classification for plan_error_codes_follow_cause.md (Step 2b); no code changed and no fix decided.
 
 ## Context
-`docs/current/plans/plan_error_codes_follow_cause.md`, "Risks and open decisions" item 1, lists five
+`docs/current/plans/closed/plan_error_codes_follow_cause.md`, "Risks and open decisions" item 1, lists five
 situations that end in a "no change" result:
 
 1. invalid parameters -> InvalidArgument

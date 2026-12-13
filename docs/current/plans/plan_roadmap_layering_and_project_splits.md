@@ -524,7 +524,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | plans/closed/plan_shorten_verification_loop.md | CLOSED 2026-12-07 | 1 | done; no affected-test selection plan; sharding stays with the parked speed plan |
 | plans/plan_in_memory_test_tier_for_battery.md | dormant, untracked | 1 | finish or drop the Build/RunTest items |
 | plans/plan_prebuild_and_idle_stale_server_restart.md | built, untracked | 0.3 | close |
-| plans/plan_error_codes_follow_cause.md | IN-PROGRESS, untracked | 0.3 | fold into the typed-exceptions proposal |
+| plans/closed/plan_error_codes_follow_cause.md | CLOSED 2026-12-13 | 0.3 | fold into the typed-exceptions proposal |
 | proposals/proposal_throw_typed_exceptions_not_failure_results.md | IN-PROGRESS, untracked | 3 | remaining S4, S5, Q4b, Q6d, Q9 (Q6b is decided, layering proposal C3); its `SuggestedTool` payload is reshaped |
 | plans/plan_shared_tool_execution_pipeline.md | DRAFT, parked | 3, then 5 | reshape: `FromException` needs a render hook; its Step 4 passes a callable check into an engine helper; its Step 16 deletes the catches |
 | plans/plan_central_engine_throw_and_lookup_helpers.md | DRAFT, parked | 3, then 5 | reshape: helpers throw facts, wording moves to the tool layer |

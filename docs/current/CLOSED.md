@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Close plan_error_codes_follow_cause - resolved (2026-12-13)
+
+Close plan_error_codes_follow_cause (2026-12-12) - check its unverified leftovers, fix or record each, close the plan and keep a PARKED line for the `CodeTransformTools` conversion; effort S - [plan](plans/plan_error_codes_follow_cause.md)
+
+Evidence: 8cdcc343 (RetryFailedChanges NotFound; BatteryTwentyTests RetryFailedChanges_NoFailedChanges_IsNotFound); plan moved to plans/closed/ with a "Closing check" section
+
 ## replaceInvocation signature refusal groups call sites - resolved (2026-12-13)
 
 `replaceInvocation` signature refusal groups call sites into compatible and incompatible (2026-12-12) - by how the result is used, with examples; nothing is rewritten; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)

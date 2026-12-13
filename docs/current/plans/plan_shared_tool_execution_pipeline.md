@@ -315,7 +315,7 @@ Other risks:
 - [proposal_dto_ownership_role_lineage.md](../proposals/proposal_dto_ownership_role_lineage.md)
 - [proposal_marshaller_owns_echo_and_stamps.md](../proposals/proposal_marshaller_owns_echo_and_stamps.md)
 - [proposal_result_status_and_code_on_the_wire.md](../proposals/proposal_result_status_and_code_on_the_wire.md)
-- [plan_error_codes_follow_cause.md](plan_error_codes_follow_cause.md)
+- [plan_error_codes_follow_cause.md](closed/plan_error_codes_follow_cause.md)
 - [plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md](closed/plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md)
 - [reference_tool_response_pipeline.md](../references/reference_tool_response_pipeline.md)
 - [reference_architecture_map.md](../references/reference_architecture_map.md)

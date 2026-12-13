@@ -191,4 +191,4 @@ wherever the tool writes.
 - [proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md): a candidate
   query must not throw on zero matches; an earlier attempt broke the member-then-type fallback and was reverted.
 - `plans/plan_ambiguity_selected_hash.md` (draft, nothing built), `plans/plan_central_engine_throw_and_lookup_helpers.md`
-  (parked), `plans/plan_error_codes_follow_cause.md` (in progress).
+  (parked), `plans/closed/plan_error_codes_follow_cause.md` (closed).

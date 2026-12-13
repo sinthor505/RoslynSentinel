@@ -353,6 +353,6 @@ Reading:
   (why silent acceptance was unsafe).
 - `docs/current/plans/closed/plan_claude_lean_core_write_tools.md:111` (multi-member form listed out of scope).
 - `docs/current/plans/closed/plan_mutating_and_test_tool_result_noise.md:119-120` (compile-gate ordering; "batching is a feature").
-- `docs/current/plans/plan_error_codes_follow_cause.md:226` (Recovery text length cap).
+- `docs/current/plans/closed/plan_error_codes_follow_cause.md` "Slice A implemented" (Recovery text length cap).
 - `docs/current/proposals/closed/proposal_batch_replacesnippet.md` (batching precedent for `ReplaceSnippet`).
 - `RoslynSentinel.Tests.Tools.Basic/MemberSingleDeclarationTests.cs` (current tests of the rule).

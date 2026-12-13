@@ -2,7 +2,25 @@
 
 **Note 2026-10-11:** the result-type decision this plan waited on is made and built (`plans/closed/plan_shared_result_status_interface.md`: `IResultStatus` on all status-carrying types, one `EditOutcome` -> `ResultStatus` mapping, `Cancelled`/`TimedOut` codes). Re-check the remaining steps against that code before starting them.
 
-**Status:** IN-PROGRESS 2026-10-19. Follows `finding_batch_edit_errors_lose_tool_exception_code.md`; steps 0-1 of that finding are done (commits 72bae67, 8688c75). Typed throws, `DocumentEditResult.ErrorCode` and slices 1, 2-engine, B and A (`Member`/`UsingDirective`, a63d48f5, a77c9d62) are built; the `CodeTransformTools` conversion is parked and the numeric taxonomy and telemetry are out of scope. Open items: TODO.md "Error codes follow cause, remaining".
+**Status:** CLOSED 2026-12-13. Follows `finding_batch_edit_errors_lose_tool_exception_code.md`; steps 0-1 of that finding are done (commits 72bae67, 8688c75). Typed throws, `DocumentEditResult.ErrorCode` and slices 1, 2-engine, B and A (`Member`/`UsingDirective`, a63d48f5, a77c9d62) are built; the numeric taxonomy and telemetry are out of scope. What is left is parked in one TODO.md line (the `CodeTransformTools` conversion); see "Closing check" below.
+
+## Closing check (2026-12-13)
+
+Source read; each leftover the 2026-12-12 decision named, with its outcome:
+
+- Step 4 codes: DeleteFile, InlineClass and SyncTypeAndFilename were already done; RetryFailedChanges still
+  reported success with nothing cached and now returns `NotFound` (8cdcc343).
+- Step 4 "not found or" split: no such message is left in production code outside `Tools.Experimental`.
+- Slice B: done in effect. Unparsable member or type source reports `InvalidArgument`; `SourceInvalid` no longer
+  exists, so the relabel wording above is obsolete.
+- 2026-11-09 throw migration: done (`MsToolAugmentEngine` uses `RequireDocument`; the `BatteryEighteen` tests
+  assert `ToolNotFoundException`).
+- 2026-11-13 `Exception` re-measure: done, 0 results (`archive/closed_2026-11.md`).
+
+Parked with the `CodeTransformTools` conversion (low-use or gated code): its File and Class scope sites, the Step 1
+`AsyncOptimizationEngine` bridge throws, the methods that return a tuple or positional record and so drop the code,
+and Step 5. The "syntax root not found" style throws stay as they are (internal state, not a missing target).
+Step 6's `CLAUDE.md` rule was not added; `ErrorPolicyKindRatchetTests` covers missing-target kinds.
 
 ## Problem
 A model branches on `errorData.errorCode` to tell "fix the name" (`NotFound`) from "disambiguate"

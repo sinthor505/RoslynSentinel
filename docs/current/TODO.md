@@ -93,7 +93,6 @@ Committed, not started.
 - [OPEN] Test and build-baseline hygiene (2026-12-12) - vacuous or stale tests, a failing explicit E2E test, stale `known-build-warnings.Solution.txt`; effort S - [finding W18](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Dead code and small server-state defects (2026-12-12) - unused members and forwarders, halted sessions cannot page results, tab state loses toolset names; effort M - [finding W19](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Small capability gaps (2026-12-12) - InlineParameter unimplemented, MoveFile cannot move a test project folder, attribute usage rows and variable trace skip some declarations, new file in a multi-targeted project; effort M - [finding W20](findings/finding_inbox_triage_2026-12-12.md)
-- [READY] Close plan_error_codes_follow_cause (2026-12-12) - check its unverified leftovers, fix or record each, close the plan and keep a PARKED line for the `CodeTransformTools` conversion; effort S - [plan](plans/plan_error_codes_follow_cause.md)
 - [OPEN] Design: `Member` replaces a whole type without silently dropping members (2026-12-12) - three journal hits, each needed a workaround; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [READY] A not-found answer notes the caller's own removal too (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [READY] Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
@@ -105,6 +104,7 @@ Committed, not started.
 
 Parked items, ideas and low priority.
 
+- [PARKED] `CodeTransformTools` error-code conversion and the other low-use leftovers of plan_error_codes_follow_cause (2026-12-13) - unpark when `CodeTransformTools` or the asyncify tools come into regular use - [plan](plans/closed/plan_error_codes_follow_cause.md) "Closing check"
 - [PARKED] Tests.Asyncify test host crash after all tests passed (2026-12-12) - `ObjectDisposedException` on a disposed `CancellationTokenSource` in NUnit `CancelAfterCommand`, seen once (62/62 passed, next run at cbb9689e clean; results in `c:\tmp\rs-testtrees\_results\66acd3e8-20261212-175642-56324`); unpark on a second occurrence
 
 - [OPEN] `otherData` and payload pruning review (2026-12-08) - decide per `otherData` source and side-channel-like payload member whether it stays, becomes a typed field or goes, including typed fields for the SIGNAL-GAP items listed in [the triage finding](findings/finding_inbox_triage_2026-12-12.md) whose content now lives only in `otherData` message text; input is the plan's "Slot census" section; effort DS - [plan](plans/plan_result_envelope_status_message_warnings_findings.md)

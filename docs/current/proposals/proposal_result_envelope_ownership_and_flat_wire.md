@@ -831,7 +831,7 @@ D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
   payloads only), the result side of
   [proposal_throw_typed_exceptions_not_failure_results.md](proposal_throw_typed_exceptions_not_failure_results.md).
 - Stays separate (D24): [proposal_envelope_workspace_changed_flag.md](proposal_envelope_workspace_changed_flag.md).
-- Error codes: [plan_error_codes_follow_cause.md](../plans/plan_error_codes_follow_cause.md) (codes follow the cause; D29
+- Error codes: [plan_error_codes_follow_cause.md](../plans/closed/plan_error_codes_follow_cause.md) (codes follow the cause; D29
   batch codes and D36 literal-code constants extend it).
 - Reopens: Phase 4.1r D39/D40 (error facts appended to `message`), by D35, effective at step 6.
 - Background: [closed/proposal_structuredcontent_rollout.md](closed/proposal_structuredcontent_rollout.md) (no

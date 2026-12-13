@@ -171,6 +171,6 @@ The default (`show`) keeps today's behaviour.
 
 - [proposal_harness_slip_rollback_and_resample.md](../proposal_harness_slip_rollback_and_resample.md)
 - [finding_overnight_token_path_slips.md](../../findings/finding_overnight_token_path_slips.md) - open item 4.
-- [plan_error_codes_follow_cause.md](../../plans/plan_error_codes_follow_cause.md) - error code work in progress.
+- [plan_error_codes_follow_cause.md](../../plans/closed/plan_error_codes_follow_cause.md) - error code work (closed).
 - TODO.md "Token-path slip recovery design".
 - Memory: project_token_path_slips_eval_rules.
