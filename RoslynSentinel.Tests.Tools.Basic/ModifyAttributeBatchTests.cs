@@ -531,6 +531,27 @@ public class ModifyAttributeBatchTests
         Assert.That(workspace.ReadText(NestedFixtureRelativePath), Is.EqualTo(before));
     }
 
+    [Test]
+    public async Task ModifyAttribute_BatchAllRemovesMiss_ReturnsNotFoundAndWritesNothingAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((NestedFixtureRelativePath, NestedFixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var before = workspace.ReadText(NestedFixtureRelativePath);
+
+        var result = await tools.ModifyAttributeTool(
+            reason: "regression: a batch whose every edit is a missed remove is a missing target, not an invalid argument",
+            batchEdits:
+            [
+                new AttributeEdit { FilePath = workspace.PathOf(NestedFixtureRelativePath), TargetName = "First", Action = AttributeModifyAction.remove, ExistingAttribute = "Conditional" },
+                new AttributeEdit { FilePath = workspace.PathOf(NestedFixtureRelativePath), TargetName = "First", Action = AttributeModifyAction.remove, ExistingAttribute = "NoSuchAttribute" },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(workspace.ReadText(NestedFixtureRelativePath), Is.EqualTo(before));
+    }
+
     // ---- 'attribute' is an alias for 'existingAttribute' ----
 
     [Test]

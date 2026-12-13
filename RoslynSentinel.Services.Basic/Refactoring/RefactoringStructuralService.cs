@@ -531,10 +531,12 @@ public class RefactoringStructuralService
             .ToList();
         if (appliedIndexes.Count == 0)
         {
+            // An all-remove batch that matched nothing is a missing target, same as the single-edit remove route.
+            var allRemoves = edits.Count > 0 && edits.All(edit => edit.Action == AttributeModifyAction.remove);
             return new SentinelCallToolResult<AppliedChangeSummary>()
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ModifyAttribute batch changed nothing; every file is exactly as you last read it. No effect: " + string.Join(", ", noEffect) + ". For action 'remove' this means the attribute is not present on the target.")
+                ErrorData = new ResultError(allRemoves ? ToolErrorCode.NotFound : ToolErrorCode.InvalidArgument, "ModifyAttribute batch changed nothing; every file is exactly as you last read it. No effect: " + string.Join(", ", noEffect) + ". For action 'remove' this means the attribute is not present on the target.")
             };
         }
 

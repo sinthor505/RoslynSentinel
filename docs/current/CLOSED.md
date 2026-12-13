@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## All-miss attribute remove batch returns NotFound - resolved (2026-12-13)
+
+An all-miss attribute remove batch returns NotFound (2026-12-12) - like the single route (today InvalidArgument); partial misses stay successful with `NoEffectEdits`; effort S - [finding W9](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist item #1: ModifyAttributeBatch returns NotFound when every edit is a remove and none matched; ModifyAttributeBatchTests
+
 ## Move PersistentWorkspaceManager into Engines.Workspace - resolved (2026-12-13)
 
 Move PersistentWorkspaceManager out of Common into `RoslynSentinel.Engines.Workspace` (approved 2026-12-13) - [plan](plans/closed/plan_move_persistent_workspace_manager_into_own_project.md); effort S
