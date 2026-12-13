@@ -29,7 +29,7 @@ commits are in each phase under "Steps".
 | Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
-| `Services.Advanced` extraction (outside the phase order): [part 1](plan_extract_advanced_services.md), [rewrite tool](plan_envelope_unwrap_tool.md), [part 2](plan_move_advanced_services_into_services_advanced.md) | part 1 approved 2026-12-13; tool and part 2 draft | L |
+| `Services.Advanced` extraction (outside the phase order): [part 1](plan_extract_advanced_services.md), [rewrite tool](plan_envelope_unwrap_tool.md), [part 2](plan_move_advanced_services_into_services_advanced.md) | all three plans approved 2026-12-13; none run yet | L |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager is pulled ahead: [plan](plan_move_persistent_workspace_manager_into_own_project.md) approved 2026-12-13, not run | L (several plans) |
 | Phase 7: `ToolException` family rename | deferred, after Phase 6 | M |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
