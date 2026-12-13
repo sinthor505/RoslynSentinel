@@ -8,7 +8,7 @@ using RoslynSentinel.Services.Basic.BuildTest;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Services.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// The optional <c>repoPath</c> of Build and RunTest (TODO punchlist #15): <see cref="RepoWorktrees"/> validation, path mapping and

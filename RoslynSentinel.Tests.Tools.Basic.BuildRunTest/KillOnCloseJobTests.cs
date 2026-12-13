@@ -4,7 +4,7 @@ using System.Diagnostics;
 
 using RoslynSentinel.Engines.BuildTest;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 [TestFixture]
 [NonParallelizable]

@@ -3,7 +3,7 @@ using RoslynSentinel.Git;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// <see cref="TestInstanceLauncher.ReadGitStamp"/> (the build-source stamp: short HEAD sha and a dirty flag restricted to
