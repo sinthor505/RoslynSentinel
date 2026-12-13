@@ -2390,6 +2390,22 @@ public class TargetDto
             Assert.That(ex.Message, Does.Contain("without initializer"), "Should explain the field has no initializer to inline");
         }
 
+        [TestCase("_first")]
+        [TestCase("_second")]
+        [Category("StructuralRefactoringEngine")] // sentinel:auto-category
+        public async Task InlineField_MultiVariableDeclaration_ThrowsTargetIneligible(string fieldName)
+        {
+            const string code = @"public class Service
+{
+    private int _first = 1, _second = 2;
+
+    public int Sum() => _first + _second;
+}";
+            SetSource(code, "Service.cs");
+            var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", fieldName));
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
+        }
+
         [Test]
         [Category("StructuralRefactoringEngine")] // sentinel:auto-category
         public async Task InlineField_WithInitializer_InlinesSuccessfully()

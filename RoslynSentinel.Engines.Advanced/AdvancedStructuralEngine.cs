@@ -555,6 +555,8 @@ public class StructuralRefactoringEngine
             throw new ToolNotFoundException($"Field '{fieldName}' not found. " + DeclarationNotFoundDetail.Build("field", nameof(fieldName), fieldName, root?.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(fieldDecl => fieldDecl.Declaration.Variables).Select(variable => variable.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Field, fieldName);
         }
 
+        RoslynSentinel.Engines.Core.Resolution.MultiVariableFieldGuard.RequireSiblingsKept(field, fieldName, [], filePath.ToString());
+
         if (field.Declaration.Variables[0].Initializer == null)
         {
             throw new ToolTargetIneligibleException($"Cannot inline field '{fieldName}' without initializer. Field must have a static initializer or initial assignment.");

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Multi-variable field writes are refused - resolved (2026-12-13)
+
+Multi-variable field writes are refused (2026-12-12) - `Member` remove, or a replace that drops a sibling, on `int a, b;` shows the split; `InlineField` refuses the same (it inlines the first variable's value); the field usage check looks up each variable's symbol; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist item #6: MultiVariableFieldGuard (TargetIneligible with a ReplaceSnippet split); usage check per variable symbol; MemberAddReplaceViewTests, MemberRefactoringTests, BugFixTests
+
 ## Linked-file projectName refusal gives ready retry calls - resolved (2026-12-13)
 
 Linked-file `projectName` refusal gives ready retry calls (2026-12-12) - `ResolveRenameTargetBySnippetAsync` adds one `RenameSymbol` call per project that contains the file, like its ambiguous branch, with a test; effort S

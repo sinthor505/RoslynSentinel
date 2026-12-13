@@ -372,6 +372,8 @@ public class MemberEditEngine
             throw new ToolInvalidArgumentException($"newMemberSource declares a type, but Member(replace) replaces members, not types. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}."); // hint-ok: Member(replace) here is prose describing the operation, not a call to make
         }
 
+        MultiVariableFieldGuard.RequireSiblingsKept(member, memberName, [newMember], filePath.ToString());
+
         // A doc comment in newMemberSource replaces the old one; with none, PreserveOld keeps the old leading trivia.
         var mergedLeading = MergeLeadingTriviaForReplace(member, newMember);
         var replacedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, member,
@@ -629,6 +631,8 @@ public class MemberEditEngine
         {
             throw new ToolInvalidArgumentException($"{multipleMembersIssue} Matching: replace-with-additions needs exactly one declaration of kind {target.Kind().ToString().Replace("Declaration", string.Empty)} named '{targetName}' to replace the target, and newMemberSource has {matches.Count}.");
         }
+
+        MultiVariableFieldGuard.RequireSiblingsKept(target, memberName, declarations, filePath.ToString());
 
         var additions = declarations.Where(d => !ReferenceEquals(d, replacement)).ToList();
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
@@ -946,12 +950,15 @@ public class MemberEditEngine
             throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
+        MultiVariableFieldGuard.RequireSiblingsKept(member, memberName, [], filePath.ToString());
+
         // Check for usages using SymbolFinder before removing
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel != null)
         {
-            var symbol = semanticModel.GetDeclaredSymbol(member, cancellationToken);
-            if (symbol != null)
+            // A field or field-like event declaration has no symbol of its own; its variables do.
+            IEnumerable<SyntaxNode> declaringNodes = member is BaseFieldDeclarationSyntax fieldMember ? fieldMember.Declaration.Variables : [member];
+            foreach (var symbol in declaringNodes.Select(node => semanticModel.GetDeclaredSymbol(node, cancellationToken)).OfType<ISymbol>())
             {
                 var references = await Microsoft.CodeAnalysis.FindSymbols.SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
                 // Self-references inside the removed member's own span (e.g. a recursive helper) do not block its removal.

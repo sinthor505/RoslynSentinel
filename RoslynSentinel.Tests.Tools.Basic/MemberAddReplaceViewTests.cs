@@ -103,6 +103,83 @@ public sealed class MemberAddReplaceViewTests
         }
     }
 
+    private const string TwoVariableFieldSource = "namespace ContosoOrders.Core;\n\npublic class Counters\n{\n    /// <summary>Running counts.</summary>\n    [System.Obsolete(\"old\")]\n    private int _first = 1, _second = 2;\n}\n";
+
+    [Test]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task Member_Remove_OnMultiVariableField_IsRefusedAndReadyReplaceSnippetCallSplitsItAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first");
+
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
+
+        var message = refusal.ErrorData!.Message;
+        var matchLine = System.Text.RegularExpressions.Regex.Match(message, @"matchLine:\s*(\d+)");
+        Assert.That(matchLine.Success, Is.True, "the refusal carries a ReplaceSnippet call with matchLine");
+
+        var split = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+            reason: "run the ready ReplaceSnippet call from the refusal",
+            action: ProposedChangeAction.apply,
+            filePath: workspace.PathOf("Counters.cs"),
+            oldContent: ReadCallArgument(message, "oldContent"),
+            newContent: ReadCallArgument(message, "newContent"),
+            matchLine: int.Parse(matchLine.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.That(split.IsError, Is.False, split.ErrorData?.Message);
+        var fields = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(workspace.ReadText("Counters.cs")).GetRoot()
+            .DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.FieldDeclarationSyntax>().ToList();
+        Assert.That(fields.Select(f => f.Declaration.Variables.Count), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(fields.Select(f => f.Declaration.Variables[0].ToString()), Is.EqualTo(new[] { "_first = 1", "_second = 2" }));
+        Assert.That(fields.Select(f => f.Modifiers.ToString()), Is.All.EqualTo("private"));
+        Assert.That(fields.Select(f => f.AttributeLists.Count), Is.All.EqualTo(1));
+        Assert.That(fields.Select(f => f.GetLeadingTrivia().ToFullString()), Is.All.Contains("Running counts."));
+
+        var retried = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first");
+
+        Assert.That(retried.IsError, Is.False, retried.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Counters.cs"), Does.Not.Contain("_first").And.Contain("_second = 2"));
+
+        // Decodes one rendered argument from the refusal's ReplaceSnippet call (ToolCallHint quotes values and escapes only \ and ").
+        static string ReadCallArgument(string message, string argument)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(message, argument + @":\s*\x22((?:[^\x22\\]|\\.)*)\x22");
+            Assert.That(match.Success, Is.True, "the refusal carries a ReplaceSnippet call with " + argument);
+            return System.Text.RegularExpressions.Regex.Replace(match.Groups[1].Value, @"\\(.)", "$1");
+        }
+    }
+
+    [TestCase("private int _first = 10;")]
+    [TestCase("private int _first = 10;\nprivate int _other = 3;")]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task Member_Replace_DroppingASiblingVariable_IsRefusedAndWritesNothingAsync(string newMemberSource)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource);
+
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
+    }
+
+    [TestCase("private int _first = 10, _second = 20;")]
+    [TestCase("private int _first = 10;\nprivate int _second = 20;")]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task Member_Replace_KeepingEverySiblingVariable_IsAppliedAsync(string newMemberSource)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Counters.cs", TwoVariableFieldSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Counters.cs"), Does.Contain("_first = 10").And.Contain("_second = 20"));
+    }
+
     [Test]
     [Category("MemberSourceInfo")] // sentinel:auto-category
     [Category("MemberSourceViewResult")] // sentinel:auto-category

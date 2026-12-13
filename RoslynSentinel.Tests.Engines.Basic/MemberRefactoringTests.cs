@@ -199,6 +199,22 @@ public class Plain
         Assert.That(await CurrentTextAsync("Plain.cs"), Is.EqualTo(before));
     }
 
+    [TestCase("private int _limit;", "_limit")]
+    [TestCase("public event System.EventHandler Changed;", "Changed")]
+    public async Task RemoveMember_FieldReferencedOnlyByDocCref_ThrowsTargetIneligibleAndWritesNothing(string declaration, string name)
+    {
+        SetSource($"public class Holder\n{{\n    {declaration}\n\n    /// <summary>See <see cref=\"{name}\"/>.</summary>\n    public void Run() {{ }}\n}}\n", "Holder.cs");
+        var before = await CurrentTextAsync("Holder.cs");
+
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        {
+            await _memberEditEngine.RemoveMemberAsync("Holder.cs", name);
+        });
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(await CurrentTextAsync("Holder.cs"), Is.EqualTo(before));
+    }
+
     // ══════════════════════════════════════════════════════════════
     // Enum member support: AddEnumMemberAsync / RemoveEnumMemberAsync /
     // ReplaceEnumMemberAsync / IsEnumContainerAsync / TryGetEnumMemberContainerNameAsync /
