@@ -22,6 +22,8 @@
     LINK-FORM    reference-style (`[x]: path`) or angle-bracket (`](<path>)`) markdown links in docs/current
                  (not closed/), CLAUDE.md and the memory directory; `DocTrailerEngine.RewriteLinks` (doc close)
                  does not rewrite these forms, so a moved doc would leave them dead. Code spans and fences are skipped.
+    TEST-FULL    a line in CLAUDE.md, .claude/agents, .claude/skills or docs/current/references naming a full
+                 test run (`suite: "full"`, `-Suite full`) without the `<!-- full-run-ok -->` marker. Fences are skipped.
 
 .PARAMETER MemoryDir
   Defaults to the Claude project memory directory derived from the repo root. The default resolves via the
@@ -189,6 +191,31 @@ foreach ($f in $linkFormFiles) {
         $rel = if ($f.FullName.StartsWith($RepoRoot)) { $f.FullName.Substring($RepoRoot.Length + 1) } else { "memory\$($f.Name)" }
         if ($plain -match '^\s{0,3}\[[^\]]+\]:\s*\S') { Add-Finding 'LINK-FORM' "${rel}:${n}: reference-style link definition" }
         if ($plain -match '\]\(<[^>]*>') { Add-Finding 'LINK-FORM' "${rel}:${n}: angle-bracket link target" }
+    }
+}
+
+# ---- Full-suite mentions in guidance: a line naming a full test run must carry the exempt marker.
+# Policy: docs/current/references/reference_autonomous_run_conventions.md, "Which tests to run".
+# Fenced blocks are skipped, as in LINK-FORM; the exemption is per line.
+$testFullRegex = 'suite:\s*\\?"?full|-Suite\s+full'
+$testFullExempt = '<!-- full-run-ok -->'
+$testFullFiles = @(
+    Get-Item (Join-Path $RepoRoot 'CLAUDE.md')
+    Get-ChildItem (Join-Path $RepoRoot '.claude\agents') -Recurse -Filter *.md -File -ErrorAction SilentlyContinue
+    Get-ChildItem (Join-Path $RepoRoot '.claude\skills') -Recurse -Filter *.md -File -ErrorAction SilentlyContinue
+    Get-ChildItem (Join-Path $RepoRoot 'docs\current\references') -Filter *.md -File -ErrorAction SilentlyContinue
+)
+foreach ($f in $testFullFiles) {
+    $inFence = $false
+    $n = 0
+    foreach ($line in (Get-Content $f.FullName)) {
+        $n++
+        if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }
+        if ($inFence) { continue }
+        if ($line -match $testFullRegex -and -not $line.Contains($testFullExempt)) {
+            $rel = $f.FullName.Substring($RepoRoot.Length + 1)
+            Add-Finding 'TEST-FULL' "${rel}:${n}: names a full test run without the full-run-ok marker; policy: reference_autonomous_run_conventions.md, Which tests to run"
+        }
     }
 }
 
