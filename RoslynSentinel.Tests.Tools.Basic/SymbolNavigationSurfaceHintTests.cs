@@ -44,7 +44,7 @@ public sealed class SymbolNavigationSurfaceHintTests
     {
         var symbolNavigation = Engine(workspace, isCallable);
         var discovery = Support.Basic.TestEngines.DiscoveryEngine(workspace.Manager, symbolNavigation);
-        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager, NullLogger<SymbolRelationshipService>.Instance));
+        return new SymbolRelationshipTools(Support.Basic.TestTools.SymbolRelationshipService(discovery, symbolNavigation, workspace.Manager));
     }
 
     private static SymbolNavigationTools NavigationTools(InMemoryWorkspace workspace, Func<string, bool>? isCallable)

@@ -42,8 +42,8 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
-        _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken,
-            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts);
+        ToolCall.RunAsync("RenameSymbol", _logger, () => _service.RenameSymbol(reason, projectName, docCommentId, newName, dryRun, returnDiff, requestParams, cancellationToken,
+            filePath, contextSnippet, lineBefore, lineAfter, symbolName, renameCounterparts));
 
     [McpServerTool(Name = "MethodSignature")]
     [Produces(DataTag.ChangeId)]
@@ -69,7 +69,7 @@ public class RefactoringSignatureTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default,
         [Description(ToolParams.NullDefaultLead + " (use instead of defaultValue:\"null\")." + ToolParams.NullDefaultTail)] bool nullDefault = false) =>
-        _service.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, nullDefault);
+        ToolCall.RunAsync("MethodSignature", _logger, () => _service.MethodSignature(reason, filePath, operation, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, nullDefault));
 
     [McpServerTool(Name = "ChangeAccessibility")]
     [Produces(DataTag.ChangeId)]
@@ -87,7 +87,7 @@ public class RefactoringSignatureTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("ChangeAccessibility", _logger, () => _service.ChangeAccessibility(reason, filePath, targetName, accessibility, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken));
 
     [McpServerTool(Name = "ConstructorParameter")]
     [Produces(DataTag.ChangeId)]
@@ -116,5 +116,5 @@ public class RefactoringSignatureTools
         CancellationToken cancellationToken = default,
         [Description(ToolParams.NullDefaultLead + " (use instead of defaultValue:\"null\")." + ToolParams.NullDefaultTail)] bool nullDefault = false,
         [Description("add only. Supplies the new parameter's argument at existing constructor call sites " + ToolParams.CallSiteTargets + " " + ToolParams.CallSiteKeys + " an exact line beats FilePath:*, which beats *. Value: the argument expression for that site (e.g. \"config\", \"_config\" or \"new SentinelConfiguration()\"); appended as a named argument when the site uses named arguments or omits trailing optional parameters. " + ToolParams.CallSiteFallback + " exact key.")] Dictionary<string, string>? callSiteFixups = null) =>
-        _service.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
+        ToolCall.RunAsync("ConstructorParameter", _logger, () => _service.ConstructorParameter(reason, filePath, operation, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups));
 }

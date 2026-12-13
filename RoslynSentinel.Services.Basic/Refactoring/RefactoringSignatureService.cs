@@ -85,9 +85,7 @@ public class RefactoringSignatureService
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths),
             recordEffects: recordEffects);
 
-    private static SentinelCallToolResult<object> Refusal(ResultError error) => new() { IsError = true, ErrorData = error };
-
-    public async Task<SentinelCallToolResult<object>> RenameSymbol(
+    public async Task<object> RenameSymbol(
         ToolCallReason reason,
         string? projectName,
         string? docCommentId,
@@ -115,7 +113,7 @@ public class RefactoringSignatureService
                 : null;
         if (selectorError is not null)
         {
-            return Refusal(new ResultError(ToolErrorCode.InvalidArgument, selectorError));
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, selectorError));
         }
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -159,7 +157,7 @@ public class RefactoringSignatureService
 
             if (!resolution.Resolved)
             {
-                return Refusal(SymbolWireResolver.ToResultError(resolution.Error!));
+                throw new ResultErrorException(SymbolWireResolver.ToResultError(resolution.Error!));
             }
 
             symbol = resolution.Symbol!;
@@ -172,7 +170,7 @@ public class RefactoringSignatureService
                 writeTarget.Path, filePath!, projectName, contextSnippet!, lineBefore, lineAfter, symbolName!, newName, renameCounterparts, dryRun, cancellationToken);
             if (snippetError is not null)
             {
-                return Refusal(snippetError);
+                throw new ResultErrorException(snippetError);
             }
 
             symbol = found!;
@@ -186,30 +184,18 @@ public class RefactoringSignatureService
         {
             if (nsSymbol.IsGlobalNamespace)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace."));
             }
 
             if (newName.Contains('.'))
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                        $"newName '{newName}' contains '.'. A namespace rename replaces only the last segment: pass the new last segment only, e.g. 'Advanced' to turn A.B.Basic into A.B.Advanced. To move a namespace elsewhere, rename it segment by segment.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                    $"newName '{newName}' contains '.'. A namespace rename replaces only the last segment: pass the new last segment only, e.g. 'Advanced' to turn A.B.Basic into A.B.Advanced. To move a namespace elsewhere, rename it segment by segment."));
             }
 
             if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(newName))
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace."));
             }
         }
 
@@ -218,18 +204,14 @@ public class RefactoringSignatureService
 
         if (result.IsError)
         {
-            return Refusal(new ResultError(result.Code!, result.Error!));
+            throw new ResultErrorException(new ResultError(result.Code!, result.Error!));
         }
 
         // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
         if (result.PendingChanges.Count == 0)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception,
-                    $"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
+                $"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'."));
         }
 
         // KNOWN, INTENTIONALLY CORRECT REFUSAL: renaming a member to a name the type already has with the same signature
@@ -304,7 +286,7 @@ public class RefactoringSignatureService
             recordEffects: RecordRenameEffect);
 
         if (apply.Error is not null)
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
+            throw new ResultErrorException(apply.Error);
 
         // Remember the moves so a later read of the OLD path is told the new one (FileNotFoundMessage). A dry run moved nothing.
         if (!apply.DryRun)
@@ -377,13 +359,11 @@ public class RefactoringSignatureService
                 fileRenameNote,
                 callSites,
                 result.Counterparts.Count == 0 ? null : result.Counterparts,
-                apply.OtherData is { Count: > 0 } ? apply.OtherData : null);
-        return new SentinelCallToolResult<object>
+                apply.OtherData is { Count: > 0 } ? apply.OtherData : null)
         {
-            IsError = false,
-            Hints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)],
-            SuccessData = writeTarget is null ? view : writeTarget.WithFinding(view)
+            ResponseHints = callSites is null ? null : [new ResponseHint(ResponseHintKind.DoNotRepeat, RenameLifter.AlreadyUpdatedSentence)]
         };
+        return writeTarget is null ? view : writeTarget.WithFinding(view);
     }
 
     // RenameSymbol's snippet route: the symbol that symbolName names inside contextSnippet, or the error to return.
@@ -460,6 +440,7 @@ public class RefactoringSignatureService
                 $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
             return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
         }
+        // TODO: this catch also turns cancellation into an error result; rethrow OperationCanceledException as ToolCall does.
         catch (Exception ex)
         {
             _logger.LogError(ex, "RenameSymbol failed to resolve '{SymbolName}' in '{FilePath}'", symbolName, filePath);
@@ -514,7 +495,7 @@ public class RefactoringSignatureService
         return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
     }
 
-    public async Task<SentinelCallToolResult<object>> MethodSignature(
+    public async Task<object> MethodSignature(
         ToolCallReason reason,
         string filePath,
         MethodParameterAction operation,
@@ -533,82 +514,70 @@ public class RefactoringSignatureService
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        try
+        if (operation == MethodParameterAction.view)
         {
-            if (operation == MethodParameterAction.view)
+            var parameters = await _signatureEditEngine.GetMethodParametersAsync(filePathResolved, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            return new MethodSignatureViewResult(parameters);
+        }
+
+        var togglesParams = operation is MethodParameterAction.addParams or MethodParameterAction.removeParams;
+        var argumentError = togglesParams
+            ? (paramType != null || defaultValue != null || nullDefault ? $"MethodSignature: operation '{operation}' does not take paramType, defaultValue or nullDefault." : null)
+            : string.IsNullOrEmpty(paramName) ? $"MethodSignature: paramName is required for operation '{operation}'."
+            : operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType) ? "MethodSignature: paramType is required for operation 'add'."
+            : nullDefault && defaultValue != null ? "MethodSignature: nullDefault and defaultValue are mutually exclusive - pass only one."
+            : nullDefault && operation != MethodParameterAction.add ? $"MethodSignature: nullDefault is only valid for operation 'add', not '{operation}'."
+            : null;
+        if (argumentError != null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, argumentError));
+        }
+
+        DocumentChangeSet changes;
+        string description;
+        if (togglesParams)
+        {
+            // addParams/removeParams do not take autoStage into account: they always go to the shared apply below.
+            var toggled = await _signatureEditEngine.AddRemoveParamsAsync(filePathResolved, methodName, operation == MethodParameterAction.addParams, string.IsNullOrEmpty(paramName) ? null : paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            if (toggled.Outcome == EditOutcome.AlreadyInTargetState)
             {
-                var parameters = await _signatureEditEngine.GetMethodParametersAsync(filePathResolved, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new MethodSignatureViewResult(parameters) };
+                return writeTarget.WithFinding(AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false));
             }
 
-            var togglesParams = operation is MethodParameterAction.addParams or MethodParameterAction.removeParams;
-            var argumentError = togglesParams
-                ? (paramType != null || defaultValue != null || nullDefault ? $"MethodSignature: operation '{operation}' does not take paramType, defaultValue or nullDefault." : null)
-                : string.IsNullOrEmpty(paramName) ? $"MethodSignature: paramName is required for operation '{operation}'."
-                : operation == MethodParameterAction.add && string.IsNullOrEmpty(paramType) ? "MethodSignature: paramType is required for operation 'add'."
-                : nullDefault && defaultValue != null ? "MethodSignature: nullDefault and defaultValue are mutually exclusive - pass only one."
-                : nullDefault && operation != MethodParameterAction.add ? $"MethodSignature: nullDefault is only valid for operation 'add', not '{operation}'."
-                : null;
-            if (argumentError != null)
+            changes = toggled.Changes;
+            description = toggled.Message;
+        }
+        else
+        {
+            DocumentEditResult updated;
+            if (operation == MethodParameterAction.add)
             {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, argumentError) };
-            }
-
-            DocumentChangeSet changes;
-            string description;
-            if (togglesParams)
-            {
-                // addParams/removeParams do not take autoStage into account: they always go to the shared apply below.
-                var toggled = await _signatureEditEngine.AddRemoveParamsAsync(filePathResolved, methodName, operation == MethodParameterAction.addParams, string.IsNullOrEmpty(paramName) ? null : paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                if (toggled.Outcome == EditOutcome.AlreadyInTargetState)
-                {
-                    return new SentinelCallToolResult<object>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(null, null, [], toggled.Message, validated: false)) };
-                }
-
-                changes = toggled.Changes;
-                description = toggled.Message;
+                updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName!, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
+                changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             }
             else
             {
-                DocumentEditResult updated;
-                if (operation == MethodParameterAction.add)
-                {
-                    updated = await _signatureEditEngine.AddMethodParameterAsync(filePathResolved, methodName, paramName!, paramType!, defaultValue, contextSnippet, lineBefore, lineAfter, cancellationToken, nullDefault);
-                    changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-                }
-                else
-                {
-                    updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName!, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                    changes = updated.Changes;
-                }
-
-                description = operation == MethodParameterAction.add
-                    ? $"Added parameter '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' to '{methodName}' in {Path.GetFileName(filePathResolved)}."
-                    : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, updating {changes.Count - 1} call site(s).";
-                if (!autoStage)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false))
-                    };
-                }
+                updated = await _signatureEditEngine.RemoveMethodParameterAsync(filePathResolved, methodName, paramName!, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                changes = updated.Changes;
             }
 
-            var apply = await ValidateAndApplyAsync(changes, description, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
+            description = operation == MethodParameterAction.add
+                ? $"Added parameter '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' to '{methodName}' in {Path.GetFileName(filePathResolved)}."
+                : $"Removed parameter '{paramName}' from '{methodName}' in {Path.GetFileName(filePathResolved)}, updating {changes.Count - 1} call site(s).";
+            if (!autoStage)
+            {
+                return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes, validated: false));
+            }
+        }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true)) };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "MethodSignature failed for '{MethodName}' in '{FilePathWrapper}'", methodName, filePathResolved);
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MethodSignature") };
-        }
+        var apply = await ValidateAndApplyAsync(changes, description, "MethodSignature", dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
 
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeAccessibility(
+    public async Task<AppliedChangeSummary> ChangeAccessibility(
         ToolCallReason reason,
         string filePath,
         string targetName,
@@ -623,48 +592,36 @@ public class RefactoringSignatureService
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        try
+        var updated = await _signatureEditEngine.ChangeAccessibilityAsync(filePathResolved, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+        if (!autoStage)
         {
-            var updated = await _signatureEditEngine.ChangeAccessibilityAsync(filePathResolved, targetName, accessibility, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-            if (!autoStage)
-            {
-                var noStageAccessibilityKeyword = accessibility switch
-                {
-                    AccessibilityLevel.protectedInternal => "protected internal",
-                    AccessibilityLevel.privateProtected => "private protected",
-                    _ => accessibility.ToString()
-                };
-                var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
-                    ? new DocumentChangeSet()
-                    : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Change accessibility of '{targetName}' to '{noStageAccessibilityKeyword}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                };
-            }
-
-            var accessibilityKeyword = accessibility switch
+            var noStageAccessibilityKeyword = accessibility switch
             {
                 AccessibilityLevel.protectedInternal => "protected internal",
                 AccessibilityLevel.privateProtected => "private protected",
                 _ => accessibility.ToString()
             };
-            var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-            var apply = await ValidateAndApplyAsync(changes, $"Change accessibility of '{targetName}' to '{accessibilityKeyword}'.", "ChangeAccessibility", dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = apply.Error };
-            // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply; the new text is just the accessibility keyword the caller passed in.
-            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true)) };
+            var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText)
+                ? new DocumentChangeSet()
+                : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Change accessibility of '{targetName}' to '{noStageAccessibilityKeyword}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
         }
-        catch (Exception ex)
+
+        var accessibilityKeyword = accessibility switch
         {
-            _logger.LogError(ex, "ChangeAccessibility failed for '{TargetName}' in '{FilePathWrapper}'", targetName, filePathResolved);
-            return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ChangeAccessibility") };
-        }
+            AccessibilityLevel.protectedInternal => "protected internal",
+            AccessibilityLevel.privateProtected => "private protected",
+            _ => accessibility.ToString()
+        };
+        var changes = new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+        var apply = await ValidateAndApplyAsync(changes, $"Change accessibility of '{targetName}' to '{accessibilityKeyword}'.", "ChangeAccessibility", dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        // ChangedContent is dropped centrally by AppliedChangeSummary for a real apply; the new text is just the accessibility keyword the caller passed in.
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Changed accessibility of '{targetName}' to '{accessibilityKeyword}' in {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion, changedContent: changes, validated: true));
     }
 
-    public async Task<SentinelCallToolResult<object>> ConstructorParameter(
+    public async Task<object> ConstructorParameter(
         ToolCallReason reason,
         string filePath,
         AddRemoveViewAction operation,
@@ -682,122 +639,106 @@ public class RefactoringSignatureService
     {
         if (callSiteFixups is { Count: > 0 } && operation != AddRemoveViewAction.add)
         {
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'.") };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'."));
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        try
+        if (operation == AddRemoveViewAction.view)
         {
-            if (operation == AddRemoveViewAction.view)
-            {
-                var parameters = await _signatureEditEngine.GetConstructorParametersAsync(filePath: filePathResolved, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = new ConstructorParameterViewResult(parameters) };
-            }
+            var parameters = await _signatureEditEngine.GetConstructorParametersAsync(filePath: filePathResolved, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            return new ConstructorParameterViewResult(parameters);
+        }
 
-            if (string.IsNullOrEmpty(paramName))
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: paramName is required for operation '{operation}'.") };
-            }
+        if (string.IsNullOrEmpty(paramName))
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: paramName is required for operation '{operation}'."));
+        }
 
-            if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType))
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: paramType is required for operation 'add'.") };
-            }
+        if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType))
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: paramType is required for operation 'add'."));
+        }
 
-            if (nullDefault && defaultValue != null)
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one.") };
-            }
+        if (nullDefault && defaultValue != null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one."));
+        }
 
-            if (nullDefault && operation != AddRemoveViewAction.add)
-            {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'.") };
-            }
+        if (nullDefault && operation != AddRemoveViewAction.add)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'."));
+        }
 
-            DocumentEditResult updated;
-            string resolvedFieldName;
-            AddConstructorParameterCascadeResult? cascade = null;
-            if (operation == AddRemoveViewAction.add)
+        DocumentEditResult updated;
+        string resolvedFieldName;
+        AddConstructorParameterCascadeResult? cascade = null;
+        if (operation == AddRemoveViewAction.add)
+        {
+            if (callSiteFixups is { Count: > 0 })
             {
-                if (callSiteFixups is { Count: > 0 })
+                try
                 {
-                    try
-                    {
-                        cascade = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
-                    }
-                    catch (UnresolvedCallSitesException ex)
-                    {
-                        // Detail echoes the full path verbatim: "{FilePath}:{Line}" is the literal callSiteFixups key.
-                        var unresolvedDetail = string.Join("; ", ex.Sites.Select(s => $"{s.FilePath}:{s.Line} [{s.CallText}]" + (s.Note != null ? $" (cannot be fixed with callSiteFixups: {s.Note})" : string.Empty)));
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.UnresolvedCallSites, ex.Message, unresolvedDetail, ex.Sites.Cast<object>().ToList())
-                        };
-                    }
-
-                    updated = cascade.ClassEdit;
+                    cascade = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
                 }
-                else
+                catch (UnresolvedCallSitesException ex)
                 {
-                    updated = await _signatureEditEngine.AddConstructorParameterAsync(filePathResolved, className, paramName, paramType!, fieldName, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, defaultValue: defaultValue, nullDefault: nullDefault);
+                    // Detail echoes the full path verbatim: "{FilePath}:{Line}" is the literal callSiteFixups key.
+                    var unresolvedDetail = string.Join("; ", ex.Sites.Select(s => $"{s.FilePath}:{s.Line} [{s.CallText}]" + (s.Note != null ? $" (cannot be fixed with callSiteFixups: {s.Note})" : string.Empty)));
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.UnresolvedCallSites, ex.Message, unresolvedDetail, ex.Sites.Cast<object>().ToList()));
                 }
 
-                // updated.Message carries "// paramName='x', fieldName='_x'" on success -> surface the
-                // resolved field name explicitly since it may differ from what the caller passed
-                // (see fieldName/paramName collision disambiguation in AddConstructorParameterAsync).
-                resolvedFieldName = updated.Message is { Length: > 0 } msg
-                    && System.Text.RegularExpressions.Regex.Match(msg, "fieldName='([^']*)'") is { Success: true } m
-                    ? m.Groups[1].Value
-                    : $"_{char.ToLower(paramName[0])}{paramName[1..]}";
+                updated = cascade.ClassEdit;
             }
             else
             {
-                updated = await _signatureEditEngine.RemoveConstructorParameterAsync(filePathResolved, className, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                resolvedFieldName = updated.Message is { Length: > 0 } msg
-                    && System.Text.RegularExpressions.Regex.Match(msg, "fieldName='([^']*)'") is { Success: true } m
-                    ? m.Groups[1].Value
-                    : "";
+                updated = await _signatureEditEngine.AddConstructorParameterAsync(filePathResolved, className, paramName, paramType!, fieldName, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, defaultValue: defaultValue, nullDefault: nullDefault);
             }
 
-            if (!autoStage)
-            {
-                var noStageDescription = operation == AddRemoveViewAction.add
-                    ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'." + (updated.ConstructorCreated ? " The class had no instance constructor, so a public constructor was created." : string.Empty)
-                    : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
-                        + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
-                var noStageChanges = cascade?.Changes ?? (string.IsNullOrEmpty(updated.UpdatedText)
-                    ? new DocumentChangeSet()
-                    : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText });
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                };
-            }
+            // updated.Message carries "// paramName='x', fieldName='_x'" on success -> surface the
+            // resolved field name explicitly since it may differ from what the caller passed
+            // (see fieldName/paramName collision disambiguation in AddConstructorParameterAsync).
+            resolvedFieldName = updated.Message is { Length: > 0 } msg
+                && System.Text.RegularExpressions.Regex.Match(msg, "fieldName='([^']*)'") is { Success: true } m
+                ? m.Groups[1].Value
+                : $"_{char.ToLower(paramName[0])}{paramName[1..]}";
+        }
+        else
+        {
+            updated = await _signatureEditEngine.RemoveConstructorParameterAsync(filePathResolved, className, paramName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            resolvedFieldName = updated.Message is { Length: > 0 } msg
+                && System.Text.RegularExpressions.Regex.Match(msg, "fieldName='([^']*)'") is { Success: true } m
+                ? m.Groups[1].Value
+                : "";
+        }
 
-            var description = operation == AddRemoveViewAction.add
+        if (!autoStage)
+        {
+            var noStageDescription = operation == AddRemoveViewAction.add
                 ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'." + (updated.ConstructorCreated ? " The class had no instance constructor, so a public constructor was created." : string.Empty)
                 : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
                     + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
-
-            if (cascade is { CallSitesUpdated: > 0 } || cascade is { CallSitesLeftToDefault: > 0 })
-            {
-                description += $" Added the new argument at {cascade.CallSitesUpdated} call site(s) across {cascade.Changes.Count} file(s)" + (cascade.CallSitesLeftToDefault > 0 ? $"; {cascade.CallSitesLeftToDefault} site(s) left on the default value." : ".");
-            }
-
-            var changes = cascade?.Changes ?? new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
-            var apply = await ValidateAndApplyAsync(changes, description, "ConstructorParameter", dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
-
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true)) };
+            var noStageChanges = cascade?.Changes ?? (string.IsNullOrEmpty(updated.UpdatedText)
+                ? new DocumentChangeSet()
+                : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText });
+            return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), noStageDescription, dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
         }
-        catch (Exception ex)
+
+        var description = operation == AddRemoveViewAction.add
+            ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'." + (updated.ConstructorCreated ? " The class had no instance constructor, so a public constructor was created." : string.Empty)
+            : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
+                + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
+
+        if (cascade is { CallSitesUpdated: > 0 } || cascade is { CallSitesLeftToDefault: > 0 })
         {
-            _logger.LogError(ex, "ConstructorParameter failed for '{ClassName}' in '{FilePathWrapper}'", className, filePathResolved);
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ConstructorParameter") };
+            description += $" Added the new argument at {cascade.CallSitesUpdated} call site(s) across {cascade.Changes.Count} file(s)" + (cascade.CallSitesLeftToDefault > 0 ? $"; {cascade.CallSitesLeftToDefault} site(s) left on the default value." : ".");
         }
+
+        var changes = cascade?.Changes ?? new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
+        var apply = await ValidateAndApplyAsync(changes, description, "ConstructorParameter", dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true));
     }
 }

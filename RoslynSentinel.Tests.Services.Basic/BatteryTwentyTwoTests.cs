@@ -70,7 +70,7 @@ public class BatteryTwentyTwoTests
                     Microsoft.CodeAnalysis.Text.SourceText.From("[Probe]\npublic class TestTarget { }\n"), filePath: Path.Combine(dir, "TestsProj", "Tests.cs"));
             _workspaceManager.SetTestSolution(solution);
 
-            var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+            var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager);
 
             var hidden = await TestCall.Run(() => impl.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, includeTests: false));
             Assert.That(hidden.IsError, Is.False, hidden.ErrorData?.Message);
@@ -141,7 +141,7 @@ public class BatteryTwentyTwoTests
             .AddProjectReference(testProjectId, new Microsoft.CodeAnalysis.ProjectReference(appProjectId));
         _workspaceManager.SetTestSolution(solution);
 
-        var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager, NullLogger<SymbolRelationshipService>.Instance);
+        var impl =Support.Basic.TestTools.SymbolRelationshipService(_discoveryEngine, _symbolNavigationEngine, _workspaceManager);
         return (dir, impl);
     }
 

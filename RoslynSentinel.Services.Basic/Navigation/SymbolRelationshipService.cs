@@ -21,8 +21,6 @@ public class SymbolRelationshipService
     private readonly DiscoveryEngine _discoveryEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ISolutionProvider _workspaceManager;
-    // TODO: _logger is unused since ToolCall logs failures; drop the field and constructor parameter.
-    private readonly ILogger _logger;
     /// <summary>
     /// <see cref = "FindUsagesSearchKind"/> kinds resolve to symbol-relationship facts that are
     /// meaningful for a member (method/property/field/event), not just a type -> <c>objectCreations</c>
@@ -36,12 +34,11 @@ public class SymbolRelationshipService
         "Field",
         "Event"
     };
-    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, ISolutionProvider workspaceManager, ILogger logger)
+    public SymbolRelationshipService(DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine, ISolutionProvider workspaceManager)
     {
         _discoveryEngine = discoveryEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _workspaceManager = workspaceManager;
-        _logger = logger;
     }
 
     // One query's rows and the automatic type pick behind them (null for kinds that resolve no type).

@@ -138,9 +138,9 @@ public static class TestTools
 
     public static SymbolRelationshipService SymbolRelationshipService(
         DiscoveryEngine discoveryEngine, SymbolNavigationEngine symbolNavigationEngine,
-        IWorkspaceManager workspaceManager, ILogger logger) =>
+        IWorkspaceManager workspaceManager) =>
         ActivatorUtilities.CreateInstance<SymbolRelationshipService>(
-            TestEngines.CreateProvider(workspaceManager), discoveryEngine, symbolNavigationEngine, workspaceManager, logger);
+            TestEngines.CreateProvider(workspaceManager), discoveryEngine, symbolNavigationEngine, workspaceManager);
 
     public static TestCategoryTaggingService TestCategoryTaggingService(
         TestCategoryTaggingEngine engine, TestCategoryApplyEngine applyEngine,

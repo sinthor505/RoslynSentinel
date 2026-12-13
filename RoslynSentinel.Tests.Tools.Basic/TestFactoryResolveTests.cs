@@ -494,19 +494,16 @@ public class TestFactoryResolveTests
     }
 
     [Test]
-    public void SymbolRelationshipImpl_FourArgumentsExplicit()
+    public void SymbolRelationshipImpl_ThreeArgumentsExplicit()
     {
         var discovery = TestEngines.DiscoveryEngine(_wm);
         var navigation = TestEngines.SymbolNavigationEngine(_wm, NullLogger<SymbolNavigationEngine>.Instance);
-        var logger = NullLogger<SymbolRelationshipService>.Instance;
-
-        var impl = TestTools.SymbolRelationshipService(discovery, navigation, _wm, logger);
+        var impl = TestTools.SymbolRelationshipService(discovery, navigation, _wm);
 
         Assert.That(impl, Is.TypeOf<SymbolRelationshipService>());
         Assert.That(Holds(impl, discovery), Is.True, "explicit engines must be the ones the impl holds");
         Assert.That(Holds(impl, navigation), Is.True);
         Assert.That(Holds(impl, _wm), Is.True);
-        Assert.That(Holds(impl, logger), Is.True);
     }
 
     [Test]

@@ -89,7 +89,7 @@ public class ParameterEditTools
                         return InvalidArgument($"operation 'method', action '{action}' requires {missing}.");
                     }
 
-                    return _signature.MethodSignature(reason, filePath, action, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, nullDefault);
+                    return ToolCall.RunAsync("MethodSignature", _logger, () => _signature.MethodSignature(reason, filePath, action, methodName, paramName, paramType, defaultValue, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, nullDefault));
                 }
 
             case ParameterEditOperation.constructor:
@@ -117,7 +117,7 @@ public class ParameterEditTools
                     }
 
                     // add, remove and view share their numeric values between the two enums.
-                    return _signature.ConstructorParameter(reason, filePath, (AddRemoveViewAction)(int)action, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups);
+                    return ToolCall.RunAsync("ConstructorParameter", _logger, () => _signature.ConstructorParameter(reason, filePath, (AddRemoveViewAction)(int)action, className, paramName, paramType, fieldName, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken, defaultValue, nullDefault, callSiteFixups));
                 }
 
             default:

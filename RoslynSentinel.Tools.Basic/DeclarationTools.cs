@@ -110,7 +110,7 @@ public class DeclarationTools
                         return InvalidArgument("operation 'accessibility' requires 'filePath', 'targetName' and 'accessibility'.");
                     }
 
-                    return _signature.ChangeAccessibility(reason, filePath, targetName, accessibility.Value, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
+                    return ToolCall.RunAsync("ChangeAccessibility", _logger, () => _signature.ChangeAccessibility(reason, filePath, targetName, accessibility.Value, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken));
                 }
 
             case DeclarationOperation.attribute:
