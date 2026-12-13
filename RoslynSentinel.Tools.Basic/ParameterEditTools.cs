@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
@@ -17,10 +19,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class ParameterEditTools
 {
     private readonly RefactoringSignatureService _signature;
+    private readonly ILogger<ParameterEditTools> _logger;
 
-    public ParameterEditTools(RefactoringSignatureService signature)
+    public ParameterEditTools(RefactoringSignatureService signature, ILogger<ParameterEditTools>? logger = null)
     {
         _signature = signature;
+        _logger = logger ?? NullLogger<ParameterEditTools>.Instance;
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: the required-param set depends on 'operation' and 'action' (documented once on them);

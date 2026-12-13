@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
@@ -16,10 +18,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class RefactoringStructuralTools
 {
     private readonly RefactoringStructuralService _service;
+    private readonly ILogger<RefactoringStructuralTools> _logger;
 
-    public RefactoringStructuralTools(RefactoringStructuralService service)
+    public RefactoringStructuralTools(RefactoringStructuralService service, ILogger<RefactoringStructuralTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<RefactoringStructuralTools>.Instance;
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: required-param set depends entirely on 'operation' -> add
@@ -60,14 +64,10 @@ public class RefactoringStructuralTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
-            skipPrecheck, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff,
+        CancellationToken cancellationToken = default) =>
+        _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
+            skipPrecheck, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff,
             preferredTarget, requestParams, cancellationToken);
-    }
 
     [McpServerTool(Name = "ModifyEnum")]
     [Produces(DataTag.ChangeId)]
@@ -85,12 +85,8 @@ public class RefactoringStructuralTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.ModifyEnum(reason, filePath, enumName, values, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.ModifyEnum(reason, filePath, enumName, values, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyAttribute")]
     [SupportsBatching]
@@ -118,12 +114,8 @@ public class RefactoringStructuralTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.ModifyAttribute(reason, filePath, targetName, existingAttribute, action, newAttribute, attribute, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.ModifyAttribute(reason, filePath, targetName, existingAttribute, action, newAttribute, attribute, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyModifier")]
     [SupportsBatching]
@@ -144,12 +136,8 @@ public class RefactoringStructuralTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.ModifyModifier(reason, filePath, targetName, modifier, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.ModifyModifier(reason, filePath, targetName, modifier, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ModifyBaseType")]
     [SupportsBatching]
@@ -171,12 +159,8 @@ public class RefactoringStructuralTools
         // [Description(ToolParams.AutoStage)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.ModifyBaseType(reason, filePath, typeName, baseTypeName, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.ModifyBaseType(reason, filePath, typeName, baseTypeName, action, contextSnippet, lineBefore, lineAfter, batchEdits, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "SyncTypeAndFilename")]
     [Produces(DataTag.ResultOnly)]

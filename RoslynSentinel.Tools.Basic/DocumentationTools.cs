@@ -21,9 +21,11 @@ public class DocumentationTools
         SentinelHostOptions hostOptions,
         ILogger<DocumentationTools> logger)
     {
+        _logger = logger;
         _documentationService = new DocumentationService(workspaceManager, hostOptions, logger);
     }
     private readonly DocumentationService _documentationService;
+    private readonly ILogger<DocumentationTools> _logger;
     // Legacy bare-object implementation behind the ProjectDoc tool; ProjectDocTool wraps it in SentinelCallToolResult.
     public object ProjectDocCore(
         [Description(ToolParams.Reason)] ToolCallReason reason,

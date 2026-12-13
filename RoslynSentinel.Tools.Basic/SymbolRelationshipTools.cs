@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -10,10 +12,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class SymbolRelationshipTools
 {
     private readonly SymbolRelationshipService _service;
+    private readonly ILogger<SymbolRelationshipTools> _logger;
 
-    public SymbolRelationshipTools(SymbolRelationshipService service)
+    public SymbolRelationshipTools(SymbolRelationshipService service, ILogger<SymbolRelationshipTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<SymbolRelationshipTools>.Instance;
     }
 
     [McpServerTool(Name = "QuerySymbolRelationships", ReadOnly = true)]

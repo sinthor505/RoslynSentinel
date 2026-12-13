@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Services.Basic.Refactoring;
@@ -13,10 +15,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class RefactoringExtractionDocsTools
 {
     private readonly RefactoringExtractionDocsService _service;
+    private readonly ILogger<RefactoringExtractionDocsTools> _logger;
 
-    public RefactoringExtractionDocsTools(RefactoringExtractionDocsService service)
+    public RefactoringExtractionDocsTools(RefactoringExtractionDocsService service, ILogger<RefactoringExtractionDocsTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<RefactoringExtractionDocsTools>.Instance;
     }
 
     [McpServerTool(Name = "UsingDirective")]
@@ -35,12 +39,8 @@ public class RefactoringExtractionDocsTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "SummaryComment")]
     [Produces(DataTag.ChangeId)]
@@ -62,12 +62,8 @@ public class RefactoringExtractionDocsTools
         // [Description(ToolParams.AutoStage)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, autoStage: true, dryRun, returnDiff, cancellationToken);
 
     [McpServerTool(Name = "ExtractLocalVariable")]
     [Produces(DataTag.ChangeId)]
@@ -103,10 +99,6 @@ public class RefactoringExtractionDocsTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        return _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, wholeBodyOf, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, wholeBodyOf, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
 }

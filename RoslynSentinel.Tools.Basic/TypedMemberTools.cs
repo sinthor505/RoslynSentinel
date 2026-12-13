@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
@@ -14,10 +16,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class TypedMemberTools
 {
     private readonly RefactoringStructuralService _service;
+    private readonly ILogger<TypedMemberTools> _logger;
 
-    public TypedMemberTools(RefactoringStructuralService service)
+    public TypedMemberTools(RefactoringStructuralService service, ILogger<TypedMemberTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<TypedMemberTools>.Instance;
     }
 
     [McpServerTool(Name = "TypedMember")]

@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
@@ -14,10 +16,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class QualifyCrefsTools
 {
     private readonly QualifyCrefsService _service;
+    private readonly ILogger<QualifyCrefsTools> _logger;
 
-    public QualifyCrefsTools(QualifyCrefsService service)
+    public QualifyCrefsTools(QualifyCrefsService service, ILogger<QualifyCrefsTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<QualifyCrefsTools>.Instance;
     }
 
     [McpServerTool(Name = "QualifyCrefs")]
@@ -32,7 +36,7 @@ public class QualifyCrefsTools
         "skippedAlreadyQualified, skippedTypeOrPredefined, skippedUnresolved, droppedByRebind). " +
         "Idempotent: re-running after an apply produces no further edits. " +
         "Returns one changeId per project batch (revertible with UndoChange) and a status of dry_run_ok, applied, partially_applied or no_changes.")]
-    public async Task<SentinelCallToolResult<object>> QualifyCrefsTool(
+    public Task<SentinelCallToolResult<object>> QualifyCrefsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [ExternalInputRequired(DataTag.Scope)] ToolScope scope,
         [Description("Required for scope=file (a file path) and scope=project (a project name). Omit for scope=solution.")][ExternalInputRequired(DataTag.SourceFilepath), ExternalInputRequired(DataTag.ProjectName)] string? scopeName = null,
@@ -40,5 +44,5 @@ public class QualifyCrefsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        await _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken);
+        _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken);
 }

@@ -22,6 +22,7 @@ public class NamedArgumentsTools
 {
     private readonly NamedArgumentsService _namedArgumentsService;
     private readonly ValidateAndApplyService _validateAndApply;
+    private readonly ILogger<NamedArgumentsTools> _logger;
 
     public NamedArgumentsTools(
         NamedArgumentsEngine engine,
@@ -31,6 +32,7 @@ public class NamedArgumentsTools
         ValidateAndApplyService validateAndApply)
     {
         _validateAndApply = validateAndApply;
+        _logger = logger;
         _namedArgumentsService = new NamedArgumentsService(engine, validationEngine, workspaceManager, logger, validateAndApply);
     }
 

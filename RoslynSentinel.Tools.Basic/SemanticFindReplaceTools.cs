@@ -23,6 +23,7 @@ namespace RoslynSentinel.Tools.Basic;
 public class SemanticFindReplaceTools
 {
     private readonly SemanticFindReplaceService _semanticFindReplaceService;
+    private readonly ILogger<SemanticFindReplaceTools> _logger;
 
     public SemanticFindReplaceTools(
         SemanticReplaceEngine engine,
@@ -31,6 +32,7 @@ public class SemanticFindReplaceTools
         ILogger<SemanticFindReplaceTools> logger,
         ValidateAndApplyService validateAndApply)
     {
+        _logger = logger;
         _semanticFindReplaceService = new SemanticFindReplaceService(engine, validationEngine, workspaceManager, logger, validateAndApply);
     }
 

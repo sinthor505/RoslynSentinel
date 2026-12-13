@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Engines.Basic;
@@ -17,10 +19,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class TestCategoryTaggingTools
 {
     private readonly TestCategoryTaggingService _service;
+    private readonly ILogger<TestCategoryTaggingTools> _logger;
 
-    public TestCategoryTaggingTools(TestCategoryTaggingService service)
+    public TestCategoryTaggingTools(TestCategoryTaggingService service, ILogger<TestCategoryTaggingTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<TestCategoryTaggingTools>.Instance;
     }
 
     [McpServerTool(Name = "TagTestCategories")]
@@ -49,7 +53,7 @@ public class TestCategoryTaggingTools
         "uncategorized tests, stale attributes); pass a test project name from that table for its fixtures, uncategorized test names, stale " +
         "attributes and planned edits. An unknown name returns an error listing the valid project names. " +
         "Attributes this tool writes carry a // sentinel:auto-category marker; only marked attributes are ever reported stale.")]
-    public async Task<SentinelCallToolResult<object>> TagTestCategoriesTool(
+    public Task<SentinelCallToolResult<object>> TagTestCategoriesTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Required. Comma-separated project names or namespace prefixes whose types become categories, e.g. \"RoslynSentinel.Engines.Basic,RoslynSentinel.Common\".")] string targets,
         [Description("Comma-separated test project names to scan. Omit to scan every project that references a known test framework. Changes the statistics: ubiquity shares (maxTestShare) are computed over the scanned tests only. To edit a subset of projects use applyProjects instead.")] string? testScope = null,
@@ -62,7 +66,7 @@ public class TestCategoryTaggingTools
         [Description("Dry run only (ignored when dryRun is false). Omit for the solution-wide summary. Pass a test project name from the summary's projects table for that project's detail. Must be one of applyProjects when that is set.")] string? reportProject = null,
         [Description("Comma-separated scanned test project names whose edits are applied (dryRun: false) and whose rows the dry-run summary lists. Omit for every scanned project. Does NOT change planning: ubiquity shares, exclusions and class-level decisions always use the full testScope, so the plan for a project is the same with or without it. Prefer this over testScope to edit a subset of projects.")] string? applyProjects = null,
         CancellationToken cancellationToken = default) =>
-        await _service.TagAsync(
+        _service.TagAsync(
             targets, testScope, excludedTargets, excludedTests, maxTestShare, classLevelThreshold,
             framework, dryRun, reportProject, applyProjects, cancellationToken);
 }

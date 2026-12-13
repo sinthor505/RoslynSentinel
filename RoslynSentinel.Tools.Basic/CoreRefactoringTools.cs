@@ -19,9 +19,11 @@ namespace RoslynSentinel.Tools.Basic;
 public class CoreRefactoringTools
 {
     private readonly CoreRefactoringService _coreRefactoringService;
+    private readonly ILogger<CoreRefactoringTools> _logger;
 
     public CoreRefactoringTools(BasicRefactoringEngine refactoringEngine, MemberMoveEngine memberMoveEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, ILogger<CoreRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null, MemberExtractionEngine? extractionEngine = null, SignatureEditEngine? signatureEditEngine = null, ForwarderRetargetEngine? forwarderRetargetEngine = null)
     {
+        _logger = logger;
         _coreRefactoringService = new CoreRefactoringService(refactoringEngine, memberMoveEngine, symbolNavigationEngine, workspaceManager, validationEngine, logger, validateAndApply, activeToolSurface, extractionEngine, signatureEditEngine, forwarderRetargetEngine);
     }
 

@@ -16,11 +16,13 @@ namespace RoslynSentinel.Tools.Basic;
 public class GitTools
 {
     private readonly GitService _service;
+    private readonly ILogger<GitTools> _logger;
 
     public GitTools(IWorkspaceManager workspaceManager,
         ILogger<GitTools> logger,
         IEditAttributionLedgerProvider? editAttributionLedgerProvider = null)
     {
+        _logger = logger;
         _service = new GitService(workspaceManager, logger, editAttributionLedgerProvider);
     }
 

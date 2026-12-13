@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Core;
@@ -9,10 +11,12 @@ namespace RoslynSentinel.Tools.Basic;
 public class SymbolNavigationTools
 {
     private readonly SymbolNavigationService _service;
+    private readonly ILogger<SymbolNavigationTools> _logger;
 
-    public SymbolNavigationTools(SymbolNavigationService service)
+    public SymbolNavigationTools(SymbolNavigationService service, ILogger<SymbolNavigationTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<SymbolNavigationTools>.Instance;
     }
 
     [McpServerTool(Name = "LocateSymbol", ReadOnly = true)]

@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Services.Basic.Data;
@@ -21,15 +23,18 @@ public class WorkspaceReadNavigationTools
     // Needed by the Search members moved here from WorkspaceTools.
     private readonly SymbolNavigationService _symbolNavigation;
     private readonly SymbolRelationshipService _symbolRelationship;
+    private readonly ILogger<WorkspaceReadNavigationTools> _logger;
 
     public WorkspaceReadNavigationTools(
         WorkspaceReadNavigationService service,
         SymbolNavigationService symbolNavigation,
-        SymbolRelationshipService symbolRelationship)
+        SymbolRelationshipService symbolRelationship,
+        ILogger<WorkspaceReadNavigationTools>? logger = null)
     {
         _service = service;
         _symbolNavigation = symbolNavigation;
         _symbolRelationship = symbolRelationship;
+        _logger = logger ?? NullLogger<WorkspaceReadNavigationTools>.Instance;
     }
     [McpServerTool(Name = "GetMethodSource", ReadOnly = true)]
     [Produces(DataTag.SourceCode)]

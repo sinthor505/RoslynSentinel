@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ToolVocabulary;
@@ -20,11 +22,13 @@ public class DeclarationTools
 {
     private readonly RefactoringStructuralService _structural;
     private readonly RefactoringSignatureService _signature;
+    private readonly ILogger<DeclarationTools> _logger;
 
-    public DeclarationTools(RefactoringStructuralService structural, RefactoringSignatureService signature)
+    public DeclarationTools(RefactoringStructuralService structural, RefactoringSignatureService signature, ILogger<DeclarationTools>? logger = null)
     {
         _structural = structural;
         _signature = signature;
+        _logger = logger ?? NullLogger<DeclarationTools>.Instance;
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: the required-param set depends on 'operation' (documented once on it);

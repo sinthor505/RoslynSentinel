@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Snippets;
@@ -15,10 +17,12 @@ namespace RoslynSentinel.Tools.Basic;
 public sealed class EditSnippetsTools
 {
     private readonly WorkspaceFileEditService _service;
+    private readonly ILogger<EditSnippetsTools> _logger;
 
-    public EditSnippetsTools(WorkspaceFileEditService service)
+    public EditSnippetsTools(WorkspaceFileEditService service, ILogger<EditSnippetsTools>? logger = null)
     {
         _service = service;
+        _logger = logger ?? NullLogger<EditSnippetsTools>.Instance;
     }
 
     // Experiment (proposal_edit_snippets_batch_only_ab_test): shares ReplaceSnippet's impl; rewrite names so this arm never points at the hidden tool.
