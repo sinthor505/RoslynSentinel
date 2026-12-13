@@ -362,4 +362,67 @@ public class RuntimeStateRetentionTests
 
         Assert.That(result, Is.EqualTo(0));
     }
+
+    private string WriteRunAged(string runId, DateTime writtenUtc, int bytes = 2)
+    {
+        var run = Path.Combine(RuntimeStateRetention.TestRunsDirectory(_tempRoot), runId);
+        Directory.CreateDirectory(Path.Combine(run, "failures"));
+        File.WriteAllBytes(Path.Combine(run, "failures", "001.txt"), new byte[bytes]);
+        SetTreeWriteTimeUtc(run, writtenUtc);
+        return run;
+    }
+
+    [Test]
+    public void SweepTestRuns_DeletesOnlyFoldersOlderThanWindow()
+    {
+        var old = WriteRunAged("20261110T000000Z_aaaaaaaa", NowUtc.AddDays(-8));
+        var recent = WriteRunAged("20261114T000000Z_bbbbbbbb", NowUtc.AddDays(-6));
+        var gitignore = WriteFileAged(Path.Combine(RuntimeStateRetention.TestRunsDirectory(_tempRoot), ".gitignore"), NowUtc.AddDays(-30));
+
+        var result = RuntimeStateRetention.SweepTestRuns(_tempRoot, TimeSpan.FromDays(7), long.MaxValue, NowUtc);
+
+        Assert.That(result, Is.EqualTo(1));
+        Assert.That(Directory.Exists(old), Is.False);
+        Assert.That(Directory.Exists(recent), Is.True);
+        Assert.That(File.Exists(gitignore), Is.True);
+    }
+
+    [Test]
+    public void SweepTestRuns_IgnoresALockedFile()
+    {
+        var locked = WriteRunAged("20261101T000000Z_aaaaaaaa", NowUtc.AddDays(-19));
+        var other = WriteRunAged("20261102T000000Z_bbbbbbbb", NowUtc.AddDays(-18));
+
+        using (new FileStream(Path.Combine(locked, "failures", "001.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var result = RuntimeStateRetention.SweepTestRuns(_tempRoot, TimeSpan.FromDays(7), long.MaxValue, NowUtc);
+
+            // Windows refuses the delete while the handle is open; other platforms may allow it.
+            Assert.That(result, Is.EqualTo(1).Or.EqualTo(2));
+            Assert.That(Directory.Exists(locked), Is.EqualTo(result == 1));
+            Assert.That(Directory.Exists(other), Is.False);
+        }
+    }
+
+    [Test]
+    public void SweepTestRuns_OverCapRemovesOldestFirstButKeepsLastDay()
+    {
+        var oldest = WriteRunAged("20261117T000000Z_aaaaaaaa", NowUtc.AddDays(-3), 100);
+        var older = WriteRunAged("20261118T000000Z_bbbbbbbb", NowUtc.AddDays(-2), 100);
+        var lastDayFirst = WriteRunAged("20261120T000000Z_cccccccc", NowUtc.AddHours(-12), 100);
+        var lastDaySecond = WriteRunAged("20261120T110000Z_dddddddd", NowUtc.AddHours(-1), 100);
+
+        var withinOneRemoval = RuntimeStateRetention.SweepTestRuns(_tempRoot, TimeSpan.FromDays(7), 300, NowUtc);
+
+        Assert.That(withinOneRemoval, Is.EqualTo(1));
+        Assert.That(Directory.Exists(oldest), Is.False);
+        Assert.That(Directory.Exists(older), Is.True);
+
+        var belowProtected = RuntimeStateRetention.SweepTestRuns(_tempRoot, TimeSpan.FromDays(7), 0, NowUtc);
+
+        Assert.That(belowProtected, Is.EqualTo(1));
+        Assert.That(Directory.Exists(older), Is.False);
+        Assert.That(Directory.Exists(lastDayFirst), Is.True);
+        Assert.That(Directory.Exists(lastDaySecond), Is.True);
+    }
 }

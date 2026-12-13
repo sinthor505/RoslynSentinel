@@ -189,6 +189,13 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | ServerHostSettings.Toolsets | `--toolsets` |  | string | `(none)` | Server | Startup | On-demand toolset names switched on at startup, comma separated. |
 | ServerHostSettings.Transport | `--transport` |  | string | `stdio` | Server | Startup | Transport served by the process; stdio when absent. |
 
+## Test run retention
+
+| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TestRunRetentionOptions.MaxTotalMb | `--testrun-max-mb` | `ROSLYNSENTINEL_TESTRUN_MAX_MB` | int | `500` | Server | Startup | Test run retention: maximum total size of the saved run folders, in MB. |
+| TestRunRetentionOptions.RetentionDays | `--testrun-retention-days` | `ROSLYNSENTINEL_TESTRUN_RETENTION_DAYS` | int | `7` | Server | Startup | Test run retention: maximum age of a saved run folder, in days. |
+
 ## Tool schema
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |

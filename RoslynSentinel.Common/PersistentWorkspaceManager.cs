@@ -1002,6 +1002,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             {
                 var operations = RuntimeStateRetention.SweepOperations(solutionRoot, RuntimeStateRetention.OperationsMaxAge, RuntimeStateRetention.OperationsMaxCount);
                 var validation = RuntimeStateRetention.SweepValidation(solutionRoot, RuntimeStateRetention.ValidationMaxAge);
+                RuntimeStateRetention.SweepTestRuns(solutionRoot, TimeSpan.FromDays(TestRunRetentionOptions.RetentionDays), TestRunRetentionOptions.MaxTotalMb * 1024L * 1024L);
                 if ((operations + validation) > 0 && _logger.IsEnabled(LogLevel.Information))
                 {
                     _logger.LogInformation("Swept {OperationCount} operation blobs and {ValidationCount} validation files from {SolutionRoot}", operations, validation, solutionRoot);

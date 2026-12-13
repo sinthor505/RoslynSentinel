@@ -140,6 +140,77 @@ public static class RuntimeStateRetention
         return count;
     }
 
+    /// <summary>A run folder younger than this is never deleted to satisfy the size cap.</summary>
+    public static readonly TimeSpan TestRunsProtectedAge = TimeSpan.FromDays(1);
+
+    /// <summary>The folder holding one subfolder per saved test run: &lt;solutionRoot&gt;/.roslynsentinel/testruns.</summary>
+    public static string TestRunsDirectory(string solutionRoot) => Path.Combine(solutionRoot, ".roslynsentinel", "testruns");
+
+    /// <summary>
+    /// Sweeps the run folders in <see cref="TestRunsDirectory"/>. Folders whose newest write is older than maxAge are
+    /// deleted; then the oldest remaining ones until their total size is within maxTotalBytes, never one younger than
+    /// TestRunsProtectedAge. Loose files (such as .gitignore) are never touched. Never throws; a folder that cannot be
+    /// deleted is skipped and not counted. Returns the number of folders deleted.
+    /// </summary>
+    public static int SweepTestRuns(string solutionRoot, TimeSpan maxAge, long maxTotalBytes, DateTime? utcNow = null)
+    {
+        var count = 0;
+        try
+        {
+            var dir = TestRunsDirectory(solutionRoot);
+            if (!Directory.Exists(dir)) { return 0; }
+            var now = utcNow ?? DateTime.UtcNow;
+            var cutoff = now - maxAge;
+            var protectedCutoff = now - TestRunsProtectedAge;
+
+            var survivors = new List<(string Path, DateTime WrittenUtc, long Bytes)>();
+            foreach (var folder in Directory.EnumerateDirectories(dir))
+            {
+                try
+                {
+                    var written = NewestWriteUtc(folder);
+                    if (written < cutoff && TryDeleteFolder(folder)) { count++; }
+                    else { survivors.Add((folder, written, FolderBytes(folder))); }
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+
+            var total = survivors.Sum(s => s.Bytes);
+            foreach (var run in survivors.OrderBy(s => s.WrittenUtc).ThenBy(s => s.Path, StringComparer.OrdinalIgnoreCase))
+            {
+                if (total <= maxTotalBytes) { break; }
+                if (run.WrittenUtc > protectedCutoff) { break; } // oldest first: everything after is protected too
+                try
+                {
+                    if (TryDeleteFolder(run.Path)) { count++; }
+                    // A failed delete may still have removed some files, so subtract only what is gone.
+                    total -= run.Bytes - (Directory.Exists(run.Path) ? FolderBytes(run.Path) : 0);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception)
+        {
+            // Retention is best effort and must never break the caller (enumeration, bad path, security errors).
+        }
+        return count;
+
+        static long FolderBytes(string folder) => new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+
+        static bool TryDeleteFolder(string folder)
+        {
+            try
+            {
+                Directory.Delete(folder, true);
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+    }
+
     /// <summary>
     /// Sweeps {fileStem}*{fileExtension} files (default .log) directly inside logDirectory. Never touches currentLogPath (null or empty means
     /// no current file), a file named crash.log, or a file whose name does not start with fileStem. Files older than
