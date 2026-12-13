@@ -819,10 +819,10 @@ public class SemanticFindReplaceConstructionTests
     }
 
     [Test]
-    [Description("A target that is private, or declared in a project the call site does not reference, skips the site")]
-    [TestCase("M:Inv.Lib.New.Hidden(System.Int32,System.Int32)")]
-    [TestCase("M:InvTests.Targets.Add(System.Int32,System.Int32)")]
-    public async Task ReplaceInvocation_TargetNotReachable_SkipsSite(string target)
+    [Description("A target that is private, or declared in a project the call site does not reference, skips the call site; a call in the target's own type is still rewritten, so the sibling file is written only when it lies in that type")]
+    [TestCase("M:Inv.Lib.New.Hidden(System.Int32,System.Int32)", true)]
+    [TestCase("M:InvTests.Targets.Add(System.Int32,System.Int32)", false)]
+    public async Task ReplaceInvocation_TargetNotReachable_SkipsSite(string target, bool siblingIsRewritten)
     {
         var callers = CallersFile("public int Call() => Inv.Lib.Old.Add(1);");
         await SeedInvocationAsync(callers, (TestsTargetPath,
@@ -832,7 +832,10 @@ public class SemanticFindReplaceConstructionTests
 
         AssertSkipped(data, "Inv.Lib.Old.Add(1)");
         Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
-        AssertNothingApplied();
+        if (siblingIsRewritten)
+            Assert.That(ReadSeeded(CalleesPath), Does.Contain("Hidden(left, right)"));
+        else
+            AssertNothingApplied();
     }
 
     // SIGNAL-GAP: every refusal below carries TargetIneligible only; which difference was found is message text.
