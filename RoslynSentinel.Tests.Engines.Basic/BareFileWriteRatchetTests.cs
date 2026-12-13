@@ -50,11 +50,11 @@ public class BareFileWriteRatchetTests
         // Per-session tool-call transcript JSONL under the scratch root (server state, not a workspace file; append-only).
         ["RoslynSentinel.Common/ToolCallTranscript.cs::Record"] = 1,
         // .gitignore inside a throwaway build output directory.
-        ["RoslynSentinel.Engines.Basic/BuildIsolation.cs::GetArtifactsPath"] = 1,
+        ["RoslynSentinel.Engines.BuildTest/BuildIsolation.cs::GetArtifactsPath"] = 1,
         // File.Copy of server binaries into a test instance directory (non-workspace).
-        ["RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs::CopyServerOutput"] = 1,
+        ["RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs::CopyServerOutput"] = 1,
         // .gitignore inside the test instance directory.
-        ["RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs::CreateInstanceWorkingDirectory"] = 1,
+        ["RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs::CreateInstanceWorkingDirectory"] = 1,
         // Tool-list JSON dumps (WriteStartupDump writes two).
         ["RoslynSentinel.Server.Advanced/ConsoleMode.cs::ListTools"] = 1,
         ["RoslynSentinel.Server.Advanced/ConsoleMode.cs::WriteStartupDump"] = 2,

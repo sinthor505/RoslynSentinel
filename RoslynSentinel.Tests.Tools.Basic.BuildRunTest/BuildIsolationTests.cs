@@ -88,10 +88,10 @@ public class BuildIsolationTests
     // The server pins MSBUILD_EXE_PATH to its own SDK. In a git worktree without global.json (it is git-ignored here) dotnet picks the
     // newest installed SDK, the MSBuild nodes start from the pinned SDK, the node handshake fails on a version mismatch and the run
     // ends with no output and no TRX (blocking_error_runtest_no_trx_in_git_worktree). Both engines that spawn dotnet must strip the pin.
-    [TestCase("RoslynSentinel.Engines.Basic/TestRunEngine.cs")]
-    [TestCase("RoslynSentinel.Engines.Basic/BuildEngine.cs")]
+    [TestCase("RoslynSentinel.Engines.BuildTest/TestRunEngine.cs")]
+    [TestCase("RoslynSentinel.Engines.BuildTest/BuildEngine.cs")]
     [TestCase("RoslynSentinel.Engines.Basic/SolutionRestore.cs")]
-    [TestCase("RoslynSentinel.Engines.Basic/TestInstanceLauncher.cs")]
+    [TestCase("RoslynSentinel.Engines.BuildTest/TestInstanceLauncher.cs")]
     [TestCase("RoslynSentinel.Tests/TestSolutionFixture.cs")]
     [TestCase("RoslynSentinel.Tests.Services.Basic/LoadSolutionForceReloadRestoreIntegrationTests.cs")]
     [TestCase("RoslynSentinel.Tests.Services.Basic/LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs")]
