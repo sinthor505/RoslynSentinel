@@ -122,22 +122,36 @@ public class ResourceSafetyEngine
                     continue;
                 }
 
-                // TODO: confirm intent: first Dispose overload in declaration order is analysed; other overloads are ignored
-                var disposeMethod = classNode.Members.OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault(m => m.Identifier.Text == "Dispose");
-                if (disposeMethod?.Body == null)
+                // Every Dispose overload contributes its disposed fields; block and expression bodies both count.
+                var disposedInMethod = new HashSet<string>(StringComparer.Ordinal);
+                bool anyDisposeBody = false;
+                foreach (var disposeMethod in classNode.Members.OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == "Dispose"))
+                {
+                    SyntaxNode? disposeBody = (SyntaxNode?)disposeMethod.Body ?? disposeMethod.ExpressionBody;
+                    if (disposeBody == null)
+                    {
+                        continue;
+                    }
+
+                    anyDisposeBody = true;
+                    foreach (var inv in disposeBody.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+                    {
+                        if (inv.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text == "Dispose")
+                        {
+                            disposedInMethod.Add(ma.Expression.ToString().TrimStart('_'));
+                        }
+                        else if (inv.Expression is MemberBindingExpressionSyntax mb && mb.Name.Identifier.Text == "Dispose" && inv.Parent is ConditionalAccessExpressionSyntax conditional)
+                        {
+                            // _field?.Dispose()
+                            disposedInMethod.Add(conditional.Expression.ToString().TrimStart('_'));
+                        }
+                    }
+                }
+
+                if (!anyDisposeBody)
                 {
                     continue;
                 }
-
-                var disposedInMethod = disposeMethod.Body.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(inv =>
-                {
-                    if (inv.Expression is MemberAccessExpressionSyntax ma && ma.Name.Identifier.Text == "Dispose")
-                    {
-                        return ma.Expression.ToString().TrimStart('_');
-                    }
-
-                    return null;
-                }).Where(n => n != null).ToHashSet(StringComparer.Ordinal);
                 foreach (var fieldName in disposableFields)
                 {
                     var normalizedName = fieldName.TrimStart('_');

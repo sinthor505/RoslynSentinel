@@ -313,6 +313,38 @@ public class Form : System.IDisposable
         Assert.That(results.All(r => !r.Contains("Form") || !r.Contains("Click")), Is.True, "Form implements IDisposable with proper unsubscription - should not be flagged.");
     }
 
+    [Test]
+    [Category("ResourceSafetyEngine")]
+    public async Task DetectMemoryLeaks_NoFlag_WhenDisposeForwardsToBlockOverloadThatDisposesConditionally()
+    {
+        _config.SetRuleStatus("MemoryLeaks", true);
+        SetSource(@"
+public class Holder : System.IDisposable
+{
+    private System.IO.MemoryStream _stream;
+    public void Dispose() => Dispose(true);
+    protected void Dispose(bool disposing) { _stream?.Dispose(); }
+}", "Holder.cs");
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, _config).DetectMemoryLeaksAsync("Holder.cs");
+        Assert.That(results, Is.Empty, "Field disposed through the block-bodied Dispose overload - no row expected.");
+    }
+
+    [Test]
+    [Category("ResourceSafetyEngine")]
+    public async Task DetectMemoryLeaks_OneRow_WhenExpressionBodiedDisposeDisposesOneOfTwoFields()
+    {
+        _config.SetRuleStatus("MemoryLeaks", true);
+        SetSource(@"
+public class Holder : System.IDisposable
+{
+    private System.IO.MemoryStream _a;
+    private System.IO.MemoryStream _b;
+    public void Dispose() => _a.Dispose();
+}", "Holder.cs");
+        var results = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.ResourceSafetyEngine(_workspaceManager, _config).DetectMemoryLeaksAsync("Holder.cs");
+        Assert.That(results, Has.Count.EqualTo(1), "Only _b is never disposed.");
+    }
+
     // ══════════════════════════════════════════════════════════════
     // AnalysisEngine.FindPossibleInfiniteLoopsAsync
     // ══════════════════════════════════════════════════════════════
