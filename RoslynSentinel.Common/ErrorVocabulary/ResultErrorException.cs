@@ -13,6 +13,7 @@ public sealed class ResultErrorException : ToolException
     }
 
     /// <summary>The finished error this exception carries to the wire.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public RoslynSentinel.Common.ResultError Error { get; }
 
     public override string ErrorCode => Error.ErrorCode;
