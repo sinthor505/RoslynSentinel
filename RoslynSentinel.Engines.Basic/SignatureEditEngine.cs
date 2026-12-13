@@ -205,6 +205,7 @@ public class SignatureEditEngine
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
             UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, classDecl, newClassNode, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken),
+            ConstructorCreated = ctor == null,
             Message = $"// paramName='{paramName}', fieldName='{derivedFieldName}'"
         };
     }

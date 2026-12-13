@@ -727,7 +727,7 @@ public class RefactoringSignatureService
             if (!autoStage)
             {
                 var noStageDescription = operation == AddRemoveViewAction.add
-                    ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'."
+                    ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'." + (updated.ConstructorCreated ? " The class had no instance constructor, so a public constructor was created." : string.Empty)
                     : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
                         + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
                 var noStageChanges = cascade?.Changes ?? (string.IsNullOrEmpty(updated.UpdatedText)
@@ -741,7 +741,7 @@ public class RefactoringSignatureService
             }
 
             var description = operation == AddRemoveViewAction.add
-                ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'."
+                ? $"Added '{paramType} {paramName}{(nullDefault ? " = null" : defaultValue != null ? $" = {defaultValue}" : "")}' DI parameter to '{className}' in {Path.GetFileName(filePathResolved)}, backed by field '{resolvedFieldName}'." + (updated.ConstructorCreated ? " The class had no instance constructor, so a public constructor was created." : string.Empty)
                 : $"Removed '{paramName}' DI parameter from '{className}' in {Path.GetFileName(filePathResolved)}."
                     + (updated.BackingFieldRemoved ? $" Also removed unused backing field '{resolvedFieldName}'." : "");
 

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ConstructorParameter(add) says when it creates a constructor - resolved (2026-12-13)
+
+`ConstructorParameter(add)` says when it creates a constructor (2026-12-12) - on a class with no instance constructor (static-only included) the success text adds that a public constructor was created, behaviour unchanged, with a test; effort S
+
+Evidence: punchlist item #4: DocumentEditResult.ConstructorCreated and a success sentence
+
 ## UsingDirective add with simplifyExisting formats only what it shortened - resolved (2026-12-13)
 
 `UsingDirective` add with `simplifyExisting` formats only what it shortened (2026-12-12) - plain add is already fixed; check: on a misindented file the diff has only the using and shortened lines; effort S - [finding W21](findings/finding_inbox_triage_2026-12-12.md)

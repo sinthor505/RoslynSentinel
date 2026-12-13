@@ -58,6 +58,10 @@ namespace RoslynSentinel.Common.EditApplication
         [JsonIgnore]
         public bool BackingFieldRemoved { get; init; }
 
+        /// <summary>ConstructorParameter add only: true when the class had no instance constructor (none, or only a static one) and a public constructor was created for the parameter. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
+        [JsonIgnore]
+        public bool ConstructorCreated { get; init; }
+
         /// <summary>ExtractLocalVariable only: the name of the variable actually created (after any collision suffix); null for other operations. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
         [JsonIgnore]
         public string? ExtractedVariableName { get; init; }
