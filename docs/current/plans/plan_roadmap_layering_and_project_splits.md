@@ -10,6 +10,7 @@ commits are in each phase under "Steps".
 - Todo review (2026-12-12): Phase 4.1e step 6 and Phase 4.2 (73196609) are done. 4.2b runs next, then the 4.3 move. The
   Phase 4.0b hub plan is written now (its gates are met), leaving out the result-envelope family that step 7 reshapes. It was
   approved 2026-12-12 and runs after the 4.3 move.
+- Phase 4.3 done 2026-12-13 (last code c410751b): the hub sweep and Phase 4.1e step 7 are no longer gated by it.
 
 ## Progress
 
@@ -17,10 +18,10 @@ commits are in each phase under "Steps".
 | --- | --- | --- |
 | Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
 | Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
-| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 waits for Phase 4.3 | L |
+| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 unblocked (Phase 4.3 done) | L |
 | Phase 4.2: Build/RunTest extraction ([plan](closed/plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..2729ccdf, closing commit 73196609; Closes plan_build_runtest_facts_extraction) | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
-| Phase 4.3: Build/RunTest move ([plan](plan_isolate_build_test_area_into_own_project.md)) | plan APPROVED 2026-12-12, not started | M |
+| Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | partial: hub [plan](plan_common_hub_family_namespace_sweep.md) approved 2026-12-12, runs after Phase 4.3; tool-layer families wait for Phase 6 | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
@@ -33,7 +34,7 @@ commits are in each phase under "Steps".
 ## Problem
 
 Three connected problems, found while designing the Build/RunTest project split
-([plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md), on hold):
+([plan_isolate_build_test_area_into_own_project.md](closed/plan_isolate_build_test_area_into_own_project.md), on hold then):
 
 1. **Common is overgrown.** `RoslynSentinel.Common` is 308 files / 39,583 lines doing 21 different jobs (Appendix B). About 20,000 lines are
    engine-like logic, about 6,600 are tool-layer code (tool surface, result delivery, hint rendering), 1,505 are hosting. `AgentLoop`,
@@ -328,7 +329,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 4.3 - Build/RunTest move
-- Doc: [plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md) (APPROVED 2026-12-12, 9 steps).
+- Doc: [plan_isolate_build_test_area_into_own_project.md](closed/plan_isolate_build_test_area_into_own_project.md) (IMPLEMENTED 2026-12-13, 9 steps).
 - Depends on: Phase 4.2, Phase 0.1
 - Effect: text-neutral.
 - Change: `RoslynSentinel.Engines.BuildTest`, mechanical route of the splitting reference; its test project is the existing
@@ -512,7 +513,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Doc | State 2026-11-27 | Lands in | Action |
 | --- | --- | --- | --- |
 | plans/closed/plan_rename_git_project_namespaces.md | IMPLEMENTED 2026-11-27 | 0.1 | done |
-| plans/plan_isolate_build_test_area_into_own_project.md | DRAFT, on hold | 4.2, 4.3 | split into two plans |
+| plans/closed/plan_isolate_build_test_area_into_own_project.md | DRAFT, on hold | 4.2, 4.3 | split into two plans; 4.3 part done 2026-12-13 |
 | proposals/proposal_isolate_heavy_test_areas_by_project.md | ACCEPTED, Area 1 done | 4.3; Area 3 unplaced | correct Area 2 text (pins helper and `TestProjectDetector` do not go to Common) |
 | plans/closed/plan_nightly_full_test_run.md | IMPLEMENTED 2026-11-27 | 1 | done; owner registers the task |
 | plans/plan_full_suite_nightly_and_tail_shard.md | PARKED (speed work, pending CPU/disk measurement) | 1 (related) | redesign as test-fixture changes in a fresh chat |
@@ -557,7 +558,7 @@ The MCP SDK is used by 13 Common files: tool surface 9, result delivery 2, `Resp
 | Same advice or hint on the wire twice | `WorkspaceBuildTestService.cs:338-343`, `:546-549` (INBOX) | 4.2: fixed `63d423a1`; the leftover (`Detail` repeated in `errorData.message`, `successData.detail`, `projectSummaries[].detail`) is under 4.2b |
 | `GetWorkspaceHealth` passes no callable check | `WorkspaceHealthMiscService.cs:154-156` (INBOX) | 4.2: fixed `2a460127` (the `isCallable` parameters are gone, Step 9) |
 | `SuggestedTool` set, never read | `TestInstanceLauncher.cs:533` (INBOX) | 3 |
-| `BuildToolResultShapeTests` may build without the OutOfProcess tag (hypothesis) | test inventory, on-hold draft Q16 | 4.3 |
+| `BuildToolResultShapeTests` may build without the OutOfProcess tag (hypothesis) | test inventory, on-hold draft Q16 | 4.3: not borne out, its tests use `quickBuild` only (grounding 2026-12-12) |
 | `EngineError`/`EngineErrorCode` live, one producer (`SymbolWireResolver`), two of five codes used; `General`, `StaleSession`, `BuildNotRun` only in test cases | `Common/EngineError.cs`; layering proposal Q71 | 5 (D-Q57: fold into the exception family) |
 | `ExtractClassWithForwarders` defects: escaped `@` names dropped, wrapper-field collision untyped, partial duplicated-companion warning | INBOX 2026-11-28; layering proposal, Q85 probe 2 | 5.1 slice 3 |
 | `ErrorPolicyClassifier` hand-mirrors two Git error codes | `ErrorPolicyClassifier.cs:20-21` | 3 |

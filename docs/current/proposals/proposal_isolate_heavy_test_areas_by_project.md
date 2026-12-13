@@ -1,6 +1,6 @@
 # Isolate the heavy test areas (Git, then Build/RunTest) into their own projects so their slow tests run only when they change
 
-**Status:** ACCEPTED 2026-11-24; Area 1 (Git) IMPLEMENTED 2026-11-24 by [plan_isolate_git_area_into_own_project.md](../plans/closed/plan_isolate_git_area_into_own_project.md) (Tests.Tools.Basic wall 1,189 s -> 277 s; Tests.Git 760 s; open questions 2, 4, 5 settled there). Areas 2 and 3 remain proposed. Selection rule: plan A IN PROGRESS 2026-12-12 (enforcement done, measurement pending), [plan_session_test_run_policy.md](../plans/plan_session_test_run_policy.md) (policy and hook enforcement); plan B (`affected` test selection) and plan C (Tests.Git internal/boundary split) not yet designed.
+**Status:** ACCEPTED 2026-11-24; Area 1 (Git) IMPLEMENTED 2026-11-24 by [plan_isolate_git_area_into_own_project.md](../plans/closed/plan_isolate_git_area_into_own_project.md) (Tests.Tools.Basic wall 1,189 s -> 277 s; Tests.Git 760 s; open questions 2, 4, 5 settled there). Area 2 (Build/RunTest) IMPLEMENTED 2026-12-13 by [plan_isolate_build_test_area_into_own_project.md](../plans/closed/plan_isolate_build_test_area_into_own_project.md). Area 3 remains proposed. Selection rule: plan A IN PROGRESS 2026-12-12 (enforcement done, measurement pending), [plan_session_test_run_policy.md](../plans/plan_session_test_run_policy.md) (policy and hook enforcement); plan B (`affected` test selection) and plan C (Tests.Git internal/boundary split) not yet designed.
 
 ## Progress
 
@@ -10,7 +10,7 @@
 | Selection rule, plan A: session test-run policy and hook | partial: policy and hook done 2026-12-12; measurement due 2026-12-26 | M |
 | Selection rule, plan B: `RunTest` `affected` test selection | open, not designed | DS |
 | Selection rule, plan C: Tests.Git internal/boundary split | open, after plan B | DS |
-| Area 2 (Build/RunTest project) | planned ([plan_isolate_build_test_area_into_own_project](../plans/plan_isolate_build_test_area_into_own_project.md), APPROVED 2026-12-12) | M |
+| Area 2 (Build/RunTest project) | done 2026-12-13 ([plan_isolate_build_test_area_into_own_project](../plans/closed/plan_isolate_build_test_area_into_own_project.md), f84d7d32..c410751b) | - |
 | Area 3 (PersistentWorkspaceManager fixtures) | open, not designed | DS |
 
 ## Motivation
@@ -117,6 +117,9 @@ libgit2 and fallback readers, `GitProcess`, `GitHooks`, `GitCommitMessage`, `InP
    already trims it to win-x64.
 
 ### Area 2 - Build and RunTest (second: about 800 summed test-seconds, 1.6% of commits)
+
+**As built (2026-12-13), differs from item 2 below:** the MSBuild pin helper went to a new class `MsBuildPins` and
+`TestProjectDetector` stayed, both in `Engines.Basic`, not `Common`.
 
 Inventory: `BuildEngine` 457, `BuildIsolation` (with `BuildGate`) 515, `TestRunEngine` 789, `FullTestMarkerStore` 217,
 `TestSuiteFilter` 100, `TestRunResultProjector` 79, `TestRunOutcome` 23 (Engines.Basic); `BuildResult`, `BuildResultProjector`,

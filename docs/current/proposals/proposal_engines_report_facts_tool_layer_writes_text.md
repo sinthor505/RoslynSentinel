@@ -1055,7 +1055,7 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
 ## Related
 
 - [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md) (Appendix C lists the docs this proposal reshapes).
-- [plan_isolate_build_test_area_into_own_project.md](../plans/plan_isolate_build_test_area_into_own_project.md) (on hold; Q33-Q38).
+- [plan_isolate_build_test_area_into_own_project.md](../plans/closed/plan_isolate_build_test_area_into_own_project.md) (implemented 2026-12-13; Q33-Q38).
 - [reference_tool_error_text_facts_options_policy.md](../references/reference_tool_error_text_facts_options_policy.md).
 - [reference_design_review_checklist.md](../references/reference_design_review_checklist.md).
 - Grounding reports of 2026-11-27: scratch root, `plan_design_layering_proposal\grounding_code_2026-11-27.md` and `grounding_docs_2026-11-27.md`.

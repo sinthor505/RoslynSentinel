@@ -7,6 +7,9 @@
 `.roslynsentinel/testruns/<runId>/` and `runFiles`, and its Step 7 uses the one-envelope-slot result shape. Whether TRX
 files are also kept there is this plan's call. Re-ground its anchors before running it.
 
+**Moved (2026-12-13):** the `Engines.Basic` build/test files this plan anchors on are now in `RoslynSentinel.Engines.BuildTest`
+([plan_isolate_build_test_area_into_own_project.md](closed/plan_isolate_build_test_area_into_own_project.md)).
+
 ## Problem
 
 `RunTest` with no project scope (the full or fast suite over the solution) takes about 25 minutes, and every

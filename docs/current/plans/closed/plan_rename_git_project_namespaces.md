@@ -17,7 +17,7 @@ declare `RoslynSentinel.Common`, 28 declare `RoslynSentinel.Tools.Basic` (`GitEn
 
 ## Decision
 
-Settled 2026-11-26 in the design session recorded in [plan_isolate_build_test_area_into_own_project.md](../plan_isolate_build_test_area_into_own_project.md)
+Settled 2026-11-26 in the design session recorded in [plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md)
 (its Q2, Q4, Q17, Q18, Q30); on 2026-11-27 the owner split the rename into this plan and asked for it to be dispatched.
 
 - **Targets (owner):** every file under `RoslynSentinel.Git/` gets namespace `RoslynSentinel.Git`; the worktree harness gets

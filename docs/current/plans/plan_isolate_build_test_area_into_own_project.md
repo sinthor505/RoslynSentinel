@@ -1,6 +1,6 @@
 # Plan: Move the Build/RunTest area into its own production project
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-4 done (4f0e890d, ef44c78f, b4a24724, 16288df5).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (4f0e890d..c410751b); step 9 (docs and close) running.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.3.
 
@@ -190,6 +190,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 5 - Create `Engines.BuildTest` and wire it
+- Done: f84d7d32
 - Files: `RoslynSentinel.Engines.BuildTest/RoslynSentinel.Engines.BuildTest.csproj` (new), `RoslynSentinel.slnx`, the consumer `.csproj` files below.
 - Depends on: 4
 - Effect: text-neutral.
@@ -212,6 +213,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 6 - Move the production files
+- Done: dc6cdb90
 - Files: from `RoslynSentinel.Engines.Basic/`: `TestInstanceLauncher`, `TestRunEngine`, `BuildIsolation`, `BuildEngine`, `KillOnCloseJob`,
   `TestRunFileStore`, `TestRunResultProjector`, `TestSuiteFilter`, `BuildGate`, `TestInstanceModels`, `BuildGateBusyException`, `TestRunHint`,
   `TestInstanceHint`, `TestRunOutcome`, `BuildHint`, `BuildGateLease`, `GateBusyDetail`, `EngineServiceCollectionExtensionsBuildTest` (all `.cs`);
@@ -234,6 +236,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: M
 
 ### Step 7 - Rename to the new namespace
+- Done: 72e751eb
 - Files: `RoslynSentinel.Engines.BuildTest/` and every file referencing it (65 files in the probe, before the five step 3 types).
 - Depends on: 6
 - Effect: text-neutral.
@@ -245,6 +248,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 8 - Move the five fixtures
+- Done: c410751b (summed total 5,922 / 5,917 passed / 5 skipped, equal to step 1)
 - Files: `RoslynSentinel.Tests.Tools.Basic/TestInstanceLauncherTests.cs`; `RoslynSentinel.Tests.Engines.Basic/KillOnCloseJobTests.cs`,
   `TestInstanceLauncherGitStampTests.cs`; `RoslynSentinel.Tests.Services.Basic/RepoPathWorktreeTests.cs`,
   `BuildDiagnosticsAttributionFindingsTests.cs`; new `LeakDetectorSetUp.cs` in the area project.

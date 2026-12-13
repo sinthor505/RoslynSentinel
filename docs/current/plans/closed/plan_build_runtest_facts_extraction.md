@@ -7,7 +7,7 @@
 ## Problem
 
 Source: roadmap "Phase 4.2 - Build/RunTest extraction" and Appendix D rows for 4.2; inventory and Q33-Q39 decisions in the on-hold
-[plan_isolate_build_test_area_into_own_project.md](../plan_isolate_build_test_area_into_own_project.md); target design
+[plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md); target design
 [proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md).
 
 The Build/RunTest engines (`BuildEngine`, `TestRunEngine`, `TestInstanceLauncher`, `TestSuiteFilter`, `FullTestMarkerStore`, ...) name MCP tools in
