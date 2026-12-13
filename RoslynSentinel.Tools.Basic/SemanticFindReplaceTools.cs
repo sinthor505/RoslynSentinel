@@ -39,7 +39,7 @@ public class SemanticFindReplaceTools
     [Description("Semantic (compiler-aware, not text) find-replace. " +
         "invertBoolean renames a bool property or field and inverts its polarity at every site (true<->false, Read gets !, NegatedRead loses !). " +
         "replaceConstruction rewrites object-creation expressions of a type, including target-typed new(...), into calls to a static factory method with the argument text unchanged, e.g. new Engine(wm, log) -> TestEngines.Engine(wm, log). " +
-        "replaceInvocation turns calls of static method symbol into calls of static method factory, arguments unchanged; parameter lists must match, other uses are skipped with a reason. " +
+        "replaceInvocation turns calls of static method symbol into calls of static method factory, arguments unchanged; parameter lists must match, other uses are skipped with a reason, and rewrites inside the factory's type get a // TODO: recursion check. " +
         "removeNullForgiving deletes the postfix ! from every expression bound to a non-nullable property or field (symbol), across the solution or narrowed by projectFilter/fileFilter. " +
         "mode: preview lists the sites (before/after text) and writes nothing - use it first; apply performs the changes and returns a changeId for UndoChange. " +
         "replaceConstruction rewrites every site the factory accepts (overload resolution) and skips the rest (initializer or argument mismatches, sites inside the factory's own type); skipped sites carry file, line and unsupportedReason, at most 3 per reason, and skippedSitesNotListed counts the rest. A factory whose return type is not assignable to the constructed type refuses the whole operation. " +

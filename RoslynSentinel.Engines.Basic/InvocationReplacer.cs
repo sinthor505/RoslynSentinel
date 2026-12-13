@@ -17,12 +17,13 @@ namespace RoslynSentinel.Engines.Basic;
 /// </summary>
 /// <remarks>
 /// A signature that differs (parameter count, type, ref kind, params, optional default, caller-info attribute, generic
-/// arity or constraints, incompatible return type) refuses the whole operation, because no site could be rewritten safely.
+/// arity or constraints, incompatible return type) refuses the whole operation, because no site could be rewritten safely;
+/// for a return type or stricter constraint difference the refusal lists the calls that would and would not still work.
 /// Only the callee expression is replaced (for a call in extension syntax whose source and target are both extension methods,
 /// only the called name, so the receiver stays untouched), so nested calls never produce overlapping edits. Each rewritten call is
 /// speculatively bound at its site and must resolve to the target; every other use of the source method (method group,
-/// nameof, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target's
-/// own type) is reported as skipped.
+/// nameof, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target
+/// method) is reported as skipped. Other calls inside the target's type are rewritten, marked for recursion review and given a TODO.
 /// </remarks>
 public static class InvocationReplacer
 {
@@ -97,13 +98,17 @@ public static class InvocationReplacer
         }
 
         // TODO: which difference refused the request (and why a site was skipped) is message text only; no typed reason field.
-        var difference = DescribeSignatureDifference(source, target)
-            ?? await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
+        var difference = DescribeSignatureDifference(source, target);
         if (difference is not null)
         {
             return Fail(ToolErrorCode.TargetIneligible,
                 $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
         }
+
+        // A return type or constraint difference also refuses, but only after every call has been sorted into the two groups.
+        var returnDifference = await DescribeReturnDifferenceAsync(solution, sourceDecl, targetDecl, sourceId, targetId, source, target, ct);
+        var typeDifference = string.Join(" and ", new[] { DescribeConstraintDifference(source, target), returnDifference }.Where(d => d is not null));
+        var calls = new List<(SemanticReplaceSite Site, string Use)>();
 
         // TODO: XML doc crefs to the source are not listed, and recursion through a helper outside the target's type is not detected.
         var targetTypeIds = new HashSet<string>(StringComparer.Ordinal);
@@ -120,6 +125,7 @@ public static class InvocationReplacer
         var editsByFile = new Dictionary<string, List<(TextSpan Span, string NewText)>>(StringComparer.Ordinal);
         var textByFile = new Dictionary<string, SourceText>(StringComparer.Ordinal);
         var seen = new HashSet<(string Path, int Start)>();
+        var todos = new HashSet<(string Path, int Position)>();
 
         foreach (var project in solution.Projects)
         {
@@ -193,6 +199,7 @@ public static class InvocationReplacer
                     var editSpan = callee.Span;
                     var isNameEdit = false;
                     string? skipReason;
+                    (string? Problem, string Use) classified = default;
                     try
                     {
                         if (IsInNameOf(name, model, ct))
@@ -212,7 +219,7 @@ public static class InvocationReplacer
                             if (source.IsExtensionMethod && target.IsExtensionMethod && callee is MemberAccessExpressionSyntax or MemberBindingExpressionSyntax)
                             {
                                 // Both are extension methods with a matching signature: only the name changes, the receiver stays where it is.
-                                skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                                skipReason = GetExtensionSkipReason(invocation, name, model, source, target, targetHere, targetId, project.Name, out newCallee);
                                 editSpan = name.Span;
                                 isNameEdit = true;
                             }
@@ -223,7 +230,12 @@ public static class InvocationReplacer
                         }
                         else
                         {
-                            skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetTypeIds, project.Name, out newCallee);
+                            skipReason = GetSkipReason(invocation, model, source, target, targetHere, targetId, project.Name, out newCallee);
+                        }
+
+                        if (typeDifference.Length > 0 && invocation is not null && !IsInNameOf(name, model, ct))
+                        {
+                            classified = ClassifyCall(invocation, model, info.Symbol as IMethodSymbol, targetHere, returnDifference is not null, skipReason, ct);
                         }
                     }
                     catch (Exception ex) when (ex is not OperationCanceledException)
@@ -231,6 +243,24 @@ public static class InvocationReplacer
                         // One site the analysis cannot handle must not fail a project-wide scan: report it as skipped, naming the cause.
                         newCallee = null;
                         skipReason = $"could not analyse this call ({ex.GetType().Name} at {document.FilePath}:{line}); rewrite it by hand";
+                        classified = (skipReason, "the call could not be analysed");
+                    }
+
+                    if (typeDifference.Length > 0)
+                    {
+                        // Nothing is rewritten: only calls are grouped, and a compatible row shows the call it would have become.
+                        if (invocation is not null && !IsInNameOf(name, model, ct))
+                        {
+                            var compatible = classified.Problem is null && newCallee is not null;
+                            var proposed = !compatible ? before
+                                : isNameEdit ? before[..(name.SpanStart - invocation.SpanStart)] + newCallee + before[(name.Span.End - invocation.SpanStart)..]
+                                : newCallee + invocation.ArgumentList.ToString();
+                            var role = compatible ? SemanticReplaceRole.Invocation : SemanticReplaceRole.Unsupported;
+                            var use = string.IsNullOrEmpty(classified.Use) ? classified.Problem ?? string.Empty : classified.Use;
+                            calls.Add((new SemanticReplaceSite(document.FilePath, line, role, before, proposed, classified.Problem), use));
+                        }
+
+                        continue;
                     }
 
                     if (skipReason is not null)
@@ -242,7 +272,8 @@ public static class InvocationReplacer
                     var after = isNameEdit
                         ? invocation!.ToString()[..(name.SpanStart - invocation.SpanStart)] + newCallee + invocation.ToString()[(name.Span.End - invocation.SpanStart)..]
                         : newCallee + invocation!.ArgumentList.ToString();
-                    sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Invocation, before, after, null));
+                    var recursionReview = IsInsideType(model, invocation!.SpanStart, targetTypeIds);
+                    sites.Add(new SemanticReplaceSite(document.FilePath, line, SemanticReplaceRole.Invocation, before, after, null, RecursionReview: recursionReview));
                     if (!editsByFile.TryGetValue(document.FilePath, out var fileEdits))
                     {
                         fileEdits = [];
@@ -251,15 +282,29 @@ public static class InvocationReplacer
                     }
 
                     fileEdits.Add((editSpan, newCallee!));
+                    if (recursionReview)
+                    {
+                        var (position, comment) = RecursionTodo(invocation!, text, target);
+                        if (todos.Add((document.FilePath, position)))
+                        {
+                            fileEdits.Add((new TextSpan(position, 0), comment));
+                        }
+                    }
                 }
             }
+        }
+
+        if (typeDifference.Length > 0)
+        {
+            return RefuseWithCallGroups(solution, source, target, typeDifference, calls);
         }
 
         var changes = new DocumentChangeSet();
         foreach (var (path, fileEdits) in editsByFile)
         {
             var result = textByFile[path].ToString();
-            foreach (var edit in fileEdits.OrderByDescending(e => e.Span.Start))
+            // End descending breaks the tie with a TODO inserted where a replaced callee starts (ReferenceEdit.ApplicationOrder).
+            foreach (var edit in fileEdits.OrderByDescending(e => e.Span.Start).ThenByDescending(e => e.Span.End))
             {
                 result = result.Remove(edit.Span.Start, edit.Span.Length).Insert(edit.Span.Start, edit.NewText);
             }
@@ -277,14 +322,14 @@ public static class InvocationReplacer
         IMethodSymbol source,
         IMethodSymbol target,
         IMethodSymbol? targetHere,
-        HashSet<string> targetTypeIds,
+        string targetId,
         string projectName,
         out string? newCallee)
     {
         newCallee = null;
         var position = invocation.SpanStart;
 
-        var guard = GetGuardSkipReason(invocation, invocation.Expression, model, source, target, targetHere, targetTypeIds, projectName);
+        var guard = GetGuardSkipReason(invocation, invocation.Expression, model, source, target, targetHere, targetId, projectName);
         if (guard is not null)
         {
             return guard;
@@ -333,20 +378,18 @@ public static class InvocationReplacer
         IMethodSymbol source,
         IMethodSymbol target,
         IMethodSymbol? targetHere,
-        HashSet<string> targetTypeIds,
+        string targetId,
         string projectName)
     {
         var position = invocation.SpanStart;
 
-        // The whole containing type is excluded, not only the target method: the target may reach a sibling helper that
-        // calls the source, and rewriting that helper would recurse while still compiling.
-        var enclosing = model.GetEnclosingSymbol(position);
-        for (var container = enclosing as INamedTypeSymbol ?? enclosing?.ContainingType; container is not null; container = container.ContainingType)
+        // Only the target method itself (its lambdas and local functions included) is certain to recurse; other calls in its
+        // type are rewritten and flagged for review by the caller.
+        for (var symbol = model.GetEnclosingSymbol(position); symbol is not null; symbol = symbol.ContainingSymbol)
         {
-            var id = container.OriginalDefinition.GetDocumentationCommentId();
-            if (id is not null && targetTypeIds.Contains(id))
+            if (symbol is IMethodSymbol method && method.OriginalDefinition.GetDocumentationCommentId() == targetId)
             {
-                return $"site is inside the target's containing type '{target.ContainingType.Name}'; rewriting it could make the target call itself";
+                return $"site is inside the target method '{target.Name}'; rewriting it would make the target call itself";
             }
         }
 
@@ -394,12 +437,12 @@ public static class InvocationReplacer
         IMethodSymbol source,
         IMethodSymbol target,
         IMethodSymbol? targetHere,
-        HashSet<string> targetTypeIds,
+        string targetId,
         string projectName,
         out string? newName)
     {
         newName = null;
-        var guard = GetGuardSkipReason(invocation, name, model, source, target, targetHere, targetTypeIds, projectName);
+        var guard = GetGuardSkipReason(invocation, name, model, source, target, targetHere, targetId, projectName);
         if (guard is not null)
         {
             return guard;
@@ -567,21 +610,6 @@ public static class InvocationReplacer
             }
         }
 
-        for (var i = 0; i < source.Arity; i++)
-        {
-            var from = source.TypeParameters[i];
-            var to = target.TypeParameters[i];
-            // A looser target constraint is safe; a stricter one could reject a type argument a site uses today.
-            if ((to.HasReferenceTypeConstraint && !from.HasReferenceTypeConstraint)
-                || (to.HasValueTypeConstraint && !from.HasValueTypeConstraint)
-                || (to.HasUnmanagedTypeConstraint && !from.HasUnmanagedTypeConstraint)
-                || (to.HasConstructorConstraint && !from.HasConstructorConstraint && !from.HasValueTypeConstraint)
-                || to.ConstraintTypes.Select(TypeKey).Except(from.ConstraintTypes.Select(TypeKey)).Any())
-            {
-                return $"type parameter {i + 1} has a stricter constraint on the target";
-            }
-        }
-
         return null;
     }
 
@@ -638,6 +666,241 @@ public static class InvocationReplacer
         }
 
         return difference;
+    }
+
+    private static bool IsInsideType(SemanticModel model, int position, HashSet<string> typeIds)
+    {
+        var enclosing = model.GetEnclosingSymbol(position);
+        for (var container = enclosing as INamedTypeSymbol ?? enclosing?.ContainingType; container is not null; container = container.ContainingType)
+        {
+            var id = container.OriginalDefinition.GetDocumentationCommentId();
+            if (id is not null && typeIds.Contains(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The TODO goes in front of the first token of the enclosing statement or member, a token boundary, so it can never land
+    // inside a string or another token. A newline inside an interpolation hole needs C# 11, so the climb starts outside any
+    // interpolated string.
+    private static (int Position, string Text) RecursionTodo(InvocationExpressionSyntax invocation, SourceText text, IMethodSymbol target)
+    {
+        SyntaxNode start = invocation.Ancestors().OfType<InterpolatedStringExpressionSyntax>().LastInOrderOrDefault() ?? (SyntaxNode)invocation;
+        var anchor = start.Ancestors().FirstInOrder(n => n is StatementSyntax or MemberDeclarationSyntax);
+        var position = anchor.SpanStart;
+        var line = text.Lines.GetLineFromPosition(position);
+        var lineText = text.ToString(line.Span);
+        var indent = lineText[..(lineText.Length - lineText.TrimStart().Length)];
+        var first = text.Lines[0];
+        var newLine = text.ToString(TextSpan.FromBounds(first.End, first.EndIncludingLineBreak));
+        if (newLine.Length == 0)
+        {
+            newLine = "\r\n";
+        }
+
+        return (position, $"// TODO: this call now goes to {target.ContainingType.Name}.{target.Name} from inside its own type; check it for recursion.{newLine}{indent}");
+    }
+
+    // Problem is null when the rewritten call would compile at this site and keep its meaning; Use then says why.
+    private static (string? Problem, string Use) ClassifyCall(
+        InvocationExpressionSyntax invocation,
+        SemanticModel model,
+        IMethodSymbol? bound,
+        IMethodSymbol? targetHere,
+        bool returnDiffers,
+        string? skipReason,
+        CancellationToken ct)
+    {
+        if (bound is null || targetHere is null)
+        {
+            return (skipReason ?? "the call could not be analysed", string.Empty);
+        }
+
+        // The constraint check comes first: a violation also makes the speculative bind fail, with a less useful reason.
+        var unmet = DescribeUnmetConstraint(bound, targetHere, (CSharpCompilation)model.Compilation);
+        if (unmet is not null || skipReason is not null)
+        {
+            return (unmet ?? skipReason, string.Empty);
+        }
+
+        if (!returnDiffers)
+        {
+            return (null, "type arguments satisfy the target's constraints");
+        }
+
+        var constructed = targetHere.Arity > 0 ? targetHere.Construct(bound.TypeArguments.ToArray()) : targetHere;
+        var (compatible, use) = DescribeResultUse(invocation, model, bound, constructed, ct);
+        return (compatible ? null : use, use);
+    }
+
+    private static string? DescribeUnmetConstraint(IMethodSymbol bound, IMethodSymbol target, CSharpCompilation compilation)
+    {
+        for (var i = 0; i < target.Arity && i < bound.TypeArguments.Length; i++)
+        {
+            var argument = bound.TypeArguments[i];
+            var parameter = target.TypeParameters[i];
+            var satisfied = (!parameter.HasReferenceTypeConstraint || argument.IsReferenceType)
+                && (!parameter.HasValueTypeConstraint || (argument.IsValueType && argument.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T))
+                && (!parameter.HasUnmanagedTypeConstraint || argument.IsUnmanagedType)
+                && (!parameter.HasConstructorConstraint || HasPublicParameterlessConstructor(argument))
+                && parameter.ConstraintTypes.All(constraint => SatisfiesConstraintType(argument, constraint, compilation));
+            if (!satisfied)
+            {
+                return $"type argument '{argument.ToDisplayString()}' is not known to satisfy the target's constraint on '{parameter.Name}'";
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasPublicParameterlessConstructor(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol parameter => parameter.HasConstructorConstraint || parameter.HasValueTypeConstraint,
+        INamedTypeSymbol named => named.IsValueType
+            || (!named.IsAbstract && named.InstanceConstructors.Any(c => c.Parameters.IsEmpty && c.DeclaredAccessibility == Accessibility.Public)),
+        _ => false,
+    };
+
+    private static bool SatisfiesConstraintType(ITypeSymbol argument, ITypeSymbol constraint, CSharpCompilation compilation)
+    {
+        // TODO: a constraint that names a type parameter (IComparable<T>) is not substituted, so those calls count as incompatible.
+        if (MentionsTypeParameter(constraint))
+        {
+            return false;
+        }
+
+        var conversion = compilation.ClassifyConversion(argument, constraint);
+        return conversion.IsIdentity || (conversion.IsImplicit && (conversion.IsReference || conversion.IsBoxing));
+    }
+
+    private static bool MentionsTypeParameter(ITypeSymbol type) => type switch
+    {
+        ITypeParameterSymbol => true,
+        IArrayTypeSymbol array => MentionsTypeParameter(array.ElementType),
+        INamedTypeSymbol named => named.TypeArguments.Any(MentionsTypeParameter),
+        _ => false,
+    };
+
+    // How the call's result is used, and whether the target's return type still works there. Unsure means incompatible.
+    private static (bool Compatible, string Use) DescribeResultUse(InvocationExpressionSyntax invocation, SemanticModel model, IMethodSymbol source, IMethodSymbol target, CancellationToken ct)
+    {
+        ExpressionSyntax value = invocation;
+        var conditional = false;
+        while (true)
+        {
+            if (value.Parent is ParenthesizedExpressionSyntax parentheses)
+            {
+                value = parentheses;
+            }
+            else if (value.Parent is ConditionalAccessExpressionSyntax access && access.WhenNotNull == value)
+            {
+                value = access;
+                conditional = true;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        var enclosing = model.GetEnclosingSymbol(invocation.SpanStart, ct);
+        if (value.Parent is ExpressionStatementSyntax
+            || (value.Parent is ArrowExpressionClauseSyntax && enclosing is IMethodSymbol { ReturnsVoid: true, MethodKind: not MethodKind.AnonymousFunction }))
+        {
+            return source.ReturnsVoid && target.ReturnType.GetMembers("GetAwaiter").Length > 0
+                ? (false, "the call is a statement and would drop the awaitable the target returns")
+                : (true, "result discarded");
+        }
+
+        if (value.Parent is AssignmentExpressionSyntax assignment && assignment.Right == value
+            && model.GetSymbolInfo(assignment.Left, ct).Symbol is IDiscardSymbol)
+        {
+            return target.ReturnsVoid ? (false, "result assigned to a discard") : (true, "result discarded");
+        }
+
+        var needed = conditional || target.ReturnsVoid || source.RefKind != target.RefKind ? null : NeededType(value, enclosing, model, ct);
+        if (needed is not null)
+        {
+            var conversion = ((CSharpCompilation)model.Compilation).ClassifyConversion(target.ReturnType, needed);
+            return (conversion.IsImplicit && !conversion.IsUserDefined, $"result used as '{needed.ToDisplayString()}'");
+        }
+
+        // TODO: only declared-type uses are proven compatible; arguments, 'var', member access, lambdas, await and operators count as incompatible.
+        var use = value.Parent switch
+        {
+            ArgumentSyntax => "result passed as an argument",
+            MemberAccessExpressionSyntax or ConditionalAccessExpressionSyntax or ElementAccessExpressionSyntax => "result has a member or element accessed",
+            EqualsValueClauseSyntax => "result sets the type of a 'var' declaration",
+            AwaitExpressionSyntax => "result is awaited",
+            ReturnStatementSyntax or ArrowExpressionClauseSyntax or LambdaExpressionSyntax => "result is returned from a lambda, async or ref member",
+            _ => "result is used inside an expression",
+        };
+        return (false, use);
+    }
+
+    // The type the site demands independently of the call's own type; null when the call's type takes part in deciding it.
+    private static ITypeSymbol? NeededType(ExpressionSyntax value, ISymbol? enclosing, SemanticModel model, CancellationToken ct) => value.Parent switch
+    {
+        EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Type.IsVar: false } declaration } } => model.GetTypeInfo(declaration.Type, ct).Type,
+        EqualsValueClauseSyntax { Parent: PropertyDeclarationSyntax property } => model.GetTypeInfo(property.Type, ct).Type,
+        AssignmentExpressionSyntax assignment when assignment.IsKind(SyntaxKind.SimpleAssignmentExpression) && assignment.Right == value => model.GetTypeInfo(assignment.Left, ct).Type,
+        ReturnStatementSyntax or ArrowExpressionClauseSyntax => enclosing switch
+        {
+            IMethodSymbol { IsAsync: false, ReturnsVoid: false, MethodKind: not MethodKind.AnonymousFunction } method => method.ReturnType,
+            IPropertySymbol property => property.Type,
+            _ => null,
+        },
+        _ => null,
+    };
+
+    private static SemanticReplaceOutcome RefuseWithCallGroups(Solution solution, IMethodSymbol source, IMethodSymbol target, string difference, List<(SemanticReplaceSite Site, string Use)> calls)
+    {
+        const int MaxExamples = 3;
+        const int MaxRows = 10;
+        var root = Path.GetDirectoryName(solution.FilePath);
+        var ordered = calls.OrderBy(c => c.Site.FilePath, StringComparer.Ordinal).ThenBy(c => c.Site.Line).ToList();
+
+        string Group(bool compatible)
+        {
+            var group = ordered.Where(c => (c.Site.UnsupportedReason is null) == compatible).ToList();
+            var examples = group.Take(MaxExamples).Select(c =>
+                $"{(string.IsNullOrEmpty(root) ? c.Site.FilePath : Path.GetRelativePath(root, c.Site.FilePath))}:{c.Site.Line} ({c.Use})");
+            return group.Count == 0 ? "0" : $"{group.Count}, for example {string.Join("; ", examples)}";
+        }
+
+        var message = $"SemanticFindReplace replaceInvocation: factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. "
+            + $"Calls that would compile and keep their meaning: {Group(true)}. Calls that would not: {Group(false)}. "
+            + "Pass a static method whose return type and constraints match, or rewrite the calls by hand.";
+        var rows = ordered.Where(c => c.Site.UnsupportedReason is null).Take(MaxRows)
+            .Concat(ordered.Where(c => c.Site.UnsupportedReason is not null).Take(MaxRows))
+            .Select(c => (object)c.Site).ToList();
+        return new SemanticReplaceOutcome(
+            new List<SemanticReplaceSite>(),
+            new DocumentChangeSet(),
+            new ResultError(ToolErrorCode.TargetIneligible, message, StructuredDetail: rows.Count == 0 ? null : rows));
+    }
+
+    private static string? DescribeConstraintDifference(IMethodSymbol source, IMethodSymbol target)
+    {
+        for (var i = 0; i < source.Arity; i++)
+        {
+            var from = source.TypeParameters[i];
+            var to = target.TypeParameters[i];
+            // A looser target constraint is safe; a stricter one could reject a type argument a site uses today.
+            if ((to.HasReferenceTypeConstraint && !from.HasReferenceTypeConstraint)
+                || (to.HasValueTypeConstraint && !from.HasValueTypeConstraint)
+                || (to.HasUnmanagedTypeConstraint && !from.HasUnmanagedTypeConstraint)
+                || (to.HasConstructorConstraint && !from.HasConstructorConstraint && !from.HasValueTypeConstraint)
+                || to.ConstraintTypes.Select(TypeKey).Except(from.ConstraintTypes.Select(TypeKey)).Any())
+            {
+                return $"type parameter {i + 1} has a stricter constraint on the target";
+            }
+        }
+
+        return null;
     }
 
     private static async Task<string> UnresolvedAsync(Solution solution, string parameter, string id, Func<string, string?> retryCall, CancellationToken ct)

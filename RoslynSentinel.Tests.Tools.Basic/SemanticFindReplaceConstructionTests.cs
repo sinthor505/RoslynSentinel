@@ -888,4 +888,106 @@ public class SemanticFindReplaceConstructionTests
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(expectedCode));
         AssertNothingApplied();
     }
+
+    private const string RecursionPath = "ContosoOrders.Core/Inv/Recursion.cs";
+
+    private const string RecursionSource = """
+        namespace Inv.Rec;
+
+        public static class Old
+        {
+            public static void Log(int value) { }
+        }
+
+        public static class New
+        {
+            public static void Log(int value)
+            {
+                Old.Log(value);
+            }
+
+            public static void Helper()
+            {
+                Old.Log(1);
+            }
+        }
+
+        public class User
+        {
+            public void Call()
+            {
+                Old.Log(2);
+            }
+        }
+        """;
+
+    [Test]
+    [Description("A call in a sibling of the target method is rewritten, flagged and given a TODO; the call in the target method is skipped; an outside call gets no TODO")]
+    public async Task ReplaceInvocation_InsideTargetType_FlagsAndCommentsRewrittenSitesOnly()
+    {
+        await SeedInMemoryAsync((RecursionPath, RecursionSource));
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Rec.Old.Log(System.Int32)", "M:Inv.Rec.New.Log(System.Int32)"));
+
+        Assert.That(FindSite(data, "Recursion.cs", "Old.Log(1)").GetProperty("RecursionReview").GetBoolean(), Is.True);
+        Assert.That(FindSite(data, "Recursion.cs", "Old.Log(2)").TryGetProperty("RecursionReview", out _), Is.False);
+        Assert.That(FindSite(data, "Recursion.cs", "Old.Log(value)").GetProperty("UnsupportedReason").ValueKind, Is.EqualTo(JsonValueKind.String));
+
+        var text = ReadSeeded(RecursionPath);
+        var lines = text.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.That(lines.Count(line => line.StartsWith("// TODO:", StringComparison.Ordinal)), Is.EqualTo(1));
+        Assert.That(lines[lines.IndexOf("New.Log(1);") - 1], Does.StartWith("// TODO:"));
+        Assert.That(lines, Does.Contain("New.Log(2);"));
+        Assert.That(lines, Does.Contain("Old.Log(value);"));
+        static int BareLineFeeds(string value) => System.Text.RegularExpressions.Regex.Count(value, "(?<!\r)\n");
+        Assert.That(BareLineFeeds(text), Is.EqualTo(BareLineFeeds(RecursionSource)), "The inserted line uses the file's line ending");
+    }
+
+    private const string ReturnsPath = "ContosoOrders.Core/Inv/Returns.cs";
+
+    private const string ReturnsSource = """
+        namespace Inv.Ret;
+
+        public static class Old
+        {
+            public static int Count() => 0;
+            public static T Echo<T>(T value) => value;
+        }
+
+        public static class New
+        {
+            public static string Count() => "";
+            public static T Echo<T>(T value) where T : class => value;
+        }
+
+        public class User
+        {
+            public void Statement() { Old.Count(); }
+            public void Boxed() { object o = Old.Count(); }
+            public void Typed() { int n = Old.Count(); }
+            public void Inferred() { var v = Old.Count(); }
+            public void Reference() { Old.Echo("a"); }
+            public void Value() { Old.Echo(1); }
+        }
+        """;
+
+    [Test]
+    [Description("A return type or stricter constraint difference refuses, writes nothing and lists the calls in two groups")]
+    [TestCase("M:Inv.Ret.Old.Count", "M:Inv.Ret.New.Count", new[] { "Old.Count()", "Old.Count()" }, new[] { "Old.Count()", "Old.Count()" })]
+    [TestCase("M:Inv.Ret.Old.Echo``1(``0)", "M:Inv.Ret.New.Echo``1(``0)", new[] { "Old.Echo(\"a\")" }, new[] { "Old.Echo(1)" })]
+    public async Task ReplaceInvocation_ReturnOrConstraintDiffers_RefusesWithGroupedSites(string source, string target, string[] compatible, string[] incompatible)
+    {
+        await SeedInMemoryAsync((ReturnsPath, ReturnsSource));
+
+        var result = await RunInvocationAsync(SemanticReplaceMode.apply, source, target);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        var rows = result.ErrorData!.StructuredDetail!.Cast<SemanticReplaceSite>().ToList();
+        Assert.That(rows.Where(row => row.UnsupportedReason is null).Select(row => row.Before), Is.EqualTo(compatible));
+        Assert.That(rows.Where(row => row.UnsupportedReason is not null).Select(row => row.Before), Is.EqualTo(incompatible));
+        var wire = JsonSerializer.SerializeToElement(result.ErrorData);
+        Assert.That(wire.GetProperty("StructuredDetail")[0].GetProperty("Before").GetString(), Is.EqualTo(rows[0].Before));
+        Assert.That(ReadSeeded(ReturnsPath), Is.EqualTo(ReturnsSource));
+        AssertNothingApplied();
+    }
 }

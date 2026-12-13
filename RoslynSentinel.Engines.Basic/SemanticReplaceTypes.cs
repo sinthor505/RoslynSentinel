@@ -58,6 +58,7 @@ public enum DefaultValueGap
 
 /// <summary>Describes one reference site that will be or was rewritten by a semantic find-replace operation.</summary>
 /// <param name="DefaultValueGap">Set only on an invertBoolean declaration site whose default value is not fully preserved.</param>
+/// <param name="RecursionReview">Set only on a replaceInvocation site rewritten inside the target's own type; the written code carries a TODO there.</param>
 public record SemanticReplaceSite(
     string FilePath,
     int Line,
@@ -66,7 +67,9 @@ public record SemanticReplaceSite(
     string After,
     string? UnsupportedReason,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    DefaultValueGap? DefaultValueGap = null
+    DefaultValueGap? DefaultValueGap = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool RecursionReview = false
 );
 /// <summary>
 /// One text edit produced while collecting sites: replace <paramref name="Span"/> (offsets in the ORIGINAL text of the

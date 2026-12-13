@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## replaceInvocation signature refusal groups call sites - resolved (2026-12-13)
+
+`replaceInvocation` signature refusal groups call sites into compatible and incompatible (2026-12-12) - by how the result is used, with examples; nothing is rewritten; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist #12 commit; SemanticFindReplaceConstructionTests ReplaceInvocation_ReturnOrConstraintDiffers_RefusesWithGroupedSites
+
+## replaceInvocation rewrites calls inside the target type - resolved (2026-12-13)
+
+`replaceInvocation` rewrites calls inside the target's type (2026-12-12) - all except those in the target method; list them for recursion review with a `// TODO:` at each; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist #11 commit; InvocationReplacerExtensionTests Extension_InsideTargetContainingType_FlagsSiblingAndSkipsTargetMethod, SemanticFindReplaceConstructionTests ReplaceInvocation_InsideTargetType_FlagsAndCommentsRewrittenSitesOnly
+
 ## convert_out_params_to_value_tuple messages - resolved (2026-12-13)
 
 `convert_out_params_to_value_tuple` messages (2026-12-12) - stop suggesting `contextSnippet` (not forwarded) and say nothing was written; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)

@@ -180,8 +180,8 @@ public sealed class InvocationReplacerExtensionTests
     }
 
     [Test]
-    [Description("A call inside the factory's own containing type is skipped on the extension path too, so a helper cannot become self-recursion")]
-    public async Task Extension_InsideTargetContainingType_IsSkipped()
+    [Description("On the extension path too, a sibling of the target is rewritten with a recursion flag and TODO, and the call in the target method is skipped")]
+    public async Task Extension_InsideTargetContainingType_FlagsSiblingAndSkipsTargetMethod()
     {
         const string source = """
             namespace Ext5;
@@ -193,7 +193,7 @@ public sealed class InvocationReplacerExtensionTests
 
             public static class New
             {
-                public static int Double(this int value) => value * 2;
+                public static int Double(this int value) => value.Twice();
                 public static int Helper(int value) => value.Twice();
             }
             """;
@@ -201,11 +201,15 @@ public sealed class InvocationReplacerExtensionTests
         var outcome = await PlanAsync(source, "M:Ext5.Old.Twice(System.Int32)", "M:Ext5.New.Double(System.Int32)");
 
         Assert.That(outcome.Error, Is.Null);
-        Assert.That(Rewritten(outcome), Is.Empty);
-        var skipped = Skipped(outcome);
-        Assert.That(skipped, Has.Count.EqualTo(1));
-        Assert.That(skipped[0].UnsupportedReason, Is.Not.Empty);
-        Assert.That(outcome.Changes, Is.Empty);
+        var rewritten = Rewritten(outcome);
+        Assert.That(rewritten, Has.Count.EqualTo(1));
+        Assert.That(rewritten[0].RecursionReview, Is.True);
+        Assert.That(Skipped(outcome), Has.Count.EqualTo(1));
+        var lines = outcome.Changes.Values.Single().Split('\n').Select(line => line.Trim()).ToList();
+        var helper = lines.IndexOf("public static int Helper(int value) => value.Double();");
+        Assert.That(helper, Is.GreaterThan(0));
+        Assert.That(lines[helper - 1], Does.StartWith("// TODO:"));
+        Assert.That(lines, Does.Contain("public static int Double(this int value) => value.Twice();"));
     }
 
     [Test]
