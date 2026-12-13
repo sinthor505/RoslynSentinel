@@ -27,7 +27,7 @@ owner-approved exception in the plan's `## Decision` log.
    lowest layer that *needs* it, not the lowest layer available. Pass: each new helper names what was
    checked and why it is placed where it is.
 4. **Layering and size.** Layering is one-way (CLAUDE.md, Architecture). Tool classes stay thin: they
-   validate, call an impl or engine, and map the result; the logic lives in the named impl or engine.
+   validate, call an service or engine, and map the result; the logic lives in the named service or engine.
    Adding to a class over **1500 lines**, or adding new code to `Common`, needs a placement
    justification in the step or an extraction step first. Check for a plan IN PROGRESS that is
    splitting the target before adding to it.
