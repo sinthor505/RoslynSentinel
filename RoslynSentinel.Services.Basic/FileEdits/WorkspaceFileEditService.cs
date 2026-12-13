@@ -345,244 +345,188 @@ public class WorkspaceFileEditService
         }
     }
 
-    public async Task<SentinelCallToolResult<object>> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
+    public async Task<object> RetryFailedChanges(ToolCallReason reason, List<string>? specificFiles = null,
         int retryCount = 3, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var retried = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
-            if (WriteRefusal.TryMap("RetryFailedChanges", retried, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = retried
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "RetryFailedChanges failed");
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "RetryFailedChanges")
-            };
-        }
+        var retried = await _workspaceManager.RetryFailedChangesAsync(specificFiles, retryCount, cancellationToken);
+        if (WriteRefusal.TryMap("RetryFailedChanges", retried, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+            throw new ResultErrorException(refusal);
+        return retried;
     }
 
-    public async Task<SentinelCallToolResult<object>> UndoChange(ToolCallReason reason, string changeId, CancellationToken cancellationToken = default)
+    public async Task<object> UndoChange(ToolCallReason reason, string changeId, CancellationToken cancellationToken = default)
     {
-        try
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
+        if (blobPath == null)
         {
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
-            if (blobPath == null)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NoOperationBlobFound,
+                $"No operation blob found for changeId '{changeId}' under .roslynsentinel/operations/. " +
+                "This does not mean the change failed - it may well be on disk. It means no undo record " +
+                "exists for that id here. Check the id against the value the applying tool returned, and " +
+                "that this is the same server session and solution; a changeId from an earlier session or " +
+                "a different solution root will not resolve. If the applying tool reported the change as " +
+                "'not reversible', there is no undo record to find and the change must be reverted manually. " +
+                $"Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
+        }
+
+        var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
+        var doc = JsonSerializer.Deserialize<JsonElement>(json);
+        var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
+        OperationItemRecord.ResolveAfterSources(allItems);
+        // Last-only rule: refuse when a newer, non-undone operation blob touched any of these files; the drift guard below still covers writes that left no blob.
+        var targetPaths = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded).Select(r => r.FilePath).ToList();
+        if (solutionRoot != null && targetPaths.Count > 0)
+        {
+            var newerWriters = UndoLastOnlyGuard.FindNewerWriters(solutionRoot, blobPath, changeId, targetPaths);
+            if (newerWriters is not null)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NoOperationBlobFound,
-                        $"No operation blob found for changeId '{changeId}' under .roslynsentinel/operations/. " +
-                        "This does not mean the change failed - it may well be on disk. It means no undo record " +
-                        "exists for that id here. Check the id against the value the applying tool returned, and " +
-                        "that this is the same server session and solution; a changeId from an earlier session or " +
-                        "a different solution root will not resolve. If the applying tool reported the change as " +
-                        "'not reversible', there is no undo record to find and the change must be reverted manually. " +
-                        $"Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept).")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.PreconditionNotMet, newerWriters));
+            }
+        }
+        // An item is revertable with its pre-image (restore) or when the blob recorded it as created (delete); a null pre-image alone is not enough, it can also mean the pre-image read failed.
+        var revertable = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded && (r.BeforeSource != null || r.Created)).ToList();
+        if (revertable.Count == 0)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NoReversibleItems,
+                $"The operation blob for changeId '{changeId}' was found, but none of its items carry the " +
+                "original file contents needed to revert. The change itself completed - this is a gap in " +
+                "what was recorded, not a failed apply, and it is most common for operations that renamed " +
+                "or created files rather than editing them in place. Revert manually (e.g. via version " +
+                $"control); {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))} shows exactly which files were touched."));
+        }
+
+        var undoConflict = UndoConcurrentEditConflict(revertable);
+        if (undoConflict is not null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.ConcurrentEditRefused, undoConflict));
+        }
+
+        var diskDrift = UndoDiskDriftConflict(revertable, solutionRoot, changeId);
+        if (diskDrift is not null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.ConcurrentEditRefused, diskDrift));
+        }
+
+        var failed = new List<string>();
+        var revertChanges = new DocumentChangeSet();
+        // Created files are deleted by the undo; one already gone from disk (the drift guard let it through) has nothing left to delete.
+        var deletePaths = new List<FilePathWrapper>();
+        var alreadyAbsent = new List<string>();
+        foreach (var item in revertable)
+        {
+            if (solutionRoot != null && !item.FilePath.StartsWith(solutionRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                failed.Add($"{item.FilePath}: outside solution root, skipped");
+                continue;
             }
 
-            var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
-            var doc = JsonSerializer.Deserialize<JsonElement>(json);
-            var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
-            OperationItemRecord.ResolveAfterSources(allItems);
-            // Last-only rule: refuse when a newer, non-undone operation blob touched any of these files; the drift guard below still covers writes that left no blob.
-            var targetPaths = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded).Select(r => r.FilePath).ToList();
-            if (solutionRoot != null && targetPaths.Count > 0)
+            if (item.Created)
             {
-                var newerWriters = UndoLastOnlyGuard.FindNewerWriters(solutionRoot, blobPath, changeId, targetPaths);
-                if (newerWriters is not null)
+                var createdPath = new FilePathWrapper(item.FilePath);
+                if (File.Exists(createdPath.Absolute))
                 {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.PreconditionNotMet, newerWriters)
-                    };
+                    deletePaths.Add(createdPath);
                 }
-            }
-            // An item is revertable with its pre-image (restore) or when the blob recorded it as created (delete); a null pre-image alone is not enough, it can also mean the pre-image read failed.
-            var revertable = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded && (r.BeforeSource != null || r.Created)).ToList();
-            if (revertable.Count == 0)
-            {
-                return new SentinelCallToolResult<object>()
+                else
                 {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NoReversibleItems,
-                        $"The operation blob for changeId '{changeId}' was found, but none of its items carry the " +
-                        "original file contents needed to revert. The change itself completed - this is a gap in " +
-                        "what was recorded, not a failed apply, and it is most common for operations that renamed " +
-                        "or created files rather than editing them in place. Revert manually (e.g. via version " +
-                        $"control); {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))} shows exactly which files were touched.")
-                };
+                    alreadyAbsent.Add(item.FilePath);
+                }
+
+                continue;
             }
 
-            var undoConflict = UndoConcurrentEditConflict(revertable);
-            if (undoConflict is not null)
+            // Blob items are in write order (oldest first), so the first item of a multi-item file holds its pre-operation text; later items must not overwrite it.
+            if (!revertChanges.ContainsKey(item.FilePath))
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.ConcurrentEditRefused, undoConflict)
-                };
+                revertChanges[item.FilePath] = item.BeforeSource!;
             }
+        }
 
-            var diskDrift = UndoDiskDriftConflict(revertable, solutionRoot, changeId);
-            if (diskDrift is not null)
+        ApplyChangesResult? revertResult = null;
+        var reverted = new List<string>();
+        var deleted = new List<string>();
+        var noOpFiles = new List<string>();
+        // Line delta of each revert (keyed by absolute path), measured against the file's text on disk before the write.
+        var revertDeltas = new Dictionary<string, FileLineChange>(StringComparer.OrdinalIgnoreCase);
+        if (revertChanges.Count > 0 || deletePaths.Count > 0)
+        {
+            foreach (var (revertPath, restoredText) in revertChanges)
             {
-                return new SentinelCallToolResult<object>()
+                if (!File.Exists(revertPath.Absolute))
                 {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.ConcurrentEditRefused, diskDrift)
-                };
-            }
-
-            var failed = new List<string>();
-            var revertChanges = new DocumentChangeSet();
-            // Created files are deleted by the undo; one already gone from disk (the drift guard let it through) has nothing left to delete.
-            var deletePaths = new List<FilePathWrapper>();
-            var alreadyAbsent = new List<string>();
-            foreach (var item in revertable)
-            {
-                if (solutionRoot != null && !item.FilePath.StartsWith(solutionRoot, StringComparison.OrdinalIgnoreCase))
-                {
-                    failed.Add($"{item.FilePath}: outside solution root, skipped");
                     continue;
                 }
-
-                if (item.Created)
-                {
-                    var createdPath = new FilePathWrapper(item.FilePath);
-                    if (File.Exists(createdPath.Absolute))
-                    {
-                        deletePaths.Add(createdPath);
-                    }
-                    else
-                    {
-                        alreadyAbsent.Add(item.FilePath);
-                    }
-
-                    continue;
-                }
-
-                // Blob items are in write order (oldest first), so the first item of a multi-item file holds its pre-operation text; later items must not overwrite it.
-                if (!revertChanges.ContainsKey(item.FilePath))
-                {
-                    revertChanges[item.FilePath] = item.BeforeSource!;
-                }
+                revertDeltas[revertPath.Absolute] = FileLineChange.Compute(revertPath.Absolute, await File.ReadAllTextAsync(revertPath.Absolute, cancellationToken), restoredText);
             }
 
-            ApplyChangesResult? revertResult = null;
-            var reverted = new List<string>();
-            var deleted = new List<string>();
-            var noOpFiles = new List<string>();
-            // Line delta of each revert (keyed by absolute path), measured against the file's text on disk before the write.
-            var revertDeltas = new Dictionary<string, FileLineChange>(StringComparer.OrdinalIgnoreCase);
-            if (revertChanges.Count > 0 || deletePaths.Count > 0)
+            // exactRestore: this writes back a pre-image the server captured itself, so it bypasses the
+            // EOL-change guard and EOL normalization (a mixed-EOL pre-image over a since-normalized file would
+            // otherwise be refused as an EOL change) and writes the captured bytes verbatim.
+            // validateChanges: the restored tree (restores plus the removal of created files) is compiled before anything is written, like every other edit tool; deletePaths join the same atomic call.
+            revertResult = await _workspaceManager.ApplyProposedChangesAsync(
+                revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true);
+            // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
+            if (WriteRefusal.TryMap("UndoChange", revertResult, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                throw new ResultErrorException(refusal);
+            if (revertResult.IsError && revertResult.ValidationResult != null)
             {
-                foreach (var (revertPath, restoredText) in revertChanges)
-                {
-                    if (!File.Exists(revertPath.Absolute))
-                    {
-                        continue;
-                    }
-                    revertDeltas[revertPath.Absolute] = FileLineChange.Compute(revertPath.Absolute, await File.ReadAllTextAsync(revertPath.Absolute, cancellationToken), restoredText);
-                }
-
-                // exactRestore: this writes back a pre-image the server captured itself, so it bypasses the
-                // EOL-change guard and EOL normalization (a mixed-EOL pre-image over a since-normalized file would
-                // otherwise be refused as an EOL change) and writes the captured bytes verbatim.
-                // validateChanges: the restored tree (restores plus the removal of created files) is compiled before anything is written, like every other edit tool; deletePaths join the same atomic call.
-                revertResult = await _workspaceManager.ApplyProposedChangesAsync(
-                    revertChanges, validateChanges: true, rollbackOnPartialFailure: true, cancellationToken: cancellationToken, deletePaths: deletePaths, exactRestore: true);
-                // Refused before any write (e.g. ScopedLedgerBlocked): return before RecordUndo so the ledger keeps these fixes marked as applied.
-                if (WriteRefusal.TryMap("UndoChange", revertResult, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                if (revertResult.IsError && revertResult.ValidationResult != null)
-                {
-                    // Compile gate refusal: nothing was written; return before RecordUndo/MarkReverted/MarkUndone.
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = await ComposeUndoValidationRefusalAsync(changeId, revertChanges, revertResult.ValidationResult, deletePaths, cancellationToken)
-                    };
-                }
-
-                var noOpSet = new HashSet<string>(revertResult.NoOpFiles ?? [], StringComparer.OrdinalIgnoreCase);
-                var deleteSet = new HashSet<string>(deletePaths.Select(p => (string)p), StringComparer.OrdinalIgnoreCase);
-                foreach (var path in revertResult.SucceededFiles)
-                {
-                    if (noOpSet.Contains(path))
-                    {
-                        noOpFiles.Add(path);
-                    }
-                    else if (deleteSet.Contains(path))
-                    {
-                        deleted.Add(path);
-                    }
-                    else
-                    {
-                        reverted.Add(path);
-                    }
-                }
+                // Compile gate refusal: nothing was written; return before RecordUndo/MarkReverted/MarkUndone.
+                throw new ResultErrorException(await ComposeUndoValidationRefusalAsync(changeId, revertChanges, revertResult.ValidationResult, deletePaths, cancellationToken));
             }
 
-            // Unconditional: the ledger itself sorts out whether changeId matches an individual
-            // fix's entry or the changeId that opened the ledger (cascades to every entry in that
-            // case) - see ScopedOperationLedgerEngine.RecordUndo. A no-op when no ledger is open
-            // or changeId matches nothing tracked.
-            ((IScopedOperationLedger)_workspaceManager).RecordUndo(changeId);
-
-            // The undone change's symbol effects ("call X renamed Y") no longer hold. Marked only when files were actually put back (or
-            // already matched), and only effects stamped with this changeId at blob write; an apply that wrote no blob has none.
-            if (reverted.Count + noOpFiles.Count + deleted.Count + alreadyAbsent.Count > 0)
+            var noOpSet = new HashSet<string>(revertResult.NoOpFiles ?? [], StringComparer.OrdinalIgnoreCase);
+            var deleteSet = new HashSet<string>(deletePaths.Select(p => (string)p), StringComparer.OrdinalIgnoreCase);
+            foreach (var path in revertResult.SucceededFiles)
             {
-                _editEffectIndexProvider?.EditEffects.MarkReverted(changeId);
-                // On disk too: the next solution load seeds the index from blobs, and a blob does not otherwise say it was undone.
-                OperationBlobWriter.MarkUndone(blobPath, _logger);
+                if (noOpSet.Contains(path))
+                {
+                    noOpFiles.Add(path);
+                }
+                else if (deleteSet.Contains(path))
+                {
+                    deleted.Add(path);
+                }
+                else
+                {
+                    reverted.Add(path);
+                }
             }
-
-            var lineChangeEntries = reverted
-                .Where(p => revertDeltas.ContainsKey(p))
-                .Select(p => $"{Path.GetFileName(p)} +{revertDeltas[p].LinesAdded}/-{revertDeltas[p].LinesRemoved}")
-                .ToList();
-            var lineChangePart = lineChangeEntries.Count > 0
-                ? $" Lines changed by the revert: {string.Join(", ", lineChangeEntries)}."
-                : "";
-            var failedPart = failed.Count > 0 ? $" Failures: {string.Join("; ", failed)}" : "";
-            var noOpPart = noOpFiles.Count > 0
-                ? $" ({noOpFiles.Count} already matched pre-apply state - no change needed: {string.Join(", ", noOpFiles)})"
-                : "";
-            var absentPart = alreadyAbsent.Count > 0
-                ? $" ({alreadyAbsent.Count} created file(s) already absent - nothing to delete: {string.Join(", ", alreadyAbsent)})"
-                : "";
-            // The text shape for restored files only is kept when no created file was deleted.
-            var deletedPart = deleted.Count > 0 ? $"; deleted {deleted.Count} created files" : "";
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = new UndoChangeResult($"Reverted {reverted.Count} files{deletedPart}{noOpPart}{absentPart}. Files: {string.Join(", ", reverted.Concat(deleted))}{lineChangePart}{failedPart}",
-                    revertResult?.OtherData is { Count: > 0 } revertItems ? revertItems : null)
-            };
         }
-        catch (Exception ex)
+
+        // Unconditional: the ledger itself sorts out whether changeId matches an individual
+        // fix's entry or the changeId that opened the ledger (cascades to every entry in that
+        // case) - see ScopedOperationLedgerEngine.RecordUndo. A no-op when no ledger is open
+        // or changeId matches nothing tracked.
+        ((IScopedOperationLedger)_workspaceManager).RecordUndo(changeId);
+
+        // The undone change's symbol effects ("call X renamed Y") no longer hold. Marked only when files were actually put back (or
+        // already matched), and only effects stamped with this changeId at blob write; an apply that wrote no blob has none.
+        if (reverted.Count + noOpFiles.Count + deleted.Count + alreadyAbsent.Count > 0)
         {
-            _logger.LogError(ex, "UndoChange failed for '{ChangeId}'", changeId);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "UndoChange")
-            };
+            _editEffectIndexProvider?.EditEffects.MarkReverted(changeId);
+            // On disk too: the next solution load seeds the index from blobs, and a blob does not otherwise say it was undone.
+            OperationBlobWriter.MarkUndone(blobPath, _logger);
         }
+
+        var lineChangeEntries = reverted
+            .Where(p => revertDeltas.ContainsKey(p))
+            .Select(p => $"{Path.GetFileName(p)} +{revertDeltas[p].LinesAdded}/-{revertDeltas[p].LinesRemoved}")
+            .ToList();
+        var lineChangePart = lineChangeEntries.Count > 0
+            ? $" Lines changed by the revert: {string.Join(", ", lineChangeEntries)}."
+            : "";
+        var failedPart = failed.Count > 0 ? $" Failures: {string.Join("; ", failed)}" : "";
+        var noOpPart = noOpFiles.Count > 0
+            ? $" ({noOpFiles.Count} already matched pre-apply state - no change needed: {string.Join(", ", noOpFiles)})"
+            : "";
+        var absentPart = alreadyAbsent.Count > 0
+            ? $" ({alreadyAbsent.Count} created file(s) already absent - nothing to delete: {string.Join(", ", alreadyAbsent)})"
+            : "";
+        // The text shape for restored files only is kept when no created file was deleted.
+        var deletedPart = deleted.Count > 0 ? $"; deleted {deleted.Count} created files" : "";
+        return new UndoChangeResult($"Reverted {reverted.Count} files{deletedPart}{noOpPart}{absentPart}. Files: {string.Join(", ", reverted.Concat(deleted))}{lineChangePart}{failedPart}",
+            revertResult?.OtherData is { Count: > 0 } revertItems ? revertItems : null);
     }
 
     /// <summary>
@@ -755,82 +699,50 @@ public class WorkspaceFileEditService
         return new(ToolErrorCode.FileNotFound, FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
     }
 
-    private async Task<SentinelCallToolResult<object>> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
+    private async Task<object> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
     {
-        try
+        var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
+        if (diskContent == null)
         {
-            var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
-            if (diskContent == null)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}"));
+        }
+
+        var sourceText = SourceText.From(diskContent);
+        var totalLines = sourceText.Lines.Count;
+        var explanation = "No solution is loaded; read directly from disk (no outline or offload available). "
+            + (_workspaceManager.LoadState is { IsFreshStartup: true } ? $"This server was freshly (re)started and has not loaded a solution yet; call {ToolCallHint.Call("LoadSolution")} to restore full functionality. " : string.Empty);
+        var statusMessage = showLineEndings == LineEndingDisplay.All
+            ? explanation.TrimEnd() + " source is annotated with line-ending markers and is not verbatim."
+            : explanation.TrimEnd();
+
+        if (startLine.HasValue || endLine.HasValue)
+        {
+            int from = Math.Max(1, startLine ?? 1);
+            int to = Math.Min(totalLines, endLine ?? totalLines);
+            if (from <= totalLines && from > to)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}")
-                };
+                throw new ResultErrorException(InvertedRangeError(from, to));
+            }
+            if (from > totalLines || from > to)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
             }
 
-            var sourceText = SourceText.From(diskContent);
-            var totalLines = sourceText.Lines.Count;
-            var explanation = "No solution is loaded; read directly from disk (no outline or offload available). "
-                + (_workspaceManager.LoadState is { IsFreshStartup: true } ? $"This server was freshly (re)started and has not loaded a solution yet; call {ToolCallHint.Call("LoadSolution")} to restore full functionality. " : string.Empty);
-            var statusMessage = showLineEndings == LineEndingDisplay.All
-                ? explanation.TrimEnd() + " source is annotated with line-ending markers and is not verbatim."
-                : explanation.TrimEnd();
-
-            if (startLine.HasValue || endLine.HasValue)
-            {
-                int from = Math.Max(1, startLine ?? 1);
-                int to = Math.Min(totalLines, endLine ?? totalLines);
-                if (from <= totalLines && from > to)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = InvertedRangeError(from, to)
-                    };
-                }
-                if (from > totalLines || from > to)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file.")
-                    };
-                }
-
-                // instance ResolveFromWire yields an empty path while no solution is loaded
-                _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
-                var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-                List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
-                var range = PageLines(absolutePath, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
-
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, rangeFindings),
-                };
-            }
-
-            var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
-            List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
-            var whole = PageLines(absolutePath, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
-
+            // instance ResolveFromWire yields an empty path while no solution is loaded
             _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, wholeFindings),
-            };
+            var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
+            List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+            var range = PageLines(absolutePath, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
+
+            return new FileSourceResult(absolutePath, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, rangeFindings);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ReadFile (no solution) failed for '{Path}'", absolutePath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReadFile")
-            };
-        }
+
+        var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
+        List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
+        var whole = PageLines(absolutePath, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
+
+        _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
+        return new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, wholeFindings);
     }
 
     /// <summary>Lines <paramref name="from"/>..<paramref name="to"/> (1-based, inclusive) as one ReadFile page: cut at a
@@ -870,7 +782,7 @@ public class WorkspaceFileEditService
     private Task RecordWholeFileObservedAsync(FilePathWrapper path, CancellationToken cancellationToken) =>
         _workspaceManager.RecordWholeFileObservedAsync(path, cancellationToken);
 
-    public async Task<SentinelCallToolResult<object>> ReadFile(ToolCallReason reason, string filePath, int? startLine = null,
+    public async Task<object> ReadFile(ToolCallReason reason, string filePath, int? startLine = null,
         int? endLine = null, string? memberName = null, string? containerName = null, LineEndingDisplay showLineEndings = LineEndingDisplay.None, PreferredTarget? preferredTarget = null, CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -878,36 +790,20 @@ public class WorkspaceFileEditService
         {
             if (startLine.HasValue || endLine.HasValue)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range."));
             }
             if (showLineEndings != LineEndingDisplay.None)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range).")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range)."));
             }
-            try
-            {
-                // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
-                await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
-                await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
-                // GetMemberSourceAsync throws on failure and returns Modified with a non-null source.
-                var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), callingTool: "ReadFile", cancellationToken: cancellationToken);
-                // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
-                await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
-                return new SentinelCallToolResult<object>() { IsError = false, SuccessData = MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved) };
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "ReadFile member read failed for '{FilePathWrapper}'", filePathResolved);
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReadFile") };
-            }
+            // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
+            await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
+            await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
+            // GetMemberSourceAsync throws on failure and returns Modified with a non-null source.
+            var (_, message, _, source) = await _symbolNavigationEngine.GetMemberSourceAsync(filePathResolved, memberName, containerName, null, null, null, MemberReadDefaultOptions.Apply(preferredTarget), callingTool: "ReadFile", cancellationToken: cancellationToken);
+            // Extra whole-file fetch the member read costs (the member slice alone cannot be recorded).
+            await RecordWholeFileObservedAsync(filePathResolved, cancellationToken);
+            return MemberSourcePaging.ToViewResult(source!, message, (string)filePathResolved);
         }
         if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
             && !string.IsNullOrWhiteSpace(filePath)
@@ -915,119 +811,87 @@ public class WorkspaceFileEditService
         {
             return await ReadFileWithoutSolutionAsync(filePath, startLine, endLine, cancellationToken, showLineEndings);
         }
-        try
-        {
-            // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
-            await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
-            await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+        // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
+        await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
+        await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var normalizedPath = Path.GetFullPath(filePathResolved);
+        var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
 
-            SourceText sourceText;
-            // Findings that describe how this read resolved its file; the success paths below append to them.
-            var readFindings = new List<OtherDataItem>();
-            if (document != null)
+        SourceText sourceText;
+        // Findings that describe how this read resolved its file; the success paths below append to them.
+        var readFindings = new List<OtherDataItem>();
+        if (document != null)
+        {
+            sourceText = await document.GetTextAsync(cancellationToken);
+        }
+        else
+        {
+            var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
+            if (diskContent == null)
             {
+                // A bare file name that is the only loaded document with that name continues with that document.
+                var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
+                if (bare is null)
+                {
+                    throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, _activeToolSurface is null ? null : _activeToolSurface.IsCallable));
+                }
+
+                filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
+                document = DocumentLookup.RequireDocument(solution, filePathResolved);
+                readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
                 sourceText = await document.GetTextAsync(cancellationToken);
             }
             else
             {
-                var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(filePathResolved, cancellationToken);
-                if (diskContent == null)
-                {
-                    // A bare file name that is the only loaded document with that name continues with that document.
-                    var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
-                    if (bare is null)
-                    {
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = BuildFileNotFoundError(solution, normalizedPath, _activeToolSurface is null ? null : _activeToolSurface.IsCallable)
-                        };
-                    }
-
-                    filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
-                    document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                    readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
-                    sourceText = await document.GetTextAsync(cancellationToken);
-                }
-                else
-                {
-                    sourceText = SourceText.From(diskContent);
-                }
+                sourceText = SourceText.From(diskContent);
             }
-
-            var totalLines = sourceText.Lines.Count;
-            if (startLine.HasValue || endLine.HasValue)
-            {
-                int from = Math.Max(1, startLine ?? 1);
-                int to = Math.Min(totalLines, endLine ?? totalLines);
-                if (from <= totalLines && from > to)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = InvertedRangeError(from, to)
-                    };
-                }
-                if (from > totalLines || from > to)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file.")
-                    };
-                }
-
-                _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
-                var sliceMixedEol = EolUtilities.DescribeMixedLineEndings(sourceText.ToString());
-                var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(sourceText.ToString());
-                if (sliceMixedEol is not null)
-                {
-                    readFindings.Add(new OtherDataItem("ReadFile", sliceMixedEol));
-                }
-                if (showLineEndings == LineEndingDisplay.All)
-                {
-                    readFindings.Add(new OtherDataItem("ReadFile", "source is annotated with line-ending markers and is not verbatim."));
-                }
-                var range = PageLines((string)filePathResolved, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, readFindings);
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = new FileSourceResult((string)filePathResolved, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, readFindings.Count > 0 ? readFindings : null),
-                };
-            }
-
-            var fullText = sourceText.ToString();
-            _workspaceManager.RecordObserved(filePathResolved, fullText);
-            var mixedEol = EolUtilities.DescribeMixedLineEndings(fullText);
-            var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(fullText);
-            var statusNote = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null;
-            if (mixedEol is not null)
-            {
-                readFindings.Add(new OtherDataItem("ReadFile", mixedEol));
-            }
-            if (statusNote is not null)
-            {
-                readFindings.Add(new OtherDataItem("ReadFile", statusNote));
-            }
-            var whole = PageLines((string)filePathResolved, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, readFindings);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = new FileSourceResult((string)filePathResolved, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, readFindings.Count > 0 ? readFindings : null),
-            };
         }
-        catch (Exception ex)
+
+        var totalLines = sourceText.Lines.Count;
+        if (startLine.HasValue || endLine.HasValue)
         {
-            _logger.LogError(ex, "ReadFile failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<object>()
+            int from = Math.Max(1, startLine ?? 1);
+            int to = Math.Min(totalLines, endLine ?? totalLines);
+            if (from <= totalLines && from > to)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReadFile")
-            };
+                throw new ResultErrorException(InvertedRangeError(from, to));
+            }
+            if (from > totalLines || from > to)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
+            }
+
+            _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
+            var sliceMixedEol = EolUtilities.DescribeMixedLineEndings(sourceText.ToString());
+            var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(sourceText.ToString());
+            if (sliceMixedEol is not null)
+            {
+                readFindings.Add(new OtherDataItem("ReadFile", sliceMixedEol));
+            }
+            if (showLineEndings == LineEndingDisplay.All)
+            {
+                readFindings.Add(new OtherDataItem("ReadFile", "source is annotated with line-ending markers and is not verbatim."));
+            }
+            var range = PageLines((string)filePathResolved, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, readFindings);
+            return new FileSourceResult((string)filePathResolved, from, range.EndLine, totalLines, range.NextStartLine, range.Notice, rangeLineEndings, range.Source, readFindings.Count > 0 ? readFindings : null);
         }
+
+        var fullText = sourceText.ToString();
+        _workspaceManager.RecordObserved(filePathResolved, fullText);
+        var mixedEol = EolUtilities.DescribeMixedLineEndings(fullText);
+        var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(fullText);
+        var statusNote = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null;
+        if (mixedEol is not null)
+        {
+            readFindings.Add(new OtherDataItem("ReadFile", mixedEol));
+        }
+        if (statusNote is not null)
+        {
+            readFindings.Add(new OtherDataItem("ReadFile", statusNote));
+        }
+        var whole = PageLines((string)filePathResolved, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, readFindings);
+        return new FileSourceResult((string)filePathResolved, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, readFindings.Count > 0 ? readFindings : null);
     }
 
     private static int MaxOldContentLines => ReplaceSnippetOptions.MaxOldContentLines;
@@ -1476,7 +1340,7 @@ public class WorkspaceFileEditService
     /// <param name="enableRenameLift">false skips <see cref="TryLiftRenameAsync"/>.</param>
     /// <param name="batchItemSpans">A batch's per-item spans in the new text, to name the item each new compile error falls in; ignored (the written text no longer matches them) after a near-miss correction or a rename lift.</param>
     /// <param name="editMemory">One (path, oldContent, newContent, inserted text) key per edit for <c>_rejectedEdits</c> (a repeat needs every key to repeat) and, for a key whose inserted text is not null, <c>_appliedEdits</c>; null skips both memories.</param>
-    private async Task<SentinelCallToolResult<ReplaceSnippetResult>> ApplyEditTailAsync(
+    private async Task<ReplaceSnippetResult> ApplyEditTailAsync(
         string toolName, string operationKind, string targetPath, DocumentChangeSet initialChanges,
         IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> editedSpans, string compileRejectionHeadline,
         IEnumerable<string?> summaryPrefixNotes, bool validateOnApply, bool returnDiff,
@@ -1487,7 +1351,7 @@ public class WorkspaceFileEditService
         var liftSpans = editedSpans;
         var result = await _workspaceManager.ApplyProposedChangesAsync(snippetChanges, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
         if (WriteRefusal.TryMap(toolName, result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-            return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = refusal };
+            throw new ResultErrorException(refusal);
         // Experimental rename lifting (--lift-renames, off by default): a rejected edit that is one unambiguous rename is
         // re-validated as RenameSymbol output merged with this edit's own text; see TryLiftRenameAsync.
         string? liftNote = null;
@@ -1514,7 +1378,7 @@ public class WorkspaceFileEditService
             else
             {
                 if (WriteRefusal.TryMap(toolName, lift.Result, out var liftRefusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = liftRefusal };
+                    throw new ResultErrorException(liftRefusal);
                 result = lift.Result;
                 snippetChanges = lift.Changes!;
                 liftNote = lift.Note;
@@ -1533,18 +1397,14 @@ public class WorkspaceFileEditService
                 foreach (var rejectedKey in rejectedKeys)
                     _rejectedEdits.Remember(rejectedKey.Path, rejectedKey.OldContent, rejectedKey.NewContent);
             }
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = await ComposeCompileRejectionAsync(
-                    compileRejectionHeadline,
-                    isRepeat, liftText, snippetChanges, result.ValidationResult,
-                    // Spans only for the model's own text: a lifted (merged) set was changed outside them.
-                    // Batch H5 R5: after a lift the spans are the model's own line ranges mapped onto the merged text, so an error the rename left in the model's file but outside its edit is attributed.
-                    liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
-                    liftVerdicts, cancellationToken,
-                    batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null)
-            };
+            throw new ResultErrorException(await ComposeCompileRejectionAsync(
+                compileRejectionHeadline,
+                isRepeat, liftText, snippetChanges, result.ValidationResult,
+                // Spans only for the model's own text: a lifted (merged) set was changed outside them.
+                // Batch H5 R5: after a lift the spans are the model's own line ranges mapped onto the merged text, so an error the rename left in the model's file but outside its edit is attributed.
+                liftNote is null ? liftSpans : await RenameLifter.MergedEditedSpansAsync(_workspaceManager, candidateChanges, snippetChanges, liftSpans, cancellationToken),
+                liftVerdicts, cancellationToken,
+                batchItemSpans: liftNote is null && nearMissFindings is null ? batchItemSpans : null));
         }
         if (!result.IsError)
         {
@@ -1572,15 +1432,10 @@ public class WorkspaceFileEditService
         string? diffContent = returnDiff
             ? ValidateAndApplyHelper.BuildDiffFromPreImages(snippetChanges, result.PreImages)
             : null;
-        return new SentinelCallToolResult<ReplaceSnippetResult>()
-        {
-            IsError = false,
-            SuccessData = new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null),
-            Hints = liftHints,
-        };
+        return new ReplaceSnippetResult(strippedResult, null, diffContent, blobWrite.Written ? changeId : null) { ResponseHints = liftHints };
     }
 
-    public async Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceSnippet(
+    public async Task<ReplaceSnippetResult> ReplaceSnippet(
         ToolCallReason reason,
         ProposedChangeAction action,
         string? filePath = null,
@@ -1595,305 +1450,237 @@ public class WorkspaceFileEditService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        try
+        bool hasBatchEdit = batchEdits != null;
+        // Beside batchEdits, a top-level filePath alone is the default file for items with a blank filePath (models repeat it).
+        // A top-level oldContent/newContent beside batchEdits is appended as one more item (SnippetEdit carries every selector
+        // too, so withinMember/matchLine/lineBefore/lineAfter travel with it). The only conflict is a top-level edit that
+        // cannot form an item: oldContent without newContent, newContent without oldContent, or a selector with neither.
+        // An empty newContent with no oldContent and no selector is tolerated as unset, like the old filePath-only rule.
+        bool hasTopLevelItemFields = !string.IsNullOrEmpty(oldContent) || !string.IsNullOrEmpty(newContent)
+            || withinMember is not null || matchLine is not null || lineBefore is not null || lineAfter is not null;
+
+        if (hasBatchEdit && hasTopLevelItemFields)
         {
-            bool hasBatchEdit = batchEdits != null;
-            // Beside batchEdits, a top-level filePath alone is the default file for items with a blank filePath (models repeat it).
-            // A top-level oldContent/newContent beside batchEdits is appended as one more item (SnippetEdit carries every selector
-            // too, so withinMember/matchLine/lineBefore/lineAfter travel with it). The only conflict is a top-level edit that
-            // cannot form an item: oldContent without newContent, newContent without oldContent, or a selector with neither.
-            // An empty newContent with no oldContent and no selector is tolerated as unset, like the old filePath-only rule.
-            bool hasTopLevelItemFields = !string.IsNullOrEmpty(oldContent) || !string.IsNullOrEmpty(newContent)
-                || withinMember is not null || matchLine is not null || lineBefore is not null || lineAfter is not null;
-
-            if (hasBatchEdit && hasTopLevelItemFields)
+            if (string.IsNullOrEmpty(oldContent) || newContent is null)
             {
-                if (string.IsNullOrEmpty(oldContent) || newContent is null)
+                var given = new[]
                 {
-                    var given = new[]
-                    {
-                        (!string.IsNullOrEmpty(oldContent), "oldContent"), (!string.IsNullOrEmpty(newContent), "newContent"),
-                        (withinMember is not null, "withinMember"), (matchLine is not null, "matchLine"),
-                        (lineBefore is not null, "lineBefore"), (lineAfter is not null, "lineAfter")
-                    }.Where(p => p.Item1).Select(p => p.Item2);
-                    var missing = string.IsNullOrEmpty(oldContent) ? "oldContent" : "newContent";
-                    return new SentinelCallToolResult<ReplaceSnippetResult>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                            $"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
-                            + "Options: pass oldContent and newContent together (they count as one more batch item), move the edit into batchEdits, or drop batchEdits.")
-                    };
-                }
-
-                batchEdits = [.. batchEdits!, new SnippetEdit
-                {
-                    FilePath = filePath ?? "",
-                    OldContent = oldContent,
-                    NewContent = newContent,
-                    LineBefore = lineBefore,
-                    LineAfter = lineAfter,
-                    WithinMember = withinMember,
-                    MatchLine = matchLine
-                }];
+                    (!string.IsNullOrEmpty(oldContent), "oldContent"), (!string.IsNullOrEmpty(newContent), "newContent"),
+                    (withinMember is not null, "withinMember"), (matchLine is not null, "matchLine"),
+                    (lineBefore is not null, "lineBefore"), (lineAfter is not null, "lineAfter")
+                }.Where(p => p.Item1).Select(p => p.Item2);
+                var missing = string.IsNullOrEmpty(oldContent) ? "oldContent" : "newContent";
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                    $"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
+                    + "Options: pass oldContent and newContent together (they count as one more batch item), move the edit into batchEdits, or drop batchEdits."));
             }
 
-            if (hasBatchEdit)
+            batchEdits = [.. batchEdits!, new SnippetEdit
             {
-                if (batchEdits!.Count == 0)
-                {
-                    return new SentinelCallToolResult<ReplaceSnippetResult>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'batchEdits' was supplied but is empty.")
-                    };
-                }
+                FilePath = filePath ?? "",
+                OldContent = oldContent,
+                NewContent = newContent,
+                LineBefore = lineBefore,
+                LineAfter = lineAfter,
+                WithinMember = withinMember,
+                MatchLine = matchLine
+            }];
+        }
 
-                if (filePath is not null)
+        if (hasBatchEdit)
+        {
+            if (batchEdits!.Count == 0)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'batchEdits' was supplied but is empty."));
+            }
+
+            if (filePath is not null)
+            {
+                foreach (var edit in batchEdits!)
                 {
-                    foreach (var edit in batchEdits!)
+                    if (string.IsNullOrWhiteSpace(edit.FilePath))
                     {
-                        if (string.IsNullOrWhiteSpace(edit.FilePath))
-                        {
-                            edit.FilePath = filePath;
-                        }
+                        edit.FilePath = filePath;
                     }
                 }
-
-                return await ReplaceSnippetBatch(batchEdits, action, validateOnApply, returnDiff, cancellationToken);
             }
 
-            if (filePath is null)
+            return await ReplaceSnippetBatch(batchEdits, action, validateOnApply, returnDiff, cancellationToken);
+        }
+
+        if (filePath is null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                "ReplaceSnippet: 'filePath' is required (it names the single file oldContent/newContent applies to), unless 'batchEdits' is supplied instead."));
+        }
+
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        // Only a blank path is 'could not be resolved'. A non-blank unvalidated path (misspelt or missing file)
+        // falls through to DocumentLookup below so its near-match or no-match text reaches the model.
+        if (!filePathResolved.Validated
+            && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
+        {
+            throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
+                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
+                : new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved."));
+        }
+
+        // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
+        var emptyLookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
+        if (emptyLookup.TryGetDocument(out var emptyDocument) && string.IsNullOrWhiteSpace((await emptyDocument.GetTextAsync(cancellationToken)).ToString()))
+        {
+            throw new ResultErrorException(new ResultError(string.IsNullOrEmpty(oldContent) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, DescribeEmptyFile(DisplayPath(filePathResolved))));
+        }
+
+        if (string.IsNullOrEmpty(oldContent))
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'oldContent' is required."));
+        }
+
+        if (newContent == null)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion)."));
+        }
+
+        // Each bound is reported separately, with the actual value against the limit: run
+        // 20260910-013550-398 shows the model repeatedly guessing wrong about which of the four
+        // it had hit, because the old message named them all at once.
+        var exceeded = DescribeExceededSnippetSizeBounds(oldContent, newContent);
+        if (exceeded.Count > 0)
+        {
+            // Escape-hatch advice comes from WriteToolAdviceHelper, never a hardcoded tool name:
+            // the old text here named WriteFileTool unconditionally, and in run 398 WriteFileTool was
+            // gated off, so the one instruction the model was given was unfollowable.
+            // The shape lets the advice stop recommending Member(replace) for content that holds several
+            // members or usings.
+            var advice = _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), RejectedContentClassifier.Classify(newContent));
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                $"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence));
+        }
+
+        if (action == ProposedChangeAction.apply || action == ProposedChangeAction.validate)
+        {
+            try
             {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
+                // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
+                // bare name; a miss names the closest real paths (or the ambiguous candidates).
+                var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
+                if (document is null && nonProjectText is null)
                 {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                        "ReplaceSnippet: 'filePath' is required (it names the single file oldContent/newContent applies to), unless 'batchEdits' is supplied instead.")
-                };
-            }
+                    throw new ResultErrorException(lookup.ToResultError());
+                }
 
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            // Only a blank path is 'could not be resolved'. A non-blank unvalidated path (misspelt or missing file)
-            // falls through to DocumentLookup below so its near-match or no-match text reaches the model.
-            if (!filePathResolved.Validated
-                && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
-            {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
+                // A non-project text file has no Document: its disk text is matched as plain text (no syntax root, no member names, no re-indent).
+                var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
+                var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
+                if (leakedMarkup is not null)
                 {
-                    IsError = true,
-                    ErrorData = filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                        ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
-                        : new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved.")
-                };
-            }
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: " + leakedMarkup));
+                }
 
-            // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
-            var emptyLookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
-            if (emptyLookup.TryGetDocument(out var emptyDocument) && string.IsNullOrWhiteSpace((await emptyDocument.GetTextAsync(cancellationToken)).ToString()))
-            {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(string.IsNullOrEmpty(oldContent) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, DescribeEmptyFile(DisplayPath(filePathResolved)))
-                };
-            }
-
-            if (string.IsNullOrEmpty(oldContent))
-            {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'oldContent' is required.")
-                };
-            }
-
-            if (newContent == null)
-            {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion).")
-                };
-            }
-
-            // Each bound is reported separately, with the actual value against the limit: run
-            // 20260910-013550-398 shows the model repeatedly guessing wrong about which of the four
-            // it had hit, because the old message named them all at once.
-            var exceeded = DescribeExceededSnippetSizeBounds(oldContent, newContent);
-            if (exceeded.Count > 0)
-            {
-                // Escape-hatch advice comes from WriteToolAdviceHelper, never a hardcoded tool name:
-                // the old text here named WriteFileTool unconditionally, and in run 398 WriteFileTool was
-                // gated off, so the one instruction the model was given was unfollowable.
-                // The shape lets the advice stop recommending Member(replace) for content that holds several
-                // members or usings.
-                var advice = _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), RejectedContentClassifier.Classify(newContent));
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                        $"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence)
-                };
-            }
-
-            if (action == ProposedChangeAction.apply || action == ProposedChangeAction.validate)
-            {
+                // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
+                // whitespace-collapsing fallback and match.Length is always the real removable
+                // span. Using oldContent.Length instead of match.Length used to corrupt adjacent
+                // lines when a fallback match fired (see
+                // project_replacesnippet_silent_splice_corruption_adjacent_lines memory).
+                var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
+                SnippetMatch match;
+                // Set when a wrong matchLine was ignored for a unique match; prefixed to the apply summary.
+                string? selectorNote = null;
                 try
                 {
-                    // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
-                    // bare name; a miss names the closest real paths (or the ambiguous candidates).
-                    var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
-                    if (document is null && nonProjectText is null)
-                    {
-                        return new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = true,
-                            ErrorData = lookup.ToResultError()
-                        };
-                    }
-
-                    // A non-project text file has no Document: its disk text is matched as plain text (no syntax root, no member names, no re-indent).
-                    var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
-                    var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
-                    if (leakedMarkup is not null)
-                    {
-                        return new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: " + leakedMarkup)
-                        };
-                    }
-
-                    // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
-                    // whitespace-collapsing fallback and match.Length is always the real removable
-                    // span. Using oldContent.Length instead of match.Length used to corrupt adjacent
-                    // lines when a fallback match fired (see
-                    // project_replacesnippet_silent_splice_corruption_adjacent_lines memory).
-                    var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
-                    SnippetMatch match;
-                    // Set when a wrong matchLine was ignored for a unique match; prefixed to the apply summary.
-                    string? selectorNote = null;
-                    try
-                    {
-                        (match, selectorNote) = ResolveEditMatch(
-                            oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
-                            withinMember: withinMember, matchLine: matchLine);
-                    }
-                    // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
-                    catch (ToolNotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
-                    {
-                        var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
-                        return new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = false,
-                            SuccessData = new ReplaceSnippetResult(
-                                new ApplyChangesResult(
-                                    IsError: false,
-                                    SucceededFiles: new List<string>(),
-                                    FailedFiles: new Dictionary<FilePathWrapper, string>(),
-                                    Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
-                                null, null, null)
-                        };
-                    }
-                    catch (ToolNotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
-                    {
-                        // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
-                        throw new ToolNotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
-                    }
-                    catch (ToolNotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
-                    {
-                        // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
-                        throw new ToolNotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
-                    }
-                    // The indent pass runs on every successful match, exact ones included, apply and validate alike.
-                    IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
-                    var reindent = document is null
-                        ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
-                        : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
-                    var newFileContent = reindent.Text;
-                    var targetPath = document?.FilePath ?? filePathResolved;
-                    var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
-                    var normalizedContent = EolUtilities.NormalizeEol(newFileContent, targetEol);
-                    var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
-                    if (noTypeLeft is not null)
-                    {
-                        return new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft)
-                        };
-                    }
-                    IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
-
-                    var snippetChanges = new DocumentChangeSet
-                    {
-                        [targetPath] = normalizedContent
-                    };
-                    // The matched span in the baseline text and its replacement, for rename lifting (same key instance as snippetChanges).
-                    IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
-                    {
-                        [snippetChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
-                    };
-                    // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
-                    using var inFlight = _inFlightEdits.Register([((string)targetPath, newContent ?? string.Empty)]);
-
-                    if (action == ProposedChangeAction.validate)
-                    {
-                        // validate returns here, before the apply summary, so no selector note is reported on this path.
-                        var validationResult = await _validationEngine.ValidateChangesAsync(snippetChanges, cancellationToken: cancellationToken);
-                        return !validationResult.IsError ? new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = false,
-                            SuccessData = new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null }
-                        }
-                        : new SentinelCallToolResult<ReplaceSnippetResult>()
-                        {
-                            IsError = true,
-                            // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
-                            ErrorData = await ComposeCompileRejectionAsync(
-                                "ReplaceSnippet validate: the edit matched the target file, but the resulting code introduces new compiler errors (nothing was written; the file is unchanged). ",
-                                isRepeat: false, liftText: null, snippetChanges, validationResult, liftSpans, liftVerdicts: null, cancellationToken)
-                        };
-                    }
-
-                    var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s); returnDiff shows the written text." : null;
-                    return await ApplyEditTailAsync(
-                        "ReplaceSnippet", "replace_snippet", (string)targetPath, snippetChanges, liftSpans,
-                        StandardCompileRejectionHeadline("ReplaceSnippet", "take the next oldContent from the file as it is now, not from the rejected newContent. "),
-                        [selectorNote, indentNote], validateOnApply, returnDiff,
-                        enableNearMissCorrection: true, enableRenameLift: true,
-                        [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
+                    (match, selectorNote) = ResolveEditMatch(
+                        oldText, root, oldContent, lineBefore, lineAfter, memberNameAt: MemberNameResolverFor(root),
+                        withinMember: withinMember, matchLine: matchLine);
                 }
-                catch (Exception ex)
+                // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
+                catch (ToolNotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
                 {
-                    if (ex is ToolException toolEx)
-                        _logger.LogInformation("ReplaceSnippet {Action} refused for '{FilePathWrapper}': {Message}", action, filePathResolved, toolEx.Message);
-                    else
-                        _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
-                    return new SentinelCallToolResult<ReplaceSnippetResult>()
-                    {
-                        IsError = true,
-                        ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet {action} for '{filePathResolved}'")
-                    };
+                    var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
+                    return new ReplaceSnippetResult(
+                        new ApplyChangesResult(
+                            IsError: false,
+                            SucceededFiles: new List<string>(),
+                            FailedFiles: new Dictionary<FilePathWrapper, string>(),
+                            Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
+                        null, null, null);
                 }
-            }
+                catch (ToolNotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
+                {
+                    // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
+                    throw new ToolNotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
+                }
+                catch (ToolNotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
+                {
+                    // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
+                    throw new ToolNotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
+                }
+                // The indent pass runs on every successful match, exact ones included, apply and validate alike.
+                IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
+                var reindent = document is null
+                    ? NewContentIndenter.SplicePlain(oldText, spliceEdits)
+                    : await NewContentIndenter.ReindentAsync(document, spliceEdits, cancellationToken);
+                var newFileContent = reindent.Text;
+                var targetPath = document?.FilePath ?? filePathResolved;
+                var targetEol = _workspaceManager.ResolveEol((string)targetPath, oldText.ToString());
+                var normalizedContent = EolUtilities.NormalizeEol(newFileContent, targetEol);
+                var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
+                if (noTypeLeft is not null)
+                {
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft));
+                }
+                IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
+                var snippetChanges = new DocumentChangeSet
+                {
+                    [targetPath] = normalizedContent
+                };
+                // The matched span in the baseline text and its replacement, for rename lifting (same key instance as snippetChanges).
+                IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>> liftSpans = new Dictionary<FilePathWrapper, IReadOnlyList<TextChange>>
+                {
+                    [snippetChanges.Keys.ExactlyOne()] = [new TextChange(new TextSpan(match.Start, match.Length), reindent.InsertedTexts[0])]
+                };
+                // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
+                using var inFlight = _inFlightEdits.Register([((string)targetPath, newContent ?? string.Empty)]);
+
+                if (action == ProposedChangeAction.validate)
+                {
+                    // validate returns here, before the apply summary, so no selector note is reported on this path.
+                    var validationResult = await _validationEngine.ValidateChangesAsync(snippetChanges, cancellationToken: cancellationToken);
+                    if (!validationResult.IsError)
+                    {
+                        return new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null };
+                    }
+
+                    // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
+                    throw new ResultErrorException(await ComposeCompileRejectionAsync(
+                        "ReplaceSnippet validate: the edit matched the target file, but the resulting code introduces new compiler errors (nothing was written; the file is unchanged). ",
+                        isRepeat: false, liftText: null, snippetChanges, validationResult, liftSpans, liftVerdicts: null, cancellationToken));
+                }
+
+                var indentNote = reindent.LinesAdjusted > 0 ? $"newContent indentation was adjusted to the file's on {reindent.LinesAdjusted} line(s); returnDiff shows the written text." : null;
+                return await ApplyEditTailAsync(
+                    "ReplaceSnippet", "replace_snippet", (string)targetPath, snippetChanges, liftSpans,
+                    StandardCompileRejectionHeadline("ReplaceSnippet", "take the next oldContent from the file as it is now, not from the rejected newContent. "),
+                    [selectorNote, indentNote], validateOnApply, returnDiff,
+                    enableNearMissCorrection: true, enableRenameLift: true,
+                    [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
+            }
+            catch (ResultErrorException)
             {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'.")
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ReplaceSnippet ({Action}) failed", action);
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
+                throw;
+            }
+            catch (Exception ex)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ReplaceSnippet")
-            };
+                if (ex is ToolException toolEx)
+                    _logger.LogInformation("ReplaceSnippet {Action} refused for '{FilePathWrapper}': {Message}", action, filePathResolved, toolEx.Message);
+                else
+                    _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet {action} for '{filePathResolved}'"));
+            }
         }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'."));
     }
 
     // Zero-match anchor hints list at most this many nearby lines that contain the anchor text.
@@ -1911,7 +1698,7 @@ public class WorkspaceFileEditService
     /// An anchor that matches nothing (or firstLineText several times) is refused with the count and every matching line number; nothing is written. The write goes through <see cref="ApplyEditTailAsync"/> (compile gate,
     /// stale-read refusal, undo).
     /// </summary>
-    public async Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceRange(
+    public async Task<ReplaceSnippetResult> ReplaceRange(
         ToolCallReason reason,
         string filePath,
         string firstLineText,
@@ -1919,29 +1706,24 @@ public class WorkspaceFileEditService
         string newContent,
         CancellationToken cancellationToken = default)
     {
-        static SentinelCallToolResult<ReplaceSnippetResult> Refuse(string code, string message) =>
-            new()
-            {
-                IsError = true,
-                ErrorData = new ResultError(code, message)
-            };
+        static ResultErrorException Refuse(string code, string message) => new(new ResultError(code, message));
 
         try
         {
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                return Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'filePath' is required.");
+                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'filePath' is required.");
             }
 
             if (string.IsNullOrWhiteSpace(firstLineText) || string.IsNullOrWhiteSpace(lastLineText))
             {
-                return Refuse(ToolErrorCode.InvalidArgument,
+                throw Refuse(ToolErrorCode.InvalidArgument,
                     "ReplaceRange: 'firstLineText' and 'lastLineText' are required and must not be blank (a blank line matches many lines).");
             }
 
             if (newContent is null)
             {
-                return Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
+                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
             }
 
             // Anchor comparison ignores leading/trailing whitespace of each line (so a model that drops indentation still matches) and the line ending.
@@ -1954,7 +1736,7 @@ public class WorkspaceFileEditService
             if (!filePathResolved.Validated
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
-                return filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
+                throw filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
                     ? Refuse(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState))
                     : Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'filePath' could not be resolved.");
             }
@@ -1962,20 +1744,20 @@ public class WorkspaceFileEditService
             var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
             if (document is null && nonProjectText is null)
             {
-                return new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = true, ErrorData = lookup.ToResultError() };
+                throw new ResultErrorException(lookup.ToResultError());
             }
 
             // A non-project text file has no Document: its disk text is edited as plain text and written through the same tail (no compile gate applies to it).
             var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
             if (string.IsNullOrWhiteSpace(oldText.ToString()))
             {
-                return Refuse(ToolErrorCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"));
+                throw Refuse(ToolErrorCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"));
             }
 
             var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
             if (leakedMarkup is not null)
             {
-                return Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: " + leakedMarkup);
+                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: " + leakedMarkup);
             }
 
             // firstLineText must match exactly one line/block in the whole file (owner rule). A lastLineText that matches several places resolves to the
@@ -1993,7 +1775,7 @@ public class WorkspaceFileEditService
                 var firstAfterFirst = lastCandidates.FindIndex(hit => hit.Start >= firstEnd);
                 if (firstAfterFirst < 0)
                 {
-                    return Refuse(ToolErrorCode.InvalidArgument,
+                    throw Refuse(ToolErrorCode.InvalidArgument,
                         $"ReplaceRange: lastLineText matches {lastCandidates.Count} places of '{DisplayPath(filePathResolved)}' (lines {lastSpans}); none starts at or after line {firstEnd + 1}, where firstLineText ends. Nothing was written.");
                 }
 
@@ -2014,7 +1796,7 @@ public class WorkspaceFileEditService
 
             if (anchorProblems.Count > 0)
             {
-                return Refuse(anchorProblems[0].Code,
+                throw Refuse(anchorProblems[0].Code,
                     "ReplaceRange: " + string.Join(" ", anchorProblems.Select(problem => problem.Message))
                     + " An anchor matches one line or one contiguous block of lines (leading/trailing whitespace of each line ignored). Nothing was written.");
             }
@@ -2024,7 +1806,7 @@ public class WorkspaceFileEditService
             var lastLine = lastHits[0].End;
             if (lastLine < firstLine)
             {
-                return Refuse(ToolErrorCode.InvalidArgument,
+                throw Refuse(ToolErrorCode.InvalidArgument,
                     $"ReplaceRange: lastLineText is on line {lastLine + 1} but firstLineText is on line {firstLine + 1}; the range runs from the first line down to the last. Nothing was written.");
             }
 
@@ -2063,7 +1845,7 @@ public class WorkspaceFileEditService
             var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, "ReplaceRange", _activeToolSurface);
             if (noTypeLeft is not null)
             {
-                return Refuse(ToolErrorCode.TargetIneligible, noTypeLeft);
+                throw Refuse(ToolErrorCode.TargetIneligible, noTypeLeft);
             }
             IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
@@ -2096,17 +1878,17 @@ public class WorkspaceFileEditService
                 [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
                 enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken, extraFindings: namespaceFindings);
         }
+        catch (ResultErrorException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             if (ex is ToolException toolEx)
                 _logger.LogInformation("ReplaceRange refused for '{FilePath}': {Message}", filePath, toolEx.Message);
             else
                 _logger.LogError(ex, "ReplaceRange unexpected exception for '{FilePath}'", filePath);
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceRange for '{filePath}'")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceRange for '{filePath}'"));
         }
     }
 
@@ -2210,7 +1992,7 @@ public class WorkspaceFileEditService
         return (ToolErrorCode.NotFound, $"{parameterName} matches 0 blocks of {anchorLines.Length} consecutive lines of '{displayPath}'.{closest}");
     }
 
-    private async Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceSnippetBatch(
+    private async Task<ReplaceSnippetResult> ReplaceSnippetBatch(
         List<SnippetEdit> batchEdits,
         ProposedChangeAction action,
         bool validateOnApply,
@@ -2219,12 +2001,8 @@ public class WorkspaceFileEditService
     {
         if (batchEdits.Count > MaxSnippetEditsPerBatch)
         {
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                    $"ReplaceSnippet: batchEdits has {batchEdits.Count} entries (limit {MaxSnippetEditsPerBatch}). Split into multiple calls.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                $"ReplaceSnippet: batchEdits has {batchEdits.Count} entries (limit {MaxSnippetEditsPerBatch}). Split into multiple calls."));
         }
 
         var perEditErrors = new List<string>();
@@ -2287,11 +2065,7 @@ public class WorkspaceFileEditService
             var sizeAdvice = anySizeBoundExceeded
                 ? "\n" + _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), oversizedShape).Sentence
                 : "";
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice)
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice));
         }
 
         var failureCodes = new List<string>();
@@ -2428,11 +2202,7 @@ public class WorkspaceFileEditService
             var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet", _activeToolSurface);
             if (noTypeLeft is not null)
             {
-                return new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft)
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft));
             }
             if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), originalString, normalizedSpliced) is { } movedToGlobal)
                 namespaceFindings.Add(movedToGlobal);
@@ -2451,12 +2221,8 @@ public class WorkspaceFileEditService
             var errorCode = failureCodes.Count > 0 && failureCodes.Count == perEditErrors.Count
                 ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == ToolErrorCode.Ambiguous || c == ToolErrorCode.NotFound || c == ToolErrorCode.MatchedLooserThanRequested) ? ToolErrorCode.Ambiguous : ToolErrorCode.InvalidArgument)
                 : ToolErrorCode.InvalidArgument;
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
-                    StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null)
-            };
+            throw new ResultErrorException(new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
+                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null));
         }
 
         // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
@@ -2466,16 +2232,15 @@ public class WorkspaceFileEditService
         {
             // validate returns here, before the apply summary, so no selector note is reported on this path.
             var validationResult = await _validationEngine.ValidateChangesAsync(finalContents, cancellationToken: cancellationToken);
-            return !validationResult.IsError
-                ? new SentinelCallToolResult<ReplaceSnippetResult>() { IsError = false, SuccessData = new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null } }
-                : new SentinelCallToolResult<ReplaceSnippetResult>()
-                {
-                    IsError = true,
-                    // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
-                    ErrorData = await ComposeCompileRejectionAsync(
-                        "ReplaceSnippet batch validate: every edit matched, but the resulting code introduces new compiler errors (nothing was written; every file is exactly as you last read it). ",
-                        isRepeat: false, liftText: null, finalContents, validationResult, liftSpans, liftVerdicts: null, cancellationToken, batchItemSpans)
-                };
+            if (!validationResult.IsError)
+            {
+                return new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null };
+            }
+
+            // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
+            throw new ResultErrorException(await ComposeCompileRejectionAsync(
+                "ReplaceSnippet batch validate: every edit matched, but the resulting code introduces new compiler errors (nothing was written; every file is exactly as you last read it). ",
+                isRepeat: false, liftText: null, finalContents, validationResult, liftSpans, liftVerdicts: null, cancellationToken, batchItemSpans));
         }
 
         try
@@ -2490,21 +2255,21 @@ public class WorkspaceFileEditService
                 selectorNotes, validateOnApply, returnDiff,
                 enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);
         }
+        catch (ResultErrorException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             if (ex is ToolException toolEx)
                 _logger.LogInformation("ReplaceSnippet batch ({Action}) refused for {Count} file(s): {Message}", action, finalContents.Count, toolEx.Message);
             else
                 _logger.LogError(ex, "ReplaceSnippet batch ({Action}) unexpected exception for {Count} file(s)", action, finalContents.Count);
-            return new SentinelCallToolResult<ReplaceSnippetResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet batch {action} for {finalContents.Count} file(s)")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet batch {action} for {finalContents.Count} file(s)"));
         }
     }
 
-    public async Task<SentinelCallToolResult<object>> CreateFile(
+    public async Task<object> CreateFile(
         ToolCallReason reason,
         string filePath,
         string? namespaceName = null,
@@ -2514,110 +2279,74 @@ public class WorkspaceFileEditService
         CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        try
+        if (!filePathResolved.Validated)
         {
-            if (!filePathResolved.Validated)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                        ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
-                        : new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: 'filePath' is required.")
-                };
-            }
-
-            // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
-            var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
-            if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file.")
-                };
-            }
-
-            bool hasSeedArguments = typeKind != null || !string.IsNullOrWhiteSpace(typeName) || !string.IsNullOrWhiteSpace(namespaceName);
-            if (content != null && hasSeedArguments)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both.")
-                };
-            }
-
-            bool isCSharpFile = filePathResolved.Absolute.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
-            if (isCSharpFile && content == null && (typeKind == null || string.IsNullOrWhiteSpace(typeName)))
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call.")
-                };
-            }
-
-            string body;
-            if (content != null)
-            {
-                body = content;
-            }
-            else if (isCSharpFile)
-            {
-                string keyword = typeKind!.Value == NewTypeKind.staticClass ? "static class" : typeKind.Value.ToString().TrimStart('@');
-                // A null/whitespace namespaceName means the global namespace, by design (e.g. an NUnit [SetUpFixture]).
-                body = string.IsNullOrWhiteSpace(namespaceName)
-                    ? $"public {keyword} {typeName}\n{{\n}}\n"
-                    : $"namespace {namespaceName};\n\npublic {keyword} {typeName}\n{{\n}}\n";
-            }
-            else
-            {
-                body = "";
-            }
-
-            var directory = Path.GetDirectoryName((string)filePathResolved.Absolute);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            // A .cs file outside every project is written without a compile check; the write chokepoint warns (ValidationEngine.BuildUncheckedFindings).
-            var changes = new DocumentChangeSet { [filePathResolved] = body };
-            var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
-            if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-            if (result.IsError && result.ValidationResult != null)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
-                        "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
-                        "[COMPILER ERROR]\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                };
-            }
-
-            var changeId = Guid.NewGuid().ToString("n")[..8];
-            var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-            // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
-            var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, existedEmpty ? [new OtherDataItem(OtherDataItem.Sources.CreateFile, $"'{DisplayPath(filePathResolved)}' already existed but was empty; its content was written.")] : null) };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = strippedResult
-            };
+            throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
+                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
+                : new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: 'filePath' is required."));
         }
-        catch (Exception ex)
+
+        // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
+        var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
+        if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
         {
-            _logger.LogError(ex, "CreateFile failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "CreateFile")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file."));
         }
+
+        bool hasSeedArguments = typeKind != null || !string.IsNullOrWhiteSpace(typeName) || !string.IsNullOrWhiteSpace(namespaceName);
+        if (content != null && hasSeedArguments)
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both."));
+        }
+
+        bool isCSharpFile = filePathResolved.Absolute.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+        if (isCSharpFile && content == null && (typeKind == null || string.IsNullOrWhiteSpace(typeName)))
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call."));
+        }
+
+        string body;
+        if (content != null)
+        {
+            body = content;
+        }
+        else if (isCSharpFile)
+        {
+            string keyword = typeKind!.Value == NewTypeKind.staticClass ? "static class" : typeKind.Value.ToString().TrimStart('@');
+            // A null/whitespace namespaceName means the global namespace, by design (e.g. an NUnit [SetUpFixture]).
+            body = string.IsNullOrWhiteSpace(namespaceName)
+                ? $"public {keyword} {typeName}\n{{\n}}\n"
+                : $"namespace {namespaceName};\n\npublic {keyword} {typeName}\n{{\n}}\n";
+        }
+        else
+        {
+            body = "";
+        }
+
+        var directory = Path.GetDirectoryName((string)filePathResolved.Absolute);
+        if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // A .cs file outside every project is written without a compile check; the write chokepoint warns (ValidationEngine.BuildUncheckedFindings).
+        var changes = new DocumentChangeSet { [filePathResolved] = body };
+        var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: true, cancellationToken: cancellationToken);
+        if (WriteRefusal.TryMap("CreateFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+            throw new ResultErrorException(refusal);
+        if (result.IsError && result.ValidationResult != null)
+        {
+            throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
+                "CreateFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n" +
+                "[COMPILER ERROR]\n",
+                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
+        }
+
+        var changeId = Guid.NewGuid().ToString("n")[..8];
+        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+        // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
+        var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, existedEmpty ? [new OtherDataItem(OtherDataItem.Sources.CreateFile, $"'{DisplayPath(filePathResolved)}' already existed but was empty; its content was written.")] : null) };
+        return strippedResult;
     }
 
     /// <summary>A successful write of <paramref name="path"/> makes both per-file memories stale: the rejected-edit rows and the server-side rewrite rows (<see cref="RewrittenLineMemory"/>).</summary>

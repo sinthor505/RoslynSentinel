@@ -188,7 +188,7 @@ public class WorkspaceTools
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
-        => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, lineBefore, lineAfter, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken);
+        => ToolCall.RunAsync("ReplaceSnippet", _logger, () => _fileEdit.ReplaceSnippet(reason, action, filePath, oldContent, newContent, lineBefore, lineAfter, withinMember, matchLine, batchEdits, validateOnApply, returnDiff, cancellationToken));
 
     // ReplaceSnippet takes small exact text; ReplaceRange takes only the first and last line of a block, so no transcription of the block is needed.
     [McpServerTool(Name = "ReplaceRange")]
@@ -201,7 +201,7 @@ public class WorkspaceTools
         [Description("The block's last line, same rule. If it matches several places, the first at or after the end of firstLineText's match is used.")] string lastLineText,
         [Description("Lines that replace the block; empty string deletes it.")] string newContent,
         CancellationToken cancellationToken = default)
-        => _fileEdit.ReplaceRange(reason, filePath, firstLineText, lastLineText, newContent, cancellationToken);
+        => ToolCall.RunAsync("ReplaceRange", _logger, () => _fileEdit.ReplaceRange(reason, filePath, firstLineText, lastLineText, newContent, cancellationToken));
 
     [McpServerTool(Name = "CreateFile")]
     [Produces(DataTag.ChangeId)]
@@ -214,7 +214,7 @@ public class WorkspaceTools
         [Description("Alternative to content: name of the seeded top-level type. Omit when you pass content.")] string? typeName = null,
         [Description("Full file body, written in one call (any file type; for .cs it is validated and rejected if it adds compiler errors). Use instead of typeKind/typeName/namespaceName, not with them.")] string? content = null,
         CancellationToken cancellationToken = default)
-        => _fileEdit.CreateFile(reason, filePath, namespaceName, typeKind, typeName, content, cancellationToken);
+        => ToolCall.RunAsync("CreateFile", _logger, () => _fileEdit.CreateFile(reason, filePath, namespaceName, typeKind, typeName, content, cancellationToken));
 
     [McpServerTool(Name = "RetryFailedChanges")]
     [Produces(DataTag.ResultOnly)]
@@ -224,7 +224,7 @@ public class WorkspaceTools
         [Consumes(DataTag.SourceFilepath, required: false)] List<string>? specificFiles = null,
         [ToolOption(ToolOptionTag.RetryCount)] int retryCount = 3,
         CancellationToken cancellationToken = default)
-        => _fileEdit.RetryFailedChanges(reason, specificFiles, retryCount, cancellationToken);
+        => ToolCall.RunAsync("RetryFailedChanges", _logger, () => _fileEdit.RetryFailedChanges(reason, specificFiles, retryCount, cancellationToken));
 
     // WriteBlobForApplyAsync moved to OperationBlobHelper.WriteBlobForApplyAsync (Decision 7 step 1).
     [McpServerTool(Name = "GetDiagnostics", ReadOnly = true)]
@@ -348,7 +348,7 @@ public class WorkspaceTools
         [Description("Only with memberName. class: type over any same-named member; constructor: the constructor. Omitted: the server's default.")] PreferredTarget? preferredTarget = null,
         [Description("None (default) = unchanged; Summary = adds a lineEndings field: counts per style, dominant style, final-newline flag and the line numbers that differ; All = like Summary, and the returned source is rendered with <CRLF>, <LF>, <CR> or <EOF> at the end of every line. In All mode the source is NOT verbatim - never paste it into ReplaceSnippet.")] LineEndingDisplay showLineEndings = LineEndingDisplay.None,
         CancellationToken cancellationToken = default)
-        => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken);
+        => ToolCall.RunAsync("ReadFile", _logger, () => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken));
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
     public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
@@ -388,7 +388,7 @@ public class WorkspaceTools
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.OperationId, required: true)] string changeId,
         CancellationToken cancellationToken = default)
-        => _fileEdit.UndoChange(reason, changeId, cancellationToken);
+        => ToolCall.RunAsync("UndoChange", _logger, () => _fileEdit.UndoChange(reason, changeId, cancellationToken));
 
     // ── 8. GetWorkspaceHealthTool ─────────────────────────────────────────────────
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]

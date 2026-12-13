@@ -39,7 +39,7 @@ public sealed class EditSnippetsTools
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        var result = await _service.ReplaceSnippet(reason, action, null, null, null, null, null, null, null, edits, validateOnApply, returnDiff, cancellationToken);
+        var result = await ToolCall.RunAsync("ReplaceSnippet", _logger, () => _service.ReplaceSnippet(reason, action, null, null, null, null, null, null, null, edits, validateOnApply, returnDiff, cancellationToken));
         return RewriteForEditSnippets(result);
     }
 

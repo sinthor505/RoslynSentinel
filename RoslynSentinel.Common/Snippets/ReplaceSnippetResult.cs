@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.Snippets;
 
@@ -17,7 +18,11 @@ public record ReplaceSnippetResult(
     string? DiffContent,
     string? ChangeId = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null
-) : IOtherDataResult
+) : IOtherDataResult, IHasResponseHints
 {
+    /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<ResponseHint>? ResponseHints { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }
