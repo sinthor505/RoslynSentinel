@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Generic Exception error-code sweep in the Basic projects - resolved (2026-12-13)
+
+Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)
+
+Evidence: 4c0053aa, 33574e47, d9da69c9. Re-measured 45 uses (Engines.Basic 20, Services.Basic 23, Tools.Basic 2): the causes that could be told apart now carry their code (rename refusal, hover on a non-symbol node, impact-analysis lookup miss, InspectSymbol pass-through, ProjectDoc write failures; 2 literals removed, baseline 70 to 68). The rest are unclassified catches, internal-state failures or unreachable defensive branches and stay under ExceptionCodeUseRatchetTests. Tests: Engines.Basic 3535, Services.Basic 400, Tools.Basic 1765, 0 failures.
+
 ## Member view range fields - resolved (2026-12-13)
 
 Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
