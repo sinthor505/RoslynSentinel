@@ -3302,7 +3302,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             return new ApplyChangesResult(false, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry.");
         }
 
-        return await ApplyProposedChangesAsync(toRetry, retryCount);
+        return await ApplyProposedChangesAsync(toRetry, retryCount, staleReadPolicy: StaleReadPolicy.None);
     }
 
     public void Dispose()

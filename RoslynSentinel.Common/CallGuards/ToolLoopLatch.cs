@@ -19,7 +19,7 @@ public sealed record LoopLatchAgentState(string AgentId, string Tool, int Failur
 /// shares the <see cref="DefaultAgentKey"/> key), so one agent's loop never disables a tool for its peers.
 /// <para>
 /// "Same way" = same tool name + same error code + (for a compile-gate rejection) the same first diagnostic id. Arguments are
-/// not part of the key, so alternating argument errors count. Modelled on <see cref="OrientationCircuitBreaker"/>: trip, a
+/// not part of the key, so alternating argument errors count. Modelled on <c>OrientationCircuitBreaker</c>: trip, a
 /// refusal text naming only callable tools, and an automatic release from the request filter (no manual reset tool).
 /// The filter that drives it is <c>LoopLatchFilter</c> (Server.Advanced).
 /// </para>

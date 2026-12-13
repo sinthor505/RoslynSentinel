@@ -8,7 +8,7 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Gives a caller (the MoveFile edge gate) access to the in-process edge-gate lease of a workspace manager. Implemented by
-/// <see cref="PersistentWorkspaceManager"/> only; deliberately NOT a member of <see cref="IWorkspaceManager"/> or
+/// <c>PersistentWorkspaceManager</c> only; deliberately NOT a member of <see cref="IWorkspaceManager"/> or
 /// <see cref="ISolutionProvider"/>, so no fake has to implement it. Callers reach it with an <c>as</c> check.
 /// </summary>
 public interface IEdgeGateLeaseSource
@@ -91,7 +91,7 @@ public sealed class EdgeGateLease
 
     /// <summary>
     /// How long a writer waits for another flow's lease before proceeding anyway. Set like
-    /// <see cref="PersistentWorkspaceManager.DefaultLoadTimeout"/> so tests can use a short value; zero or negative means
+    /// <c>PersistentWorkspaceManager.DefaultLoadTimeout</c> so tests can use a short value; zero or negative means
     /// do not wait.
     /// </summary>
     public TimeSpan MaxWait { get; set; } = DefaultMaxWait;

@@ -1,6 +1,6 @@
 # Plan: move PersistentWorkspaceManager out of Common into RoslynSentinel.Engines.Workspace
 
-**Status:** IN PROGRESS 2026-12-13. Step 1 done (records under Step 1); Steps 2-6 open.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done; Steps 3-6 open.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 (the
 workspace manager, pulled ahead of the rest of that phase by D1).
@@ -124,6 +124,7 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
     | `Tests.Tools.Advanced` | 228 | 228 | 0 |
     | `Tests.Services.Basic` | 400 | 400 | 0 |
     | `Tests.Server` | 1409 | 1376 | 33 |
+- Done: 18075334
 
 ### Step 2 - Text-neutral preparation
 - Files: `RoslynSentinel.Common/WorkspaceManagement/EdgeGateLease.cs`, `.../IBackgroundReloadSource.cs`,

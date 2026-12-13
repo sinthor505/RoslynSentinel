@@ -8,7 +8,7 @@ namespace RoslynSentinel.Common.WorkspaceManagement;
 public enum ReadSource
 {
     /// <summary>
-    /// Last state written to disk via <see cref="PersistentWorkspaceManager.ApplyProposedChangesAsync"/>
+    /// Last state written to disk via <c>PersistentWorkspaceManager.ApplyProposedChangesAsync</c>
     /// (or loaded at solution-open time). The only value that exists/matters until staged writes
     /// are implemented.
     /// </summary>
