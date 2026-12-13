@@ -20,6 +20,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1 (see ToolSurfaceGolden).
 /// </summary>
 [TestFixture]
+[Category("Ratchet")]
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
 public class EvalToolSurfaceParityTests
 {

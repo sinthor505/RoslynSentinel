@@ -9,6 +9,7 @@ using RoslynSentinel.Server.Advanced;
 namespace RoslynSentinel.Tests.Harness;
 
 [TestFixture]
+[Category("Ratchet")]
 [NonParallelizable] // mutates the process-wide SchemaOptions and ReplaceSnippetOptions and the ROSLYNSENTINEL_* environment
 public class ToolSurfaceParityTests
 {

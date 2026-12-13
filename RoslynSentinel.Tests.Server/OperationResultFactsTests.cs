@@ -7,6 +7,7 @@ namespace RoslynSentinel.Tests.Server;
 // Step 7 (D27, D38): reflection over the production assemblies. Assemblies are loaded by name, as in FactRendererCoverageTests,
 // so the result does not depend on which earlier tests ran.
 [TestFixture]
+[Category("Ratchet")]
 public class OperationResultFactsTests
 {
     [Test]
