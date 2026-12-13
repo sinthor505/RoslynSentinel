@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests;

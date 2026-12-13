@@ -1,4 +1,3 @@
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Fakes;

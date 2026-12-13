@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;

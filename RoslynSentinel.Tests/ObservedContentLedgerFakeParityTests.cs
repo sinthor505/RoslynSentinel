@@ -9,6 +9,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

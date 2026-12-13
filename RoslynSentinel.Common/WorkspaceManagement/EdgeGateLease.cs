@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
 

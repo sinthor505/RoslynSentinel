@@ -30,6 +30,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core;
 

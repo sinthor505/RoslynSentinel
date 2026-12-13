@@ -14,7 +14,6 @@ RoslynSentinel.Common/IOperationError.cs
 RoslynSentinel.Common/IOperationResult.cs
 RoslynSentinel.Common/IResultStatus.cs
 RoslynSentinel.Common/IToolResultMarshaller.cs
-RoslynSentinel.Common/IWorkspaceManager.cs
 RoslynSentinel.Common/InlineBudgetAttribute.cs
 RoslynSentinel.Common/InlineBudgetClass.cs
 RoslynSentinel.Common/InlineBudgetOptions.cs

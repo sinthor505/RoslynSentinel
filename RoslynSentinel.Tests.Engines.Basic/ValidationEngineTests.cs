@@ -6,11 +6,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
-using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -5,6 +5,7 @@
 // one call, without requiring projectName. kind=files/dependencies without projectName return every
 // project's files or dependencies, grouped by project (the same ProjectFilesAndDependencies group).
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Tests.Fakes;

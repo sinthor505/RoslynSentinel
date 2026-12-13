@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-7 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d, 450dab4c).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d, 450dab4c, afd6561a).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -238,6 +238,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
   file.
 - Defaults: recipe.
 - Effort: M
+- Done: afd6561a
 
 ### Step 9 - WorkspaceManagement, batch B
 - Files: `IWorkspaceManager.cs`; baselines.

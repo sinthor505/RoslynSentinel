@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Harness;
 
 namespace RoslynSentinel.Tests.ModelEval;

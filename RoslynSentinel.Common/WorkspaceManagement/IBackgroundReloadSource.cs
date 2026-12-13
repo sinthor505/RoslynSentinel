@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
 

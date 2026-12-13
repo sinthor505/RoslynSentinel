@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ModelContextProtocol;
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;

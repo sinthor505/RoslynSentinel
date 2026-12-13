@@ -8,6 +8,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tests.Harness.Fixtures;
 

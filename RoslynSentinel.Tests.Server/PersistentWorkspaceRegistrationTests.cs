@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;

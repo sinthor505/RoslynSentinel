@@ -3,7 +3,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Full workspace contract: solution access, mutation, health reporting, and breaker/session
