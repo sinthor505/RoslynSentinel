@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Support;
 

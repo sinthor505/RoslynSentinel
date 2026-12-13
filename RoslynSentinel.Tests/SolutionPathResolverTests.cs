@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;

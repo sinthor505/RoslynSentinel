@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

@@ -1,5 +1,6 @@
 // DTO-EXEMPT: static helper, not a DTO.
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 

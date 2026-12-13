@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.Resolution;

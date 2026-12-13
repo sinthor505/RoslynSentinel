@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.ProjectAdmin;

@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.NotFound;
+
 namespace RoslynSentinel.Git;
 
 /// <summary>Specific ResultError.ErrorCode values for failed GitTool results. GitError stays the fallback.</summary>

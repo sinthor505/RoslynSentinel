@@ -35,7 +35,6 @@ RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/FileLineChange.cs
 RoslynSentinel.Common/FileMoveMemory.cs
-RoslynSentinel.Common/FileNotFoundMessage.cs
 RoslynSentinel.Common/OtherDataItem.cs
 RoslynSentinel.Common/HealthReport.cs
 RoslynSentinel.Common/IBackgroundReloadSource.cs
@@ -65,12 +64,8 @@ RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
 RoslynSentinel.Common/MissingParameterListResolver.cs
-RoslynSentinel.Common/MissingTargetKinds.cs
 RoslynSentinel.Common/NextStepText.cs
 RoslynSentinel.Common/NonProjectFile.cs
-RoslynSentinel.Common/NotFoundEvidence.cs
-RoslynSentinel.Common/NotFoundInventoryOptions.cs
-RoslynSentinel.Common/NotFoundMemberInventory.cs
 RoslynSentinel.Common/ObservedContentExtensions.cs
 RoslynSentinel.Common/OffloadPointerResult.cs
 RoslynSentinel.Common/OmittedPart.cs
@@ -86,7 +81,6 @@ RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ProjectEditResult.cs
 RoslynSentinel.Common/ProjectLookup.cs
-RoslynSentinel.Common/ProjectNotFoundDetail.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultMarshallerOptions.cs
@@ -101,11 +95,9 @@ RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs
 RoslynSentinel.Common/SolutionLoadState.cs
 RoslynSentinel.Common/SolutionProjectLocator.cs
-RoslynSentinel.Common/SpeculativeAdvice.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/SymbolHandle.cs
-RoslynSentinel.Common/SymbolNotFoundDetail.cs
 RoslynSentinel.Common/SymbolResolution.cs
 RoslynSentinel.Common/SymbolResolver.cs
 RoslynSentinel.Common/SymbolValidator.cs

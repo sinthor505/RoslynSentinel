@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Advanced;

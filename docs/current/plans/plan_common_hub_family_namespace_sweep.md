@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** APPROVED 2026-12-12. Ready for `/implement-plan` once the Phase 4.3 Build/RunTest move is closed (start gate).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-1 done (75dbe876).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -139,6 +139,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Defaults: these `MoveFile` calls could not be dry-run (the files do not exist yet). If one refuses, use `MoveFile(keep)` then
   `ChangeNamespace(filePath: <new file>, matchFolder: true)`. The `MoveType` reformatting is accepted as is.
 - Effort: M
+- Done: 75dbe876
 
 ### Step 2 - NotFound
 - Files: `FileNotFoundMessage`, `MissingTargetKinds`, `NotFoundEvidence`, `NotFoundInventoryOptions`, `NotFoundMemberInventory`,

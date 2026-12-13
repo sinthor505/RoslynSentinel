@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

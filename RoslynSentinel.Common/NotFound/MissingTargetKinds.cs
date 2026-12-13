@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using RoslynSentinel.Common.ErrorPolicy;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// The one shared vocabulary of missingTargetKind strings passed to ToolNotFoundException and

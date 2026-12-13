@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Common;
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Common.ErrorPolicy;
 

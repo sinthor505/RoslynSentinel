@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// Arm I of plan_error_policy_pointer (Step 11g): the member inventory appended to a no-candidates symbol-not-found text by

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common;

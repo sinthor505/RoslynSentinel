@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.NotFound;
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 
 namespace RoslynSentinel.Tests;

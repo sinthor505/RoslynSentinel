@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Common;
 

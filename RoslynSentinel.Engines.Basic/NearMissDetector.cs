@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 
 // Aliased: RoslynSentinel.Engines.Basic declares an unrelated SymbolCandidate (SymbolNavigationEngine.cs) that shadows the Common one.
-using CommonSymbolCandidate = RoslynSentinel.Common.SymbolCandidate;
+using CommonSymbolCandidate = RoslynSentinel.Common.NotFound.SymbolCandidate;
 
 namespace RoslynSentinel.Engines.Basic;
 

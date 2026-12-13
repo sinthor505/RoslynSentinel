@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// One declared symbol offered as a "did you mean" candidate in a symbol-not-found error. <paramref name="Kind"/> uses

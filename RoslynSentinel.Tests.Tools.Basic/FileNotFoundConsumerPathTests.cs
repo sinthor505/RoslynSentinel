@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;

@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// The one agent-facing explanation for "this path is not a document of the loaded solution", shared by

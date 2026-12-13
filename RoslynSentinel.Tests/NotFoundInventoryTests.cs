@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Support.Basic;
 

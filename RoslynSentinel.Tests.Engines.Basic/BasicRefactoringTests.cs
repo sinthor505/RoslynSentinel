@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618

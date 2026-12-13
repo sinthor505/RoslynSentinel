@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// Facts and retry options for a project-not-found error: the loaded count, ranked candidates (or the

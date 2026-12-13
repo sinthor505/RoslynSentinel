@@ -121,7 +121,7 @@ public class Order
 }");
 
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolNotFoundException>(async () => await _engine.GenerateTestScaffoldAsync("Test.cs", "Ordr"));
-        Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.MissingTargetKinds.Class));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Ordr"));
         Assert.That(ex.Message, Does.Contain("Did you mean 'Order'?"));
         Assert.That(ex.Message, Does.Contain("Retry with className: 'Order'."));

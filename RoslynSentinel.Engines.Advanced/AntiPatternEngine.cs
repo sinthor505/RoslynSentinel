@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Advanced.Migration;

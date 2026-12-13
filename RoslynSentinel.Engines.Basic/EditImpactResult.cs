@@ -143,4 +143,4 @@ public sealed record NearMissName(
     string? CorrectedLine,
     bool WrongNameDeclaredElsewhere,
     // Fully qualified: RoslynSentinel.Engines.Basic declares an unrelated SymbolCandidate (SymbolNavigationEngine.cs) that shadows the Common one.
-    IReadOnlyList<RoslynSentinel.Common.SymbolCandidate> Candidates);
+    IReadOnlyList<RoslynSentinel.Common.NotFound.SymbolCandidate> Candidates);

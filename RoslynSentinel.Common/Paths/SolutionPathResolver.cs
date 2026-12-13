@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common.Paths;

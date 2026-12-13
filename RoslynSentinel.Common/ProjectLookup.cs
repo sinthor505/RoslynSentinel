@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.NotFound;
+
 namespace RoslynSentinel.Common;
 
 public static class ProjectLookup

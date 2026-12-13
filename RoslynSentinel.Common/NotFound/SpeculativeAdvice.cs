@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// The single point where a not-found builder's speculative sentence is produced. Such a sentence is a hedge that the

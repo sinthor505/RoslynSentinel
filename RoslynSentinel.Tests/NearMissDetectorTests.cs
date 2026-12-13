@@ -363,7 +363,7 @@ public class NearMissDetectorTests
         return new NearMissName(
             id, CorrectionFile.ToString(), SlipLine, column, ReceiverType: null, Replacement: candidateNames[0], CorrectedLine: null,
             declaredElsewhere,
-            candidateNames.Select(name => new RoslynSentinel.Common.SymbolCandidate(name, "field", "Container", null, null, null, 0)).ToList());
+            candidateNames.Select(name => new RoslynSentinel.Common.NotFound.SymbolCandidate(name, "field", "Container", null, null, null, 0)).ToList());
     }
 
     private static DiagnosticInfo CorrectionError(string id, string proposedText, string wrongName)

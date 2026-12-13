@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.RepoQuery;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// Evidence notes for a "not found" tool error, so an agent can tell its own typo or guess from a term that another writer

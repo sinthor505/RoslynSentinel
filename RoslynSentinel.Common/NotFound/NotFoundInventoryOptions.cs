@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
 /// Startup switch for the symbol member inventory of plan_error_policy_pointer (Step 11g, arm I): when on, a no-candidates symbol-not-found text for a current workspace

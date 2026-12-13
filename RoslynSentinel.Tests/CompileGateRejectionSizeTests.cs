@@ -198,7 +198,7 @@ public class CompileGateRejectionSizeTests
         var verdict = new ImpactVerdict("renamed", "method", "Planner", "PlanAdd", "PlanAddAll", "Planner.cs:6", "breaksUses", 1, [carried], "RenameSymbol", "next");
         var impact = new EditImpactResult("text", "next", [], [], [], [verdict]);
         var nearMiss = new NearMissName("CS0117", Absolute(1), 33, 33, "Planner", "Planner.PlanAddAll", null, false,
-            [new RoslynSentinel.Common.SymbolCandidate("PlanAddAll", "method", "Planner", Absolute(0), 6, null, 3)]);
+            [new RoslynSentinel.Common.NotFound.SymbolCandidate("PlanAddAll", "method", "Planner", Absolute(0), 6, null, 3)]);
 
         var detail = (EditImpactDetail)EditImpactGate.BuildDetail(impact, [carried, uncarried, outside], nearMisses: [nearMiss], solutionRoot: Root).Single();
 
