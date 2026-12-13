@@ -20,6 +20,7 @@ public class QualityTools
     private readonly DiagnosticEngine _diagnosticEngine;
     private readonly CodeStyleAnalysisEngine _codeStyleAnalysisEngine;
     private readonly StackOverflowEngine _stackOverflowEngine;
+    private readonly ILogger<QualityTools> _logger;
 
     public QualityTools(
         TestingEngine testingEngine,
@@ -39,6 +40,7 @@ public class QualityTools
         _codeStyleAnalysisEngine = codeStyleAnalysisEngine;
         _stackOverflowEngine = stackOverflowEngine;
         _solutionProvider = workspaceManager;
+        _logger = logger;
         _qualityService = new QualityService(testingEngine, controlFlowEngine, antiPatternEngine, threadSafetyEngine, diagnosticEngine, codeStyleAnalysisEngine, stackOverflowEngine, toolAugmentEngine, workspaceManager, logger);
     }
 

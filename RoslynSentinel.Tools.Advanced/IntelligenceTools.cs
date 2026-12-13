@@ -25,12 +25,14 @@ public class IntelligenceTools
     private readonly DiscoveryEngine _discoveryEngine;
     private readonly ISolutionProvider _solutionProvider;
     private readonly IntelligenceService _intelligenceService;
+    private readonly ILogger<IntelligenceTools> _logger;
     public IntelligenceTools(ImpactAnalyzer impactAnalyzer, MetricsEngine metricsEngine, InventoryEngine inventoryEngine, DeadCodeEngine deadCodeEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, AsyncAnalysisEngine asyncSafetyEngine, HealthOrchestrationEngine healthOrchestrationEngine, SymbolNavigationEngine symbolNavigationEngine, DependencyInjectionEngine dependencyInjectionEngine, DiscoveryEngine discoveryEngine, ISolutionProvider workspaceManager, AntiPatternEngine antiPatternEngine, SentinelConfiguration config, ILogger<IntelligenceTools> logger)
     {
         _impactAnalyzer = impactAnalyzer;
         _asyncSafetyEngine = asyncSafetyEngine;
         _discoveryEngine = discoveryEngine;
         _solutionProvider = workspaceManager;
+        _logger = logger;
         _intelligenceService = new IntelligenceService(impactAnalyzer, metricsEngine, inventoryEngine, deadCodeEngine, documentationEngine, solutionStructureEngine, asyncSafetyEngine, healthOrchestrationEngine, symbolNavigationEngine, dependencyInjectionEngine, discoveryEngine, workspaceManager, antiPatternEngine, config, logger);
     }
 

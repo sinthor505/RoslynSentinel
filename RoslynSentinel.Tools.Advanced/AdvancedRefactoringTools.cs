@@ -28,9 +28,11 @@ public class AdvancedRefactoringTools
     private readonly SentinelConfiguration _config;
     private readonly IWorkspaceManager _workspaceManager;
    private readonly AdvancedRefactoringService _advancedRefactoringService;
-    public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+   private readonly ILogger<AdvancedRefactoringTools> _logger;
+   public AdvancedRefactoringTools(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
     {
-        _config = config;
+        _logger = logger;
+      _config = config;
         _workspaceManager = workspaceManager;
       _advancedRefactoringService = new AdvancedRefactoringService(refactoringEngine, advancedRefactoringEngine, advancedStructuralEngine, semanticRefactoringEngine, mappingEngine, modernizationEngine, augmentEngine, codeGenerationEngine, symbolNavigationEngine, workspaceManager, validationEngine, config, logger, validateAndApply, activeToolSurface);
     }

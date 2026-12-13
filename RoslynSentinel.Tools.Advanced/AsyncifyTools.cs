@@ -32,6 +32,8 @@ namespace RoslynSentinel.Tools.Advanced;
 public class AsyncifyTools
 {
 
+    private readonly ILogger<AsyncifyTools> _logger;
+
     public AsyncifyTools(
         AntiPatternEngine antiPatternEngine,
         AsyncOptimizationEngine asyncOptimizationEngine,
@@ -44,6 +46,7 @@ public class AsyncifyTools
         ILogger<AsyncifyTools> logger)
     {
         _workspaceManager = workspaceManager;
+        _logger = logger;
         _asyncifyService = new AsyncifyService(antiPatternEngine, asyncOptimizationEngine, asyncBatchEngine, msToolAugmentEngine, workspaceManager, validationEngine, failureRouter, ledger, logger);
     }
 

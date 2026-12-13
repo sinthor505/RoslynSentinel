@@ -25,12 +25,14 @@ public class CommentingTools
 
     private const int DefaultMaxMembers = 200;
     private readonly CommentingService _commentingService;
+    private readonly ILogger<CommentingTools> _logger;
 
     public CommentingTools(
         CommentingEngine commentingEngine,
         IWorkspaceManager workspaceManager,
         ILogger<CommentingTools> logger)
     {
+        _logger = logger;
         _commentingService = new CommentingService(commentingEngine, workspaceManager, logger);
     }
 

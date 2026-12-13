@@ -24,9 +24,11 @@ public class ScanTools
 {
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ScanService _scanService;
+    private readonly ILogger<ScanTools> _logger;
     public ScanTools(SecurityEngine securityEngine, AntiPatternEngine antiPatternEngine, AsyncAnalysisEngine asyncSafetyEngine, ThreadSafetyEngine threadSafetyEngine, ControlFlowEngine controlFlowEngine, PerformanceEngine performanceEngine, DeadCodeEngine deadCodeEngine, SolutionStructureEngine solutionStructureEngine, DependencyInjectionEngine dependencyInjectionEngine, MetricsEngine metricsEngine, CloneDetectionEngine cloneDetectionEngine, DiscoveryEngine discoveryEngine, StackOverflowEngine stackOverflowEngine, CodeStyleEngine codeStyleEngine, CodeStyleAnalysisEngine codeStyleAnalysisEngine, BasicRefactoringEngine refactoringEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ResourceSafetyEngine resourceSafetyEngine, ILogger<ScanTools> logger, SentinelConfiguration? config = null)
     {
         _workspaceManager = workspaceManager;
+        _logger = logger;
         _scanService = new ScanService(securityEngine, antiPatternEngine, asyncSafetyEngine, threadSafetyEngine, controlFlowEngine, performanceEngine, deadCodeEngine, solutionStructureEngine, dependencyInjectionEngine, metricsEngine, cloneDetectionEngine, discoveryEngine, stackOverflowEngine, codeStyleEngine, codeStyleAnalysisEngine, refactoringEngine, symbolNavigationEngine, workspaceManager, resourceSafetyEngine, logger, config);
     }
 
