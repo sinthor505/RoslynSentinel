@@ -45,7 +45,7 @@ public class WholeFileWriteService
         _symbolNavigationEngine = symbolNavigationEngine;
         _validateAndApply = validateAndApply;
     }
-    public async Task<SentinelCallToolResult<object>> WriteFileTool(
+    public async Task<object> WriteFileTool(
         ToolCallReason reason,
         WriteFileOperation operation,
         string filePath,
@@ -63,11 +63,7 @@ public class WholeFileWriteService
             bool exists = File.Exists(filePathResolved);
             if (operation is WriteFileOperation.CreateFile or WriteFileOperation.Create && exists)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file."));
             }
 
             var directory = Path.GetDirectoryName((string)filePathResolved);
@@ -93,7 +89,7 @@ public class WholeFileWriteService
             var changes = new DocumentChangeSet { [filePathResolved] = normalizedContent };
             var result = await _workspaceManager.ApplyProposedChangesAsync(changes, validateChanges: validateOnApply, cancellationToken: cancellationToken, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
             if (WriteRefusal.TryMap("WriteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
+                throw new ResultErrorException(refusal);
 
             IReadOnlyList<OtherDataItem>? nearMissFindings = null;
             if (result.IsError && result.ValidationResult != null
@@ -106,36 +102,28 @@ public class WholeFileWriteService
 
             if (result.IsError && result.ValidationResult != null)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
-                        "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
-                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                };
+                throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, changes, result.ValidationResult, _activeToolSurface,
+                    "WriteFile: this content would introduce new compiler errors - not written to disk. Fix the issue(s) below and retry:\n",
+                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, exists ? "replace_file" : "create_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = writeTarget.WithFinding(strippedResult)
-            };
+            return writeTarget.WithFinding(strippedResult);
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "WriteFile failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"WriteFile for '{filePathResolved}'")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"WriteFile for '{filePathResolved}'"));
         }
     }
 
-    public async Task<SentinelCallToolResult<object>> DeleteFileTool(
+    public async Task<object> DeleteFileTool(
         ToolCallReason reason,
         string filePath, CancellationToken cancellationToken = default)
     {
@@ -156,21 +144,13 @@ public class WholeFileWriteService
             var status = NonProjectFile.Classify(solution, _workspaceManager.GetSolutionRoot(), filePathResolved);
             if (status == NonProjectFileStatus.Missing)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    // Without a solution the wire path is never resolved, so the cause is the missing solution, not a missing file.
-                    ErrorData = new ResultError(solution is null ? ToolErrorCode.SolutionNotLoaded : ToolErrorCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken))
-                };
+                // Without a solution the wire path is never resolved, so the cause is the missing solution, not a missing file.
+                throw new ResultErrorException(new ResultError(solution is null ? ToolErrorCode.SolutionNotLoaded : ToolErrorCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken)));
             }
 
             if (status == NonProjectFileStatus.OutsideSolutionRoot)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, FileNotFoundMessage.Build((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0, _activeToolSurface is null ? null : (Func<string, bool>)_activeToolSurface.IsCallable))
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, FileNotFoundMessage.Build((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0, _activeToolSurface is null ? null : (Func<string, bool>)_activeToolSurface.IsCallable)));
             }
 
             await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
@@ -180,25 +160,21 @@ public class WholeFileWriteService
                 deletePaths: [filePathResolved],
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
             if (WriteRefusal.TryMap("DeleteFile", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
+                throw new ResultErrorException(refusal);
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
             var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "delete_file", result, cancellationToken: cancellationToken, blobChangeId: changeId);
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = strippedResult
-            };
+            return strippedResult;
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "DeleteFile failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"DeleteFile for '{filePathResolved}'")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"DeleteFile for '{filePathResolved}'"));
         }
     }
 
@@ -278,7 +254,7 @@ public class WholeFileWriteService
         return string.Join(" ", parts);
     }
 
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveFileTool(
+    public async Task<AppliedChangeSummary> MoveFileTool(
         ToolCallReason reason,
         // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).
@@ -294,7 +270,7 @@ public class WholeFileWriteService
         {
             if (moves is null || moves.Count == 0)
             {
-                return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)} is empty. Options: pass one pair of {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath} per file or folder to move. Nothing was moved.");
+                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)} is empty. Options: pass one pair of {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath} per file or folder to move. Nothing was moved.");
             }
 
             Solution solution;
@@ -304,7 +280,7 @@ public class WholeFileWriteService
             }
             catch (SolutionNotLoadedException)
             {
-                return MoveFileError(ToolErrorCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.");
+                throw MoveFileError(ToolErrorCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.");
             }
 
             var resolved = new List<FileMovePair>(moves.Count);
@@ -313,7 +289,7 @@ public class WholeFileWriteService
                 var pair = moves[i];
                 if (pair is null || string.IsNullOrWhiteSpace(pair.SourcePath) || string.IsNullOrWhiteSpace(pair.DestinationPath))
                 {
-                    return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)}[{i}] needs both {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath}. Nothing was moved.");
+                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)}[{i}] needs both {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath}. Nothing was moved.");
                 }
 
                 resolved.Add(new FileMovePair
@@ -328,33 +304,33 @@ public class WholeFileWriteService
                 // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
                 if (resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p)) is { } nonCs)
                 {
-                    return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
+                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
 
                 if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete && dryRun)
                 {
                     // The copyAndObsolete engine has no dry-run mode, so a dry run would write.
-                    return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
+                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
                 }
             }
 
             var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
             if (plan.Moves.Count == 0)
             {
-                return MoveFileError(ToolErrorCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder, and this folder holds none. Nothing was moved.");
+                throw MoveFileError(ToolErrorCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder, and this folder holds none. Nothing was moved.");
             }
 
             if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete)
             {
                 if (plan.Moves.Count != 1)
                 {
-                    return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Options: name one .cs file, or use namespaceHandling keep. Nothing was moved.");
+                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Options: name one .cs file, or use namespaceHandling keep. Nothing was moved.");
                 }
 
                 var only = plan.Moves[0];
                 if (!IsCSharpPath(only.Source.Absolute))
                 {
-                    return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{only.Source.Absolute}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
+                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{only.Source.Absolute}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
 
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
@@ -371,13 +347,13 @@ public class WholeFileWriteService
             var edges = await AnalyzeEdgesAsync(plan, solution, addProjectReferences, addInternalsVisibleTo, gateFacts, cancellationToken);
             if (addProjectReferences && gateFacts.Where(f => f.Kind == MoveFactKind.EdgeWouldCloseCycle).Select(f => f.Detail).ToList() is { Count: > 0 } cycles)
             {
-                return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: moving {movesText} cannot get the references it needs: {string.Join(" ", cycles)} Nothing was moved. Options: move the files that use each other into one project, or move a different set.");
+                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: moving {movesText} cannot get the references it needs: {string.Join(" ", cycles)} Nothing was moved. Options: move the files that use each other into one project, or move a different set.");
             }
 
             var gateEdges = edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference ? addProjectReferences : addInternalsVisibleTo).ToList();
             if (FindProjectWithoutFile(solution, gateEdges) is { } fileless)
             {
-                return MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: project '{fileless}' has no project file on disk, so the needed edge cannot be added to it. Nothing was moved. Options: leave {MoveFileParameterNames.AddProjectReferences} and {MoveFileParameterNames.AddInternalsVisibleTo} false and add the edge by hand.");
+                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: project '{fileless}' has no project file on disk, so the needed edge cannot be added to it. Nothing was moved. Options: leave {MoveFileParameterNames.AddProjectReferences} and {MoveFileParameterNames.AddInternalsVisibleTo} false and add the edge by hand.");
             }
 
             // update: the namespace change is planned on the post-move candidate and merged into the plan, so everything below applies it as part of the one move change set.
@@ -389,7 +365,7 @@ public class WholeFileWriteService
                 var composed = await ComposeNamespaceUpdateAsync(plan, solution, gateEdges, addProjectReferences, addInternalsVisibleTo, cancellationToken);
                 if (composed.Plan is not { } updatedPlan)
                 {
-                    return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = composed.Error };
+                    throw new ResultErrorException(composed.Error!);
                 }
 
                 plan = updatedPlan;
@@ -429,7 +405,7 @@ public class WholeFileWriteService
                     };
                 }
 
-                return new SentinelCallToolResult<AppliedChangeSummary> { IsError = true, ErrorData = refusal };
+                throw new ResultErrorException(refusal);
             }
 
             if (!apply.DryRun)
@@ -481,11 +457,11 @@ public class WholeFileWriteService
 
             var extraItems = LiftMoveFacts(planFacts.Concat(gateFacts).ToList()).Concat(folderFindings).Concat(updateFindings).ToList();
             var summary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
-            return new SentinelCallToolResult<AppliedChangeSummary>
-            {
-                IsError = false,
-                SuccessData = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) }
-            };
+            return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) };
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -498,15 +474,11 @@ public class WholeFileWriteService
                     refusal = refusal with { Message = refusal.Message + " " + ToolCallHint.Next("Search", "to find the right path.", ("mode", "text")) };
                 }
 
-                return new SentinelCallToolResult<AppliedChangeSummary>() { IsError = true, ErrorData = refusal };
+                throw new ResultErrorException(refusal);
             }
 
             _logger.LogError(ex, "MoveFile failed for {Count} move pair(s)", moves?.Count ?? 0);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"MoveFile for {moves?.Count ?? 0} move pair(s)")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"MoveFile for {moves?.Count ?? 0} move pair(s)"));
         }
     }
 
@@ -729,12 +701,7 @@ public class WholeFileWriteService
         return (plan with { Changes = merged, Facts = factsWithoutKept }, outsideFiles, findings, summary, null);
     }
 
-    private static SentinelCallToolResult<AppliedChangeSummary> MoveFileError(string errorCode, string message) =>
-        new()
-        {
-            IsError = true,
-            ErrorData = new ResultError(errorCode, message)
-        };
+    private static ResultErrorException MoveFileError(string errorCode, string message) => new(new ResultError(errorCode, message));
 
     /// <summary>
     /// Test seam for the MoveFile edge gate (plan Step 26, D13(e)): runs between the gate's compile and its apply on each attempt, so a test can move the workspace
@@ -1151,7 +1118,7 @@ public class WholeFileWriteService
     // unused); changesetFormat=diff requires 'filePath' and 'unifiedDiff' (changes unused). No single
     // param is universally required beyond changesetFormat/action, so a model can supply the wrong
     // subset for its chosen format and only find out at runtime.
-    public async Task<SentinelCallToolResult<object>> ApplyDiffTool(
+    public async Task<object> ApplyDiffTool(
         ToolCallReason reason,
         ChangesetFormat changesetFormat,
         ProposedChangeAction action,
@@ -1167,301 +1134,231 @@ public class WholeFileWriteService
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        if (changesetFormat == ChangesetFormat.files)
         {
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            if (changesetFormat == ChangesetFormat.files)
+            if (changes == null)
             {
-                if (changes == null)
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "changes is required when changesetFormat=files."));
+            }
+
+            // MCP wire type is Dictionary<string,string>: a Dictionary<FilePathWrapper,...> tool
+            // parameter makes System.Text.Json.Schema.JsonSchemaExporter fall back to an
+            // unrepresentable `true` schema node for the key type, which LM Studio's grammar
+            // converter rejects outright ("Unrecognized schema: true"). Resolve keys to
+            // FilePathWrapper here instead, after the schema boundary.
+            Dictionary<FilePathWrapper, string> resolvedChanges = changes.ToDictionary(
+                kvp => _workspaceManager.ResolveFromWire(kvp.Key),
+                kvp => kvp.Value);
+
+            if (action == ProposedChangeAction.apply)
+            {
+                string? oversizedFile = null;
+                double oversizedPercent = 0;
+                bool oversizedIsCommentCollapse = false;
+                foreach (var (changedPath, newContent) in resolvedChanges)
                 {
-                    return new SentinelCallToolResult<object>()
+                    var oldContent = await ExistingTextReader.ReadAsync(_workspaceManager, changedPath, cancellationToken);
+                    var percentRemoved = PercentLinesRemoved(oldContent, newContent);
+                    var percentActiveRemoved = PercentActiveCodeLinesRemoved(changedPath, oldContent, newContent);
+                    if (percentRemoved > LargeShrinkRejectionThreshold || percentActiveRemoved > LargeShrinkRejectionThreshold)
                     {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "changes is required when changesetFormat=files.")
-                    };
+                        oversizedFile = changedPath;
+                        oversizedPercent = Math.Max(percentRemoved, percentActiveRemoved);
+                        oversizedIsCommentCollapse = percentActiveRemoved > LargeShrinkRejectionThreshold && percentRemoved <= LargeShrinkRejectionThreshold;
+                        break;
+                    }
                 }
 
-                // MCP wire type is Dictionary<string,string>: a Dictionary<FilePathWrapper,...> tool
-                // parameter makes System.Text.Json.Schema.JsonSchemaExporter fall back to an
-                // unrepresentable `true` schema node for the key type, which LM Studio's grammar
-                // converter rejects outright ("Unrecognized schema: true"). Resolve keys to
-                // FilePathWrapper here instead, after the schema boundary.
-                Dictionary<FilePathWrapper, string> resolvedChanges = changes.ToDictionary(
-                    kvp => _workspaceManager.ResolveFromWire(kvp.Key),
-                    kvp => kvp.Value);
-
-                if (action == ProposedChangeAction.apply)
+                if (oversizedFile != null)
                 {
-                    string? oversizedFile = null;
-                    double oversizedPercent = 0;
-                    bool oversizedIsCommentCollapse = false;
-                    foreach (var (changedPath, newContent) in resolvedChanges)
-                    {
-                        var oldContent = await ExistingTextReader.ReadAsync(_workspaceManager, changedPath, cancellationToken);
-                        var percentRemoved = PercentLinesRemoved(oldContent, newContent);
-                        var percentActiveRemoved = PercentActiveCodeLinesRemoved(changedPath, oldContent, newContent);
-                        if (percentRemoved > LargeShrinkRejectionThreshold || percentActiveRemoved > LargeShrinkRejectionThreshold)
-                        {
-                            oversizedFile = changedPath;
-                            oversizedPercent = Math.Max(percentRemoved, percentActiveRemoved);
-                            oversizedIsCommentCollapse = percentActiveRemoved > LargeShrinkRejectionThreshold && percentRemoved <= LargeShrinkRejectionThreshold;
-                            break;
-                        }
-                    }
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.ConfirmationRequired,
+                        oversizedIsCommentCollapse
+                            ? $"File '{oversizedFile}' would have {oversizedPercent:P0} of its active code lines turned into comments, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
+                              "This usually means the intended change (or a partial rewrite) was commented out instead of actually being edited or removed, rather than a genuine intentional deletion. If this is a genuine intentional removal of this code, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."
+                            : $"File '{oversizedFile}' would shrink by {oversizedPercent:P0}, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
+                              "This usually means only a changed fragment was submitted instead of the complete file content. If this is a genuine whole-file rewrite, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."));
+                }
 
-                    if (oversizedFile != null)
+                // Normalize each file's content to the policy EOL (resolver).
+                var normalizedChanges = new DocumentChangeSet();
+                foreach (var (changeTargetPath, newContent) in resolvedChanges)
+                {
+                    var existingText = await ExistingTextReader.ReadAsync(_workspaceManager, changeTargetPath, cancellationToken);
+                    var normalizedContent = newContent;
+                    if (!string.IsNullOrEmpty(existingText))
                     {
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.ConfirmationRequired,
-                                oversizedIsCommentCollapse
-                                    ? $"File '{oversizedFile}' would have {oversizedPercent:P0} of its active code lines turned into comments, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
-                                      "This usually means the intended change (or a partial rewrite) was commented out instead of actually being edited or removed, rather than a genuine intentional deletion. If this is a genuine intentional removal of this code, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."
-                                    : $"File '{oversizedFile}' would shrink by {oversizedPercent:P0}, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
-                                      "This usually means only a changed fragment was submitted instead of the complete file content. If this is a genuine whole-file rewrite, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead.")
-                        };
+                        var targetEol = _workspaceManager.ResolveEol((string)changeTargetPath, existingText);
+                        normalizedContent = EolUtilities.NormalizeEol(newContent, targetEol);
                     }
+                    normalizedChanges[changeTargetPath] = normalizedContent;
+                }
 
-                    // Normalize each file's content to the policy EOL (resolver).
-                    var normalizedChanges = new DocumentChangeSet();
-                    foreach (var (changeTargetPath, newContent) in resolvedChanges)
+                var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                    throw new ResultErrorException(refusal);
+                IReadOnlyList<OtherDataItem>? nearMissFindings = null;
+                if (result.IsError && result.ValidationResult != null
+                    && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+                {
+                    result = nearMissFix.ApplyResult;
+                    normalizedChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
+                    nearMissFindings = nearMissFix.Findings;
+                }
+
+                if (result.IsError && result.ValidationResult != null)
+                    throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, result.ValidationResult, _activeToolSurface,
+                        "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
+                var changeId = Guid.NewGuid().ToString("n")[..8];
+                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+                // PreImages (full pre-edit file content) is dropped from the default response -
+                // it's already captured in the undo blob written above (GetOperationDetailTool/
+                // UndoChangeTool can retrieve it) and was the single largest contributor to
+                // ApplyDiffTool responses exceeding the calling harness's token limit on large files.
+                var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
+                object responseData = returnDiff
+                    ? new
                     {
-                        var existingText = await ExistingTextReader.ReadAsync(_workspaceManager, changeTargetPath, cancellationToken);
-                        var normalizedContent = newContent;
+                        result = strippedResult,
+                        diff = ValidateAndApplyHelper.BuildDiffFromPreImages(resolvedChanges, result.PreImages)
+                    }
+                    : strippedResult;
+                return responseData;
+            }
+
+            if (action == ProposedChangeAction.validate)
+            {
+                try
+                {
+                    // Normalize each file's content to the policy EOL (resolver) before validation.
+                    var normalizedValidateChanges = new DocumentChangeSet();
+                    foreach (var (valPath, valContent) in resolvedChanges)
+                    {
+                        var existingText = await ExistingTextReader.ReadAsync(_workspaceManager, valPath, cancellationToken);
+                        var normalizedContent = valContent;
                         if (!string.IsNullOrEmpty(existingText))
                         {
-                            var targetEol = _workspaceManager.ResolveEol((string)changeTargetPath, existingText);
-                            normalizedContent = EolUtilities.NormalizeEol(newContent, targetEol);
+                            var targetEol = _workspaceManager.ResolveEol((string)valPath, existingText);
+                            normalizedContent = EolUtilities.NormalizeEol(valContent, targetEol);
                         }
-                        normalizedChanges[changeTargetPath] = normalizedContent;
+                        normalizedValidateChanges[valPath] = normalizedContent;
                     }
 
-                    var result = await _workspaceManager.ApplyProposedChangesAsync(normalizedChanges, retryCount, validateChanges: validateOnApply, rollbackOnPartialFailure: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                    var validationResult = await _validationEngine.ValidateChangesAsync(normalizedValidateChanges, cancellationToken: cancellationToken);
+                    var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+                    var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
+                    if (validationResult.IsError)
+                    {
+                        throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
+                        {
+                            OtherData = uncheckedFindings.Count > 0 ? uncheckedFindings : null
+                        });
+                    }
+
+                    return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, uncheckedFindings) };
+                }
+                catch (ResultErrorException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "ApplyDiff validate unexpected exception");
+                    throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ApplyDiff validate"));
+                }
+            }
+        }
+        else if (changesetFormat == ChangesetFormat.diff)
+        {
+            if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState)));
+            }
+
+            if (!filePathResolved.Validated && string.IsNullOrWhiteSpace(filePath) && string.IsNullOrEmpty(unifiedDiff))
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff."));
+            }
+
+            if (!filePathResolved.Validated)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+            }
+
+            if (string.IsNullOrEmpty(unifiedDiff))
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff."));
+            }
+
+            if (action == ProposedChangeAction.apply)
+            {
+                try
+                {
+                    // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
+                    // bare name; a miss names the closest real paths (or the ambiguous candidates).
+                    var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
+                    if (!lookup.TryGetDocument(out var document))
+                    {
+                        throw new ResultErrorException(lookup.ToResultError());
+                    }
+
+                    var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
+                    var newContent = _diffEngine.ApplyDiff(oldText, unifiedDiff, out var diffReport).ToString();
+                    var targetPath = document.FilePath ?? filePathResolved;
+                    var diffChanges = new DocumentChangeSet
+                    {
+                        [targetPath] = newContent
+                    };
+                    // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
+                    var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
+                    var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
+                        throw new ResultErrorException(refusal);
                     IReadOnlyList<OtherDataItem>? nearMissFindings = null;
                     if (result.IsError && result.ValidationResult != null
-                        && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, normalizedChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+                        && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
                     {
                         result = nearMissFix.ApplyResult;
-                        normalizedChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
+                        diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
                         nearMissFindings = nearMissFix.Findings;
                     }
 
                     if (result.IsError && result.ValidationResult != null)
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, normalizedChanges, result.ValidationResult, _activeToolSurface,
-                                "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: normalizedChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                        };
+                        throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
+                            "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                            renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
                     var changeId = Guid.NewGuid().ToString("n")[..8];
                     var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                    // PreImages (full pre-edit file content) is dropped from the default response -
-                    // it's already captured in the undo blob written above (GetOperationDetailTool/
-                    // UndoChangeTool can retrieve it) and was the single largest contributor to
-                    // ApplyDiffTool responses exceeding the calling harness's token limit on large files.
-                    var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
-                    object responseData = returnDiff
-                        ? new
-                        {
-                            result = strippedResult,
-                            diff = ValidateAndApplyHelper.BuildDiffFromPreImages(resolvedChanges, result.PreImages)
-                        }
-                        : strippedResult;
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = false,
-                        SuccessData = responseData
-                    };
+                    var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
+                    object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
+                    return diffResponseData;
                 }
-
-                if (action == ProposedChangeAction.validate)
+                catch (ResultErrorException)
                 {
-                    try
-                    {
-                        // Normalize each file's content to the policy EOL (resolver) before validation.
-                        var normalizedValidateChanges = new DocumentChangeSet();
-                        foreach (var (valPath, valContent) in resolvedChanges)
-                        {
-                            var existingText = await ExistingTextReader.ReadAsync(_workspaceManager, valPath, cancellationToken);
-                            var normalizedContent = valContent;
-                            if (!string.IsNullOrEmpty(existingText))
-                            {
-                                var targetEol = _workspaceManager.ResolveEol((string)valPath, existingText);
-                                normalizedContent = EolUtilities.NormalizeEol(valContent, targetEol);
-                            }
-                            normalizedValidateChanges[valPath] = normalizedContent;
-                        }
-
-                        var validationResult = await _validationEngine.ValidateChangesAsync(normalizedValidateChanges, cancellationToken: cancellationToken);
-                        var committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                        var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
-                        return !validationResult.IsError ? new SentinelCallToolResult<object>()
-                        {
-                            IsError = false,
-                            SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, uncheckedFindings) }
-                        }
-
-                        : new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
-                            {
-                                OtherData = uncheckedFindings.Count > 0 ? uncheckedFindings : null
-                            }
-                        };
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "ApplyDiff validate unexpected exception");
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ApplyDiff validate")
-                        };
-                    }
+                    throw;
                 }
-            }
-            else if (changesetFormat == ChangesetFormat.diff)
-            {
-                if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
+                catch (Exception ex)
                 {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState))
-                    };
-                }
-
-                if (!filePathResolved.Validated && string.IsNullOrWhiteSpace(filePath) && string.IsNullOrEmpty(unifiedDiff))
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff.")
-                    };
-                }
-
-                if (!filePathResolved.Validated)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")
-                    };
-                }
-
-                if (string.IsNullOrEmpty(unifiedDiff))
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff.")
-                    };
-                }
-
-                if (action == ProposedChangeAction.apply)
-                {
-                    try
-                    {
-                        // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
-                        // bare name; a miss names the closest real paths (or the ambiguous candidates).
-                        var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
-                        if (!lookup.TryGetDocument(out var document))
-                        {
-                            return new SentinelCallToolResult<object>()
-                            {
-                                IsError = true,
-                                ErrorData = lookup.ToResultError()
-                            };
-                        }
-
-                        var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
-                        var newContent = _diffEngine.ApplyDiff(oldText, unifiedDiff, out var diffReport).ToString();
-                        var targetPath = document.FilePath ?? filePathResolved;
-                        var diffChanges = new DocumentChangeSet
-                        {
-                            [targetPath] = newContent
-                        };
-                        // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
-                        var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
-                        var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                        if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                        IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-                        if (result.IsError && result.ValidationResult != null
-                            && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
-                        {
-                            result = nearMissFix.ApplyResult;
-                            diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
-                            nearMissFindings = nearMissFix.Findings;
-                        }
-
-                        if (result.IsError && result.ValidationResult != null)
-                            return new SentinelCallToolResult<object>()
-                            {
-                                IsError = true,
-                                ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
-                                    "ApplyDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                    renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                            };
-                        var changeId = Guid.NewGuid().ToString("n")[..8];
-                        var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                        var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
-                        object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = false,
-                            SuccessData = diffResponseData
-                        };
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "ApplyDiff diff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'")
-                        };
-                    }
-                }
-
-                if (action == ProposedChangeAction.validate)
-                {
-                    var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyDiff", filePathResolved, unifiedDiff, cancellationToken);
-                    var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
-                    return !validationResult.IsError ? new SentinelCallToolResult<object>()
-                    {
-                        IsError = false,
-                        SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) }
-                    }
-
-                    : new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}")
-                    };
+                    _logger.LogError(ex, "ApplyDiff diff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
+                    throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
                 }
             }
 
-            return new SentinelCallToolResult<object>()
+            if (action == ProposedChangeAction.validate)
             {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, $"Unhandled changesetFormat '{changesetFormat}' / action '{action}'.")
-            };
+                var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyDiff", filePathResolved, unifiedDiff, cancellationToken);
+                var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
+                if (validationResult.IsError)
+                {
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}"));
+                }
+
+                return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
+            }
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ApplyDiff ({ChangesetFormat}/{Action}) failed", changesetFormat, action);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ApplyDiff")
-            };
-        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled changesetFormat '{changesetFormat}' / action '{action}'."));
     }
     // Simplified, diff-only sibling of ApplyDiffTool -> collapses ApplyDiffTool's two required-param-sets
     // (files: 'changes' dict / diff: 'filePath'+'unifiedDiff', with 'filePath' silently ignored in
@@ -1474,7 +1371,7 @@ public class WholeFileWriteService
     // default surface without diff-hunk syntax; this tool is kept for reactivation if a genuine
     // need for multi-line diff-hunk edits resurfaces. See
     // docs/current/design_applyunifieddiff_replace_snippet_v1.md.
-    public async Task<SentinelCallToolResult<object>> ApplyUnifiedDiffTool(
+    public async Task<object> ApplyUnifiedDiffTool(
         ToolCallReason reason,
         ProposedChangeAction action,
         string filePath,
@@ -1483,126 +1380,85 @@ public class WholeFileWriteService
         bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        try
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        if (!filePathResolved.Validated)
         {
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            if (!filePathResolved.Validated)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                        ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState))
-                        : new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)." : $"ApplyUnifiedDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.")
-                };
-            }
-
-            if (string.IsNullOrEmpty(unifiedDiff))
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "ApplyUnifiedDiff: 'unifiedDiff' is required.")
-                };
-            }
-
-            if (action == ProposedChangeAction.apply)
-            {
-                try
-                {
-                    // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
-                    // bare name; a miss names the closest real paths (or the ambiguous candidates).
-                    var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
-                    if (!lookup.TryGetDocument(out var document))
-                    {
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = lookup.ToResultError()
-                        };
-                    }
-
-                    var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
-                    var newContent = _diffEngine.ApplyDiff(oldText, unifiedDiff, out var diffReport).ToString();
-                    var targetPath = document.FilePath ?? filePathResolved;
-                    var diffChanges = new DocumentChangeSet
-                    {
-                        [targetPath] = newContent
-                    };
-                    // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
-                    var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
-                    var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
-                    if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                    IReadOnlyList<OtherDataItem>? nearMissFindings = null;
-                    if (result.IsError && result.ValidationResult != null
-                        && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
-                    {
-                        result = nearMissFix.ApplyResult;
-                        diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
-                        nearMissFindings = nearMissFix.Findings;
-                    }
-
-                    if (result.IsError && result.ValidationResult != null)
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
-                                "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
-                                renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken)
-                        };
-                    var changeId = Guid.NewGuid().ToString("n")[..8];
-                    var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
-                    var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
-                    object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = false,
-                        SuccessData = diffResponseData
-                    };
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "ApplyUnifiedDiff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'")
-                    };
-                }
-            }
-
-            if (action == ProposedChangeAction.validate)
-            {
-                var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyUnifiedDiff", filePathResolved, unifiedDiff, cancellationToken);
-                var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
-                return !validationResult.IsError ? new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) }
-                }
-
-                : new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.", StructuredDetail: validationResult.Diagnostics)
-                };
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'.")
-            };
+            throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
+                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState))
+                : new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)." : $"ApplyUnifiedDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
         }
-        catch (Exception ex)
+
+        if (string.IsNullOrEmpty(unifiedDiff))
         {
-            _logger.LogError(ex, "ApplyUnifiedDiff ({Action}) failed", action);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ApplyUnifiedDiff")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyUnifiedDiff: 'unifiedDiff' is required."));
         }
+
+        if (action == ProposedChangeAction.apply)
+        {
+            try
+            {
+                // One lookup, owned by the read chokepoint: case-insensitive exact path, then a unique
+                // bare name; a miss names the closest real paths (or the ambiguous candidates).
+                var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
+                if (!lookup.TryGetDocument(out var document))
+                {
+                    throw new ResultErrorException(lookup.ToResultError());
+                }
+
+                var oldText = await document.GetTextAsync(cancellationToken: cancellationToken);
+                var newContent = _diffEngine.ApplyDiff(oldText, unifiedDiff, out var diffReport).ToString();
+                var targetPath = document.FilePath ?? filePathResolved;
+                var diffChanges = new DocumentChangeSet
+                {
+                    [targetPath] = newContent
+                };
+                // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
+                var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
+                var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
+                if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
+                    throw new ResultErrorException(refusal);
+                IReadOnlyList<OtherDataItem>? nearMissFindings = null;
+                if (result.IsError && result.ValidationResult != null
+                    && await NearMissAutoCorrector.TryAutoCorrectAsync(_workspaceManager, diffChanges, result.ValidationResult, "ApplyUnifiedDiff", StaleReadPolicy.RefuseIfObservedStale, cancellationToken) is { } nearMissFix)
+                {
+                    result = nearMissFix.ApplyResult;
+                    diffChanges = new DocumentChangeSet(nearMissFix.CorrectedChanges);
+                    nearMissFindings = nearMissFix.Findings;
+                }
+
+                if (result.IsError && result.ValidationResult != null)
+                    throw new ResultErrorException(await EditImpactGate.RejectionAsync(_workspaceManager, diffChanges, result.ValidationResult, _activeToolSurface,
+                        "ApplyUnifiedDiff: the diff was valid and matched the target file, but the resulting code introduces new compiler errors - change not applied. Fix the issue(s) below and retry:\n",
+                        renamedAway => CompilerErrorLookupHelper.DescribeAsync(result.ValidationResult, _symbolNavigationEngine, cancellationToken, editedFilePaths: diffChanges.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, renamedAwayNames: renamedAway), cancellationToken));
+                var changeId = Guid.NewGuid().ToString("n")[..8];
+                var blobWrite = await OperationBlobHelper.WriteBlobForApplyAsync(_logger, _workspaceManager, "apply_unified_diff", result, cancellationToken: cancellationToken, blobChangeId: changeId);
+                var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
+                object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
+                return diffResponseData;
+            }
+            catch (ResultErrorException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "ApplyUnifiedDiff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));
+            }
+        }
+
+        if (action == ProposedChangeAction.validate)
+        {
+            var namespaceFindings = await CheckDiffTypeDeclarationsAsync("ApplyUnifiedDiff", filePathResolved, unifiedDiff, cancellationToken);
+            var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
+            if (validationResult.IsError)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.", StructuredDetail: validationResult.Diagnostics));
+            }
+
+            return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'."));
     }
 }

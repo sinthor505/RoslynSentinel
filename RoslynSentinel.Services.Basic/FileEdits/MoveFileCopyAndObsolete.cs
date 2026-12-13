@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -14,7 +15,7 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 /// The copyAndObsolete branch of MoveFile for a .cs source: the checks (<see cref="CopyAndObsoleteChecks"/>), the best-effort caller migration
 /// (<see cref="CopyAndObsoleteMigration"/>) and one atomic apply of the result (the copy, the [Obsolete]-marked original and every migrated caller as one
 /// compile-gated change set, one operation blob and one changeId). The caller (MoveFileTool) has already run the generic validations (same path, directory,
-/// missing source, existing destination, binary file, strict UTF-8 decode); a refusal of the checks or of the migration is returned as the tool error unchanged.
+/// missing source, existing destination, binary file, strict UTF-8 decode); a refusal of the checks or of the migration is thrown as the tool error unchanged.
 /// </summary>
 internal static class MoveFileCopyAndObsolete
 {
@@ -36,7 +37,7 @@ internal static class MoveFileCopyAndObsolete
     /// Runs the checks and the migration for <paramref name="source"/> to <paramref name="destination"/> against <paramref name="solution"/> (the committed
     /// solution) and applies the result. <paramref name="sourceText"/> is the source file decoded from its bytes, a leading BOM kept as U+FEFF.
     /// </summary>
-    internal static async Task<SentinelCallToolResult<AppliedChangeSummary>> RunAsync(
+    internal static async Task<AppliedChangeSummary> RunAsync(
         IWorkspaceManager workspaceManager,
         ValidationEngine validationEngine,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -52,13 +53,13 @@ internal static class MoveFileCopyAndObsolete
         var check = await CopyAndObsoleteChecks.CheckAsync(solution, source, destination, cancellationToken);
         if (check.Refusal is { } checkRefusal)
         {
-            return Failed(checkRefusal);
+            throw new ResultErrorException(checkRefusal);
         }
 
         var migration = await CopyAndObsoleteMigration.RunAsync(solution, source, destination, sourceText, check, cancellationToken);
         if (migration.Refusal is { } migrationRefusal)
         {
-            return Failed(migrationRefusal);
+            throw new ResultErrorException(migrationRefusal);
         }
 
         var changes = await WithDiskBomsAsync(migration, cancellationToken);
@@ -91,21 +92,15 @@ internal static class MoveFileCopyAndObsolete
                     Message = $"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. {error.Message}"
                 }
                 : error;
-            return Failed(refusal);
+            throw new ResultErrorException(refusal);
         }
 
         var affected = new List<FilePathWrapper> { destination, source };
         affected.AddRange(migration.MigratedCallers.Select(caller => caller.FilePath));
         var description = Describe(workspaceManager, solution, source, destination, check, migration);
 
-        return new SentinelCallToolResult<AppliedChangeSummary>
-        {
-            IsError = false,
-            SuccessData = AppliedChangeSummary.From(apply, affected, description, returnDiffDeclared: false)
-        };
+        return AppliedChangeSummary.From(apply, affected, description, returnDiffDeclared: false);
     }
-
-    private static SentinelCallToolResult<AppliedChangeSummary> Failed(ResultError error) => new() { IsError = true, ErrorData = error };
 
     // The migration's change set holds the callers' text as the workspace document had it, and a document's text carries no BOM (Roslyn keeps the encoding
     // beside the text). The write is verbatim, so a caller whose file on disk starts with the UTF-8 BOM gets U+FEFF put back in front of its text; the copy

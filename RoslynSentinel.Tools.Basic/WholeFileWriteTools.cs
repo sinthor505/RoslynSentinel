@@ -38,14 +38,14 @@ public class WholeFileWriteTools
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Full file content. Parent directories are created automatically.")] string content,
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
-        CancellationToken cancellationToken = default) => _wholeFileWriteService.WriteFileTool(reason, operation, filePath, content, validateOnApply, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("WriteFile", _logger, () => _wholeFileWriteService.WriteFileTool(reason, operation, filePath, content, validateOnApply, cancellationToken));
 
     [McpServerTool(Name = "DeleteFile")]
     [Produces(DataTag.ChangeId)]
     [Description("Deletes a file from disk; fails if it doesn't exist. Undoable via UndoChange.")]
     public Task<SentinelCallToolResult<object>> DeleteFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, CancellationToken cancellationToken = default) => _wholeFileWriteService.DeleteFileTool(reason, filePath, cancellationToken);
+        [Consumes(DataTag.SourceFilepath, required: true)] string filePath, CancellationToken cancellationToken = default) => ToolCall.RunAsync("DeleteFile", _logger, () => _wholeFileWriteService.DeleteFileTool(reason, filePath, cancellationToken));
 
     [McpServerTool(Name = "MoveFile")]
     [Produces(DataTag.ResultOnly)]
@@ -60,7 +60,7 @@ public class WholeFileWriteTools
         // Owner exception to the mandatory-parameter rule (plan D3, R3): both default to false so the tool never widens project references or visibility unasked.
         [Description(ToolParams.AddProjectReferences)] bool addProjectReferences = false,
         [Description(ToolParams.AddInternalsVisibleTo)] bool addInternalsVisibleTo = false,
-        CancellationToken cancellationToken = default) => _wholeFileWriteService.MoveFileTool(reason, moves, namespaceHandling, dryRun, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("MoveFile", _logger, () => _wholeFileWriteService.MoveFileTool(reason, moves, namespaceHandling, dryRun, addProjectReferences, addInternalsVisibleTo, cancellationToken));
 
     /// <summary>
     /// Test seam for the MoveFile edge gate (plan Step 26, D13(e)): runs between the gate's compile and its apply on each attempt, so a test can move the workspace
@@ -98,7 +98,7 @@ public class WholeFileWriteTools
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _wholeFileWriteService.ApplyDiffTool(reason, changesetFormat, action, changes, filePath, unifiedDiff, retryCount, validateOnApply, returnDiff, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ApplyDiff", _logger, () => _wholeFileWriteService.ApplyDiffTool(reason, changesetFormat, action, changes, filePath, unifiedDiff, retryCount, validateOnApply, returnDiff, cancellationToken));
     // Simplified, diff-only sibling of ApplyDiffTool -> collapses ApplyDiffTool's two required-param-sets
     // (files: 'changes' dict / diff: 'filePath'+'unifiedDiff', with 'filePath' silently ignored in
     // files mode) into a single always-required (filePath, unifiedDiff) pair, closing the common
@@ -123,5 +123,5 @@ public class WholeFileWriteTools
         [ToolOption(ToolOptionTag.UnifiedDiff, required: true)] string unifiedDiff,
         [ToolOption(ToolOptionTag.ValidateOnApply)][Description(ToolParams.ValidateOnApply)] bool validateOnApply = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default) => _wholeFileWriteService.ApplyUnifiedDiffTool(reason, action, filePath, unifiedDiff, validateOnApply, returnDiff, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ApplyUnifiedDiff", _logger, () => _wholeFileWriteService.ApplyUnifiedDiffTool(reason, action, filePath, unifiedDiff, validateOnApply, returnDiff, cancellationToken));
 }
