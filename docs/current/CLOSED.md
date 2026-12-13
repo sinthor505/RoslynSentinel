@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move PersistentWorkspaceManager into Engines.Workspace - resolved (2026-12-13)
+
+Move PersistentWorkspaceManager out of Common into `RoslynSentinel.Engines.Workspace` (approved 2026-12-13) - [plan](plans/closed/plan_move_persistent_workspace_manager_into_own_project.md); effort S
+
+Evidence: 968fb0b0; plan_move_persistent_workspace_manager_into_own_project
+
 ## UnwrapResultEnvelope tool - resolved (2026-12-13)
 
 `UnwrapResultEnvelope`: tool that rewrites envelope-returning service methods (2026-12-13) - run `/implement-plan`; after the `Common` namespace sweep; effort M - [plan](plans/plan_envelope_unwrap_tool.md)

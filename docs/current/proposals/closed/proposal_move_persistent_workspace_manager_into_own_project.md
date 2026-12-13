@@ -1,6 +1,6 @@
 # Move PersistentWorkspaceManager out of Common into its own project
 
-**Status:** APPROVED 2026-12-13. Plan: [plan_move_persistent_workspace_manager_into_own_project.md](../plans/plan_move_persistent_workspace_manager_into_own_project.md)
+**Status:** IMPLEMENTED 2026-12-13 (968fb0b0). Plan: [plan_move_persistent_workspace_manager_into_own_project.md](../../plans/closed/plan_move_persistent_workspace_manager_into_own_project.md)
 (it corrects several numbers and claims below; the rebuild-time gain is small).
 
 ## Motivation
@@ -53,7 +53,7 @@ After the Phase 4.3 Build/RunTest move.
 
 Recommendations given to the owner, not yet decided: move the class whole (splitting it, facade phases P2-P7, is L and not needed for
 the move); remove `PersistentWorkspaceManager.cs` from step 8 of
-[plan_common_hub_family_namespace_sweep.md](../plans/closed/plan_common_hub_family_namespace_sweep.md) so it is not renamed twice; fix the
+[plan_common_hub_family_namespace_sweep.md](../../plans/closed/plan_common_hub_family_namespace_sweep.md) so it is not renamed twice; fix the
 tool-name coupling before the move.
 
 ### Probes (2026-12-12, `MoveFile(namespaceHandling: keep, dryRun: true)`, into existing projects)
@@ -87,7 +87,7 @@ class is the write chokepoint, so the move needs a live check on a restarted ser
 
 ## Related
 
-- [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md), Phase 6
-- [proposal_pwm_composition_facade.md](proposal_pwm_composition_facade.md) (only P1 done; assumes helpers stay in Common)
-- [plan_split_persistent_workspace_manager.md](../plans/closed/plan_split_persistent_workspace_manager.md) (moving the class was a non-goal)
-- [reference_splitting_functionality_out_of_common.md](../references/reference_splitting_functionality_out_of_common.md)
+- [plan_roadmap_layering_and_project_splits.md](../../plans/plan_roadmap_layering_and_project_splits.md), Phase 6
+- [proposal_pwm_composition_facade.md](../proposal_pwm_composition_facade.md) (only P1 done; assumes helpers stay in Common)
+- [plan_split_persistent_workspace_manager.md](../../plans/closed/plan_split_persistent_workspace_manager.md) (moving the class was a non-goal)
+- [reference_splitting_functionality_out_of_common.md](../../references/reference_splitting_functionality_out_of_common.md)

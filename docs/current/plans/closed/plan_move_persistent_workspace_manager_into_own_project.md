@@ -1,15 +1,15 @@
 # Plan: move PersistentWorkspaceManager out of Common into RoslynSentinel.Engines.Workspace
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-5 done; Step 6 (verify, live check, close) open.
+**Status:** IMPLEMENTED 2026-12-13. 18075334, 2d6785e1, 2502d89c, 968fb0b0, d068d234, 1ba602b1.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 (the
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 6 (the
 workspace manager, pulled ahead of the rest of that phase by D1).
 
 ## Problem
 
 `PersistentWorkspaceManager` sits in `Common`, at the bottom of the layering, and gives `Common` its MSBuild package
 dependency. Source:
-[proposal_move_persistent_workspace_manager_into_own_project.md](../proposals/proposal_move_persistent_workspace_manager_into_own_project.md).
+[proposal_move_persistent_workspace_manager_into_own_project.md](../../proposals/closed/proposal_move_persistent_workspace_manager_into_own_project.md).
 
 - Goal: the class, whole, plus the files only it uses and the MSBuild packages, live in a new project.
 - It worked: `Common` references none of the MSBuild packages; `Build` has 0 errors; the affected test projects have
@@ -55,7 +55,7 @@ Run mode: Batched, because three steps need `implementer-senior`. One orchestrat
 tests and the doc generator and makes each step's commit. Step 6 is the main session's (it restarts its own server).
 
 Overlap: start only when
-[plan_common_hub_family_namespace_sweep.md](closed/plan_common_hub_family_namespace_sweep.md) (done at 137b3de7) and
+[plan_common_hub_family_namespace_sweep.md](plan_common_hub_family_namespace_sweep.md) (done at 137b3de7) and
 `plan_isolate_build_test_area_into_own_project.md` are finished and no other session is editing `.cs`, `.csproj` or
 `.slnx` files. Re-check the paths below against that commit (Step 1).
 
@@ -206,7 +206,7 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
 - Files: `docs/current/references/reference_architecture_map.md` (layers table row), and the paths of the moved files
   in `reference_code_file_write_paths.md`, `reference_file_watcher_and_drift_detection.md`,
   `reference_not_found_error_inventory.md`, `reference_common_family_map.md`;
-  [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md) (Phase 6 no longer holds
+  [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md) (Phase 6 no longer holds
   the manager); `docs/current/TODO.md`.
 - Depends on: 4
 - Effect: text-neutral.
@@ -233,6 +233,15 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
 - Defaults: a failing test is reported as new and fixed or the plan stays open. A live server that does not come back
   on the new commit: read the instance `launch.log` and report.
 - Effort: S
+- Records (2026-12-13):
+  - (a) Build 0 errors. `build.ps1` exits 1: 227 warnings are not in its stale baseline file and 65 baseline entries
+    are gone; none of the new ones is in `Engines.Workspace`. The total is 293 before and after the move.
+  - (b) Run `3b6d98f8-20261213-034145-60804`: counts equal the baseline, plus 1 in `Tests.Engines.Basic`. One failure,
+    `ExternalTouch_BaselinelessDocumentWithIdenticalContent_IsNotFlaggedAsDriftAsync` (watcher timing), passed alone
+    (`3b6d98f8-20261213-034456-36248`) and had passed in both earlier runs; comment added on the test (1ba602b1).
+  - (c) Restarted server: `buildSha` and `lastLaunch.servedSha` 968fb0b0 with HEAD 3b6d98f8 (only docs changed after
+    968fb0b0). Solution loaded; `ReplaceSnippet`, `UndoChange` and `Build` (0 errors, 41 projects) succeeded.
+- Done: 1ba602b1
 
 ## Tests
 
