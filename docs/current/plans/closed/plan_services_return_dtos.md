@@ -1,13 +1,13 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-19 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282, adc2ee06, 66baa9b2, 562b1fe2, 13e2e819, 33381a3e, ee19aa35).
+**Status:** IMPLEMENTED 2026-12-13. c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282, adc2ee06, 66baa9b2, 562b1fe2, 13e2e819, 33381a3e, ee19aa35, 57c55171, 15ef43dc, 27554079.
 
-**Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
+**Part of:** [result envelope proposal](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
 ## Problem
 
 Services and engines still build `SentinelCallToolResult` envelopes, a tool and wire concern.
-[docs/known-envelope-references.txt](../../known-envelope-references.txt) counts 594 references in 21 files, with 104
+[docs/known-envelope-references.txt](../../../known-envelope-references.txt) counted 594 references in 21 files, with 104
 envelope-returning methods (HEAD 6208ddaf). Layering fix per proposal D60: services return domain results or throw typed
 exceptions; the tool method builds the envelope through `ToolCall.RunAsync`.
 
@@ -21,7 +21,7 @@ service behind them (D60); proposal step 8 (`data` slot, typed pipeline); moving
 
 - **2026-12-13 (owner, intake):** scope is all 21 baseline files, including the two Git services, `WorkspaceBuildTestService` and
   `RefactoringToolHelpers`.
-- **2026-12-13 (owner, intake):** [plan_envelope_unwrap_tool.md](closed/plan_envelope_unwrap_tool.md) is a prerequisite
+- **2026-12-13 (owner, intake):** [plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md) is a prerequisite
   (implemented, c59554ce); the conversion uses the tool and hand-converts what it refuses.
 - **2026-12-13 D1 (owner, Q1):** enabling steps first, a small tool change that ignores callers in test projects, then the tool
   for what it accepts and hand conversion for the rest. If the tool change proves complex it is dropped. Why: a dry run accepted
@@ -154,7 +154,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Files: none (tracker only)
 - Depends on: none
 - Effect: none
-- Change: (a) if [part 2 of the Services.Advanced move](closed/plan_move_advanced_services_into_services_advanced.md) is not
+- Change: (a) if [part 2 of the Services.Advanced move](plan_move_advanced_services_into_services_advanced.md) is not
   IMPLEMENTED, stop and report; (b) re-run the dry run facts that matter: the baseline total and file list; (c) list the test
   files that call an envelope-returning method of the 21 classes (`Search(mode: callers)` per method, test projects included),
   sorted by path, with a site count each; exclude the `AddZeroHitEvidence` calls (D8) and the `Tests.Engines.Basic` helper
@@ -377,6 +377,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Effect, change, defaults: as Step 11. Expect mostly hand conversion with kept labels (D5).
 - Done when: `Build` 0 errors; both files leave the baseline; standard test set passes.
 - Effort: M
+- Done: 57c55171
 
 ### Step 21 - Convert `RefactoringExtractionDocsService`, `RefactoringStructuralService`
 - Files: those services; `RefactoringExtractionDocsTools`, `RefactoringStructuralTools`, `DeclarationTools`,
@@ -388,6 +389,7 @@ change to the wire shape. Exceptions to the design checklist: none.
   `catch (ToolException)` keep their catches; check none can receive a new throw.
 - Done when: `Build` 0 errors (CS0618 expected from the Advanced caller); both files leave the baseline; standard test set passes.
 - Effort: L
+- Done: 15ef43dc
 
 ### Step 22 - Finish `RefactoringToolHelpers`
 - Files: `RefactoringToolHelpers.cs`, `RoslynSentinel.Tools.Experimental/EngineResultGuards.cs` (new),
@@ -408,6 +410,12 @@ change to the wire shape. Exceptions to the design checklist: none.
   `Tests.Server`, `Tests.Tools.Advanced`, `Tests.Asyncify`, `Tests.Engines.Advanced` and the standard test set pass.
 - Defaults: a caller not listed here is converted the same way.
 - Effort: M
+- Done: 27554079. Beyond the file list: `EnvelopeReferenceRatchetTests` required at least one reference and now requires
+  that source files were parsed.
+- Close verification (2026-12-13): 0 failures in Engines.Basic, Server, Tools.Basic, Services.Basic, Tools.Advanced,
+  Asyncify, Engines.Advanced, RoslynSentinel.Tests (fast) and Git, Git.ProcessState, Tools.Basic.BuildRunTest (full).
+- Behaviour beyond D4, kept for the owner to confirm: some exceptions raised outside a method's old `try` (Steps 11-12,
+  15-16, 20-21) now come back as error envelopes through `ToolCall`.
 
 ## Test table
 

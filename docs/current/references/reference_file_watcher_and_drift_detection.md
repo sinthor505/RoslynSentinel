@@ -266,7 +266,7 @@ Problem it fixes: a `Search` that finds nothing because another agent or session
 - Where it is called: text mode, inside `SearchSolutionText` on its one zero-result return
   (`NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: true)`, merged after the `OrientationBreaker` finding when
   that tripped). Every other mode: a post-process in `DispatchSearch` (`WorkspaceReadNavigationTools`), after `DispatchSearchCore`,
-  `WorkspaceReadNavigationService.AddZeroHitEvidence(mode, query, result)`, which acts only when `!IsError`, the mode is not
+  `WorkspaceReadNavigationService.AddZeroHitEvidence(mode, query, payload)` (success payloads only), which acts only when the mode is not
   text and the payload is a zero hit (`IsZeroHit`); `ZeroHitEvidence.For` then needs a non-blank query and passes
   `isRegex: false` to the attribution lookup. No change when there are hits.
 - `ForZeroHitSearch` returns nothing unless the call's `ToolCallContext` has an `AgentId` and the solution root is non-blank. It calls

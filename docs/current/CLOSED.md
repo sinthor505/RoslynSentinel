@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 7: services return DTOs - resolved (2026-12-13)
+
+The Basic services return DTOs, envelope step 7 (2026-12-13, approved) - after part 2 of the Services.Advanced move; 594 envelope references in 21 files; effort L - [plan](plans/closed/plan_services_return_dtos.md)
+
+Evidence: c67e6bfb..27554079; docs/known-envelope-references.txt at 0; close test runs 0 failures
+
 ## Services.Advanced extraction, part 2 - resolved (2026-12-13)
 
 Convert the Advanced services to domain results and move them into `Services.Advanced`, part 2 (2026-12-13, approved) - only after part 1, the `Common` namespace sweep and the rewrite tool; its Step 4a re-checks then; effort L - [plan](plans/closed/plan_move_advanced_services_into_services_advanced.md)
