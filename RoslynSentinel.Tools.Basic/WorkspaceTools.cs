@@ -7,6 +7,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;

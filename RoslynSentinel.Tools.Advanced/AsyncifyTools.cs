@@ -10,6 +10,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;

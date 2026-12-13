@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Paths;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>Kind of file write recorded in the edit attribution ledger.</summary>

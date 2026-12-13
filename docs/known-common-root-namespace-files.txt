@@ -9,7 +9,6 @@ RoslynSentinel.Common/ApplyCancellationTokenToFileResult.cs
 RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/BatchTypes.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
 RoslynSentinel.Common/CompilationWarmupOptions.cs

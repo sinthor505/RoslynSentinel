@@ -5,6 +5,8 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using Microsoft.Extensions.Logging.Abstractions;
 

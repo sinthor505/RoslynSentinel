@@ -2,6 +2,7 @@
 // solution yet (typically one just restarted after an update) says so, so an agent mid-chat is
 // not left wondering why the solution it was just editing is gone.
 
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

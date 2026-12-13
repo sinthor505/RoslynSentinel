@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Migration;
+
 namespace RoslynSentinel.Common.Data;
 
 /// <summary>

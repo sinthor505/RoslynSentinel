@@ -1,6 +1,7 @@
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 
 namespace RoslynSentinel.Common;

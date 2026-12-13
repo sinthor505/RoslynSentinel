@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common.Migration;

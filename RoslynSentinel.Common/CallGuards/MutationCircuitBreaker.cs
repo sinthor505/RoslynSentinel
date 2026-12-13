@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Common.CallGuards;

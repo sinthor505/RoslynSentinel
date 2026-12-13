@@ -3,6 +3,7 @@ using System;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests;

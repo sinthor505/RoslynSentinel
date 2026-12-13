@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tools.Advanced;
 
