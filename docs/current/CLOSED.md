@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## UnwrapResultEnvelope tool - resolved (2026-12-13)
+
+`UnwrapResultEnvelope`: tool that rewrites envelope-returning service methods (2026-12-13) - run `/implement-plan`; after the `Common` namespace sweep; effort M - [plan](plans/plan_envelope_unwrap_tool.md)
+
+Evidence: 6f11374b; plans/closed/plan_envelope_unwrap_tool.md
+
 ## Services.Advanced extraction, part 1 - resolved (2026-12-13)
 
 Extract the `Tools.Advanced` logic into seven `*Service` classes, `Services.Advanced` part 1 (2026-12-13, owner approved) - run `/implement-plan`; waits for a clean tree; effort M - [plan](plans/plan_extract_advanced_services.md)

@@ -1,10 +1,10 @@
 # Plan: A tool that rewrites envelope-returning service methods into domain returns and throws
 
-**Status:** APPROVED 2026-12-13. Run after the `Common` namespace sweep is IMPLEMENTED; Step 8 also waits for the Advanced services extraction.
+**Status:** IMPLEMENTED 2026-12-13. `UnwrapResultEnvelope` is in master at 6f11374b; live check passed.
 
 **Worktree:** `..\RoslynSentinel-wt-envelope_unwrap_tool`
 
-**Part of:** [Services.Advanced move](plan_move_advanced_services_into_services_advanced.md), its D6 prerequisite.
+**Part of:** [Services.Advanced move](../plan_move_advanced_services_into_services_advanced.md), its D6 prerequisite.
 
 ## Problem
 
@@ -88,7 +88,7 @@ refusal, so a test could only tell reasons apart by message text. `ResultUnwrapR
 
 Run mode: Batched.
 
-- Start after [the Common namespace sweep](closed/plan_common_hub_family_namespace_sweep.md) is IMPLEMENTED: it moves `ToolException`, `ValidateAndApplyService`,
+- Start after [the Common namespace sweep](plan_common_hub_family_namespace_sweep.md) is IMPLEMENTED: it moves `ToolException`, `ValidateAndApplyService`,
   `AppliedChangeSummary` and `IWorkspaceManager` and rewrites `using` lines. Re-locate every named type then.
 - `Build` 0 errors before every commit; one commit per step, `Plan: plan_envelope_unwrap_tool` trailer.
 - A rewrite rule that proves complex to implement or fix becomes a refusal with a `// TODO:`; its methods are converted by hand (owner,
@@ -246,6 +246,28 @@ Run mode: Batched.
   count is reported; it does not stop the move plan.
 - Defaults: the worktree is removed afterwards.
 - Effort: S
+
+## Outcome (2026-12-13)
+
+| Step | Commit |
+| --- | --- |
+| 1 pass-through exception | 86ae9356; fixes f26d0834 (`[JsonIgnore]`), 66ebce24 (forwards `Facts`) |
+| 2 its tests | ccdbfaca |
+| 3 engine skeleton | 8c45675a |
+| 4 and 5 engine body | b65d99b3 |
+| 6 tool method and registration | bb26589e |
+| 7 engine and tool tests (28 engine, 3 tool cases) | 8d668dcd |
+| merged with `master` | 6f11374b (Build 0 errors; six test projects, fast suite, all passed) |
+| 8 live check | no commit |
+
+Step 8, on build 6f11374b in the worktree, after restoring `_logger` on six tool classes (all but `GenerationTools`): dry run over the
+seven services converted 34 methods and refused 15 (`ReturnShapeNotSupported` 6, `CatchNotSupported` 5, `SynchronousMethod` 4).
+`BulkComment` on `CommentingService` applied and the solution built with 0 errors. The edits were discarded with the worktree.
+
+Deviations: return types are edited as text, not with `WithReturnType`; a caller keeping `return await Helper()` labels the helper's
+unexpected errors with its own label; also refused are `[McpServerTool]` methods, preprocessor directives, comments or side-effecting log
+arguments in a deleted catch, and unusual forwarders. Open: partial-class parts in other files are not scanned
+(`ResultUnwrapEngine.cs`, `// TODO:`).
 
 ## Out of scope
 

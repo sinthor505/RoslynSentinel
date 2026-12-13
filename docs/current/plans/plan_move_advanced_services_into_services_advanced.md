@@ -42,7 +42,7 @@ Grounding (2026-12-12/13, `explore-tier2` sonnet passes, at or after 3af3afca; n
 - **2026-12-13 D4 (owner, Q3 = A):** a pass-through exception carries a finished `ResultError` to the wire unchanged.
 - **2026-12-13 D5 (owner, Q4):** generator outline approved. Built: `scripts/New-MoveScript.ps1`, `scripts/roslynsentinel-movedriver.ps1`.
 - **2026-12-13 D6 (owner, Q5 = A):** the envelope rewrite gets a tool first:
-  [plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md) (Q6 = A, a separate on-demand tool), which also adds the pass-through
+  [plan_envelope_unwrap_tool.md](closed/plan_envelope_unwrap_tool.md) (Q6 = A, a separate on-demand tool), which also adds the pass-through
   exception. The extraction does not wait for it.
 
 - **2026-12-13 D7 (owner):** prepare and approve this part before its prerequisites land, on condition that Step 4a passes. Readiness
