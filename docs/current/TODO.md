@@ -10,6 +10,7 @@ In-flight slices.
 
 ## P2 Next
 
+- [READY] Session test-run policy: no solution-wide full runs in sessions, hook-enforced (2026-12-12) - one "Which tests to run" section, cheap script defaults, a `TEST-FULL` hygiene check, the `enforce-test-scope` hook with a one-shot owner approval file, marker deletion and a facts-only `suite` description; plan A of the heavy-test-areas selection rule; effort M - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
 
