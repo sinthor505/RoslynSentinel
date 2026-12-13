@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
@@ -59,7 +60,7 @@ public class WorkspaceTools
 
     private readonly WorkspaceReadNavigationTools _readNavTools;
 
-    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null)
+    public WorkspaceTools(IWorkspaceManager workspaceManager, ValidationEngine validationEngine, DiffEngine diffEngine, DiagnosticEngine diagnosticEngine, StructuralRefinementEngine structuralRefinementEngine, SentinelConfiguration config, ILogger<WorkspaceTools> logger, BuildEngine buildEngine, SymbolNavigationEngine symbolNavigationEngine, TestRunEngine testRunEngine, WorkspaceReadNavigationService readNav, WriteToolAdviceHelper writeAdvice, ActiveToolSurface? activeToolSurface = null, IEditEffectIndexProvider? editEffectIndexProvider = null, IEditAttributionLedgerProvider? editAttributionLedgerProvider = null, IBackgroundReloadSource? backgroundReloadSource = null, LargeResultReader? largeResultReader = null, ILogger<WorkspaceReadNavigationTools>? readNavLogger = null)
     {
         _activeToolSurface = activeToolSurface;
         _workspaceManager = workspaceManager;
@@ -91,7 +92,9 @@ public class WorkspaceTools
         // don't all need updating for a dependency only Search uses.
         _symbolNavigation = new SymbolNavigationService(symbolNavigationEngine, new ImpactAnalyzer(workspaceManager), workspaceManager, logger, activeToolSurface);
         _symbolRelationship = new SymbolRelationshipService(new DiscoveryEngine(workspaceManager), symbolNavigationEngine, workspaceManager);
-        _readNavTools = new WorkspaceReadNavigationTools(readNav, _symbolNavigation, _symbolRelationship);
+        // The fallback is for direct construction only; the container supplies both the reader and the logger.
+        _readNavTools = new WorkspaceReadNavigationTools(readNav, _symbolNavigation, _symbolRelationship,
+            largeResultReader ?? new LargeResultReader(workspaceManager, NullLogger<LargeResultReader>.Instance), readNavLogger);
     }
     [McpServerTool(Name = "AnalyzerRules")]
     [Produces(DataTag.Report)]

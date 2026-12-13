@@ -42,6 +42,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.AddRoslynSentinelEnginesBuildTest();
 
         services.TryAddSingleton<WorkspaceReadNavigationService>();
+        services.TryAddSingleton<LargeResultReader>();
         services.TryAddSingleton<SymbolNavigationService>();
         services.TryAddSingleton<SymbolRelationshipService>();
         services.TryAddSingleton<WorkspaceFileEditService>();

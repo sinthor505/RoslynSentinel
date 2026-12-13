@@ -128,7 +128,7 @@ In order:
 `largeResult` (`LargeResultInfo`, `resultType: "Envelope"`) is written as the first key of the response. A stored
 result is addressed by `resultId` only: the pointer carries no file path and `GetLargeResult` takes none.
 
-### Paging back (`GetLargeResult`, `Services.Basic/Navigation/WorkspaceReadNavigationService.cs`)
+### Paging back (`GetLargeResult`, `Tools.Basic/LargeResultReader.cs`)
 
 An `Envelope` file (`LargeResultHelper.StoreEnvelopeAsync`) holds the full marshaller text plus the `Sequence` or
 `Omitted` it was cut with, under `.roslynsentinel/largeresults/` (`RetentionDays`: 7). The file's contents select the reader:

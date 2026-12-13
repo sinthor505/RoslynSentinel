@@ -20,6 +20,7 @@ DocumentationService.cs | 2
 EditOutcomeExtensions.cs | 2
 ImpactReport.cs | 1
 IntelligenceService.cs | 1
+LargeResultReader.cs | 2
 MsToolAugmentEngine.cs | 9
 OutParamRefactoringEngine.cs | 1
 QualifyCrefsReport.cs | 1
@@ -44,4 +45,3 @@ WholeFileWriteService.cs | 2
 WorkspaceBuildTestService.cs | 3
 WorkspaceFileEditService.cs | 1
 WorkspaceProjectManagementService.cs | 3
-WorkspaceReadNavigationService.cs | 2

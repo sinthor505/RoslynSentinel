@@ -367,6 +367,7 @@ public static class CallBindingCheck
     /// <summary>The static definition behind a reduced extension call, else the original definition of a constructed member.</summary>
     private static ISymbol SourceDefinition(ISymbol symbol) => ((symbol as IMethodSymbol)?.ReducedFrom ?? symbol).OriginalDefinition;
 
+    // TODO: MoveMember refuses a method that calls its own local functions (reported as binding elsewhere, same display); probably the local function's id changes with its container
     private static string SymbolId(ISymbol symbol)
     {
         var definition = SourceDefinition(symbol);

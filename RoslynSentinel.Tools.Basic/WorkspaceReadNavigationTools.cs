@@ -12,7 +12,8 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// MCP surface for the read/navigation slice of workspace tools (GetMethodSource, GetFileOutline, ListAll, Search,
 /// GetOperationDetail, GetLargeResult). Holds the [McpServerTool] attributes and delegates to
-/// <see cref="WorkspaceReadNavigationService"/> (Search to the symbol engines). Registered in ToolClassRegistry and DI;
+/// <see cref="WorkspaceReadNavigationService"/> (Search to the symbol engines, GetLargeResult to
+/// <see cref="LargeResultReader"/>). Registered in ToolClassRegistry and DI;
 /// WorkspaceTools keeps attribute-less delegators for source compatibility. See
 /// docs/current/plans/closed/plan_split_workspace_refactoring_tools_for_di.md (Decision 1-Amendment).
 /// </summary>
@@ -23,17 +24,20 @@ public class WorkspaceReadNavigationTools
     // Needed by the Search members moved here from WorkspaceTools.
     private readonly SymbolNavigationService _symbolNavigation;
     private readonly SymbolRelationshipService _symbolRelationship;
+    private readonly LargeResultReader _largeResultReader;
     private readonly ILogger<WorkspaceReadNavigationTools> _logger;
 
     public WorkspaceReadNavigationTools(
         WorkspaceReadNavigationService service,
         SymbolNavigationService symbolNavigation,
         SymbolRelationshipService symbolRelationship,
+        LargeResultReader largeResultReader,
         ILogger<WorkspaceReadNavigationTools>? logger = null)
     {
         _service = service;
         _symbolNavigation = symbolNavigation;
         _symbolRelationship = symbolRelationship;
+        _largeResultReader = largeResultReader;
         _logger = logger ?? NullLogger<WorkspaceReadNavigationTools>.Instance;
     }
     [McpServerTool(Name = "GetMethodSource", ReadOnly = true)]
@@ -121,7 +125,7 @@ public class WorkspaceReadNavigationTools
         [Description("Only for results whose largeResult lists omitted: the omitted[].path to page (default first); ignored otherwise.")]
         string? path = null,
         CancellationToken cancellationToken = default)
-        => _service.GetLargeResult(reason, resultId, limit, offset, path: path, cancellationToken: cancellationToken);
+        => _largeResultReader.GetLargeResult(reason, resultId, limit, offset, path: path, cancellationToken: cancellationToken);
 
     [McpServerTool(Name = "Search", ReadOnly = true)]
     [Produces(DataTag.Report)]

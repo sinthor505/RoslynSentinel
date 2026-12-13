@@ -5,4 +5,5 @@
 # TransportFieldSetterRatchetTests.SettersNeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
 # Total: 10
-WorkspaceReadNavigationService.cs | 10
+LargeResultReader.cs | 9
+WorkspaceReadNavigationService.cs | 1
