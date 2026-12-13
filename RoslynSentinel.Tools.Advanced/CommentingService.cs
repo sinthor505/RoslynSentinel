@@ -11,6 +11,9 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
 
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
 namespace RoslynSentinel.Tools.Advanced;
 
 public class CommentingService

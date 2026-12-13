@@ -18,6 +18,8 @@ using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 
 namespace RoslynSentinel.Tools.Advanced;
 
