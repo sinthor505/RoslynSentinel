@@ -24,8 +24,6 @@ namespace RoslynSentinel.Tools.Advanced;
 [McpServerToolType]
 public class GenerationTools
 {
-    private readonly CodeGenerationEngine _codeGenerationEngine;
-    private readonly ApiGenerationEngine _apiGenerationEngine;
     private readonly MappingEngine _mappingEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ValidationEngine _validationEngine;
@@ -35,6 +33,7 @@ public class GenerationTools
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
+    private readonly GenerationService _generationService;
 
     public GenerationTools(
         CodeGenerationEngine codeGenerationEngine,
@@ -48,14 +47,13 @@ public class GenerationTools
         ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
-        _codeGenerationEngine = codeGenerationEngine;
-        _apiGenerationEngine = apiGenerationEngine;
         _mappingEngine = mappingEngine;
         _symbolNavigationEngine = symbolNavigationEngine;
         _validationEngine = validationEngine;
         _workspaceManager = workspaceManager;
         _logger = logger;
         _validateAndApply = validateAndApply;
+        _generationService = new GenerationService(codeGenerationEngine, apiGenerationEngine, mappingEngine, symbolNavigationEngine, validationEngine, workspaceManager, logger, validateAndApply, activeToolSurface);
     }
 
     /// <summary>
@@ -92,137 +90,31 @@ public class GenerationTools
         [ExternalInputRequired(DataTag.Namespace)] string @namespace
         // RequestContext<CallToolRequestParams> requestParams = null,
         // CancellationToken cancellationToken = default
-        )
-    {
-        try
-        {
-            var generated = _codeGenerationEngine.GenerateClassesFromJson(json, rootClassName, @namespace);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = generated
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateClassesFromJson failed for rootClassName='{RootClassName}'", rootClassName);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateClassesFromJson")
-            };
-        }
-    }
+        ) => _generationService.GenerateClassesFromJsonTool(reason, json, rootClassName, @namespace);
 
     [McpServerTool(Name = "GenerateHttpClient")]
     [Produces(DataTag.ResultOnly)]
     [Description("Generates a typed HttpClient wrapper for a Web API controller.")]
-    public async Task<SentinelCallToolResult<object>> GenerateHttpClientTool(
+    public Task<SentinelCallToolResult<object>> GenerateHttpClientTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [ExternalInputRequired(DataTag.ClassName)] string controllerName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-
-        string? fileMiss;
-        try
-        {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            fileMiss = lookup.IsFound ? null : "GenerateHttpClient: " + lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            fileMiss = $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
-        }
-        if (fileMiss is not null)
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, fileMiss)
-            };
-
-        try
-        {
-            var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateHttpClient failed for '{ControllerName}' in '{FilePathWrapper}'", controllerName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateHttpClient")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _generationService.GenerateHttpClientTool(reason, filePath, controllerName, cancellationToken);
 
     [McpServerTool(Name = "GenerateDefaultConfigJson")]
     [Produces(DataTag.ResultOnly)]
     [Description("Scans a project for all config[\"Key\"] and IConfiguration.GetValue<T>(\"Key\") usages and returns a JSON skeleton with all keys and inferred default values.")]
-    public async Task<SentinelCallToolResult<object>> GenerateDefaultConfigJsonTool(
+    public Task<SentinelCallToolResult<object>> GenerateDefaultConfigJsonTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: true)] string projectName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        bool projectExists;
-        List<string> loadedProjects;
-        try
-        {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            projectExists = solution.Projects
-                .Any(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
-            loadedProjects = solution.Projects
-                .Select(p => p.Name).ToList();
-        }
-        catch (SolutionNotLoadedException)
-        {
-            projectExists = false;
-            loadedProjects = [];
-        }
-        if (!projectExists)
-        {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound,
-                    "GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects))
-            };
-        }
-
-        try
-        {
-            var result = await _codeGenerationEngine.GenerateDefaultConfigJsonAsync(projectName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result.UpdatedText
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateDefaultConfigJson failed for project '{ProjectName}'", projectName);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateDefaultConfigJson")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _generationService.GenerateDefaultConfigJsonTool(reason, projectName, cancellationToken);
 
     [McpServerTool(Name = "InterpolateString")]
     [Produces(DataTag.ResultOnly)]
     [Description("Converts a string.Format(...) call to an interpolated string. Resolves const string format arguments via the semantic model (works even when the format string is a named const, not just a literal) and handles {0:format} specifiers correctly.")]
-    public async Task<SentinelCallToolResult<object>> InterpolateStringSafeTool(
+    public Task<SentinelCallToolResult<object>> InterpolateStringSafeTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Verbatim substring identifying the string.Format call to convert.")]
@@ -232,48 +124,7 @@ public class GenerationTools
         [Description(ToolParams.LineAfter)]
         [Consumes(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-
-        string? interpFileMiss;
-        try
-        {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            interpFileMiss = lookup.IsFound ? null : "InterpolateStringSafe: " + lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            interpFileMiss = $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
-        }
-        if (interpFileMiss is not null)
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, interpFileMiss)
-            };
-
-        try
-        {
-            var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "InterpolateStringSafe failed in '{FilePathWrapper}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InterpolateStringSafe")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _generationService.InterpolateStringSafeTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     public async Task<SentinelCallToolResult<object>> GenerateMapping(
         string filePath,

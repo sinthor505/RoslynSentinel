@@ -15,16 +15,11 @@ namespace RoslynSentinel.Tools.Advanced;
 [McpServerToolType]
 public class QualityTools
 {
-    private readonly TestingEngine _testingEngine;
-    private readonly ControlFlowEngine _controlFlowEngine;
     private readonly AntiPatternEngine _antiPatternEngine;
     private readonly ThreadSafetyEngine _threadSafetyEngine;
     private readonly DiagnosticEngine _diagnosticEngine;
     private readonly CodeStyleAnalysisEngine _codeStyleAnalysisEngine;
     private readonly StackOverflowEngine _stackOverflowEngine;
-    private readonly MsToolAugmentEngine _msToolAugmentEngine;
-    private readonly ISolutionProvider _workspaceManager;
-    private readonly ILogger<QualityTools> _logger;
 
     public QualityTools(
         TestingEngine testingEngine,
@@ -38,16 +33,13 @@ public class QualityTools
         ISolutionProvider workspaceManager,
         ILogger<QualityTools> logger)
     {
-        _testingEngine = testingEngine;
-        _controlFlowEngine = controlFlowEngine;
         _antiPatternEngine = antiPatternEngine;
         _threadSafetyEngine = threadSafetyEngine;
         _diagnosticEngine = diagnosticEngine;
         _codeStyleAnalysisEngine = codeStyleAnalysisEngine;
         _stackOverflowEngine = stackOverflowEngine;
-        _msToolAugmentEngine = toolAugmentEngine;
-        _workspaceManager = workspaceManager;
-        _logger = logger;
+        _solutionProvider = workspaceManager;
+        _qualityService = new QualityService(testingEngine, controlFlowEngine, antiPatternEngine, threadSafetyEngine, diagnosticEngine, codeStyleAnalysisEngine, stackOverflowEngine, toolAugmentEngine, workspaceManager, logger);
     }
 
     // ── describe_advanced_tool_options ─────────────────────────────────────────────────
@@ -64,6 +56,8 @@ public class QualityTools
         ["analyze_switch_for_pattern_conversion"] = AnalyzeSwitchOptions,
         ["analyze_foreach_for_linq_conversion"] = AnalyzeForeachOptions,
     };
+    private readonly ISolutionProvider _solutionProvider;
+    private readonly QualityService _qualityService;
 
     [McpServerTool(Name = "DescribeAdvancedToolOptions", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -108,72 +102,29 @@ public class QualityTools
     [McpServerTool(Name = "GetTestCoverageMap", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns execution paths to cover and test methods that exercise a production method. Finds covering tests by name convention (test method name contains production method name) and by direct call-site presence. Returns BranchesToTest, CoveringTests (test file, method, line), and HasAnyCoverage flag.")]
-    public async Task<SentinelCallToolResult<object>> GetTestCoverageMapTool(
+    public Task<SentinelCallToolResult<object>> GetTestCoverageMapTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _controlFlowEngine.GetTestCoverageMapAsync(resolvedFilePath, methodName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetTestCoverageMap failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetTestCoverageMap")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _qualityService.GetTestCoverageMapTool(reason, filePath, methodName, cancellationToken);
 
     [McpServerTool(Name = "GetMethodComplexity", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Calculates cyclomatic complexity of a method: 1 + one per if/else/case/while/for/foreach/catch/&&/||/?? branch. Returns complexity score and contributing conditionals. Guide: 1–4 = Low, 5–7 = Medium, 8–10 = High (refactoring candidate), >10 = Very High.")]
-    public async Task<SentinelCallToolResult<object>> GetMethodComplexityTool(
+    public Task<SentinelCallToolResult<object>> GetMethodComplexityTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-
-        try
-        {
-            var result = await _testingEngine.CalculateComplexityAsync(resolvedFilePath, methodName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetMethodComplexity failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetMethodComplexity")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _qualityService.GetMethodComplexityTool(reason, filePath, methodName, cancellationToken);
 
     // ── 7. AnalyzeForeachForLinqConversionTool ────────────────────────────────────
 
     [McpServerTool(Name = "AnalyzeForeachForLinqConversion", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
     [Description("Pre-flight safety check before converting a foreach loop to LINQ: detects mutation of the collection being iterated within the loop body (a common pattern the standard conversion tool produces incorrect code for) using Roslyn's ControlFlowAnalysis and DataFlowAnalysis. Returns IsSafeToConvert and rejection reasons.")]
-    public async Task<SentinelCallToolResult<object>> AnalyzeForeachForLinqConversionTool(
+    public Task<SentinelCallToolResult<object>> AnalyzeForeachForLinqConversionTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Short snippet identifying the foreach statement, e.g. \"foreach (var item in\".")]
@@ -183,39 +134,14 @@ public class QualityTools
         [Description(ToolParams.LineAfter)]
         [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("AnalyzeForeachForLinqConversion: {File}", resolvedFilePath);
-        }
-        try
-        {
-            var result = await _msToolAugmentEngine.AnalyzeForeachForLinqConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AnalyzeForeachForLinqConversion failed in '{File}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzeForeachForLinqConversion")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _qualityService.AnalyzeForeachForLinqConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     // ── 2. AnalyzeSwitchForPatternConversionTool ─────────────────────────────────
 
     [McpServerTool(Name = "AnalyzeSwitchForPatternConversion", ReadOnly = true)]
     [Produces(DataTag.Analysis)]
     [Description("Pre-flight safety check before converting a switch statement to a switch expression: detects variables assigned in more than one case arm, or read later in the method (indicating a dependency on the variable retaining its value across cases) - a pattern the standard conversion tool silently drops, using Roslyn's ControlFlowAnalysis and DataFlowAnalysis. Returns IsSafeToConvert and rejection reasons.")]
-    public async Task<SentinelCallToolResult<object>> AnalyzeSwitchForPatternConversionTool(
+    public Task<SentinelCallToolResult<object>> AnalyzeSwitchForPatternConversionTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Verbatim substring from the switch keyword line, e.g. \"switch (unit)\".")]
@@ -225,33 +151,7 @@ public class QualityTools
         [Description(ToolParams.LineAfter)]
         [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default)
-    {
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation("AnalyzeSwitchForPatternConversion in {File}", resolvedFilePath);
-        }
-        try
-        {
-            var result = await _msToolAugmentEngine.AnalyzeSwitchForPatternConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AnalyzeSwitchForPatternConversion failed in '{File}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzeSwitchForPatternConversion")
-            };
-        }
-    }
+        CancellationToken cancellationToken = default) => _qualityService.AnalyzeSwitchForPatternConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
 
     private static ToolOptionsResult ConvertSwitchOptions() => new()
     {
