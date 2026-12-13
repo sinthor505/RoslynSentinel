@@ -1,6 +1,6 @@
 # Plan: sessions never run the full test suite; the nightly run covers it, and a hook enforces it
 
-**Status:** APPROVED 2026-12-12. Policy written once, cheap script defaults, a TEST-FULL hygiene check, a hook refusing solution-wide unfiltered test runs (one-shot owner approval), marker deletion and a facts-only `suite` description.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (637af43d, 826a95f2).
 
 **Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md),
 the selection rule (plan A of three: A policy and enforcement, B `affected` test selection, C Tests.Git internal/boundary split).
@@ -111,6 +111,9 @@ one rule that costs the most - no solution-wide unfiltered run in a session - wi
   directory, N4 unfiltered fast script runs allowed on purpose, N5 heading replacement wording); all fixed in the plan,
   N1 and N2 verified by running them (2026-12-12), finding 16 is this entry.
 
+- 2026-12-12 Run: Step 3's edit of `plan_build_runtest_result_dtos.md` Step 10 is dropped; its owning session reports the
+  closing full run already started and the plan closes with it.
+
 ## Execution rules
 
 Run mode: Direct - small plan, Steps 1-4 independent of C# and of each other except where stated; no supervision needed.
@@ -146,6 +149,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 ## Steps
 
 ### Step 1 - Hygiene check TEST-FULL (D7)
+- Done: 637af43d
 - Files: `scripts/Test-GuidanceHygiene.ps1`
 - Depends on: none
 - Effect: text-neutral (report-only script, always exits 0, `:6`, `:233`).
@@ -166,6 +170,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 - Effort: S
 
 ### Step 2 - Script defaults (D6, D15)
+- Done: 826a95f2
 - Files: `scripts/Invoke-WorktreeTests.ps1`, `scripts/build.ps1`
 - Depends on: none
 - Effect: behaviour-changing: `Invoke-WorktreeTests.ps1` with neither `-Suite` nor `-Filter` runs fast (with `-Filter`
