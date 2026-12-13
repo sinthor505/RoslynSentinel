@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
@@ -79,5 +80,26 @@ public sealed class RenameSymbolTests
         var collideText = workspace.ReadText("Collide.cs");
         Assert.That(collideText, Does.Contain("public int Alpha()"), "The refused rename must leave Alpha in place.");
         Assert.That(collideText.Split("Beta(").Length - 1, Is.EqualTo(1), "The refused rename must not write a second Beta.");
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task RenameSymbol_ToItsCurrentName_SucceedsAndChangesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
+        using var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var tools = provider.GetRequiredService<RefactoringSignatureTools>();
+        var symbolNavEngine = provider.GetRequiredService<SymbolNavigationEngine>();
+        var located = await symbolNavEngine.LocateSymbolAsync("GetLabel", containingType: "Order");
+        var handle = located.Single();
+
+        var result = await tools.RenameSymbolTool(reason: "test message", projectName: handle.ProjectName, docCommentId: handle.DocCommentId!, newName: "GetLabel");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var view = (RenameSymbolView)result.SuccessData!;
+        Assert.That(view.FilesChanged, Is.Zero);
+        Assert.That(view.ChangeId, Is.Null);
+        Assert.That(view.OtherData?.Select(o => o.Source), Is.EqualTo(new[] { "RenameSymbol" }));
+        Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
 }

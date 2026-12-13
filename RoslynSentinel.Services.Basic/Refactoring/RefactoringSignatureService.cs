@@ -207,7 +207,17 @@ public class RefactoringSignatureService
             throw new ResultErrorException(new ResultError(result.Code!, result.Error!));
         }
 
-        // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
+        // A rename to the current name is an idempotent no-op: succeed, write nothing, and say so. Keyed on the names, not the
+        // change count: Roslyn's renamer can report the declaring document as changed although its text is identical.
+        if (string.Equals(result.OldName, result.NewName, StringComparison.Ordinal))
+        {
+            var unchanged = new RenameSymbolView(
+                null, dryRun, null, result.OldName, result.NewName, 0, result.UpdatedHandle, null, null, docCommentIdNote, null, null, null, null,
+                [new OtherDataItem("RenameSymbol", $"The symbol is already named '{result.NewName}'; nothing was changed.", FindingSeverity.Info)]);
+            return writeTarget is null ? unchanged : writeTarget.WithFinding(unchanged);
+        }
+
+        // TODO: a rename to a different name that produces no file changes is coded Exception; classify the cause
         if (result.PendingChanges.Count == 0)
         {
             throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
