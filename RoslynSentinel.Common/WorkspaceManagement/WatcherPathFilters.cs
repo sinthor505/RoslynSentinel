@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 internal static class WatcherPathFilters
 {

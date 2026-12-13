@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tests;
 
 #pragma warning disable CS8618

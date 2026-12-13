@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.BuildTest;
 

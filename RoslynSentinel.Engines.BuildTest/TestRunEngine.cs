@@ -7,6 +7,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Git;

@@ -10,6 +10,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Basic.FileEdits;

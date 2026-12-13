@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;

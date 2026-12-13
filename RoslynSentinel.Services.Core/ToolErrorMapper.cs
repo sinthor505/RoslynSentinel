@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Services.Core;
 

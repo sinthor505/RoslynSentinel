@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Resolved settings for the compilation warm-up pass. Populated once at startup via <see cref="Configure"/>: each

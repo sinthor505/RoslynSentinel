@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common;
 

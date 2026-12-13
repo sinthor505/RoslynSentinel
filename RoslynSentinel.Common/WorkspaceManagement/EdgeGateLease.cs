@@ -3,7 +3,7 @@ using System.Globalization;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Gives a caller (the MoveFile edge gate) access to the in-process edge-gate lease of a workspace manager. Implemented by

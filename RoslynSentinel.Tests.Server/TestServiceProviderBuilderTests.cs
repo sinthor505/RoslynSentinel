@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tests.Server;
 

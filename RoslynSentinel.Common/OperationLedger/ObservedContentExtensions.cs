@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common.OperationLedger;
 

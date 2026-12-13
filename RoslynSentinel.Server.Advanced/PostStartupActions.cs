@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Server.Advanced;

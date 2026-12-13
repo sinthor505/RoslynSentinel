@@ -10,6 +10,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Services.Basic;

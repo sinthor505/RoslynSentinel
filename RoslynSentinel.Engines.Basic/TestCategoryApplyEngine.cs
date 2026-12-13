@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Common.Lookup;
 

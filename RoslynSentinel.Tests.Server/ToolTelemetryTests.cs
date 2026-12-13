@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Telemetry;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;

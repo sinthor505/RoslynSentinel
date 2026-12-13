@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.CompilationWarmup;
 
 namespace RoslynSentinel.Server.Advanced;

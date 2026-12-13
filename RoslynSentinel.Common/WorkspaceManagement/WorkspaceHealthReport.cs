@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>
 /// Workspace health report from <see cref="MsToolAugmentEngine.GetWorkspaceHealthAsync"/>.

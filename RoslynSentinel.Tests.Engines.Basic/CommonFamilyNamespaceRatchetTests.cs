@@ -19,8 +19,8 @@ public class CommonFamilyNamespaceRatchetTests
     private const string RootNamespace = "RoslynSentinel.Common";
     private const string BaselineRelativePath = "docs/known-common-root-namespace-files.txt";
 
-    // ToolSurface, Workspace and AgentLoop hold mixed or hub content.
-    private static readonly string[] ExemptFamilyFolders = { "ToolSurface", "Workspace", "AgentLoop" };
+    // ToolSurface and AgentLoop hold mixed or hub content.
+    private static readonly string[] ExemptFamilyFolders = { "ToolSurface", "AgentLoop" };
 
     private static readonly Regex NamespaceDeclaration = new(@"^\s*namespace\s+([A-Za-z_][\w.]*)\s*[;{]", RegexOptions.Multiline);
 

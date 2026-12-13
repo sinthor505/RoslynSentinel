@@ -9,6 +9,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;

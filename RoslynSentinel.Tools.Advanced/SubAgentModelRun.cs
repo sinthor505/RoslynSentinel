@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Advanced;

@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.WorkspaceManagement;
 
 /// <summary>How much work a compilation warm-up pass performs.</summary>
 public enum CompilationWarmupDepth

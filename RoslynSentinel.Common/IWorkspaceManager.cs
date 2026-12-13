@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Common;
 
 /// <summary>

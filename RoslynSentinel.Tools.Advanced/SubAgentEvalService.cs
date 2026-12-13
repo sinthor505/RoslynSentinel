@@ -5,6 +5,7 @@ using ModelContextProtocol.Client;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Tools.Advanced;
 

@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 
+using RoslynSentinel.Common.WorkspaceManagement;
 using Serilog;
 using Serilog.Extensions.Logging;
 
