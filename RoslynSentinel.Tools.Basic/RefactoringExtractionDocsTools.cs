@@ -40,7 +40,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage: true, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("UsingDirective", _logger, () => _service.UsingDirective(reason, filePath, operation, namespaceName, simplifyExisting, autoStage: true, dryRun, returnDiff, cancellationToken));
 
     [McpServerTool(Name = "SummaryComment")]
     [Produces(DataTag.ChangeId)]
@@ -63,7 +63,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, autoStage: true, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("SummaryComment", _logger, () => _service.SummaryComment(reason, filePath, operation, targetName, summaryText, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, autoStage: true, dryRun, returnDiff, cancellationToken));
 
     [McpServerTool(Name = "ExtractLocalVariable")]
     [Produces(DataTag.ChangeId)]
@@ -79,7 +79,7 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.ExtractLocalVariable(reason, filePath, exactExpressionText, variableName, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("ExtractLocalVariable", _logger, () => _service.ExtractLocalVariable(reason, filePath, exactExpressionText, variableName, lineBefore, lineAfter, dryRun, returnDiff, cancellationToken));
 
     [McpServerTool(Name = "ExtractMethod")]
     [Produces(DataTag.ChangeId)]
@@ -100,5 +100,5 @@ public class RefactoringExtractionDocsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, wholeBodyOf, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("ExtractMethod", _logger, () => _service.ExtractMethod(reason, filePath, newMethodName, exactSourceBlock, wholeBodyOf, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff, cancellationToken));
 }

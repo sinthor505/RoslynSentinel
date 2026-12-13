@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -41,6 +42,40 @@ public static class RefactoringToolHelpers
     public static string ErrorCodeFor(DocumentEditResult result) => ErrorCodeFor(result.Outcome);
 
     /// <summary>
+    /// Envelope-free form of the guard against staging an unintended empty-file overwrite. Null means
+    /// <paramref name="updated"/> has text that is safe to use as the new file content.
+    /// <see cref="EditOutcome.AlreadyInTargetState"/> and <see cref="EditOutcome.NoCandidatesFound"/> are successes without
+    /// a write: the returned summary names no affected files, so the caller returns it as-is and never reads
+    /// <c>UpdatedText</c> afterwards.
+    /// </summary>
+    /// <param name="recoveryHint">Optional guidance appended to the failure message only.</param>
+    /// <exception cref="ResultErrorException">Every other outcome with empty text; the code follows the outcome.</exception>
+    public static AppliedChangeSummary? CheckUpdatedText(DocumentEditResult updated, string operationName, FilePathWrapper filePath, string? recoveryHint = null)
+    {
+        if (updated.Outcome == EditOutcome.AlreadyInTargetState)
+        {
+            var description = AlreadyInStateMessage(operationName, $"'{filePath}'", SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength));
+            return AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: description, dryRun: false);
+        }
+
+        if (updated.Outcome == EditOutcome.NoCandidatesFound)
+        {
+            var nothingDone = $"{operationName}: nothing to do for '{filePath}' - no change was needed, nothing was written.";
+            var detail = SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength);
+            var nothingDoneText = string.IsNullOrEmpty(detail) ? nothingDone : nothingDone + " " + detail;
+            return AppliedChangeSummary.From(lineChanges: [], findings: null, affectedFiles: [], description: nothingDoneText, dryRun: false);
+        }
+
+        if (!string.IsNullOrEmpty(updated.UpdatedText))
+        {
+            return null;
+        }
+
+        throw new ResultErrorException(new ResultError(ErrorCodeFor(updated),
+            $"{operationName}: no change produced for '{filePath}' ({updated.Outcome}). {SummarizeEngineMessage(updated.Message, MaxEngineGuidanceLength)}{(string.IsNullOrEmpty(recoveryHint) ? string.Empty : " " + recoveryHint)}", StructuredDetail: ToolErrorDetail.ToStructuredDetail(updated.Candidates)));
+    }
+
+    /// <summary>
     /// Guards against staging an unintended empty-file overwrite: when a document-edit engine
     /// method can't locate its target (wrong name, wrong attribute/modifier, etc.), it returns
     /// Outcome != Modified and leaves UpdatedText empty (a non-nullable string) -> so skipping this check would silently
@@ -66,6 +101,8 @@ public static class RefactoringToolHelpers
     /// Every other outcome keeps its previous behaviour: non-empty text proceeds, empty text is an error.
     /// </para>
     /// </remarks>
+    // TODO: plan_services_return_dtos Step 22 - move the remaining Services.Advanced callers to CheckUpdatedText, then delete this and ToSummaryResult.
+    [Obsolete("Use CheckUpdatedText")]
     public static SentinelCallToolResult<object>? RequireUpdatedText(DocumentEditResult updated, string operationName, FilePathWrapper filePath, string? recoveryHint = null)
     {
         if (updated.Outcome == EditOutcome.AlreadyInTargetState)

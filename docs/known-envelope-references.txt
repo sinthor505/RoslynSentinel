@@ -4,7 +4,5 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # EnvelopeReferenceRatchetTests.SentinelCallToolResultReferences_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 158
-RefactoringExtractionDocsService.cs | 26
-RefactoringStructuralService.cs | 117
+# Total: 15
 RefactoringToolHelpers.cs | 15

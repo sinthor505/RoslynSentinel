@@ -51,10 +51,8 @@ public class TypedMemberTools
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
-        CancellationToken cancellationToken = default)
-    {
-        return _service.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
+        CancellationToken cancellationToken = default) =>
+        ToolCall.RunAsync("TypedMember", _logger, () => _service.TypedMember(reason, filePath, containerName, typedKind, typedName, typedType,
             accessibility, hasSetter, isInit, isReadonly, isStatic, isConst, initializer, contextSnippet, lineBefore, lineAfter,
-            dryRun, returnDiff, cancellationToken);
-    }
+            dryRun, returnDiff, cancellationToken));
 }

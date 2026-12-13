@@ -92,7 +92,7 @@ public class DeclarationTools
                         return InvalidArgument("action 'replace' is only valid for operation 'attribute'; operation 'modifier' takes add or remove.");
                     }
 
-                    return _structural.ModifyModifier(reason, filePath, targetName, modifier, addRemove, contextSnippet, lineBefore, lineAfter, modifierBatchEdits, autoStage, dryRun, returnDiff, cancellationToken);
+                    return ToolCall.RunAsync("ModifyModifier", _logger, () => _structural.ModifyModifier(reason, filePath, targetName, modifier, addRemove, contextSnippet, lineBefore, lineAfter, modifierBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
                 }
 
             case DeclarationOperation.accessibility:
@@ -138,7 +138,7 @@ public class DeclarationTools
                         return InvalidArgument("operation 'attribute' requires 'filePath', 'targetName', 'existingAttribute' and 'action' (plus 'newAttribute' for replace), unless 'attributeBatchEdits' is supplied instead.");
                     }
 
-                    return _structural.ModifyAttribute(reason, filePath, targetName, existingAttribute, ToAttributeAction(action), newAttribute, null, contextSnippet, lineBefore, lineAfter, attributeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken);
+                    return ToolCall.RunAsync("ModifyAttribute", _logger, () => _structural.ModifyAttribute(reason, filePath, targetName, existingAttribute, ToAttributeAction(action), newAttribute, null, contextSnippet, lineBefore, lineAfter, attributeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
                 }
 
             case DeclarationOperation.baseType:
@@ -171,7 +171,7 @@ public class DeclarationTools
                         return InvalidArgument("operation 'baseType' requires 'filePath', 'typeName', 'baseTypeName' and 'action', unless 'baseTypeBatchEdits' is supplied instead.");
                     }
 
-                    return _structural.ModifyBaseType(reason, filePath, typeName, baseTypeName, addRemove, contextSnippet, lineBefore, lineAfter, baseTypeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken);
+                    return ToolCall.RunAsync("ModifyBaseType", _logger, () => _structural.ModifyBaseType(reason, filePath, typeName, baseTypeName, addRemove, contextSnippet, lineBefore, lineAfter, baseTypeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
                 }
 
             default:
