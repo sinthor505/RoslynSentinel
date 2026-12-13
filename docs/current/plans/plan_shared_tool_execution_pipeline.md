@@ -320,6 +320,12 @@ Other risks:
 - [reference_tool_response_pipeline.md](../references/reference_tool_response_pipeline.md)
 - [reference_architecture_map.md](../references/reference_architecture_map.md)
 
+## Decisions (todo review 2026-12-12)
+
+- **Unparked** (the 2026-11-22 trigger was met on 2026-12-07). Re-ground the stale file paths (the apply wrappers now live in
+  `Services.Basic/Refactoring/` and `Tools.Advanced/`), then run plan-design. Why: six copies have drifted
+  (`GenerationTools` records no effects).
+
 ## Decisions (todo review 2026-11-22)
 
 - **Status:** PARKED by the owner until plan_shorten_verification_loop is done (another session is implementing it), so this Large plan runs on the faster loop. D1-D9 were reviewed but not settled; the investigator agreed with every recommendation.

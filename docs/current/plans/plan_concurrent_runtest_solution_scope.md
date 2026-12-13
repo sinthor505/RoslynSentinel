@@ -109,6 +109,8 @@ These answer Q3, Q14, Q21/Q25 and Q28.
   skipped only above 20 failures.
 - **Context:** all-at-once is the P1 configuration, which had 5 contention failures in its run (see "Decision"). The two git
   timeout flakes (`DocTrailerEngineTests`, `ServerBinaryStalenessGitTests`) are handled with this plan.
+- **Todo review (2026-12-12):** re-ground the anchors (Steps 4 and 5 predate Phase 4.2), then mark the plan APPROVED and run
+  it, after plan_build_runtest_result_dtos.
 
 ## Design (rewritten 2026-12-07)
 

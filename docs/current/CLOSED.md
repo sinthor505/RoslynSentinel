@@ -8,6 +8,24 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Unverified wrong-write reports - resolved (2026-12-12)
+
+Unverified wrong-write reports (2026-12-12) - six reports not reproduced (Member remove of one variable in `int a, b;`, containerName dropped by Member, bare-name write creating a new file, ExtractMethod type pick, a Member replace NotFound on a record, ChangeSignature containerName on primary constructors); effort S - [finding W2](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: todo review 2026-12-12: four stale (ExtractMethod pick a702873d; primary-constructor containerName 2153a047; lookup audit examples and bare-name write fixed in source); multi-variable field and Member(replace) of a type moved to their own READY lines
+
+## INBOX lines already fixed - closed at triage (2026-12-12)
+
+Evidence is from two read-only agents reading current source; not re-run.
+
+- RecordSearchOutcome doc comment cited a removed field - ICircuitBreaker.cs:74 now says "that search's match count".
+- value_task transform picked the interface method - the line itself records the fix in plan_resolver_foundation F14.
+- Unused ReadFilePagingLoopTests page constants - no match in the file.
+- ExtractConstant literal fallback and containing-type pick - refuses more than one distinct literal; tracks the type by annotation.
+- ApplyAttributeBatch and ReplaceAttribute picked the first attribute of a kind - both refuse as Ambiguous on more than one match.
+- NamedArguments and QualifyCrefs resolved the wire path directly - both use WriteTargetResolver.ResolveAsync.
+- SemanticFindReplace NRE on parameterless FirstOrDefault - blocker moved to blockers/closed/ on 2026-12-12.
+
 ## Intent selection part B: migrate bare First/Last/Single to the helpers, ban them per project (RS0030), retire the First* ratchet rules - resolved (2026-12-12)
 
 Intent selection, part B: migrate bare First/Last/Single, ban them per project with BannedApiAnalyzers (2026-12-12) - gated on part A; about 800 sites in 17 projects, RS0030 at zero per project, ratchet cut to the indexer rule; effort L - [plan](plans/closed/plan_explicit_intent_selection_migration.md)

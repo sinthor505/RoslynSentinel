@@ -1,12 +1,14 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27, updated 2026-12-07. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+**Status:** DRAFT 2026-11-27, updated 2026-12-12. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
 commits are in each phase under "Steps".
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
+- Todo review (2026-12-12): Phase 4.1e step 6 and Phase 4.2 (73196609) are done. 4.2b runs next, then the 4.3 move. The
+  Phase 4.0b hub plan is written now (its gates are met), leaving out the result-envelope family that step 7 reshapes.
 
 ## Progress
 
