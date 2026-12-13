@@ -915,49 +915,21 @@ public class ScanService
         return scopeName;
     }
     [Produces(DataTag.ApiBaseline)]
-    public async Task<SentinelCallToolResult<object>> ScanBreakingChangesTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ApiBaseline)] List<PublicApiMember> baseline, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
- CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-            var result = await _solutionStructureEngine.DetectBreakingChangesAsync(baseline, projectName, resolvedFilePath, cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ScanBreakingChanges failed");
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanBreakingChanges")
-            };
-        }
-    }
-
-    [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> ScanDuplicateBlocksInClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName)] string className, [ToolOption(ToolOptionTag.Filter)] int minStatements = 4, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> ScanBreakingChangesTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ApiBaseline)] List<PublicApiMember> baseline, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _cloneDetectionEngine.FindDuplicateBlocksInClassAsync(resolvedFilePath, className, minStatements, cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ScanDuplicateBlocksInClass failed for '{ClassName}' in '{FilePathWrapper}'", className, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanDuplicateBlocksInClass")
-            };
-        }
+        var result = await _solutionStructureEngine.DetectBreakingChangesAsync(baseline, projectName, resolvedFilePath, cancellationToken: cancellationToken);
+        return result;
+    }
+
+    [Produces(DataTag.Report)]
+    public async Task<object> ScanDuplicateBlocksInClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName)] string className, [ToolOption(ToolOptionTag.Filter)] int minStatements = 4, // RequestContext<CallToolRequestParams> requestParams = null,
+ CancellationToken cancellationToken = default)
+    {
+        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var result = await _cloneDetectionEngine.FindDuplicateBlocksInClassAsync(resolvedFilePath, className, minStatements, cancellationToken: cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.Report)]

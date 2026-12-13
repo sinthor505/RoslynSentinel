@@ -72,7 +72,7 @@ public class GenerationService
     }
 
     [Produces(DataTag.ResultOnly)]
-    public async Task<SentinelCallToolResult<object>> GenerateHttpClientTool(
+    public async Task<object> GenerateHttpClientTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [ExternalInputRequired(DataTag.ClassName)] string controllerName,
@@ -94,34 +94,14 @@ public class GenerationService
             fileMiss = $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
         }
         if (fileMiss is not null)
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, fileMiss)
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, fileMiss));
 
-        try
-        {
-            var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateHttpClient failed for '{ControllerName}' in '{FilePathWrapper}'", controllerName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateHttpClient")
-            };
-        }
+        var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.ResultOnly)]
-    public async Task<SentinelCallToolResult<object>> GenerateDefaultConfigJsonTool(
+    public async Task<object> GenerateDefaultConfigJsonTool(
         ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: true)] string projectName,
         // RequestContext<CallToolRequestParams> requestParams = null,
@@ -144,36 +124,16 @@ public class GenerationService
         }
         if (!projectExists)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound,
-                    "GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects))
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound,
+                "GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects)));
         }
 
-        try
-        {
-            var result = await _codeGenerationEngine.GenerateDefaultConfigJsonAsync(projectName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result.UpdatedText
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateDefaultConfigJson failed for project '{ProjectName}'", projectName);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateDefaultConfigJson")
-            };
-        }
+        var result = await _codeGenerationEngine.GenerateDefaultConfigJsonAsync(projectName, cancellationToken);
+        return result.UpdatedText;
     }
 
     [Produces(DataTag.ResultOnly)]
-    public async Task<SentinelCallToolResult<object>> InterpolateStringSafeTool(
+    public async Task<object> InterpolateStringSafeTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
@@ -197,29 +157,9 @@ public class GenerationService
             interpFileMiss = $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
         }
         if (interpFileMiss is not null)
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, interpFileMiss)
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, interpFileMiss));
 
-        try
-        {
-            var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "InterpolateStringSafe failed in '{FilePathWrapper}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InterpolateStringSafe")
-            };
-        }
+        var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        return result;
     }
 }

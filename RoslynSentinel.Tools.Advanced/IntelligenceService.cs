@@ -38,98 +38,38 @@ public class IntelligenceService
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetComprehensiveHealthReportTool(ToolCallReason reason, List<HealthEngineType>? engines = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Offset)] int offset = 0, [ToolOption(ToolOptionTag.ResultLimit)] int limit = 10, [ToolOption(ToolOptionTag.Timeout)] int timeoutSeconds = 25, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetComprehensiveHealthReportTool(ToolCallReason reason, List<HealthEngineType>? engines = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Offset)] int offset = 0, [ToolOption(ToolOptionTag.ResultLimit)] int limit = 10, [ToolOption(ToolOptionTag.Timeout)] int timeoutSeconds = 25, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _healthOrchestrationEngine.GenerateComprehensiveHealthReportAsync(engines, projectName, filePath, offset, limit, timeoutSeconds, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetComprehensiveHealthReport failed");
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetComprehensiveHealthReport")
-            };
-        }
+        var result = await _healthOrchestrationEngine.GenerateComprehensiveHealthReportAsync(engines, projectName, filePath, offset, limit, timeoutSeconds, cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetSolutionMetricsTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ProjectName)] string? projectName = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetSolutionMetricsTool(ToolCallReason reason, [ExternalInputRequired(DataTag.ProjectName)] string? projectName = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var result = await _metricsEngine.GetSolutionMetricsAsync(projectName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetSolutionMetrics failed");
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetSolutionMetrics")
-            };
-        }
+        var result = await _metricsEngine.GetSolutionMetricsAsync(projectName, cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetCodeInventoryTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetCodeInventoryTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var results = await _inventoryEngine.GetCodeInventoryAsync(resolvedFilePath, cancellationToken);
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = results };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetCodeInventory failed for '{FilePathWrapper}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetCodeInventory")
-            };
-        }
+        var results = await _inventoryEngine.GetCodeInventoryAsync(resolvedFilePath, cancellationToken);
+        return results;
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetDiRegistrationsTool(ToolCallReason reason, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Filter)] string? lifetimeFilter = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetDiRegistrationsTool(ToolCallReason reason, [Consumes(DataTag.ProjectName)] string? projectName = null, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.Filter)] string? lifetimeFilter = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _dependencyInjectionEngine.FindDiRegistrationsAsync(projectName, resolvedFilePath, lifetimeFilter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetDiRegistrations failed");
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetDiRegistrations")
-            };
-        }
+        var result = await _dependencyInjectionEngine.FindDiRegistrationsAsync(projectName, resolvedFilePath, lifetimeFilter, cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.ResultOnly)]
@@ -194,38 +134,18 @@ public class IntelligenceService
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<string>> PreviewMoveFileToNamespaceFolderTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<string> PreviewMoveFileToNamespaceFolderTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
+        var result = await _solutionStructureEngine.PreviewMoveFileToNamespaceFolderAsync(resolvedFilePath, cancellationToken);
+        // NoCandidatesFound means the file is already in its namespace folder: an idempotent no-op, not an error.
+        if (result.IsError && result.Outcome != EditOutcome.NoCandidatesFound)
         {
-            var result = await _solutionStructureEngine.PreviewMoveFileToNamespaceFolderAsync(resolvedFilePath, cancellationToken);
-            // NoCandidatesFound means the file is already in its namespace folder: an idempotent no-op, not an error.
-            if (result.IsError && result.Outcome != EditOutcome.NoCandidatesFound)
-            {
-                return new SentinelCallToolResult<string>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(result.Code ?? ToolErrorCode.Exception, result.Message ?? "PreviewMoveFileToNamespaceFolder failed.")
-                };
-            }
+            throw new ResultErrorException(new ResultError(result.Code ?? ToolErrorCode.Exception, result.Message ?? "PreviewMoveFileToNamespaceFolder failed."));
+        }
 
-            return new SentinelCallToolResult<string>
-            {
-                IsError = false,
-                SuccessData = result.ToJsonSummary()
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "PreviewMoveFileToNamespaceFolder failed for '{FilePathWrapper}'", resolvedFilePath);
-            return new SentinelCallToolResult<string>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "PreviewMoveFileToNamespaceFolder")
-            };
-        }
+        return result.ToJsonSummary();
     }
 
     [Produces(DataTag.Report)]

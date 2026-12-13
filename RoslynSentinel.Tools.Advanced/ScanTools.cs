@@ -53,13 +53,13 @@ public class ScanTools
     [Produces(DataTag.ApiBaseline)]
     [Description("Compares a captured API baseline against current code and reports breaking changes.")]
     public Task<SentinelCallToolResult<object>> ScanBreakingChangesTool([Description(ToolParams.Reason)] ToolCallReason reason, [Description("From GetPublicApiSurface(persistBaseline: true).")][ExternalInputRequired(DataTag.ApiBaseline)] List<PublicApiMember> baseline, [Description("Scope to the project the baseline was captured from.")][Consumes(DataTag.ProjectName)] string? projectName = null, [Description("Scope to the file the baseline was captured from.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, // RequestContext<CallToolRequestParams> requestParams = null,
- CancellationToken cancellationToken = default) => _scanService.ScanBreakingChangesTool(reason, baseline, projectName, filePath, cancellationToken);
+ CancellationToken cancellationToken = default) => ToolCall.RunAsync("ScanBreakingChanges", _logger, () => _scanService.ScanBreakingChangesTool(reason, baseline, projectName, filePath, cancellationToken));
 
     [McpServerTool(Name = "ScanDuplicateBlocksInClass", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Finds duplicate statement sequences within a single class's methods via structural hashing.")]
     public Task<SentinelCallToolResult<object>> ScanDuplicateBlocksInClassTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ClassName)] string className, [Description("Minimum statement-sequence length to report. Lower finds more/smaller clones.")][ToolOption(ToolOptionTag.Filter)] int minStatements = 4, // RequestContext<CallToolRequestParams> requestParams = null,
- CancellationToken cancellationToken = default) => _scanService.ScanDuplicateBlocksInClassTool(reason, filePath, className, minStatements, cancellationToken);
+ CancellationToken cancellationToken = default) => ToolCall.RunAsync("ScanDuplicateBlocksInClass", _logger, () => _scanService.ScanDuplicateBlocksInClassTool(reason, filePath, className, minStatements, cancellationToken));
 
     [McpServerTool(Name = "GetPublicApiSurface")]
     [Produces(DataTag.Report)]

@@ -100,7 +100,7 @@ public class GenerationTools
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [ExternalInputRequired(DataTag.ClassName)] string controllerName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _generationService.GenerateHttpClientTool(reason, filePath, controllerName, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GenerateHttpClient", _logger, () => _generationService.GenerateHttpClientTool(reason, filePath, controllerName, cancellationToken));
 
     [McpServerTool(Name = "GenerateDefaultConfigJson")]
     [Produces(DataTag.ResultOnly)]
@@ -109,7 +109,7 @@ public class GenerationTools
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: true)] string projectName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _generationService.GenerateDefaultConfigJsonTool(reason, projectName, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GenerateDefaultConfigJson", _logger, () => _generationService.GenerateDefaultConfigJsonTool(reason, projectName, cancellationToken));
 
     [McpServerTool(Name = "InterpolateString")]
     [Produces(DataTag.ResultOnly)]
@@ -124,7 +124,7 @@ public class GenerationTools
         [Description(ToolParams.LineAfter)]
         [Consumes(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _generationService.InterpolateStringSafeTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("InterpolateStringSafe", _logger, () => _generationService.InterpolateStringSafeTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken));
 
     public async Task<SentinelCallToolResult<object>> GenerateMapping(
         string filePath,

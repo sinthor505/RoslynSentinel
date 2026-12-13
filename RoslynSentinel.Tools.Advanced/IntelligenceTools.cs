@@ -40,25 +40,25 @@ public class IntelligenceTools
     [Produces(DataTag.Report)]
     [Description("Generates a paged health report across one or more engines (Structure, Modernization, Performance, Safety, Architecture).")]
     public Task<SentinelCallToolResult<object>> GetComprehensiveHealthReportTool([Description(ToolParams.Reason)] ToolCallReason reason, [Description("Engines to include. Omit for all.")] List<HealthEngineType>? engines = null, [Description("Restricts to one project. Omit for the whole solution.")][Consumes(DataTag.ProjectName)] string? projectName = null, [Description("Restricts to one file. Omit for the whole solution.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Description("Number of project results to skip before taking limit.")][ToolOption(ToolOptionTag.Offset)] int offset = 0, [Description("Maximum number of project results to return.")][ToolOption(ToolOptionTag.ResultLimit)] int limit = 10, [Description("Maximum seconds to spend before returning partial results.")][ToolOption(ToolOptionTag.Timeout)] int timeoutSeconds = 25, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.GetComprehensiveHealthReportTool(reason, engines, projectName, filePath, offset, limit, timeoutSeconds, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetComprehensiveHealthReport", _logger, () => _intelligenceService.GetComprehensiveHealthReportTool(reason, engines, projectName, filePath, offset, limit, timeoutSeconds, cancellationToken));
 
     [McpServerTool(Name = "GetSolutionMetrics", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns deep metrics for the solution or a single project.")]
     public Task<SentinelCallToolResult<object>> GetSolutionMetricsTool([Description(ToolParams.Reason)] ToolCallReason reason, [Description("Restricts to one project. Omit for the whole solution.")][ExternalInputRequired(DataTag.ProjectName)] string? projectName = null, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.GetSolutionMetricsTool(reason, projectName, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetSolutionMetrics", _logger, () => _intelligenceService.GetSolutionMetricsTool(reason, projectName, cancellationToken));
 
     [McpServerTool(Name = "GetCodeInventory", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns a structured inventory of namespaces, classes, methods, and properties in a file.")]
     public Task<SentinelCallToolResult<object>> GetCodeInventoryTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.GetCodeInventoryTool(reason, filePath, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetCodeInventory", _logger, () => _intelligenceService.GetCodeInventoryTool(reason, filePath, cancellationToken));
 
     [McpServerTool(Name = "GetDiRegistrations", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Scans for DI registrations (AddSingleton/AddScoped/AddTransient) across the solution or a scoped project/file.")]
     public Task<SentinelCallToolResult<object>> GetDiRegistrationsTool([Description(ToolParams.Reason)] ToolCallReason reason, [Description("Restricts to one project. Omit for the whole solution.")][Consumes(DataTag.ProjectName)] string? projectName = null, [Description("Restricts to one file. Omit for the whole solution.")][Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [Description("Filters by lifetime (Singleton/Scoped/Transient). Omit for all.")][ToolOption(ToolOptionTag.Filter)] string? lifetimeFilter = null, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.GetDiRegistrationsTool(reason, projectName, filePath, lifetimeFilter, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetDiRegistrations", _logger, () => _intelligenceService.GetDiRegistrationsTool(reason, projectName, filePath, lifetimeFilter, cancellationToken));
 
     [McpServerTool(Name = "GetCallGraph", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
@@ -70,7 +70,7 @@ public class IntelligenceTools
     [Produces(DataTag.Report)]
     [Description("Returns the folder path a file should reside in based on its declared namespace.")]
     public Task<SentinelCallToolResult<string>> PreviewMoveFileToNamespaceFolderTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.PreviewMoveFileToNamespaceFolderTool(reason, filePath, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("PreviewMoveFileToNamespaceFolder", _logger, () => _intelligenceService.PreviewMoveFileToNamespaceFolderTool(reason, filePath, cancellationToken));
 
     [McpServerTool(Name = "TraceVariableLifetime", ReadOnly = true)]
     [Produces(DataTag.Report)]

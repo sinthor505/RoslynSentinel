@@ -65,7 +65,7 @@ public class AsyncifyService
 
     [Produces(DataTag.MigrationCandidate)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName is required when scope=project; filePath is required when scope=file (and skips the flag phase). Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> ScanAsyncMigrationCandidatesTool(
+    public async Task<object> ScanAsyncMigrationCandidatesTool(
         ToolCallReason reason,
         ToolScope scope = ToolScope.solution,
         string? projectName = null,
@@ -92,31 +92,19 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates"));
         }
 
         // ── auto-flag phase (skipped for file scope or when forceRescan=false) ──
         var scopedProjectName = scope == ToolScope.project ? projectName : null;
         if (scope == ToolScope.file && string.IsNullOrEmpty(filePath))
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.InvalidArgument, "scope=\"file\" requires a filePath.")
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "scope=\"file\" requires a filePath."));
         }
         FilePathWrapper scopedFilePath = resolvedFilePath;
         BatchResultSummary? flagPhaseResult = null;
@@ -145,19 +133,7 @@ public class AsyncifyService
             }
             catch (ToolInvalidArgumentException ex)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(MigrationErrorCode.InvalidArgument, ex.Message)
-                };
-            }
-            catch (Exception ex)
-            {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates")
-                };
+                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
 
             // B7: apply minScore before aggregation -> TotalCandidates reflects post-filter count
@@ -232,7 +208,7 @@ public class AsyncifyService
                                    summaryJson.Length);
             }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = summary };
+            return summary;
         }
         else
         {
@@ -245,19 +221,7 @@ public class AsyncifyService
             }
             catch (ToolInvalidArgumentException ex)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(MigrationErrorCode.InvalidArgument, ex.Message)
-                };
-            }
-            catch (Exception ex)
-            {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates")
-                };
+                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
 
             // ── paginate ──────────────────────────────────────────────────────
@@ -270,18 +234,14 @@ public class AsyncifyService
             int endOffset = offset + page.Count;
 
             // ── inline result ─────────────────────────────────────────────────
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = new MigrationCandidatePageResult(page, totalCount, endOffset < totalCount ? endOffset : null),
-            };
+            return new MigrationCandidatePageResult(page, totalCount, endOffset < totalCount ? endOffset : null);
         }
     }
 
     // ── get_async_migration_progress ─────────────────────────────────────────
 
     [Produces(DataTag.AsyncMigrationProgressReport)]
-    public async Task<SentinelCallToolResult<AsyncMigrationProgressReport>> GetAsyncMigrationProgressTool(
+    public async Task<AsyncMigrationProgressReport> GetAsyncMigrationProgressTool(
         ToolCallReason reason,
         [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
         // RequestContext<CallToolRequestParams> requestParams = null,        
@@ -294,40 +254,17 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<AsyncMigrationProgressReport>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<AsyncMigrationProgressReport>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetAsyncMigrationProgress")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetAsyncMigrationProgress"));
         }
 
-        try
-        {
-            var report = await _antiPatternEngine
-                .GetAsyncMigrationProgressAsync(projectName, cancellationToken);
-            return new SentinelCallToolResult<AsyncMigrationProgressReport>
-            {
-                IsError = false,
-                SuccessData = report
-            };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<AsyncMigrationProgressReport>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetAsyncMigrationProgress")
-            };
-        }
+        var report = await _antiPatternEngine
+            .GetAsyncMigrationProgressAsync(projectName, cancellationToken);
+        return report;
     }
 
     // ── flag_migration_candidates ─────────────────────────────────────────────
@@ -335,7 +272,7 @@ public class AsyncifyService
     // ── FlagAsyncMigrationCandidates: internal use only (not exposed as MCP tool) ──
     // Flagging is now integrated into ScanAsyncMigrationCandidatesTool (autoFlag=true, default).
     // Use scan_migration_candidates for the standard workflow.
-    public async Task<SentinelCallToolResult<BatchResultSummary>> FlagAsyncMigrationCandidates(
+    public async Task<BatchResultSummary> FlagAsyncMigrationCandidates(
         string scope = "project",
         List<FlagCandidateTarget>? flagTargets = null,
         string? projectName = null,
@@ -357,67 +294,44 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "FlagAsyncMigrationCandidates")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "FlagAsyncMigrationCandidates"));
         }
 
         if (scope == "targets" && (flagTargets == null || flagTargets.Count == 0))
-            return new SentinelCallToolResult<BatchResultSummary>
+            return new BatchResultSummary
             {
-                IsError = false,
-                SuccessData = new BatchResultSummary
-                {
-                    Severity = "ok",
-                    Directive = $"scope=\"targets\" requires flagTargets to be non-empty - no methods were flagged. " +
-                                $"Provide a flagTargets list, or omit scope to use autonomous project-wide discovery (default minScore={DefaultMinScore}).",
-                    DirectiveKind = DirectiveKind.ReviewRequired,
-                }
+                Severity = "ok",
+                Directive = $"scope=\"targets\" requires flagTargets to be non-empty - no methods were flagged. " +
+                            $"Provide a flagTargets list, or omit scope to use autonomous project-wide discovery (default minScore={DefaultMinScore}).",
+                DirectiveKind = DirectiveKind.ReviewRequired,
             };
 
-        try
-        {
-            var result = await FlagMigrationCandidatesCore(
-                new FlagCandidatesInput
-                {
-                    Scope = scope,
-                    Targets = flagTargets,
-                    ProjectName = projectName,
-                    Pattern = pattern.ToString(),
-                    MinScore = minScore,
-                    DryRun = dryRun,
-                    ForceRescan = forceRescan,
-                },
-                progress.ToEngineProgress(),
-                cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
+        var result = await FlagMigrationCandidatesCore(
+            new FlagCandidatesInput
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "FlagAsyncMigrationCandidates")
-            };
-        }
+                Scope = scope,
+                Targets = flagTargets,
+                ProjectName = projectName,
+                Pattern = pattern.ToString(),
+                MinScore = minScore,
+                DryRun = dryRun,
+                ForceRescan = forceRescan,
+            },
+            progress.ToEngineProgress(),
+            cancellationToken);
+        return result;
     }
 
     // ── remove_migration_candidates ──────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: filePath is required when scope=file; projectName only applies when scope=project (null there means the whole solution). Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<BatchResultSummary>> ClearAsyncMigrationCandidateFlagsTool(
+    public async Task<BatchResultSummary> ClearAsyncMigrationCandidateFlagsTool(
         ToolCallReason reason,
         ToolScope scope = ToolScope.project,
         string? projectName = null,
@@ -434,119 +348,87 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ClearAsyncMigrationCandidateFlags")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ClearAsyncMigrationCandidateFlags"));
         }
 
-        try
+        FilePathWrapper? resolvedFilePath = null;
+        if (scope == ToolScope.file)
         {
-            FilePathWrapper? resolvedFilePath = null;
-            if (scope == ToolScope.file)
+            if (string.IsNullOrEmpty(filePath))
+                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument,
+                              "scope=\"file\" requires a filePath."));
+            resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        }
+
+        var engineResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
+            projectName: scope == ToolScope.project ? projectName : null,
+            filePath: resolvedFilePath.HasValue ? (string)resolvedFilePath.Value : null,
+            pattern: pattern,
+            dryRun: dryRun,
+            cancellationToken: cancellationToken);
+
+        if (!dryRun && engineResult.Changes.Count > 0)
+        {
+            var applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
+            if (applyResult.IsError)
             {
-                if (string.IsNullOrEmpty(filePath))
-                    return new SentinelCallToolResult<BatchResultSummary>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(MigrationErrorCode.InvalidArgument,
-                                      "scope=\"file\" requires a filePath.")
-                    };
-                resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+                throw new ResultErrorException(new ResultError(applyResult.Code!,
+                              $"Flag removal was refused: {applyResult.Summary}"));
             }
+        }
 
-            var engineResult = await _asyncOptimizationEngine.RemoveMigrationCandidatesAsync(
-                projectName: scope == ToolScope.project ? projectName : null,
-                filePath: resolvedFilePath.HasValue ? (string)resolvedFilePath.Value : null,
-                pattern: pattern,
-                dryRun: dryRun,
-                cancellationToken: cancellationToken);
+        var items = engineResult.Removed.Select(r => new OperationItemRecord
+        {
+            FilePath = r.FilePath,
+            MethodName = r.MethodName,
+            Outcome = dryRun ? ItemRecordOutcome.Skipped : ItemRecordOutcome.Succeeded,
+            Reason = dryRun ? $"dry_run - would remove [{r.RemovedPattern}]"
+                            : $"removed [{r.RemovedPattern}]",
+        }).ToList();
 
-            if (!dryRun && engineResult.Changes.Count > 0)
-            {
-                var applyResult = await _workspaceManager.ApplyProposedChangesAsync(engineResult.Changes, validateChanges: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
-                if (applyResult.IsError)
-                {
-                    return new SentinelCallToolResult<BatchResultSummary>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(applyResult.Code!,
-                                      $"Flag removal was refused: {applyResult.Summary}")
-                    };
-                }
-            }
+        _workspaceManager.RecordBatchOutcome(
+            succeeded: dryRun ? 0 : engineResult.TotalRemoved,
+            failed: 0, rolledBack: 0, skipped: dryRun ? engineResult.TotalRemoved : 0);
 
-            var items = engineResult.Removed.Select(r => new OperationItemRecord
-            {
-                FilePath = r.FilePath,
-                MethodName = r.MethodName,
-                Outcome = dryRun ? ItemRecordOutcome.Skipped : ItemRecordOutcome.Succeeded,
-                Reason = dryRun ? $"dry_run - would remove [{r.RemovedPattern}]"
-                                : $"removed [{r.RemovedPattern}]",
-            }).ToList();
+        var changeId = Guid.NewGuid().ToString("N")[..8];
+        var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
+            _workspaceManager, "remove_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
 
-            _workspaceManager.RecordBatchOutcome(
+        var patternLabel = pattern == null ? "all patterns" : $"pattern={pattern}";
+        var directive = engineResult.TotalRemoved == 0
+            ? $"No [MigrationCandidate] attributes found for {patternLabel}. Nothing was changed."
+            : dryRun
+                ? $"dry_run: {engineResult.TotalRemoved} attribute(s) would be removed from {engineResult.FilesModified} file(s). Re-run with dryRun=false to apply."
+                : $"Removed {engineResult.TotalRemoved} [MigrationCandidate] attribute(s) from {engineResult.FilesModified} file(s). " +
+                  $"Run flag_migration_candidates(scope=\"project\", forceRescan=true) to re-score all methods.";
+
+        return new BatchResultSummary
+        {
+            BlobName = blobName,
+            ChangeId = changeId,
+            Succeeded = dryRun ? 0 : engineResult.TotalRemoved,
+            Skipped = dryRun ? engineResult.TotalRemoved : 0,
+            Failed = 0,
+            Attempted = engineResult.TotalRemoved,
+            Severity = "ok",
+            Directive = directive,
+            DirectiveKind = BatchResultSummary.DeriveDirectiveKind(
                 succeeded: dryRun ? 0 : engineResult.TotalRemoved,
-                failed: 0, rolledBack: 0, skipped: dryRun ? engineResult.TotalRemoved : 0);
-
-            var changeId = Guid.NewGuid().ToString("N")[..8];
-            var blobName = await OperationBlobWriter.WriteBatchBlobOrTripAsync(
-                _workspaceManager, "remove_migration_candidates", changeId, items, _workspaceManager.GetSolutionRoot(), _logger, cancellationToken);
-
-            var patternLabel = pattern == null ? "all patterns" : $"pattern={pattern}";
-            var directive = engineResult.TotalRemoved == 0
-                ? $"No [MigrationCandidate] attributes found for {patternLabel}. Nothing was changed."
-                : dryRun
-                    ? $"dry_run: {engineResult.TotalRemoved} attribute(s) would be removed from {engineResult.FilesModified} file(s). Re-run with dryRun=false to apply."
-                    : $"Removed {engineResult.TotalRemoved} [MigrationCandidate] attribute(s) from {engineResult.FilesModified} file(s). " +
-                      $"Run flag_migration_candidates(scope=\"project\", forceRescan=true) to re-score all methods.";
-
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = false,
-                SuccessData = new BatchResultSummary
-                {
-                    BlobName = blobName,
-                    ChangeId = changeId,
-                    Succeeded = dryRun ? 0 : engineResult.TotalRemoved,
-                    Skipped = dryRun ? engineResult.TotalRemoved : 0,
-                    Failed = 0,
-                    Attempted = engineResult.TotalRemoved,
-                    Severity = "ok",
-                    Directive = directive,
-                    DirectiveKind = BatchResultSummary.DeriveDirectiveKind(
-                        succeeded: dryRun ? 0 : engineResult.TotalRemoved,
-                        failed: 0,
-                        skipped: dryRun ? engineResult.TotalRemoved : 0),
-                    BreakerOpen = false,
-                }
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ClearAsyncMigrationCandidateFlags failed");
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ClearAsyncMigrationCandidateFlags")
-            };
-        }
+                failed: 0,
+                skipped: dryRun ? engineResult.TotalRemoved : 0),
+            BreakerOpen = false,
+        };
     }
 
     // ── bridge_async_methods ──────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<BridgeAsyncMethodsResult>> BridgeAsyncMethodsTool(
+    public async Task<BridgeAsyncMethodsResult> BridgeAsyncMethodsTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
         bool dryRun = false,
@@ -566,64 +448,37 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BridgeAsyncMethodsResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BridgeAsyncMethodsResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "BridgeAsyncMethods")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "BridgeAsyncMethods"));
         }
 
         if (targets == null || targets.Count == 0)
-            return new SentinelCallToolResult<BridgeAsyncMethodsResult>
+            return new BridgeAsyncMethodsResult
             {
-                IsError = false,
-                SuccessData = new BridgeAsyncMethodsResult
-                {
-                    Summary = new BatchResultSummary { Directive = "targets was empty - no methods processed. Call scan_migration_candidates(summarize: true) first to discover and flag candidates.", DirectiveKind = DirectiveKind.ReviewRequired },
-                    SuggestedUpliftTargets = new List<UpliftTarget>()
-                }
+                Summary = new BatchResultSummary { Directive = "targets was empty - no methods processed. Call scan_migration_candidates(summarize: true) first to discover and flag candidates.", DirectiveKind = DirectiveKind.ReviewRequired },
+                SuggestedUpliftTargets = new List<UpliftTarget>()
             };
 
-        try
+        var (summary, suggestedUpliftTargets) = await BridgeAsyncMethodsCore(
+            new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
+            propagateCancellationTokens,
+            progress.ToEngineProgress(),
+            cancellationToken);
+        return new BridgeAsyncMethodsResult
         {
-            var (summary, suggestedUpliftTargets) = await BridgeAsyncMethodsCore(
-                new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
-                propagateCancellationTokens,
-                progress.ToEngineProgress(),
-                cancellationToken);
-            return new SentinelCallToolResult<BridgeAsyncMethodsResult>
-            {
-                IsError = false,
-                SuccessData = new BridgeAsyncMethodsResult
-                {
-                    Summary = summary,
-                    SuggestedUpliftTargets = suggestedUpliftTargets,
-                }
-            };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BridgeAsyncMethodsResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "BridgeAsyncMethods")
-            };
-        }
+            Summary = summary,
+            SuggestedUpliftTargets = suggestedUpliftTargets,
+        };
     }
 
     // ── uplift_callers ────────────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<UpliftCallersResult>> UpliftCallersTool(
+    public async Task<UpliftCallersResult> UpliftCallersTool(
         ToolCallReason reason,
         List<UpliftTarget> targets,
         bool dryRun = false,
@@ -643,70 +498,43 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<UpliftCallersResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<UpliftCallersResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "UpliftCallers")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "UpliftCallers"));
         }
 
         if (targets == null || targets.Count == 0)
-            return new SentinelCallToolResult<UpliftCallersResult>
+            return new UpliftCallersResult
             {
-                IsError = false,
-                SuccessData = new UpliftCallersResult
-                {
-                    Summary = new BatchResultSummary { Directive = "targets was empty - no callers uplifted. Pass SuggestedUpliftTargets from BridgeAsyncMethods as targets, or use the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired },
-                    SuggestedPropagateTargets = new List<BatchTarget>()
-                }
+                Summary = new BatchResultSummary { Directive = "targets was empty - no callers uplifted. Pass SuggestedUpliftTargets from BridgeAsyncMethods as targets, or use the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired },
+                SuggestedPropagateTargets = new List<BatchTarget>()
             };
 
-        try
-        {
-            (BatchResultSummary summary, List<BatchTarget> suggestedPropagateTargets, OperationSummary operationSummary) = await UpliftCallersCore(
-                new RunUpliftInput
-                {
-                    Targets = targets,
-                    DryRun = dryRun,
-                    MaxCallersPerMethod = maxCallersPerMethod,
-                    PropagateCancellationTokens = propagateCancellationTokens,
-                },
-                progress.ToEngineProgress(),
-                cancellationToken);
-            return new SentinelCallToolResult<UpliftCallersResult>
+        (BatchResultSummary summary, List<BatchTarget> suggestedPropagateTargets, OperationSummary operationSummary) = await UpliftCallersCore(
+            new RunUpliftInput
             {
-                IsError = false,
-                SuccessData = new UpliftCallersResult
-                {
-                    Summary = summary,
-                    SuggestedPropagateTargets = suggestedPropagateTargets,
-                    OperationSummary = operationSummary,
-                }
-            };
-        }
-        catch (Exception ex)
+                Targets = targets,
+                DryRun = dryRun,
+                MaxCallersPerMethod = maxCallersPerMethod,
+                PropagateCancellationTokens = propagateCancellationTokens,
+            },
+            progress.ToEngineProgress(),
+            cancellationToken);
+        return new UpliftCallersResult
         {
-            return new SentinelCallToolResult<UpliftCallersResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "UpliftCallers")
-            };
-        }
+            Summary = summary,
+            SuggestedPropagateTargets = suggestedPropagateTargets,
+            OperationSummary = operationSummary,
+        };
     }
 
     // ── propagate_cancellation_token ──────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<BatchResultSummary>> PropagateCancellationTokenTool(
+    public async Task<BatchResultSummary> PropagateCancellationTokenTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
         bool dryRun = false,
@@ -725,52 +553,29 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "PropagateCancellationToken")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "PropagateCancellationToken"));
         }
 
         if (targets == null || targets.Count == 0)
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = false,
-                SuccessData = new BatchResultSummary { Directive = "targets was empty - no files processed. Pass SuggestedPropagateTargets from UpliftCallers as targets, or specify files explicitly. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired }
-            };
+            return new BatchResultSummary { Directive = "targets was empty - no files processed. Pass SuggestedPropagateTargets from UpliftCallers as targets, or specify files explicitly. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired };
 
-        try
-        {
-            var result = await PropagateCancellationTokenCore(
-                new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
-                progress.ToEngineProgress(),
-                cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "PropagateCancellationToken")
-            };
-        }
+        var result = await PropagateCancellationTokenCore(
+            new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
+            progress.ToEngineProgress(),
+            cancellationToken);
+        return result;
     }
 
     // ── add_cancellation_token ────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
     [Produces(DataTag.CancellationTokenSlot, Preference = 100)]
-    public async Task<SentinelCallToolResult<BatchResultSummary>> AddCancellationTokenTool(
+    public async Task<BatchResultSummary> AddCancellationTokenTool(
         ToolCallReason reason,
         List<BatchTarget> targets,
         bool dryRun = false,
@@ -789,51 +594,28 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AddCancellationToken")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "AddCancellationToken"));
         }
 
         if (targets == null || targets.Count == 0)
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = false,
-                SuccessData = new BatchResultSummary { Directive = "targets was empty - no files processed. Specify the files (FilePathWrapper) where CancellationToken parameters should be added. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired }
-            };
+            return new BatchResultSummary { Directive = "targets was empty - no files processed. Specify the files (FilePathWrapper) where CancellationToken parameters should be added. Prefer the asyncify macro.", DirectiveKind = DirectiveKind.ReviewRequired };
 
-        try
-        {
-            var result = await AddCancellationTokenCore(
-                new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
-                progress.ToEngineProgress(),
-                cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AddCancellationToken")
-            };
-        }
+        var result = await AddCancellationTokenCore(
+            new BatchTargetInput { Targets = targets, DryRun = dryRun, MaxItems = maxItems },
+            progress.ToEngineProgress(),
+            cancellationToken);
+        return result;
     }
 
     // ── extract_event_handlers ────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<BatchResultSummary>> ExtractEventHandlersTool(
+    public async Task<BatchResultSummary> ExtractEventHandlersTool(
         ToolCallReason reason,
         List<HandlerExtractTarget> targets,
         bool dryRun = false,
@@ -851,48 +633,25 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractEventHandlers")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractEventHandlers"));
         }
 
         if (targets == null || targets.Count == 0)
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = false,
-                SuccessData = new BatchResultSummary { Directive = "targets was empty - no handlers extracted. Call scan_migration_candidates(pattern: \"HandlerExtractCandidate\") to find candidates, then pass them as targets. Prefer the asyncify macro for auto-extraction.", DirectiveKind = DirectiveKind.ReviewRequired }
-            };
+            return new BatchResultSummary { Directive = "targets was empty - no handlers extracted. Call scan_migration_candidates(pattern: \"HandlerExtractCandidate\") to find candidates, then pass them as targets. Prefer the asyncify macro for auto-extraction.", DirectiveKind = DirectiveKind.ReviewRequired };
 
-        try
-        {
-            var result = await HandlerExtractCore(targets, dryRun, progress.ToEngineProgress(), cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractEventHandlers")
-            };
-        }
+        var result = await HandlerExtractCore(targets, dryRun, progress.ToEngineProgress(), cancellationToken);
+        return result;
     }
 
     // ── event_handlers_to_async ───────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<BatchResultSummary>> EventHandlersToAsyncTool(
+    public async Task<BatchResultSummary> EventHandlersToAsyncTool(
         ToolCallReason reason,
         string? projectName = null,
         bool dryRun = false,
@@ -912,42 +671,23 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "EventHandlersToAsync")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "EventHandlersToAsync"));
         }
 
-        try
-        {
-            var result = await HandlerToAsyncCore(
-                projectName, dryRun, maxItems, propagateCancellationTokens, progress.ToEngineProgress(), cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "EventHandlersToAsync")
-            };
-        }
+        var result = await HandlerToAsyncCore(
+            projectName, dryRun, maxItems, propagateCancellationTokens, progress.ToEngineProgress(), cancellationToken);
+        return result;
     }
 
     // ── asyncify (macro) ──────────────────────────────────────────────────────
 
     [Produces(DataTag.BatchResultSummary)]
-    public async Task<SentinelCallToolResult<BatchResultSummary>> AsyncifyTool(
+    public async Task<BatchResultSummary> AsyncifyTool(
         ToolCallReason reason,
         string? projectName = null,
         List<FlagCandidateTarget>? methodTargets = null,
@@ -974,50 +714,31 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<BatchResultSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Asyncify")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "Asyncify"));
         }
 
-        try
-        {
-            var result = await AsyncifyCore(
-                new AsyncifyInput
-                {
-                    ProjectName = projectName,
-                    MethodTargets = methodTargets,
-                    Exclusions = exclusions,
-                    DryRun = dryRun,
-                    PropagateCancellationTokens = propagateCancellationTokens,
-                    MaxMethods = maxMethods,
-                    MaxCallersPerMethod = maxCallersPerMethod,
-                    MinScore = minScore,
-                    ScoreThreshold = scoreThreshold,
-                    MaxRuntimeSeconds = maxRuntimeSeconds,
-                    MaxIterations = maxIterations,
-                },
-                progress.ToEngineProgress(), cancellationToken);
-            return new SentinelCallToolResult<BatchResultSummary> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<BatchResultSummary>
+        var result = await AsyncifyCore(
+            new AsyncifyInput
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Asyncify")
-            };
-        }
+                ProjectName = projectName,
+                MethodTargets = methodTargets,
+                Exclusions = exclusions,
+                DryRun = dryRun,
+                PropagateCancellationTokens = propagateCancellationTokens,
+                MaxMethods = maxMethods,
+                MaxCallersPerMethod = maxCallersPerMethod,
+                MinScore = minScore,
+                ScoreThreshold = scoreThreshold,
+                MaxRuntimeSeconds = maxRuntimeSeconds,
+                MaxIterations = maxIterations,
+            },
+            progress.ToEngineProgress(), cancellationToken);
+        return result;
     }
 
     // ── AsyncifyLoopTool (debug/test harness) ─────────────────────────────────────
@@ -1206,17 +927,13 @@ public class AsyncifyService
         };
     }
 
-    public async Task<SentinelCallToolResult<LedgerSnapshot>> ResetAsyncMigrationStateTool(
+    public async Task<LedgerSnapshot> ResetAsyncMigrationStateTool(
         ToolCallReason reason,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         await _ledger.ResetAsync();
-        return new SentinelCallToolResult<LedgerSnapshot>
-        {
-            IsError = false,
-            SuccessData = _ledger.GetSnapshot(),
-        };
+        return _ledger.GetSnapshot();
     }
 
     // ── internal core implementations ─────────────────────────────────────────

@@ -76,151 +76,75 @@ public class AdvancedRefactoringService
     private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), createsFiles: createsFiles);
 
     [Produces(DataTag.ChangeId)]
-    public async Task<SentinelCallToolResult<object>> ConvertAnonymousToNamedTool(ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> ConvertAnonymousToNamedTool(ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
-        {
-            var changes = await _advancedStructuralEngine.ConvertAnonymousToNamedAsync(resolvedFilePath, newClassName, cancellationToken: cancellationToken);
-            if (changes.Count == 0)
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, $"ConvertAnonymousToNamed: no anonymous object found in '{resolvedFilePath}'.")
-                };
-            // Not wired into MemberChangedContentResult: the generated class's text isn't caller-
-            // supplied or separately exposed -> ConvertAnonymousToNamedAsync only returns the whole-file
-            // Changes dict, so showing just the new class declaration here would mean duplicating its
-            // formatting logic. Revisit only if that engine method starts returning the new class's text
-            // alongside the file changes.
-            var apply = await ValidateAndApplyAsync(changes, $"Convert anonymous object to '{newClassName}'.", "ConvertAnonymousToNamed", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ConvertAnonymousToNamed failed for '{NewClassName}' in '{FilePathWrapper}'", newClassName, resolvedFilePath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ConvertAnonymousToNamed")
-            };
-        }
+        var changes = await _advancedStructuralEngine.ConvertAnonymousToNamedAsync(resolvedFilePath, newClassName, cancellationToken: cancellationToken);
+        if (changes.Count == 0)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, $"ConvertAnonymousToNamed: no anonymous object found in '{resolvedFilePath}'."));
+        // Not wired into MemberChangedContentResult: the generated class's text isn't caller-
+        // supplied or separately exposed -> ConvertAnonymousToNamedAsync only returns the whole-file
+        // Changes dict, so showing just the new class declaration here would mean duplicating its
+        // formatting logic. Revisit only if that engine method starts returning the new class's text
+        // alongside the file changes.
+        var apply = await ValidateAndApplyAsync(changes, $"Convert anonymous object to '{newClassName}'.", "ConvertAnonymousToNamed", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: false));
     }
 
     [Produces(DataTag.ChangeId)]
-    public async Task<SentinelCallToolResult<object>> InlineClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string rawSourceFilePath, [Consumes(DataTag.SourceFilepath, required: true)] string rawTargetFilePath, [Consumes(DataTag.SymbolName, required: true)] string className, string? targetClassName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> InlineClassTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string rawSourceFilePath, [Consumes(DataTag.SourceFilepath, required: true)] string rawTargetFilePath, [Consumes(DataTag.SymbolName, required: true)] string className, string? targetClassName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawSourceFilePath, cancellationToken);
         FilePathWrapper sourceFilePath = sourceWriteTarget.Path;
         var targetWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawTargetFilePath, cancellationToken);
         FilePathWrapper targetFilePath = targetWriteTarget.Path;
-        try
-        {
-            var changes = await _advancedStructuralEngine.InlineClassAsync(sourceFilePath, targetFilePath, className, cancellationToken: cancellationToken, targetClassName: targetClassName);
-            var apply = await ValidateAndApplyAsync(changes, $"Inline class '{className}' into target.", "InlineClass", dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: false)))
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "InlineClass failed for '{ClassName}'", className);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InlineClass")
-            };
-        }
+        var changes = await _advancedStructuralEngine.InlineClassAsync(sourceFilePath, targetFilePath, className, cancellationToken: cancellationToken, targetClassName: targetClassName);
+        var apply = await ValidateAndApplyAsync(changes, $"Inline class '{className}' into target.", "InlineClass", dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        return targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: false)));
     }
 
     [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of (startLine and endLine) or contextSnippet must be supplied; none of these params is individually required by the schema.
-    public async Task<SentinelCallToolResult<object>> InvertAssignmentsTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> InvertAssignmentsTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
+        // Validate that we have either contextSnippet or both startLine/endLine
+        if (!string.IsNullOrWhiteSpace(contextSnippet))
         {
-            // Validate that we have either contextSnippet or both startLine/endLine
-            if (!string.IsNullOrWhiteSpace(contextSnippet))
+            var result = await _mappingEngine.InvertAssignmentsAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            var changes = new DocumentChangeSet
             {
-                var result = await _mappingEngine.InvertAssignmentsAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-                var changes = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = result.UpdatedText
-                };
-                var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in snippet.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (apply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = apply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-            else if (startLine > 0 && endLine > 0)
-            {
-                var result = await _mappingEngine.InvertAssignmentsAsync(resolvedFilePath, startLine, endLine, cancellationToken: cancellationToken);
-                var changes = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = result.UpdatedText
-                };
-                var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in lines {startLine}-{endLine}.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (apply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = apply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-            else
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based).")
-                };
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "InvertAssignments failed in '{FilePathWrapper}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InvertAssignments")
+                [resolvedFilePath] = result.UpdatedText
             };
+            var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in snippet.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (apply.Error is not null)
+                throw new ResultErrorException(apply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+        else if (startLine > 0 && endLine > 0)
+        {
+            var result = await _mappingEngine.InvertAssignmentsAsync(resolvedFilePath, startLine, endLine, cancellationToken: cancellationToken);
+            var changes = new DocumentChangeSet
+            {
+                [resolvedFilePath] = result.UpdatedText
+            };
+            var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in lines {startLine}-{endLine}.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (apply.Error is not null)
+                throw new ResultErrorException(apply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+        else
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
         }
     }
 
@@ -241,149 +165,89 @@ public class AdvancedRefactoringService
     }
 
     [Produces(DataTag.ChangeId)]
-    public async Task<SentinelCallToolResult<object>> IntroduceParameterObjectTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, string? newTypeName = null, string[]? parameterNames = null, [ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> IntroduceParameterObjectTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, string? newTypeName = null, string[]? parameterNames = null, [ExternalInputRequired(DataTag.ContextSnippet, required: false)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore, required: false)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter, required: false)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
-        {
-            var fileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
-            if (fileErr != null)
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.NotFound, fileErr)
-                };
-            var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
-            // Not wired into MemberChangedContentResult: the generated record's text isn't caller-
-            // supplied or separately exposed -> IntroduceParameterObjectAsync only returns the whole-file
-            // UpdatedText, so showing just the new record here would mean duplicating its formatting
-            // logic. Revisit only if that engine method starts returning the record's text alongside
-            // UpdatedText.
-            // An interface-targeted method also edits every implementer (other files, plus the using they need): the engine
-            // then returns every changed file in Changes (the target included); otherwise only the target file changed.
-            var changes = result.Changes.Count > 0
-                ? new DocumentChangeSet(result.Changes)
-                : new DocumentChangeSet
-                {
-                    [resolvedFilePath] = result.UpdatedText
-                };
-            var apply = await ValidateAndApplyAsync(changes, $"Introduce parameter object for '{methodName}'.", "IntroduceParameterObject", dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: false))
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "IntroduceParameterObject failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "IntroduceParameterObject")
-            };
-        }
-    }
-
-    [Produces(DataTag.ChangeId)]
-    public async Task<SentinelCallToolResult<object>> IntroduceSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ContextSnippet, required: true)]string contextSnippet, [ExternalInputRequired(DataTag.SymbolName)]string newName, [ExternalInputRequired(DataTag.SymbolKind)]IntroduceAsType newType, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
- CancellationToken cancellationToken = default)
-    {
-        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
-        FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
-        {
-            DocumentEditResult result;
-            string stageDesc;
-            if (newType == IntroduceAsType.localVariable)
-            {
-                result = await _advancedStructuralEngine.IntroduceVariableAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
-                stageDesc = $"Introduce local variable '{newName}'.";
-            }
-            else if (newType == IntroduceAsType.field)
-            {
-                result = await _advancedStructuralEngine.IntroduceFieldAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
-                stageDesc = $"Introduce field '{newName}'.";
-            }
-            else if (newType == IntroduceAsType.parameter)
-            {
-                result = await _advancedStructuralEngine.IntroduceParameterAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
-                stageDesc = $"Introduce parameter '{newName}'.";
-            }
-            else if (newType == IntroduceAsType.constant)
-            {
-                var constResult = await _augmentEngine.ExtractConstantSafeAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
-                if (constResult.IsError || string.IsNullOrEmpty(constResult.UpdatedContent))
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(constResult.ErrorCode ?? ToolErrorCode.Exception, constResult.Error ?? "ExtractConstantSafe failed.")
-                    };
-                var constChanges = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = constResult.UpdatedContent
-                };
-                var constApply = await ValidateAndApplyAsync(constChanges, $"Introduce constant '{newName}'.", "Introduce(constant)", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
-                if (constApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = constApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-            else
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: localVariable, field, parameter, constant.")
-                };
-            }
-
-            // Not wired into MemberChangedContentResult: the new declaration's text isn't caller-
-            // supplied or separately exposed -> IntroduceVariable/Field/ParameterAsync only return
-            // the whole-file UpdatedText, so showing just the new declaration here would mean
-            // duplicating their formatting logic. Revisit only if those engine methods start
-            // returning the introduced declaration's text alongside UpdatedText.
-            var changes = new DocumentChangeSet
+        var fileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
+        if (fileErr != null)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, fileErr));
+        var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+        // Not wired into MemberChangedContentResult: the generated record's text isn't caller-
+        // supplied or separately exposed -> IntroduceParameterObjectAsync only returns the whole-file
+        // UpdatedText, so showing just the new record here would mean duplicating its formatting
+        // logic. Revisit only if that engine method starts returning the record's text alongside
+        // UpdatedText.
+        // An interface-targeted method also edits every implementer (other files, plus the using they need): the engine
+        // then returns every changed file in Changes (the target included); otherwise only the target file changed.
+        var changes = result.Changes.Count > 0
+            ? new DocumentChangeSet(result.Changes)
+            : new DocumentChangeSet
             {
                 [resolvedFilePath] = result.UpdatedText
             };
-            var apply = await ValidateAndApplyAsync(changes, stageDesc, $"Introduce({newType})", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
-            if (apply.Error is not null)
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-            };
-        }
-        catch (Exception ex)
+        var apply = await ValidateAndApplyAsync(changes, $"Introduce parameter object for '{methodName}'.", "IntroduceParameterObject", dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: false));
+    }
+
+    [Produces(DataTag.ChangeId)]
+    public async Task<object> IntroduceSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.ContextSnippet, required: true)]string contextSnippet, [ExternalInputRequired(DataTag.SymbolName)]string newName, [ExternalInputRequired(DataTag.SymbolKind)]IntroduceAsType newType, [Consumes(DataTag.LineBefore)] string? lineBefore = null, [Consumes(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+ CancellationToken cancellationToken = default)
+    {
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
+        DocumentEditResult result;
+        string stageDesc;
+        if (newType == IntroduceAsType.localVariable)
         {
-            _logger.LogError(ex, "Introduce ({As}) failed for '{NewName}' in '{FilePathWrapper}'", newType, newName, resolvedFilePath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Introduce")
-            };
+            result = await _advancedStructuralEngine.IntroduceVariableAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            stageDesc = $"Introduce local variable '{newName}'.";
         }
+        else if (newType == IntroduceAsType.field)
+        {
+            result = await _advancedStructuralEngine.IntroduceFieldAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            stageDesc = $"Introduce field '{newName}'.";
+        }
+        else if (newType == IntroduceAsType.parameter)
+        {
+            result = await _advancedStructuralEngine.IntroduceParameterAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            stageDesc = $"Introduce parameter '{newName}'.";
+        }
+        else if (newType == IntroduceAsType.constant)
+        {
+            var constResult = await _augmentEngine.ExtractConstantSafeAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            if (constResult.IsError || string.IsNullOrEmpty(constResult.UpdatedContent))
+                throw new ResultErrorException(new ResultError(constResult.ErrorCode ?? ToolErrorCode.Exception, constResult.Error ?? "ExtractConstantSafe failed."));
+            var constChanges = new DocumentChangeSet
+            {
+                [resolvedFilePath] = constResult.UpdatedContent
+            };
+            var constApply = await ValidateAndApplyAsync(constChanges, $"Introduce constant '{newName}'.", "Introduce(constant)", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
+            if (constApply.Error is not null)
+                throw new ResultErrorException(constApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+        else
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: localVariable, field, parameter, constant."));
+        }
+
+        // Not wired into MemberChangedContentResult: the new declaration's text isn't caller-
+        // supplied or separately exposed -> IntroduceVariable/Field/ParameterAsync only return
+        // the whole-file UpdatedText, so showing just the new declaration here would mean
+        // duplicating their formatting logic. Revisit only if those engine methods start
+        // returning the introduced declaration's text alongside UpdatedText.
+        var changes = new DocumentChangeSet
+        {
+            [resolvedFilePath] = result.UpdatedText
+        };
+        var apply = await ValidateAndApplyAsync(changes, stageDesc, $"Introduce({newType})", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: false));
     }
 
     // Not wired into MemberChangedContentResult for any of its three branches (interface/partial/
@@ -774,7 +638,7 @@ public class AdvancedRefactoringService
     [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of (startLine and endLine) or contextSnippet must be supplied. name is required for wrapper=using/region; optional for wrapper=tryCatch (defaults to exception type "Exception"). None of these is individually required by the schema.
     // TOOL-OPTION-REQUIRED-FLAG-STALE: wrapper is now a nullable enum (WrapRangeWrapper) with a null default, kept after startLine/endLine so existing positional call sites still bind; the schema still reports it optional, and a null wrapper is rejected with "wrapper is required".
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> WrapRangeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [ExternalInputRequired(DataTag.Wrapper)] WrapRangeWrapper? wrapper = null, [ExternalInputRequired(DataTag.SymbolName)] string? name = null, [ExternalInputRequired(DataTag.SymbolName)] string catchVariableName = "ex", [ExternalInputRequired(DataTag.SourceCode)] string? catchBody = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> WrapRangeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.StartLine)] int startLine = 0, [Consumes(DataTag.EndLine)] int endLine = 0, [ExternalInputRequired(DataTag.Wrapper)] WrapRangeWrapper? wrapper = null, [ExternalInputRequired(DataTag.SymbolName)] string? name = null, [ExternalInputRequired(DataTag.SymbolName)] string catchVariableName = "ex", [ExternalInputRequired(DataTag.SourceCode)] string? catchBody = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       // [Description(ToolParams.AutoStage)][ToolOptionAttribute(ToolOptionTag.AutoStage)] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
@@ -783,297 +647,185 @@ public class AdvancedRefactoringService
         bool autoStage = true;
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
+        // Validate that we have either contextSnippet or both startLine/endLine
+        if (!string.IsNullOrWhiteSpace(contextSnippet))
         {
-            // Validate that we have either contextSnippet or both startLine/endLine
-            if (!string.IsNullOrWhiteSpace(contextSnippet))
+            // Derive startLine/endLine from contextSnippet
+            if (wrapper == WrapRangeWrapper.tryCatch)
             {
-                // Derive startLine/endLine from contextSnippet
-                if (wrapper == WrapRangeWrapper.tryCatch)
+                var exceptionType = name ?? "Exception";
+                var updated = await _refactoringEngine.WrapInTryCatchAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, exceptionType, catchVariableName, catchBody, cancellationToken);
+                if (!autoStage)
                 {
-                    var exceptionType = name ?? "Exception";
-                    var updated = await _refactoringEngine.WrapInTryCatchAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, exceptionType, catchVariableName, catchBody, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), "Wrap snippet in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                        };
-                    }
-
-                    var changes = new DocumentChangeSet
+                    var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
                     {
                         [resolvedFilePath] = updated.UpdatedText
                     };
-                    var apply = await ValidateAndApplyAsync(changes, $"Wrap snippet in try/catch.", "WrapRange_tryCatch", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (apply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = apply.Error
-                        };
-                    var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped snippet in a try/{exceptionType} block in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(summary)
-                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), "Wrap snippet in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
                 }
 
-                if (wrapper == WrapRangeWrapper.@using)
+                var changes = new DocumentChangeSet
                 {
-                    if (string.IsNullOrEmpty(name))
-                    {
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using.")
-                        };
-                    }
-
-                    var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageUsingChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap snippet in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false))
-                        };
-                    }
-
-                    var usingChanges = new DocumentChangeSet
-                    {
-                        [resolvedFilePath] = updated.UpdatedText
-                    };
-                    var usingApply = await ValidateAndApplyAsync(usingChanges, $"Wrap snippet in using ({name}).", "WrapRange_using", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (usingApply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = usingApply.Error
-                        };
-                    var usingSummary = AppliedChangeSummary.From(usingApply, [resolvedFilePath], $"Wrapped snippet in a using ({name}) block in {Path.GetFileName(resolvedFilePath)}.", changedContent: usingChanges);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(usingSummary)
-                    };
-                }
-
-                if (wrapper == WrapRangeWrapper.region)
-                {
-                    if (string.IsNullOrEmpty(name))
-                    {
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region.")
-                        };
-                    }
-
-                    var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap snippet in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                        };
-                    }
-
-                    var changes = new DocumentChangeSet
-                    {
-                        [resolvedFilePath] = updated.UpdatedText
-                    };
-                    var apply = await ValidateAndApplyAsync(changes, $"Wrap snippet in #region '{name}'.", "WrapRange_region", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (apply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = apply.Error
-                        };
-                    var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped snippet in #region '{name}' in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(summary)
-                    };
-                }
-
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region.")
+                    [resolvedFilePath] = updated.UpdatedText
                 };
+                var apply = await ValidateAndApplyAsync(changes, $"Wrap snippet in try/catch.", "WrapRange_tryCatch", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (apply.Error is not null)
+                    throw new ResultErrorException(apply.Error);
+                var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped snippet in a try/{exceptionType} block in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
+                return writeTarget.WithFinding(summary);
             }
-            else if (startLine > 0 && endLine > 0)
+
+            if (wrapper == WrapRangeWrapper.@using)
             {
-                // Use existing line-based path
-                if (wrapper == WrapRangeWrapper.tryCatch)
+                if (string.IsNullOrEmpty(name))
                 {
-                    var exceptionType = name ?? "Exception";
-                    var updated = await _refactoringEngine.WrapInTryCatchAsync(resolvedFilePath, startLine, endLine, exceptionType, catchVariableName, catchBody, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                        };
-                    }
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
+                }
 
-                    var changes = new DocumentChangeSet
+                var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
+                if (!autoStage)
+                {
+                    var noStageUsingChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
                     {
                         [resolvedFilePath] = updated.UpdatedText
                     };
-                    var apply = await ValidateAndApplyAsync(changes, $"Wrap lines {startLine}-{endLine} in try/catch.", "WrapRange_tryCatch", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (apply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = apply.Error
-                        };
-                    var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in a try/{exceptionType} block in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(summary)
-                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap snippet in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false));
                 }
 
-                if (wrapper == WrapRangeWrapper.@using)
+                var usingChanges = new DocumentChangeSet
                 {
-                    if (string.IsNullOrEmpty(name))
-                    {
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using.")
-                        };
-                    }
-
-                    var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageUsingChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false))
-                        };
-                    }
-
-                    var usingChanges = new DocumentChangeSet
-                    {
-                        [resolvedFilePath] = updated.UpdatedText
-                    };
-                    var usingApply = await ValidateAndApplyAsync(usingChanges, $"Wrap lines {startLine}-{endLine} in using ({name}).", "WrapRange_using", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (usingApply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = usingApply.Error
-                        };
-                    var usingSummary = AppliedChangeSummary.From(usingApply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in a using ({name}) block in {Path.GetFileName(resolvedFilePath)}.", changedContent: usingChanges);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(usingSummary)
-                    };
-                }
-
-                if (wrapper == WrapRangeWrapper.region)
-                {
-                    if (string.IsNullOrEmpty(name))
-                    {
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region.")
-                        };
-                    }
-
-                    var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
-                    if (!autoStage)
-                    {
-                        var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                        {
-                            [resolvedFilePath] = updated.UpdatedText
-                        };
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false))
-                        };
-                    }
-
-                    var changes = new DocumentChangeSet
-                    {
-                        [resolvedFilePath] = updated.UpdatedText
-                    };
-                    var apply = await ValidateAndApplyAsync(changes, $"Wrap lines {startLine}-{endLine} in #region '{name}'.", "WrapRange_region", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (apply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = apply.Error
-                        };
-                    var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in #region '{name}' in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(summary)
-                    };
-                }
-
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region.")
+                    [resolvedFilePath] = updated.UpdatedText
                 };
+                var usingApply = await ValidateAndApplyAsync(usingChanges, $"Wrap snippet in using ({name}).", "WrapRange_using", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (usingApply.Error is not null)
+                    throw new ResultErrorException(usingApply.Error);
+                var usingSummary = AppliedChangeSummary.From(usingApply, [resolvedFilePath], $"Wrapped snippet in a using ({name}) block in {Path.GetFileName(resolvedFilePath)}.", changedContent: usingChanges);
+                return writeTarget.WithFinding(usingSummary);
             }
-            else
+
+            if (wrapper == WrapRangeWrapper.region)
             {
-                return new SentinelCallToolResult<AppliedChangeSummary>()
+                if (string.IsNullOrEmpty(name))
                 {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based).")
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
+                }
+
+                var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
+                if (!autoStage)
+                {
+                    var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
+                    {
+                        [resolvedFilePath] = updated.UpdatedText
+                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap snippet in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+                }
+
+                var changes = new DocumentChangeSet
+                {
+                    [resolvedFilePath] = updated.UpdatedText
                 };
+                var apply = await ValidateAndApplyAsync(changes, $"Wrap snippet in #region '{name}'.", "WrapRange_region", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (apply.Error is not null)
+                    throw new ResultErrorException(apply.Error);
+                var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped snippet in #region '{name}' in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
+                return writeTarget.WithFinding(summary);
             }
+
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
         }
-        catch (Exception ex)
+        else if (startLine > 0 && endLine > 0)
         {
-            _logger.LogError(ex, "WrapRange ({Wrapper}) failed in '{FilePathWrapper}'", wrapper, resolvedFilePath);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
+            // Use existing line-based path
+            if (wrapper == WrapRangeWrapper.tryCatch)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "WrapRange")
-            };
+                var exceptionType = name ?? "Exception";
+                var updated = await _refactoringEngine.WrapInTryCatchAsync(resolvedFilePath, startLine, endLine, exceptionType, catchVariableName, catchBody, cancellationToken);
+                if (!autoStage)
+                {
+                    var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
+                    {
+                        [resolvedFilePath] = updated.UpdatedText
+                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in try/catch.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+                }
+
+                var changes = new DocumentChangeSet
+                {
+                    [resolvedFilePath] = updated.UpdatedText
+                };
+                var apply = await ValidateAndApplyAsync(changes, $"Wrap lines {startLine}-{endLine} in try/catch.", "WrapRange_tryCatch", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (apply.Error is not null)
+                    throw new ResultErrorException(apply.Error);
+                var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in a try/{exceptionType} block in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
+                return writeTarget.WithFinding(summary);
+            }
+
+            if (wrapper == WrapRangeWrapper.@using)
+            {
+                if (string.IsNullOrEmpty(name))
+                {
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
+                }
+
+                var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
+                if (!autoStage)
+                {
+                    var noStageUsingChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
+                    {
+                        [resolvedFilePath] = updated.UpdatedText
+                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageUsingChanges, cancellationToken), null, noStageUsingChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in using ({name}).", dryRun: false, diff: null, changedContent: noStageUsingChanges.Count == 0 ? null : noStageUsingChanges, validated: false));
+                }
+
+                var usingChanges = new DocumentChangeSet
+                {
+                    [resolvedFilePath] = updated.UpdatedText
+                };
+                var usingApply = await ValidateAndApplyAsync(usingChanges, $"Wrap lines {startLine}-{endLine} in using ({name}).", "WrapRange_using", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (usingApply.Error is not null)
+                    throw new ResultErrorException(usingApply.Error);
+                var usingSummary = AppliedChangeSummary.From(usingApply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in a using ({name}) block in {Path.GetFileName(resolvedFilePath)}.", changedContent: usingChanges);
+                return writeTarget.WithFinding(usingSummary);
+            }
+
+            if (wrapper == WrapRangeWrapper.region)
+            {
+                if (string.IsNullOrEmpty(name))
+                {
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
+                }
+
+                var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
+                if (!autoStage)
+                {
+                    var noStageChanges = string.IsNullOrEmpty(updated.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
+                    {
+                        [resolvedFilePath] = updated.UpdatedText
+                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"Wrap lines {startLine}-{endLine} in #region '{name}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
+                }
+
+                var changes = new DocumentChangeSet
+                {
+                    [resolvedFilePath] = updated.UpdatedText
+                };
+                var apply = await ValidateAndApplyAsync(changes, $"Wrap lines {startLine}-{endLine} in #region '{name}'.", "WrapRange_region", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (apply.Error is not null)
+                    throw new ResultErrorException(apply.Error);
+                var summary = AppliedChangeSummary.From(apply, [resolvedFilePath], $"Wrapped lines {startLine}-{endLine} in #region '{name}' in {Path.GetFileName(resolvedFilePath)}.", changedContent: changes);
+                return writeTarget.WithFinding(summary);
+            }
+
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
+        }
+        else
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
         }
     }
 
     [Produces(DataTag.ChangeId)]
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveTypeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string typeName, string destination, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> MoveTypeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string typeName, string destination, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                        // [Description(ToolParams.AutoStage)] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
         bool allowWidenToInternal = false,
@@ -1084,90 +836,50 @@ public class AdvancedRefactoringService
         bool autoStage = true;
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
+        if (destination == "ownFile")
         {
-            if (destination == "ownFile")
+            string? resolvedTargetFolder = null;
+            if (!string.IsNullOrEmpty(targetFolder))
             {
-                string? resolvedTargetFolder = null;
-                if (!string.IsNullOrEmpty(targetFolder))
-                {
-                    resolvedTargetFolder = _workspaceManager.ResolveFromWire(targetFolder);
-                }
-                var changes = await _refactoringEngine.MoveTypeToFileAsync(resolvedFilePath, typeName, targetFolder: resolvedTargetFolder, cancellationToken: cancellationToken);
-                if (!autoStage)
-                {
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false))
-                    };
-                }
-
-                var apply = await ValidateAndApplyAsync(changes, $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", "MoveType_ownFile", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-                if (apply.Error is not null)
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = true,
-                        ErrorData = apply.Error
-                    };
-                var ownFileDescription = changes.Count == 0
-                    ? $"'{typeName}' is already in its own file; nothing moved."
-                    : apply.ChangeId is not null ? $"Moves '{typeName}' to its own file. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : $"Moves '{typeName}' to its own file.";
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), ownFileDescription, changedContent: changes))
-                };
+                resolvedTargetFolder = _workspaceManager.ResolveFromWire(targetFolder);
+            }
+            var changes = await _refactoringEngine.MoveTypeToFileAsync(resolvedFilePath, typeName, targetFolder: resolvedTargetFolder, cancellationToken: cancellationToken);
+            if (!autoStage)
+            {
+                return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false));
             }
 
-            if (destination == "outerScope")
-            {
-                var outerResult = await _advancedStructuralEngine.MoveTypeToOuterScopeAsync(resolvedFilePath, typeName, allowWidenToInternal, cancellationToken: cancellationToken);
-                if (!autoStage)
-                {
-                    var noStageOuterChanges = string.IsNullOrEmpty(outerResult.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
-                    {
-                        [resolvedFilePath] = outerResult.UpdatedText
-                    };
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageOuterChanges, cancellationToken), null, noStageOuterChanges.Keys.ToList(), $"Move type '{typeName}' to outer scope.", dryRun: false, diff: null, changedContent: noStageOuterChanges.Count == 0 ? null : noStageOuterChanges, validated: false))
-                    };
-                }
+            var apply = await ValidateAndApplyAsync(changes, $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", "MoveType_ownFile", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+            if (apply.Error is not null)
+                throw new ResultErrorException(apply.Error);
+            var ownFileDescription = changes.Count == 0
+                ? $"'{typeName}' is already in its own file; nothing moved."
+                : apply.ChangeId is not null ? $"Moves '{typeName}' to its own file. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : $"Moves '{typeName}' to its own file.";
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), ownFileDescription, changedContent: changes));
+        }
 
-                var outerChanges = new DocumentChangeSet
+        if (destination == "outerScope")
+        {
+            var outerResult = await _advancedStructuralEngine.MoveTypeToOuterScopeAsync(resolvedFilePath, typeName, allowWidenToInternal, cancellationToken: cancellationToken);
+            if (!autoStage)
+            {
+                var noStageOuterChanges = string.IsNullOrEmpty(outerResult.UpdatedText) ? new DocumentChangeSet() : new DocumentChangeSet
                 {
                     [resolvedFilePath] = outerResult.UpdatedText
                 };
-                var outerApply = await ValidateAndApplyAsync(outerChanges, $"Move type '{typeName}' to outer scope.", "MoveType_outerScope", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (outerApply.Error is not null)
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = true,
-                        ErrorData = outerApply.Error
-                    };
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges))
-                };
+                return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageOuterChanges, cancellationToken), null, noStageOuterChanges.Keys.ToList(), $"Move type '{typeName}' to outer scope.", dryRun: false, diff: null, changedContent: noStageOuterChanges.Count == 0 ? null : noStageOuterChanges, validated: false));
             }
 
-            return new SentinelCallToolResult<AppliedChangeSummary>
+            var outerChanges = new DocumentChangeSet
             {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown destination '{destination}'. Valid values: ownFile, outerScope.")
+                [resolvedFilePath] = outerResult.UpdatedText
             };
+            var outerApply = await ValidateAndApplyAsync(outerChanges, $"Move type '{typeName}' to outer scope.", "MoveType_outerScope", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (outerApply.Error is not null)
+                throw new ResultErrorException(outerApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges));
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "MoveType ({Destination}) failed for '{TypeName}' in '{FilePathWrapper}'", destination, typeName, resolvedFilePath);
-            return new SentinelCallToolResult<AppliedChangeSummary>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MoveType")
-            };
-        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown destination '{destination}'. Valid values: ownFile, outerScope."));
     }
 }

@@ -109,7 +109,7 @@ public class QualityTools
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _qualityService.GetTestCoverageMapTool(reason, filePath, methodName, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetTestCoverageMap", _logger, () => _qualityService.GetTestCoverageMapTool(reason, filePath, methodName, cancellationToken));
 
     [McpServerTool(Name = "GetMethodComplexity", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -119,7 +119,7 @@ public class QualityTools
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _qualityService.GetMethodComplexityTool(reason, filePath, methodName, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetMethodComplexity", _logger, () => _qualityService.GetMethodComplexityTool(reason, filePath, methodName, cancellationToken));
 
     // ── 7. AnalyzeForeachForLinqConversionTool ────────────────────────────────────
 
@@ -136,7 +136,7 @@ public class QualityTools
         [Description(ToolParams.LineAfter)]
         [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _qualityService.AnalyzeForeachForLinqConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("AnalyzeForeachForLinqConversion", _logger, () => _qualityService.AnalyzeForeachForLinqConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken));
 
     // ── 2. AnalyzeSwitchForPatternConversionTool ─────────────────────────────────
 
@@ -153,7 +153,7 @@ public class QualityTools
         [Description(ToolParams.LineAfter)]
         [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _qualityService.AnalyzeSwitchForPatternConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("AnalyzeSwitchForPatternConversion", _logger, () => _qualityService.AnalyzeSwitchForPatternConversionTool(reason, filePath, contextSnippet, lineBefore, lineAfter, cancellationToken));
 
     private static ToolOptionsResult ConvertSwitchOptions() => new()
     {

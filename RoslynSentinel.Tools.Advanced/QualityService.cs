@@ -36,7 +36,7 @@ public class QualityService
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetTestCoverageMapTool(
+    public async Task<object> GetTestCoverageMapTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
@@ -44,28 +44,12 @@ public class QualityService
         CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _controlFlowEngine.GetTestCoverageMapAsync(resolvedFilePath, methodName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetTestCoverageMap failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetTestCoverageMap")
-            };
-        }
+        var result = await _controlFlowEngine.GetTestCoverageMapAsync(resolvedFilePath, methodName, cancellationToken);
+        return result;
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> GetMethodComplexityTool(
+    public async Task<object> GetMethodComplexityTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.SymbolName, required: true)] string methodName,
@@ -74,30 +58,14 @@ public class QualityService
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
 
-        try
-        {
-            var result = await _testingEngine.CalculateComplexityAsync(resolvedFilePath, methodName, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetMethodComplexity failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetMethodComplexity")
-            };
-        }
+        var result = await _testingEngine.CalculateComplexityAsync(resolvedFilePath, methodName, cancellationToken);
+        return result;
     }
 
     // ── 7. AnalyzeForeachForLinqConversionTool ────────────────────────────────────
 
     [Produces(DataTag.ResultOnly)]
-    public async Task<SentinelCallToolResult<object>> AnalyzeForeachForLinqConversionTool(
+    public async Task<object> AnalyzeForeachForLinqConversionTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
@@ -111,30 +79,14 @@ public class QualityService
         {
             _logger.LogInformation("AnalyzeForeachForLinqConversion: {File}", resolvedFilePath);
         }
-        try
-        {
-            var result = await _msToolAugmentEngine.AnalyzeForeachForLinqConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AnalyzeForeachForLinqConversion failed in '{File}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzeForeachForLinqConversion")
-            };
-        }
+        var result = await _msToolAugmentEngine.AnalyzeForeachForLinqConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        return result;
     }
 
     // ── 2. AnalyzeSwitchForPatternConversionTool ─────────────────────────────────
 
     [Produces(DataTag.Analysis)]
-    public async Task<SentinelCallToolResult<object>> AnalyzeSwitchForPatternConversionTool(
+    public async Task<object> AnalyzeSwitchForPatternConversionTool(
         ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.ContextSnippet, required: true)] string contextSnippet,
@@ -149,23 +101,7 @@ public class QualityService
         {
             _logger.LogInformation("AnalyzeSwitchForPatternConversion in {File}", resolvedFilePath);
         }
-        try
-        {
-            var result = await _msToolAugmentEngine.AnalyzeSwitchForPatternConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "AnalyzeSwitchForPatternConversion failed in '{File}'", resolvedFilePath);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzeSwitchForPatternConversion")
-            };
-        }
+        var result = await _msToolAugmentEngine.AnalyzeSwitchForPatternConversionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
+        return result;
     }
 }

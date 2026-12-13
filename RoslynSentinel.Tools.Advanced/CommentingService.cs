@@ -34,7 +34,7 @@ public class CommentingService
 
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: projectName required for scope=project, filePath required
     // for scope=file; neither is individually required by the schema (enforced at runtime instead).
-    public async Task<SentinelCallToolResult<CommentingResult>> BulkCommentTool(
+    public async Task<CommentingResult> BulkCommentTool(
         ToolCallReason reason,
         ToolScope scope = ToolScope.solution,
         string? projectName = null,
@@ -51,21 +51,13 @@ public class CommentingService
         }
         catch (SolutionNotLoadedException ex)
         {
-            return new SentinelCallToolResult<CommentingResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                    ex.Message)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                ex.Message));
         }
 
         if (scope == ToolScope.project && string.IsNullOrEmpty(projectName))
         {
-            return new SentinelCallToolResult<CommentingResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.InvalidArgument, "projectName is required when scope=project.")
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "projectName is required when scope=project."));
         }
 
         // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
@@ -73,27 +65,12 @@ public class CommentingService
 
         if (scope == ToolScope.file && string.IsNullOrEmpty(resolvedFilePath))
         {
-            return new SentinelCallToolResult<CommentingResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.InvalidArgument, "filePath is required when scope=file.")
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "filePath is required when scope=file."));
         }
 
-        try
-        {
-            _workspaceManager.ThrowIfOpen();
-            var result = await RunAsync(scope, projectName, resolvedFilePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
-            return new SentinelCallToolResult<CommentingResult> { IsError = false, SuccessData = result };
-        }
-        catch (Exception ex)
-        {
-            return new SentinelCallToolResult<CommentingResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "BulkComment")
-            };
-        }
+        _workspaceManager.ThrowIfOpen();
+        var result = await RunAsync(scope, projectName, resolvedFilePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
+        return result;
     }
 
     private async Task<CommentingResult> RunAsync(

@@ -83,7 +83,7 @@ public class AsyncifyTools
         [ToolOption(ToolOptionTag.ResultLimit)] int limit = 50,
         [ToolOption(ToolOptionTag.Offset)] int offset = 0,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.ScanAsyncMigrationCandidatesTool(reason, scope, projectName, filePath, pattern, summarize, topN, minScore, forceRescan, limit, offset, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ScanAsyncMigrationCandidates", _logger, () => _asyncifyService.ScanAsyncMigrationCandidatesTool(reason, scope, projectName, filePath, pattern, summarize, topN, minScore, forceRescan, limit, offset, requestParams, cancellationToken));
 
     // ── get_async_migration_progress ─────────────────────────────────────────
 
@@ -95,7 +95,7 @@ public class AsyncifyTools
         [Description("Scopes the report to one project. Omit to report on the entire solution.")]
         [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
         // RequestContext<CallToolRequestParams> requestParams = null,        
-        CancellationToken cancellationToken = default) => _asyncifyService.GetAsyncMigrationProgressTool(reason, projectName, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetAsyncMigrationProgress", _logger, () => _asyncifyService.GetAsyncMigrationProgressTool(reason, projectName, cancellationToken));
 
     // ── flag_migration_candidates ─────────────────────────────────────────────
 
@@ -111,7 +111,7 @@ public class AsyncifyTools
         bool dryRun = false,
         bool forceRescan = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.FlagAsyncMigrationCandidates(scope, flagTargets, projectName, pattern, minScore, dryRun, forceRescan, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("FlagAsyncMigrationCandidates", _logger, () => _asyncifyService.FlagAsyncMigrationCandidates(scope, flagTargets, projectName, pattern, minScore, dryRun, forceRescan, requestParams, cancellationToken));
 
     // ── remove_migration_candidates ──────────────────────────────────────────
 
@@ -132,7 +132,7 @@ public class AsyncifyTools
         [Description(ToolParams.DryRun)]
         bool dryRun = false,
         // RequestContext<CallToolRequestParams> requestParams = null,        
-        CancellationToken cancellationToken = default) => _asyncifyService.ClearAsyncMigrationCandidateFlagsTool(reason, scope, projectName, filePath, pattern, dryRun, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ClearAsyncMigrationCandidateFlags", _logger, () => _asyncifyService.ClearAsyncMigrationCandidateFlagsTool(reason, scope, projectName, filePath, pattern, dryRun, cancellationToken));
 
     // ── bridge_async_methods ──────────────────────────────────────────────────
 
@@ -150,7 +150,7 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into the new async overload.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.BridgeAsyncMethodsTool(reason, targets, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("BridgeAsyncMethods", _logger, () => _asyncifyService.BridgeAsyncMethodsTool(reason, targets, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
 
     // ── uplift_callers ────────────────────────────────────────────────────────
 
@@ -168,7 +168,7 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into updated callers.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.UpliftCallersTool(reason, targets, dryRun, maxCallersPerMethod, propagateCancellationTokens, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("UpliftCallers", _logger, () => _asyncifyService.UpliftCallersTool(reason, targets, dryRun, maxCallersPerMethod, propagateCancellationTokens, requestParams, cancellationToken));
 
     // ── propagate_cancellation_token ──────────────────────────────────────────
 
@@ -184,7 +184,7 @@ public class AsyncifyTools
         [Description("Maximum files to process.")]
         int maxItems = 100,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.PropagateCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("PropagateCancellationToken", _logger, () => _asyncifyService.PropagateCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
 
     // ── add_cancellation_token ────────────────────────────────────────────────
 
@@ -201,7 +201,7 @@ public class AsyncifyTools
         [Description("Maximum files to process.")]
         int maxItems = 100,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.AddCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("AddCancellationToken", _logger, () => _asyncifyService.AddCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
 
     // ── extract_event_handlers ────────────────────────────────────────────────
 
@@ -215,7 +215,7 @@ public class AsyncifyTools
         [Description("Validates that each ContextSnippet is locatable without writing files.")]
         bool dryRun = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.ExtractEventHandlersTool(reason, targets, dryRun, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ExtractEventHandlers", _logger, () => _asyncifyService.ExtractEventHandlersTool(reason, targets, dryRun, requestParams, cancellationToken));
 
     // ── event_handlers_to_async ───────────────────────────────────────────────
 
@@ -233,7 +233,7 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into the new async overload.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.EventHandlersToAsyncTool(reason, projectName, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("EventHandlersToAsync", _logger, () => _asyncifyService.EventHandlersToAsyncTool(reason, projectName, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
 
     // ── asyncify (macro) ──────────────────────────────────────────────────────
 
@@ -270,7 +270,7 @@ public class AsyncifyTools
         [Description("Total items cap across all phases (bridged + uplifted + CT-propagated); remaining phases are skipped once reached. 0 = no limit.")]
         int maxIterations = 0,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => _asyncifyService.AsyncifyTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, requestParams, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("Asyncify", _logger, () => _asyncifyService.AsyncifyTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, requestParams, cancellationToken));
 
     // ── AsyncifyLoopTool (debug/test harness) ─────────────────────────────────────
 
@@ -327,7 +327,7 @@ public class AsyncifyTools
         """)]
     public Task<SentinelCallToolResult<LedgerSnapshot>> ResetAsyncMigrationStateTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        CancellationToken cancellationToken = default) => _asyncifyService.ResetAsyncMigrationStateTool(reason, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ResetAsyncMigrationState", _logger, () => _asyncifyService.ResetAsyncMigrationStateTool(reason, cancellationToken));
 
     // ── Mutation circuit breaker tools ──────────────────────────────────────
     // Named "Mutation" (not just "Breaker") to distinguish from the separate, auto-resetting
