@@ -235,6 +235,8 @@ $cases = @(
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git status' } } }
     @{ n = 'shell: git add after a quoted prose string still blocked'; want = 'DENY'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'echo "note"; git add file.md' } } }
+    @{ n = 'single-quoted argument with a backtick naming git commit (worktree drill)'; want = 'allow'
+       p = @{ tool_name = 'PowerShell'; tool_input = @{ command = 'pwsh -NoProfile -File scripts/Close-TodoItem.ps1 -Prefix ''Run `git commit` in the drill''' } } }
 
     # --- shell text search/read of C#: deny ---
     @{ n = 'Bash grep --include=*.cs (seen live)'; want = 'DENY'

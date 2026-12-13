@@ -74,16 +74,14 @@ $cases += [pscustomobject]@{
 }
 
 # --- Category 2: ReplaceSnippet filePath+batchEdits together / bad ordering --------------
-# Real case: transcript 65ec410b... line 247 - server rejected filePath+batchEdits together
-# with a generic "supply either .../oldContent/newContent or 'edits', not both" error that
-# doesn't show the corrected shape. This hook should catch it before the server round-trip.
-# TODO: FC3 fails (want DENY, got allow); ReplaceSnippet now accepts filePath beside batchEdits, so the case looks stale.
+# Real case: transcript 65ec410b... line 247 - the server once rejected filePath+batchEdits
+# together. It now takes the top-level filePath as the default for items without their own,
+# so the hook must let the call through.
 $cases += [pscustomobject]@{
     N = 'FC3: ReplaceSnippet filePath + batchEdits together (transcript 65ec410b line 247)'
     Kind = 'dogfood'
     Payload = @{ tool_name = 'ReplaceSnippet'; tool_input = @{ filePath = 'RoslynSentinel.Common\McpToolSchemaPatcher.cs'; batchEdits = @(@{ filePath = 'RoslynSentinel.Common\McpToolSchemaPatcher.cs'; oldContent = 'old'; newContent = 'new' }) } }
-    Want = 'DENY'
-    MustContainInOutput = @('filePath and batchEdits', 'batchEdits: [')
+    Want = 'allow'
 }
 
 # Real case: transcript 65ec410b line 252 - a batch with two call sites invoking

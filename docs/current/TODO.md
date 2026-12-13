@@ -104,10 +104,15 @@ Committed, not started.
 - [READY] A not-found answer notes the caller's own removal too (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [READY] Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] `StopServer` with default `keepToolsets` lost a toolset enabled by `McpToolsetControl` (2026-12-12) - the tabstate folder stayed empty (server build c373eac5, one worktree probe); effort S
+- [READY] Short `McpServerStatus` response (2026-12-12) - add an optional `summaryOnly` flag returning build identity and `solutionPath` for the worktree run check, default response unchanged (decided by owner 2026-12-12); effort S
+- [OPEN] Hook rule for shell delete of a tracked file (2026-12-12) - `enforce-dogfood.ps1` blocks no `rm`/`Remove-Item`/`del` of a tracked file although CLAUDE.md forbids it (`// TODO:` in the hook); effort S
+- [OPEN] RunTest repeats the zero-match sentence (2026-12-12) - it appears in `successData.detail`, in each `projectSummaries[].detail` and in the zero-match hint (`// TODO:` in `TestRunEngine.RunAsync`); effort S - [plan](plans/closed/plan_build_runtest_result_dtos.md) D11
 
 ## P3 Later
 
 Parked items, ideas and low priority.
+
+- [PARKED] Tests.Asyncify test host crash after all tests passed (2026-12-12) - `ObjectDisposedException` on a disposed `CancellationTokenSource` in NUnit `CancelAfterCommand`, seen once (62/62 passed, next run at cbb9689e clean; results in `c:\tmp\rs-testtrees\_results\66acd3e8-20261212-175642-56324`); unpark on a second occurrence
 
 - [OPEN] `otherData` and payload pruning review (2026-12-08) - decide per `otherData` source and side-channel-like payload member whether it stays, becomes a typed field or goes, including typed fields for the SIGNAL-GAP items listed in [the triage finding](findings/finding_inbox_triage_2026-12-12.md) whose content now lives only in `otherData` message text; input is the plan's "Slot census" section; effort DS - [plan](plans/plan_result_envelope_status_message_warnings_findings.md)
 - [OPEN] Exception facts dropped on the bare-string route (2026-12-02) - `ToolErrorMapper.ToErrorMessage` drops them (code TODO in Services.Core/ToolErrorMapper.cs; no fact producer reaches it today); the ValidateAndApplyService half is fixed (c8118859); effort S

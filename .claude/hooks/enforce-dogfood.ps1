@@ -44,11 +44,9 @@
 #     Tier letter matching the lane (D/S), tier number not above the lane's current tier and present in
 #     .claude/implementer-tiers.json, distinct .cs files in Files within that tier's maxFiles, and
 #     RESCOPE in Out of scope. Fails closed when the tier file is missing, unreadable or invalid.
-#   - ReplaceSnippet called with filePath and batchEdits together (rejected server-side anyway,
-#     but the server's InvalidArgument error doesn't name a corrected example call the way this
-#     hook's message does), and a soft warning (not a block - this is a heuristic, not a real
-#     symbol resolution) when a batchEdits entry's newContent references an identifier that no
-#     earlier entry in the same batch appears to define.
+#   - ReplaceSnippet: a soft warning (not a block - this is a heuristic, not a real symbol
+#     resolution) when a batchEdits entry's newContent references an identifier that no earlier
+#     entry in the same batch appears to define.
 #   - Git(operation: commit) missing a Co-Authored-By trailer, a scope-less commit with nothing
 #     staged, or scope=all/tracked with no paths list while the tree is dirty.
 #
@@ -90,8 +88,7 @@ function Deny([string]$reason) {
 #      required; tools/paths optional narrowing (paths = case-insensitive substring of the
 #      target path). Valid for 10 minutes from its last write.
 # Every accepted keyword/token bypass is appended to .claude/journal/hook-bypass.jsonl.
-# Not bypassable: the ReplaceSnippet parameter check and the commit checks - those guard
-# correctness, not policy.
+# Not bypassable: the commit checks - those guard correctness, not policy.
 $bypassTokenPath  = Join-Path $repoRoot '.claude\bypass.local.json'
 $bypassTtlMinutes = 10
 $bypassFooter = @"
@@ -132,14 +129,14 @@ function Remove-HereStrings([string]$cmd) {
 # is not mistaken for a git command. Not blanked: a literal after a nested-shell or eval switch (-c, -lc,
 # -Command, /c, eval, iex, Invoke-Expression), a double-quoted literal holding $( or a backtick, and a quote
 # that is part of a word (don't). Used only by the covered-operation git test in the shell rules.
-# TODO: a single-quoted literal holding a backtick is not blanked (it is literal text there), so a script argument naming a git command is blocked.
 function Remove-QuotedProse([string]$cmd) {
     if (-not $cmd) { return $cmd }
     $pat = '(?<!\w)(?<!(?:-c|-lc|-Command|/c|eval|iex|Invoke-Expression)\s+)(''[^'']*''|"[^"]*")'
     $eval = [System.Text.RegularExpressions.MatchEvaluator]{
         param($m)
         $t = $m.Value
-        if ($t.IndexOf('$(') -ge 0 -or $t.IndexOf('`') -ge 0) { return $t }
+        # A backtick is literal text inside single quotes, so it only keeps a double-quoted literal.
+        if ($t.IndexOf('$(') -ge 0 -or ($t[0] -eq '"' -and $t.IndexOf('`') -ge 0)) { return $t }
         return $t.Substring(0, 1) + $t.Substring(0, 1)
     }
     return [regex]::Replace($cmd, $pat, $eval, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)

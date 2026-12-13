@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Hook test FC3 expected a block the server no longer needs - resolved (2026-12-12)
+
+`friction-cases.Tests.ps1` FC3 wanted DENY for `ReplaceSnippet` with `filePath` beside `batchEdits`; both the hook and the server accept that shape, so the case now expects allow and the outdated hook header comments are corrected.
+
+Evidence: `friction-cases.Tests.ps1` pass=17 fail=0
+
+## Dogfood hook blocked a single-quoted argument holding a backtick - resolved (2026-12-12)
+
+`Remove-QuotedProse` kept any quoted literal holding a backtick, so prose naming a git command was read as one; only double-quoted literals are kept for a backtick now.
+
+Evidence: `enforce-dogfood.Tests.ps1` pass=256 fail=0, with a new case for the drill command
+
 ## Record a run's worktree and check the checkout at the steps that write - resolved (2026-12-12)
 
 Record a run's worktree and check the checkout at the steps that write (2026-12-12) - includes the hook fix above; run `/implement-plan docs/current/plans/plan_worktree_location_check.md`; effort M - [plan](plans/closed/plan_worktree_location_check.md)
