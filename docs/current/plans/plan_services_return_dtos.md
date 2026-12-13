@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-3 done (c67e6bfb, 4d397e54).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -207,6 +207,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; no two-argument use remains in `Services.*` (`Search(mode: text)`); the standard test set passes.
 - Defaults: nothing else in these methods changes.
 - Effort: M
+- Done: c680e4b8
 
 ### Step 5 - Wrap direct service calls in `Tests.Services.Basic`, slice 1 of 3
 - Files: slice 1 from Step 1
@@ -218,6 +219,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; the standard test set passes.
 - Defaults: a call that cannot be a lambda (`out`/`ref` argument) is left and reported.
 - Effort: M
+- Done: 9f0cbc85
 
 ### Step 6 - Same, slice 2 of 3
 - Files: slice 2 from Step 1
@@ -226,6 +228,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Change, done when, defaults: as Step 5
 - Pairs with: Step 5
 - Effort: M
+- Done: 8579a769
 
 ### Step 7 - Same, slice 3 of 3
 - Files: slice 3 from Step 1
@@ -233,6 +236,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Effect: text-neutral
 - Change, done when, defaults: as Step 5
 - Effort: M
+- Done: 95a7f9a8 (7 more calls than the inventory)
 
 ### Step 8 - Wrap direct service calls in the other test projects
 - Files: the Step 1 list for `Tests.Tools.Basic`, `Tests.Tools.Basic.BuildRunTest` and `RoslynSentinel.Tests`
@@ -243,6 +247,7 @@ change to the wire shape. Exceptions to the design checklist: none.
   `RoslynSentinel.Tests` and any other project pass.
 - Defaults: as Step 5.
 - Effort: S
+- Done: d229a734
 
 ### Step 9 - Loggers and one-line forwarders
 - Files: the `RoslynSentinel.Tools.Basic` tool classes that call a baseline service and have no `ILogger` field
