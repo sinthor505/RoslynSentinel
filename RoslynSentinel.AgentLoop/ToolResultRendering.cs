@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace RoslynSentinel.Common.AgentLoop;
 
@@ -10,10 +11,16 @@ namespace RoslynSentinel.Common.AgentLoop;
 /// model copies back into a tool-call argument needs no un-escaping. Selected by
 /// <see cref="ToolResultFormatOptions"/>.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ToolResultFormat>))]
 public enum ToolResultFormat
 {
+    [JsonStringEnumMemberName("json")]
     Json,
+
+    [JsonStringEnumMemberName("plain")]
     Plain,
+
+    [JsonStringEnumMemberName("xml")]
     Xml,
 }
 

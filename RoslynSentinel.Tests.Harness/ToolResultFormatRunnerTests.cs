@@ -119,7 +119,7 @@ public class ToolResultFormatRunnerTests
             Assert.That(model.Requests, Has.Count.EqualTo(2));
             Assert.That(ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson), Is.Not.EqualTo(RawJson), "the plain renderer changes the text, so the test would notice a pass-through");
             Assert.That(ToolOutput(model.Requests[1]), Is.EqualTo(ToolResultRenderers.For(ToolResultFormat.Plain).Render(RawJson)), "with no format set the tool output is the plain rendering");
-            Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo("plain"));
+            Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo(ToolResultFormat.Plain));
         }
     }
 
@@ -138,9 +138,27 @@ public class ToolResultFormatRunnerTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(model.Requests, Has.Count.EqualTo(2));
-            Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo("plain"));
+            Assert.That(result.Transcript.ToolResultFormat, Is.EqualTo(ToolResultFormat.Plain));
             Assert.That(record.ModelFacingChars, Is.EqualTo(ToolOutput(model.Requests[1]).Length), "ModelFacingChars is the length of the text the model was sent");
-            Assert.That(json, Does.Contain("ToolResultFormat"));
+            using var document = JsonDocument.Parse(json);
+            Assert.That(document.RootElement.GetProperty("ToolResultFormat").GetString(), Is.EqualTo("plain"), "the file holds the lower-case wire value");
+            Assert.That(SavedTranscript.Load(result.TranscriptPath).ToolResultFormat, Is.EqualTo(ToolResultFormat.Plain), "the saved file loads back as the plain format");
+        }
+    }
+
+    [TestCase(ToolResultFormat.Json, "json")]
+    [TestCase(ToolResultFormat.Plain, "plain")]
+    [TestCase(ToolResultFormat.Xml, "xml")]
+    public void TranscriptFormat_RoundTripsAsLowerCaseText(ToolResultFormat format, string wireValue)
+    {
+        var json = JsonSerializer.Serialize(new AgentTranscript { ToolResultFormat = format });
+        var roundTripped = JsonSerializer.Deserialize<AgentTranscript>(json);
+
+        using var document = JsonDocument.Parse(json);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document.RootElement.GetProperty("ToolResultFormat").GetString(), Is.EqualTo(wireValue), "the enum is written as its lower-case wire text");
+            Assert.That(roundTripped!.ToolResultFormat, Is.EqualTo(format), "the lower-case text reads back as the same enum value");
         }
     }
 

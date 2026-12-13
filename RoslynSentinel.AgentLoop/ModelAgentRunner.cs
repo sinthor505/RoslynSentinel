@@ -365,7 +365,7 @@ public sealed class ModelAgentRunner
         transcript.ReasoningReplayMode = replayPolicy.Mode;
         transcript.ReasoningReplayForm = replayPolicy.Form;
         transcript.Thinking = _thinking;
-        transcript.ToolResultFormat = _toolResultFormat.ToString().ToLowerInvariant();
+        transcript.ToolResultFormat = _toolResultFormat;
         if (_thinking.Mode != ThinkingMode.Off && !_thinking.IsKnownEffort)
         {
             _logger.LogWarning("{Warning}", string.Format(ThinkingOptions.CustomEffortWarningFormat, _thinking.Effort, _llm.Model));

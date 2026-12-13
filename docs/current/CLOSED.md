@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Typed transcript ToolResultFormat field - resolved (2026-12-13)
+
+Typed transcript `ToolResultFormat` field (2026-11-26) - type it as the existing enum (string today, `AgentTranscript.cs`, written in ModelAgentRunner), still writing and reading the lower-case `json`/`plain`/`xml` strings, pinned by a round-trip test (the `ReasoningReplayMode` record half was dropped 2026-12-12); effort S - [plan](plans/closed/plan_triggered_thinking_reasoning_as_content.md)
+
+Evidence: punchlist #16; AgentTranscript.ToolResultFormat is the ToolResultFormat enum with lower-case JSON member names; ToolResultFormatRunnerTests.TranscriptFormat_RoundTripsAsLowerCaseText
+
 ## A not-found answer notes the caller's own removal too - resolved (2026-12-13)
 
 A not-found answer notes the caller's own removal too (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)

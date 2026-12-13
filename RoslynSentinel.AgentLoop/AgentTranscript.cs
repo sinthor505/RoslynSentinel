@@ -184,9 +184,9 @@ public sealed class AgentTranscript
         get; set;
     }
 
-    /// <summary>Tool-result format the run rendered model-facing tool output in ("json", "plain" or "xml"); null when the transcript predates this field; omitted from the JSON.</summary>
+    /// <summary>Tool-result format the run rendered model-facing tool output in; the JSON holds "json", "plain" or "xml"; null when the transcript predates this field; omitted from the JSON.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? ToolResultFormat
+    public ToolResultFormat? ToolResultFormat
     {
         get; set;
     }
