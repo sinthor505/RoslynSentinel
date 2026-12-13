@@ -132,17 +132,13 @@ public class CoreRefactoringService
     /// Builds the UnresolvedCallSites refusal for a move whose call sites the engine could not rewrite.
     /// messagePrefix is prepended to the standard message (empty for the default refusal).
     /// </summary>
-    private static SentinelCallToolResult<AppliedChangeSummary> UnresolvedCallSitesResult(IReadOnlyList<CallSiteLedgerEntry> unresolvedEntries, string messagePrefix)
+    private static ResultError UnresolvedCallSitesError(IReadOnlyList<CallSiteLedgerEntry> unresolvedEntries, string messagePrefix)
     {
         // Detail must echo e.FilePath verbatim (not Path.GetFileName): that full path is the
         // literal callSiteFixups key MoveInstanceMembersAsync matches against
         // ("{row.FilePath}:{row.Line}") - a bare filename here would silently never match.
         var detail = string.Join("; ", unresolvedEntries.Select(e => $"{e.FilePath}:{e.Line} [{e.BrokenExpression}] {e.Status} ({e.BlockReason})" + (e.CandidatesInScope.Count > 0 ? $" - candidates in scope: {string.Join(", ", e.CandidatesInScope)}" : "") + (e.SuggestedFix != null ? $" - suggested fix: {e.SuggestedFix}" : "")));
-        return new SentinelCallToolResult<AppliedChangeSummary>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.UnresolvedCallSites, messagePrefix + $"{unresolvedEntries.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, unresolvedEntries.Cast<object>().ToList())
-        };
+        return new ResultError(ToolErrorCode.UnresolvedCallSites, messagePrefix + $"{unresolvedEntries.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, unresolvedEntries.Cast<object>().ToList());
     }
 
     /// <summary>
@@ -331,9 +327,7 @@ public class CoreRefactoringService
         return views.Count == 0 ? null : views;
     }
 
-    private static SentinelCallToolResult<ChangeSignatureView> ChangeSignatureFailure(ResultError error) => new() { IsError = true, ErrorData = error };
-
-    public async Task<SentinelCallToolResult<ChangeSignatureView>> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<ChangeSignatureView> ChangeSignatureTool(ToolCallReason reason, string filePath, string methodName, ChangeSignatureParameterInput[] parameters, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                // [ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, ChangeSignatureOldSignature oldSignature = ChangeSignatureOldSignature.auto, // RequestContext<CallToolRequestParams> requestParams = null,
     string? containerName = null, CancellationToken cancellationToken = default)
@@ -342,357 +336,280 @@ public class CoreRefactoringService
         bool autoStage = true;
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
+        var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
+        methodName = bareName;
+        var specs = new List<SignatureParameterSpec>();
+        foreach (var p in parameters)
         {
-            var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
-            methodName = bareName;
-            var specs = new List<SignatureParameterSpec>();
-            foreach (var p in parameters)
+            if (p.OriginalIndex is int idx)
             {
-                if (p.OriginalIndex is int idx)
-                {
-                    specs.Add(new ExistingParameterSpec(idx));
-                }
-                // With oldSignature auto or keepAsDeprecatedWrapper a new parameter without a defaultValue is passed through so the engine refuses it with its own explanation (the call sites and the wrapper have nothing to pass).
-                else if (!string.IsNullOrEmpty(p.Name) && !string.IsNullOrEmpty(p.Type) && (!string.IsNullOrEmpty(p.DefaultValue) || oldSignature != ChangeSignatureOldSignature.remove))
-                {
-                    specs.Add(new NewParameterSpec(p.Name, p.Type, p.DefaultValue ?? string.Empty));
-                }
-                else
-                {
-                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
-                }
+                specs.Add(new ExistingParameterSpec(idx));
             }
-
-            // A kept entry with a name may be a rename: renames run first, on the committed solution, and the planner then works on the renamed one.
-            var target = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrWhiteSpace(p.Name))
-                ? await _signatureEditEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
-                : null;
-            ParameterRenameStageResult? renameStage = null;
-            List<ParameterRename> renames = [];
-            var renameOnly = false;
-            if (target is not null)
+            // With oldSignature auto or keepAsDeprecatedWrapper a new parameter without a defaultValue is passed through so the engine refuses it with its own explanation (the call sites and the wrapper have nothing to pass).
+            else if (!string.IsNullOrEmpty(p.Name) && !string.IsNullOrEmpty(p.Type) && (!string.IsNullOrEmpty(p.DefaultValue) || oldSignature != ChangeSignatureOldSignature.remove))
             {
-                if ((RefuseTypeChange(parameters, target.Parameters) ?? RefuseInvalidParameterName(parameters)) is { } argumentRefusal)
-                {
-                    return ChangeSignatureFailure(argumentRefusal);
-                }
-
-                renames = ReadParameterRenames(parameters, target.Parameters);
-            }
-
-            if (renames.Count > 0)
-            {
-                renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
-                if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
-                {
-                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
-                }
-
-                var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
-                renameStage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removedIndexes, cancellationToken);
-                if (renameStage.Error is not null)
-                {
-                    return ChangeSignatureFailure(new ResultError(ToolErrorCode.TargetIneligible, renameStage.Error));
-                }
-            }
-
-            var renamed = renameStage?.Request;
-            var result = renamed is not null && renameOnly
-                ? new ChangeSignatureResult(new DocumentChangeSet(), [])
-                : await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
-            if (result.Error is not null)
-                return ChangeSignatureFailure(new ResultError(result.Code!, result.Error));
-            var changes = result.Changes;
-            ChangeSignatureTargetShape? targetShape;
-            IReadOnlyList<RenamedParameterMentions>? residualMentions = null;
-            if (renamed is not null)
-            {
-                targetShape = new ChangeSignatureTargetShape(target!.IsConstructor, target.Parameters);
-                var newNames = renames.Select(r => r.NewName).Concat(specs.OfType<NewParameterSpec>().Select(s => s.Name)).Select(name => name.TrimStart('@')).ToHashSet(StringComparer.Ordinal);
-                var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, renamed, result.Changes, newNames, _workspaceManager.GetSolutionRoot(), cancellationToken);
-                changes = composed.Changes;
-                residualMentions = await SummarizeRenameMentionsAsync(composed.Mentions, cancellationToken);
+                specs.Add(new NewParameterSpec(p.Name, p.Type, p.DefaultValue ?? string.Empty));
             }
             else
             {
-                // TODO: a primary constructor has no shape here, so a retyped entry without a name is silently dropped for it.
-                // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
-                targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
-                // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
-                if (targetShape is { } shape && (RefuseTypeChange(parameters, shape.Parameters) ?? RefuseIdentityList(parameters, shape.ParameterCount)) is { } unchangeableRefusal)
-                {
-                    return ChangeSignatureFailure(unchangeableRefusal);
-                }
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
             }
-
-            var counterparts = renameStage?.Counterparts is { Count: > 0 } rows ? rows : null;
-
-            // Reflection-style construction (ActivatorUtilities.CreateInstance and friends) compiles after a constructor change and fails at runtime: a Caution per site, in every outcome mode.
-            var reflectiveSites = result.ReflectiveConstructionSites ?? [];
-            var reflectiveFindings = reflectiveSites.Take(25)
-                .Select(s => new OtherDataItem("ChangeSignature", $"{s.Reason}: check {Path.GetFileName(s.FilePath)}:{s.LineNumber}", FindingSeverity.Caution))
-                .ToList();
-            if (reflectiveSites.Count > 25)
-            {
-                reflectiveFindings.Add(new OtherDataItem("ChangeSignature", $"Reflective construction listing capped at 25: {reflectiveSites.Count} site(s) in total.", FindingSeverity.Caution));
-            }
-
-            if (!autoStage)
-            {
-                var noStageSummaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
-                return new SentinelCallToolResult<ChangeSignatureView>()
-                {
-                    IsError = false,
-                    SuccessData = new ChangeSignatureView(writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))) { Counterparts = counterparts, ResidualMentions = residualMentions }
-                };
-            }
-
-            var recordSignatureChanged = !dryRun && ToolCallContext.Current is not null
-                ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken, containerName)
-                : null;
-            var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
-            if (apply.Error is not null)
-                return ChangeSignatureFailure(apply.Error);
-            var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
-            var wrapperFindings = new List<OtherDataItem>();
-            if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
-            {
-                // The outcome is stated for remove too (and for auto resolved to remove): the caller must not have to infer it from a missing wrapper.
-                summaryNote += " Old signature removed: every caller was migrated.";
-            }
-
-            if (result.WrapperSignature is not null)
-            {
-                if (oldSignature == ChangeSignatureOldSignature.auto)
-                {
-                    wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"oldSignature auto kept the old signature as an [Obsolete] wrapper because {result.SkippedCallSites.Count} call site(s) could not be migrated; the compiler (CS0618) lists them.", FindingSeverity.Caution));
-                }
-
-                // Wrapper mode: say which call sites moved to the new signature and which stay on the deprecated wrapper.
-                IReadOnlyList<RewrittenCallSite> migrated = result.MigratedCallSites ?? [];
-                var leftOnWrapper = result.SkippedCallSites;
-                summaryNote = $"Changed '{methodName}' to {result.ReplacementSignature} in {Path.GetFileName(resolvedFilePath)}; migrated {migrated.Count} call site(s); kept {result.WrapperSignature} as an [Obsolete] wrapper"
-                    + (leftOnWrapper.Count > 0
-                        ? $", still used by {leftOnWrapper.Count} call site(s) left on it: " + string.Join("; ", leftOnWrapper.Take(10).Select(s => $"{Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})")) + (leftOnWrapper.Count > 10 ? $"; +{leftOnWrapper.Count - 10} more" : string.Empty)
-                        : ", with no call site left on it (callers outside the solution still compile)")
-                    + ".";
-                wrapperFindings.AddRange(leftOnWrapper.Take(25).Select(s => new OtherDataItem("ChangeSignature", $"Left on deprecated wrapper {result.WrapperSignature}: {Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})", FindingSeverity.Caution)));
-                wrapperFindings.AddRange(migrated.Take(25).Select(m => new OtherDataItem("ChangeSignature", $"Migrated {m.OldText} -> {m.NewText} ({Path.GetFileName(m.FilePath)}:{m.Line})")));
-                if (leftOnWrapper.Count > 25 || migrated.Count > 25)
-                {
-                    wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"Listing capped at 25 per kind: {migrated.Count} migrated, {leftOnWrapper.Count} left on the wrapper."));
-                }
-            }
-
-            wrapperFindings.AddRange(reflectiveFindings);
-            var changeSignatureSummary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true));
-            return new SentinelCallToolResult<ChangeSignatureView>()
-            {
-                IsError = false,
-                SuccessData = new ChangeSignatureView(changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }) { Counterparts = counterparts, ResidualMentions = residualMentions }
-            };
         }
-        catch (Exception ex)
+
+        // A kept entry with a name may be a rename: renames run first, on the committed solution, and the planner then works on the renamed one.
+        var target = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrWhiteSpace(p.Name))
+            ? await _signatureEditEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
+            : null;
+        ParameterRenameStageResult? renameStage = null;
+        List<ParameterRename> renames = [];
+        var renameOnly = false;
+        if (target is not null)
         {
-            _logger.LogError(ex, "ChangeSignature failed for '{MethodName}' in '{FilePathWrapper}'", methodName, resolvedFilePath);
-            return ChangeSignatureFailure(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ChangeSignature"));
+            if ((RefuseTypeChange(parameters, target.Parameters) ?? RefuseInvalidParameterName(parameters)) is { } argumentRefusal)
+            {
+                throw new ResultErrorException(argumentRefusal);
+            }
+
+            renames = ReadParameterRenames(parameters, target.Parameters);
         }
+
+        if (renames.Count > 0)
+        {
+            renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
+            if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
+            }
+
+            var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
+            renameStage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removedIndexes, cancellationToken);
+            if (renameStage.Error is not null)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, renameStage.Error));
+            }
+        }
+
+        var renamed = renameStage?.Request;
+        var result = renamed is not null && renameOnly
+            ? new ChangeSignatureResult(new DocumentChangeSet(), [])
+            : await _signatureEditEngine.ChangeSignatureAsync(resolvedFilePath, methodName, specs, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken, oldSignature: oldSignature, containerName: containerName, signatureEntry: signatureEntry, renamedBase: renamed);
+        if (result.Error is not null)
+            throw new ResultErrorException(new ResultError(result.Code!, result.Error));
+        var changes = result.Changes;
+        ChangeSignatureTargetShape? targetShape;
+        IReadOnlyList<RenamedParameterMentions>? residualMentions = null;
+        if (renamed is not null)
+        {
+            targetShape = new ChangeSignatureTargetShape(target!.IsConstructor, target.Parameters);
+            var newNames = renames.Select(r => r.NewName).Concat(specs.OfType<NewParameterSpec>().Select(s => s.Name)).Select(name => name.TrimStart('@')).ToHashSet(StringComparer.Ordinal);
+            var composed = await ChangeSignatureRenameStage.ComposeAsync(target.Solution, renamed, result.Changes, newNames, _workspaceManager.GetSolutionRoot(), cancellationToken);
+            changes = composed.Changes;
+            residualMentions = await SummarizeRenameMentionsAsync(composed.Mentions, cancellationToken);
+        }
+        else
+        {
+            // TODO: a primary constructor has no shape here, so a retyped entry without a name is silently dropped for it.
+            // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
+            targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
+            // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).
+            if (targetShape is { } shape && (RefuseTypeChange(parameters, shape.Parameters) ?? RefuseIdentityList(parameters, shape.ParameterCount)) is { } unchangeableRefusal)
+            {
+                throw new ResultErrorException(unchangeableRefusal);
+            }
+        }
+
+        var counterparts = renameStage?.Counterparts is { Count: > 0 } rows ? rows : null;
+
+        // Reflection-style construction (ActivatorUtilities.CreateInstance and friends) compiles after a constructor change and fails at runtime: a Caution per site, in every outcome mode.
+        var reflectiveSites = result.ReflectiveConstructionSites ?? [];
+        var reflectiveFindings = reflectiveSites.Take(25)
+            .Select(s => new OtherDataItem("ChangeSignature", $"{s.Reason}: check {Path.GetFileName(s.FilePath)}:{s.LineNumber}", FindingSeverity.Caution))
+            .ToList();
+        if (reflectiveSites.Count > 25)
+        {
+            reflectiveFindings.Add(new OtherDataItem("ChangeSignature", $"Reflective construction listing capped at 25: {reflectiveSites.Count} site(s) in total.", FindingSeverity.Caution));
+        }
+
+        if (!autoStage)
+        {
+            var noStageSummaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
+            return new ChangeSignatureView(writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), reflectiveFindings, changes.Keys.ToList(), noStageSummaryNote, dryRun: false, diff: null, changedContent: changes, validated: false))) { Counterparts = counterparts, ResidualMentions = residualMentions };
+        }
+
+        var recordSignatureChanged = !dryRun && ToolCallContext.Current is not null
+            ? await RecordSignatureChangedEffectAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, targetShape is { IsConstructor: true }, cancellationToken, containerName)
+            : null;
+        var apply = await ValidateAndApplyAsync(changes, $"Change signature of method '{methodName}'.", "ChangeSignature", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: recordSignatureChanged);
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        var summaryNote = DescribeSignatureChange(methodName, specs, targetShape, Path.GetFileName(resolvedFilePath), renamed is not null);
+        var wrapperFindings = new List<OtherDataItem>();
+        if (result.OldSignatureOutcome == ChangeSignatureOldSignature.remove)
+        {
+            // The outcome is stated for remove too (and for auto resolved to remove): the caller must not have to infer it from a missing wrapper.
+            summaryNote += " Old signature removed: every caller was migrated.";
+        }
+
+        if (result.WrapperSignature is not null)
+        {
+            if (oldSignature == ChangeSignatureOldSignature.auto)
+            {
+                wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"oldSignature auto kept the old signature as an [Obsolete] wrapper because {result.SkippedCallSites.Count} call site(s) could not be migrated; the compiler (CS0618) lists them.", FindingSeverity.Caution));
+            }
+
+            // Wrapper mode: say which call sites moved to the new signature and which stay on the deprecated wrapper.
+            IReadOnlyList<RewrittenCallSite> migrated = result.MigratedCallSites ?? [];
+            var leftOnWrapper = result.SkippedCallSites;
+            summaryNote = $"Changed '{methodName}' to {result.ReplacementSignature} in {Path.GetFileName(resolvedFilePath)}; migrated {migrated.Count} call site(s); kept {result.WrapperSignature} as an [Obsolete] wrapper"
+                + (leftOnWrapper.Count > 0
+                    ? $", still used by {leftOnWrapper.Count} call site(s) left on it: " + string.Join("; ", leftOnWrapper.Take(10).Select(s => $"{Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})")) + (leftOnWrapper.Count > 10 ? $"; +{leftOnWrapper.Count - 10} more" : string.Empty)
+                    : ", with no call site left on it (callers outside the solution still compile)")
+                + ".";
+            wrapperFindings.AddRange(leftOnWrapper.Take(25).Select(s => new OtherDataItem("ChangeSignature", $"Left on deprecated wrapper {result.WrapperSignature}: {Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})", FindingSeverity.Caution)));
+            wrapperFindings.AddRange(migrated.Take(25).Select(m => new OtherDataItem("ChangeSignature", $"Migrated {m.OldText} -> {m.NewText} ({Path.GetFileName(m.FilePath)}:{m.Line})")));
+            if (leftOnWrapper.Count > 25 || migrated.Count > 25)
+            {
+                wrapperFindings.Add(new OtherDataItem("ChangeSignature", $"Listing capped at 25 per kind: {migrated.Count} migrated, {leftOnWrapper.Count} left on the wrapper."));
+            }
+        }
+
+        wrapperFindings.AddRange(reflectiveFindings);
+        var changeSignatureSummary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), summaryNote, changedContent: changes, validated: true));
+        return new ChangeSignatureView(changeSignatureSummary with { OtherData = OtherDataItem.Merge(changeSignatureSummary.OtherData, wrapperFindings) }) { Counterparts = counterparts, ResidualMentions = residualMentions };
     }
 
-    private async Task<SentinelCallToolResult<object>> MoveAllTypesToFilesCore(DocumentChangeSet changes, bool autoStage, bool dryRun, bool returnDiff, string description, bool previewFiles, CancellationToken cancellationToken = default)
+    private async Task<object> MoveAllTypesToFilesCore(DocumentChangeSet changes, bool autoStage, bool dryRun, bool returnDiff, string description, bool previewFiles, CancellationToken cancellationToken = default)
     {
         if (!autoStage)
         {
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false)
-            };
+            return AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), description, dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false);
         }
 
         if (changes.Count == 0)
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = "No secondary types found to move."
-            };
+            return "No secondary types found to move.";
         var apply = await ValidateAndApplyAsync(changes, description, "MoveAllTypesToFiles", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
         if (apply.Error is not null)
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = apply.Error
-            };
+            throw new ResultErrorException(apply.Error);
         if (previewFiles)
         {
-            return new SentinelCallToolResult<object>()
+            return new
             {
-                IsError = false,
-                SuccessData = new
-                {
-                    ChangeId = apply.ChangeId,
-                    DryRun = apply.DryRun,
-                    Diff = apply.Diff,
-                    Description = apply.ChangeId is not null ? $"{description}. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : description,
-                    AffectedFiles = changes.Keys.Select(kvp => Path.GetFileName(kvp)).ToList(),
-                    ContentPreviews = changes.ToDictionary(kvp => Path.GetFileName(kvp.Key)!, kvp => RefactoringToolHelpers.PreviewFileContent(kvp.Value))
-                }
+                ChangeId = apply.ChangeId,
+                DryRun = apply.DryRun,
+                Diff = apply.Diff,
+                Description = apply.ChangeId is not null ? $"{description}. Call {ToolCallHint.Call("UndoChange", ("changeId", apply.ChangeId))} to revert if needed." : description,
+                AffectedFiles = changes.Keys.Select(kvp => Path.GetFileName(kvp)).ToList(),
+                ContentPreviews = changes.ToDictionary(kvp => Path.GetFileName(kvp.Key)!, kvp => RefactoringToolHelpers.PreviewFileContent(kvp.Value))
             };
         }
 
-        return new SentinelCallToolResult<object>()
-        {
-            IsError = false,
-            SuccessData = AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true)
-        };
+        return AppliedChangeSummary.From(apply, changes.Keys.ToList(), description, changedContent: changes, validated: true);
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: target is required for scope=file (a file path) and scope=project (a project name); ignored for scope=solution. Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> MoveAllTypesToFilesTool(ToolCallReason reason, ToolScope scope, string? target = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<object> MoveAllTypesToFilesTool(ToolCallReason reason, ToolScope scope, string? target = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                              // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
         bool autoStage = true;
-        try
+        if (scope == ToolScope.file)
         {
-            if (scope == ToolScope.file)
+            if (target is null)
             {
-                if (target is null)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "target (file path) is required for scope=file.")
-                    };
-                }
-
-                return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "target (file path) is required for scope=file."));
             }
 
-            if (scope == ToolScope.project)
-            {
-                if (target is null)
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "target (project name) is required for scope=project.")
-                    };
-                }
-
-                return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
-            }
-
-            if (scope == ToolScope.solution)
-            {
-                return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown scope '{scope}'. Valid: file, project, solution.")
-            };
+            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
         }
-        catch (Exception ex)
+
+        if (scope == ToolScope.project)
         {
-            _logger.LogError(ex, "MoveAllTypesToFiles ({Scope}) failed", scope);
-            return new SentinelCallToolResult<object>()
+            if (target is null)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MoveAllTypesToFiles")
-            };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "target (project name) is required for scope=project."));
+            }
+
+            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
         }
+
+        if (scope == ToolScope.solution)
+        {
+            return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown scope '{scope}'. Valid: file, project, solution."));
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
+    public async Task<AppliedChangeSummary> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
     {
-        static SentinelCallToolResult<AppliedChangeSummary> Failed(ResultError error) => new() { IsError = true, ErrorData = error };
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed."));
+        }
+
+        var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
+        if (hasNamespace == matchFolder)
+        {
+            var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed."));
+        }
+
+        var committed = default(Microsoft.CodeAnalysis.Solution);
         try
         {
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                return Failed(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed."));
-            }
-
-            var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
-            if (hasNamespace == matchFolder)
-            {
-                var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
-                return Failed(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed."));
-            }
-
-            var committed = default(Microsoft.CodeAnalysis.Solution);
-            try
-            {
-                committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            }
-            catch (SolutionNotLoadedException)
-            {
-                return Failed(new ResultError(ToolErrorCode.SolutionNotLoaded, "ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed."));
-            }
-
-            var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
-            if (plan.Refusal is { } refusal)
-            {
-                return Failed(refusal);
-            }
-
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var facts = plan.Facts.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
-            if (plan.Files.Count == 0)
-            {
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = false,
-                    SuccessData = AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false)
-                };
-            }
-
-            var proposed = new DocumentChangeSet();
-            foreach (var file in plan.Files)
-            {
-                proposed[file.FilePath] = file.NewText;
-            }
-
-            // The rewrite splices into each workspace document's text, which carries no BOM: put back the BOM of each file on disk, because the write below is verbatim.
-            var affectedFiles = plan.Files.Select(file => file.FilePath).ToList();
-            var changes = await MoveFileCopyAndObsolete.WithDiskBomsAsync(proposed, affectedFiles, cancellationToken);
-            var apply = await _validateAndApply.ValidateAndApplyAsync(
-                _validationEngine, _workspaceManager, _logger, changes, "change_namespace",
-                dryRun: dryRun,
-                cancellationToken: cancellationToken,
-                verbatim: true,
-                describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),
-                describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
-            if (apply.Error is { } error)
-            {
-                var failure = error.ErrorCode == ToolErrorCode.ValidationFailed
-                    ? error with
-                    {
-                        Message = $"ChangeNamespace: changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
-                    }
-                    : error;
-                return Failed(failure);
-            }
-
-            var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
-            var namespaceSummary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
-            return new SentinelCallToolResult<AppliedChangeSummary>
-            {
-                IsError = false,
-                SuccessData = namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) }
-            };
+            committed = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         }
-        catch (Exception ex)
+        catch (SolutionNotLoadedException)
         {
-            _logger.LogError(ex, "ChangeNamespace failed for {FilePath}", filePath);
-            return Failed(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ChangeNamespace"));
+            throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded, "ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed."));
         }
+
+        var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
+        if (plan.Refusal is { } refusal)
+        {
+            throw new ResultErrorException(refusal);
+        }
+
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var facts = plan.Facts.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
+        if (plan.Files.Count == 0)
+        {
+            return AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false);
+        }
+
+        var proposed = new DocumentChangeSet();
+        foreach (var file in plan.Files)
+        {
+            proposed[file.FilePath] = file.NewText;
+        }
+
+        // The rewrite splices into each workspace document's text, which carries no BOM: put back the BOM of each file on disk, because the write below is verbatim.
+        var affectedFiles = plan.Files.Select(file => file.FilePath).ToList();
+        var changes = await MoveFileCopyAndObsolete.WithDiskBomsAsync(proposed, affectedFiles, cancellationToken);
+        var apply = await _validateAndApply.ValidateAndApplyAsync(
+            _validationEngine, _workspaceManager, _logger, changes, "change_namespace",
+            dryRun: dryRun,
+            cancellationToken: cancellationToken,
+            verbatim: true,
+            describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable),
+            describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
+        if (apply.Error is { } error)
+        {
+            var failure = error.ErrorCode == ToolErrorCode.ValidationFailed
+                ? error with
+                {
+                    Message = $"ChangeNamespace: changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
+                }
+                : error;
+            throw new ResultErrorException(failure);
+        }
+
+        var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
+        var namespaceSummary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
+        return namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) };
     }
 
     // Facts only: how many files and references the change touched, and the old-namespace using directives the move left unresolved with how each was handled.
@@ -717,7 +634,7 @@ public class CoreRefactoringService
         return target is null ? withSource : target.WithFinding(withSource);
     }
 
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                       // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
     bool dryRun = false, bool returnDiff = false, bool autoResolveCallSites = true, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? fieldMap = null, MoveMemberOldMember oldMember = MoveMemberOldMember.remove, string? forwarderReceiver = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
@@ -726,126 +643,89 @@ public class CoreRefactoringService
         bool autoStage = true;
         var sourceWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, sourceFilePath, cancellationToken);
         FilePathWrapper resolvedSourceFilePath = sourceWriteTarget.Path;
-        try
+        if (memberNames == null || memberNames.Length == 0)
         {
-            if (memberNames == null || memberNames.Length == 0)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required and must be non-empty."));
+        }
+
+        // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
+        var targetWriteTarget = string.IsNullOrEmpty(targetFilePath) ? null : await WriteTargetResolver.ResolveAsync(_workspaceManager, targetFilePath, cancellationToken);
+        FilePathWrapper? resolvedTargetFilePath = targetWriteTarget?.Path;
+        var result = await _memberMoveEngine.MoveMemberAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
+        if (!autoStage)
+        {
+            return WithMoveFindings(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false), sourceWriteTarget, targetWriteTarget);
+        }
+
+        // In MultiAgent mode another agent could edit the unresolved files between the steps of a multi-step
+        // edit, so refuse before anything is written. dryRun is unchanged.
+        if (!dryRun && AgentOperatingModeOptions.Effective == AgentOperatingMode.MultiAgent && result.PendingLedgerEntries is { Count: > 0 } multiAgentPending)
+        {
+            throw new ResultErrorException(UnresolvedCallSitesError(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved needs a multi-step edit, which is refused here, so nothing was written. "));
+        }
+
+        // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
+        var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && ToolCallContext.Current is not null
+            ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
+            : null;
+        var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);
+        if (apply.Error is not null)
+        {
+            // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
+            // rewrote text they did not touch, or the write would flip line endings), so return it as-is rather than
+            // let the unresolved-call-site hints below mask it.
+            if (IsRefusalThatMustNotBeMasked(apply.Error.ErrorCode))
             {
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required and must be non-empty.")
-                };
+                throw new ResultErrorException(apply.Error);
             }
 
-            // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
-            var targetWriteTarget = string.IsNullOrEmpty(targetFilePath) ? null : await WriteTargetResolver.ResolveAsync(_workspaceManager, targetFilePath, cancellationToken);
-            FilePathWrapper? resolvedTargetFilePath = targetWriteTarget?.Path;
-            var result = await _memberMoveEngine.MoveMemberAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, cancellationToken, autoResolveCallSites, callSiteFixups, fieldMap, oldMember, forwarderReceiver);
-            if (!autoStage)
+            // The compile-gate rejection is often just a symptom: the engine already knows
+            // exactly which call sites it couldn't rewrite and why (BlockReason,
+            // CandidatesInScope) - surface that instead of the raw compiler-error dump so the
+            // caller can retry with a correct callSiteFixups entry rather than guessing.
+            if (result.PendingLedgerEntries is { Count: > 0 } unresolvedEntries)
             {
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = false,
-                    SuccessData = WithMoveFindings(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, result.Changes, cancellationToken), null, result.Changes.Keys.ToList(), $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", dryRun: false, diff: null, changedContent: result.Changes.Count == 0 ? null : result.Changes, validated: false), sourceWriteTarget, targetWriteTarget)
-                };
-            }
-
-            // In MultiAgent mode another agent could edit the unresolved files between the steps of a multi-step
-            // edit, so refuse before anything is written. dryRun is unchanged.
-            if (!dryRun && AgentOperatingModeOptions.Effective == AgentOperatingMode.MultiAgent && result.PendingLedgerEntries is { Count: > 0 } multiAgentPending)
-            {
-                return UnresolvedCallSitesResult(multiAgentPending, "MultiAgent mode: a move that leaves call sites unresolved needs a multi-step edit, which is refused here, so nothing was written. ");
-            }
-
-            // Moved effects (see EditEffect) only for a real apply that removes the source member: a keep mode leaves a forwarder under the old name, so "moved" would be false for a later lookup.
-            var recordMoved = !dryRun && oldMember == MoveMemberOldMember.remove && ToolCallContext.Current is not null
-                ? await RecordMovedEffectAsync(resolvedSourceFilePath, sourceClassName, memberNames, targetClassName, resolvedTargetFilePath, result.Changes, cancellationToken)
-                : null;
-            var apply = await ValidateAndApplyAsync(result.Changes, $"Move [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.", "MoveMember", dryRun, returnDiff, cancellationToken: cancellationToken, expectedEdits: result.AppliedEdits, recordEffects: recordMoved, createsFiles: true);
-            if (apply.Error is not null)
-            {
-                // A collateral-change or EOL-change refusal is the real cause on its own (a step after the engine's edits
-                // rewrote text they did not touch, or the write would flip line endings), so return it as-is rather than
-                // let the unresolved-call-site hints below mask it.
-                if (IsRefusalThatMustNotBeMasked(apply.Error.ErrorCode))
-                {
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = true,
-                        ErrorData = apply.Error
-                    };
-                }
-
-                // The compile-gate rejection is often just a symptom: the engine already knows
-                // exactly which call sites it couldn't rewrite and why (BlockReason,
-                // CandidatesInScope) - surface that instead of the raw compiler-error dump so the
-                // caller can retry with a correct callSiteFixups entry rather than guessing.
-                if (result.PendingLedgerEntries is { Count: > 0 } unresolvedEntries)
-                {
-                    var unresolvedResult = UnresolvedCallSitesResult(unresolvedEntries, string.Empty);
-                    return unresolvedResult with { ErrorData = unresolvedResult.ErrorData! with { OtherData = apply.Error.OtherData } };
-                }
-
-                if (result.SkippedCallSites.Count > 0)
-                {
-                    var detail = string.Join("; ", result.SkippedCallSites.Select(s => $"{s.FilePath}:{s.LineNumber} ({s.Reason})"));
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData }
-                    };
-                }
-
-                // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
-                // on the very lines those fixups rewrote, say so up front - otherwise the dump reads as
-                // a compiler problem, not as "your fixup value is wrong".
-                var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != ToolErrorCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
-                return new SentinelCallToolResult<AppliedChangeSummary>
-                {
-                    IsError = true,
-                    ErrorData = rawError
-                };
-            }
-
-            var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
-            IReadOnlyList<RewrittenCallSite> rewrittenCallSites = result.RewrittenCallSites ?? [];
-            var conversionFindings = (result.Notes ?? []).Select(n => new OtherDataItem("MoveMember", n, FindingSeverity.Caution))
-                .Concat(rewrittenCallSites.Take(25).Select(r => new OtherDataItem("MoveMember", $"Rewrote same-class call {r.OldText} -> {r.NewText} ({r.FilePath}:{r.Line})", FindingSeverity.Caution)))
-                .Concat(rewrittenCallSites.Count > 25 ? new[] { new OtherDataItem("MoveMember", $"+{rewrittenCallSites.Count - 25} more rewritten call sites", FindingSeverity.Caution) } : Array.Empty<OtherDataItem>())
-                .ToList();
-            // Ledger opened here, after the atomic apply above has actually landed - not inside
-            // MoveInstanceMembersAsync, since IsBlocked would otherwise refuse that same apply's
-            // own source/target file write (neither necessarily has an unresolved ledger entry for
-            // itself). dryRun never opens a ledger: nothing was written, so there is nothing to track.
-            if (!dryRun && result.PendingLedgerEntries is { Count: > 0 } pendingEntries)
-            {
-                var opened = ((IScopedOperationLedger)_workspaceManager).TryOpen(result.PendingLedgerOperationName ?? "MoveMember", pendingEntries, out var rejectionReason, apply.ChangeId);
-                summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s) - resolve them before making unrelated changes." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
+                throw new ResultErrorException(UnresolvedCallSitesError(unresolvedEntries, string.Empty) with { OtherData = apply.Error.OtherData });
             }
 
             if (result.SkippedCallSites.Count > 0)
-                summaryNote += $" {result.SkippedCallSites.Count} call site(s) could not be automatically rewritten and must be fixed manually: " + string.Join("; ", result.SkippedCallSites.Select(s => $"{Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})"));
-            // Not wired into MemberChangedContentResult: this can touch 2-3 files (source, target,
-            // and any rewritten call-site files) with no single "the new text" the way Member's
-            // single-file operations do. The moved text is NOT echoed on a real apply or a dry run:
-            // returnDiff defaults to false and AppliedChangeSummary drops ChangedContent unless
-            // InlineOnApply is on. Fetch it via the largeResult handle (apply), or pass returnDiff: true.
-            var moveSummary = WithMoveFindings(AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null), sourceWriteTarget, targetWriteTarget);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
             {
-                IsError = false,
-                SuccessData = moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings) }
-            };
+                var detail = string.Join("; ", result.SkippedCallSites.Select(s => $"{s.FilePath}:{s.LineNumber} ({s.Reason})"));
+                throw new ResultErrorException(new ResultError(ToolErrorCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
+            }
+
+            // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
+            // on the very lines those fixups rewrote, say so up front - otherwise the dump reads as
+            // a compiler problem, not as "your fixup value is wrong".
+            var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != ToolErrorCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
+            throw new ResultErrorException(rawError);
         }
-        catch (Exception ex)
+
+        var summaryNote = $"Moved [{string.Join(", ", memberNames)}] from '{sourceClassName}' to '{targetClassName}'.";
+        IReadOnlyList<RewrittenCallSite> rewrittenCallSites = result.RewrittenCallSites ?? [];
+        var conversionFindings = (result.Notes ?? []).Select(n => new OtherDataItem("MoveMember", n, FindingSeverity.Caution))
+            .Concat(rewrittenCallSites.Take(25).Select(r => new OtherDataItem("MoveMember", $"Rewrote same-class call {r.OldText} -> {r.NewText} ({r.FilePath}:{r.Line})", FindingSeverity.Caution)))
+            .Concat(rewrittenCallSites.Count > 25 ? new[] { new OtherDataItem("MoveMember", $"+{rewrittenCallSites.Count - 25} more rewritten call sites", FindingSeverity.Caution) } : Array.Empty<OtherDataItem>())
+            .ToList();
+        // Ledger opened here, after the atomic apply above has actually landed - not inside
+        // MoveInstanceMembersAsync, since IsBlocked would otherwise refuse that same apply's
+        // own source/target file write (neither necessarily has an unresolved ledger entry for
+        // itself). dryRun never opens a ledger: nothing was written, so there is nothing to track.
+        if (!dryRun && result.PendingLedgerEntries is { Count: > 0 } pendingEntries)
         {
-            _logger.LogError(ex, "MoveMember failed for [{MemberNames}] in '{ClassName}'", string.Join(", ", memberNames ?? []), sourceClassName);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MoveMember")
-            };
+            var opened = ((IScopedOperationLedger)_workspaceManager).TryOpen(result.PendingLedgerOperationName ?? "MoveMember", pendingEntries, out var rejectionReason, apply.ChangeId);
+            summaryNote += opened ? $" Opened a scoped operation ledger with {pendingEntries.Count} unresolved call site(s) - resolve them before making unrelated changes." : $" WARNING: {pendingEntries.Count} call site(s) could not be automatically rewritten, and a ledger could not be opened to track them ({rejectionReason}). Fix them manually: " + string.Join("; ", pendingEntries.Select(e => $"{Path.GetFileName(e.FilePath)}:{e.Line} ({e.BlockReason})"));
         }
+
+        if (result.SkippedCallSites.Count > 0)
+            summaryNote += $" {result.SkippedCallSites.Count} call site(s) could not be automatically rewritten and must be fixed manually: " + string.Join("; ", result.SkippedCallSites.Select(s => $"{Path.GetFileName(s.FilePath)}:{s.LineNumber} ({s.Reason})"));
+        // Not wired into MemberChangedContentResult: this can touch 2-3 files (source, target,
+        // and any rewritten call-site files) with no single "the new text" the way Member's
+        // single-file operations do. The moved text is NOT echoed on a real apply or a dry run:
+        // returnDiff defaults to false and AppliedChangeSummary drops ChangedContent unless
+        // InlineOnApply is on. Fetch it via the largeResult handle (apply), or pass returnDiff: true.
+        var moveSummary = WithMoveFindings(AppliedChangeSummary.From(apply, result.Changes.Keys.ToList(), summaryNote, changedContent: result.Changes, validated: true, editSpans: apply.DryRun ? AppliedEditSpan.FromEdits(result.AppliedEdits) : null), sourceWriteTarget, targetWriteTarget);
+        return moveSummary with { OtherData = OtherDataItem.Merge(moveSummary.OtherData, conversionFindings) };
     }
 
     // One name for the McpServerTool attribute, the apply operation name and the ToResultError context. ErrorPolicyIntentTable keys it by literal (Common cannot see this constant).
@@ -854,97 +734,53 @@ public class CoreRefactoringService
     // Public and declared once so the tools class references it (a deviation from the two private tool-name constants above).
     public const string RetargetForwarderCallersToolName = "RetargetForwarderCallers";
 
-    public async Task<SentinelCallToolResult<ExtractClassWithForwardersResult>> ExtractClassWithForwardersTool(ToolCallReason reason, string filePath, string className, string[] methodNames, string targetClassName, ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, string? stripAttributes = null, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
+    public async Task<ExtractClassWithForwardersResult> ExtractClassWithForwardersTool(ToolCallReason reason, string filePath, string className, string[] methodNames, string targetClassName, ExtractionErrorPolicy errorPolicy = ExtractionErrorPolicy.rejectAll, string? stripAttributes = null, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
     {
         // No autoStage parameter: stage-then-apply is retired, so the change is always validated and applied (dryRun aside).
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
+        if (methodNames == null || methodNames.Length == 0)
         {
-            if (methodNames == null || methodNames.Length == 0)
-            {
-                return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "methodNames is required and must be non-empty.")
-                };
-            }
-
-            var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken, stripAttributes);
-            var changes = extraction.Changes;
-            var note = $"Extracted [{string.Join(", ", methodNames)}] from '{className}' into '{targetClassName}', leaving forwarders in '{className}'.";
-            var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-            if (apply.Error is not null)
-            {
-                return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            }
-
-            return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
-            {
-                IsError = false,
-                SuccessData = new ExtractClassWithForwardersResult
-                {
-                    Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
-                    Warnings = extraction.Warnings
-                }
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "methodNames is required and must be non-empty."));
         }
-        catch (Exception ex)
+
+        var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken, stripAttributes);
+        var changes = extraction.Changes;
+        var note = $"Extracted [{string.Join(", ", methodNames)}] from '{className}' into '{targetClassName}', leaving forwarders in '{className}'.";
+        var apply = await ValidateAndApplyAsync(changes, note, ExtractClassWithForwardersToolName, dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+        if (apply.Error is not null)
         {
-            _logger.LogError(ex, "{ToolName} failed for [{MethodNames}] in '{ClassName}'", ExtractClassWithForwardersToolName, string.Join(", ", methodNames ?? []), className);
-            return new SentinelCallToolResult<ExtractClassWithForwardersResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, ExtractClassWithForwardersToolName)
-            };
+            throw new ResultErrorException(apply.Error);
         }
+
+        return new ExtractClassWithForwardersResult
+        {
+            Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
+            Warnings = extraction.Warnings
+        };
     }
 
-    public async Task<SentinelCallToolResult<RetargetForwarderCallersResult>> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
+    public async Task<RetargetForwarderCallersResult> RetargetForwarderCallersTool(ToolCallReason reason, string filePath, string className, string[]? memberNames = null, Dictionary<string, string>? callSiteFixups = null, Dictionary<string, string>? introduceInitializers = null, bool removeForwarders = false, bool dryRun = false, bool returnDiff = false, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
+        // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
+        var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, cancellationToken);
+        var changes = result.Changes;
+        var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
+        var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
+        if (apply.Error is not null)
         {
-            // Partial application is the default: unresolved sites are listed in Unresolved, never returned as an error.
-            var result = await _forwarderRetargetEngine.RetargetAsync(resolvedFilePath, className, memberNames, callSiteFixups, introduceInitializers, removeForwarders, cancellationToken);
-            var changes = result.Changes;
-            var note = $"Retargeted {result.Retargeted.Count} call site(s) of forwarders in '{className}'; {result.Unresolved.Count} unresolved.";
-            var apply = await ValidateAndApplyAsync(changes, note, RetargetForwarderCallersToolName, dryRun, returnDiff, cancellationToken: cancellationToken);
-            if (apply.Error is not null)
-            {
-                return new SentinelCallToolResult<RetargetForwarderCallersResult>()
-                {
-                    IsError = true,
-                    ErrorData = apply.Error
-                };
-            }
+            throw new ResultErrorException(apply.Error);
+        }
 
-            return new SentinelCallToolResult<RetargetForwarderCallersResult>()
-            {
-                IsError = false,
-                SuccessData = new RetargetForwarderCallersResult
-                {
-                    Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
-                    Retargeted = result.Retargeted,
-                    Unresolved = result.Unresolved,
-                    Forwarders = result.Forwarders,
-                    IntroducedFields = result.IntroducedFields,
-                    RemovedHolderFields = result.RemovedHolderFields,
-                    RefusedMembers = result.RefusedMembers
-                }
-            };
-        }
-        catch (Exception ex)
+        return new RetargetForwarderCallersResult
         {
-            _logger.LogError(ex, "{ToolName} failed for '{ClassName}'", RetargetForwarderCallersToolName, className);
-            return new SentinelCallToolResult<RetargetForwarderCallersResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, RetargetForwarderCallersToolName)
-            };
-        }
+            Applied = AppliedChangeSummary.From(apply, changes.Keys.ToList(), note, changedContent: changes, validated: true, editSpans: null),
+            Retargeted = result.Retargeted,
+            Unresolved = result.Unresolved,
+            Forwarders = result.Forwarders,
+            IntroducedFields = result.IntroducedFields,
+            RemovedHolderFields = result.RemovedHolderFields,
+            RefusedMembers = result.RefusedMembers
+        };
     }
 }
