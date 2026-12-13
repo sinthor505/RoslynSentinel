@@ -36,7 +36,7 @@ public sealed class InspectSymbolRowsTests
             workspace.Manager,
             NullLogger<SymbolNavigationService>.Instance);
 
-        return await service.InspectSymbol(reason: "test inspect rows", workspace.PathOf(FileName), snippet, aspect);
+        return await TestCall.Run(() => service.InspectSymbol(reason: "test inspect rows", workspace.PathOf(FileName), snippet, aspect));
     }
 
     [TestCase(InspectSymbolAspect.info)]

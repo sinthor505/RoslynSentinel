@@ -117,8 +117,8 @@ public class FindReferencesIncludeTestsTests
     [Test]
     public async Task Callers_IncludeTestsFalse_DropsTestCallerKeepsAppCallerAndNote()
     {
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
-            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: false);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
+            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
@@ -130,8 +130,8 @@ public class FindReferencesIncludeTestsTests
     [Test]
     public async Task Callers_IncludeTestsTrue_KeepsBothAndNoNote()
     {
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
-            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: true);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
+            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: true));
 
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
@@ -143,8 +143,8 @@ public class FindReferencesIncludeTestsTests
     [Test]
     public async Task Callers_IncludeTestsOmitted_KeepsBothAndNoNote()
     {
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
-            filePath: _appDocPath, contextSnippet: DoWorkSnippet);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.callers,
+            filePath: _appDocPath, contextSnippet: DoWorkSnippet));
 
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
@@ -155,8 +155,8 @@ public class FindReferencesIncludeTestsTests
     [Test]
     public async Task All_IncludeTestsFalse_DropsTestCallerKeepsAppCallerAndNote()
     {
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.all,
-            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: false);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.all,
+            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         var callerPaths = PathsIn(result, "callers");
@@ -168,8 +168,8 @@ public class FindReferencesIncludeTestsTests
     [Test]
     public async Task All_IncludeTestsTrue_KeepsBothAndNoNote()
     {
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.all,
-            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: true);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "DoWork", kind: FindReferencesKind.all,
+            filePath: _appDocPath, contextSnippet: DoWorkSnippet, includeTests: true));
 
         Assert.That(result.IsError, Is.False);
         var callerPaths = PathsIn(result, "callers");
@@ -182,8 +182,8 @@ public class FindReferencesIncludeTestsTests
     public async Task Callers_FilePathInsideTestProject_IncludeTestsFalse_KeepsTestHitsWithoutNote()
     {
         // The symbol is declared in the test project, so the filter is disabled and its test-project caller stays.
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "Assist", kind: FindReferencesKind.callers,
-            filePath: _testDocPath, contextSnippet: AssistSnippet, includeTests: false);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "Assist", kind: FindReferencesKind.callers,
+            filePath: _testDocPath, contextSnippet: AssistSnippet, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         var paths = PathsIn(result, "callers");
@@ -195,8 +195,8 @@ public class FindReferencesIncludeTestsTests
     public async Task Callers_EverythingDropped_IncludeTestsFalse_StillShowsNote()
     {
         // OnlyFromTests is called only from the test project, so every caller is dropped.
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "OnlyFromTests", kind: FindReferencesKind.callers,
-            filePath: _appDocPath, contextSnippet: OnlyFromTestsSnippet, includeTests: false);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "OnlyFromTests", kind: FindReferencesKind.callers,
+            filePath: _appDocPath, contextSnippet: OnlyFromTestsSnippet, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(PathsIn(result, "callers"), Is.Empty);
@@ -207,8 +207,8 @@ public class FindReferencesIncludeTestsTests
     public async Task Callers_SymbolWithNoCallers_StatusMessageExplainsScopeAndOffersSearch()
     {
         // UseAssist is declared in the test project and never called anywhere.
-        var result = await _impl.FindReferences(reason: "test message", symbolName: "UseAssist", kind: FindReferencesKind.callers,
-            filePath: _testDocPath, contextSnippet: "public void UseAssist()", includeTests: true);
+        var result = await TestCall.Run(() => _impl.FindReferences(reason: "test message", symbolName: "UseAssist", kind: FindReferencesKind.callers,
+            filePath: _testDocPath, contextSnippet: "public void UseAssist()", includeTests: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(PathsIn(result, "callers"), Is.Empty);

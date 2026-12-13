@@ -24,7 +24,7 @@ public class BuildToolFactsRouteTests
             provider.GetRequiredService<BuildEngine>(),
             provider.GetRequiredService<TestRunEngine>(), NullLogger<WorkspaceBuildTestService>.Instance);
 
-        var result = await impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution);
+        var result = await TestCall.Run(() => impl.Build("zero-project build hint check", BuildVerifyLevel.quickBuild, ToolScope.solution));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));

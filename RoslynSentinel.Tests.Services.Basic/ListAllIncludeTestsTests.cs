@@ -85,7 +85,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_SkipsTestProjectDeclarations()
     {
-        var result = await _impl.ListAll(reason: "test message", includeTests: false);
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
@@ -101,7 +101,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsTrue_ListsTestProjectDeclarations()
     {
-        var result = await _impl.ListAll(reason: "test message", includeTests: true);
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: true));
 
         Assert.That(result.IsError, Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
@@ -113,7 +113,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsOmitted_ListsTestProjectDeclarations()
     {
-        var result = await _impl.ListAll(reason: "test message");
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message"));
 
         Assert.That(result.IsError, Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
@@ -124,7 +124,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ExplicitTestProjectName_ListsItsSymbolsWithoutExclusionNote()
     {
-        var result = await _impl.ListAll(reason: "test message", projectName: "TestsProj", includeTests: false);
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", projectName: "TestsProj", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         var names = EntriesOf(result).Select(e => e.Name).ToList();
@@ -135,7 +135,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_TruncatedPath_StatusMessageNamesTheExclusion()
     {
-        var result = await _impl.ListAll(reason: "test message", includeTests: false, maxItems: 1);
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false, maxItems: 1));
 
         Assert.That(result.IsError, Is.False);
         var list = (SymbolListResult)result.SuccessData!;
@@ -150,8 +150,8 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_ZeroMatchesOnlyBecauseOfExclusion_StatusMessageNamesTheExclusion()
     {
-        var result = await _impl.ListAll(reason: "test message", includeTests: false,
-            nameFilter: "TestMethod_InTestProject", exactMatch: true);
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test message", includeTests: false,
+            nameFilter: "TestMethod_InTestProject", exactMatch: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(EntriesOf(result), Is.Empty);
@@ -162,7 +162,7 @@ public class ListAllIncludeTestsTests
     [Test]
     public async Task IncludeTestsFalse_NameInBothProjects_ReturnsOnlyAppEntryAndNamesTheTestProject()
     {
-        var hidden = await _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: false);
+        var hidden = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: false));
 
         Assert.That(hidden.IsError, Is.False);
         Assert.That(EntriesOf(hidden).Count, Is.EqualTo(1), "only the non-test project's SharedName may be listed");
@@ -170,7 +170,7 @@ public class ListAllIncludeTestsTests
         Assert.That(StatusOf(hidden), Does.Contain(ExclusionPhrase));
         Assert.That(StatusOf(hidden), Does.Contain(IncludeTestsHint));
 
-        var shown = await _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: true);
+        var shown = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.@class, nameFilter: "SharedName", includeTests: true));
 
         Assert.That(shown.IsError, Is.False);
         Assert.That(EntriesOf(shown).Count, Is.EqualTo(2), "includeTests: true must also list the test project's SharedName");

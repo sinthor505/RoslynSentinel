@@ -52,7 +52,7 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
-        var result = await impl.RenameSymbol("rename Size", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename Size", "InMemoryProject", "M:Emit.Widget.Size", "Dimension"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -81,7 +81,7 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
-        var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", "M:Emit.Widget.Size", "Dimension", dryRun: true);
+        var result = await TestCall.Run(() => impl.RenameSymbol("dry run rename", "InMemoryProject", "M:Emit.Widget.Size", "Dimension", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
@@ -95,7 +95,7 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         var context = StartCall("RenameSymbol");
 
-        var result = await impl.RenameSymbol("rename a missing symbol", "InMemoryProject", "M:Emit.Widget.NoSuchMethod", "Dimension");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename a missing symbol", "InMemoryProject", "M:Emit.Widget.NoSuchMethod", "Dimension"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(context.TakePendingEffects(), Is.Empty);
@@ -109,7 +109,7 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
         ToolCallContext.Set(null);
 
-        var result = await impl.RenameSymbol("rename with no context", "InMemoryProject", "M:Emit.Widget.Size", "Dimension");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename with no context", "InMemoryProject", "M:Emit.Widget.Size", "Dimension"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixturePath), Does.Contain("Dimension()"));
@@ -123,12 +123,12 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "remove an unused method",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.remove,
             containerName: "Widget",
-            memberName: "Unused");
+            memberName: "Unused"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -155,13 +155,13 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "dry run remove",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.remove,
             containerName: "Widget",
             memberName: "Unused",
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty);
@@ -175,12 +175,12 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "remove a method that is called",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.remove,
             containerName: "Widget",
-            memberName: "Size");
+            memberName: "Size"));
 
         Assert.That(result.IsError, Is.True, "User.Use calls Size, so the removal is refused");
         Assert.That(context.TakePendingEffects(), Is.Empty);
@@ -196,12 +196,12 @@ public class EditEffectEmitterTests
         var impl = Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "remove one constructor by snippet",
             filePath: workspace.PathOf(path),
             operation: MemberAction.remove,
             memberName: "Gadget",
-            contextSnippet: "public Gadget(int size)");
+            contextSnippet: "public Gadget(int size)"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -223,12 +223,12 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "add a method",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.addMember,
             containerName: "Widget",
-            newMemberSource: "public int Extra() => 3;");
+            newMemberSource: "public int Extra() => 3;"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -253,11 +253,11 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "add a type",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.addTopLevelType,
-            newMemberSource: "public class Gadget\r\n{\r\n}");
+            newMemberSource: "public class Gadget\r\n{\r\n}"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -274,19 +274,19 @@ public class EditEffectEmitterTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var dryRun = await impl.Member(
+        var dryRun = await TestCall.Run(() => impl.Member(
             reason: "dry run add",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.addMember,
             containerName: "Widget",
             newMemberSource: "public int Extra() => 3;",
-            dryRun: true);
-        var broken = await impl.Member(
+            dryRun: true));
+        var broken = await TestCall.Run(() => impl.Member(
             reason: "add unparsable source",
             filePath: workspace.PathOf(FixturePath),
             operation: MemberAction.addMember,
             containerName: "Widget",
-            newMemberSource: "public int Broken( =>");
+            newMemberSource: "public int Broken( =>"));
 
         Assert.That(dryRun.IsError, Is.False, dryRun.ErrorData?.Message);
         Assert.That(broken.IsError, Is.True);
@@ -399,7 +399,7 @@ public class EditEffectUndoTests
         ToolCallContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
 
-        var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        var rename = await TestCall.Run(() => impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
 
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
         var changeId = JsonSerializer.SerializeToElement(rename.SuccessData).GetProperty("changeId").GetString()!;
@@ -410,7 +410,7 @@ public class EditEffectUndoTests
         Assert.That(committed[0].NewName, Is.EqualTo("Build"));
         Assert.That(committed[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped the effect with the change id");
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the rename"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("undo the rename"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(index.Find("Create"), Is.Empty, "a reverted effect is excluded from lookups");
@@ -425,10 +425,10 @@ public class EditEffectUndoTests
         context.AssignToolCallId("a76e9f1c");
         ToolCallContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringSignatureService(_workspaceManager);
-        var rename = await impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build");
+        var rename = await TestCall.Run(() => impl.RenameSymbol("rename the factory method", "ContosoOrders.Core", CreateFactory, "Build"));
         Assert.That(rename.IsError, Is.False, rename.ErrorData?.Message);
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("undo an unknown change"), "deadbeef");
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("undo an unknown change"), "deadbeef"));
 
         Assert.That(undo.IsError, Is.True, "no blob exists for that id");
         Assert.That(((IEditEffectIndexProvider)_workspaceManager).EditEffects.Find("Create"), Has.Count.EqualTo(1));

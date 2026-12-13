@@ -182,7 +182,7 @@ public class CreateProjectOwnWritesTests
                 return Task.FromResult(new SolutionRestoreResult(true, true, false, 0, "", TimeSpan.FromSeconds(1)));
             });
 
-        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
 
         var expectedCsproj = Path.Combine(fixture.SolutionDirectory, "Extra", "Extra.csproj");
         Assert.That(restoredPaths, Has.Count.EqualTo(1), "the fake restore should run exactly once, for the new project");
@@ -202,7 +202,7 @@ public class CreateProjectOwnWritesTests
             workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
             (_, _, _) => Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(1))));
 
-        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a failed restore must not undo the project file");
@@ -222,7 +222,7 @@ public class CreateProjectOwnWritesTests
             workspaceManager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(),
             (_, _, _) => throw new InvalidOperationException("fake restore failed unexpectedly"));
 
-        var result = await impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib");
+        var result = await TestCall.Run(() => impl.CreateProject(new ToolCallReason("test message"), "Extra", "classlib"));
 
         var projectDir = Path.Combine(fixture.SolutionDirectory, "Extra");
         Assert.That(File.Exists(Path.Combine(projectDir, "Extra.csproj")), Is.True, "a throwing restore must not undo the project file");

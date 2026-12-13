@@ -71,10 +71,10 @@ public class FindReferencesAmbiguityToolTests
     [Test]
     public async Task FindReferences_AllKind_AmbiguousName_ReturnsStructuredCandidatesThatRoundTrip()
     {
-        var ambiguous = await _impl.FindReferences(
+        var ambiguous = await TestCall.Run(() => _impl.FindReferences(
             reason: "ambiguity tool-layer test: by-name lookup of Run",
             symbolName: "Run",
-            kind: FindReferencesKind.all);
+            kind: FindReferencesKind.all));
 
         Assert.That(ambiguous.IsError, Is.True);
         Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
@@ -89,12 +89,12 @@ public class FindReferencesAmbiguityToolTests
         var pick = candidates[0];
         Assert.That(pick.ContextSnippet, Is.Not.Empty);
 
-        var retry = await _impl.FindReferences(
+        var retry = await TestCall.Run(() => _impl.FindReferences(
             reason: "ambiguity tool-layer test: retry with candidate filePath and snippet",
             symbolName: "Run",
             kind: FindReferencesKind.all,
             filePath: pick.FilePath,
-            contextSnippet: pick.ContextSnippet);
+            contextSnippet: pick.ContextSnippet));
 
         Assert.That(retry.IsError, Is.False, retry.ErrorData?.ErrorCode + ": " + retry.ErrorData?.Message);
     }
@@ -113,10 +113,10 @@ public class FindReferencesAmbiguityToolTests
             [("Gadget.cs", sealedSource, gadgetPath)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _impl.FindReferences(
+        var result = await TestCall.Run(() => _impl.FindReferences(
             reason: "sealed type by-name kind all regression: implementations must be skipped, not thrown",
             symbolName: "Gadget",
-            kind: FindReferencesKind.all);
+            kind: FindReferencesKind.all));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
         var json = System.Text.Json.JsonSerializer.Serialize(result);

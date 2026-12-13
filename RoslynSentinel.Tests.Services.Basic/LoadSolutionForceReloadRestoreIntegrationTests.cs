@@ -54,7 +54,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var firstLoad = await tool.LoadSolution(new ToolCallReason("loads the scratch solution with project A"), solutionPath, timeoutSeconds: 120);
+        var firstLoad = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("loads the scratch solution with project A"), solutionPath, timeoutSeconds: 120));
         Assert.That(firstLoad.IsError, Is.False, firstLoad.ErrorData?.Message);
 
         // The project added mid-session: no restore has run for it, so it has no obj/project.assets.json.
@@ -62,7 +62,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
         RunDotnet("sln Demo.sln add B/B.csproj");
         Assert.That(File.Exists(Path.Combine(_root, "B", "obj", "project.assets.json")), Is.False, "precondition: B is unrestored");
 
-        var reload = await tool.LoadSolution(new ToolCallReason("reloads after adding project B"), solutionPath, forceReload: true, timeoutSeconds: 120);
+        var reload = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("reloads after adding project B"), solutionPath, forceReload: true, timeoutSeconds: 120));
 
         Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
         Assert.That(((LoadSolutionResult)reload.SuccessData!).Message, Does.Contain("Restored the solution first"));
