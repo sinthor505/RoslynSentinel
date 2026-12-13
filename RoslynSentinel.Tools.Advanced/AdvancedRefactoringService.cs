@@ -29,11 +29,11 @@ public class AdvancedRefactoringService
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly ValidationEngine _validationEngine;
-    private readonly ILogger<AdvancedRefactoringTools> _logger;
+    private readonly ILogger _logger;
     private readonly ValidateAndApplyService _validateAndApply;
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
-    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger<AdvancedRefactoringTools> logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
+    public AdvancedRefactoringService(BasicRefactoringEngine refactoringEngine, AdvancedRefactoringEngine advancedRefactoringEngine, StructuralRefactoringEngine advancedStructuralEngine, SemanticRefactoringEngine semanticRefactoringEngine, MappingEngine mappingEngine, SyntaxModernizationEngine modernizationEngine, MsToolAugmentEngine augmentEngine, CodeGenerationEngine codeGenerationEngine, SymbolNavigationEngine symbolNavigationEngine, IWorkspaceManager workspaceManager, ValidationEngine validationEngine, SentinelConfiguration config, ILogger logger, ValidateAndApplyService validateAndApply, ActiveToolSurface? activeToolSurface = null)
     {
         _activeToolSurface = activeToolSurface;
         _refactoringEngine = refactoringEngine;
@@ -259,7 +259,7 @@ public class AdvancedRefactoringService
     // solution -> same new-class behavior) and additionally supports moving into an EXISTING class.
     [Produces(DataTag.ChangeId)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: newTypeName required for newType=interface/superclass; memberNames required for newType=partial; none individually required by the schema. Enforced at runtime.
-    public async Task<SentinelCallToolResult<AppliedChangeSummary>> ExtractMembersTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)]string filePath, [Consumes(DataTag.SymbolName, required: true)]string className, [ExternalInputRequired(DataTag.SymbolKind)]ExtractAsType newType, [ExternalInputRequired(DataTag.SymbolName)]string? newTypeName = null, [ExternalInputRequired(DataTag.SymbolName)]string[]? memberNames = null, [ExternalInputRequired(DataTag.SourceFilepath)]string[]? memberFilePaths = null, [ExternalInputRequired(DataTag.ClassName)]string[]? classNames = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+    public async Task<AppliedChangeSummary> ExtractMembersTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)]string filePath, [Consumes(DataTag.SymbolName, required: true)]string className, [ExternalInputRequired(DataTag.SymbolKind)]ExtractAsType newType, [ExternalInputRequired(DataTag.SymbolName)]string? newTypeName = null, [ExternalInputRequired(DataTag.SymbolName)]string[]? memberNames = null, [ExternalInputRequired(DataTag.SourceFilepath)]string[]? memberFilePaths = null, [ExternalInputRequired(DataTag.ClassName)]string[]? classNames = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    // [ToolOption(ToolOptionTag.AutoStage, required: false)][Description("true (default) = write immediately; false = return content without writing.")] bool autoStage = true,
         [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
@@ -284,355 +284,209 @@ public class AdvancedRefactoringService
             resolvedFilePath
         };
 
-        try
+        if (newType == ExtractAsType.@interface)
         {
-            if (newType == ExtractAsType.@interface)
+            if (string.IsNullOrEmpty(newTypeName))
             {
-                if (string.IsNullOrEmpty(newTypeName))
-                {
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "newTypeName (interface name) is required when newType=interface.")
-                    };
-                }
-
-                try
-                {
-                    var warnings = new List<string>();
-                    var changes = await _refactoringEngine.ExtractInterfaceAsync(resolvedFilePath, className, newTypeName, cancellationToken: cancellationToken, warnings: warnings);
-                    if (!autoStage)
-                    {
-                        return new SentinelCallToolResult<AppliedChangeSummary>()
-                        {
-                            IsError = false,
-                            SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Extract interface '{newTypeName}' from '{className}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false))
-                        };
-                    }
-
-                    var apply = await ValidateAndApplyAsync(changes, $"Extract interface '{newTypeName}' from '{className}'.", "ExtractMembers_interface", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-                    if (apply.Error is not null)
-                        return new SentinelCallToolResult<AppliedChangeSummary>
-                        {
-                            IsError = true,
-                            ErrorData = apply.Error
-                        };
-                    var summary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Extracted interface '{newTypeName}' from '{className}'.", changedContent: changes, validated: true);
-                    var warningItems = warnings.Select(warning => new OtherDataItem(OtherDataItem.Sources.ExtractMembers, warning, FindingSeverity.Caution)).ToList();
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) })
-                    };
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "ExtractMembers/interface unexpected exception for '{NewTypeName}'", newTypeName);
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = true,
-                        ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ExtractMembers newType=interface for '{newTypeName}'")
-                    };
-                }
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "newTypeName (interface name) is required when newType=interface."));
             }
 
-            if (newType == ExtractAsType.partialClass)
+            try
             {
-                if (memberNames == null || memberNames.Length == 0)
-                {
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required when newType=partial.")
-                    };
-                }
-
-                var partialChanges = await _advancedStructuralEngine.ExtractMembersToPartialWithSourceAsync(resolvedFilePath, className, memberNames, cancellationToken: cancellationToken);
+                var warnings = new List<string>();
+                var changes = await _refactoringEngine.ExtractInterfaceAsync(resolvedFilePath, className, newTypeName, cancellationToken: cancellationToken, warnings: warnings);
                 if (!autoStage)
                 {
-                    return new SentinelCallToolResult<AppliedChangeSummary>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, partialChanges, cancellationToken), null, partialChanges.Keys.ToList(), $"Extract members to partial for '{className}'.", dryRun: false, diff: null, changedContent: partialChanges.Count == 0 ? null : partialChanges, validated: false))
-                    };
+                    return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Extract interface '{newTypeName}' from '{className}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false));
                 }
 
-                var partialApply = await ValidateAndApplyAsync(partialChanges, $"Extract members to partial for '{className}'.", "ExtractMembers_partial", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
-                if (partialApply.Error is not null)
-                    return new SentinelCallToolResult<AppliedChangeSummary>
-                    {
-                        IsError = true,
-                        ErrorData = partialApply.Error
-                    };
-                return new SentinelCallToolResult<AppliedChangeSummary>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(partialApply, partialChanges.Keys.ToList(), $"Extracted members of '{className}' to a new partial file.", changedContent: partialChanges, validated: true))
-                };
+                var apply = await ValidateAndApplyAsync(changes, $"Extract interface '{newTypeName}' from '{className}'.", "ExtractMembers_interface", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+                if (apply.Error is not null)
+                    throw new ResultErrorException(apply.Error);
+                var summary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Extracted interface '{newTypeName}' from '{className}'.", changedContent: changes, validated: true);
+                var warningItems = warnings.Select(warning => new OtherDataItem(OtherDataItem.Sources.ExtractMembers, warning, FindingSeverity.Caution)).ToList();
+                return writeTarget.WithFinding(summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) });
             }
-
-            if (newType == ExtractAsType.superclass)
+            catch (ResultErrorException)
             {
-                // ExtractSuperclass is DELIBERATELY left unimplemented, low priority - do not re-litigate in reviews.
-                // ExtractSuperclassAsync is a stub (copies only public properties, never rebases the derived class); refuse rather than report a half-done refactoring.
-                throw new ToolNotImplementedException($"ExtractMembers newType=superclass is not implemented: it would only copy public properties into a new class and not rebase the derived class. Use newType=interface or newType=partial, or create the base class with {ToolCallHint.Call("CreateFile")}/Member and use {ToolCallHint.Call("ModifyBaseType")} on the derived class.");
+                throw;
             }
-
-            return new SentinelCallToolResult<AppliedChangeSummary>()
+            catch (Exception ex)
             {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: interface, partial, superclass. For newType=class, use {ToolCallHint.Call("MoveMember")} instead.")
-            };
+                _logger.LogError(ex, "ExtractMembers/interface unexpected exception for '{NewTypeName}'", newTypeName);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ExtractMembers newType=interface for '{newTypeName}'"));
+            }
         }
-        catch (Exception ex)
+
+        if (newType == ExtractAsType.partialClass)
         {
-            _logger.LogError(ex, "ExtractMembers ({As}) failed for '{ClassName}' in '{FilePathWrapper}'", newType, className, resolvedFilePath);
-            return new SentinelCallToolResult<AppliedChangeSummary>()
+            if (memberNames == null || memberNames.Length == 0)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractMembers")
-            };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required when newType=partial."));
+            }
+
+            var partialChanges = await _advancedStructuralEngine.ExtractMembersToPartialWithSourceAsync(resolvedFilePath, className, memberNames, cancellationToken: cancellationToken);
+            if (!autoStage)
+            {
+                return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, partialChanges, cancellationToken), null, partialChanges.Keys.ToList(), $"Extract members to partial for '{className}'.", dryRun: false, diff: null, changedContent: partialChanges.Count == 0 ? null : partialChanges, validated: false));
+            }
+
+            var partialApply = await ValidateAndApplyAsync(partialChanges, $"Extract members to partial for '{className}'.", "ExtractMembers_partial", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+            if (partialApply.Error is not null)
+                throw new ResultErrorException(partialApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(partialApply, partialChanges.Keys.ToList(), $"Extracted members of '{className}' to a new partial file.", changedContent: partialChanges, validated: true));
         }
+
+        if (newType == ExtractAsType.superclass)
+        {
+            // ExtractSuperclass is DELIBERATELY left unimplemented, low priority - do not re-litigate in reviews.
+            // ExtractSuperclassAsync is a stub (copies only public properties, never rebases the derived class); refuse rather than report a half-done refactoring.
+            throw new ToolNotImplementedException($"ExtractMembers newType=superclass is not implemented: it would only copy public properties into a new class and not rebase the derived class. Use newType=interface or newType=partial, or create the base class with {ToolCallHint.Call("CreateFile")}/Member and use {ToolCallHint.Call("ModifyBaseType")} on the derived class.");
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: interface, partial, superclass. For newType=class, use {ToolCallHint.Call("MoveMember")} instead."));
     }
 
     [Produces(DataTag.ResultOnly)]
         // CONDITIONAL-PARAM-REVIEW-REQUIRED: className required for action=implement/sync; not needed for action=verify. Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> SyncInterfaceTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string interfaceName, [Consumes(DataTag.Action, required: true)] SyncInterfaceAction action, [Consumes(DataTag.SymbolName)] string? className = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
- CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
-            FilePathWrapper resolvedFilePath = writeTarget.Path;
-            if (action == SyncInterfaceAction.implement)
-            {
-                if (string.IsNullOrEmpty(className))
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=implement.")
-                    };
-                var implFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
-                if (implFileErr != null)
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, implFileErr)
-                    };
-                var implResult = await _codeGenerationEngine.ImplementInterfaceAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
-                var implGuard = RefactoringToolHelpers.RequireUpdatedText(implResult, "SyncInterface implement", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
-                if (implGuard != null) return implGuard;
-                var implChanges = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = implResult.UpdatedText
-                };
-                var implApply = await ValidateAndApplyAsync(implChanges, $"Implement '{interfaceName}' on '{className}'.", "SyncInterface_implement", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (implApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = implApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-
-            if (action == SyncInterfaceAction.sync)
-            {
-                if (string.IsNullOrEmpty(className))
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=sync.")
-                    };
-                var syncFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
-                if (syncFileErr != null)
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, syncFileErr)
-                    };
-                var syncResult = await _advancedRefactoringEngine.SyncInterfaceToImplementationAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
-                var syncGuard = RefactoringToolHelpers.RequireUpdatedText(syncResult, "SyncInterface sync", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
-                if (syncGuard != null) return syncGuard;
-                // Cross-file sync: the engine returns the interface's text with the interface's path in FilePath.
-                var syncTargetFile = !string.IsNullOrEmpty(syncResult.FilePath) && !string.Equals(syncResult.FilePath, resolvedFilePath, PathComparison.Comparison) ? syncResult.FilePath : resolvedFilePath;
-                var syncChanges = new DocumentChangeSet
-                {
-                    [syncTargetFile] = syncResult.UpdatedText
-                };
-                var syncApply = await ValidateAndApplyAsync(syncChanges, $"Sync '{interfaceName}' to '{className}' implementation.", "SyncInterface_sync", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (syncApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = syncApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: false))
-                };
-            }
-
-            if (action == SyncInterfaceAction.verify)
-            {
-                var result = await _symbolNavigationEngine.VerifyInterfaceCompletenessAsync(interfaceName, projectName, cancellationToken);
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = result
-                };
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: implement, sync, verify.")
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "SyncInterface ({Action}) failed for '{InterfaceName}'", action, interfaceName);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "SyncInterface")
-            };
-        }
-    }
-
-    [Produces(DataTag.ChangeId)]
-        // CONDITIONAL-PARAM-REVIEW-REQUIRED: methodName required for kind=parameter; not needed otherwise. Enforced at runtime, not by the schema.
-    public async Task<SentinelCallToolResult<object>> InlineSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string targetName, [Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Consumes(DataTag.SymbolName)] string? methodName = null, [Consumes(DataTag.SymbolName)] string? containerName = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> SyncInterfaceTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string interfaceName, [Consumes(DataTag.Action, required: true)] SyncInterfaceAction action, [Consumes(DataTag.SymbolName)] string? className = null, [Consumes(DataTag.ProjectName)] string? projectName = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        try
+        if (action == SyncInterfaceAction.implement)
         {
-            if (kind == InlineKind.method)
+            if (string.IsNullOrEmpty(className))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=implement."));
+            var implFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
+            if (implFileErr != null)
+                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, implFileErr));
+            var implResult = await _codeGenerationEngine.ImplementInterfaceAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
+            var implGuard = RefactoringToolHelpers.RequireUpdatedText(implResult, "SyncInterface implement", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
+            if (implGuard != null)
             {
-                try
-                {
-                    var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                    var methodApply = await ValidateAndApplyAsync(methodChanges, $"Inline method '{targetName}'.", "Inline_method", dryRun, returnDiff, cancellationToken: cancellationToken);
-                    if (methodApply.Error is not null)
-                        return new SentinelCallToolResult<object>
-                        {
-                            IsError = true,
-                            ErrorData = methodApply.Error
-                        };
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = false,
-                        SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: false))
-                    };
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Inline/method unexpected exception for '{TargetName}' in '{FilePathWrapper}'", targetName, resolvedFilePath);
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"Inline method '{targetName}' in '{resolvedFilePath}'")
-                    };
-                }
+                if (implGuard.IsError)
+                    throw new ResultErrorException(implGuard.ErrorData!);
+                return implGuard.SuccessData!;
             }
-
-            if (kind == InlineKind.variable)
+            var implChanges = new DocumentChangeSet
             {
-                var updated = await _semanticRefactoringEngine.InlineVariableAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                if (string.IsNullOrEmpty(updated))
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, $"Inline/variable: variable '{targetName}' not found in '{resolvedFilePath}'.")
-                    };
-                var varChanges = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = updated
-                };
-                var varApply = await ValidateAndApplyAsync(varChanges, $"Inline variable '{targetName}'.", "Inline_variable", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (varApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = varApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-
-            if (kind == InlineKind.field)
-            {
-                var fieldResult = await _advancedStructuralEngine.InlineFieldAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                var fieldChanges = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = fieldResult.UpdatedText
-                };
-                var fieldApply = await ValidateAndApplyAsync(fieldChanges, $"Inline field '{targetName}'.", "Inline_field", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (fieldApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = fieldApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-
-            if (kind == InlineKind.parameter)
-            {
-                if (string.IsNullOrEmpty(methodName))
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "methodName is required when kind=parameter.")
-                    };
-                var paramResult = await _advancedStructuralEngine.InlineParameterAsync(resolvedFilePath, methodName, targetName, cancellationToken: cancellationToken);
-                var paramChanges = new DocumentChangeSet
-                {
-                    [resolvedFilePath] = paramResult.UpdatedText
-                };
-                var paramApply = await ValidateAndApplyAsync(paramChanges, $"Inline parameter '{targetName}' in '{methodName}'.", "Inline_parameter", dryRun, returnDiff, cancellationToken: cancellationToken);
-                if (paramApply.Error is not null)
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = paramApply.Error
-                    };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: false))
-                };
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: method, variable, field, parameter.")
+                [resolvedFilePath] = implResult.UpdatedText
             };
+            var implApply = await ValidateAndApplyAsync(implChanges, $"Implement '{interfaceName}' on '{className}'.", "SyncInterface_implement", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (implApply.Error is not null)
+                throw new ResultErrorException(implApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: false));
         }
-        catch (Exception ex)
+
+        if (action == SyncInterfaceAction.sync)
         {
-            _logger.LogError(ex, "Inline ({Kind}) failed for '{TargetName}' in '{FilePathWrapper}'", kind, targetName, resolvedFilePath);
-            return new SentinelCallToolResult<object>()
+            if (string.IsNullOrEmpty(className))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=sync."));
+            var syncFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
+            if (syncFileErr != null)
+                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, syncFileErr));
+            var syncResult = await _advancedRefactoringEngine.SyncInterfaceToImplementationAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
+            var syncGuard = RefactoringToolHelpers.RequireUpdatedText(syncResult, "SyncInterface sync", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
+            if (syncGuard != null)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Inline")
+                if (syncGuard.IsError)
+                    throw new ResultErrorException(syncGuard.ErrorData!);
+                return syncGuard.SuccessData!;
+            }
+            // Cross-file sync: the engine returns the interface's text with the interface's path in FilePath.
+            var syncTargetFile = !string.IsNullOrEmpty(syncResult.FilePath) && !string.Equals(syncResult.FilePath, resolvedFilePath, PathComparison.Comparison) ? syncResult.FilePath : resolvedFilePath;
+            var syncChanges = new DocumentChangeSet
+            {
+                [syncTargetFile] = syncResult.UpdatedText
             };
+            var syncApply = await ValidateAndApplyAsync(syncChanges, $"Sync '{interfaceName}' to '{className}' implementation.", "SyncInterface_sync", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (syncApply.Error is not null)
+                throw new ResultErrorException(syncApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: false));
         }
+
+        if (action == SyncInterfaceAction.verify)
+        {
+            var result = await _symbolNavigationEngine.VerifyInterfaceCompletenessAsync(interfaceName, projectName, cancellationToken);
+            return result;
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: implement, sync, verify."));
+    }
+
+    [Produces(DataTag.ChangeId)]
+        // CONDITIONAL-PARAM-REVIEW-REQUIRED: methodName required for kind=parameter; not needed otherwise. Enforced at runtime, not by the schema.
+    public async Task<object> InlineSymbolTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string targetName, [Consumes(DataTag.SymbolKind, required: true)] InlineKind kind, [Consumes(DataTag.SymbolName)] string? methodName = null, [Consumes(DataTag.SymbolName)] string? containerName = null, [Consumes(DataTag.ContextSnippet)] string? contextSnippet = null, [ExternalInputRequired(DataTag.LineBefore)] string? lineBefore = null, [ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
+ CancellationToken cancellationToken = default)
+    {
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
+        if (kind == InlineKind.method)
+        {
+            try
+            {
+                var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                var methodApply = await ValidateAndApplyAsync(methodChanges, $"Inline method '{targetName}'.", "Inline_method", dryRun, returnDiff, cancellationToken: cancellationToken);
+                if (methodApply.Error is not null)
+                    throw new ResultErrorException(methodApply.Error);
+                return writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: false));
+            }
+            catch (ResultErrorException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Inline/method unexpected exception for '{TargetName}' in '{FilePathWrapper}'", targetName, resolvedFilePath);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"Inline method '{targetName}' in '{resolvedFilePath}'"));
+            }
+        }
+
+        if (kind == InlineKind.variable)
+        {
+            var updated = await _semanticRefactoringEngine.InlineVariableAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            if (string.IsNullOrEmpty(updated))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, $"Inline/variable: variable '{targetName}' not found in '{resolvedFilePath}'."));
+            var varChanges = new DocumentChangeSet
+            {
+                [resolvedFilePath] = updated
+            };
+            var varApply = await ValidateAndApplyAsync(varChanges, $"Inline variable '{targetName}'.", "Inline_variable", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (varApply.Error is not null)
+                throw new ResultErrorException(varApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+
+        if (kind == InlineKind.field)
+        {
+            var fieldResult = await _advancedStructuralEngine.InlineFieldAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            var fieldChanges = new DocumentChangeSet
+            {
+                [resolvedFilePath] = fieldResult.UpdatedText
+            };
+            var fieldApply = await ValidateAndApplyAsync(fieldChanges, $"Inline field '{targetName}'.", "Inline_field", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (fieldApply.Error is not null)
+                throw new ResultErrorException(fieldApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+
+        if (kind == InlineKind.parameter)
+        {
+            if (string.IsNullOrEmpty(methodName))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "methodName is required when kind=parameter."));
+            var paramResult = await _advancedStructuralEngine.InlineParameterAsync(resolvedFilePath, methodName, targetName, cancellationToken: cancellationToken);
+            var paramChanges = new DocumentChangeSet
+            {
+                [resolvedFilePath] = paramResult.UpdatedText
+            };
+            var paramApply = await ValidateAndApplyAsync(paramChanges, $"Inline parameter '{targetName}' in '{methodName}'.", "Inline_parameter", dryRun, returnDiff, cancellationToken: cancellationToken);
+            if (paramApply.Error is not null)
+                throw new ResultErrorException(paramApply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: method, variable, field, parameter."));
     }
 
     [Produces(DataTag.ChangeId)]

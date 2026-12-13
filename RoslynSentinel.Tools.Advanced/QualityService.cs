@@ -14,7 +14,7 @@ public class QualityService
     private readonly ControlFlowEngine _controlFlowEngine;
     private readonly MsToolAugmentEngine _msToolAugmentEngine;
     private readonly ISolutionProvider _workspaceManager;
-    private readonly ILogger<QualityTools> _logger;
+    private readonly ILogger _logger;
 
     public QualityService(
         TestingEngine testingEngine,
@@ -26,7 +26,7 @@ public class QualityService
         StackOverflowEngine stackOverflowEngine,
         MsToolAugmentEngine toolAugmentEngine,
         ISolutionProvider workspaceManager,
-        ILogger<QualityTools> logger)
+        ILogger logger)
     {
         _testingEngine = testingEngine;
         _controlFlowEngine = controlFlowEngine;

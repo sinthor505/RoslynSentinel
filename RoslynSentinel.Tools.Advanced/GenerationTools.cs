@@ -90,7 +90,18 @@ public class GenerationTools
         [ExternalInputRequired(DataTag.Namespace)] string @namespace
         // RequestContext<CallToolRequestParams> requestParams = null,
         // CancellationToken cancellationToken = default
-        ) => _generationService.GenerateClassesFromJsonTool(reason, json, rootClassName, @namespace);
+        )
+    {
+        try
+        {
+            return SentinelCallToolResult<object>.Ok(_generationService.GenerateClassesFromJsonTool(reason, json, rootClassName, @namespace));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "GenerateClassesFromJson failed for rootClassName='{RootClassName}'", rootClassName);
+            return SentinelCallToolResult<object>.Fail(ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateClassesFromJson"));
+        }
+    }
 
     [McpServerTool(Name = "GenerateHttpClient")]
     [Produces(DataTag.ResultOnly)]

@@ -6,6 +6,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tools.Advanced;
 
@@ -15,26 +16,26 @@ namespace RoslynSentinel.Tools.Advanced;
 /// </summary>
 public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILogger logger, IBackgroundReloadSource? backgroundReloadSource = null)
 {
-    public async Task<SentinelCallToolResult<SubAgentEvalResult>> SubAgentEval(
+    public async Task<SubAgentEvalResult> SubAgentEval(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,
         string? baseBranch, int? turnCap, int? wallClockCapMinutes, bool disposeWorktree, string? hostAlias, CancellationToken cancellationToken)
     {
         var validationError = SubAgentModelRun.Validate(prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes);
         if (validationError is not null)
         {
-            return Failure(validationError);
+            throw new ResultErrorException(validationError);
         }
 
         var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken, backgroundReloadSource);
         if (loadError is not null)
         {
-            return Failure(loadError);
+            throw new ResultErrorException(loadError);
         }
 
         var solutionPath = workspaceManager.SolutionPath;
         if (string.IsNullOrEmpty(solutionPath))
         {
-            return Failure(new ResultError(ToolErrorCode.SolutionNotLoaded,
+            throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded,
                 SolutionNotLoadedMessage.Build(workspaceManager.LoadState) + " SubAgentEval branches the loaded solution's git repo."));
         }
 
@@ -42,7 +43,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         var (baseUrl, hostError) = await SubAgentModelRun.ResolveAndCheckHostAsync(hostAlias, model, cancellationToken);
         if (hostError is not null)
         {
-            return Failure(hostError);
+            throw new ResultErrorException(hostError);
         }
 
         var runId = SubAgentRunNaming.NewRunId();
@@ -86,12 +87,12 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
                 result = SubAgentEvalResult.Build(run, buildText, testText, touchedPaths);
             }
 
-            return new SentinelCallToolResult<SubAgentEvalResult> { IsError = false, SuccessData = result };
+            return result;
         }
         catch (SubAgentLaunchException ex)
         {
             logger.LogWarning(ex, "SubAgentEval {RunId}: launch failed.", runId);
-            return Failure(new ResultError(ex.ErrorCode, ex.Message, ex.Detail));
+            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, ex.Detail));
         }
         catch (OperationCanceledException)
         {
@@ -104,7 +105,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
             // in Detail so the caller can tell a bad host or model from an internal fault without a
             // debugger (e.g. a host's "No models loaded" arrives as an InvalidOperationException).
             logger.LogError(ex, "SubAgentEval {RunId}: failed unexpectedly.", runId);
-            return Failure(new ResultError(ToolErrorCode.Exception,
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
                 $"SubAgentEval failed unexpectedly ({ex.GetType().Name}). Run id {runId}; see the server log and the run's agent.log for detail." + (logDirectory is null ? "" : $" Logs: {logDirectory}"),
                 Detail: ex.Message.Length > 400 ? ex.Message[..400] : ex.Message));
         }
@@ -131,10 +132,4 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         }
     }
 
-    private static SentinelCallToolResult<SubAgentEvalResult> Failure(ResultError error) =>
-        new()
-        {
-            IsError = true,
-            ErrorData = error
-        };
 }

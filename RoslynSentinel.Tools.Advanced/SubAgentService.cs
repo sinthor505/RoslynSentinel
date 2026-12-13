@@ -4,6 +4,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tools.Advanced;
 
@@ -43,26 +44,26 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
     public static string ApplyResponseFormat(string prompt, SubAgentResponseFormat responseFormat) =>
         responseFormat == SubAgentResponseFormat.Json ? prompt + JsonInstruction : prompt;
 
-    public async Task<SentinelCallToolResult<SubAgentResult>> SubAgent(
+    public async Task<SubAgentResult> SubAgent(
         ToolCallReason reason, string prompt, string model, int maxTokensPerTurn,
         int? turnCap, int? wallClockCapMinutes, SubAgentResponseFormat responseFormat, bool disposeWorktree, string? hostAlias, CancellationToken cancellationToken)
     {
         var validationError = SubAgentModelRun.Validate(prompt, model, maxTokensPerTurn, turnCap, wallClockCapMinutes);
         if (validationError is not null)
         {
-            return Failure(validationError);
+            throw new ResultErrorException(validationError);
         }
 
         var loadError = await SubAgentModelRun.AwaitSolutionLoadAsync(workspaceManager, cancellationToken, backgroundReloadSource);
         if (loadError is not null)
         {
-            return Failure(loadError);
+            throw new ResultErrorException(loadError);
         }
 
         var solutionPath = workspaceManager.SolutionPath;
         if (string.IsNullOrEmpty(solutionPath))
         {
-            return Failure(new ResultError(ToolErrorCode.SolutionNotLoaded,
+            throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded,
                 SolutionNotLoadedMessage.Build(workspaceManager.LoadState) + " SubAgent branches the loaded solution's git repo."));
         }
 
@@ -70,7 +71,7 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
         var (baseUrl, hostError) = await SubAgentModelRun.ResolveAndCheckHostAsync(hostAlias, model, cancellationToken);
         if (hostError is not null)
         {
-            return Failure(hostError);
+            throw new ResultErrorException(hostError);
         }
 
         var runId = SubAgentRunNaming.NewRunId();
@@ -89,24 +90,20 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
 
             var output = run.Transcript.FinalMessage();
 
-            return new SentinelCallToolResult<SubAgentResult>
+            return new SubAgentResult
             {
-                IsError = false,
-                SuccessData = new SubAgentResult
-                {
-                    Output = output,
-                    Converged = run.Converged,
-                    StopReason = run.StopReason.ToString(),
-                    TurnCount = run.TurnCount,
-                    TranscriptPath = run.TranscriptPath,
-                    OtherData = OtherDataItem.Merge(null, BuildOutputFindings(run.Transcript, output)),
-                },
+                Output = output,
+                Converged = run.Converged,
+                StopReason = run.StopReason.ToString(),
+                TurnCount = run.TurnCount,
+                TranscriptPath = run.TranscriptPath,
+                OtherData = OtherDataItem.Merge(null, BuildOutputFindings(run.Transcript, output)),
             };
         }
         catch (SubAgentLaunchException ex)
         {
             logger.LogWarning(ex, "SubAgent {RunId}: launch failed.", runId);
-            return Failure(new ResultError(ex.ErrorCode, ex.Message, ex.Detail));
+            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, ex.Detail));
         }
         catch (OperationCanceledException)
         {
@@ -119,7 +116,7 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
             // in Detail so the caller can tell a bad host or model from an internal fault without a
             // debugger (e.g. a host's "No models loaded" arrives as an InvalidOperationException).
             logger.LogError(ex, "SubAgent {RunId}: failed unexpectedly.", runId);
-            return Failure(new ResultError(ToolErrorCode.Exception,
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
                 $"SubAgent failed unexpectedly ({ex.GetType().Name}). Run id {runId}; see the server log and the run's agent.log for detail." + (logDirectory is null ? "" : $" Logs: {logDirectory}"),
                 Detail: ex.Message.Length > 400 ? ex.Message[..400] : ex.Message));
         }
@@ -138,10 +135,4 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
             : [];
     }
 
-    private static SentinelCallToolResult<SubAgentResult> Failure(ResultError error) =>
-        new()
-        {
-            IsError = true,
-            ErrorData = error
-        };
 }

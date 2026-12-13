@@ -17,7 +17,7 @@ public class CommentingService
 {
     private readonly CommentingEngine _commentingEngine;
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly ILogger<CommentingTools> _logger;
+    private readonly ILogger _logger;
 
     private const int DefaultMaxMembers = 200;
     private const int DefaultMaxTokens = 2000;
@@ -25,7 +25,7 @@ public class CommentingService
     public CommentingService(
         CommentingEngine commentingEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<CommentingTools> logger)
+        ILogger logger)
     {
         _commentingEngine = commentingEngine;
         _workspaceManager = workspaceManager;

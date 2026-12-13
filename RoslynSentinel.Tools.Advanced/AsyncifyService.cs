@@ -31,7 +31,7 @@ public class AsyncifyService
     private readonly ValidationEngine _validationEngine;
     private readonly FailureRouter _failureRouter;
     private readonly MigrationLedger _ledger;
-    private readonly ILogger<AsyncifyTools> _logger;
+    private readonly ILogger _logger;
 
     private static readonly JsonSerializerOptions _debugDumpOptions = new() { WriteIndented = true };
 
@@ -44,7 +44,7 @@ public class AsyncifyService
         ValidationEngine validationEngine,
         FailureRouter failureRouter,
         MigrationLedger ledger,
-        ILogger<AsyncifyTools> logger)
+        ILogger logger)
     {
         _antiPatternEngine = antiPatternEngine;
         _asyncOptimizationEngine = asyncOptimizationEngine;
@@ -743,7 +743,7 @@ public class AsyncifyService
 
     // ── AsyncifyLoopTool (debug/test harness) ─────────────────────────────────────
 
-    public async Task<SentinelCallToolResult<AsyncifyLoopResult>> AsyncifyLoopTool(
+    public async Task<AsyncifyLoopResult> AsyncifyLoopTool(
         ToolCallReason reason,
         string? projectName = null,
         List<FlagCandidateTarget>? methodTargets = null,
@@ -767,20 +767,12 @@ public class AsyncifyService
         }
         catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
-            return new SentinelCallToolResult<AsyncifyLoopResult>
-            {
-                IsError = true,
-                ErrorData = new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                              SolutionNotLoadedMessage.Plain)
-            };
+            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
+                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
-            return new SentinelCallToolResult<AsyncifyLoopResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AsyncifyLoop")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "AsyncifyLoop"));
         }
 
         var input = new AsyncifyInput
@@ -866,11 +858,7 @@ public class AsyncifyService
         }
         catch (Exception ex)
         {
-            return new SentinelCallToolResult<AsyncifyLoopResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"AsyncifyLoop iteration {iterations.Count + 1}")
-            };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"AsyncifyLoop iteration {iterations.Count + 1}"));
         }
 
         if (debugDir != null)
@@ -899,32 +887,24 @@ public class AsyncifyService
             catch { /* non-fatal */ }
         }
 
-        return new SentinelCallToolResult<AsyncifyLoopResult>
+        return new AsyncifyLoopResult
         {
-            IsError = false,
-            SuccessData = new AsyncifyLoopResult
-            {
-                LoopsCompleted = iterations.Count,
-                Converged = converged,
-                TotalSucceeded = totalSucceeded,
-                TotalFailed = totalFailed,
-                Iterations = iterations,
-            }
+            LoopsCompleted = iterations.Count,
+            Converged = converged,
+            TotalSucceeded = totalSucceeded,
+            TotalFailed = totalFailed,
+            Iterations = iterations,
         };
     }
 
     // ── Async migration state query tools ──────────────────────────────────────────
 
-    public SentinelCallToolResult<LedgerSnapshot> GetAsyncMigrationStateTool(
+    public LedgerSnapshot GetAsyncMigrationStateTool(
         ToolCallReason reason,
         string? phase = null,
         bool repeatedOnly = false)
     {
-        return new SentinelCallToolResult<LedgerSnapshot>
-        {
-            IsError = false,
-            SuccessData = _ledger.GetSnapshot(phase, repeatedOnly),
-        };
+        return _ledger.GetSnapshot(phase, repeatedOnly);
     }
 
     public async Task<LedgerSnapshot> ResetAsyncMigrationStateTool(
@@ -3651,25 +3631,17 @@ public class AsyncifyService
     // a tool that could never unblock it. Moved out of the base/Basic toolset into Advanced
     // since this breaker only gates the AsyncifyTool/BulkCommentTool batch-mutation tools that live here.
     [Produces(DataTag.ResultOnly)]
-    public SentinelCallToolResult<object> ResetAsyncifyMutationBreakerTool(ToolCallReason reason)
+    public string ResetAsyncifyMutationBreakerTool(ToolCallReason reason)
     {
         // Implicit upcast: compiles only while IWorkspaceManager carries the manual breaker role, so moving it off fails at compile time instead of throwing at runtime.
         IManualCircuitBreaker manualBreaker = _workspaceManager;
         manualBreaker.Reset();
-        return new SentinelCallToolResult<object>()
-        {
-            IsError = false,
-            SuccessData = "Mutation circuit breaker reset. Failure counters cleared. Batch mutating tools re-enabled."
-        };
+        return "Mutation circuit breaker reset. Failure counters cleared. Batch mutating tools re-enabled.";
     }
 
     [Produces(DataTag.ResultOnly)]
-    public SentinelCallToolResult<object> GetAsyncifyMutationBreakerStatusTool(ToolCallReason reason)
+    public BreakerStatusReport GetAsyncifyMutationBreakerStatusTool(ToolCallReason reason)
     {
-        return new SentinelCallToolResult<object>()
-        {
-            IsError = false,
-            SuccessData = _workspaceManager.GetBreakerStatus()
-        };
+        return _workspaceManager.GetBreakerStatus();
     }
 }

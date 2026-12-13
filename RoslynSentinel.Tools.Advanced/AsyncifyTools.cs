@@ -102,7 +102,7 @@ public class AsyncifyTools
     // ── FlagAsyncMigrationCandidates: internal use only (not exposed as MCP tool) ──
     // Flagging is now integrated into ScanAsyncMigrationCandidatesTool (autoFlag=true, default).
     // Use scan_migration_candidates for the standard workflow.
-    public Task<SentinelCallToolResult<BatchResultSummary>> FlagAsyncMigrationCandidates(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> FlagAsyncMigrationCandidates(
         string scope = "project",
         List<FlagCandidateTarget>? flagTargets = null,
         string? projectName = null,
@@ -111,7 +111,11 @@ public class AsyncifyTools
         bool dryRun = false,
         bool forceRescan = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("FlagAsyncMigrationCandidates", _logger, () => _asyncifyService.FlagAsyncMigrationCandidates(scope, flagTargets, projectName, pattern, minScore, dryRun, forceRescan, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("FlagAsyncMigrationCandidates", _logger, () => _asyncifyService.FlagAsyncMigrationCandidates(scope, flagTargets, projectName, pattern, minScore, dryRun, forceRescan, requestParams, cancellationToken));
+    }
 
     // ── remove_migration_candidates ──────────────────────────────────────────
 
@@ -139,7 +143,7 @@ public class AsyncifyTools
     [McpServerTool(Name = "BridgeAsyncMethods")]
     [Produces(DataTag.BatchResultSummary)]
     [Description("Step 2 of the bridge workflow: converts each named method to the Asyncify-bridge pattern (a sync wrapper delegating to an async overload). Prefer the Asyncify tool for automatic end-to-end migration; use this only for manual step-by-step control. Full workflow: ScanAsyncMigrationCandidates(summarize: true) -> BridgeAsyncMethods -> UpliftCallers(targets: SuggestedUpliftTargets) -> PropagateCancellationToken.")]
-    public Task<SentinelCallToolResult<BridgeAsyncMethodsResult>> BridgeAsyncMethodsTool(
+    public async Task<SentinelCallToolResult<BridgeAsyncMethodsResult>> BridgeAsyncMethodsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("{ FilePathWrapper, MethodNames } entries - MethodNames is required per entry. Must be non-empty; an empty list is a no-op.")]
         List<BatchTarget> targets,
@@ -150,14 +154,18 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into the new async overload.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("BridgeAsyncMethods", _logger, () => _asyncifyService.BridgeAsyncMethodsTool(reason, targets, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("BridgeAsyncMethods", _logger, () => _asyncifyService.BridgeAsyncMethodsTool(reason, targets, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
+    }
 
     // ── uplift_callers ────────────────────────────────────────────────────────
 
     [McpServerTool(Name = "UpliftCallers")]
     [Produces(DataTag.BatchResultSummary)]
     [Description("Step 3 of the bridge workflow: updates sync callers of each bridge wrapper to call the async overload directly. Pass SuggestedUpliftTargets from BridgeAsyncMethods as targets. Prefer the Asyncify tool for automatic end-to-end migration; use this only for manual step-by-step control.")]
-    public Task<SentinelCallToolResult<UpliftCallersResult>> UpliftCallersTool(
+    public async Task<SentinelCallToolResult<UpliftCallersResult>> UpliftCallersTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("{ BridgedMethodName, ProjectName? } entries - pass SuggestedUpliftTargets from BridgeAsyncMethods directly. Must be non-empty; an empty list is a no-op.")]
         List<UpliftTarget> targets,
@@ -168,14 +176,18 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into updated callers.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("UpliftCallers", _logger, () => _asyncifyService.UpliftCallersTool(reason, targets, dryRun, maxCallersPerMethod, propagateCancellationTokens, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("UpliftCallers", _logger, () => _asyncifyService.UpliftCallersTool(reason, targets, dryRun, maxCallersPerMethod, propagateCancellationTokens, requestParams, cancellationToken));
+    }
 
     // ── propagate_cancellation_token ──────────────────────────────────────────
 
     [McpServerTool(Name = "PropagateCancellationToken")]
     [Produces(DataTag.BatchResultSummary)]
     [Description("Step 4 of the bridge workflow: threads CancellationToken through async call chains in the specified files. Pass SuggestedPropagateTargets from UpliftCallers as targets. Also usable standalone to clean up CT forwarding in any set of files.")]
-    public Task<SentinelCallToolResult<BatchResultSummary>> PropagateCancellationTokenTool(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> PropagateCancellationTokenTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("{ FilePathWrapper, MethodNames? } entries - null MethodNames means all eligible methods in the file. Pass SuggestedPropagateTargets from UpliftCallers directly. Must be non-empty; an empty list is a no-op.")]
         List<BatchTarget> targets,
@@ -184,7 +196,11 @@ public class AsyncifyTools
         [Description("Maximum files to process.")]
         int maxItems = 100,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("PropagateCancellationToken", _logger, () => _asyncifyService.PropagateCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("PropagateCancellationToken", _logger, () => _asyncifyService.PropagateCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
+    }
 
     // ── add_cancellation_token ────────────────────────────────────────────────
 
@@ -192,7 +208,7 @@ public class AsyncifyTools
     [Produces(DataTag.BatchResultSummary)]
     [Produces(DataTag.CancellationTokenSlot, Preference = 100)]
     [Description("Adds a CancellationToken parameter to async methods that lack one, in the specified files. Independent of the bridge workflow. Differs from PropagateCancellationToken, which threads an existing CT through call chains rather than adding the parameter itself.")]
-    public Task<SentinelCallToolResult<BatchResultSummary>> AddCancellationTokenTool(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> AddCancellationTokenTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("{ FilePathWrapper, MethodNames? } entries - null MethodNames means all eligible async methods in the file. Must be non-empty; an empty list is a no-op.")]
         List<BatchTarget> targets,
@@ -201,28 +217,36 @@ public class AsyncifyTools
         [Description("Maximum files to process.")]
         int maxItems = 100,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("AddCancellationToken", _logger, () => _asyncifyService.AddCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("AddCancellationToken", _logger, () => _asyncifyService.AddCancellationTokenTool(reason, targets, dryRun, maxItems, requestParams, cancellationToken));
+    }
 
     // ── extract_event_handlers ────────────────────────────────────────────────
 
     [McpServerTool(Name = "ExtractEventHandlers")]
     [Produces(DataTag.BatchResultSummary)]
     [Description("Extracts a nominated code block from inside a method into a new private method, using semantic analysis to produce the correct return type. Manual alternative to Asyncify's automatic Phase 0 extraction - use this for a custom extracted method name, partial-body extraction, or a one-off targeted extraction.")]
-    public Task<SentinelCallToolResult<BatchResultSummary>> ExtractEventHandlersTool(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> ExtractEventHandlersTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("{ FilePathWrapper, NewMethodName, ContextSnippet, LineBefore?, LineAfter? } entries. NewMethodName must be a valid C# identifier; ContextSnippet must uniquely identify the code block to extract. Targets in the same file are processed sequentially. Must be non-empty; an empty list is a no-op.")]
         List<HandlerExtractTarget> targets,
         [Description("Validates that each ContextSnippet is locatable without writing files.")]
         bool dryRun = false,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("ExtractEventHandlers", _logger, () => _asyncifyService.ExtractEventHandlersTool(reason, targets, dryRun, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("ExtractEventHandlers", _logger, () => _asyncifyService.ExtractEventHandlersTool(reason, targets, dryRun, requestParams, cancellationToken));
+    }
 
     // ── event_handlers_to_async ───────────────────────────────────────────────
 
     [McpServerTool(Name = "EventHandlersToAsync")]
     [Produces(DataTag.BatchResultSummary)]
     [Description("Converts all [MigrationCandidate(\"HandlerToAsyncCandidate\")]-flagged methods to the Asyncify-bridge pattern (sync wrapper + async overload). Auto-discovers candidates by pattern; follows ExtractEventHandlers in the event handler migration path.")]
-    public Task<SentinelCallToolResult<BatchResultSummary>> EventHandlersToAsyncTool(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> EventHandlersToAsyncTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Scopes candidate discovery to one project. Omit to scan the entire solution.")]
         string? projectName = null,
@@ -233,7 +257,11 @@ public class AsyncifyTools
         [Description("Propagate CancellationToken into the new async overload.")]
         bool propagateCancellationTokens = true,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("EventHandlersToAsync", _logger, () => _asyncifyService.EventHandlersToAsyncTool(reason, projectName, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("EventHandlersToAsync", _logger, () => _asyncifyService.EventHandlersToAsyncTool(reason, projectName, dryRun, maxItems, propagateCancellationTokens, requestParams, cancellationToken));
+    }
 
     // ── asyncify (macro) ──────────────────────────────────────────────────────
 
@@ -245,7 +273,7 @@ public class AsyncifyTools
         CancellationToken) in a single call. Use BridgeAsyncMethods/UpliftCallers/PropagateCancellationToken
         individually for step-by-step control instead.
         """)]
-    public Task<SentinelCallToolResult<BatchResultSummary>> AsyncifyTool(
+    public async Task<SentinelCallToolResult<BatchResultSummary>> AsyncifyTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Scopes the run to one project. Omit to process the entire solution.")]
         string? projectName = null,
@@ -270,7 +298,11 @@ public class AsyncifyTools
         [Description("Total items cap across all phases (bridged + uplifted + CT-propagated); remaining phases are skipped once reached. 0 = no limit.")]
         int maxIterations = 0,
         RequestContext<CallToolRequestParams>? requestParams = null,
-        CancellationToken cancellationToken = default) => ToolCall.RunAsync("Asyncify", _logger, () => _asyncifyService.AsyncifyTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, requestParams, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("Asyncify", _logger, () => _asyncifyService.AsyncifyTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, requestParams, cancellationToken));
+    }
 
     // ── AsyncifyLoopTool (debug/test harness) ─────────────────────────────────────
 
@@ -280,7 +312,7 @@ public class AsyncifyTools
         Failed=0), the circuit breaker opens, or maxLoops is reached. Takes the same parameters as
         Asyncify. Returns AsyncifyLoopResult with per-iteration BatchResultSummary entries and aggregate totals.
         """)]
-    public Task<SentinelCallToolResult<AsyncifyLoopResult>> AsyncifyLoopTool(
+    public async Task<SentinelCallToolResult<AsyncifyLoopResult>> AsyncifyLoopTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("Scopes the run to one project. Omit to process the entire solution.")]
         string? projectName = null,
@@ -306,7 +338,12 @@ public class AsyncifyTools
         int maxIterations = 0,
         [Description("Maximum number of Asyncify iterations to run.")]
         int maxLoops = 5,
-        CancellationToken cancellationToken = default) => _asyncifyService.AsyncifyLoopTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, maxLoops, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        // Outside RunAsync: an open breaker must reach the caller as an exception, not as an envelope.
+        _workspaceManager.ThrowIfOpen();
+        return await ToolCall.RunAsync("AsyncifyLoop", _logger, () => _asyncifyService.AsyncifyLoopTool(reason, projectName, methodTargets, exclusions, dryRun, propagateCancellationTokens, maxMethods, maxCallersPerMethod, minScore, scoreThreshold, maxRuntimeSeconds, maxIterations, maxLoops, cancellationToken));
+    }
 
     // ── Async migration state query tools ──────────────────────────────────────────
 
@@ -317,7 +354,7 @@ public class AsyncifyTools
         [Description("Filters to entries with at least one operation for this phase: Bridge, BridgeStaleSkip, Uplift, UpliftIdempotentSkip, or CtPropagated. Omit to return all entries.")]
         string? phase = null,
         [Description("Return only methods touched more than once across all runs.")]
-        bool repeatedOnly = false) => _asyncifyService.GetAsyncMigrationStateTool(reason, phase, repeatedOnly);
+        bool repeatedOnly = false) => SentinelCallToolResult<LedgerSnapshot>.Ok(_asyncifyService.GetAsyncMigrationStateTool(reason, phase, repeatedOnly));
 
     [McpServerTool(Name = "ResetAsyncMigrationState")]
     [Description("""
@@ -339,10 +376,10 @@ public class AsyncifyTools
     [McpServerTool(Name = "ResetMutationBreaker")]
     [Produces(DataTag.ResultOnly)]
     [Description("Resets the batch-mutation circuit breaker and all failure counters, re-enabling Asyncify/BulkComment-style batch mutating tools. Only call after investigating and addressing the root cause of the failures that tripped the breaker. Unrelated to the SearchSolutionText orientation breaker, which resets itself automatically.")]
-    public SentinelCallToolResult<object> ResetAsyncifyMutationBreakerTool([Description(ToolParams.Reason)] ToolCallReason reason) => _asyncifyService.ResetAsyncifyMutationBreakerTool(reason);
+    public SentinelCallToolResult<object> ResetAsyncifyMutationBreakerTool([Description(ToolParams.Reason)] ToolCallReason reason) => SentinelCallToolResult<object>.Ok(_asyncifyService.ResetAsyncifyMutationBreakerTool(reason));
 
     [McpServerTool(Name = "GetMutationBreakerStatus", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
     [Description("Returns the current batch-mutation circuit breaker state: severity (ok/caution/halt), trip-condition counters, and thresholds. Use to assess failure health before running large batch operations. Unrelated to the SearchSolutionText orientation breaker, which resets itself automatically.")]
-    public SentinelCallToolResult<object> GetAsyncifyMutationBreakerStatusTool([Description(ToolParams.Reason)] ToolCallReason reason) => _asyncifyService.GetAsyncifyMutationBreakerStatusTool(reason);
+    public SentinelCallToolResult<object> GetAsyncifyMutationBreakerStatusTool([Description(ToolParams.Reason)] ToolCallReason reason) => SentinelCallToolResult<object>.Ok(_asyncifyService.GetAsyncifyMutationBreakerStatusTool(reason));
 }

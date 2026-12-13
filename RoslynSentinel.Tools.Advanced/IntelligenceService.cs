@@ -23,8 +23,8 @@ public class IntelligenceService
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly DependencyInjectionEngine _dependencyInjectionEngine;
     private readonly ISolutionProvider _workspaceManager;
-    private readonly ILogger<IntelligenceTools> _logger;
-    public IntelligenceService(ImpactAnalyzer impactAnalyzer, MetricsEngine metricsEngine, InventoryEngine inventoryEngine, DeadCodeEngine deadCodeEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, AsyncAnalysisEngine asyncSafetyEngine, HealthOrchestrationEngine healthOrchestrationEngine, SymbolNavigationEngine symbolNavigationEngine, DependencyInjectionEngine dependencyInjectionEngine, DiscoveryEngine discoveryEngine, ISolutionProvider workspaceManager, AntiPatternEngine antiPatternEngine, SentinelConfiguration config, ILogger<IntelligenceTools> logger)
+    private readonly ILogger _logger;
+    public IntelligenceService(ImpactAnalyzer impactAnalyzer, MetricsEngine metricsEngine, InventoryEngine inventoryEngine, DeadCodeEngine deadCodeEngine, DocumentationEngine documentationEngine, SolutionStructureEngine solutionStructureEngine, AsyncAnalysisEngine asyncSafetyEngine, HealthOrchestrationEngine healthOrchestrationEngine, SymbolNavigationEngine symbolNavigationEngine, DependencyInjectionEngine dependencyInjectionEngine, DiscoveryEngine discoveryEngine, ISolutionProvider workspaceManager, AntiPatternEngine antiPatternEngine, SentinelConfiguration config, ILogger logger)
     {
         _metricsEngine = metricsEngine;
         _inventoryEngine = inventoryEngine;
@@ -73,64 +73,41 @@ public class IntelligenceService
     }
 
     [Produces(DataTag.ResultOnly)]
-    public async Task<SentinelCallToolResult<object>> GetCallGraphTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [ToolOption(ToolOptionTag.Direction)] string direction = "forward", [ToolOption(ToolOptionTag.MaxDepth)] int maxDepth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> GetCallGraphTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [ToolOption(ToolOptionTag.Direction)] string direction = "forward", [ToolOption(ToolOptionTag.MaxDepth)] int maxDepth = 3, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, // RequestContext<CallToolRequestParams> requestParams = null,
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-        try
+        if (direction == "forward")
         {
-            if (direction == "forward")
+            var fwd = await _symbolNavigationEngine.GetCallGraphAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
+
+            return fwd;
+        }
+
+        if (direction == "reverse")
+        {
+            var rev = await _symbolNavigationEngine.GetReverseCallGraphAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
+
+            return rev;
+        }
+
+        if (direction == "tree")
+        {
+            var result = await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            if (RefactoringToolHelpers.GuardEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", ToolCallHint.Call("GetFileOutline"), NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
             {
-                var fwd = await _symbolNavigationEngine.GetCallGraphAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-                return new SentinelCallToolResult<object>
+                if (outcomeGuard.IsError)
                 {
-                    IsError = false,
-                    SuccessData = fwd
-                };
-            }
-
-            if (direction == "reverse")
-            {
-                var rev = await _symbolNavigationEngine.GetReverseCallGraphAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = rev
-                };
-            }
-
-            if (direction == "tree")
-            {
-                var result = await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                if (RefactoringToolHelpers.GuardEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", ToolCallHint.Call("GetFileOutline"), NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
-                {
-                    return outcomeGuard;
+                    throw new ResultErrorException(outcomeGuard.ErrorData!);
                 }
 
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = result
-                };
+                return outcomeGuard.SuccessData!;
             }
 
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown direction '{direction}'. Valid values: forward, reverse, tree.")
-            };
+            return result;
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetCallGraph ({Direction}) failed for '{MethodName}'", direction, methodName);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetCallGraph")
-            };
-        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown direction '{direction}'. Valid values: forward, reverse, tree."));
     }
 
     [Produces(DataTag.Report)]
@@ -149,7 +126,7 @@ public class IntelligenceService
     }
 
     [Produces(DataTag.Report)]
-    public async Task<SentinelCallToolResult<object>> TraceVariableLifetimeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName)] string variableName, [Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
+    public async Task<object> TraceVariableLifetimeTool(ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName)] string variableName, [Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
     string? contextSnippet = null,
     CancellationToken cancellationToken = default)
     {
@@ -162,17 +139,13 @@ public class IntelligenceService
                 var hint = result.Code == ToolErrorCode.InvalidArgument
                     ? $" lineNumber is 1-based; {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the line ranges in the file."
                     : string.Empty;
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(result.Code!, result.Error! + hint)
-                };
+                throw new ResultErrorException(new ResultError(result.Code!, result.Error! + hint));
             }
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = result
-            };
+            return result;
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -183,11 +156,7 @@ public class IntelligenceService
                 error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
             }
 
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = error
-            };
+            throw new ResultErrorException(error);
         }
     }
 }

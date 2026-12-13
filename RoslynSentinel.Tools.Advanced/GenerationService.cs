@@ -18,7 +18,7 @@ public class GenerationService
     private readonly CodeGenerationEngine _codeGenerationEngine;
     private readonly ApiGenerationEngine _apiGenerationEngine;
     private readonly IWorkspaceManager _workspaceManager;
-    private readonly ILogger<GenerationTools> _logger;
+    private readonly ILogger _logger;
 
     // Which tools this server can serve, for the edit-impact next step; null (unit tests, hosts without a surface) = every tool callable.
     private readonly ActiveToolSurface? _activeToolSurface;
@@ -30,7 +30,7 @@ public class GenerationService
         SymbolNavigationEngine symbolNavigationEngine,
         ValidationEngine validationEngine,
         IWorkspaceManager workspaceManager,
-        ILogger<GenerationTools> logger,
+        ILogger logger,
         ValidateAndApplyService validateAndApply,
         ActiveToolSurface? activeToolSurface = null)
     {
@@ -42,7 +42,7 @@ public class GenerationService
     }
 
     [Produces(DataTag.ResultOnly)]
-    public SentinelCallToolResult<object> GenerateClassesFromJsonTool(
+    public object GenerateClassesFromJsonTool(
         ToolCallReason reason,
         [ExternalInputRequired(DataTag.Json)] string json,
         [ExternalInputRequired(DataTag.ClassName)] string rootClassName,
@@ -51,24 +51,8 @@ public class GenerationService
         // CancellationToken cancellationToken = default
         )
     {
-        try
-        {
-            var generated = _codeGenerationEngine.GenerateClassesFromJson(json, rootClassName, @namespace);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                SuccessData = generated
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateClassesFromJson failed for rootClassName='{RootClassName}'", rootClassName);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateClassesFromJson")
-            };
-        }
+        var generated = _codeGenerationEngine.GenerateClassesFromJson(json, rootClassName, @namespace);
+        return generated;
     }
 
     [Produces(DataTag.ResultOnly)]

@@ -11,9 +11,11 @@ namespace RoslynSentinel.Tools.Advanced;
 public class SubAgentEvalTools
 {
     private readonly SubAgentEvalService _service;
+    private readonly ILogger<SubAgentEvalTools> _logger;
 
     public SubAgentEvalTools(IWorkspaceManager workspaceManager, ILogger<SubAgentEvalTools> logger, IBackgroundReloadSource? backgroundReloadSource = null)
     {
+        _logger = logger;
         _service = new SubAgentEvalService(workspaceManager, logger, backgroundReloadSource);
     }
 
@@ -47,5 +49,5 @@ public class SubAgentEvalTools
         [Description(SubAgentModelRun.HostAliasDescription)]
         string? hostAlias = null,
         CancellationToken cancellationToken = default)
-        => _service.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken);
+        => ToolCall.RunAsync("SubAgentEval", _logger, () => _service.SubAgentEval(reason, prompt, model, maxTokensPerTurn, baseBranch, turnCap, wallClockCapMinutes, disposeWorktree, hostAlias, cancellationToken));
 }

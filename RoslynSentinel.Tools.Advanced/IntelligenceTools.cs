@@ -64,7 +64,7 @@ public class IntelligenceTools
     [Produces(DataTag.ResultOnly)]
     [Description("Builds a multi-level call graph for a method.")]
     public Task<SentinelCallToolResult<object>> GetCallGraphTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.SymbolName, required: true)] string methodName, [Description("forward: what it calls. reverse: who calls it. tree: markdown call-tree string.")][ToolOption(ToolOptionTag.Direction)] string direction = "forward", [Description("Maximum levels of depth to traverse.")][ToolOption(ToolOptionTag.MaxDepth)] int maxDepth = 3, [Description(ToolParams.ContextSnippet)] string? contextSnippet = null, [Description(ToolParams.LineBefore)] string? lineBefore = null, [Description(ToolParams.LineAfter)] string? lineAfter = null, // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.GetCallGraphTool(reason, filePath, methodName, direction, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GetCallGraph", _logger, () => _intelligenceService.GetCallGraphTool(reason, filePath, methodName, direction, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken));
 
     [McpServerTool(Name = "PreviewMoveFileToNamespaceFolder", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -77,5 +77,5 @@ public class IntelligenceTools
     [Description("Traces a local variable/parameter's full lifetime: every read, write, ref/out pass, return, and capture across all code paths. Use Search(mode: references) for methods/properties/fields instead.")]
     public Task<SentinelCallToolResult<object>> TraceVariableLifetimeTool([Description(ToolParams.Reason)] ToolCallReason reason, [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Description("Name of the local variable or parameter to trace.")][Consumes(DataTag.SymbolName)] string variableName, [Description("1-based line that declares the variable or parameter.")][Consumes(DataTag.StartLine)] int lineNumber, // RequestContext<CallToolRequestParams> requestParams = null,
     [Description("Text from that line, to pick one when the line declares the name more than once.")] string? contextSnippet = null,
-    CancellationToken cancellationToken = default) => _intelligenceService.TraceVariableLifetimeTool(reason, filePath, variableName, lineNumber, contextSnippet, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("TraceVariableLifetime", _logger, () => _intelligenceService.TraceVariableLifetimeTool(reason, filePath, variableName, lineNumber, contextSnippet, cancellationToken));
 }
