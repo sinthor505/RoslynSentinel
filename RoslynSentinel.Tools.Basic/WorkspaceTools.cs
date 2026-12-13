@@ -265,7 +265,7 @@ public class WorkspaceTools
         TestResultsFilter resultsType = TestResultsFilter.failed,
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxDetails = 50,
         [Description("Seconds per test project (default 600); a project over it is terminated and the result is marked incomplete.")] int timeoutSeconds = 600,
-        [Description("true = counts and FailureSummary only, no Results list.")] bool summary = false,
+        [Description("true = failed tests named only, no messages or stacks.")] bool summary = false,
         [Description(ToolParams.UseScratchDir)] bool useScratchDir = false,
         [Description("true = keep failed tests' Output and the stdout/stderr tails. Default false: compact digest.")] bool includeOutput = false,
         [Description("Extra env vars for the test process (name -> value).")] Dictionary<string, string>? environment = null,
