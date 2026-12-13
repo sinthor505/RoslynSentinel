@@ -1,7 +1,7 @@
 # Plan: Build and RunTest results carry their own failure data; RunTest saves each run to files (Phase 4.2b)
 
-**Status:** APPROVED 2026-12-12. Ten steps: Build and RunTest return one result each, and RunTest saves every run to
-files.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (cc33f949, 66acd3e8). Ten steps: Build and RunTest return one result
+each, and RunTest saves every run to files.
 
 **Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2b (Phase 4.1e step 5).
 
@@ -170,6 +170,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 ## Steps
 
 ### Step 1 - Failure readers work without `errorData`
+- Done: cc33f949
 - Files: `RoslynSentinel.Common/CallGuards/PayloadFailureText.cs` (new), `RoslynSentinel.AgentLoop/LoopAssist.cs`
   (`LoopAssistTracker.ExtractErrorText`), `RoslynSentinel.Server.Advanced/LoopLatchFilter.cs` (`ReadFailure`),
   `scripts/eval-review/EvalRunReader.ps1` (~:118), `scripts/eval-review/EvalRunReader.Tests.ps1`.
@@ -191,6 +192,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: S
 
 ### Step 2 - Retention settings and sweep
+- Done: 66acd3e8
 - Files: `RoslynSentinel.Common/Configuration/TestRunRetentionOptions.cs` (new),
   `RoslynSentinel.Common/Lifecycle/RuntimeStateRetention.cs`, `RoslynSentinel.Common/PersistentWorkspaceManager.cs`,
   `docs/generated/configuration.md` (regenerated).
