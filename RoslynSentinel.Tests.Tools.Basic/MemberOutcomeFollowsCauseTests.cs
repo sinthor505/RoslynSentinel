@@ -37,12 +37,12 @@ public class MemberOutcomeFollowsCauseTests
         var impl = BuildStructuralService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "test addTopLevelType non-type source outcome",
             filePath: workspace.PathOf(FixtureRelativePath),
             operation: MemberAction.addTopLevelType,
             newMemberSource: "public int Value => 7;",
-            autoStage: false);
+            autoStage: false));
 
         using (Assert.EnterMultipleScope())
         {
@@ -99,12 +99,12 @@ public class MemberOutcomeFollowsCauseTests
         var impl = BuildExtractionDocsService(workspace.Manager);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var result = await impl.UsingDirective(
+        var result = await TestCall.Run(() => impl.UsingDirective(
             reason: "test using add unknown file outcome",
             filePath: workspace.PathOf("ContosoOrders.Core/MissingFile.cs"),
             operation: AddRemoveViewAction.add,
             namespaceName: "System.Text",
-            autoStage: false);
+            autoStage: false));
 
         using (Assert.EnterMultipleScope())
         {

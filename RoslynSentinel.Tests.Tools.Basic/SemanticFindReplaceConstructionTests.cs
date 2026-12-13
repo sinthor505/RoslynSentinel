@@ -440,7 +440,7 @@ public class SemanticFindReplaceConstructionTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replaceConstruction"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replaceConstruction"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         AssertSeedUnchanged();

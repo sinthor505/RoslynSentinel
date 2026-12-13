@@ -199,7 +199,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir"));
+        var result = await TestCall.Run(() => impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir")));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -211,7 +211,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain);
+        var result = await TestCall.Run(() => impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -223,7 +223,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new);
+        var result = await TestCall.Run(() => impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -235,7 +235,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.RunTest("repoPath plain directory check", ToolScope.project, "App", repoPath: _plain);
+        var result = await TestCall.Run(() => impl.RunTest("repoPath plain directory check", ToolScope.project, "App", repoPath: _plain));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -248,7 +248,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ToolScope.project, "App", repoPath: _old);
+        var result = await TestCall.Run(() => impl.Build("worktree without the project", BuildVerifyLevel.fullBuildThrowaway, ToolScope.project, "App", repoPath: _old));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
@@ -260,7 +260,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.RunTest("worktree without the project", ToolScope.project, "App", repoPath: _old);
+        var result = await TestCall.Run(() => impl.RunTest("worktree without the project", ToolScope.project, "App", repoPath: _old));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.Message, Does.Contain("src/App/App.csproj"));
@@ -272,7 +272,7 @@ public class RepoPathWorktreeTests
     {
         var impl = CreateService();
 
-        var result = await impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ToolScope.project, "App", repoPath: _new);
+        var result = await TestCall.Run(() => impl.Build("worktree full build", BuildVerifyLevel.fullBuild, ToolScope.project, "App", repoPath: _new));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var build = result.SuccessData as BuildResult;

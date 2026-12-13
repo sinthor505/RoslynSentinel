@@ -313,12 +313,12 @@ public class PathCaseLookupRegressionTests
         var real = h.PathOf(CoreStatusFile);
         var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
-        var result = await impl.FindReferences(
+        var result = await TestCall.Run(() => impl.FindReferences(
             reason: "path case regression FindReferences",
             symbolName: "OrderStatus",
             kind: FindReferencesKind.callers,
             filePath: Spell(spelling, real),
-            contextSnippet: "public enum OrderStatus");
+            contextSnippet: "public enum OrderStatus"));
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.ErrorCode + ": " + result.ErrorData?.Message);
     }
@@ -333,12 +333,12 @@ public class PathCaseLookupRegressionTests
         var missing = h.PathOf("ContosoOrders.Core/DoesNotExist.cs");
         var impl = TestTools.Create<SymbolRelationshipService>(h.Manager);
 
-        var result = await impl.FindReferences(
+        var result = await TestCall.Run(() => impl.FindReferences(
             reason: "path case regression missing file",
             symbolName: "OrderStatus",
             kind: FindReferencesKind.callers,
             filePath: missing,
-            contextSnippet: "public enum OrderStatus");
+            contextSnippet: "public enum OrderStatus"));
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound),

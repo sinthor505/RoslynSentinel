@@ -126,7 +126,7 @@ public sealed class ImpactMissAdvancedTests
             workspace.Manager,
             NullLogger<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>.Instance);
 
-        var result = await service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius);
+        var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));

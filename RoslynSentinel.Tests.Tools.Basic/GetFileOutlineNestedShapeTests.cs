@@ -84,7 +84,7 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task Outline_IsNestedAsync()
     {
-        var result = await _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: null, kind: ListAllKind.all);
+        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: null, kind: ListAllKind.all));
 
         Assert.That(result.IsError, Is.False);
         var types = result.SuccessData!.Types!;
@@ -95,7 +95,7 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task Filters_ZeroMatch_ReturnsAvailableListsAndFindingAsync()
     {
-        var result = await _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: "NoSuchType", kind: ListAllKind.all);
+        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: _filePath, containingType: "NoSuchType", kind: ListAllKind.all));
 
         Assert.That(result.IsError, Is.False);
         var data = result.SuccessData!;
@@ -108,7 +108,7 @@ public class GetFileOutlineNestedShapeTests
     [Test]
     public async Task ListAllAndSearchDeclarationRows_CarryOverloadFieldsOnlyAsync()
     {
-        var listAll = await _impl.ListAll(reason: "test message", kind: ListAllKind.method);
+        var listAll = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.method));
 
         Assert.That(listAll.IsError, Is.False);
         AssertDeclarationRows(((SymbolListResult)listAll.SuccessData!).Symbols);

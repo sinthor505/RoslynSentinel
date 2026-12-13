@@ -404,7 +404,7 @@ public class StaleReadEngineToolsTests
             var impl = new WorkspaceProjectManagementService(
                 manager, provider.GetRequiredService<StructuralRefinementEngine>(), NullLogger<WorkspaceProjectManagementService>.Instance, provider.GetRequiredService<SolutionStructureEngine>(), backgroundReloadSource: manager, editAttributionLedgerProvider: manager);
 
-            var result = await impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused");
+            var result = await TestCall.Run(() => impl.DeleteUnusedSymbol(reason: "test message", filePath: file, symbolName: "Unused"));
 
             AssertStaleRead(result, Path.GetFileName(file));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(externalWithUnused), "the externally written disk text must be left untouched");

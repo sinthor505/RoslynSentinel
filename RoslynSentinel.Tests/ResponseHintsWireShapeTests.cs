@@ -5,6 +5,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests;
 
@@ -62,7 +63,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true);
+        var result = await TestCall.Run(() => impl.RenameSymbol("dry run rename", "InMemoryProject", TargetDocCommentId, "Renamed", dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -78,7 +79,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var group = CallSites(result)!.Single();
@@ -95,7 +96,7 @@ public class ResponseHintsWireShapeTests
         using var workspace = InMemoryWorkspace.Create((FixturePath, FixtureSource));
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         using (Assert.EnterMultipleScope())
@@ -113,7 +114,7 @@ public class ResponseHintsWireShapeTests
         workspace.Manager.SolutionPath = workspace.PathOf("InMemoryProject.sln");
         var impl = Support.Basic.TestTools.RefactoringSignatureService(workspace.Manager);
 
-        var result = await impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed");
+        var result = await TestCall.Run(() => impl.RenameSymbol("rename Target", "InMemoryProject", TargetDocCommentId, "Renamed"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var file = CallSites(result)!.Single().File;

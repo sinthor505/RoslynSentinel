@@ -448,15 +448,15 @@ public class ReplaceRangeTests
             editAttributionLedgerProvider: manager);
         string ReadDisk() => File.ReadAllText(Path.Combine(fixture.SolutionDirectory, relativePath));
 
-        var apply = await editImpl.ReplaceRange(
-            new ToolCallReason("testing replace range undo"), relativePath, "// BEGIN-OLD", "// END-OLD", "    public int New() => 3;");
+        var apply = await TestCall.Run(() => editImpl.ReplaceRange(
+            new ToolCallReason("testing replace range undo"), relativePath, "// BEGIN-OLD", "// END-OLD", "    public int New() => 3;"));
 
         Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
         Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
         Assert.That(apply.SuccessData.ReplacementResult!.Summary, Does.Contain("UndoChange"));
         Assert.That(ReadDisk(), Does.Contain("New() => 3").And.Not.Contain("Old()"));
 
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.SuccessData.ChangeId!);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace range"), apply.SuccessData.ChangeId!));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadDisk(), Is.EqualTo(source));

@@ -47,7 +47,7 @@ public class SurfaceAwareHintsBuildTestingTests
             TestTools.Create<BuildEngine>(withProjectManager),
             NullLogger<WorkspaceHealthMiscService>.Instance, surface);
 
-        var built = await withProject.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
+        var built = await TestCall.Run(() => withProject.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild));
 
         Assert.That(built.IsError, Is.False);
         Assert.That(built.SuccessData!.BuildVerification, Is.Not.Null);
@@ -59,7 +59,7 @@ public class SurfaceAwareHintsBuildTestingTests
             TestTools.Create<BuildEngine>(emptyManager),
             NullLogger<WorkspaceHealthMiscService>.Instance, surface);
 
-        var skipped = await empty.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild);
+        var skipped = await TestCall.Run(() => empty.GetWorkspaceHealth(reason: "lean surface health check", verify: BuildVerifyLevel.quickBuild));
 
         Assert.That(skipped.IsError, Is.False);
         Assert.That(skipped.SuccessData!.BuildVerification, Is.Null);
