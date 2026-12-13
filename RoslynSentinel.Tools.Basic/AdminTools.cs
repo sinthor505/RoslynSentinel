@@ -706,9 +706,28 @@ public class AdminTools
     {
         if (store is null)
         {
-            return keepToolsets && added.Count == 0
-                ? string.Empty
-                : "toolsets/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
+            if (!keepToolsets || added.Count > 0)
+            {
+                return "toolsets/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
+            }
+
+            if (toolsetService?.GetRuntimeDelta() is not { } unsaved || unsaved.Enabled.Count + unsaved.Disabled.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var text = "Tools changed at runtime are not kept: this server has no --tab-state-dir.";
+            if (unsaved.Enabled.Count > 0)
+            {
+                text += $" Enabled: {string.Join(", ", unsaved.Enabled)}.";
+            }
+
+            if (unsaved.Disabled.Count > 0)
+            {
+                text += $" Disabled: {string.Join(", ", unsaved.Disabled)}.";
+            }
+
+            return text;
         }
 
         if (!keepToolsets && added.Count == 0)

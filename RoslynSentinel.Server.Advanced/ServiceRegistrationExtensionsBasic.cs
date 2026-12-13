@@ -160,10 +160,12 @@ public static class RoslynSentinelServiceExtensionsBasic
     // TODO: P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
     internal static (HashSet<string> ActiveModes, HashSet<string> IncludeTools) LegacyArgsFor(ToolsetResolveResult surface)
     {
-        if (string.Equals(surface.ToolsetName, ToolClassRegistry.ClaudeLeanMode, StringComparison.OrdinalIgnoreCase))
+        // A legacy mode list is named by joining its modes (--mode=claude-lean,subagenteval), so look for the mode in the list.
+        var modes = surface.ToolsetName.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (modes.Contains(ToolClassRegistry.ClaudeLeanMode))
         {
-            return (new HashSet<string>([ToolClassRegistry.ClaudeLeanMode], StringComparer.OrdinalIgnoreCase),
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            return (modes, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
         }
 
         var classByTool = DeclaredToolCatalog.Instance.ClassByTool;
@@ -527,7 +529,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                     ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)),
                     StringComparer.Ordinal);
                 // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;
-                // ApplyStartupToolsets restores from it and subscribes Save to EnabledToolSetsChanged.
+                // ApplyStartupToolsets restores from it and subscribes Save to RuntimeNamesChanged.
                 var tabStateDir = ServerInstancePaths.Current.TabStateDir;
                 if (tabStateDir is not null)
                 {

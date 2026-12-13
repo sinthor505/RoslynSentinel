@@ -118,6 +118,19 @@ public class McpServerStatusToolsetCountTests
     }
 
     [Test]
+    public void StopServer_NoTabStateDir_NamesRuntimeEnabledToolsThatAreLost()
+    {
+        var (service, _) = CreateService();
+        var before = AdminTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
+        service.SetEnabled(["testCategories"], true);
+
+        var after = AdminTools.ApplyStopToolsets(null, service, keepToolsets: true, added: Array.Empty<string>());
+
+        Assert.That(before, Is.Empty);
+        Assert.That(after, Does.Contain("TagTestCategories"));
+    }
+
+    [Test]
     public void GetRuntimeDelta_WithoutEnabledNameFilter_IsNull()
     {
         var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });

@@ -92,6 +92,20 @@ public class ToolSurfaceArgsTests
     }
 
     [Test]
+    public void ModeList_WithClaudeLean_RegistersToolsetControlDependencies()
+    {
+        // IKnownToolClassNames is registered by the same claude-lean block as the tab toolset store, which itself needs
+        // --tab-state-dir on the real process command line, so this service is the observable proxy.
+        var report = Configure(["--mode=claude-lean, subagenteval"]);
+        Assert.That(report.Halted, Is.False);
+        var services = new ServiceCollection();
+
+        services.AddMcpServer().AddRoslynSentinelToolsAdvanced(services, ResolvedOrHalted());
+
+        Assert.That(services.Any(d => d.ServiceType == typeof(IKnownToolClassNames)), Is.True);
+    }
+
+    [Test]
     public void UnknownToolset_HasCandidates()
     {
         var report = Configure(["--toolset=claude-lea"]);

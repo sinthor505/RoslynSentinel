@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## StopServer with default keepToolsets lost an enabled toolset - resolved (2026-12-13)
+
+`StopServer` with default `keepToolsets` lost a toolset enabled by `McpToolsetControl` (2026-12-12) - check the probe's `launch.log` and `StopServer` text first (a server without `--tab-state-dir` saves nothing), add a test and fix only if it reproduces, and correct the `EnabledToolSetsChanged` comment in `ServiceRegistrationExtensionsBasic.cs` (the code uses `RuntimeNamesChanged`); effort S
+
+Evidence: punchlist #15; reproduced with --mode=claude-lean,subagenteval (the joined mode name did not match claude-lean, so no tab toolset store was registered); fixed in LegacyArgsFor; StopServer without --tab-state-dir now names runtime tool changes it will not keep; ToolSurfaceArgsTests.ModeList_WithClaudeLean_RegistersToolsetControlDependencies, McpServerStatusToolsetCountTests.StopServer_NoTabStateDir_NamesRuntimeEnabledToolsThatAreLost
+
 ## Typed transcript ToolResultFormat field - resolved (2026-12-13)
 
 Typed transcript `ToolResultFormat` field (2026-11-26) - type it as the existing enum (string today, `AgentTranscript.cs`, written in ModelAgentRunner), still writing and reading the lower-case `json`/`plain`/`xml` strings, pinned by a round-trip test (the `ReasoningReplayMode` record half was dropped 2026-12-12); effort S - [plan](plans/closed/plan_triggered_thinking_reasoning_as_content.md)
