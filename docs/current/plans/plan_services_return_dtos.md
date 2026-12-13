@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-10 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -262,6 +262,8 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Defaults: a forwarder with real logic (`EditSnippetsTools`, `DeclarationTools`, `ParameterEditTools`,
   `WorkspaceReadNavigationTools.DispatchSearch`) is not reshaped.
 - Effort: M
+- Done: b5b6d363. Left: `WorkspaceTools` builds its own `WorkspaceReadNavigationTools` without a logger (Steps 17/18);
+  `TypedMemberTools.TypedMember` is still a block-bodied forwarder (Step 21).
 
 ### Step 10 - The unwrap tool ignores callers in test projects
 - Files: `RoslynSentinel.Engines.Advanced/ResultUnwrapEngine.cs`,
@@ -274,6 +276,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `ResultUnwrapEngineTests` passes with the new test.
 - Defaults: if this is not a small change, drop the step and hand-convert (D1).
 - Effort: S
+- Done: bff23aa1
 
 ### Step 11 - Convert `GitService`, `GitRemoteService`, `DocumentationService`, `NamedArgumentsService`, `QualifyCrefsService`
 - Files: those five services; `GitTools`, `GitRemoteTools`, `DocumentationTools`, `NamedArgumentsTools`, `QualifyCrefsTools`
