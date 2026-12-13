@@ -685,6 +685,7 @@ public class SemanticReplaceEngine
             var gap = AssessDefaultValue(symbol, aliasDeclaration.GetSyntax(cancellationToken), declaration.InitializerValueSpan is not null, out var addedInitializer);
             var declarationEnd = declaration.InitializerValueSpan?.End ?? addedInitializer?.Span.End ?? declaration.IdentifierSpan.End;
             var declarationSpan = TextSpan.FromBounds(declaration.IdentifierSpan.Start, declarationEnd);
+            collection.CurrentDocument = declarationDocument;
             var declarationSite = collection.AddSite(declarationPath, declarationLine, declarationSpan, SemanticReplaceRole.DeclarationInitializer, declarationText);
             declarationSite.DefaultValueGap = gap;
             collection.AddEdit(declarationSite, declarationPath, declaration.IdentifierSpan, newName, declarationLine);
@@ -758,6 +759,7 @@ public class SemanticReplaceEngine
                 }
 
                 var document = location.Document;
+                collection.CurrentDocument = document;
                 if (await GetParsedAsync(parsedDocuments, document, cancellationToken) is not { } parsed)
                 {
                     continue;
@@ -809,8 +811,10 @@ public class SemanticReplaceEngine
             var newNameSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(containingType.GetMembers(newName), "Member", newName);
             if (newNameSymbol is not null && newNameSymbol.DeclaredAccessibility == Accessibility.Private)
             {
-                // Use SemanticModel.IsAccessible to check if newNameSymbol is accessible from each site location.
-                PendingSite? inaccessibleSite = null;
+                // Check each supported site with the Document it was collected from. A site with no document or no semantic model is
+                // "not checked"; a site whose semantic model says newName is inaccessible is "not accessible". Either refuses the first such site.
+                PendingSite? refusedSite = null;
+                var refusedUnchecked = false;
                 foreach (var site in sites)
                 {
                     if (site.UnsupportedReason is not null)
@@ -818,35 +822,25 @@ public class SemanticReplaceEngine
                         continue; // skip unsupported sites
                     }
 
-                    // Find the document for this site
-                    // TODO: file names repeat across projects, so OrAmbiguous would throw on a legitimate multi-match; needs a path-based lookup or a first-match decision.
-                    var doc = DocumentLookup.FindDocumentOrNull(solution, site.FilePath) ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => d.Name == site.FilePath);
-                    if (doc is null)
-                    {
-                        inaccessibleSite = site; // conservative: if we can't find the document, treat as inaccessible
-                        break;
-                    }
-
-                    var semanticModel = await doc.GetSemanticModelAsync(cancellationToken);
+                    var siteDocument = site.Document;
+                    var semanticModel = siteDocument is null ? null : await siteDocument.GetSemanticModelAsync(cancellationToken);
                     if (semanticModel is null)
                     {
-                        inaccessibleSite = site; // conservative: if we can't get the semantic model, treat as inaccessible
+                        refusedSite = site;
+                        refusedUnchecked = true;
                         break;
                     }
 
-                    // Check accessibility at the site's position
                     if (!semanticModel.IsAccessible(site.Span.Start, newNameSymbol))
                     {
-                        inaccessibleSite = site;
+                        refusedSite = site;
                         break;
                     }
                 }
 
-                if (inaccessibleSite is not null)
+                if (refusedSite is not null)
                 {
-                    var refusal = new ResultError(
-                        ToolErrorCode.TargetIneligible,
-                        $"Cannot retarget to '{newName}': it is not accessible from {inaccessibleSite.FilePath}:{inaccessibleSite.Line}. Choose a public or internal sibling property as newName instead.");
+                    var refusal = await RetargetRefusalAsync(propSymbol, newName, refusedSite, refusedUnchecked, sites, cancellationToken);
                     return (siteRecords, new List<ReferenceEdit>(), refusal);
                 }
             }
@@ -873,6 +867,80 @@ public class SemanticReplaceEngine
 
         var edits = collection.Edits.Select(e => e.Edit).OrderBy(e => e, Comparer<ReferenceEdit>.Create(ReferenceEdit.ApplicationOrder)).ToList();
         return (siteRecords, edits, null);
+    }
+
+    /// <summary>True when symbol is accessible at every supported site. A site with no Document or no semantic model counts as not accessible.</summary>
+    private static async Task<bool> IsAccessibleFromAllSitesAsync(IEnumerable<PendingSite> sites, ISymbol symbol, CancellationToken cancellationToken)
+    {
+        foreach (var site in sites)
+        {
+            if (site.UnsupportedReason is not null)
+            {
+                continue;
+            }
+
+            var document = site.Document;
+            if (document is null)
+            {
+                return false;
+            }
+
+            var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+            if (semanticModel is null || !semanticModel.IsAccessible(site.Span.Start, symbol))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// The first accepted alias-retarget name other than newName: accessible from every supported site, or (requirePublic) declared public.
+    /// Returns null when no candidate qualifies.
+    /// </summary>
+    private static async Task<string?> FindRetryNameAsync(IPropertySymbol property, string newName, IEnumerable<PendingSite> sites, bool requirePublic, CancellationToken cancellationToken)
+    {
+        foreach (var candidateName in GetInverseAliasTargets(property) ?? Array.Empty<string>())
+        {
+            if (candidateName == newName)
+            {
+                continue;
+            }
+
+            var candidate = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(property.ContainingType.GetMembers(candidateName), "Member", candidateName);
+            if (candidate is null)
+            {
+                continue;
+            }
+
+            var qualifies = requirePublic
+                ? candidate.DeclaredAccessibility == Accessibility.Public
+                : await IsAccessibleFromAllSitesAsync(sites, candidate, cancellationToken);
+            if (qualifies)
+            {
+                return candidateName;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Builds the alias-retarget refusal: facts for the first failing site, plus a ready retry call when a different accepted name qualifies.</summary>
+    private static async Task<ResultError> RetargetRefusalAsync(IPropertySymbol property, string newName, PendingSite site, bool notChecked, IEnumerable<PendingSite> sites, CancellationToken cancellationToken)
+    {
+        var where = $"{site.FilePath}:{site.Line}";
+        var message = notChecked
+            ? $"Cannot retarget to '{newName}': access from {where} was not checked (no semantic model for that document); nothing was changed."
+            : $"Cannot retarget to '{newName}': it is not accessible from {where}; nothing was changed.";
+        var retryName = await FindRetryNameAsync(property, newName, sites, notChecked, cancellationToken);
+        if (retryName is null)
+        {
+            return new ResultError(ToolErrorCode.TargetIneligible, notChecked ? message : message + " No other accepted newName is accessible from every site.");
+        }
+
+        var call = ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", property.GetDocumentationCommentId()!), ("newName", retryName), ("mode", "preview"));
+        return new ResultError(ToolErrorCode.TargetIneligible, $"{message} Retry: {call}");
     }
 
     /// <summary>An edit plus the 1-based line it belongs to (used only for error messages).</summary>
@@ -943,6 +1011,8 @@ public class SemanticReplaceEngine
         }
 
         public List<EditEntry> Own { get; } = new();
+
+        public Document? Document { get; set; }
     }
 
     /// <summary>A write whose right-hand side still has to be flipped (replace or wrap, decided once every inner edit is known).</summary>
@@ -988,9 +1058,12 @@ public class SemanticReplaceEngine
 
         public List<PendingWrite> Writes { get; } = new();
 
+        /// <summary>Document that sites added next belong to; set by each collection loop before it adds sites.</summary>
+        public Document? CurrentDocument { get; set; }
+
         public PendingSite AddSite(string filePath, int line, TextSpan span, SemanticReplaceRole role, SourceText text, string? unsupportedReason = null)
         {
-            var site = new PendingSite(filePath, line, span, role, text.ToString(span)) { UnsupportedReason = unsupportedReason };
+            var site = new PendingSite(filePath, line, span, role, text.ToString(span)) { UnsupportedReason = unsupportedReason, Document = CurrentDocument };
             Sites.Add(site);
             return site;
         }
@@ -1278,6 +1351,7 @@ public class SemanticReplaceEngine
         var seenDeconstructions = new HashSet<(string FilePath, int Start)>();
         foreach (var document in projectIds.SelectMany(id => solution.GetProject(id)?.Documents ?? Enumerable.Empty<Document>()))
         {
+            collection.CurrentDocument = document;
             if (await GetParsedAsync(parsedDocuments, document, cancellationToken) is not { } parsed)
             {
                 continue;
