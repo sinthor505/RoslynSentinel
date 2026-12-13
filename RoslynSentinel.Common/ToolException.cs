@@ -76,7 +76,10 @@ public sealed class ToolNotFoundException : ToolException
     public override string ErrorCode => ToolErrorCode.NotFound;
 
     /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
-    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace { get; init; }
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace
+    {
+        get; init;
+    }
 
     /// <summary>Builds a not-found error; <paramref name="candidates"/> carries same-named candidates for structured retry hints when the throw site has them.</summary>
     /// <param name="candidates">Candidates that made the lookup fail to pick one (for example same-named declarations); null when the throw site did not supply them.</param>
@@ -142,43 +145,6 @@ public sealed class ToolInvalidArgumentException : ToolException
 }
 
 /// <summary>
-/// The build did not run: no projects in the solution, worktree mapping failed, build gate busy, or a competing
-/// build. A build that ran and failed is a BuildResult with BuildOutcome.Failed, not this exception.
-/// Maps to <see cref="ToolErrorCode.BuildNotRun"/>.
-/// </summary>
-public sealed class BuildNotRunException : ToolException
-{
-    public override string ErrorCode => ToolErrorCode.BuildNotRun;
-
-    private readonly IReadOnlyList<object>? _structuredDetail;
-
-    public BuildNotRunException(string message, IReadOnlyList<object>? structuredDetail = null) : base(message)
-    {
-        _structuredDetail = structuredDetail;
-    }
-
-    public override IReadOnlyList<object>? StructuredDetail => _structuredDetail;
-}
-
-/// <summary>
-/// The test run did not start: gate busy or worktree mapping failed. A run that ran and had failing tests is a
-/// TestRunResult, not this exception. Maps to <see cref="ToolErrorCode.TestRunNotRun"/>.
-/// </summary>
-public sealed class TestRunNotRunException : ToolException
-{
-    public override string ErrorCode => ToolErrorCode.TestRunNotRun;
-
-    private readonly IReadOnlyList<object>? _structuredDetail;
-
-    public TestRunNotRunException(string message, IReadOnlyList<object>? structuredDetail = null) : base(message)
-    {
-        _structuredDetail = structuredDetail;
-    }
-
-    public override IReadOnlyList<object>? StructuredDetail => _structuredDetail;
-}
-
-/// <summary>
 /// An operation exceeded its time limit and was stopped. Distinct from <see cref="SolutionLoadTimeoutException"/>,
 /// where the load keeps running. Maps to <see cref="ToolErrorCode.TimedOut"/>.
 /// </summary>
@@ -215,7 +181,10 @@ public sealed class ToolAmbiguousMatchException : ToolException
     public override string ErrorCode => ToolErrorCode.Ambiguous;
 
     /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
-    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace { get; init; }
+    public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace
+    {
+        get; init;
+    }
 
     public ToolAmbiguousMatchException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
     {
