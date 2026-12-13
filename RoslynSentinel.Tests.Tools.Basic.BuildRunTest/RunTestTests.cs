@@ -121,7 +121,6 @@ public class RunTestTests
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.TestsFailed));
         Assert.That(data.PassedCount, Is.EqualTo(2));
         Assert.That(data.FailedCount, Is.EqualTo(1));
-        Assert.That(data.FailuresByTestClass?.TotalCount, Is.EqualTo(1));
         var failure = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failure.ErrorMessage, Is.Not.Null.And.Not.Empty);
         // Tails are diagnostic material for a run that went wrong -> kept when the run is not clean.
@@ -145,7 +144,6 @@ public class RunTestTests
         Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.Passed));
         Assert.That(data.StdoutTail, Is.Null);
         Assert.That(data.StderrTail, Is.Null);
-        Assert.That(data.FailuresByTestClass, Is.Null);
         Assert.That(data.PassedCount + data.SkippedCount, Is.EqualTo(data.TotalCount));
         Assert.That(data.FailedCount, Is.Zero);
     }
@@ -318,7 +316,7 @@ public class RunTestTests
     }
 
     [Test]
-    public async Task RunTest_SummaryTrue_ReportsNoOmittedResultsAndDetachesNoFullResultsAsync()
+    public async Task RunTest_SummaryTrue_ReportsNoOmittedResultsAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -332,7 +330,6 @@ public class RunTestTests
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(1));
         Assert.That(data.OmittedResultCount, Is.Zero, "summary=true names every failed test here, so nothing is counted as omitted.");
-        Assert.That(result.Detached, Is.Empty, "summary=true stores no full-results payload.");
     }
 
     [Test]
@@ -371,10 +368,9 @@ public class RunTestTests
         Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty, "includeOutput: true keeps the stdout tail on a completed run with tests.");
     }
 
-    // The unprojected rows are declared stored (Detach) under successData.fullResults; the marshaller stores them and
-    // leaves a largeResult pointer (ToolResultMarshallerDetachedTests covers that half, with a RunTest-shaped result).
+    // The inline rows share the projector's message budget; the run files hold the full data, so nothing is detached.
     [Test]
-    public async Task RunTest_FailingRun_DetachesTheUnprojectedRowsAsFullResultsAsync()
+    public async Task FailedRun_HasRunFilesAndNoFullResults()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -384,34 +380,32 @@ public class RunTestTests
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorData, Is.Null);
         Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
-        var detached = result.Detached.Single();
-        Assert.That(detached.Name, Is.EqualTo("fullResults"));
-        var rows = (List<TestCaseResult>)detached.Payload;
-        Assert.That(rows, Has.Count.EqualTo(1), "the payload holds the one failed row.");
-        Assert.That(rows[0].Outcome, Is.EqualTo(TestOutcome.Failed));
-        Assert.That(rows[0].ErrorMessage, Does.Contain("distinct solitary failure"), "the stored row keeps the untruncated message.");
-    }
-
-    // The projected digest keeps the failed test's name inline and caps its message at 300 chars; the untruncated
-    // unprojected rows are detached as fullResults (stored by the marshaller, read with GetLargeResult).
-    [Test]
-    public async Task RunTest_FailingRun_ListsFailedTestNameInlineWithCappedMessageAndDetachesFullResultsAsync()
-    {
-        using var fixture = new TestSolutionFixture();
-        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
-        await fixture.AddFileToSolution(workspaceManager, Path.Combine("ContosoOrders.Tests", "FailingTests.cs"), FailingTestSource, reloadSolution: false);
-        var workspaceTools = BuildTools(workspaceManager);
-
-        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
-
-        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
+        Assert.That(result.Detached, Is.Empty, "no full-results payload is stored.");
         var data = (TestRunResult)result.SuccessData!;
         var failed = data.Results.Single(r => r.Outcome == TestOutcome.Failed);
         Assert.That(failed.TestName, Does.Contain("AlwaysFails"), "the failed test name must be listed inline.");
-        Assert.That(failed.ErrorMessage?.Length ?? 0, Is.LessThanOrEqualTo(300), "the inline ErrorMessage is capped at 300 chars.");
-        Assert.That(result.Detached.Select(d => d.Name), Is.EqualTo(new[] { "fullResults" }), "a failing run detaches the unprojected rows.");
+        Assert.That(failed.ErrorMessage?.Length ?? 0, Is.LessThanOrEqualTo(TestRunResultProjector.SharedMessageBudget));
+        Assert.That(data.RunFiles, Is.Not.Null);
+        Assert.That(failed.DetailFile, Is.Not.Null);
+        var detailPath = Path.Combine(workspaceManager.GetSolutionRoot()!, failed.DetailFile!);
+        Assert.That(await File.ReadAllTextAsync(detailPath), Does.Contain("distinct solitary failure"));
+    }
+
+    [Test]
+    public async Task CleanRun_IncludeOutputKeepsTails()
+    {
+        using var fixture = new TestSolutionFixture();
+        using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
+        var workspaceTools = BuildTools(workspaceManager);
+
+        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120, includeOutput: true);
+
+        Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
+        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.Passed));
+        Assert.That(data.StdoutTail, Is.Not.Null.And.Not.Empty);
     }
 
     [Test]
@@ -472,8 +466,9 @@ public class RunTestTests
 
     // When a test project does not compile, `dotnet test` produces no TRX. The failing project and the
     // cause must be in the payload (ProjectSummaries and Detail), not only in the envelope, so a caller can see what broke without a GetLargeResultTool round trip.
-    [Test]
-    public async Task RunTest_ProjectFailsToBuild_NamesProjectInProjectSummariesAsync()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RunTest_ProjectFailsToBuild_NamesProjectInProjectSummariesAsync(bool summary)
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -481,15 +476,18 @@ public class RunTestTests
             "namespace ContosoOrders.Tests; public class BrokenTests { this does not compile }", reloadSolution: false);
         var workspaceTools = BuildTools(workspaceManager);
 
-        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.project, scopeName: "ContosoOrders.Tests", timeoutSeconds: 120);
+        var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.project, scopeName: "ContosoOrders.Tests", summary: summary, timeoutSeconds: 120);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(((TestRunResult)result.SuccessData!).Outcome, Is.EqualTo(TestRunOutcome.RunError), "no TRX file is a RunError (a build failure is not distinguishable from a host crash).");
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
+        Assert.That(result.ErrorData, Is.Null);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
         var data = (TestRunResult)result.SuccessData!;
+        Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.RunError), "no TRX file is a RunError (a build failure is not distinguishable from a host crash).");
+        Assert.That(data.Detail, Is.EqualTo(TestRunEngine.IncompleteDetailPrefix + "ContosoOrders.Tests"));
         Assert.That(data.ProjectSummaries, Is.Not.Null.And.Count.EqualTo(1));
         Assert.That(data.ProjectSummaries![0].ProjectName, Is.EqualTo("ContosoOrders.Tests"));
         Assert.That(data.ProjectSummaries[0].Outcome, Is.EqualTo(TestRunOutcome.RunError));
+        Assert.That(data.Facts.OfType<TestRunHint>().Select(hint => hint.Key), Is.EqualTo(new[] { TestRunHintKey.IncompleteRun }));
     }
 
     // A failed run gets one re-run hint for its first failing test; a passing run gets none.
@@ -508,6 +506,7 @@ public class RunTestTests
             ProjectSummaries: []);
 
         Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(failed), Is.Not.Null);
+        Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(failed with { Outcome = TestRunOutcome.TimedOut }), Is.Not.Null);
         Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(passed), Is.Null);
     }
 

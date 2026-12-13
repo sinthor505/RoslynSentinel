@@ -14,6 +14,12 @@ public enum TestRunHintKey
 
     /// <summary>Every test the filter matched was skipped on the fast suite.</summary>
     AllSkipped,
+
+    /// <summary>At least one project did not complete its run (timeout, hang or no TRX).</summary>
+    IncompleteRun,
+
+    /// <summary>The test adapter rejected the filter expression.</summary>
+    RejectedFilter,
 }
 
 /// <summary>An engine fact about a RunTest outcome; the Rendering layer renders it into next-call hints.</summary>

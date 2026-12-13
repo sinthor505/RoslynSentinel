@@ -239,10 +239,10 @@ public class TestRunResultProjectorTests
     }
 
     [Test]
-    public void Project_LeavesTheUnprojectedInputRowsIntact_ForTheDetachedFullResults()
+    public void Project_LeavesTheUnprojectedInputRowsIntact()
     {
-        // RunTest detaches the engine's unprojected rows (full message, stack, output) while only the projection goes inline,
-        // so projecting must not mutate or share the input rows.
+        // The projection is a copy that only goes inline; projecting must not mutate or share the input rows,
+        // which hold the full message, stack and output.
         var longMessage = new string('m', TestRunResultProjector.SharedMessageBudget + 600);
         var longStack = string.Join("\n", Enumerable.Range(1, 8).Select(i => $"   at Some.Type.Method{i}()"));
         var result = BuildResult(new[] { FailedRow(0, longMessage, longStack, "captured output") }, totalCount: 1, failedCount: 1);

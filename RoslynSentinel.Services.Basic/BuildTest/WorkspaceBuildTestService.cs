@@ -164,12 +164,12 @@ public class WorkspaceBuildTestService
         return clean ? build with { StdoutTail = null, StderrTail = null } : build;
     }
 
-    // A failed run names one concrete re-run of its first failing test, so the caller does not have to open
-    // the large result to pick one. The row carries no project name, so only the filter is passed.
+    // A run with failed tests (completed or not) names one concrete re-run of its first failing test, so the caller does
+    // not have to open the run files to pick one. Only the filter is passed.
     public static string? FirstFailureRerunHint(TestRunResult run)
     {
         var firstFailed = run.Results.FirstInOrderOrDefault(r => r.Outcome == TestOutcome.Failed);
-        if (run.Outcome != TestRunOutcome.TestsFailed || run.FailedCount == 0 || firstFailed is null)
+        if (run.FailedCount == 0 || firstFailed is null)
         {
             return null;
         }
@@ -212,21 +212,6 @@ public class WorkspaceBuildTestService
             logger.LogWarning(ex, "Build: could not read the project dependency graph; treating every project with errors as a root cause");
             return null;
         }
-    }
-
-    // Groups a failed row by its test class: "Namespace.Class.Method(args)" -> "Namespace.Class".
-    private static string TestClassOf(TestCaseResult row)
-    {
-        var name = row.TestName;
-        var paren = name.IndexOf('(');
-        if (paren >= 0)
-        {
-            name = name[..paren];
-        }
-
-        name = name.Trim();
-        var dot = name.LastIndexOf('.');
-        return dot >= 0 ? name[..dot] : name;
     }
 
     // Appends Info otherData items for error files whose latest edit attribution ledger entry was written by another agent.
@@ -470,16 +455,6 @@ public class WorkspaceBuildTestService
         }
     }
 
-    // The RunTest message for a run that did not complete. An adapter-rejected filter is not a compile problem, so it names a
-    // corrected RunTest filter; any other incomplete run (timeout, no TRX) keeps the quickBuild compile check.
-    internal static string IncompleteRunMessage(string? detail)
-    {
-        var text = detail ?? "Test run did not complete.";
-        return TestRunEngine.IsInvalidFilterDetail(detail)
-            ? text + " " + ToolCallHint.Next("RunTest", "with a corrected filter expression, for example FullyQualifiedName~ClassName.", ("filter", "FullyQualifiedName~ClassName"))
-            : text + " " + ToolCallHint.Next("Build", "to rule out compile errors, then retry the test run.", ("level", "quickBuild"));
-    }
-
     public async Task<SentinelCallToolResult<object>> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, string? filter = null, TestSuite suite = TestSuite.fast, TestResultsFilter resultsType = TestResultsFilter.failed,
         int maxDetails = 50, int timeoutSeconds = 600, bool summary = false, bool useScratchDir = false, bool includeOutput = false,
@@ -521,15 +496,8 @@ public class WorkspaceBuildTestService
                 projected = projected with { OmittedResultCount = projected.FailedCount - projected.Results.Count };
             }
 
-            // TimedOut and RunError both return isError true. A RunError from a non-zero exit with a TRX and 0 failed tests
-            // (fixture teardown/setup error, host crash) used to return isError false; that change is intended.
-            if (!testRunResult.RanToCompletion)
-            {
-                var incompleteMessage = IncompleteRunMessage(testRunResult.Detail);
-                return new SentinelCallToolResult<object>() { IsError = true, SuccessData = projected, ErrorData = new ResultError(ToolErrorCode.TestRunIncomplete, incompleteMessage) };
-            }
-
-            var failedRows = testRunResult.Results.Where(r => r.Outcome == TestOutcome.Failed).ToList();
+            // The run reports itself through the payload alone: its outcome makes the envelope isError:true. That includes a
+            // RunError from a non-zero exit with a TRX and 0 failed tests (fixture teardown/setup error, host crash).
             var otherItems = new List<OtherDataItem>();
             if (FirstFailureRerunHint(testRunResult) is { } rerunHint)
             {
@@ -537,14 +505,23 @@ public class WorkspaceBuildTestService
             }
 
             var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
-            if (TestSuiteFilter.ZeroMatchFact(suite, filter, testRunResult.TotalCount, scope, scopeName) is { } zeroMatchFact)
+            if (!testRunResult.RanToCompletion)
             {
-                runFacts.Add(zeroMatchFact);
+                // A rejected filter is not a compile problem, so it gets its own next call.
+                var key = testRunResult.FilterRejected ? TestRunHintKey.RejectedFilter : TestRunHintKey.IncompleteRun;
+                runFacts.Add(new TestRunHint(key, filter ?? "", scope, scopeName));
             }
-
-            if (TestSuiteFilter.AllSkippedFact(suite, filter, testRunResult.PassedCount, testRunResult.FailedCount, testRunResult.SkippedCount, scope, scopeName) is { } allSkippedFact)
+            else
             {
-                runFacts.Add(allSkippedFact);
+                if (TestSuiteFilter.ZeroMatchFact(suite, filter, testRunResult.TotalCount, scope, scopeName) is { } zeroMatchFact)
+                {
+                    runFacts.Add(zeroMatchFact);
+                }
+
+                if (TestSuiteFilter.AllSkippedFact(suite, filter, testRunResult.PassedCount, testRunResult.FailedCount, testRunResult.SkippedCount, scope, scopeName) is { } allSkippedFact)
+                {
+                    runFacts.Add(allSkippedFact);
+                }
             }
 
             if (runFacts.Count > projected.Facts.Count)
@@ -553,22 +530,10 @@ public class WorkspaceBuildTestService
             }
 
             projected = projected with { OtherData = OtherDataItem.Merge(projected.OtherData, otherItems) };
-            if (failedRows.Count > 0)
-            {
-                projected = projected with { FailuresByTestClass = SummarizeListResult.Build(failedRows, TestClassOf) };
-            }
 
-            var finalResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = WithoutTailsWhenClean(projected) };
-
-            // The unprojected rows (full messages, stack traces, Output) are stored by the marshaller under
-            // successData.fullResults, not inline; the response's largeResult.resultId + that path reach them via
-            // GetLargeResult. Only the rows are detached: the counts are already inline.
-            if (testRunResult.FailedCount > 0 && !summary)
-            {
-                finalResult.Detach("fullResults", testRunResult.Results.ToList());
-            }
-
-            return finalResult;
+            // includeOutput=true asks for the tails even from a clean run, so only strip them otherwise.
+            var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = payload };
         }
         catch (ToolNotFoundException ex)
         {

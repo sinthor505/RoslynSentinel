@@ -17,6 +17,8 @@ public class TestRunHintRendererTests
 
     private static readonly ExpectedCall SearchCall = new("Search", "mode=method;query=<TestMethodName>", SearchPurpose);
     private static readonly ExpectedCall FullRunCall = new("RunTest", "suite=full;filter=" + Filter, "to run the filter as written");
+    private static readonly ExpectedCall QuickBuildCall = new("Build", "level=quickBuild", "to rule out compile errors");
+    private static readonly ExpectedCall CorrectedFilterCall = new("RunTest", "filter=FullyQualifiedName~ClassName", "with a corrected filter expression");
 
     private static readonly Dictionary<TestRunHintKey, ExpectedCall[]> Cases = new()
     {
@@ -30,6 +32,8 @@ public class TestRunHintRendererTests
         [
             new ExpectedCall("RunTest", "suite=full;filter=" + Filter, "to run the filter as written; the fast suite adds", TestSuiteFilter.ExcludeOutOfProcess),
         ],
+        [TestRunHintKey.IncompleteRun] = [QuickBuildCall],
+        [TestRunHintKey.RejectedFilter] = [CorrectedFilterCall],
     };
 
     private static IEnumerable<TestRunHintKey> CaseKeys() => Cases.Keys;
@@ -72,6 +76,24 @@ public class TestRunHintRendererTests
         var hints = Render(new TestRunHint(key, Filter), tool => tool != blockedTool);
 
         Assert.That(hints.Select(hint => hint.Tool).ToArray(), Is.EqualTo(expectedTools));
+    }
+
+    [Test]
+    public void IncompleteRun_NamesQuickBuild()
+    {
+        var hint = Render(new TestRunHint(TestRunHintKey.IncompleteRun, Filter), _ => true).Single();
+
+        Assert.That(hint.Tool, Is.EqualTo("Build"));
+        Assert.That(hint.Arguments, Is.EquivalentTo(ParseArguments("level=quickBuild")));
+    }
+
+    [Test]
+    public void RejectedFilter_NamesRunTest()
+    {
+        var hint = Render(new TestRunHint(TestRunHintKey.RejectedFilter, Filter), _ => true).Single();
+
+        Assert.That(hint.Tool, Is.EqualTo("RunTest"));
+        Assert.That(hint.Arguments, Is.EquivalentTo(ParseArguments("filter=FullyQualifiedName~ClassName")));
     }
 
     [Test]

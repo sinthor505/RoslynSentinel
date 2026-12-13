@@ -115,13 +115,6 @@ public record TestRunResult(
     /// <summary>Detail, or a count or incomplete-run text, when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => !IsError ? null : (Detail ?? (Outcome == TestRunOutcome.TestsFailed ? $"{FailedCount} of {TotalCount} tests failed" : "Test run did not complete"));
-
-    /// <summary>
-    /// The failed result rows grouped by test class; set by the RunTest tool on a completed run, null when there are no
-    /// failed rows. Omitted from JSON when null.
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public ListSummary? FailuresByTestClass { get; init; }
 }
 
 public class TestRunEngine
@@ -361,11 +354,13 @@ public class TestRunEngine
         string? overallDetail = null;
         if (!allRunCompleted)
         {
-            overallDetail = "One or more projects did not complete their run: " +
-                string.Join("; ", projectResults.Where(p => !p.Result.RanToCompletion).Select(p => $"{p.ProjectName}: {p.Result.Detail}"));
+            // Names only: each project keeps its own reason in ProjectSummaries.
+            overallDetail = IncompleteDetailPrefix +
+                string.Join(", ", projectResults.Where(p => !p.Result.RanToCompletion).Select(p => p.ProjectName));
         }
         else if (totalCount == 0)
         {
+            // TODO: the zero-match sentence here is repeated per project (ProjectSummaries[].Detail) and again by the zero-match hint.
             overallDetail = !string.IsNullOrEmpty(filter)
                 ? $"0 tests matched filter '{filter}' across {targets.Count} project(s)."
                 : "No test projects found under the resolved scope.";
@@ -392,6 +387,9 @@ public class TestRunEngine
             RunFiles = runFiles,
         };
     }
+
+    /// <summary>The opening words of an incomplete run's <see cref="TestRunResult.Detail"/>; the project names follow.</summary>
+    public const string IncompleteDetailPrefix = "Did not complete: ";
 
     /// <summary>Incomplete projects (timed out or run error) first, then failed ones, then the rest; otherwise in the given order.</summary>
     public static List<ProjectTestSummary> OrderProjectSummaries(IReadOnlyList<ProjectTestSummary> summaries) =>
@@ -597,10 +595,6 @@ public class TestRunEngine
 
     /// <summary>The opening words of every <see cref="InvalidFilterDetail"/> text.</summary>
     public const string InvalidFilterDetailPrefix = "The test adapter rejected the filter";
-
-    /// <summary>True when a run's detail (a single project's, or the combined multi-project one) carries the adapter-rejected-filter text.</summary>
-    public static bool IsInvalidFilterDetail(string? detail) =>
-        detail is not null && detail.Contains(InvalidFilterDetailPrefix, StringComparison.Ordinal);
 
     /// <summary>The detail text for a run that exited without writing a TRX (and had no file lock or rejected filter to name): the exit code,
     /// and when stdout and stderr were both empty the known cause of a silent exit plus the ways to confirm it. Facts and options only.</summary>

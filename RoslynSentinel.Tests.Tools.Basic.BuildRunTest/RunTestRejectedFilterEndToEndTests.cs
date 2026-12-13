@@ -60,12 +60,14 @@ public class RunTestRejectedFilterEndToEndTests
         Assert.That(result.RanToCompletion, Is.False);
         Assert.That(result.TotalCount, Is.Zero);
         Assert.That(result.ExitCode, Is.Not.Zero);
-        // RunAsync wraps a single project's detail in the aggregate "One or more projects did not complete their run" text, so the prefix is contained, not leading.
-        Assert.That(result.Detail, Does.Contain(TestRunEngine.InvalidFilterDetailPrefix));
-        Assert.That(TestRunEngine.IsInvalidFilterDetail(result.Detail), Is.True);
-        Assert.That(result.Detail, Does.Contain(MalformedFilter));
-        Assert.That(result.Detail, Does.Contain(TestRunEngine.InvalidFilterSignature));
-        Assert.That(result.Detail, Does.Not.Contain("   at "), "the detail names the adapter line only, never a stack trace");
+        Assert.That(result.FilterRejected, Is.True);
+        // The aggregate detail names the incomplete projects only; the reason stays on the project.
+        Assert.That(result.Detail, Is.EqualTo(TestRunEngine.IncompleteDetailPrefix + ProjectName));
+        var projectDetail = result.ProjectSummaries![0].Detail;
+        Assert.That(projectDetail, Does.StartWith(TestRunEngine.InvalidFilterDetailPrefix));
+        Assert.That(projectDetail, Does.Contain(MalformedFilter));
+        Assert.That(projectDetail, Does.Contain(TestRunEngine.InvalidFilterSignature));
+        Assert.That(projectDetail, Does.Not.Contain("   at "), "the detail names the adapter line only, never a stack trace");
     }
 
     [Test]
@@ -76,7 +78,7 @@ public class RunTestRejectedFilterEndToEndTests
         Assert.That(result.Outcome, Is.EqualTo(TestRunOutcome.Passed), result.Detail);
         Assert.That(result.TotalCount, Is.EqualTo(1));
         Assert.That(result.PassedCount, Is.EqualTo(1));
-        Assert.That(TestRunEngine.IsInvalidFilterDetail(result.Detail), Is.False);
+        Assert.That(result.FilterRejected, Is.False);
     }
 
     private Task<TestRunResult> RunProbeTestsAsync(string filter)

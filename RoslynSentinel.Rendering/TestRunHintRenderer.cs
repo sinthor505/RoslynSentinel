@@ -55,6 +55,14 @@ public sealed class TestRunHintRenderer : FactRenderer<TestRunHint>
             [
                 FullRunCall("to run the filter as written; the fast suite adds " + TestSuiteFilter.ExcludeOutOfProcess + ", which can keep the test adapter from treating the filter as an explicit selection of [Explicit] fixtures."),
             ],
+            TestRunHintKey.IncompleteRun =>
+            [
+                CallBuilder.Call(context, "to rule out compile errors, then retry the test run.", BuildCallArgs.Level(BuildVerifyLevel.quickBuild)),
+            ],
+            TestRunHintKey.RejectedFilter =>
+            [
+                CallBuilder.Call(context, "with a corrected filter expression, for example FullyQualifiedName~ClassName.", RunTestCallArgs.Filter("FullyQualifiedName~ClassName")),
+            ],
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact.Key, "No rendering for this test run hint key."),
         };
 

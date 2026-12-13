@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 /// <summary>
 /// RunTest hint: a zero-match run carries the zero-match hint as a TestRunHint fact on successData.Facts, not in otherData.
-/// The incomplete-run message tests (WorkspaceBuildTestService.IncompleteRunMessage) are in Tests.Services.Basic.
+/// The incomplete-run and rejected-filter hints are TestRunHint facts too; TestRunHintRendererTests (Tests.Server) covers their rendering.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")]
