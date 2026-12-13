@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;

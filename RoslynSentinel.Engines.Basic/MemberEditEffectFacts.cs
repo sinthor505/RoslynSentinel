@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 

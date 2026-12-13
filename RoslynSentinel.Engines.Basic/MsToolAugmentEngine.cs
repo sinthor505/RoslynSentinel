@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.SnippetMatching;

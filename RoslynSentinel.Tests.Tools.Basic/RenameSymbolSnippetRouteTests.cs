@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;

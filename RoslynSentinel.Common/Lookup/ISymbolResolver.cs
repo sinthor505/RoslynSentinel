@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 /// <summary>Resolves symbol handles received over the wire (MCP tool arguments) to Roslyn symbols.</summary>
 public interface ISymbolResolver

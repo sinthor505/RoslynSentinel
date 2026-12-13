@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Services.Core.Hints;

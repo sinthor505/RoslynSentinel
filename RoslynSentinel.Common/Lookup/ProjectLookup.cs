@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 public static class ProjectLookup
 {

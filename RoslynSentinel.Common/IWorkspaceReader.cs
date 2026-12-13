@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common;

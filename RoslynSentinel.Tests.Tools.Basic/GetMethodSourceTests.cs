@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;

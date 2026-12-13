@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;

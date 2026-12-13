@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Common.Resolution;
 

@@ -7,6 +7,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;

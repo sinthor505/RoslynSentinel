@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 /// <summary>One same-named symbol that made a by-name lookup ambiguous. The wire carries the rendered fields (Symbol, Location, Call); the descriptive fields stay in-process. Counted=false marks a candidate dropped by narrowing (e.g. an interface member). ContainingType is null when there is none; a top-level type carries IsTopLevel and ContainingNamespace instead.</summary>
 public sealed record AmbiguousCandidate(string FilePath, int Line, string Kind, [property: System.Text.Json.Serialization.JsonIgnore] string Signature, [property: System.Text.Json.Serialization.JsonIgnore] string? ContainingType, [property: System.Text.Json.Serialization.JsonIgnore] string ContextSnippet, [property: System.Text.Json.Serialization.JsonIgnore] string? LineBefore, [property: System.Text.Json.Serialization.JsonIgnore] bool Counted)

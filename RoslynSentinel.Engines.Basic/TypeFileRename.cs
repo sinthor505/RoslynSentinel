@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;

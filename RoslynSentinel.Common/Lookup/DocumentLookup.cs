@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 /// <summary>Outcome of a path-to-<see cref="Document"/> lookup.</summary>
 public enum DocumentLookupStatus

@@ -12,7 +12,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 // literals never match):
 //   a - ==/!= with a ".FilePath"/".Absolute" operand (other operand not null, "" or string.Empty)
 //   b - string.Equals(x, y) / x.Equals(y) with no comparer where either side is a ".FilePath"/".Absolute" access
-//   c - ".Documents" scans (Where/First/Any...) whose lambda reads ".FilePath", outside RoslynSentinel.Common/DocumentLookup.cs
+//   c - ".Documents" scans (Where/First/Any...) whose lambda reads ".FilePath", outside RoslynSentinel.Common/Lookup/DocumentLookup.cs
 // Counts may only shrink: a higher count or a new key fails; a lower count fails too so the baseline cannot go stale.
 [TestFixture]
 [Category("PathComparisonRatchet")]
@@ -156,7 +156,7 @@ public class PathComparisonRatchetTests
         return result;
     }
 
-    private const string DocumentLookupPath = "RoslynSentinel.Common/DocumentLookup.cs";
+    private const string DocumentLookupPath = "RoslynSentinel.Common/Lookup/DocumentLookup.cs";
 
     // Counts per "<relative file>::<kind>" over all production sources. DocumentLookup itself is exempt from kind c only.
     private static SortedDictionary<string, int> MeasureCounts()

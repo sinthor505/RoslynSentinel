@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 /// <summary>
 /// Fallback for a method docCommentId that was written without its parameter list, for example

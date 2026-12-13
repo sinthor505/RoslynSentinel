@@ -7,7 +7,7 @@
 #   LayeringRatchetTests.Baseline_OnlyShrinks_EveryEntryStillUsesAServicesNamespace.
 # Edit by hand. There is no update env var and no WriteBaseline.
 RoslynSentinel.Common/AppliedChangeSummary.cs
-RoslynSentinel.Common/DocumentLookup.cs
+RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs
 RoslynSentinel.Common/CallGuards/HaltInfo.cs
@@ -20,8 +20,8 @@ RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs
 RoslynSentinel.Common/NotFound/SymbolNotFoundDetail.cs
-RoslynSentinel.Common/SymbolValidator.cs
-RoslynSentinel.Common/SymbolWireResolver.cs
+RoslynSentinel.Common/Lookup/SymbolValidator.cs
+RoslynSentinel.Common/Lookup/SymbolWireResolver.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ValidateAndApplyService.cs
 RoslynSentinel.Common/WorkspaceReloadFailure.cs

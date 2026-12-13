@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

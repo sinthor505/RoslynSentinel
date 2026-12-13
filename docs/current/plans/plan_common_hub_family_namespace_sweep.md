@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-1 done (75dbe876).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done (75dbe876, 2c964eb9).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -152,6 +152,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Done when: `Build` 0 errors; ratchets and the two guard classes green.
 - Defaults: recipe.
 - Effort: S
+- Done: 2c964eb9
 
 ### Step 3 - Lookup
 - Files: `AmbiguousCandidate`, `ISymbolResolver`, `MissingParameterListResolver`, `NonProjectFile`, `ProjectLookup`,

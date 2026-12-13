@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.Lookup;
+
 namespace RoslynSentinel.Common;
 
 /// <summary>

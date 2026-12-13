@@ -305,7 +305,7 @@ public class CommentingEngine
         Solution baseSolution, FilePathWrapper filePath, IReadOnlyList<MemberSite> fileMembers, int maxTokens, CancellationToken cancellationToken = default)
     {
         var outcomes = new List<MemberCommentOutcome>();
-        var document = RoslynSentinel.Common.DocumentLookup.FindDocumentOrNull(baseSolution, filePath);
+        var document = RoslynSentinel.Common.Lookup.DocumentLookup.FindDocumentOrNull(baseSolution, filePath);
         if (document == null)
         {
             return (null, fileMembers.Select(m => new MemberCommentOutcome(m, false, "Document not found.")).ToList());

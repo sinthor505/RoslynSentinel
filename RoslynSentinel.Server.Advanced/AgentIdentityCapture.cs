@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Basic;
 

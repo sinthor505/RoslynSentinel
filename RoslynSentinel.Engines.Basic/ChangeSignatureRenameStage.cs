@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Rename;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core;
 
 namespace RoslynSentinel.Engines.Basic;

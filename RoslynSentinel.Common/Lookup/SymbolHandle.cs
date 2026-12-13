@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 public readonly struct SymbolHandle
 {

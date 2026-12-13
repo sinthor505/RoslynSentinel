@@ -2,7 +2,6 @@
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
 RoslynSentinel.Common/ActiveToolSurface.cs
-RoslynSentinel.Common/AmbiguousCandidate.cs
 RoslynSentinel.Common/AppliedChangeSummary.cs
 RoslynSentinel.Common/AppliedEditSpan.cs
 RoslynSentinel.Common/ApplyCancellationTokenToFileResult.cs
@@ -18,7 +17,6 @@ RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
 RoslynSentinel.Common/DocumentChangeSet.cs
 RoslynSentinel.Common/DocumentEditResult.cs
-RoslynSentinel.Common/DocumentLookup.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/EdgeGateLease.cs
 RoslynSentinel.Common/EditAttributionFindings.cs
@@ -45,7 +43,6 @@ RoslynSentinel.Common/IOperationResult.cs
 RoslynSentinel.Common/IResultStatus.cs
 RoslynSentinel.Common/IScopedOperationLedger.cs
 RoslynSentinel.Common/ISolutionProvider.cs
-RoslynSentinel.Common/ISymbolResolver.cs
 RoslynSentinel.Common/IToolResultMarshaller.cs
 RoslynSentinel.Common/IWorkspaceHealthReporter.cs
 RoslynSentinel.Common/IWorkspaceManager.cs
@@ -63,9 +60,7 @@ RoslynSentinel.Common/LedgerEntryBase.cs
 RoslynSentinel.Common/LedgerMessages.cs
 RoslynSentinel.Common/McpProgressAdapter.cs
 RoslynSentinel.Common/McpToolSchemaPatcher.cs
-RoslynSentinel.Common/MissingParameterListResolver.cs
 RoslynSentinel.Common/NextStepText.cs
-RoslynSentinel.Common/NonProjectFile.cs
 RoslynSentinel.Common/ObservedContentExtensions.cs
 RoslynSentinel.Common/OffloadPointerResult.cs
 RoslynSentinel.Common/OmittedPart.cs
@@ -80,7 +75,6 @@ RoslynSentinel.Common/PagingHints.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/ProducesAttribute.cs
 RoslynSentinel.Common/ProjectEditResult.cs
-RoslynSentinel.Common/ProjectLookup.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultMarshallerOptions.cs
@@ -94,14 +88,8 @@ RoslynSentinel.Common/SentinelToolFactory.cs
 RoslynSentinel.Common/SequenceMessages.cs
 RoslynSentinel.Common/SequencePager.cs
 RoslynSentinel.Common/SolutionLoadState.cs
-RoslynSentinel.Common/SolutionProjectLocator.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
-RoslynSentinel.Common/SymbolHandle.cs
-RoslynSentinel.Common/SymbolResolution.cs
-RoslynSentinel.Common/SymbolResolver.cs
-RoslynSentinel.Common/SymbolValidator.cs
-RoslynSentinel.Common/SymbolWireResolver.cs
 RoslynSentinel.Common/TabToolsetState.cs
 RoslynSentinel.Common/ToolAllowList.cs
 RoslynSentinel.Common/ToolCallContext.cs

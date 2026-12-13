@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Engines.Core.Resolution;

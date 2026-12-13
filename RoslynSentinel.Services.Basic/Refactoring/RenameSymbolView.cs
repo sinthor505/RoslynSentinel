@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;

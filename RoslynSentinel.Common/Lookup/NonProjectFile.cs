@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.Lookup;
 
 /// <summary>What <see cref="NonProjectFile.Classify"/> decided about a path.</summary>
 public enum NonProjectFileStatus

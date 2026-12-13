@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Advanced;
