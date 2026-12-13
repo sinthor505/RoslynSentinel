@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 
 namespace RoslynSentinel.Common.AgentLoop;
@@ -302,6 +303,11 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
                         {
                             return text.GetString() ?? "";
                         }
+                    }
+
+                    if (PayloadFailureText.Read(root) is { } payloadText)
+                    {
+                        return payloadText;
                     }
                 }
             }

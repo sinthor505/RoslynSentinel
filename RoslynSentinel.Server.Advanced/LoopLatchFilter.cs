@@ -108,6 +108,11 @@ public static class LoopLatchFilter
                         return (code, top.GetString(), top.GetString());
                     }
                 }
+
+                if (PayloadFailureText.Read(root) is { } payloadText)
+                {
+                    return (code, payloadText, payloadText);
+                }
             }
         }
         catch (JsonException)
