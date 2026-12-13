@@ -50,7 +50,7 @@ public class WorkspaceReadNavigationTools
         // Optional on purpose: every existing call names a method that is unique in its file and passes no container.
         [Consumes(DataTag.SymbolName, required: false)][Description("Optional. Narrows the search to the type that declares the method (generic arguments optional: 'Box' or 'Box<T>'; every given segment of 'Outer.Inner' must match, case included). A name that is still declared more than once returns an Ambiguous error listing every candidate; the first match is never returned.")] string? containerName = null,
         CancellationToken cancellationToken = default)
-        => _service.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken);
+        => ToolCall.RunAsync("GetMethodSource", _logger, () => _service.GetMethodSource(reason, filePath, methodName, containerName, cancellationToken));
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetFileOutline", ReadOnly = true)]
@@ -62,7 +62,7 @@ public class WorkspaceReadNavigationTools
         [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containerName = null,
         [Description(ToolParams.ListAllKindValues)] [ExternalInputRequired(DataTag.SymbolKind, required: false)] ListAllKind kind = ListAllKind.all,
         CancellationToken cancellationToken = default)
-        => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken);
+        => ToolCall.RunAsync("GetFileOutline", _logger, () => _service.GetFileOutline(reason, filePath, containingType: containerName, kind: kind, cancellationToken: cancellationToken));
 
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListAll", ReadOnly = true)]
@@ -75,7 +75,7 @@ public class WorkspaceReadNavigationTools
         [Consumes(DataTag.ProjectName, required: false)] string? projectName = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => _service.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken);
+        => ToolCall.RunAsync("ListAll", _logger, () => _service.ListAll(reason, kind, projectName, includeTests: includeTests, cancellationToken: cancellationToken));
     // Deliberately NOT an [McpServerTool]: WorkspaceTools never exposed SearchSolutionText (Search(mode: text) replaced it),
     // and registering this class beside WorkspaceTools must not add a tool to the Workspace/Claude surfaces.
     [Produces(DataTag.Report)]
@@ -94,7 +94,7 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
         [Description("false (default) = test projects are scanned but their matches are hidden and only counted in the status message; true = include them. Naming a test project as the glob's first path segment always includes it.")] bool includeTests = false,
         CancellationToken cancellationToken = default)
-        => _service.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken);
+        => ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, pattern, fileGlob, maxResults, includeTests, cancellationToken: cancellationToken));
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetOperationDetail", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
@@ -109,7 +109,7 @@ public class WorkspaceReadNavigationTools
         [Description("Filtered items to skip. Pass NextOffset from the previous response to continue paging.")]
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
-        => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken);
+        => ToolCall.RunAsync("GetOperationDetail", _logger, () => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken));
     // TODO: not [UnrecoverableBreaker(Allowed)], so a halted session cannot page the offloaded results of ReadFile, Git and the other allowed tools.
     [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -192,7 +192,7 @@ public class WorkspaceReadNavigationTools
         switch (mode)
         {
             case SearchMode.text:
-                return _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken);
+                return ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken));
             case SearchMode.symbol:
                 return ToolCall.RunAsync("LocateSymbol", _logger, () => _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, cancellationToken: cancellationToken));
             case SearchMode.references:
@@ -204,7 +204,7 @@ public class WorkspaceReadNavigationTools
             case SearchMode.attribute:
                 return ToolCall.RunAsync("QuerySymbolRelationships", _logger, () => _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, cancellationToken: cancellationToken));
             default:
-                return _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken);
+                return ToolCall.RunAsync("ListAll", _logger, () => _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken));
         }
     }
 
@@ -256,7 +256,12 @@ public class WorkspaceReadNavigationTools
         }
 
         // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
-        return mode == SearchMode.symbol ? searchResult : _service.AddZeroHitEvidence(mode, evidenceQuery, searchResult);
+        if (mode == SearchMode.symbol || searchResult.IsError || searchResult.SuccessData is not { } payload)
+        {
+            return searchResult;
+        }
+
+        return searchResult with { SuccessData = _service.AddZeroHitEvidence(mode, evidenceQuery, payload) };
     }
 
     /// <summary>

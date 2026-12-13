@@ -381,7 +381,7 @@ public class WorkspaceReadNavigationService
         return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
     }
 
-    public async Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSource(
+    public async Task<MethodSourceResult> GetMethodSource(
         ToolCallReason reason,
         string filePath, string methodName,
         string? containerName = null,
@@ -391,200 +391,160 @@ public class WorkspaceReadNavigationService
         var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
         methodName = bareName;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        try
+        // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
+        await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
+        await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var normalizedPath = Path.GetFullPath(filePathResolved);
+        var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).AnyOneOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).AnyOneOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+        // Findings that describe how this call resolved its file; the success returns carry them.
+        var readFindings = new List<OtherDataItem>();
+        if (document == null)
         {
-            // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
-            await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
+            // A bare file name that is the only loaded document with that name continues with that document.
+            var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
+            if (bare is null)
+            {
+                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, CallableCheck));
+            }
+
+            filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
             await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).AnyOneOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).AnyOneOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
-            // Findings that describe how this call resolved its file; the success returns carry them.
-            var readFindings = new List<OtherDataItem>();
-            if (document == null)
-            {
-                // A bare file name that is the only loaded document with that name continues with that document.
-                var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
-                if (bare is null)
-                {
-                    return new SentinelCallToolResult<MethodSourceResult>()
-                    {
-                        IsError = true,
-                        ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
-                    };
-                }
-
-                filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
-                await _workspaceManager.SyncFileFromDiskIfStaleAsync(filePathResolved, cancellationToken);
-                solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
-            }
-
-            var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
-            if (root == null)
-            {
-                return new SentinelCallToolResult<MethodSourceResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
-                };
-            }
-
-            // Constructors are ConstructorDeclarationSyntax, not MethodDeclarationSyntax, but callers
-            // naturally pass the class name for "give me the source of its constructor" -> resolve
-            // both node kinds under the shared BaseMethodDeclarationSyntax base.
-            // containerName is optional on purpose: every existing call names a method that is unique in its file and
-            // passes no container, so a mandatory parameter would break them. The first match is never returned when
-            // several remain; the Ambiguous error lists every candidate and the retry that picks one.
-            var hasContainer = !string.IsNullOrWhiteSpace(containerName);
-            var declared = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>().ToList();
-            var inScope = hasContainer
-                ? declared.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
-                : declared;
-            var matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.Ordinal)).ToList();
-
-            // Same-named declarations stay in view for the signature check; a signature entry keeps only the overloads it matches.
-            var named = matches;
-            if (signatureEntry is not null)
-            {
-                matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
-            }
-
-            var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
-            if (signatureMissed || matches.Count > 1)
-            {
-                return new SentinelCallToolResult<MethodSourceResult>()
-                {
-                    IsError = true,
-                    ErrorData = signatureMissed ? BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved) : BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved)
-                };
-            }
-
-            if (matches is not [var method])
-            {
-                if (!hasContainer)
-                {
-                    // A name that is not a method here may still be exactly one local function: resolve it and say so in a finding.
-                    var localFunctions = FindLocalFunctions(root, methodName).Where(l => l.Identifier.Text.Equals(methodName, StringComparison.Ordinal)).ToList();
-                    if (signatureEntry is null && localFunctions is [var localFunction])
-                    {
-                        var localSource = localFunction.ToFullString();
-                        var localChars = localSource.Length;
-                        var localFileText = await document.GetTextAsync(cancellationToken);
-                        _workspaceManager.RecordObserved(filePathResolved, localFileText.ToString());
-                        var localSpan = localFunction.GetLocation().GetLineSpan();
-                        var localSourceStartLine = localFileText.Lines.GetLineFromPosition(localFunction.FullSpan.Start).LineNumber + 1;
-                        var localEnvelope = ReadEnvelopeBuilder.BuildForMember(
-                            localFileText.Lines.Count,
-                            memberFromLine: localSourceStartLine,
-                            memberToLine: localSpan.EndLinePosition.Line + 1,
-                            memberCharCount: localChars);
-                        var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
-                        var localSignature = BuildLocalFunctionSignature(localFunction);
-                        var localAttributes = ExtractLocalFunctionAttributes(localFunction);
-                        (localSource, localEnvelope, var localLongLine) = FitMethodSource(localSource, localEnvelope, localSignature, localAttributes);
-                        var localNotes = new List<OtherDataItem>(readFindings)
-                        {
-                            new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
-                        };
-                        if (localLongLine)
-                        {
-                            localNotes.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, localEnvelope.ReturnedFromLine, localEnvelope.ContinuationOffset, localSpan.EndLinePosition.Line + 1));
-                        }
-                        return new SentinelCallToolResult<MethodSourceResult>()
-                        {
-                            IsError = false,
-                            SuccessData = new MethodSourceResult
-                            {
-                                ReadScope = localEnvelope,
-                                Signature = localSignature,
-                                Source = localSource,
-                                Attributes = localAttributes,
-                                Notice = localLongLine ? ReadNotice.LineExceedsBudget : null,
-                                OtherData = localNotes,
-                            },
-                        };
-                    }
-
-                    return new SentinelCallToolResult<MethodSourceResult>()
-                    {
-                        IsError = true,
-                        ErrorData = await BuildMethodNotFoundErrorAsync(solution, root, methodName, filePathResolved, _workspaceManager.GetSolutionRoot(), cancellationToken)
-                    };
-                }
-
-                var sourceText = await document.GetTextAsync(cancellationToken);
-                var (missMessage, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
-                    retryCallTemplate: ToolCallHint.Call("GetMethodSource", ("filePath", "{file}"), ("methodName", "{member}"), ("containerName", "{container}")), methodsOnly: true, cancellationToken: cancellationToken);
-                // A wrong-case name inside this container: its correctly cased declarations become rows so the retry can
-                // name them. Nothing is resolved here; the call still fails with MethodNotFound.
-                var caseOnlyMethods = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
-                var caseRows = BuildCandidateRows(caseOnlyMethods, filePathResolved).Select((row, i) =>
-                {
-                    var declaredName = GetMethodOrCtorName(caseOnlyMethods[i]);
-                    var named = row.Selections?.Select(s => s with { Name = s.Name ?? declaredName }).ToList();
-                    return row with
-                    {
-                        Selections = named is { Count: > 0 }
-                            ? named
-                            : new List<RoslynSentinel.Common.Resolution.CandidateSelection> { new RoslynSentinel.Common.Resolution.CandidateSelection { Name = declaredName, ContainerName = containerName } },
-                    };
-                }).ToList();
-                var candidateRows = caseRows.Concat(missCandidates).ToList();
-                return new SentinelCallToolResult<MethodSourceResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows))
-                };
-            }
-
-            var methodSource = method.ToFullString();
-            var methodChars = methodSource.Length;
-            var attributes = ExtractAttributes(method);
-            var signature = BuildSignature(method);
-            _logger.LogInformation("GetMethodSource: {SizeChars} chars for '{MethodName}'", methodChars, methodName);
-            var fileText = await document.GetTextAsync(cancellationToken);
-            _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
-            var fileLineCount = fileText.Lines.Count;
-            var methodSpan = method.GetLocation().GetLineSpan();
-            // Source is ToFullString() (leading comments and attributes' trivia included), so the reported range starts where that text
-            // starts, not where the method token span does: returnedFromLine, returnedToLine and lineCount then describe Source exactly.
-            var sourceStartLine = fileText.Lines.GetLineFromPosition(method.FullSpan.Start).LineNumber + 1;
-            var envelope = ReadEnvelopeBuilder.BuildForMember(
-                fileLineCount,
-                memberFromLine: sourceStartLine,
-                memberToLine: methodSpan.EndLinePosition.Line + 1,
-                memberCharCount: methodChars);
-            (methodSource, envelope, var longLine) = FitMethodSource(methodSource, envelope, signature, attributes);
-            if (longLine)
-            {
-                readFindings.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, envelope.ReturnedFromLine, envelope.ContinuationOffset, methodSpan.EndLinePosition.Line + 1));
-            }
-
-            return new SentinelCallToolResult<MethodSourceResult>()
-            {
-                IsError = false,
-                SuccessData = new MethodSourceResult
-                {
-                    ReadScope = envelope,
-                    Signature = signature,
-                    Source = methodSource,
-                    Attributes = attributes,
-                    Notice = longLine ? ReadNotice.LineExceedsBudget : null,
-                    OtherData = OtherDataItem.Merge(null, readFindings),
-                },
-            };
+            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            document = DocumentLookup.RequireDocument(solution, filePathResolved);
+            readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
         }
-        catch (Exception ex)
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
+        if (root == null)
         {
-            _logger.LogError(ex, "GetMethodSource failed for '{MethodName}' in '{FilePathWrapper}'", methodName, filePathResolved);
-            return new SentinelCallToolResult<MethodSourceResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetMethodSource")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found."));
         }
+
+        // Constructors are ConstructorDeclarationSyntax, not MethodDeclarationSyntax, but callers
+        // naturally pass the class name for "give me the source of its constructor" -> resolve
+        // both node kinds under the shared BaseMethodDeclarationSyntax base.
+        // containerName is optional on purpose: every existing call names a method that is unique in its file and
+        // passes no container, so a mandatory parameter would break them. The first match is never returned when
+        // several remain; the Ambiguous error lists every candidate and the retry that picks one.
+        var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+        var declared = root.DescendantNodes().OfType<BaseMethodDeclarationSyntax>().ToList();
+        var inScope = hasContainer
+            ? declared.Where(m => SyntaxTargetResolver.ContainerMatches(m, containerName!)).ToList()
+            : declared;
+        var matches = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.Ordinal)).ToList();
+
+        // Same-named declarations stay in view for the signature check; a signature entry keeps only the overloads it matches.
+        var named = matches;
+        if (signatureEntry is not null)
+        {
+            matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
+        }
+
+        var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
+        if (signatureMissed || matches.Count > 1)
+        {
+            throw new ResultErrorException(signatureMissed ? BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved) : BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved));
+        }
+
+        if (matches is not [var method])
+        {
+            if (!hasContainer)
+            {
+                // A name that is not a method here may still be exactly one local function: resolve it and say so in a finding.
+                var localFunctions = FindLocalFunctions(root, methodName).Where(l => l.Identifier.Text.Equals(methodName, StringComparison.Ordinal)).ToList();
+                if (signatureEntry is null && localFunctions is [var localFunction])
+                {
+                    var localSource = localFunction.ToFullString();
+                    var localChars = localSource.Length;
+                    var localFileText = await document.GetTextAsync(cancellationToken);
+                    _workspaceManager.RecordObserved(filePathResolved, localFileText.ToString());
+                    var localSpan = localFunction.GetLocation().GetLineSpan();
+                    var localSourceStartLine = localFileText.Lines.GetLineFromPosition(localFunction.FullSpan.Start).LineNumber + 1;
+                    var localEnvelope = ReadEnvelopeBuilder.BuildForMember(
+                        localFileText.Lines.Count,
+                        memberFromLine: localSourceStartLine,
+                        memberToLine: localSpan.EndLinePosition.Line + 1,
+                        memberCharCount: localChars);
+                    var localOwner = DescribeLocalFunctionContainer(localFunction).Owner;
+                    var localSignature = BuildLocalFunctionSignature(localFunction);
+                    var localAttributes = ExtractLocalFunctionAttributes(localFunction);
+                    (localSource, localEnvelope, var localLongLine) = FitMethodSource(localSource, localEnvelope, localSignature, localAttributes);
+                    var localNotes = new List<OtherDataItem>(readFindings)
+                    {
+                        new OtherDataItem("LocalFunctionResolved", $"'{methodName}' is a local function inside {localOwner} (lines {localSpan.StartLinePosition.Line + 1}-{localSpan.EndLinePosition.Line + 1}); this file declares no method or constructor named '{methodName}'.", FindingSeverity.Info)
+                    };
+                    if (localLongLine)
+                    {
+                        localNotes.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, localEnvelope.ReturnedFromLine, localEnvelope.ContinuationOffset, localSpan.EndLinePosition.Line + 1));
+                    }
+                    return new MethodSourceResult
+                    {
+                        ReadScope = localEnvelope,
+                        Signature = localSignature,
+                        Source = localSource,
+                        Attributes = localAttributes,
+                        Notice = localLongLine ? ReadNotice.LineExceedsBudget : null,
+                        OtherData = localNotes,
+                    };
+                }
+
+                throw new ResultErrorException(await BuildMethodNotFoundErrorAsync(solution, root, methodName, filePathResolved, _workspaceManager.GetSolutionRoot(), cancellationToken));
+            }
+
+            var sourceText = await document.GetTextAsync(cancellationToken);
+            var (missMessage, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, methodName, containerName!, filePathResolved,
+                retryCallTemplate: ToolCallHint.Call("GetMethodSource", ("filePath", "{file}"), ("methodName", "{member}"), ("containerName", "{container}")), methodsOnly: true, cancellationToken: cancellationToken);
+            // A wrong-case name inside this container: its correctly cased declarations become rows so the retry can
+            // name them. Nothing is resolved here; the call still fails with MethodNotFound.
+            var caseOnlyMethods = inScope.Where(m => GetMethodOrCtorName(m).Equals(methodName, StringComparison.OrdinalIgnoreCase)).ToList();
+            var caseRows = BuildCandidateRows(caseOnlyMethods, filePathResolved).Select((row, i) =>
+            {
+                var declaredName = GetMethodOrCtorName(caseOnlyMethods[i]);
+                var named = row.Selections?.Select(s => s with { Name = s.Name ?? declaredName }).ToList();
+                return row with
+                {
+                    Selections = named is { Count: > 0 }
+                        ? named
+                        : new List<RoslynSentinel.Common.Resolution.CandidateSelection> { new RoslynSentinel.Common.Resolution.CandidateSelection { Name = declaredName, ContainerName = containerName } },
+                };
+            }).ToList();
+            var candidateRows = caseRows.Concat(missCandidates).ToList();
+            throw new ResultErrorException(new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows)));
+        }
+
+        var methodSource = method.ToFullString();
+        var methodChars = methodSource.Length;
+        var attributes = ExtractAttributes(method);
+        var signature = BuildSignature(method);
+        _logger.LogInformation("GetMethodSource: {SizeChars} chars for '{MethodName}'", methodChars, methodName);
+        var fileText = await document.GetTextAsync(cancellationToken);
+        _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
+        var fileLineCount = fileText.Lines.Count;
+        var methodSpan = method.GetLocation().GetLineSpan();
+        // Source is ToFullString() (leading comments and attributes' trivia included), so the reported range starts where that text
+        // starts, not where the method token span does: returnedFromLine, returnedToLine and lineCount then describe Source exactly.
+        var sourceStartLine = fileText.Lines.GetLineFromPosition(method.FullSpan.Start).LineNumber + 1;
+        var envelope = ReadEnvelopeBuilder.BuildForMember(
+            fileLineCount,
+            memberFromLine: sourceStartLine,
+            memberToLine: methodSpan.EndLinePosition.Line + 1,
+            memberCharCount: methodChars);
+        (methodSource, envelope, var longLine) = FitMethodSource(methodSource, envelope, signature, attributes);
+        if (longLine)
+        {
+            readFindings.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, envelope.ReturnedFromLine, envelope.ContinuationOffset, methodSpan.EndLinePosition.Line + 1));
+        }
+
+        return new MethodSourceResult
+        {
+            ReadScope = envelope,
+            Signature = signature,
+            Source = methodSource,
+            Attributes = attributes,
+            Notice = longLine ? ReadNotice.LineExceedsBudget : null,
+            OtherData = OtherDataItem.Merge(null, readFindings),
+        };
     }
 
     /// <summary>Cuts an over-budget <c>GetMethodSource</c> source at a whole line and points the read scope at the
@@ -603,7 +563,7 @@ public class WorkspaceReadNavigationService
         return (fitted, envelope with { IsComplete = false, ReturnedToLine = nextLine - 1, ContinuationOffset = nextLine }, longLine);
     }
 
-    public async Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutline(
+    public async Task<FileOutlineResult> GetFileOutline(
     ToolCallReason reason,
     string filePath,
     string? containingType,
@@ -611,82 +571,58 @@ public class WorkspaceReadNavigationService
     CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        try
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var normalizedPath = Path.GetFullPath(filePathResolved);
+        var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
+        // Findings that describe how this call resolved its file; the success return carries them.
+        var readFindings = new List<OtherDataItem>();
+        if (document == null)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var normalizedPath = Path.GetFullPath(filePathResolved);
-            var document = solution.GetDocumentIdsWithFilePath(normalizedPath).Select(solution.GetDocument).FirstInOrderOrDefault() ?? solution.Projects.SelectMany(p => p.Documents).FirstInOrderOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && string.Equals(Path.GetFullPath(d.FilePath), normalizedPath, StringComparison.OrdinalIgnoreCase));
-            // Findings that describe how this call resolved its file; the success return carries them.
-            var readFindings = new List<OtherDataItem>();
-            if (document == null)
+            // A bare file name that is the only loaded document with that name continues with that document.
+            var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
+            if (bare is null)
             {
-                // A bare file name that is the only loaded document with that name continues with that document.
-                var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
-                if (bare is null)
-                {
-                    return new SentinelCallToolResult<FileOutlineResult>()
-                    {
-                        IsError = true,
-                        ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
-                    };
-                }
-
-                filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
-                document = DocumentLookup.RequireDocument(solution, filePathResolved);
-                readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
+                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, CallableCheck));
             }
 
-            var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
-            if (root == null)
-            {
-                return new SentinelCallToolResult<FileOutlineResult>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
-                };
-            }
-
-            var declarations = OutlineWalker.ExtractDeclarations(root);
-            var grouped = OutlineGrouper.Group(declarations);
-            var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
-            if (filtered.AvailableKinds != null)
-            {
-                readFindings.Add(new OtherDataItem(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containerName '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
-            }
-
-            var fileText = await document.GetTextAsync(cancellationToken);
-            // records the whole-file hash so a later write is checked for staleness; success path only
-            _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
-            var fileLineCount = fileText.Lines.Count;
-            var fileByteCount = System.Text.Encoding.UTF8.GetByteCount(fileText.ToString());
-            var envelope = ReadEnvelopeBuilder.Build(fileLineCount, fileByteCount, returnedFromLine: 1, returnedToLine: fileLineCount);
-
-            return new SentinelCallToolResult<FileOutlineResult>()
-            {
-                IsError = false,
-                SuccessData = new FileOutlineResult
-                {
-                    ReadScope = envelope,
-                    Namespace = filtered.Namespace,
-                    Types = filtered.Types,
-                    AvailableContainingTypes = filtered.AvailableContainingTypes,
-                    AvailableKinds = filtered.AvailableKinds,
-                    OtherData = OtherDataItem.Merge(null, readFindings),
-                },
-            };
+            filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
+            document = DocumentLookup.RequireDocument(solution, filePathResolved);
+            readFindings.Add(OtherDataItem.FileResolved(filePath, bare.Path));
         }
-        catch (Exception ex)
+
+        var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
+        if (root == null)
         {
-            _logger.LogError(ex, "GetFileOutline failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<FileOutlineResult>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetFileOutline")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found."));
         }
+
+        var declarations = OutlineWalker.ExtractDeclarations(root);
+        var grouped = OutlineGrouper.Group(declarations);
+        var filtered = OutlineGrouper.Filter(grouped, containingType, OutlineKinds.FromListAllKind(kind));
+        if (filtered.AvailableKinds != null)
+        {
+            readFindings.Add(new OtherDataItem(OutlineGrouper.FilterNoMatchCode, $"no outline rows match containerName '{containingType ?? "none"}' and kind '{kind}'; the file has {grouped.Types.Count} type rows and {declarations.Count} outline rows (types and members) before filtering", FindingSeverity.Info));
+        }
+
+        var fileText = await document.GetTextAsync(cancellationToken);
+        // records the whole-file hash so a later write is checked for staleness; success path only
+        _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
+        var fileLineCount = fileText.Lines.Count;
+        var fileByteCount = System.Text.Encoding.UTF8.GetByteCount(fileText.ToString());
+        var envelope = ReadEnvelopeBuilder.Build(fileLineCount, fileByteCount, returnedFromLine: 1, returnedToLine: fileLineCount);
+
+        return new FileOutlineResult
+        {
+            ReadScope = envelope,
+            Namespace = filtered.Namespace,
+            Types = filtered.Types,
+            AvailableContainingTypes = filtered.AvailableContainingTypes,
+            AvailableKinds = filtered.AvailableKinds,
+            OtherData = OtherDataItem.Merge(null, readFindings),
+        };
     }
 
-    public async Task<SentinelCallToolResult<object>> ListAll(
+    public async Task<object> ListAll(
         ToolCallReason reason,
         ListAllKind kind = ListAllKind.all,
         string? projectName = null,
@@ -697,148 +633,125 @@ public class WorkspaceReadNavigationService
         string? containingType = null,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var projects = solution.Projects.AsEnumerable();
+        if (!string.IsNullOrEmpty(projectName))
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            var projects = solution.Projects.AsEnumerable();
-            if (!string.IsNullOrEmpty(projectName))
-            {
-                projects = projects.Where(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
-            }
-            var hideTestProjects = string.IsNullOrEmpty(projectName) && !includeTests;
-            var hiddenByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            projects = projects.Where(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
+        }
+        var hideTestProjects = string.IsNullOrEmpty(projectName) && !includeTests;
+        var hiddenByProject = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var kindFilter = OutlineKinds.FromListAllKind(kind);
-            // '|' separates alternative names (any one matches); a filter without '|' is one name, unchanged.
-            var nameFilters = string.IsNullOrEmpty(nameFilter)
-                ? Array.Empty<string>()
-                : nameFilter.Contains('|')
-                    ? nameFilter.Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToArray()
-                    : new[] { nameFilter };
-            var entries = new List<SolutionSymbolEntry>();
-            var totalMatches = 0;
-            var allMatches = maxItems is null ? null : new List<(string FilePath, string ProjectName)>();
-            foreach (var project in projects)
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var kindFilter = OutlineKinds.FromListAllKind(kind);
+        // '|' separates alternative names (any one matches); a filter without '|' is one name, unchanged.
+        var nameFilters = string.IsNullOrEmpty(nameFilter)
+            ? Array.Empty<string>()
+            : nameFilter.Contains('|')
+                ? nameFilter.Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToArray()
+                : new[] { nameFilter };
+        var entries = new List<SolutionSymbolEntry>();
+        var totalMatches = 0;
+        var allMatches = maxItems is null ? null : new List<(string FilePath, string ProjectName)>();
+        foreach (var project in projects)
+        {
+            var isHiddenTestProject = hideTestProjects && TestProjectDetector.IsTestProject(project);
+            foreach (var document in project.Documents)
             {
-                var isHiddenTestProject = hideTestProjects && TestProjectDetector.IsTestProject(project);
-                foreach (var document in project.Documents)
+                if (string.IsNullOrEmpty(document.FilePath))
                 {
-                    if (string.IsNullOrEmpty(document.FilePath))
+                    continue;
+                }
+
+                var root = await document.GetSyntaxRootAsync(cancellationToken);
+                if (root == null)
+                {
+                    continue;
+                }
+
+                var filePath = new FilePathWrapper(document.FilePath);
+                foreach (var (item, itemNode) in OutlineWalker.ExtractDeclarations(root, includePositionalRecordProperties: true))
+                {
+                    if (kindFilter != null && item.Kind != kindFilter)
                     {
                         continue;
                     }
 
-                    var root = await document.GetSyntaxRootAsync(cancellationToken);
-                    if (root == null)
+                    if (!string.IsNullOrEmpty(nameFilter))
+                    {
+                        // Enum member rows are qualified (Type.Member); a bare member name also matches the part after the last '.'.
+                        var bareName = item.Kind == OutlineKinds.EnumMember ? item.Name.Substring(item.Name.LastIndexOf('.') + 1) : item.Name;
+                        var matches = nameFilters.Any(f => exactMatch
+                            ? string.Equals(item.Name, f, StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(bareName, f, StringComparison.OrdinalIgnoreCase)
+                            : item.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
+                                || bareName.Contains(f, StringComparison.OrdinalIgnoreCase));
+                        if (!matches)
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(containingType)
+                        && !string.Equals(item.Container, containingType, StringComparison.OrdinalIgnoreCase)
+                        && !(item.Container?.EndsWith("." + containingType, StringComparison.OrdinalIgnoreCase) ?? false))
                     {
                         continue;
                     }
 
-                    var filePath = new FilePathWrapper(document.FilePath);
-                    foreach (var (item, itemNode) in OutlineWalker.ExtractDeclarations(root, includePositionalRecordProperties: true))
+                    if (isHiddenTestProject)
                     {
-                        if (kindFilter != null && item.Kind != kindFilter)
+                        hiddenByProject.TryGetValue(project.Name, out var hiddenSoFar);
+                        if (hiddenSoFar < HiddenTestMatchCapPerProject)
                         {
-                            continue;
+                            hiddenByProject[project.Name] = hiddenSoFar + 1;
                         }
 
-                        if (!string.IsNullOrEmpty(nameFilter))
-                        {
-                            // Enum member rows are qualified (Type.Member); a bare member name also matches the part after the last '.'.
-                            var bareName = item.Kind == OutlineKinds.EnumMember ? item.Name.Substring(item.Name.LastIndexOf('.') + 1) : item.Name;
-                            var matches = nameFilters.Any(f => exactMatch
-                                ? string.Equals(item.Name, f, StringComparison.OrdinalIgnoreCase)
-                                    || string.Equals(bareName, f, StringComparison.OrdinalIgnoreCase)
-                                : item.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
-                                    || bareName.Contains(f, StringComparison.OrdinalIgnoreCase));
-                            if (!matches)
-                            {
-                                continue;
-                            }
-                        }
+                        continue;
+                    }
 
-                        if (!string.IsNullOrEmpty(containingType)
-                            && !string.Equals(item.Container, containingType, StringComparison.OrdinalIgnoreCase)
-                            && !(item.Container?.EndsWith("." + containingType, StringComparison.OrdinalIgnoreCase) ?? false))
-                        {
-                            continue;
-                        }
-
-                        if (isHiddenTestProject)
-                        {
-                            hiddenByProject.TryGetValue(project.Name, out var hiddenSoFar);
-                            if (hiddenSoFar < HiddenTestMatchCapPerProject)
-                            {
-                                hiddenByProject[project.Name] = hiddenSoFar + 1;
-                            }
-
-                            continue;
-                        }
-
-                        totalMatches++;
-                        allMatches?.Add((document.FilePath, project.Name));
-                        if (maxItems is null || entries.Count < maxItems.Value)
-                        {
-                            entries.Add(new SolutionSymbolEntry(filePath, item.Kind, item.Name, item.Container, item.StartLine, item.EndLine, OutlineWalker.NamespaceDocCommentId(itemNode), item.Signature, item.ContextSnippet));
-                        }
+                    totalMatches++;
+                    allMatches?.Add((document.FilePath, project.Name));
+                    if (maxItems is null || entries.Count < maxItems.Value)
+                    {
+                        entries.Add(new SolutionSymbolEntry(filePath, item.Kind, item.Name, item.Container, item.StartLine, item.EndLine, OutlineWalker.NamespaceDocCommentId(itemNode), item.Signature, item.ContextSnippet));
                     }
                 }
             }
-
-            var hiddenTestHint = hiddenByProject.Count == 0
-                ? null
-                : BuildHiddenTestMatchHint(hiddenByProject, hasVisibleHits: totalMatches > 0);
-
-            var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = new SymbolListResult(entries, Summary: null) };
-
-            if (totalMatches > entries.Count)
-            {
-                var summary = SummarizeListResult.BuildWithProjects(allMatches!, m => m.FilePath, m => m.ProjectName, maxFilesShown: 10);
-                var truncationItems = new List<OtherDataItem>();
-                if (hiddenTestHint is not null)
-                {
-                    truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info));
-                }
-                truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}", FindingSeverity.Caution));
-                return result with
-                {
-                    SuccessData = new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems)),
-                };
-            }
-
-            if (totalMatches == 0 && !string.IsNullOrEmpty(containingType))
-            {
-                return result with
-                {
-                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containerName to look up a member by name.", FindingSeverity.Info) })),
-                };
-            }
-
-            if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))
-            {
-                return result with
-                {
-                    SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) })),
-                };
-            }
-
-            if (hiddenTestHint is null)
-            {
-                return result;
-            }
-
-            return result with { SuccessData = new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) })) };
         }
-        catch (Exception ex)
+
+        var hiddenTestHint = hiddenByProject.Count == 0
+            ? null
+            : BuildHiddenTestMatchHint(hiddenByProject, hasVisibleHits: totalMatches > 0);
+
+        if (totalMatches > entries.Count)
         {
-            _logger.LogError(ex, "ListAll failed (kind={Kind}, projectName={ProjectName})", kind, projectName);
-            return new SentinelCallToolResult<object>()
+            var summary = SummarizeListResult.BuildWithProjects(allMatches!, m => m.FilePath, m => m.ProjectName, maxFilesShown: 10);
+            var truncationItems = new List<OtherDataItem>();
+            if (hiddenTestHint is not null)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "ListAll")
-            };
+                truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info));
+            }
+            truncationItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, $"Truncated: showing the first {entries.Count} of {totalMatches} matching declarations (cap {maxItems}), spread over {summary.FileCount} files and {summary.ByProject!.Count} projects - summary.byProject and summary.byFile (top {summary.ByFile.Count} files, {summary.TruncatedFileCount} more files not shown) count ALL matches, use them to pick where to look. Narrow with query (name filter) or projectName, or use mode: symbol.{(TruncationRecoveryAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : "")}", FindingSeverity.Caution));
+            return new SymbolListResult(entries, summary, OtherDataItem.Merge(null, truncationItems));
         }
+
+        if (totalMatches == 0 && !string.IsNullOrEmpty(containingType))
+        {
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} declaration found with container '{containingType}'. Container is the declaring type name as shown in the result (for example 'MyClass'); use mode: symbol with containerName to look up a member by name.", FindingSeverity.Info) }));
+        }
+
+        if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))
+        {
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) }));
+        }
+
+        if (hiddenTestHint is null)
+        {
+            return new SymbolListResult(entries, Summary: null);
+        }
+
+        return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, hiddenTestHint, FindingSeverity.Info) }));
     }
 
     // A '/'-containing fileGlob whose first path segment matches a test project's name (for example
@@ -1213,302 +1126,290 @@ public class WorkspaceReadNavigationService
         return $"0 matches for '{pattern}'; {string.Join("; ", entries)}. {suggestion}";
     }
 
-    public async Task<SentinelCallToolResult<object>> SearchSolutionText(
+    public async Task<object> SearchSolutionText(
         ToolCallReason reason,
         string pattern, string? fileGlob = null, int maxResults = 200, bool includeTests = true, int contextLines = 0,
         CancellationToken cancellationToken = default)
     {
+        contextLines = Math.Clamp(contextLines, 0, 10);
+        // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
+        await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
+        var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        IReadOnlyList<string>? ContextOf(IReadOnlyList<string> source, int hit, bool before) => contextLines <= 0 ? null : (before ? source.Skip(Math.Max(0, hit - contextLines)).Take(Math.Min(contextLines, hit)) : source.Skip(hit + 1).Take(contextLines)).Select(ctxLine => ctxLine.Trim()).Select(ctxText => ctxText.Length > 120 ? ctxText[..120] + "…" : ctxText).ToList();
+
+        // Every project (test projects included) is scanned in one flattened pass over documents;
+        // includeTests is only a view filter. Test-project matches are counted per project (hidden
+        // when includeTests is false) so the otherData note can say exactly what to rerun with.
+        var projectScans = solution.Projects
+            .Select(p => (Project: p, IsTest: TestProjectDetector.IsTestProject(p)))
+            .ToList();
+        // FilePathWrapper.Relative is empty unless a root is supplied; a '/'-containing fileGlob
+        // is matched against Relative, so omitting the root made every such glob match 0 files.
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var effectiveIncludeTests = includeTests
+            || GlobNamesTestProject(fileGlob, projectScans.Select(s => (
+                s.Project.Name,
+                s.Project.FilePath is { } projectFile
+                    ? Path.GetDirectoryName(new FilePathWrapper(projectFile, solutionRoot).Relative)?.Replace('\\', '/') ?? string.Empty
+                    : string.Empty,
+                s.IsTest)));
+        var documentsToScan = projectScans
+            .SelectMany(s => s.Project.Documents.Select(d => (Document: d, ProjectName: s.Project.Name, IsTest: s.IsTest)))
+            .ToList();
+
+        // Lightweight hits only (1-based line and column); previews, context and enclosing members are built after the cap, for the kept rows alone.
+        var hits = new ConcurrentBag<(Document Document, FilePathWrapper FilePath, int Line, int Column, MatchKind Kind)>();
+        var hiddenCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var warnings = new List<string>();
+        int globMatchedDocCount = 0;
+        Regex? regex = null;
+        bool regexPatternValid = true;
+
         try
         {
-            contextLines = Math.Clamp(contextLines, 0, 10);
-            // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
-            await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            IReadOnlyList<string>? ContextOf(IReadOnlyList<string> source, int hit, bool before) => contextLines <= 0 ? null : (before ? source.Skip(Math.Max(0, hit - contextLines)).Take(Math.Min(contextLines, hit)) : source.Skip(hit + 1).Take(contextLines)).Select(ctxLine => ctxLine.Trim()).Select(ctxText => ctxText.Length > 120 ? ctxText[..120] + "…" : ctxText).ToList();
+            regex = new Regex(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase, matchTimeout: TimeSpan.FromSeconds(5));
+        }
+        catch (ArgumentException)
+        {
+            regexPatternValid = false;
+            warnings.Add($"Pattern '{pattern}' is not a valid regex - only literal substring matches are returned.");
+        }
 
-            // Every project (test projects included) is scanned in one flattened pass over documents;
-            // includeTests is only a view filter. Test-project matches are counted per project (hidden
-            // when includeTests is false) so the otherData note can say exactly what to rerun with.
-            var projectScans = solution.Projects
-                .Select(p => (Project: p, IsTest: TestProjectDetector.IsTestProject(p)))
-                .ToList();
-            // FilePathWrapper.Relative is empty unless a root is supplied; a '/'-containing fileGlob
-            // is matched against Relative, so omitting the root made every such glob match 0 files.
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var effectiveIncludeTests = includeTests
-                || GlobNamesTestProject(fileGlob, projectScans.Select(s => (
-                    s.Project.Name,
-                    s.Project.FilePath is { } projectFile
-                        ? Path.GetDirectoryName(new FilePathWrapper(projectFile, solutionRoot).Relative)?.Replace('\\', '/') ?? string.Empty
-                        : string.Empty,
-                    s.IsTest)));
-            var documentsToScan = projectScans
-                .SelectMany(s => s.Project.Documents.Select(d => (Document: d, ProjectName: s.Project.Name, IsTest: s.IsTest)))
-                .ToList();
+        var scanOptions = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Environment.ProcessorCount, TaskScheduler = TaskScheduler.Default };
 
-            // Lightweight hits only (1-based line and column); previews, context and enclosing members are built after the cap, for the kept rows alone.
-            var hits = new ConcurrentBag<(Document Document, FilePathWrapper FilePath, int Line, int Column, MatchKind Kind)>();
-            var hiddenCounts = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var warnings = new List<string>();
-            int globMatchedDocCount = 0;
-            Regex? regex = null;
-            bool regexPatternValid = true;
+        await Parallel.ForEachAsync(documentsToScan, scanOptions, async (item, ct) =>
+        {
+            var (document, projectName, isTest) = item;
+            var hidden = isTest && !effectiveIncludeTests;
 
-            try
+            var docPath = new FilePathWrapper(document.FilePath ?? "", solutionRoot);
+            if (!string.IsNullOrEmpty(fileGlob))
             {
-                regex = new Regex(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase, matchTimeout: TimeSpan.FromSeconds(5));
-            }
-            catch (ArgumentException)
-            {
-                regexPatternValid = false;
-                warnings.Add($"Pattern '{pattern}' is not a valid regex - only literal substring matches are returned.");
-            }
-
-            var scanOptions = new ParallelOptions { CancellationToken = cancellationToken, MaxDegreeOfParallelism = Environment.ProcessorCount, TaskScheduler = TaskScheduler.Default };
-
-            await Parallel.ForEachAsync(documentsToScan, scanOptions, async (item, ct) =>
-            {
-                var (document, projectName, isTest) = item;
-                var hidden = isTest && !effectiveIncludeTests;
-
-                var docPath = new FilePathWrapper(document.FilePath ?? "", solutionRoot);
-                if (!string.IsNullOrEmpty(fileGlob))
-                {
-                    if (!GlobMatchesFileName(docPath, fileGlob))
-                    {
-                        return;
-                    }
-
-                    Interlocked.Increment(ref globMatchedDocCount);
-                }
-
-                var hiddenAlready = 0;
-                if (hidden && hiddenCounts.TryGetValue(projectName, out hiddenAlready) && hiddenAlready >= HiddenTestMatchCapPerProject)
+                if (!GlobMatchesFileName(docPath, fileGlob))
                 {
                     return;
                 }
 
-                var text = await document.GetTextAsync(ct);
-                var lines = text.ToString().Split('\n');
-                var docHiddenCount = 0;
-
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    if (hidden)
-                    {
-                        if (hiddenAlready + docHiddenCount >= HiddenTestMatchCapPerProject)
-                        {
-                            break;
-                        }
-                    }
-
-                    var line = lines[i];
-                    var literalCol = line.IndexOf(pattern, StringComparison.OrdinalIgnoreCase);
-                    Match? regexMatch = null;
-                    if (regex != null)
-                    {
-                        try
-                        {
-                            var m = regex.Match(line);
-                            if (m.Success)
-                            {
-                                regexMatch = m;
-                            }
-                        }
-                        catch (RegexMatchTimeoutException)
-                        {
-                        }
-                    }
-
-                    if (literalCol < 0 && regexMatch == null)
-                    {
-                        continue;
-                    }
-
-                    if (hidden)
-                    {
-                        docHiddenCount++;
-                        continue;
-                    }
-
-                    if (literalCol >= 0)
-                    {
-                        hits.Add((document, docPath, i + 1, literalCol + 1, MatchKind.Literal));
-                    }
-
-                    if (regexMatch != null)
-                    {
-                        hits.Add((document, docPath, i + 1, regexMatch.Index + 1, MatchKind.Regex));
-                    }
-                }
-
-                if (docHiddenCount > 0)
-                {
-                    hiddenCounts.AddOrUpdate(projectName, docHiddenCount, (_, existing) => existing + docHiddenCount);
-                }
-            });
-
-            // Every visible document was scanned, so `hits` is the complete match set. A ConcurrentBag has no
-            // defined enumeration order, so order it by path, line and column (literal before regex at one
-            // position) and keep the first hit of each line, which also collapses one file reached through several
-            // projects; only then apply the maxResults cap. The kept rows therefore never depend on how the
-            // parallel scan was scheduled.
-            var orderedHits = hits
-                .OrderBy(h => h.FilePath.Absolute, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(h => h.Line).ThenBy(h => h.Column).ThenBy(h => h.Kind);
-            var uniqueHits = orderedHits.DistinctBy(h => (h.FilePath.Absolute.ToUpperInvariant(), h.Line)).ToList();
-
-            // Counted before the cap: the summary covers every matching line.
-            var matchSummary = SummarizeListResult.Build(uniqueHits, h => h.FilePath.Absolute);
-            int totalMatchCount = matchSummary.TotalCount;
-            var matches = new List<TextSearchMatch>();
-            bool? reportedRegexValidity = regexPatternValid ? null : false;
-            // Previews, context lines and enclosing members are built for the kept rows only. The kept hits are in
-            // path order, so one document's text and syntax root are held at a time.
-            DocumentId? renderedDocumentId = null;
-            Microsoft.CodeAnalysis.Text.SourceText? renderedText = null;
-            string[] renderedLines = [];
-            SyntaxNode? renderedRoot = null;
-            foreach (var hit in uniqueHits.Take(maxResults))
-            {
-                if (hit.Document.Id != renderedDocumentId)
-                {
-                    renderedDocumentId = hit.Document.Id;
-                    var documentText = await hit.Document.GetTextAsync(cancellationToken);
-                    renderedText = documentText;
-                    // Runs once per document among the returned hits only; documents cut by maxResults are never recorded.
-                    var wholeText = documentText.ToString();
-                    _workspaceManager.RecordObserved(hit.FilePath, wholeText);
-                    renderedLines = wholeText.Split('\n');
-                    renderedRoot = await hit.Document.GetSyntaxRootAsync(cancellationToken);
-                }
-
-                var lineIndex = hit.Line - 1;
-                var preview = renderedLines[lineIndex].Trim();
-                if (preview.Length > 120)
-                {
-                    preview = preview[..120] + "…";
-                }
-
-                string? enclosingMember = null;
-                if (renderedRoot != null && renderedText != null && lineIndex < renderedText.Lines.Count)
-                {
-                    var lineStart = renderedText.Lines[lineIndex].Start;
-                    var lineLength = renderedText.Lines[lineIndex].End - lineStart;
-                    var position = lineStart + Math.Clamp(hit.Column - 1, 0, Math.Max(0, lineLength));
-                    enclosingMember = EnclosingMemberResolver.GetEnclosingMemberName(renderedRoot, position);
-                }
-
-                var match = new TextSearchMatch(hit.FilePath.Absolute, hit.Line, hit.Column, preview, hit.Kind, enclosingMember, ContextOf(renderedLines, lineIndex, before: true), ContextOf(renderedLines, lineIndex, before: false));
-                matches.Add(match);
+                Interlocked.Increment(ref globMatchedDocCount);
             }
 
-            int returnedMatchCount = matches.Count;
-            var hiddenHint = hiddenCounts.IsEmpty
-                ? string.Empty
-                : BuildHiddenTestMatchHint(hiddenCounts, hasVisibleHits: totalMatchCount > 0);
-
-            if (totalMatchCount == 0)
+            var hiddenAlready = 0;
+            if (hidden && hiddenCounts.TryGetValue(projectName, out hiddenAlready) && hiddenAlready >= HiddenTestMatchCapPerProject)
             {
-                // The recovery pass runs only here (empty visible result), never during the main scan.
-                var recoveryHint = await BuildRecoveryHintAsync(solution, documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
-                if (!string.IsNullOrEmpty(fileGlob) && globMatchedDocCount == 0)
+                return;
+            }
+
+            var text = await document.GetTextAsync(ct);
+            var lines = text.ToString().Split('\n');
+            var docHiddenCount = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (hidden)
                 {
-                    // A glob that matches no document in any project is an empty answer, not a failure.
-                    var matchedAgainstDescription = fileGlob.Replace('\\', '/').Contains('/')
-                        ? "the solution-relative path"
-                        : "the bare filename";
-                    var allRelativePaths = solution.Projects
-                        .SelectMany(p => p.Documents)
-                        .Select(d =>
+                    if (hiddenAlready + docHiddenCount >= HiddenTestMatchCapPerProject)
+                    {
+                        break;
+                    }
+                }
+
+                var line = lines[i];
+                var literalCol = line.IndexOf(pattern, StringComparison.OrdinalIgnoreCase);
+                Match? regexMatch = null;
+                if (regex != null)
+                {
+                    try
+                    {
+                        var m = regex.Match(line);
+                        if (m.Success)
                         {
-                            var wrapper = new FilePathWrapper(d.FilePath ?? "", solutionRoot);
-                            // Relative is empty when no solution root is available to resolve against
-                            // (e.g. an in-memory solution with no backing .sln/.slnx) - fall back to
-                            // Absolute rather than silently dropping a real document from the samples.
-                            var path = string.IsNullOrEmpty(wrapper.Relative) ? wrapper.Absolute : wrapper.Relative;
-                            return path.Replace('\\', '/');
-                        })
-                        .Where(p => !string.IsNullOrEmpty(p))
-                        .Distinct()
-                        .ToList();
-                    var sampleRelativePaths = allRelativePaths.Take(3).ToList();
-                    var globExampleFolder = PickGlobExampleFolder(allRelativePaths, fileGlob) ?? "MyProject";
-                    var sampleText = sampleRelativePaths.Count > 0
-                        ? $"Example paths in this solution: {string.Join(", ", sampleRelativePaths)}."
-                        : "This solution has no documents to match against.";
-                    warnings.Add(
-                        $"fileGlob '{fileGlob}' matched 0 documents in any project (matched against {matchedAgainstDescription}), so the search for " +
-                        $"'{pattern}' did not run against any document. {sampleText} Rerun without fileGlob: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern))}, or root the glob at a project folder, e.g. '{globExampleFolder}/**/*.cs'.");
+                            regexMatch = m;
+                        }
+                    }
+                    catch (RegexMatchTimeoutException)
+                    {
+                    }
+                }
+
+                if (literalCol < 0 && regexMatch == null)
+                {
+                    continue;
+                }
+
+                if (hidden)
+                {
+                    docHiddenCount++;
+                    continue;
+                }
+
+                if (literalCol >= 0)
+                {
+                    hits.Add((document, docPath, i + 1, literalCol + 1, MatchKind.Literal));
+                }
+
+                if (regexMatch != null)
+                {
+                    hits.Add((document, docPath, i + 1, regexMatch.Index + 1, MatchKind.Regex));
+                }
+            }
+
+            if (docHiddenCount > 0)
+            {
+                hiddenCounts.AddOrUpdate(projectName, docHiddenCount, (_, existing) => existing + docHiddenCount);
+            }
+        });
+
+        // Every visible document was scanned, so `hits` is the complete match set. A ConcurrentBag has no
+        // defined enumeration order, so order it by path, line and column (literal before regex at one
+        // position) and keep the first hit of each line, which also collapses one file reached through several
+        // projects; only then apply the maxResults cap. The kept rows therefore never depend on how the
+        // parallel scan was scheduled.
+        var orderedHits = hits
+            .OrderBy(h => h.FilePath.Absolute, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(h => h.Line).ThenBy(h => h.Column).ThenBy(h => h.Kind);
+        var uniqueHits = orderedHits.DistinctBy(h => (h.FilePath.Absolute.ToUpperInvariant(), h.Line)).ToList();
+
+        // Counted before the cap: the summary covers every matching line.
+        var matchSummary = SummarizeListResult.Build(uniqueHits, h => h.FilePath.Absolute);
+        int totalMatchCount = matchSummary.TotalCount;
+        var matches = new List<TextSearchMatch>();
+        bool? reportedRegexValidity = regexPatternValid ? null : false;
+        // Previews, context lines and enclosing members are built for the kept rows only. The kept hits are in
+        // path order, so one document's text and syntax root are held at a time.
+        DocumentId? renderedDocumentId = null;
+        Microsoft.CodeAnalysis.Text.SourceText? renderedText = null;
+        string[] renderedLines = [];
+        SyntaxNode? renderedRoot = null;
+        foreach (var hit in uniqueHits.Take(maxResults))
+        {
+            if (hit.Document.Id != renderedDocumentId)
+            {
+                renderedDocumentId = hit.Document.Id;
+                var documentText = await hit.Document.GetTextAsync(cancellationToken);
+                renderedText = documentText;
+                // Runs once per document among the returned hits only; documents cut by maxResults are never recorded.
+                var wholeText = documentText.ToString();
+                _workspaceManager.RecordObserved(hit.FilePath, wholeText);
+                renderedLines = wholeText.Split('\n');
+                renderedRoot = await hit.Document.GetSyntaxRootAsync(cancellationToken);
+            }
+
+            var lineIndex = hit.Line - 1;
+            var preview = renderedLines[lineIndex].Trim();
+            if (preview.Length > 120)
+            {
+                preview = preview[..120] + "…";
+            }
+
+            string? enclosingMember = null;
+            if (renderedRoot != null && renderedText != null && lineIndex < renderedText.Lines.Count)
+            {
+                var lineStart = renderedText.Lines[lineIndex].Start;
+                var lineLength = renderedText.Lines[lineIndex].End - lineStart;
+                var position = lineStart + Math.Clamp(hit.Column - 1, 0, Math.Max(0, lineLength));
+                enclosingMember = EnclosingMemberResolver.GetEnclosingMemberName(renderedRoot, position);
+            }
+
+            var match = new TextSearchMatch(hit.FilePath.Absolute, hit.Line, hit.Column, preview, hit.Kind, enclosingMember, ContextOf(renderedLines, lineIndex, before: true), ContextOf(renderedLines, lineIndex, before: false));
+            matches.Add(match);
+        }
+
+        int returnedMatchCount = matches.Count;
+        var hiddenHint = hiddenCounts.IsEmpty
+            ? string.Empty
+            : BuildHiddenTestMatchHint(hiddenCounts, hasVisibleHits: totalMatchCount > 0);
+
+        if (totalMatchCount == 0)
+        {
+            // The recovery pass runs only here (empty visible result), never during the main scan.
+            var recoveryHint = await BuildRecoveryHintAsync(solution, documentsToScan, pattern, fileGlob, includeTests, effectiveIncludeTests, globMatchedDocCount, solutionRoot, cancellationToken);
+            if (!string.IsNullOrEmpty(fileGlob) && globMatchedDocCount == 0)
+            {
+                // A glob that matches no document in any project is an empty answer, not a failure.
+                var matchedAgainstDescription = fileGlob.Replace('\\', '/').Contains('/')
+                    ? "the solution-relative path"
+                    : "the bare filename";
+                var allRelativePaths = solution.Projects
+                    .SelectMany(p => p.Documents)
+                    .Select(d =>
+                    {
+                        var wrapper = new FilePathWrapper(d.FilePath ?? "", solutionRoot);
+                        // Relative is empty when no solution root is available to resolve against
+                        // (e.g. an in-memory solution with no backing .sln/.slnx) - fall back to
+                        // Absolute rather than silently dropping a real document from the samples.
+                        var path = string.IsNullOrEmpty(wrapper.Relative) ? wrapper.Absolute : wrapper.Relative;
+                        return path.Replace('\\', '/');
+                    })
+                    .Where(p => !string.IsNullOrEmpty(p))
+                    .Distinct()
+                    .ToList();
+                var sampleRelativePaths = allRelativePaths.Take(3).ToList();
+                var globExampleFolder = PickGlobExampleFolder(allRelativePaths, fileGlob) ?? "MyProject";
+                var sampleText = sampleRelativePaths.Count > 0
+                    ? $"Example paths in this solution: {string.Join(", ", sampleRelativePaths)}."
+                    : "This solution has no documents to match against.";
+                warnings.Add(
+                    $"fileGlob '{fileGlob}' matched 0 documents in any project (matched against {matchedAgainstDescription}), so the search for " +
+                    $"'{pattern}' did not run against any document. {sampleText} Rerun without fileGlob: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern))}, or root the glob at a project folder, e.g. '{globExampleFolder}/**/*.cs'.");
+            }
+            else
+            {
+                if (hiddenHint.Length > 0 || recoveryHint != null)
+                {
+                    warnings.Add($"No matches were found for '{pattern}' (case-insensitive, per line, C# files only).");
                 }
                 else
                 {
-                    if (hiddenHint.Length > 0 || recoveryHint != null)
-                    {
-                        warnings.Add($"No matches were found for '{pattern}' (case-insensitive, per line, C# files only).");
-                    }
-                    else
-                    {
-                        warnings.Add(
-                            $"No matches were found for '{pattern}' as either a literal substring or a regex pattern. Try adjusting the search pattern. Matching is case-insensitive and per line, over C# source files only; a|b alternation is supported. The text may have been reworded, so search for a shorter distinctive fragment, or search each alternative separately. " +
-                            $"If you were searching for a known symbol by name, use {ToolCallHint.Call("Search", ("mode", "symbol"))} instead (semantic lookup, not text matching)." +
-                            (NoMatchBrowseAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : ""));
-                    }
-                    if (hiddenHint.Length > 0)
-                    {
-                        warnings.Add(hiddenHint);
-                    }
-                    else if (!effectiveIncludeTests && documentsToScan.Any(d => d.IsTest))
-                    {
-                        // Test projects are scanned but their hits hidden; none matched either, yet say so, so a zero is never read as "tests were searched".
-                        warnings.Add($"Test projects were excluded from this result (includeTests: false) and hold no match either. To include them: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern), ("includeTests", "true"))}.");
-                    }
+                    warnings.Add(
+                        $"No matches were found for '{pattern}' as either a literal substring or a regex pattern. Try adjusting the search pattern. Matching is case-insensitive and per line, over C# source files only; a|b alternation is supported. The text may have been reworded, so search for a shorter distinctive fragment, or search each alternative separately. " +
+                        $"If you were searching for a known symbol by name, use {ToolCallHint.Call("Search", ("mode", "symbol"))} instead (semantic lookup, not text matching)." +
+                        (NoMatchBrowseAdvice(CallableCheck) is { Length: > 0 } advice ? " " + advice : ""));
                 }
-                if (recoveryHint != null)
+                if (hiddenHint.Length > 0)
                 {
-                    warnings.Add(recoveryHint);
+                    warnings.Add(hiddenHint);
                 }
-                var justTripped = _workspaceManager.RecordSearchOutcome(0);
-                var zeroHitItems = new List<OtherDataItem>();
-                if (justTripped)
+                else if (!effectiveIncludeTests && documentsToScan.Any(d => d.IsTest))
                 {
-                    zeroHitItems.Add(new OtherDataItem("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning));
+                    // Test projects are scanned but their hits hidden; none matched either, yet say so, so a zero is never read as "tests were searched".
+                    warnings.Add($"Test projects were excluded from this result (includeTests: false) and hold no match either. To include them: {ToolCallHint.Call("Search", ("mode", "text"), ("query", pattern), ("includeTests", "true"))}.");
                 }
-                else if (warnings.Count > 0)
-                {
-                    zeroHitItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, string.Join(" ", warnings)));
-                }
-                zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!)));
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems)) };
             }
-            else if (totalMatchCount > returnedMatchCount)
+            if (recoveryHint != null)
             {
-                warnings.Add($"{totalMatchCount} matches found, returning the first {returnedMatchCount}. Narrow fileGlob/pattern or increase maxResults to see more.");
+                warnings.Add(recoveryHint);
             }
-
-            _workspaceManager.RecordSearchOutcome(totalMatchCount);
-
-            string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
-            var payloadItems = new List<OtherDataItem>();
-            if (hiddenHint.Length > 0)
+            var justTripped = _workspaceManager.RecordSearchOutcome(0);
+            var zeroHitItems = new List<OtherDataItem>();
+            if (justTripped)
             {
-                payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenHint));
+                zeroHitItems.Add(new OtherDataItem("OrientationBreaker", string.Join(" ", warnings), FindingSeverity.Warning));
             }
-            if (warning is not null)
+            else if (warnings.Count > 0)
             {
-                payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, warning, FindingSeverity.Caution));
+                zeroHitItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, string.Join(" ", warnings)));
             }
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems)) };
+            zeroHitItems.AddRange(NotFoundEvidence.ForZeroHitSearch(solutionRoot, pattern, isRegex: regexPatternValid, searchedScope: string.IsNullOrEmpty(fileGlob) ? null : fileGlob, isInScope: string.IsNullOrEmpty(fileGlob) ? null : path => GlobMatchesFileName(new FilePathWrapper(path, solutionRoot), fileGlob!)));
+            return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, zeroHitItems));
         }
-        catch (Exception ex)
+        else if (totalMatchCount > returnedMatchCount)
         {
-            _logger.LogError(ex, "Search (mode: text) failed for '{Pattern}'", pattern);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Search (mode: text)")
-            };
+            warnings.Add($"{totalMatchCount} matches found, returning the first {returnedMatchCount}. Narrow fileGlob/pattern or increase maxResults to see more.");
         }
+
+        _workspaceManager.RecordSearchOutcome(totalMatchCount);
+
+        string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
+        var payloadItems = new List<OtherDataItem>();
+        if (hiddenHint.Length > 0)
+        {
+            payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, hiddenHint));
+        }
+        if (warning is not null)
+        {
+            payloadItems.Add(new OtherDataItem(OtherDataItem.Sources.Search, warning, FindingSeverity.Caution));
+        }
+        return new TextSearchResult(matchSummary, matches, reportedRegexValidity, OtherDataItem.Merge(null, payloadItems));
     }
 
     // Picks the folder shown in the zero-match glob hint: the first path segment of the candidate whose folder shares the
@@ -1544,28 +1445,27 @@ public class WorkspaceReadNavigationService
         return best;
     }
 
-    // Adds the zero-hit EditAttribution note to a non-text search that matched nothing. Text mode adds its own notes inside SearchSolutionText.
+    // Adds the zero-hit EditAttribution note to a non-text search payload that matched nothing. Text mode adds its own notes inside SearchSolutionText.
     // A symbol search first tries the recorded edit effect for its query (EditEffectEvidence); when that names a rename or move, it replaces the attribution lookup.
-    public SentinelCallToolResult<object> AddZeroHitEvidence(SearchMode mode, string? query, SentinelCallToolResult<object> result)
+    public object AddZeroHitEvidence(SearchMode mode, string? query, object payload)
     {
-        // Zero hit is judged from SuccessData alone (IsZeroHit).
-        if (result.IsError || mode == SearchMode.text || !IsZeroHit(result.SuccessData))
+        if (mode == SearchMode.text || !IsZeroHit(payload))
         {
-            return result;
+            return payload;
         }
 
         var notes = ZeroHitEvidence.For(mode, query, _workspaceManager.GetSolutionRoot());
         if (notes.Count == 0)
         {
-            return result;
+            return payload;
         }
 
-        if (result.SuccessData is IOtherDataResult data)
+        if (payload is IOtherDataResult data)
         {
-            return result with { SuccessData = data.WithOtherData(notes) };
+            return data.WithOtherData(notes);
         }
 
-        return result;
+        return payload;
     }
 
     // A relationship result is a zero hit when its Summary counts none, a wrapper when it has no rows; a broadened
@@ -1751,82 +1651,58 @@ public class WorkspaceReadNavigationService
         return parts;
     }
 
-    public async Task<SentinelCallToolResult<object>> GetOperationDetail(
+    public async Task<object> GetOperationDetail(
         ToolCallReason reason,
         string changeId, string? filter = null, int maxItems = 50, int offset = 0,
         CancellationToken cancellationToken = default)
     {
-        try
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
+        if (blobPath == null)
         {
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
-            if (blobPath == null)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept).")
-                };
-            }
-
-            var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
-            var doc = JsonSerializer.Deserialize<JsonElement>(json);
-            var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
-            OperationItemRecord.ResolveAfterSources(allItems);
-            IEnumerable<OperationItemRecord> filtered = allItems;
-            if (!string.IsNullOrEmpty(filter))
-            {
-                if (filter.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-                {
-                    var pathFilter = filter[5..];
-                    filtered = allItems.Where(r => r.FilePath.Contains(pathFilter, StringComparison.OrdinalIgnoreCase));
-                }
-                else
-                {
-                    var outcome = ResolveOutcomeFilter(filter);
-                    if (outcome is null)
-                    {
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items.")
-                        };
-                    }
-
-                    filtered = allItems.Where(r => r.Outcome == outcome.Value);
-                }
-            }
-
-            var filteredList = filtered.ToList();
-            var safeOffset = Math.Max(0, offset);
-            var slice = filteredList.Skip(safeOffset).Take(maxItems).ToList();
-            var nextOffset = safeOffset + slice.Count;
-            var hasMore = nextOffset < filteredList.Count;
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = new OperationDetailResult
-                {
-                    ChangeId = changeId,
-                    BlobName = Path.GetFileName(blobPath),
-                    TotalItems = filteredList.Count,
-                    ReturnedItems = slice.Count,
-                    Offset = safeOffset,
-                    NextOffset = hasMore ? nextOffset : null,
-                    Filter = filter,
-                    Items = slice,
-                }
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
         }
-        catch (Exception ex)
+
+        var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
+        var doc = JsonSerializer.Deserialize<JsonElement>(json);
+        var allItems = doc.GetProperty("items").EnumerateArray().Select(e => JsonSerializer.Deserialize<OperationItemRecord>(e.GetRawText())!).ToList();
+        OperationItemRecord.ResolveAfterSources(allItems);
+        IEnumerable<OperationItemRecord> filtered = allItems;
+        if (!string.IsNullOrEmpty(filter))
         {
-            _logger.LogError(ex, "GetOperationDetail failed for '{ChangeId}'", changeId);
-            return new SentinelCallToolResult<object>()
+            if (filter.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetOperationDetail")
-            };
+                var pathFilter = filter[5..];
+                filtered = allItems.Where(r => r.FilePath.Contains(pathFilter, StringComparison.OrdinalIgnoreCase));
+            }
+            else
+            {
+                var outcome = ResolveOutcomeFilter(filter);
+                if (outcome is null)
+                {
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items."));
+                }
+
+                filtered = allItems.Where(r => r.Outcome == outcome.Value);
+            }
         }
+
+        var filteredList = filtered.ToList();
+        var safeOffset = Math.Max(0, offset);
+        var slice = filteredList.Skip(safeOffset).Take(maxItems).ToList();
+        var nextOffset = safeOffset + slice.Count;
+        var hasMore = nextOffset < filteredList.Count;
+        return new OperationDetailResult
+        {
+            ChangeId = changeId,
+            BlobName = Path.GetFileName(blobPath),
+            TotalItems = filteredList.Count,
+            ReturnedItems = slice.Count,
+            Offset = safeOffset,
+            NextOffset = hasMore ? nextOffset : null,
+            Filter = filter,
+            Items = slice,
+        };
     }
 
     // Maps a human-readable filter string to an ItemRecordOutcome via prefix matching.

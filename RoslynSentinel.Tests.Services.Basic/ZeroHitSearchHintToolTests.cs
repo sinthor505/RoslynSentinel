@@ -88,9 +88,9 @@ public class ZeroHitSearchHintToolTests
     private static void SetMe() => ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1" });
 
     // Evidence notes (EditAttribution, EditEffect) are in the payload's OtherData; this reads them back by Source.
-    private static List<OtherDataItem> NotesOf(SentinelCallToolResult<object> result, string source)
+    private static List<OtherDataItem> NotesOf(object? payload, string source)
     {
-        var items = result.SuccessData switch
+        var items = payload switch
         {
             RoslynSentinel.Services.Basic.Data.TextSearchResult text => text.OtherData,
             RoslynSentinel.Services.Basic.Data.SymbolListResult list => list.OtherData,
@@ -113,7 +113,7 @@ public class ZeroHitSearchHintToolTests
         SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a foreign removal", pattern: "Zorblax"));
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        var notes = NotesOf(result, "EditAttribution");
+        var notes = NotesOf(result.SuccessData, "EditAttribution");
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Severity, Is.EqualTo(FindingSeverity.Info));
         Assert.That(notes[0].Message, Does.Contain("Zorblax").And.Contain("other-agent"));
@@ -133,7 +133,7 @@ public class ZeroHitSearchHintToolTests
         SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit note is skipped when hits exist", pattern: "Zorblax"));
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.GreaterThan(0));
-        Assert.That(NotesOf(result, "EditAttribution"), Is.Empty);
+        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -148,7 +148,7 @@ public class ZeroHitSearchHintToolTests
         SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search with no blobs on disk", pattern: "Zorblax"));
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(NotesOf(result, "EditAttribution"), Is.Empty);
+        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Is.Empty);
     }
 
     [Test]
@@ -161,10 +161,10 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null, [new OtherDataItem("X", "pre", FindingSeverity.Info)]) };
+        SetMe(); var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null, [new OtherDataItem("X", "pre", FindingSeverity.Info)]);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
-        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData, Has.Count.EqualTo(2));
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Has.Count.EqualTo(2));
         Assert.That(NotesOf(result, "X"), Has.Count.EqualTo(1));
         var notes = NotesOf(result, "EditAttribution");
         Assert.That(notes, Has.Count.EqualTo(1));
@@ -182,7 +182,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([new RoslynSentinel.Services.Basic.Data.SolutionSymbolEntry(new RoslynSentinel.Common.Paths.FilePathWrapper(file, _root), "class", "A", null, 1, 4)], null, [new OtherDataItem("X", "pre", FindingSeverity.Info)]) };
+        SetMe(); var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([new RoslynSentinel.Services.Basic.Data.SolutionSymbolEntry(new RoslynSentinel.Common.Paths.FilePathWrapper(file, _root), "class", "A", null, 1, 4)], null, [new OtherDataItem("X", "pre", FindingSeverity.Info)]);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));
@@ -200,11 +200,11 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null) };
+        SetMe(); var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.text, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));
-        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData, Is.Null.Or.Empty);
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Is.Null.Or.Empty);
     }
 
     [Test]
@@ -217,28 +217,11 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null) };
+        SetMe(); var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.@class, "", input);
 
         Assert.That(result, Is.SameAs(input));
-        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData, Is.Null.Or.Empty);
-    }
-
-    [Test]
-    [CancelAfter(30000)]
-    public async Task AddZeroHitEvidence_IsError_Unchanged()
-    {
-        var file = FileIn("A.cs");
-        File.WriteAllText(file, Original);
-        await WriteForeignBlobAsync(ForeignBefore);
-        using var manager = NewManager(file, Original);
-        var readNav =Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
-
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = true };
-        var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
-
-        Assert.That(result, Is.SameAs(input));
-        Assert.That(NotesOf(result, "EditAttribution"), Is.Empty);
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Is.Null.Or.Empty);
     }
 
     [Test]
@@ -251,7 +234,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new Dictionary<string, string>() };
+        SetMe(); var input = new Dictionary<string, string>();
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Zorblax", input);
 
         Assert.That(result, Is.SameAs(input));
@@ -268,7 +251,7 @@ public class ZeroHitSearchHintToolTests
         using var manager = NewManager(file, Original);
         var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
 
-        SetMe(); var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null) };
+        SetMe(); var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.@class, "Zorblax", input);
 
         var notes = NotesOf(result, "EditAttribution");
@@ -289,7 +272,7 @@ public class ZeroHitSearchHintToolTests
 
         // The shape FindReferences returns for a zero-reference success: empty lists and a zero Summary.
         SetMe(); var summary = SummarizeListResult.Build(new List<string>(), p => p);
-        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new ReferencesSearchResult([], [], summary) };
+        var input = new ReferencesSearchResult([], [], summary);
         var result = readNav.AddZeroHitEvidence(SearchMode.references, "Zorblax", input);
 
         var notes = NotesOf(result, "EditAttribution");
@@ -312,7 +295,7 @@ public class ZeroHitSearchHintToolTests
         SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a literal query containing a paren", pattern: "Foo("));
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        var notes = NotesOf(result, "EditAttribution");
+        var notes = NotesOf(result.SuccessData, "EditAttribution");
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Message, Does.Contain("Foo(").And.Contain("other-agent"));
     }
@@ -331,7 +314,7 @@ public class ZeroHitSearchHintToolTests
         SetMe(); var result = await TestCall.Run(() => readNav.SearchSolutionText(reason: "test zero hit search note for a query that is also a regex", pattern: "alpha+beta"));
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
-        Assert.That(NotesOf(result, "EditAttribution"), Has.Count.EqualTo(1));
+        Assert.That(NotesOf(result.SuccessData, "EditAttribution"), Has.Count.EqualTo(1));
     }
 
     [Test]
@@ -350,10 +333,10 @@ public class ZeroHitSearchHintToolTests
         writer.CommitPendingEffects(index);
         ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index });
 
-        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null) };
+        var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
 
-        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).Symbols, Is.Empty);
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).Symbols, Is.Empty);
         var notes = NotesOf(result, "EditEffect");
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Message, Does.Contain("Baz"));
@@ -370,9 +353,9 @@ public class ZeroHitSearchHintToolTests
         // The index holds no effects, so the lookup for Bar finds nothing and no EditEffect note is added.
         ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = new EditEffectIndex() });
 
-        var input = new SentinelCallToolResult<object> { IsError = false, SuccessData = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null) };
+        var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
         var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
 
-        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData, Is.Null.Or.Empty);
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Is.Null.Or.Empty);
     }
 }
