@@ -63,9 +63,9 @@ template for house style; do not read existing docs to learn it.
      each other). A new tool needs the three registrations in CLAUDE.md; plan all three.
    - Work that is feature-sized, changes a public API shape, or cannot be cut into slices goes in
      "Risks and open decisions" marked *needs design*, not into steps.
-6. **Add a final verification step to every plan:** `Build` (0 errors), `RunTest` solution
-   scope with `suite: "full"` compared to the known-failure baseline (new failures only), then stop the server
+6. **Add a final verification step to every plan:** `Build` (0 errors), test runs, then stop the server
    (`McpServerControl stop`) and reload so tools run the new binary.
+   Verification runs: `docs/current/references/reference_autonomous_run_conventions.md`, "Which tests to run".
 
 ## Report (this is all the caller sees; keep it short)
 

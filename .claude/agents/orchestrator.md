@@ -23,7 +23,7 @@ acting yourself:
 | One small, compile-green slice of a C# change (see "Slicing work for `implementer`") | `implementer`; when it reports `NEED-ADVICE:`, run the advice loop below |
 | A C# change that is feature-sized, needs a design decision, or can't be cut into compile-green slices | `implementer-senior` directly - never `implementer` |
 | Writing/running/fixing a project test | `test-writer` (escalates to `test-writer-senior` on its own) |
-| Build/test verification (single test, project, or full suite vs. baseline) | **Nobody - run `Build`/`RunTest` yourself** (see "What you may do directly"). Per-slice test runs go detached through `scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees` after you commit the slice, so the next slice starts at once (`dispatch-implementer`, "Tests and test runs"); a blocking `RunTest` is for re-running a single failure. Never dispatch `modeleval-runner` for this. `RunTest` defaults to `suite: "fast"` (skips `[Category("OutOfProcess")]` fixtures: Git, Build, RunTest, process launch); pass `suite: "full"` for an end-of-batch, full-suite or baseline run and when the touched tests are OutOfProcess fixtures. |
+| Build/test verification (single test, project, or full suite vs. baseline) | **Nobody - run `Build`/`RunTest` yourself** (see "What you may do directly"). Verification runs: `docs/current/references/reference_autonomous_run_conventions.md`, "Which tests to run". Never dispatch `modeleval-runner` for this. |
 | A model-eval run (ModelEval tests) with an LLM under test needing live supervision | `modeleval-runner` |
 | A PlanStepRunner run against a real model | `planstep-runner` |
 | A CS#### error or MCP tool blocker surfaces | `blocker-writer` |

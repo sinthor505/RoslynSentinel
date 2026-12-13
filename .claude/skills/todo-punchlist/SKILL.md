@@ -69,8 +69,8 @@ entries by text later, as lines shift.
 
 ## 6. After each batch
 
-Full `RunTest` (`suite: "full"`) and flake handling per the reference. A real new failure becomes the first item of
-the next batch.
+Verification runs: `reference_autonomous_run_conventions.md`, "Which tests to run". A real new failure becomes
+the first item of the next batch.
 
 ## 7. Failures and stalls
 

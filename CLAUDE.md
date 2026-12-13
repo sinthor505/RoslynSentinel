@@ -208,6 +208,9 @@ before verifying live (`docs/current/references/reference_live_server_freshness.
 The test baseline is 0 failures: report every failing test as new. Compare build warnings with
 `docs/known-build-warnings.*.txt` (written by `scripts/build.ps1`).
 
+Never run a solution-wide unfiltered test run in a session; the nightly covers it. Which tests to run:
+`docs/current/references/reference_autonomous_run_conventions.md`.
+
 ## Compact instructions
 
 When compacting, keep this session's journal path and list notable tool experiences (including unblocked C#

@@ -85,11 +85,8 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
     (`dispatch-implementer`, "Briefing an orchestrator")
   - run two independent slices at once (disjoint files preferred): two
     `Agent` calls in one message, both foreground (`dispatch-implementer`, "Concurrent C# dispatches")
-  - per slice: implementers write the tests but only `Build`; the orchestrator commits, then starts a
-    detached filtered run of the touched classes with `Invoke-WorktreeTests.ps1 -WorktreeRoot` and
-    dispatches the next slice without waiting, collecting `summary.json` results before later commits
-    (`dispatch-implementer`, "Tests and test runs"); no full project runs (the main session runs them
-    after the batch)
+  - per slice: implementers write the tests but only `Build`; the orchestrator commits and dispatches the
+    next slice without waiting; test runs per [Which tests to run](#which-tests-to-run)
   - commit each finished slice with `Git` scope `listed`,
     the skill's message rule and the `Co-Authored-By` trailer; never push
   - leave `// TODO:` markers per CLAUDE.md; defer anything needing design or owner judgement and keep
@@ -99,19 +96,33 @@ Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFE
 - Before each dispatch or batch: `Git(status)`. Name other sessions' dirty files in the brief as not
   ours. Resume a finished agent with `SendMessage` for small follow-ups instead of a fresh spawn.
 
-### After each batch (or each Direct step that changed code)
+### Which tests to run
 
-One fast run per affected test project after a batch, started by the main session in the background
-with `scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref <batch's last commit> -Suite fast` (fresh
-worktree per run, so it does not block the next batch's builds or other runs); the next batch is dispatched at once.
-Measured 2026-11-22 (`scripts/Get-TestRunTimings.ps1`): a full run has a median of 1,328 s over 47 runs; a fast run took 567 s, build included.
-Use `-Suite full` (the default) before a push; when `.roslynsentinel/full-test-marker.json` is stale (2 days, or 40 fast
-runs; the script counts fast unfiltered runs); and when the batch touched git, `RunTest`/`Build` or process-spawning code
-(`GitProcess`, `ChildProcessCapture`, `TestRunEngine`, the `Git*` tools, `scripts/Invoke-WorktreeTests.ps1`). Inside a batch and
-after a Direct step, detached filtered runs of the touched test classes only, started by the dispatcher,
-never by an implementer (owner rules 2026-11-09 and 2026-11-11: catching a failure late is acceptable;
-bisect the commits to locate it). Baseline is 0 failures. Re-run a failure alone: if it passes, record it as a flake; if
-it comes from another session's commits, say so; otherwise it is the next thing to fix.
+The one statement of the test-run policy; skills and agents link here. `fast` skips the
+`[Category("OutOfProcess")]` fixtures, `full` has no category filter.
+
+- **Per slice:** a filtered run of the touched tests: `RunTest(scope: project, scopeName, filter)`, or
+  `scripts/Invoke-WorktreeTests.ps1 -Filter ...` without `-Suite`, which keeps OutOfProcess tests when a
+  filter is given. The dispatcher starts it after committing the slice, never an implementer
+  (`dispatch-implementer`, "Tests and test runs").
+- **Per batch (or Direct step that changed code) and at plan close:**
+  `RunTest(scope: project, scopeName: <test project>, suite: fast)` for each test project covering a changed
+  production project (usually the one named after it). To run them detached, so the next batch is not
+  blocked: `scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref <commit> -Projects <test projects> -Suite fast`.
+- **Area projects, when the batch changed the area,** run at `suite: "full"`, project scope: <!-- full-run-ok -->
+  - `RoslynSentinel.Git` -> `RoslynSentinel.Tests.Git` and `RoslynSentinel.Tests.Git.ProcessState`;
+  - the Build/RunTest engine (`BuildEngine`, `BuildIsolation`, `TestRunEngine`, `TestSuiteFilter`,
+    `ChildProcessCapture`) -> `RoslynSentinel.Tests.Tools.Basic.BuildRunTest`.
+- **Nothing extra** before a commit, push, plan close or session end.
+- **Solution-wide unfiltered runs (either suite) are the nightly's job** (`RoslynSentinel-NightlyFullRun`, 06:00,
+  `Invoke-WorktreeTests.ps1 -Suite full`). In a session they need owner approval: the owner creates <!-- full-run-ok -->
+  `.roslynsentinel/allow-full-run`, consumed by one refused run; `.claude/hooks/enforce-test-scope.ps1` refuses
+  them otherwise.
+- **Red nightly line at session start:** re-run its failing tests filtered; a real failure becomes the first
+  item of the next batch.
+- **Baseline is 0 failures;** any failure in these runs is new. Re-run a failure alone: if it passes, record it
+  as a flake; if it comes from another session's commits, say so; otherwise it is the next thing to fix
+  (bisect the commits to locate it; catching a failure late is acceptable).
 
 ### Failures and stalls
 
@@ -122,7 +133,7 @@ tracker is the handoff: bring it up to date, then follow the `wrapup` skill.
 
 ### End-of-run summary
 
-Commits per batch, the last full-run test result, counts done/partial/deferred/stale, the morning
+Commits per batch, the last nightly result, counts done/partial/deferred/stale, the morning
 checklist, deferred decisions (question + recommendation each), new TODOs. Point to the tracker for
 detail; do not repeat it. End with the next-step commands and progress tables of
 [reference_next_steps_block.md](reference_next_steps_block.md).
