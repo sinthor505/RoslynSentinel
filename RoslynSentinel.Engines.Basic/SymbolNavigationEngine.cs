@@ -41,7 +41,8 @@ public record SymbolHoverInfo(
     string? DefinedInFile,
     int? DefinedAtLine,
     List<string> Modifiers,
-    string? Error = null
+    string? Error = null,
+    [property: System.Text.Json.Serialization.JsonIgnore] string? ErrorCode = null
 ) : IOperationResult
 {
     [System.Text.Json.Serialization.JsonIgnore]
@@ -51,7 +52,7 @@ public record SymbolHoverInfo(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -439,7 +440,7 @@ public class SymbolNavigationEngine
             if (root != null)
             {
                 // The snippet matched, but at a node that is not a symbol: word it like the other wrong-node-kind sites.
-                return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"));
+                return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"), ToolErrorCode.NotFound);
             }
 
             return ErrorHoverInfo($"No symbol found at snippet '{contextSnippet}'. " +
@@ -592,7 +593,7 @@ public class SymbolNavigationEngine
         );
     }
 
-    private static SymbolHoverInfo ErrorHoverInfo(string error) =>
+    private static SymbolHoverInfo ErrorHoverInfo(string error, string? errorCode = null) =>
         new SymbolHoverInfo(
             Name: string.Empty,
             Kind: "Error",
@@ -604,7 +605,8 @@ public class SymbolNavigationEngine
             DefinedInFile: null,
             DefinedAtLine: null,
             Modifiers: new List<string>(),
-            Error: error
+            Error: error,
+            ErrorCode: errorCode
         );
 
     public async Task<TypeLookupItems<ImplementationInfo>> FindAllImplementationsAsync(

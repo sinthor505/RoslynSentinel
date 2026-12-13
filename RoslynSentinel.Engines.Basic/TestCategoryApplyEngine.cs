@@ -40,7 +40,7 @@ public sealed record TestCategoryProjectApplyResult(
 
     /// <summary>The rejection's error code when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Error?.ErrorCode ?? (IsError ? ToolErrorCode.Exception : null);
+    public string? Code => Error?.ErrorCode;
 
     /// <summary>The rejection message when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

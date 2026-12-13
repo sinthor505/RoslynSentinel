@@ -129,6 +129,20 @@ public sealed class ImpactMissAdvancedTests
         }
     }
 
+    // The report's code follows the cause: the tool hard-codes NotFound, so only the engine result shows it.
+    [Test]
+    [Category("ImpactAnalyzer")]
+    public async Task AnalyzeImpact_MisspeltFile_ReportCarriesNotFoundAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
+
+        var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf("Calcs.cs"), "ComputeTotal");
+
+        Assert.That(report.IsError, Is.True);
+        Assert.That(report.Code, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
     // ---- Engine-direct: no tool calls these three ----
 
     [Test]

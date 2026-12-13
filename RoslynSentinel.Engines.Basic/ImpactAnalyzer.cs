@@ -40,8 +40,7 @@ public class ImpactAnalyzer
             var documentLookup = DocumentLookup.TryGetDocument(solution, filePath);
             if (!documentLookup.TryGetDocument(out var document))
             {
-                // TODO: this returned lookup miss carries no ErrorCode (it reads as Exception); pass documentLookup.Code so it is NotFound or Ambiguous
-                return new ImpactReport("", "", [], 0, 0, Error: documentLookup.Describe());
+                return new ImpactReport("", "", [], 0, 0, Error: documentLookup.Describe(), ErrorCode: documentLookup.Code);
             }
 
             var syntaxRoot = await document.GetSyntaxRootAsync(cancellationToken);

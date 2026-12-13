@@ -489,7 +489,8 @@ public class ResultStatusTests
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
+        Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotApplicable));
+        Assert.That(((RenameSymbolResult)bad).Code, Is.EqualTo(ToolErrorCode.TargetIneligible));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((RenameSymbolResult)bad));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -532,6 +533,7 @@ public class ResultStatusTests
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));
         Assert.That(rootProperties, Does.Not.Contain("Code"));
+        Assert.That(rootProperties, Does.Not.Contain("ErrorCode"));
         Assert.That(rootProperties, Does.Not.Contain("Message"));
     }
 
