@@ -80,4 +80,20 @@ public sealed class RenameSymbolTests
         Assert.That(collideText, Does.Contain("public int Alpha()"), "The refused rename must leave Alpha in place.");
         Assert.That(collideText.Split("Beta(").Length - 1, Is.EqualTo(1), "The refused rename must not write a second Beta.");
     }
+
+    // The engine refuses a symbol that is not declared in source; its code must reach the caller.
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task RenameSymbol_MetadataSymbol_IsRefusedAsTargetIneligible()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+        var before = workspace.ReadText("Order.cs");
+
+        var result = await tools.RenameSymbolTool(reason: "test message", projectName: "TestProj", docCommentId: "T:System.String", newName: "Text");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(before));
+    }
 }

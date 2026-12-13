@@ -36,9 +36,8 @@ public static class RefactoringToolHelpers
     public static string ErrorCodeFor(EditOutcome outcome) => outcome.ToErrorCode() ?? ToolErrorCode.Exception;
 
     /// <summary>
-    /// Maps a document-edit result to the error code the agent sees, preferring ErrorCode if set.
+    /// Maps a document-edit result to the error code the agent sees, derived from its Outcome.
     /// </summary>
-    // TODO: the doc above says "preferring ErrorCode", but DocumentEditResult has no ErrorCode; the code comes from Outcome only
     public static string ErrorCodeFor(DocumentEditResult result) => ErrorCodeFor(result.Outcome);
 
     /// <summary>

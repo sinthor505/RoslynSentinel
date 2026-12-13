@@ -114,6 +114,24 @@ public sealed class ImpactMissAdvancedTests
         Assert.That(report.Error, Does.Not.Contain(@"C:\secret"));
     }
 
+    // An unexpected failure inside the analyzer is not a lookup miss, so InspectSymbol must not report NotFound.
+    [Test]
+    [Category("ImpactAnalyzer")]
+    public async Task InspectSymbolBlastRadius_UnexpectedException_ReportsExceptionCodeAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var service = new RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService(
+            Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager),
+            Support.Basic.TestEngines.ImpactAnalyzer(workspace.Manager, new ThrowingInformationLogger()),
+            workspace.Manager,
+            NullLogger<RoslynSentinel.Services.Basic.Navigation.SymbolNavigationService>.Instance);
+
+        var result = await service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+    }
+
     private sealed class ThrowingInformationLogger : Microsoft.Extensions.Logging.ILogger<ImpactAnalyzer>
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;

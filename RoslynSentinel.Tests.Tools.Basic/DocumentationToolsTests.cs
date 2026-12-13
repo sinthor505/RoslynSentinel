@@ -480,4 +480,15 @@ public class DocumentationToolsTests
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.RateLimited));
     }
+
+    [Test]
+    public void Write_TargetPathIsADirectory_ReportsWriteFailed()
+    {
+        Directory.CreateDirectory(Path.Combine(_solutionRoot, "docs", "plans", "blocked.md"));
+
+        var result = _tools.ProjectDocTool(reason: "test message", DocAction.write, DocType.plan, name: "blocked.md", content: "x");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+    }
 }

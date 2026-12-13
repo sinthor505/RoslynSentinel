@@ -506,7 +506,14 @@ public class DocumentationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "ProjectDoc ({Action}/{DocType}) failed", action, docType);
-            return new DocWriteResult { IsError = true, Filename = name ?? "", Error = $"ProjectDoc failed unexpectedly ({ex.GetType().Name}). Check the server log for details." };
+            // A ToolException names its own cause; an I/O or access failure on a writing action is a refused write.
+            var errorCode = ex switch
+            {
+                RoslynSentinel.Common.ErrorVocabulary.ToolException toolEx => toolEx.ErrorCode,
+                IOException or UnauthorizedAccessException when action is DocAction.write or DocAction.append or DocAction.close => ToolErrorCode.WriteFailed,
+                _ => null,
+            };
+            return new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = errorCode, Error = $"ProjectDoc failed unexpectedly ({ex.GetType().Name}). Check the server log for details." };
         }
     }
 

@@ -218,7 +218,7 @@ public class SymbolNavigationService
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, errorMsg)
+                        ErrorData = new ResultError(symbolInfo?.ErrorCode ?? ToolErrorCode.NotFound, errorMsg)
                     };
                 }
                 // records the DECLARING file (metadata symbols have no DefinedInFile and record nothing)
@@ -239,12 +239,13 @@ public class SymbolNavigationService
                 if (!string.IsNullOrEmpty(result.Error))
                 {
                     // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
-                    // Only a symbol-resolution miss (ErrorCode NotFound) counts; a null code is a lookup miss or a syntax-root failure.
+                    // Only a symbol-resolution miss (ErrorCode NotFound) counts; every lookup miss carries a code, and a null code is an
+                    // internal failure (no syntax root, or an unexpected exception) that Code reports as Exception.
                     if (result.ErrorCode == ToolErrorCode.NotFound) { ToolCallContext.Current?.RecordMissingTarget("symbol"); }
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.NotFound, result.Error)
+                        ErrorData = new ResultError(result.Code!, result.Error)
                     };
                 }
 

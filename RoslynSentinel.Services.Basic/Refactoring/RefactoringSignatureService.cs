@@ -216,6 +216,11 @@ public class RefactoringSignatureService
         RenameSymbolResult result = await _refactoringEngine.RenameSymbolAsync(
             handle, symbol, newName, cancellationToken, renameCounterparts);
 
+        if (result.IsError)
+        {
+            return Refusal(new ResultError(result.Code!, result.Error!));
+        }
+
         // TODO: "produced no file changes" is coded Exception; if the cause is a rename to the same name it is an idempotent no-op and should be a success, otherwise classify the cause
         if (result.PendingChanges.Count == 0)
         {

@@ -80,7 +80,6 @@ public record RenameSymbolResult(string OldName, string NewName, DocumentChangeS
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     // The only Error the rename sets is a refusal (the symbol is not declared in editable source), never an internal fault.
-    // TODO: RefactoringSignatureService.RenameSymbol never reads IsError, so that refusal reaches the caller as "produced no file changes" (Exception)
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => IsError ? ToolErrorCode.TargetIneligible : null;
 
