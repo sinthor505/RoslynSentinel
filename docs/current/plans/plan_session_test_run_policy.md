@@ -1,6 +1,6 @@
 # Plan: sessions never run the full test suite; the nightly run covers it, and a hook enforces it
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (637af43d, 826a95f2).
+**Status:** IN PROGRESS 2026-12-12. Steps 1-3 done (637af43d, 826a95f2, d1fe0fa1).
 
 **Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md),
 the selection rule (plan A of three: A policy and enforcement, B `affected` test selection, C Tests.Git internal/boundary split).
@@ -196,6 +196,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 - Effort: S
 
 ### Step 3 - One policy section and the doc sweep (D2, D7, D14)
+- Done: d1fe0fa1 (also `reference_changing_claude_lean_tools.md`; `commit-safe` skipped, owner unknown)
 - Files: `docs/current/references/reference_autonomous_run_conventions.md`, `.claude/skills/dispatch-implementer/SKILL.md`,
   `.claude/skills/implement-plan/SKILL.md`, `.claude/skills/todo-punchlist/SKILL.md`, `.claude/agents/orchestrator.md`,
   `.claude/agents/journal-improvement-planner.md`, `docs/current/references/reference_splitting_functionality_out_of_common.md`,
