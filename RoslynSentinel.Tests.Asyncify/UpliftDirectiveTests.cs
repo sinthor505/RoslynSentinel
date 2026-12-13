@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Advanced;
 namespace RoslynSentinel.Tests.Asyncify;
 
 /// <summary>
-/// AsyncifyTools.BuildUpliftDirective (spec section 6, T-R7): the directive text must not claim completion when the
+/// AsyncifyService.BuildUpliftDirective (spec section 6, T-R7): the directive text must not claim completion when the
 /// outcome is NoProgress or PartialProgress.
 /// </summary>
 [TestFixture]
@@ -40,7 +40,7 @@ public class UpliftDirectiveTests
             succeeded: succeeded, alreadySatisfied: 0, skipped: 0,
             failed: failed, blocked: 0, attempted: succeeded + failed,
             actionable: Array.Empty<ItemFailure>(), actionableTruncated: false,
-            directive: AsyncifyTools.BuildUpliftDirective(outcome, succeeded, 0, failed, 0, ClosedBreaker),
+            directive: AsyncifyService.BuildUpliftDirective(outcome, succeeded, 0, failed, 0, ClosedBreaker),
             breakerOpen: false);
 
         Assert.That(result.Outcome, Is.EqualTo(outcome));

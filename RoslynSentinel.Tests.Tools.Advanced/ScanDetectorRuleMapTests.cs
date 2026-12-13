@@ -81,7 +81,7 @@ public class ScanDetectorRuleMapTests
     [Test]
     public void UngatedDetector_HasNoRules()
     {
-        Assert.That(ScanDetectorRuleMap.RulesFor(ScanTools.DetectorId.todo_fixme_comments), Is.Empty, "unmapped detector has no rules");
+        Assert.That(ScanDetectorRuleMap.RulesFor(DetectorId.todo_fixme_comments), Is.Empty, "unmapped detector has no rules");
     }
 }
 
@@ -121,7 +121,7 @@ public class ScanDetectorRuleNoteToolLevelTests
         return ToolCallHint.Call("AnalyzerRules", ("action", "update"), ("enabled", updates));
     }
 
-    private Task<SentinelCallToolResult<object>> RunFileScan(ScanTools.DetectorId detector) =>
+    private Task<SentinelCallToolResult<object>> RunFileScan(DetectorId detector) =>
         _scanTools.RunScanDetectorTool(reason: "test message", detector: detector, scope: ToolScope.file, filePath: "Test.cs");
 
     [Test]
@@ -129,7 +129,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     {
         _config.SetRuleStatus("LongParameterLists", false);
 
-        var result = await RunFileScan(ScanTools.DetectorId.long_parameter_list);
+        var result = await RunFileScan(DetectorId.long_parameter_list);
 
         Assert.That(result.IsError, Is.False, "rule disabled: scan call failed");
         var payload = (ScanDetectorResult)result.SuccessData!;
@@ -146,7 +146,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     [Test]
     public async Task EnabledRule_ReturnsFindingsAndNoNote()
     {
-        var result = await RunFileScan(ScanTools.DetectorId.long_parameter_list);
+        var result = await RunFileScan(DetectorId.long_parameter_list);
 
         Assert.That(result.IsError, Is.False, "enabled: scan call failed");
         var payload = (ScanDetectorResult)result.SuccessData!;
@@ -160,7 +160,7 @@ public class ScanDetectorRuleNoteToolLevelTests
         _config.SetRuleStatus("MultiTypeFile", false);
         _config.SetRuleStatus("TimeAbstraction", false);
 
-        var result = await RunFileScan(ScanTools.DetectorId.structural_smells);
+        var result = await RunFileScan(DetectorId.structural_smells);
 
         Assert.That(result.IsError, Is.False, "rules disabled: scan call failed");
         var note = ((ScanDetectorResult)result.SuccessData!).OtherData!.Single();
@@ -176,7 +176,7 @@ public class ScanDetectorRuleNoteToolLevelTests
     {
         _config.SetRuleStatus("LongParameterLists", false);
 
-        var result = await RunFileScan(ScanTools.DetectorId.todo_fixme_comments);
+        var result = await RunFileScan(DetectorId.todo_fixme_comments);
 
         Assert.That(result.IsError, Is.False, "ungated detector: scan call failed");
         Assert.That(((ScanDetectorResult)result.SuccessData!).OtherData, Is.Null, "ungated detector: unrelated disabled rule adds no note");
@@ -214,7 +214,7 @@ public class ScanDetectorRuleNoteToolLevelTests
         var rows = await DescribeRows(detector: "structural_smells");
         var rules = rows.Single().GetProperty("rules").EnumerateArray().ToList();
 
-        Assert.That(rules.Select(rule => rule.GetProperty("name").GetString()), Is.EquivalentTo(ScanDetectorRuleMap.RulesFor(ScanTools.DetectorId.structural_smells)),
+        Assert.That(rules.Select(rule => rule.GetProperty("name").GetString()), Is.EquivalentTo(ScanDetectorRuleMap.RulesFor(DetectorId.structural_smells)),
             "describe: structural_smells lists all its rules (catalog order)");
         Assert.That(rules.Single(rule => rule.GetProperty("name").GetString() == "NameMismatch").GetProperty("enabled").GetBoolean(), Is.False,
             "describe: the disabled rule shows disabled");

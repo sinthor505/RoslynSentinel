@@ -1,10 +1,10 @@
 # Plan: Extract the `Tools.Advanced` logic into seven `*Service` classes (inside `Tools.Advanced`)
 
-**Status:** APPROVED 2026-12-13. Three steps; the owner waived the readiness review for them.
+**Status:** IMPLEMENTED 2026-12-13. 66cda7ea (Step 1), 6208ddaf (Step 2), 5788357a (Step 3).
 
-**Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
-(part 2: [plan_move_advanced_services_into_services_advanced.md](plan_move_advanced_services_into_services_advanced.md); it also needs
-[plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md)).
+**Part of:** [layering roadmap](../plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
+(part 2: [plan_move_advanced_services_into_services_advanced.md](../plan_move_advanced_services_into_services_advanced.md); it also needs
+[plan_envelope_unwrap_tool.md](../plan_envelope_unwrap_tool.md)).
 
 ## Problem
 
@@ -63,6 +63,8 @@ Run mode: Direct. Three steps in one dependency chain.
 - Done when: commit, counts and any failure are written into this step.
 - Defaults: a failure is recorded, not fixed.
 - Effort: S
+- Done 2026-12-13 on 84224eeb, `suite: fast`, 0 failures (passed/total): Tools.Advanced 228/228, Asyncify 157/157,
+  Harness 985/1023 (38 skipped), Engines.Basic 3526/3529 (3 skipped), Server 1372/1405 (33 skipped).
 
 ### Step 2 - Scan types and descriptors leave `ScanTools`
 - Files: `RoslynSentinel.Tools.Advanced/ScanTools.cs`, `ScanDetectorRuleMap.cs`, new `DetectorId.cs`, `ScanDescriptor.cs`,
@@ -83,6 +85,8 @@ Run mode: Direct. Three steps in one dependency chain.
 - Defaults: if (b) or (c) is refused, do it by hand the same way as (a). A further `SharedMutableState` field moves to
   `ScanDetectorCatalog`; any other refusal is a RESCOPE.
 - Effort: M
+- Done 2026-12-13: `Build` 0 errors, Tools.Advanced 228/228, scan extraction `dry_run_ok` (run with the tool, not the runner,
+  which refuses an uncommitted tree). `MoveType(ownFile)` omitted two usings (INBOX), so `ScanDescriptor.cs` was created by hand.
 
 ### Step 3 - Extract the seven services
 - Files: the seven tool classes and their new `*Service.cs`; `RoslynSentinel.Tests.Engines.Basic/BareFileWriteRatchetTests.cs:64`;
@@ -132,6 +136,10 @@ Run mode: Direct. Three steps in one dependency chain.
 - Defaults: a field a test reflects on that extraction moved out is restored on the tool class. A refused extraction step stops the run for
   the owner (`TOOL-GAP:`).
 - Effort: M
+- Done 5788357a: no refusal; `Build` 0 errors, 291 quickBuild warnings as before; the five test projects match Step 1. Hand
+  fixes: the manager field restored on five tool classes (`ISolutionProvider _solutionProvider` on `QualityTools` and
+  `IntelligenceTools`), and a dead copy of the nested `AsyncifyRunState` removed from `AsyncifyTools` (INBOX). No logger field
+  was restored; part 2 Step 4 does that.
 
 ## Out of scope
 

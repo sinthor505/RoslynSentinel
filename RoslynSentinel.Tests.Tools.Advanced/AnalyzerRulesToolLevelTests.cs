@@ -89,7 +89,7 @@ public class AnalyzerRulesToolLevelTests
 
         var enabled = await _scanTools.RunScanDetectorTool(
             reason: "test message",
-            detector: ScanTools.DetectorId.long_parameter_list,
+            detector: DetectorId.long_parameter_list,
             scope: ToolScope.file,
             filePath: "Test.cs");
         Assert.That(enabled.IsError, Is.False, "enabled: scan call failed");
@@ -100,7 +100,7 @@ public class AnalyzerRulesToolLevelTests
 
         var disabled = await _scanTools.RunScanDetectorTool(
             reason: "test message",
-            detector: ScanTools.DetectorId.long_parameter_list,
+            detector: DetectorId.long_parameter_list,
             scope: ToolScope.file,
             filePath: "Test.cs");
         Assert.That(disabled.IsError, Is.False, "rule disabled: scan call failed");

@@ -7,7 +7,7 @@ using RoslynSentinel.Tools.Advanced;
 namespace RoslynSentinel.Tests.Asyncify;
 
 /// <summary>
-/// AsyncifyTools.ClassifyUpliftSkipReason: how an <see cref="UpliftSkippedInfo"/> becomes an (outcome, failure reason).
+/// AsyncifyService.ClassifyUpliftSkipReason: how an <see cref="UpliftSkippedInfo"/> becomes an (outcome, failure reason).
 /// The caller-file-missing skip carries a typed Classification; every other skip is classified from its reason text.
 /// The real producer (AsyncBatchEngine.RunUpliftBatchAsync, "Caller file not found on disk.") is not reachable from a test:
 /// the caller list comes from workspace documents, so a caller always has a workspace document and the missing-file branch
@@ -23,7 +23,7 @@ public class UpliftSkipClassificationTests
     [Test]
     public void Classify_TypedSymbolNotResolved_UnrelatedReasonText_IsFailedSymbolNotResolved()
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip("something unrelated happened", FailureReason.SymbolNotResolved));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip("something unrelated happened", FailureReason.SymbolNotResolved));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.SymbolNotResolved)));
     }
@@ -32,7 +32,7 @@ public class UpliftSkipClassificationTests
     public void Classify_TypedSymbolNotResolved_WithProducerText_IsFailedSymbolNotResolved()
     {
         // Exactly what RunUpliftBatchAsync builds for a caller file that is neither in the solution nor on disk.
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip("Caller file not found on disk.", FailureReason.SymbolNotResolved));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip("Caller file not found on disk.", FailureReason.SymbolNotResolved));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.SymbolNotResolved)));
     }
@@ -42,7 +42,7 @@ public class UpliftSkipClassificationTests
     [TestCase("Body rewrite failed: File Not Found")]
     public void Classify_NoTypedSignal_FileNotFoundText_FallsBackToSymbolNotResolved(string reason)
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip(reason));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.SymbolNotResolved)));
     }
@@ -53,7 +53,7 @@ public class UpliftSkipClassificationTests
     public void Classify_NoTypedSignal_ExceptionOriginatedNotFoundText_StaysUnknown(string reason)
     {
         // Pins that these texts never matched the file-not-found check: typing them would widen the classification.
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip(reason));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.Unknown)));
     }
@@ -62,7 +62,7 @@ public class UpliftSkipClassificationTests
     [TestCase("Method already has CancellationToken parameter")]
     public void Classify_AlreadyAsyncText_IsAlreadySatisfied(string reason)
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip(reason));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.AlreadySatisfied, FailureReason.AlreadyAsync)));
     }
@@ -70,7 +70,7 @@ public class UpliftSkipClassificationTests
     [Test]
     public void Classify_AsyncOverloadAlreadyExistsText_IsBlockedOverloadAlreadyExists()
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip("Async overload 'LoadAsync' already exists."));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip("Async overload 'LoadAsync' already exists."));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Blocked, FailureReason.OverloadAlreadyExists)));
     }
@@ -79,7 +79,7 @@ public class UpliftSkipClassificationTests
     [TestCase("the transform left a compiler error behind")]
     public void Classify_ValidationProducedOrCompilerErrorText_IsCompilerErrorAfterTransform(string reason)
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip(reason));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.CompilerErrorAfterTransform)));
     }
@@ -88,7 +88,7 @@ public class UpliftSkipClassificationTests
     [TestCase("")]
     public void Classify_UnrecognizedText_IsFailedUnknown(string reason)
     {
-        var result = AsyncifyTools.ClassifyUpliftSkipReason(Skip(reason));
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.Unknown)));
     }

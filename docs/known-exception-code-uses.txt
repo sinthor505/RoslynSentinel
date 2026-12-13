@@ -6,7 +6,7 @@
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
 # Total: 70
 AdminTools.cs | 2
-AdvancedRefactoringTools.cs | 1
+AdvancedRefactoringService.cs | 1
 AsyncBatchEngine.cs | 3
 BasicRefactoringEngine.cs | 1
 CodeGenerationEngine.cs | 1
@@ -20,7 +20,7 @@ DocWriteResult.cs | 1
 DocumentationService.cs | 2
 EditOutcomeExtensions.cs | 2
 ImpactReport.cs | 1
-IntelligenceTools.cs | 1
+IntelligenceService.cs | 1
 MsToolAugmentEngine.cs | 9
 OutParamRefactoringEngine.cs | 1
 QualifyCrefsReport.cs | 1
