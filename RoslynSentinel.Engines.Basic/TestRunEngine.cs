@@ -13,7 +13,10 @@ public record TestCaseResult(
     TimeSpan Duration,
     string? ErrorMessage,
     string? ErrorStackTrace,
-    string? Output = null
+    string? Output = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ClassName = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ProjectName = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? DetailFile = null
 );
 
 public record ProjectTestSummary(
@@ -77,6 +80,14 @@ public record TestRunResult(
     /// <summary>Facts the engine reports for the Services layer to render; never serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
+    /// <summary>True when the test adapter rejected the --filter expression; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool FilterRejected { get; init; }
+
+    /// <summary>The files this run was saved to; null when they were not written. Omitted from JSON when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TestRunFiles? RunFiles { get; init; }
 
     /// <summary>True unless the outcome is Passed or NoTestsMatched (a zero-match run stays a non-error, decision 2026-11-11).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
