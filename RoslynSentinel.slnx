@@ -37,6 +37,9 @@
   <Project Path="RoslynSentinel.Common/RoslynSentinel.Common.csproj" Id="fbd51816-ef10-4c4c-a0fa-7792a6fe7db7" />
   <Project Path="RoslynSentinel.Engines.Advanced/RoslynSentinel.Engines.Advanced.csproj" />
   <Project Path="RoslynSentinel.Engines.Basic/RoslynSentinel.Engines.Basic.csproj" />
+  <Project Path="RoslynSentinel.Engines.BuildTest/RoslynSentinel.Engines.BuildTest.csproj">
+    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+  </Project>
   <Project Path="RoslynSentinel.Engines.Core/RoslynSentinel.Engines.Core.csproj">
     <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
   </Project>

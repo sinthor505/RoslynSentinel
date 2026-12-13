@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnforceIntentSelection>true</EnforceIntentSelection>
+    <Configurations>Debug;Release;DebugVisualStudio</Configurations>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RoslynSentinel.Common\RoslynSentinel.Common.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Git\RoslynSentinel.Git.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Engines.Core\RoslynSentinel.Engines.Core.csproj" />
+    <ProjectReference Include="..\RoslynSentinel.Engines.Basic\RoslynSentinel.Engines.Basic.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="RoslynSentinel.Common" />
+    <Using Include="RoslynSentinel.Common.Utilities" />
+    <Using Include="RoslynSentinel.Engines.Basic" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Tools.Basic.BuildRunTest" />
+    <InternalsVisibleTo Include="RoslynSentinel.Tests.Engines.Basic" />
+  </ItemGroup>
+
+</Project>
