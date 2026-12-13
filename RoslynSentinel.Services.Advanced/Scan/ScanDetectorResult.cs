@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Scan;
 
 /// <summary>Success data of a list-returning scan detector. Items keep their own record types and serialize by runtime type.</summary>
 public sealed record ScanDetectorResult(

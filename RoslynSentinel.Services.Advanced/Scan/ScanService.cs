@@ -10,7 +10,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Scan;
 
 public class ScanService
 {

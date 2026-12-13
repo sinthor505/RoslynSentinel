@@ -15,7 +15,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Refactoring;
 
 public class AdvancedRefactoringService
 {

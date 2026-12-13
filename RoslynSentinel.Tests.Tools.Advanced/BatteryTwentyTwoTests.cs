@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
+using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;

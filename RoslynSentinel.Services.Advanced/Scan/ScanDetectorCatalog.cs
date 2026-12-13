@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Scan;
 
 internal static class ScanDetectorCatalog
 {

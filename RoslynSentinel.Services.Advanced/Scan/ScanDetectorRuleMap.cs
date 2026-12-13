@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Scan;
 
 /// <summary>
 /// Which analyzer rules (AnalyzerRuleCatalog names) gate each RunScanDetector detector. A detector is listed only when

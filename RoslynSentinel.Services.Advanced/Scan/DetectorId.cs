@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Scan;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DetectorId

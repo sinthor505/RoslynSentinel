@@ -2,7 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git.Worktrees;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
 /// Mints the run id, run directory and branch name for one SubAgentTool/SubAgentEvalTool call.

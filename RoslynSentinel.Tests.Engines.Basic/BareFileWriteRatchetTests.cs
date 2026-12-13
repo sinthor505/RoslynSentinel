@@ -61,7 +61,7 @@ public class BareFileWriteRatchetTests
         // Crash log written at process start-up.
         ["RoslynSentinel.Server.Advanced/ServerStartupHelpers.cs::AttachCrashHandlers"] = 1,
         // Debug dumps (two sites).
-        ["RoslynSentinel.Tools.Advanced/AsyncifyService.cs::AsyncifyLoopTool"] = 2,
+        ["RoslynSentinel.Services.Advanced/Asyncify/AsyncifyService.cs::AsyncifyLoopTool"] = 2,
         // Temp patch file for hunk staging, deleted after use.
         ["RoslynSentinel.Git/GitEngine.cs::StageHunksAsync"] = 1,
         // Blocker .md document written by the PlanStepRunner utility.

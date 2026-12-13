@@ -21,7 +21,7 @@ using RoslynSentinel.Services.Core.Hints;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 public class AsyncifyService
 {

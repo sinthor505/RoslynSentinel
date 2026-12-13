@@ -8,6 +8,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;
 

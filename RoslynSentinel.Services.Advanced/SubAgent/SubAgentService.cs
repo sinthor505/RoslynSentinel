@@ -6,7 +6,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Common.ErrorVocabulary;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
 /// Plain DI-constructed implementation backing <see cref="SubAgentTools"/>: dispatches a prompt to a

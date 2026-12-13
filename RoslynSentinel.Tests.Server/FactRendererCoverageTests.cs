@@ -22,7 +22,7 @@ public class FactRendererCoverageTests
             "RoslynSentinel.Engines.Workspace",
             "RoslynSentinel.Services.Core",
             "RoslynSentinel.Services.Basic",
-            // TODO: add "RoslynSentinel.Services.Advanced" once Tools.Advanced uses a type from it (plan_move_advanced_services Step 6); an empty project's reference is dropped by the compiler.
+            "RoslynSentinel.Services.Advanced",
             "RoslynSentinel.Rendering",
         }), "the production assembly walk is missing an expected assembly");
 

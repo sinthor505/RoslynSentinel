@@ -14,7 +14,7 @@ using RoslynSentinel.Common.CallGuards;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Refactoring;
 
 public class CommentingService
 {

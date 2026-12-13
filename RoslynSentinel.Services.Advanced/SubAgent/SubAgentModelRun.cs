@@ -7,7 +7,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
 /// The agent-loop half of a SubAgentTool/SubAgentEvalTool call, shared by both: argument validation, and

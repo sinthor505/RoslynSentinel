@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Server.Advanced;
-using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Services.Advanced.SubAgent;
 
 namespace RoslynSentinel.Tests.Harness;
 

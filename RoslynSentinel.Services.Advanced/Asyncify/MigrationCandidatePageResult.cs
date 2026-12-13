@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Advanced.Migration;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>
 /// One page of migration candidates from <c>ScanAsyncMigrationCandidates</c> with <c>summarize=false</c>.

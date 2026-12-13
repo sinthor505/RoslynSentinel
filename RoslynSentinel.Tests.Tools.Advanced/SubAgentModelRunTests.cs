@@ -3,8 +3,8 @@ using System.Net.Sockets;
 using System.Text;
 
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
 

@@ -1,3 +1,4 @@
+using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 

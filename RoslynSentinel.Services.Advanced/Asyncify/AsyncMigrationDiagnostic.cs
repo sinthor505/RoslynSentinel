@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.Asyncify;
 
 /// <summary>
 /// Analyses the item-level results of any async-migration batch tool and produces plain-English

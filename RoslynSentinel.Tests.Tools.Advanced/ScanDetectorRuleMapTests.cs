@@ -8,6 +8,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;

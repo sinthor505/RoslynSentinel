@@ -10,6 +10,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Advanced.Asyncify;
 using RoslynSentinel.Services.Basic.Docs;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Advanced;

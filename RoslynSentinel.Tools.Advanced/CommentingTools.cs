@@ -13,6 +13,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Tools.Core;

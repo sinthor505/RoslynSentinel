@@ -11,7 +11,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git.Worktrees;
 
-namespace RoslynSentinel.Tools.Advanced;
+namespace RoslynSentinel.Services.Advanced.SubAgent;
 
 /// <summary>
 /// Launches the child RoslynSentinel server that a SubAgentTool/SubAgentEvalTool call's model drives: a fresh

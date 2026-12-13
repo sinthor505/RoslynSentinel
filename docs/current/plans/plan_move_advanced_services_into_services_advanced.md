@@ -1,7 +1,7 @@
 # Plan: Convert the Advanced services to domain results and move them into `RoslynSentinel.Services.Advanced`
 
-**Status:** IN PROGRESS 2026-12-13. Part 2 (Steps 4-8). Steps 4a and 4 done (00aa43b8, 74deaba4 and the hand conversion commit). Every
-converted failure is now logged by `RunAsync` as `{Tool} failed` (a kept catch logs twice).
+**Status:** IN PROGRESS 2026-12-13. Part 2 (Steps 4-8). Steps 4a-6 done (4: 00aa43b8, 74deaba4, 1da7e4b1; 5: 813e91e9; 6: 351d1e1a
+and the move commit). Every converted failure is now logged by `RunAsync` as `{Tool} failed` (a kept catch logs twice).
 
 **Step 4a corrections (2026-12-13, at eb60a39e; these override the anchors below):**
 - Step 4: `_logger` restored on the six tool classes (00aa43b8). Dry run: 34 methods convert, 15 refused (`ReturnShapeNotSupported` 6,
