@@ -28,7 +28,7 @@ public sealed class TypeNameLookupToolTests
     [Test]
     public async Task QueryRelationships_MissingType_StillBroadens()
     {
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf);
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((SymbolRelationshipsResult)result.SuccessData!).BroadenedKinds?.Keys, Does.Contain("attributeUsages"));
@@ -37,7 +37,7 @@ public sealed class TypeNameLookupToolTests
     [Test]
     public async Task QueryRelationships_MissingTypeUnderEveryKind_IsNotFound()
     {
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "Zzzqqq", FindUsagesSearchKind.implementorsOf);
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Zzzqqq", FindUsagesSearchKind.implementorsOf));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -46,7 +46,7 @@ public sealed class TypeNameLookupToolTests
     [Test]
     public async Task QueryRelationships_FoundTypeWithNoImplementors_ReturnsEmptyWithoutBroadening()
     {
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "IEmpty", FindUsagesSearchKind.implementorsOf);
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IEmpty", FindUsagesSearchKind.implementorsOf));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = (SymbolRelationshipsResult)result.SuccessData!;
@@ -65,8 +65,8 @@ public sealed class TypeNameLookupToolTests
     {
         LoadTwoNamespaces();
 
-        var ambiguous = await _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf);
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf, containerName: "B");
+        var ambiguous = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf));
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf, containerName: "B"));
 
         Assert.That(ambiguous.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         var rows = ambiguous.ErrorData!.StructuredDetail!.OfType<AmbiguousCandidate>().ToList();
@@ -80,7 +80,7 @@ public sealed class TypeNameLookupToolTests
     [Test]
     public async Task ContainerName_WrongKind_IsInvalidArgument()
     {
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, containerName: "A");
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, containerName: "A"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -89,7 +89,7 @@ public sealed class TypeNameLookupToolTests
     [Test]
     public async Task ContainerName_Miss_IsNotFoundWithoutBroadening()
     {
-        var result = await _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, containerName: "Nope");
+        var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, containerName: "Nope"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -101,7 +101,7 @@ public sealed class TypeNameLookupToolTests
         LoadTwoNamespaces();
         var navigation = Support.Basic.TestTools.Create<SymbolNavigationService>(_workspaceManager);
 
-        var result = await navigation.GetTypeInfo(reason: "test message", "IFoo", containerName: "B");
+        var result = await TestCall.Run(() => navigation.GetTypeInfo(reason: "test message", "IFoo", containerName: "B"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var payload = (TypeInfoResult)result.SuccessData!;

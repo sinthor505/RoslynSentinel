@@ -48,7 +48,7 @@ public class UsageSearchNoteTests
     {
         using var h = Create(FamilySource);
 
-        var result = await h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "Impl");
+        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "Impl"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (CallersSearchResult)result.SuccessData!;
@@ -67,7 +67,7 @@ public class UsageSearchNoteTests
             public class Consumer { public void ViaInterface(IRunner runner) { runner.Run(); } }
             """);
 
-        var result = await h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "IRunner");
+        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", FindReferencesKind.callers, containingType: "IRunner"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (CallersSearchResult)result.SuccessData!;
@@ -80,7 +80,7 @@ public class UsageSearchNoteTests
     {
         using var h = Create("public interface IFoo { void M(); }");
 
-        var result = await h.Service.FindReferences(Reason, "M", FindReferencesKind.implementations);
+        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "M", FindReferencesKind.implementations));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (ImplementationsSearchResult)result.SuccessData!;
@@ -94,7 +94,7 @@ public class UsageSearchNoteTests
     {
         using var h = Create(FamilySource);
 
-        var result = await h.Service.FindReferences(Reason, "Run", kind);
+        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Run", kind));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Is.InstanceOf<ISelectionResult>());
@@ -108,7 +108,7 @@ public class UsageSearchNoteTests
     {
         using var h = Create("public class Svc { public Svc() { } }");
 
-        var result = await h.Service.FindReferences(Reason, "Svc", kind);
+        var result = await TestCall.Run(() => h.Service.FindReferences(Reason, "Svc", kind));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData, Is.InstanceOf(resultType));

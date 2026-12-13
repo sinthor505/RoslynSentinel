@@ -93,12 +93,12 @@ public class UndoChangeConcurrentEditTests
         File.ReadAllText(Path.Combine(_fixture!.SolutionDirectory, relativePath));
 
     private Task<SentinelCallToolResult<object>> RunAsync(SemanticReplaceMode mode, string symbol, string factory) =>
-        _tool.SemanticFindReplaceTool(
+        TestCall.Run(() => _tool.SemanticFindReplaceTool(
             new ToolCallReason("testing undo concurrent edit"),
             SemanticReplaceOperation.replaceConstruction,
             symbol,
             mode,
-            factory: factory);
+            factory: factory));
 
     private static JsonElement Data(SentinelCallToolResult<object> result)
     {
@@ -138,7 +138,7 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
@@ -167,7 +167,7 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo with no intervening write"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
@@ -193,7 +193,7 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo line-delta summary"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         var text = ((UndoChangeResult)undo.SuccessData!).Message;
@@ -217,19 +217,19 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var apply = await editImpl.ReplaceSnippet(
+        var apply = await TestCall.Run(() => editImpl.ReplaceSnippet(
             new ToolCallReason("testing replace snippet undo"),
             ProposedChangeAction.apply,
             ConsumersPath,
             "Plain() => new Widget(1, \"a\");",
-            "Plain() => new Widget(2, \"b\");");
+            "Plain() => new Widget(2, \"b\");"));
 
         Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
         Assert.That(apply.SuccessData!.ChangeId, Is.Not.Null);
         Assert.That(apply.SuccessData.ReplacementResult!.Summary, Does.Contain("UndoChange"));
         Assert.That(ReadSeeded(ConsumersPath), Does.Contain("new Widget(2, \"b\")"));
 
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.SuccessData.ChangeId!);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo of replace snippet"), apply.SuccessData.ChangeId!));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
@@ -286,7 +286,7 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
@@ -326,7 +326,7 @@ public class UndoChangeConcurrentEditTests
             WriteToolAdviceHelper.WithAllToolsExposed(),
             editEffectIndexProvider: (IEditEffectIndexProvider)_workspaceManager,
             editAttributionLedgerProvider: (IEditAttributionLedgerProvider)_workspaceManager);
-        var undo = await editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId);
+        var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo without agent id"), changeId));
 
         // The ledger guard ("was changed after agent") needs an agent id and stays silent; the identity-free disk-text guard refuses.
         Assert.That(undo.IsError, Is.True);
@@ -372,7 +372,7 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         var diskAfterLaterEdit = ReadSeeded(ConsumersPath);
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
@@ -392,7 +392,7 @@ public class UndoChangeConcurrentEditTests
         var rawText = ReadSeeded(ConsumersPath) + "// raw disk edit\r\n";
         File.WriteAllText(consumersFullPath, rawText);
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId));
 
         Assert.That(undo.IsError, Is.True);
         Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
@@ -436,7 +436,7 @@ public class UndoChangeConcurrentEditTests
         Assert.That(later.IsError, Is.False, later.Summary);
         ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo of a blob item without AfterSource"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
@@ -458,7 +458,7 @@ public class UndoChangeConcurrentEditTests
         File.WriteAllText(consumersFullPath, flipped);
         ((PersistentWorkspaceManager)_workspaceManager).ClearExternalFileChanges();
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo after an EOL-only rewrite"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(ConsumersSource));
