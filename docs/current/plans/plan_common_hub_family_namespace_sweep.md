@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done (75dbe876, 2c964eb9).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-3 done (75dbe876, 2c964eb9, ec38679c).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -166,6 +166,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Done when: `Build` 0 errors; ratchets green.
 - Defaults: recipe.
 - Effort: S
+- Done: ec38679c
 
 ### Step 4 - OperationLedger
 - Files: `EditAttributionFindings`, `EditAttributionLedger`, `EditAttributionWording`, `EditEffect`, `EditEffectEvidence`,

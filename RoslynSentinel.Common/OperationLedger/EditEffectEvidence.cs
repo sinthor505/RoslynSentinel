@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// The not-found note built from recorded <see cref="EditEffect"/>s: "call X renamed, removed or moved the symbol you asked for".

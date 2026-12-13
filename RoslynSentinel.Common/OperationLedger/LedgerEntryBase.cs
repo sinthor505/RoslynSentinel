@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 public abstract record LedgerEntryBase
 {

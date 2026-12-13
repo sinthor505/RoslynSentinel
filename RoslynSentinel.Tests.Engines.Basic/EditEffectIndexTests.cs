@@ -1,10 +1,10 @@
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-/// <summary>Tests for the in-memory edit effect index (Common/EditEffectIndex.cs).</summary>
+/// <summary>Tests for the in-memory edit effect index (Common/OperationLedger/EditEffectIndex.cs).</summary>
 [TestFixture]
 public class EditEffectIndexTests
 {

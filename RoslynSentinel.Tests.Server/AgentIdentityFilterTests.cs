@@ -12,6 +12,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 

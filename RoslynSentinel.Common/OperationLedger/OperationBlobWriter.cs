@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallGuards;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Outcome of an operation-blob write. Three-way rather than a bool: "not needed" (nothing was

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 public interface IScopedOperationLedger
 {

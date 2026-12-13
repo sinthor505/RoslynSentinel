@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Core;

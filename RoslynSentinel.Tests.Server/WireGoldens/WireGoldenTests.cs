@@ -5,6 +5,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;

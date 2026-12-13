@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Git;

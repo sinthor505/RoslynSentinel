@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Records the content this server last returned to a calling agent for a file. Keyed per agent

@@ -11,6 +11,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;

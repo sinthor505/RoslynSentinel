@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests;
 

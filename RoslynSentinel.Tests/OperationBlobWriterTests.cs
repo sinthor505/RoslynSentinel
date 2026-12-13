@@ -10,6 +10,7 @@
 // sink, so a reverted rename can no longer reintroduce the bug.
 
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests;
 

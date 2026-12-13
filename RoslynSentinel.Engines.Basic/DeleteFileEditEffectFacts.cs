@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;

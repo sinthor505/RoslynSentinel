@@ -3,12 +3,12 @@ using System.Text.Json;
 
 using NUnit.Framework;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
-/// Tests for seeding the edit effect index from operation blobs (Common/EditEffectSeeder.cs) and for the undo marker beside a blob
+/// Tests for seeding the edit effect index from operation blobs (Common/OperationLedger/EditEffectSeeder.cs) and for the undo marker beside a blob
 /// (OperationBlobWriter.MarkUndone). Blobs are written into a temp solution root the way OperationBlobWriter names them.
 /// </summary>
 [TestFixture]

@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common;

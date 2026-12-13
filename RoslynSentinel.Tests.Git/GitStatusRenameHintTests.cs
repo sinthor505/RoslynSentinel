@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Git;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tests.Fakes;

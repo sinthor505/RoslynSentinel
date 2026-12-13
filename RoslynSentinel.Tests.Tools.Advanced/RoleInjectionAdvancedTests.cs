@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;

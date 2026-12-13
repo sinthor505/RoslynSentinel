@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.OperationLedger;
+
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 [TestFixture]

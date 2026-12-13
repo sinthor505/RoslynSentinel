@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>Per-item outcome used in operation blob records and legacy BatchResultSummary.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

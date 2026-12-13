@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>Shared whole-file observed-content recording for read tools.</summary>
 public static class ObservedContentExtensions

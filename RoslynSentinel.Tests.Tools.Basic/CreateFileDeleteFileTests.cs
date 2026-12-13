@@ -1314,7 +1314,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]
@@ -1333,7 +1333,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]
@@ -1351,7 +1351,7 @@ public class CreateFileDeleteFileTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
-        Assert.That(RoslynSentinel.Common.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
+        Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
 
     [Test]

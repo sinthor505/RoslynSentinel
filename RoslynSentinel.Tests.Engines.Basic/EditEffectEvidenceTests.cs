@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

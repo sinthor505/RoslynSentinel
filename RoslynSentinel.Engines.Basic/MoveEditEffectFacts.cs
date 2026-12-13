@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;

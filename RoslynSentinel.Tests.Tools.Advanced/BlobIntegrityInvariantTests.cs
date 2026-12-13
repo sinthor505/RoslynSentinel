@@ -16,6 +16,7 @@
 
 using RoslynSentinel.Common;
 
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;

@@ -16,6 +16,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;

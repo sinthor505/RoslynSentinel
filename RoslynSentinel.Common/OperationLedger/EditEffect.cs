@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Lifecycle;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>What an edit did to a symbol or file, as stated by the operation that did it (never inferred from a text diff).</summary>
 public enum EditEffectKind

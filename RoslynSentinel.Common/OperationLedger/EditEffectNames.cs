@@ -2,7 +2,7 @@ using System.Text;
 
 using Microsoft.CodeAnalysis;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Name forms the <see cref="EditEffect"/> emitters share, so every tool records the same shape: a simple name with no

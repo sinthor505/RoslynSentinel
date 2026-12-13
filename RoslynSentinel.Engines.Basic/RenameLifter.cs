@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Basic;

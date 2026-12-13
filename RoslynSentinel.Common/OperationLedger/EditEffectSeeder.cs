@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Seeds the <see cref="EditEffectIndex"/> from the operation blobs of the last hour at solution load, so a not-found note survives a server restart

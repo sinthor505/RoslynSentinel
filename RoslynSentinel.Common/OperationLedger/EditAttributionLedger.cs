@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>Kind of file write recorded in the edit attribution ledger.</summary>
 public enum EditAttributionOp { Write, Create, Delete }

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.NotFound;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// One wording for "who last changed this file", shared by the edit-attribution findings and the refusals that name a

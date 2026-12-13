@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Rename;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Engines.Basic;
 

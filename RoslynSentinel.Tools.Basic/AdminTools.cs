@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 

@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Engines.Basic;
 

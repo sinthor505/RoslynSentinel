@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.ContentHash;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;
 

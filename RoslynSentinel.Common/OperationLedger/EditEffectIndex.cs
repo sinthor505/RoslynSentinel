@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Bounded, in-memory, thread-safe record of committed <see cref="EditEffect"/>s, looked up by simple name. One instance per

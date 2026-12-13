@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Server.Advanced

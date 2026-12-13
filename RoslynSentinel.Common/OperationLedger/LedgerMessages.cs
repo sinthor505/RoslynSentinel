@@ -1,6 +1,6 @@
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Ready-to-run ExternalFileDrift calls (operations LedgerList, LedgerFix, LedgerRelease) that resolve an open scoped

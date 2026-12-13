@@ -23,6 +23,7 @@ using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Utilities;

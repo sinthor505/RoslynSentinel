@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Data;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.OperationLedger;
 
 /// <summary>
 /// Substrate-derived operation result with structured outcome classification and routed failure hints (spec §3.6).

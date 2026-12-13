@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Fakes;
 

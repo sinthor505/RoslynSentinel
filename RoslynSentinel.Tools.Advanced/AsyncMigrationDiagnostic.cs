@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Tools.Advanced;

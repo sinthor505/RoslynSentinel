@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.OperationLedger;
 namespace RoslynSentinel.Common;
 
 /// <summary>

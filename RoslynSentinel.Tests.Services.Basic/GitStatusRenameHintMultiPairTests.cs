@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Services.Basic.GitOps;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
