@@ -1,6 +1,6 @@
 # Record a run's worktree in its plan and tracker, and check the checkout at the steps that write
 
-**Status:** PROPOSED 2026-12-12. Rewritten after a live probe; nothing built.
+**Status:** PROPOSED 2026-12-12. Rewritten after a live probe, landing decided by the owner; nothing built.
 
 ## Motivation
 
@@ -64,7 +64,41 @@ Each instruction sits at the step it guards, not in a general section.
 | `dispatch-implementer` | The brief names the expected checkout; the check is its first step |
 | `wrapup` | The handoff entry carries the line |
 
-`CLAUDE.md` gets no new section. It is at 14.4 KB of its 15 KB budget.
+`CLAUDE.md` gets no new section, only the two short clauses in section 5. It is at 14.4 KB of its
+15 KB budget.
+
+### 5. Landing
+
+Decided 2026-12-12: land after each tested batch, hold ledger entries in the tracker, and use shell
+git for the two merge commands.
+
+1. **In the worktree:** commit everything, then `git merge master`. Resolve conflicts with the MCP
+   tools and finish with the `Git` commit
+   ([GitEngine.cs:3276](../../../RoslynSentinel.Git/GitEngine.cs#L3276)), or back out with `Git`
+   abort. Build and test the merged tree.
+2. `ExitWorktree`, `LoadSolution` on main, run the check.
+3. **In main:** `git merge --ff-only <branch>`.
+   - Refused because master moved: go back to step 1.
+   - Refused because main has uncommitted edits to a file the branch changed: ask the session that
+     owns them to commit. Never stash or discard them.
+4. Append the held ledger entries in main.
+5. More batches: `EnterWorktree`, `LoadSolution`, check. After the last one, copy the tracker to main,
+   remove the worktree and delete the branch.
+
+Merge, not rebase: plans record commit hashes, and a rebase changes them. Main only fast-forwards, so
+it never holds conflicts or a half-finished merge.
+
+**Ledger entries.** A worktree run does not edit `INBOX.md`, `TODO.md` or `CLOSED.md` in its branch.
+New entries and closures wait in the tracker and are written in main at step 4. Commit them there only
+if the file has no one else's uncommitted change; otherwise leave them and say so. An abandoned run
+copies them to main before its worktree is removed. Code `TODO` comments still go in the branch.
+
+**Exceptions to write down.** `CLAUDE.md` says every git operation uses the MCP tools and a noticed
+issue goes to `INBOX.md` at once. It needs one clause for each: shell `git merge` when landing a
+worktree run, and the tracker as the holding place during one.
+
+Add to `implement-plan`: section 5 lands after each batch; section 6 closes the `TODO.md` entry in
+main, after the last landing. The tracker layout gets a held-entries list.
 
 ## Probe results (2026-12-12)
 
@@ -87,9 +121,10 @@ Not tested: VS Code restart (the check does not depend on the answer).
 
 ## Required before worktrees are used, not covered here
 
-- **Landing the branch.** The server's git tools have no merge or rebase.
 - **The dogfood hook.** `enforce-dogfood.ps1` treats only its own checkout as the repo.
-- **Line endings.** A server restarted in a worktree writes with `eolMode: auto`.
+
+Line endings are not a blocker: in `auto` mode the server keeps each file's endings and otherwise
+follows `.editorconfig`.
 
 ## Alternatives considered, not pursued
 
@@ -102,8 +137,14 @@ Deferred until the written check proves to be skipped in practice:
   ([plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md)).
   It would have to be found by session id too: a reopened tab gets a new tab key.
 
+Also deferred: **a server merge operation**, if worktrees stick.
+
 Not pursued:
 
+- **Rebase, or one landing at the end of the plan.** A rebase rewrites recorded hashes; a single late
+  landing collects conflicts and delays server changes going live.
+- **Moving the three ledger files out of the repo.** It loses history with the code and needs its own
+  commit route.
 - **A worktree path on the `McpServerControl` restart.** Covers only requested restarts.
 - **The launcher creates the worktree.** It runs on every server start and cannot move the session.
 - **A general rule in `CLAUDE.md`** triggered "after a restart". The reopen gave no sign of one.
@@ -112,10 +153,15 @@ Not pursued:
 ## Open questions
 
 - Does a dispatched subagent start in the worktree the session entered? Untested.
+- Can the MCP edit tools edit a `.cs` file that holds conflict markers? Untested.
+- The dogfood hook lets shell `git merge` through (from a read of the script; not run).
 
 ## Cost / risk
 
-- Documentation and skill text only.
+- Documentation and skill text, plus the dogfood hook fix.
+- A landing changes files under other sessions' loaded solutions, like any peer's write.
+- Main's ledger files are often dirty, so a later run that did edit them in its branch would be
+  refused at landing.
 - One status call and one shell call per check, in worktree runs.
 - An instruction can be skipped, and weaker models are the likeliest to skip it.
 - A stale record sends work to the wrong place with confidence; closing a run must update it.
