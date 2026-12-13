@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Engines.Advanced;
 

@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

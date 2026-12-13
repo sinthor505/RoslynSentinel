@@ -8,6 +8,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Server.Advanced;

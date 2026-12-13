@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;

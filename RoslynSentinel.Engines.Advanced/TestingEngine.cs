@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;

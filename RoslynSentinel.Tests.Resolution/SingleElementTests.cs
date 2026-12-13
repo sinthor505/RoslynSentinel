@@ -1,4 +1,4 @@
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Tests.Resolution;

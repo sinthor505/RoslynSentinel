@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;

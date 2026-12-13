@@ -1,4 +1,5 @@
 #pragma warning disable CS8618
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Advanced;
 
 using RoslynSentinel.Tests.Fakes;

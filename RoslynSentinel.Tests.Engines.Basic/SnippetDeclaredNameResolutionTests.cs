@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 

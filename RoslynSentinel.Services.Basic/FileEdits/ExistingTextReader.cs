@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;

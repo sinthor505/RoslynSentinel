@@ -5,6 +5,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;

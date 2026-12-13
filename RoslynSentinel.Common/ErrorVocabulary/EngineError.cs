@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ErrorVocabulary;
 
 public enum EngineErrorCode
 {

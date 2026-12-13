@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -894,7 +895,7 @@ public class CodeGenerationEngine
         }
         if (ifaceMatches.Count > 1)
         {
-            throw new RoslynSentinel.Common.ToolAmbiguousMatchException($"Interface '{interfaceName}' matches {ifaceMatches.Count} interfaces on class: {string.Join(", ", ifaceMatches.Select(i => i.ToDisplayString()))}. Next: pass the full generic form, e.g. IFoo<int>.");
+            throw new RoslynSentinel.Common.ErrorVocabulary.ToolAmbiguousMatchException($"Interface '{interfaceName}' matches {ifaceMatches.Count} interfaces on class: {string.Join(", ", ifaceMatches.Select(i => i.ToDisplayString()))}. Next: pass the full generic form, e.g. IFoo<int>.");
         }
         var ifaceSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(ifaceMatches, "Interface", interfaceName);
         if (ifaceSymbol == null)

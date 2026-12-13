@@ -15,6 +15,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Server.Advanced;
 

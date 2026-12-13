@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Tests;

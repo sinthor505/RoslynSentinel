@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;

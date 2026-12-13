@@ -10,6 +10,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
@@ -105,7 +106,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<object>
             {
@@ -310,7 +311,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<AsyncMigrationProgressReport>
             {
@@ -373,7 +374,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -457,7 +458,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -595,7 +596,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BridgeAsyncMethodsResult>
             {
@@ -678,7 +679,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<UpliftCallersResult>
             {
@@ -765,7 +766,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -834,7 +835,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -900,7 +901,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -967,7 +968,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -1047,7 +1048,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<BatchResultSummary>
             {
@@ -1137,7 +1138,7 @@ public class AsyncifyTools
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.SolutionNotLoadedException)
+        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
         {
             return new SentinelCallToolResult<AsyncifyLoopResult>
             {

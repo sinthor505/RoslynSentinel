@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Advanced;

@@ -20,7 +20,6 @@ RoslynSentinel.Common/DocumentEditResult.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/EdgeGateLease.cs
 RoslynSentinel.Common/EditOutcomeExtensions.cs
-RoslynSentinel.Common/EngineError.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
 RoslynSentinel.Common/FileLineChange.cs
@@ -74,7 +73,6 @@ RoslynSentinel.Common/TabToolsetState.cs
 RoslynSentinel.Common/ToolAllowList.cs
 RoslynSentinel.Common/ToolEnums.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
-RoslynSentinel.Common/ToolException.cs
 RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs

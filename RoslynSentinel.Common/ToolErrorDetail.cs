@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 
 namespace RoslynSentinel.Common;

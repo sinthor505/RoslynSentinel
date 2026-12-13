@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml.Linq;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;

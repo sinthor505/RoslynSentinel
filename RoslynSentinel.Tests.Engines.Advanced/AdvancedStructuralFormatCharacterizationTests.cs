@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
 
@@ -338,7 +339,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource($"public interface I<T> {{ void Run({interfaceParamType} x, int y); }}\npublic class W : I<int> {{ public void Run({classParamType} x, int y) {{ }} }}\n");
 
-        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ToolTargetIneligibleException>(() => _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(() => _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex!.Message, Does.Contain("'x'"));
         Assert.That(ex.Message, Does.Contain(interfaceParamType));

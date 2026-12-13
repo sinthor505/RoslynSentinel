@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Engines.Core.Resolution;
 

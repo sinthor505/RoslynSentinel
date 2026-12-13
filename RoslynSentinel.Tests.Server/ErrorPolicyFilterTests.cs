@@ -16,6 +16,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Server.Advanced;
 
 using RoslynSentinel.Tests.Fakes;

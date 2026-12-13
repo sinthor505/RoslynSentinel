@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Tests.Fakes;
 

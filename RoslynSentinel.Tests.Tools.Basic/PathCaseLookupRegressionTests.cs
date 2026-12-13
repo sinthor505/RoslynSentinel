@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;

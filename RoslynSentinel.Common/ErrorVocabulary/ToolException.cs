@@ -5,7 +5,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.ErrorVocabulary;
 
 /// <summary>
 /// Base for exceptions that name their own <see cref="ToolErrorCode"/> at the throw site, where

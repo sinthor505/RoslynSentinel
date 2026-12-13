@@ -2,6 +2,7 @@
 // Adds dedicated XxxEngineTests fixture classes for 4 more engine classes.
 // All tests run in-memory via AdhocWorkspace (no MSBuild/project-file loading).
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Tests.Fakes;

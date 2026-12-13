@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 
 namespace RoslynSentinel.Common.CallGuards;
