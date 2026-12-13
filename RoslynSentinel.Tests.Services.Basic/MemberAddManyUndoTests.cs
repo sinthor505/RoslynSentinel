@@ -95,12 +95,12 @@ public class MemberAddManyUndoTests
         var before = await File.ReadAllBytesAsync(HolderFullPath);
         var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
-        var add = await impl.Member(
+        var add = await TestCall.Run(() => impl.Member(
             reason: "add two methods in one call",
             filePath: HolderFullPath,
             operation: MemberAction.addMember,
             containerName: "Holder",
-            newMemberSource: TwoMembers);
+            newMemberSource: TwoMembers));
 
         Assert.That(add.IsError, Is.False, add.ErrorData?.Message);
         var summary = add.SuccessData as AppliedChangeSummary;
@@ -110,7 +110,7 @@ public class MemberAddManyUndoTests
         var added = await File.ReadAllTextAsync(HolderFullPath);
         Assert.That(added, Does.Contain("public int A() => 1;").And.Contain("public int B() => 2;"), "both members must be written before the undo");
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         Assert.That(await File.ReadAllBytesAsync(HolderFullPath), Is.EqualTo(before), "the undo restores the exact bytes, so both members are gone");
@@ -123,12 +123,12 @@ public class MemberAddManyUndoTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "add two methods in one call",
             filePath: workspace.PathOf(HolderPath),
             operation: MemberAction.addMember,
             containerName: "Holder",
-            newMemberSource: TwoMembers);
+            newMemberSource: TwoMembers));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var effects = context.TakePendingEffects();
@@ -151,12 +151,12 @@ public class MemberAddManyUndoTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "add with an undefined type in the second declaration",
             filePath: workspace.PathOf(HolderPath),
             operation: MemberAction.addMember,
             containerName: "Holder",
-            newMemberSource: "public int A() => 1;\n\npublic Missing M2() => null;");
+            newMemberSource: "public int A() => 1;\n\npublic Missing M2() => null;"));
 
         Assert.That(result.IsError, Is.True, "the second declaration must fail the compile gate");
         Assert.That(context.TakePendingEffects(), Is.Empty, "a refused add records no effects");
@@ -169,13 +169,13 @@ public class MemberAddManyUndoTests
         var impl =Support.Basic.TestTools.RefactoringStructuralService(workspace.Manager);
         var context = StartCall("Member");
 
-        var result = await impl.Member(
+        var result = await TestCall.Run(() => impl.Member(
             reason: "dry run add of two methods",
             filePath: workspace.PathOf(HolderPath),
             operation: MemberAction.addMember,
             containerName: "Holder",
             newMemberSource: TwoMembers,
-            dryRun: true);
+            dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty, "a dry run writes nothing, so it records nothing");
@@ -190,12 +190,12 @@ public class MemberAddManyUndoTests
         ToolCallContext.Set(context);
         var impl =Support.Basic.TestTools.RefactoringStructuralService(_workspaceManager);
 
-        var add = await impl.Member(
+        var add = await TestCall.Run(() => impl.Member(
             reason: "add two methods in one call",
             filePath: HolderFullPath,
             operation: MemberAction.addMember,
             containerName: "Holder",
-            newMemberSource: TwoMembers);
+            newMemberSource: TwoMembers));
 
         Assert.That(add.IsError, Is.False, add.ErrorData?.Message);
         var summary = add.SuccessData as AppliedChangeSummary;
@@ -210,7 +210,7 @@ public class MemberAddManyUndoTests
             Assert.That(index.Find("B")[0].ChangeId, Is.EqualTo(changeId), "the blob write stamped B with the change id");
         }
 
-        var undo = await NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId);
+        var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("undo the two-member add"), changeId));
 
         Assert.That(undo.IsError, Is.False, undo.ErrorData?.Message);
         using (Assert.EnterMultipleScope())

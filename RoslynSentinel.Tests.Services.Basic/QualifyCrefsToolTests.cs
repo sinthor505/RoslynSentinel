@@ -136,13 +136,13 @@ public class QualifyCrefsToolTests
         string? containingType = null,
         bool dryRun = true,
         bool returnDiff = false) =>
-        _tool.QualifyAsync(
+        TestCall.Run(() => _tool.QualifyAsync(
             scope: scope,
             scopeName: scopeName,
             containingType: containingType,
             dryRun: dryRun,
             returnDiff: returnDiff,
-            cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None));
 
     private static QualifyCrefsSummary Summary(SentinelCallToolResult<object> result)
     {

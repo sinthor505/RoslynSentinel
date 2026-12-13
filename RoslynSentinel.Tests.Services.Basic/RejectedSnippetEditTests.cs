@@ -62,12 +62,12 @@ public class RejectedSnippetEditTests
 
     private static Task<SentinelCallToolResult<ReplaceSnippetResult>> ReplaceAsync(
         WorkspaceFileEditService impl, InMemoryWorkspace workspace, string oldContent, string newContent) =>
-        impl.ReplaceSnippet(
+        TestCall.Run(() => impl.ReplaceSnippet(
             new ToolCallReason("replace one snippet in the pricing calculator"),
             ProposedChangeAction.apply,
             filePath: workspace.PathOf(PricingRelativePath),
             oldContent: oldContent,
-            newContent: newContent);
+            newContent: newContent));
 
     [Test]
     public async Task ReplaceSnippet_DeclarationOnlyRename_RejectionCarriesTheRenameSymbolLineAndNoUntouchedSentenceAsync()
@@ -94,13 +94,13 @@ public class RejectedSnippetEditTests
     {
         using var workspace = CreateWorkspace();
 
-        var result = await CreateService(workspace).ReplaceSnippet(
+        var result = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration },
-            ]);
+            ]));
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -128,7 +128,7 @@ public class RejectedSnippetEditTests
         await File.WriteAllTextAsync(existing, "x");
         try
         {
-            var result = await CreateService(workspace, surface).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
+            var result = await TestCall.Run(() => CreateService(workspace, surface).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
 
             Assert.That(result.IsError, Is.True);
             var message = result.ErrorData?.Message ?? string.Empty;
@@ -153,7 +153,7 @@ public class RejectedSnippetEditTests
         await File.WriteAllTextAsync(existing, "x");
         try
         {
-            var result = await CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y");
+            var result = await TestCall.Run(() => CreateService(workspace).CreateFile(new ToolCallReason("create a file that already exists"), existing, content: "y"));
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Contain("ReplaceSnippet"));
@@ -194,13 +194,13 @@ public class RejectedSnippetEditTests
         var rejected = await ReplaceAsync(impl, workspace, OldDeclaration, RenamedDeclaration);
         Assert.That(rejected.IsError, Is.True, "precondition: the first edit must be rejected by the gate");
 
-        var second = await impl.ReplaceSnippet(
+        var second = await TestCall.Run(() => impl.ReplaceSnippet(
             new ToolCallReason("anchor a batch edit on the rejected text"),
             ProposedChangeAction.apply,
             batchEdits:
             [
                 new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" },
-            ]);
+            ]));
 
         Assert.That(second.IsError, Is.True);
         Assert.That(second.ErrorData!.Message, Does.Contain(RejectedOriginNote), second.ErrorData.Message);
@@ -229,18 +229,18 @@ public class RejectedSnippetEditTests
         using var workspace = CreateWorkspace();
 
         // Rejected through the batch path on instance 1 ...
-        var rejected = await CreateService(workspace).ReplaceSnippet(
+        var rejected = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("rename the discount method through a batch edit"),
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration }]);
+            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = OldDeclaration, NewContent = RenamedDeclaration }]));
         Assert.That(rejected.IsError, Is.True, "precondition: the batch must be rejected by the gate");
 
         // ... explained on instance 2 (single edit) and instance 3 (batch).
         var single = await ReplaceAsync(CreateService(workspace), workspace, RenamedDeclaration, "public decimal CalculateDiscountedTotal(decimal a) => a + 1;");
-        var batch = await CreateService(workspace).ReplaceSnippet(
+        var batch = await TestCall.Run(() => CreateService(workspace).ReplaceSnippet(
             new ToolCallReason("anchor a batch edit on the rejected text"),
             ProposedChangeAction.apply,
-            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" }]);
+            batchEdits: [new SnippetEdit { FilePath = workspace.PathOf(PricingRelativePath), OldContent = RenamedDeclaration, NewContent = "public decimal CalculateDiscountedTotal(decimal a) => a + 1;" }]));
 
         using (Assert.EnterMultipleScope())
         {

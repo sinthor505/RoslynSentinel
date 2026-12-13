@@ -19,13 +19,13 @@ public sealed class QualifyCrefsProjectMissTests
         Support.Basic.TestEngines.ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, new ValidateAndApplyService(null));
 
     private static Task<SentinelCallToolResult<object>> QualifyProjectAsync(QualifyCrefsService tool, string scopeName) =>
-        tool.QualifyAsync(
+        TestCall.Run(() => tool.QualifyAsync(
             scope: ToolScope.project,
             scopeName: scopeName,
             containingType: null,
             dryRun: false,
             returnDiff: false,
-            cancellationToken: CancellationToken.None);
+            cancellationToken: CancellationToken.None));
 
     [Test]
     public async Task ScopeProject_MisspeltProject_OffersTheNearProjectWithItsRetryAndWritesNothing()

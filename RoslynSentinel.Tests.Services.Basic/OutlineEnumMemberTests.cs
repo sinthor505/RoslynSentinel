@@ -65,7 +65,7 @@ public class OutlineEnumMemberTests
     {
         var filePath = Path.Combine(_dir, "ShipProj", "ShippingKinds.cs");
 
-        var result = await _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all);
+        var result = await TestCall.Run(() => _impl.GetFileOutline(reason: "test message", filePath: filePath, containingType: null, kind: ListAllKind.all));
 
         Assert.That(result.IsError, Is.False);
         var enumType = result.SuccessData!.Types.Single(t => t.Kind == "enum" && t.Name == "ShippingKinds");
@@ -77,14 +77,14 @@ public class OutlineEnumMemberTests
     [Test]
     public async Task ListAll_EnumMemberBareNameFilter_StillFindsQualifiedRowAsync()
     {
-        var bare = await _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "Overnight", exactMatch: true);
+        var bare = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "Overnight", exactMatch: true));
 
         Assert.That(bare.IsError, Is.False);
         var bareEntries = EntriesOf(bare);
         Assert.That(bareEntries, Has.Count.EqualTo(1));
         Assert.That(bareEntries[0].Name, Is.EqualTo("ShippingKinds.Overnight"));
 
-        var qualified = await _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "ShippingKinds.Overnight", exactMatch: true);
+        var qualified = await TestCall.Run(() => _impl.ListAll(reason: "test message", kind: ListAllKind.enumMember, nameFilter: "ShippingKinds.Overnight", exactMatch: true));
 
         Assert.That(qualified.IsError, Is.False);
         Assert.That(EntriesOf(qualified).Select(e => e.Name).ToList(), Is.EqualTo(new[] { "ShippingKinds.Overnight" }));

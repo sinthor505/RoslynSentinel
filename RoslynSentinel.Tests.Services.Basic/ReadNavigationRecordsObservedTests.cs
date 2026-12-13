@@ -83,7 +83,7 @@ public class ReadNavigationRecordsObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWith((path, WidgetSource));
 
-        var result = await _impl.GetMethodSource(reason: "test observed method source", path, "Run");
+        var result = await TestCall.Run(() => _impl.GetMethodSource(reason: "test observed method source", path, "Run"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var methodSource = (string)GetProp(result.SuccessData!, "Source")!;
@@ -98,7 +98,7 @@ public class ReadNavigationRecordsObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWith((path, WidgetSource));
 
-        var result = await _impl.GetMethodSource(reason: "test observed method missing", path, "NoSuchMethod");
+        var result = await TestCall.Run(() => _impl.GetMethodSource(reason: "test observed method missing", path, "NoSuchMethod"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(path, out _), Is.False, "A method-not-found read must not record an observed hash.");
@@ -111,7 +111,7 @@ public class ReadNavigationRecordsObservedTests
         var missing = Path.Combine(_dir, "Missing.cs");
         UseSolutionWith((present, WidgetSource));
 
-        var result = await _impl.GetMethodSource(reason: "test observed file missing", missing, "Run");
+        var result = await TestCall.Run(() => _impl.GetMethodSource(reason: "test observed file missing", missing, "Run"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(TryObserved(missing, out _), Is.False, "A file-not-found read must not record an observed hash.");
@@ -124,7 +124,7 @@ public class ReadNavigationRecordsObservedTests
         var path = Path.Combine(_dir, "Widget.cs");
         UseSolutionWith((path, WidgetSource));
 
-        var result = await _impl.ListAll(reason: "test observed list all");
+        var result = await TestCall.Run(() => _impl.ListAll(reason: "test observed list all"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(TryObserved(path, out _), Is.False, "ListAll must not record an observed hash.");
@@ -142,7 +142,7 @@ public class ReadNavigationRecordsObservedTests
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
         var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
-        var result = await impl.SearchSolutionText(reason: "test observed search two documents", pattern: "Needle");
+        var result = await TestCall.Run(() => impl.SearchSolutionText(reason: "test observed search two documents", pattern: "Needle"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ObservedHashIn(pwm, a), Is.EqualTo(ContentFingerprint.Compute(aText)));
@@ -161,7 +161,7 @@ public class ReadNavigationRecordsObservedTests
         pwm.SetTestSolution(BuildSolution((a, aText), (b, bText)));
         var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
-        var result = await impl.SearchSolutionText(reason: "test observed search max results", pattern: "Needle", maxResults: 1);
+        var result = await TestCall.Run(() => impl.SearchSolutionText(reason: "test observed search max results", pattern: "Needle", maxResults: 1));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((TextSearchResult)result.SuccessData!).Matches.Count, Is.EqualTo(1), "Exactly one hit is returned.");
@@ -181,7 +181,7 @@ public class ReadNavigationRecordsObservedTests
         pwm.SetTestSolution(BuildSolution((a, aText), (c, cText)));
         var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
-        var result = await impl.SearchSolutionText(reason: "test observed search no hit document", pattern: "Needle");
+        var result = await TestCall.Run(() => impl.SearchSolutionText(reason: "test observed search no hit document", pattern: "Needle"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(ObservedHashIn(pwm, a), Is.EqualTo(ContentFingerprint.Compute(aText)));
@@ -198,7 +198,7 @@ public class ReadNavigationRecordsObservedTests
         pwm.SetTestSolution(BuildSolution((path, text)));
         var impl =Support.Basic.TestTools.Create<WorkspaceReadNavigationService>(pwm);
 
-        var result = await impl.SearchSolutionText(reason: "test observed search several hits", pattern: "Needle");
+        var result = await TestCall.Run(() => impl.SearchSolutionText(reason: "test observed search several hits", pattern: "Needle"));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(((TextSearchResult)result.SuccessData!).Matches.Count, Is.EqualTo(3));

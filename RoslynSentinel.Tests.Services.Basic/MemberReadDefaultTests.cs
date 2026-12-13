@@ -70,10 +70,10 @@ public class MemberReadDefaultTests
         if (toolName == "ReadFile")
         {
             var files = TestTools.Create<WorkspaceFileEditService>(workspace.Manager);
-            return await files.ReadFile(reason: "read default service test", filePath: workspace.PathOf(FileName), memberName: "Widget", preferredTarget: preferredTarget);
+            return await TestCall.Run(() => files.ReadFile(reason: "read default service test", filePath: workspace.PathOf(FileName), memberName: "Widget", preferredTarget: preferredTarget));
         }
 
         var members = TestTools.Create<RefactoringStructuralService>(workspace.Manager);
-        return await members.Member(reason: "read default service test", filePath: workspace.PathOf(FileName), operation: MemberAction.view, memberName: "Widget", preferredTarget: preferredTarget);
+        return await TestCall.Run(() => members.Member(reason: "read default service test", filePath: workspace.PathOf(FileName), operation: MemberAction.view, memberName: "Widget", preferredTarget: preferredTarget));
     }
 }

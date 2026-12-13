@@ -39,7 +39,7 @@ public class LoadSolutionWaitTests
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
-        var toolCall = tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath, timeoutSeconds: 120);
+        var toolCall = TestCall.Run(() => tool.LoadSolution(new ToolCallReason("waits for a load already running"), fixture.SolutionPath, timeoutSeconds: 120));
         await load;
         var loadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;
@@ -58,7 +58,7 @@ public class LoadSolutionWaitTests
 
         var load = workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         Assert.That(workspaceManager.SolutionLoadStatus, Is.EqualTo(SolutionLoadStatus.Loading), "load finished before the mid-load call");
-        var toolCall = tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
+        var toolCall = TestCall.Run(() => tool.LoadSolution(new ToolCallReason("forces a reload after a load already running"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
         await load;
         var firstLoadedAt = workspaceManager.LoadState.LastLoadedUtc;
         var result = await toolCall;
@@ -77,7 +77,7 @@ public class LoadSolutionWaitTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         var tool = CreateService(workspaceManager);
 
-        var result = await tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("checks timeoutSeconds range"), "fake.sln", timeoutSeconds: timeoutSeconds));
 
         Assert.That(result.IsError, Is.True, "an out-of-range timeoutSeconds must be refused");
         Assert.That(result.ErrorData, Is.Not.Null);

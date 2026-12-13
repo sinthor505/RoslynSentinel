@@ -44,7 +44,7 @@ public class TypeInfoResultTests
     [Test]
     public async Task Wire_KeepsHierarchyAndMembersKeys()
     {
-        var result = await _impl.GetTypeInfo(reason: "wire shape test", typeName: "Widget");
+        var result = await TestCall.Run(() => _impl.GetTypeInfo(reason: "wire shape test", typeName: "Widget"));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData, Is.InstanceOf<TypeInfoResult>());

@@ -61,7 +61,7 @@ public class RenameSymbolMissingParameterListTests
             File.WriteAllText(file, Source);
             using var manager = NewManager(file);
             var service = TestTools.RefactoringSignatureService(manager);
-            return await service.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true);
+            return await TestCall.Run(() => service.RenameSymbol(reason: "test message", projectName: ProjectName, docCommentId: docCommentId, newName: newName, dryRun: true));
         }
         finally
         {

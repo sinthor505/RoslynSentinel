@@ -85,7 +85,7 @@ public class SearchSolutionTextRecoveryHintTests
     [Test]
     public async Task DottedPattern_NoHits_ReportsPrefixCountsAndNeverReturnsRelaxedMatches()
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Alpha.Missing", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Alpha.Missing", includeTests: false));
 
         const string expected = "0 matches for 'Recov.Alpha.Missing'; 3 for 'Recov.Alpha' (AppProj 2, LibProj 1); " +
                                 "4 for 'Recov' (AppProj 3, LibProj 1). Rerun with query: 'Recov.Alpha'.";
@@ -101,8 +101,8 @@ public class SearchSolutionTextRecoveryHintTests
     [Test]
     public async Task GlobExcludingTheHits_ReportsGlobDroppedCountAndSuggestsProjectGlob()
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
-            fileGlob: "LibProj/**/*.cs", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
+            fileGlob: "LibProj/**/*.cs", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -116,7 +116,7 @@ public class SearchSolutionTextRecoveryHintTests
     public async Task AlternationPattern_NoHits_ReportsEachAlternative()
     {
         // "Nope(" is not a valid regex, so the whole pattern only runs as a literal and hits nothing.
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Nope(|Recov.Beta.Three", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Nope(|Recov.Beta.Three", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -129,7 +129,7 @@ public class SearchSolutionTextRecoveryHintTests
     [Test]
     public async Task CandidateHitsOnlyInTestProject_SaysRerunWithIncludeTests()
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "TestOnly.Thing.Missing", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "TestOnly.Thing.Missing", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -137,7 +137,7 @@ public class SearchSolutionTextRecoveryHintTests
         Assert.That(NotesText(result), Does.Contain("1 in test projects for 'TestOnly.Thing' (TestsProj 1; rerun with includeTests: true)"));
         Assert.That(NotesText(result), Does.Contain("Rerun with query: 'TestOnly.Thing', includeTests: true."));
 
-        var withTests = await _impl.SearchSolutionText(reason: "test message", pattern: "TestOnly.Thing.Missing", includeTests: true);
+        var withTests = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "TestOnly.Thing.Missing", includeTests: true));
         Assert.That(NotesText(withTests), Does.Contain("1 for 'TestOnly.Thing' (TestsProj 1)"),
             "with includeTests: true the same hits are visible, not test-only");
     }
@@ -146,7 +146,7 @@ public class SearchSolutionTextRecoveryHintTests
     [TestCase("Zzz.Yyy.Xxx", Description = "dotted but no candidate hits anything: no hint")]
     public async Task NothingToRelaxOrNothingFound_AddsNoRecoveryHint(string pattern)
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: pattern, includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: pattern, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -157,7 +157,7 @@ public class SearchSolutionTextRecoveryHintTests
     [Test]
     public async Task VisibleHits_AddNoRecoveryHint()
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Alpha.One", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Alpha.One", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.GreaterThan(0));
@@ -168,8 +168,8 @@ public class SearchSolutionTextRecoveryHintTests
     [Test]
     public async Task GlobMatchingNoDocument_StillOffersGlobDroppedCount()
     {
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
-            fileGlob: "NoSuchProj/*.cs", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
+            fileGlob: "NoSuchProj/*.cs", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));
@@ -189,8 +189,8 @@ public class SearchSolutionTextRecoveryHintTests
         solution = AddProject(solution, Path.Combine(_dir, "Dup"), "AppProj", plainCsproj, "Other.cs", "public class Other { }\n");
         _workspaceManager.SetTestSolution(solution);
 
-        var result = await _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
-            fileGlob: "LibProj/**/*.cs", includeTests: false);
+        var result = await TestCall.Run(() => _impl.SearchSolutionText(reason: "test message", pattern: "Recov.Beta",
+            fileGlob: "LibProj/**/*.cs", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((TextSearchResult)result.SuccessData!).Summary.TotalCount, Is.EqualTo(0));

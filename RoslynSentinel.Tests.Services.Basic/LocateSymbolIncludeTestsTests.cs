@@ -138,7 +138,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsFalse_AppHit_StatusMessageNamesTheExclusion()
     {
-        var result = await _impl.LocateSymbol(reason: "test message", symbolName: AppOnlySymbol, includeTests: false);
+        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: AppOnlySymbol, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(HasSearchNote(result), Is.True, "the excluded-test-projects note is a Search item on the payload");
@@ -147,7 +147,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsFalse_TestOnlySymbol_ZeroHitHintNamesTheExclusion()
     {
-        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false);
+        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
@@ -160,7 +160,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsFalse_NameDeclaredNowhere_ZeroHitHintSaysTestProjectsHoldNoMatch()
     {
-        var result = await _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false);
+        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: "NoSuchSymbolAnywhere", includeTests: false));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
@@ -171,7 +171,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsTrue_TestOnlySymbol_FoundWithoutExclusionNote()
     {
-        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: true);
+        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol, includeTests: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(HasSearchNote(result), Is.False);
@@ -180,7 +180,7 @@ public class LocateSymbolIncludeTestsTests
     [Test]
     public async Task Impl_IncludeTestsOmitted_TestOnlySymbol_Found()
     {
-        var result = await _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol);
+        var result = await TestCall.Run(() => _impl.LocateSymbol(reason: "test message", symbolName: TestOnlySymbol));
 
         Assert.That(result.IsError, Is.False, "the default for includeTests is true");
         Assert.That(HasSearchNote(result), Is.False);

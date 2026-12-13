@@ -50,7 +50,7 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var reload = await tool.LoadSolution(new ToolCallReason("force-reloads a solution whose referenced project B was never restored"), solutionPath, forceReload: true, timeoutSeconds: 120);
+        var reload = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("force-reloads a solution whose referenced project B was never restored"), solutionPath, forceReload: true, timeoutSeconds: 120));
 
         Assert.That(reload.IsError, Is.False, reload.ErrorData?.Message);
         Assert.That(workspaceManager.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));
@@ -66,7 +66,7 @@ public class LoadSolutionHandWrittenCsprojRestoreIntegrationTests
 
         using var workspaceManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         var tool = CreateService(workspaceManager);
-        var load = await tool.LoadSolution(new ToolCallReason("loads a solution whose referenced project B has no assets file"), solutionPath, timeoutSeconds: 120);
+        var load = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("loads a solution whose referenced project B has no assets file"), solutionPath, timeoutSeconds: 120));
 
         Assert.That(load.IsError, Is.False, load.ErrorData?.Message);
         Assert.That(workspaceManager.GetWorkspaceLoadErrors(), Has.None.Contain("Unable to find project"));

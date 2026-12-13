@@ -34,7 +34,7 @@ public class LoadSolutionForceReloadRestoreTests
             return Task.FromResult(Ok());
         });
 
-        var result = await tool.LoadSolution(new ToolCallReason("forces a reload so the restore runs first"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("forces a reload so the restore runs first"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(calls, Has.Count.EqualTo(1), "forceReload must restore exactly once");
@@ -56,8 +56,8 @@ public class LoadSolutionForceReloadRestoreTests
             return Task.FromResult(Ok());
         });
 
-        var first = await tool.LoadSolution(new ToolCallReason("first load without forceReload"), fixture.SolutionPath, timeoutSeconds: 120);
-        var again = await tool.LoadSolution(new ToolCallReason("repeat load without forceReload"), fixture.SolutionPath, timeoutSeconds: 120);
+        var first = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("first load without forceReload"), fixture.SolutionPath, timeoutSeconds: 120));
+        var again = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("repeat load without forceReload"), fixture.SolutionPath, timeoutSeconds: 120));
 
         Assert.That(first.IsError, Is.False);
         Assert.That(again.IsError, Is.False);
@@ -76,7 +76,7 @@ public class LoadSolutionForceReloadRestoreTests
         var tool = CreateService(workspaceManager, (_, _, _) =>
             Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "error NU1101: Unable to find package Foo", TimeSpan.FromSeconds(2))));
 
-        var result = await tool.LoadSolution(new ToolCallReason("restore fails but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("restore fails but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.False, "a restore failure must not block the load");
         Assert.That(workspaceManager.LoadState.LastLoadedUtc, Is.GreaterThan(firstLoadedAt));
@@ -92,7 +92,7 @@ public class LoadSolutionForceReloadRestoreTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
         var tool = CreateService(workspaceManager, (_, _, _) => throw new InvalidOperationException("secret internal detail C:\\internal\\path"));
 
-        var result = await tool.LoadSolution(new ToolCallReason("restore throws but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("restore throws but the load goes ahead"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.False, "an unexpected restore exception must not block the load");
         var text = ((LoadSolutionResult)result.SuccessData!).Message;
@@ -117,7 +117,7 @@ public class LoadSolutionForceReloadRestoreTests
             return Task.FromResult(Ok());
         });
 
-        var result = await tool.LoadSolution(new ToolCallReason("cancelled while restoring"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120, cancellationToken: cts.Token);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("cancelled while restoring"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120, cancellationToken: cts.Token));
 
         Assert.That(seen, Is.EqualTo(cts.Token), "the caller's token must reach the restore");
         Assert.That(result.IsError, Is.True, "a cancelled call is not reported as a success");
@@ -151,7 +151,7 @@ public class LoadSolutionForceReloadRestoreTests
         var tool = CreateService(workspaceManager, (_, _, _) =>
             Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(2))));
 
-        var result = await tool.LoadSolution(new ToolCallReason("first load of an unrestored solution, restore fails"), fixture.SolutionPath, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("first load of an unrestored solution, restore fails"), fixture.SolutionPath, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.False, "a restore failure must not block the load");
         var text = ((LoadSolutionResult)result.SuccessData!).Message;
@@ -180,7 +180,7 @@ public class LoadSolutionForceReloadRestoreTests
             return Task.FromResult(Ok());
         });
 
-        var result = await tool.LoadSolution(new ToolCallReason("load with every project already restored"), fixture.SolutionPath, timeoutSeconds: 120);
+        var result = await TestCall.Run(() => tool.LoadSolution(new ToolCallReason("load with every project already restored"), fixture.SolutionPath, timeoutSeconds: 120));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(restoreCalls, Is.EqualTo(0), "a solution whose projects all have a current assets file must not restore");
@@ -203,12 +203,12 @@ public class LoadSolutionForceReloadRestoreTests
         }
 
         using var firstManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var first = await CreateService(firstManager, FailingRestore)
-            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120);
+        var first = await TestCall.Run(() => CreateService(firstManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120));
         // A second workspace manager so the load is not the already-loaded no-op; the advised restore state is process-wide.
         using var secondManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        var second = await CreateService(secondManager, FailingRestore)
-            .LoadSolution(new ToolCallReason("second load, restore is skipped"), fixture.SolutionPath, timeoutSeconds: 120);
+        var second = await TestCall.Run(() => CreateService(secondManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("second load, restore is skipped"), fixture.SolutionPath, timeoutSeconds: 120));
 
         Assert.That(first.IsError, Is.False);
         Assert.That(((LoadSolutionResult)first.SuccessData!).OtherData, Is.Null.Or.None.Matches<OtherDataItem>(f => f.Source == "RestoreState"), "the restore ran, so nothing was skipped");
