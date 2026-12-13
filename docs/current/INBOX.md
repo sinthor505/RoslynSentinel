@@ -11,3 +11,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-12 22:19 MoveType(ownFile) reformats an unrelated property and adds blank lines in the source file (moving ModifierEdit, AttributeEdit or BaseTypeEdit out of BatchTypes.cs also rewrites SnippetEdit.NewContent) - 2026-12-12 dry runs for plan_common_hub_family_namespace_sweep - no code spot
+- 2026-12-12 22:50 MoveMember rewrites a fully qualified call site (Ns.Source.Member) to the bare target type name with no using, so the move is refused (CS0103) and callSiteFixups does not apply to it; adding the using first works - probe for plan_isolate_build_test_area_into_own_project (RoslynSentinel.Tests/TestSolutionFixture.cs, BuildIsolation.RemoveInheritedMsBuildPins) - no code spot (design session, no C# edits)

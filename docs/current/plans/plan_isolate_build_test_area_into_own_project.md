@@ -1,210 +1,290 @@
-# Plan: Move the Build/RunTest area into its own production project and its own test project, and finish the Git namespace rename
+# Plan: Move the Build/RunTest area into its own production project
 
-**Status:** DRAFT 2026-11-26. ON HOLD for a roadmap (owner direction, last Decision entry): this draft will be split into a Git namespace rename plan,
-a mechanical BuildTest move plan and a hint/fact extraction plan. plan-design phase 4: Q37 and Q38 open (they go to the extraction plan); 12 implementer defaults.
+**Status:** APPROVED 2026-12-12. Nine steps, Batched mode; the tool route was rehearsed on a throwaway worktree.
+
+**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.3.
 
 ## Problem
 
-[proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md), Area 2. Area 1 (Git) was done by
-[plan_isolate_git_area_into_own_project.md](closed/plan_isolate_git_area_into_own_project.md); the lessons and the tool route are in
+The Build and RunTest logic is 17 files (3,559 lines) inside `RoslynSentinel.Engines.Basic`, which does several unrelated jobs. It should be its own
+project, `RoslynSentinel.Engines.BuildTest` (owner goal 2026-11-26: one job per project). Origin:
+[proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md), Area 2; route:
 [reference_splitting_functionality_out_of_common.md](../references/reference_splitting_functionality_out_of_common.md).
 
-The Build and RunTest engines (`BuildEngine`, `BuildIsolation`/`BuildGate`, `TestRunEngine`, `TestSuiteFilter`, `FullTestMarkerStore`, ...) live in
-`RoslynSentinel.Engines.Basic` and their slow OutOfProcess fixtures (`RunTestTests`, the Build fixtures, `RepoPathWorktreeTests`) share a test project with
-fast tests. About 800 summed test-seconds per full run (run `48fb08e2-20261124-111028-65836`: `RunTestTests` 659 s, mostly waiting on `BuildGate`;
-Build fixtures 48 s; `RepoPathWorktreeTests` 98 s) against about 1.6% of commits touching the engines.
+The heavy Build/RunTest fixtures already have their own test project, `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` (dbd42f71), and the test-run
+policy ([plan_session_test_run_policy.md](plan_session_test_run_policy.md), D2) runs it at `suite: full` only when the area changed. Five
+`OutOfProcess` area fixtures still sit in other projects, so under D2 an area change runs them only in the nightly.
 
-Leftover from Area 1: the 60 files in `RoslynSentinel.Git/` still declare three old namespaces (grounding 2026-11-26): `RoslynSentinel.Common`
-(29 files: plumbing, readers), `RoslynSentinel.Tools.Basic` (28: `GitEngine`, `IGitOperations`, `GitHunkParser`, `GitErrorCodes`, the `Git*Result`/`*Entry`
-DTOs; INBOX:13) and `RoslynSentinel.Common.GitWorktree` (3). `// TODO rename namespace` at `RoslynSentinel.Git/GitEngine.cs:13` and `GitProcess.cs:7`.
-Probe 2026-11-26 (`ChangeNamespace(filePath: "RoslynSentinel.Git", newNamespace: "RoslynSentinel.Git", dryRun: true)`): `dry_run_ok`, validated, 144 files
-rewritten, 1,866 references updated, one call.
+### Facts (grounding and probe, 2026-12-12)
 
-Grounding facts that correct the proposal (2026-11-26): the move set is 10 files, about 3,366 lines (`BuildEngine` 457, `BuildIsolation` 516, `TestRunEngine`
-789, `FullTestMarkerStore` 217, `TestSuiteFilter` 100, `TestRunResultProjector` 79, `TestRunOutcome` 23, `TestInstanceLauncher` 874, `KillOnCloseJob` 254,
-`TestInstanceModels` 57); `TestProjectDetector` is already in Engines.Basic (not Common) and stays; the only Engines.Basic edge back into the move set is
-`SolutionRestore.cs:70` -> `BuildIsolation.RemoveInheritedMsBuildPins`; `TestInstanceLauncher.ReadGitStamp` uses the internal `GitReaders` (Git IVT needed);
-`System.Management` is used only by `BuildIsolation.cs` and moves with it; DI registrations are at `EngineServiceCollectionExtensionsBasic.cs:36,65,66`;
-`GitTools.cs:224` (Tools.Basic) uses `FullTestMarkerStore`; 4 `BareFileWriteRatchetTests` keys (`:50,52,54,56`) and the path-keyed `BuildIsolationTests.cs:88-96`
-name moving files; the server-source lists match the `RoslynSentinel.Engines.` prefix, so an `Engines.*` name is covered without edits.
+The whole route was rehearsed on a throwaway worktree at e8044386 (removed afterwards): `MoveMember`, `CreateProject`, one `MoveFile` call for 19
+files, `ChangeNamespace` (65 files, 588 references), one `MoveFile` call for the 5 fixtures, `ChangeNamespace` of the test folder, `MoveType` for 2
+of the 5 `Common` types. Result: full build 40 projects, 0 errors; area project 166 tests, 157 passed, 2 skipped, 7 failed (all
+`BuildIsolationTests.DotnetSpawningCallers_...` path cases); 542 ratchet and wiring tests, 2 failed (`BareFileWriteRatchetTests`,
+`ArchitectureDocFreshnessTests`). Probe findings, each written into its step:
+
+- `MoveMember` needs the static target class to exist, and rewrites the fully qualified call at `RoslynSentinel.Tests/TestSolutionFixture.cs:193` to
+  a bare name with no `using` (INBOX 2026-12-12 22:50).
+- A `MoveFile` set is refused while any staying file uses a moving type (here the three DI registrations).
+- Consumers that reach a moving type only transitively fail the move's gate; 13 projects need a direct `ProjectReference`.
+- Missing grants: `Common` and `Git` to the new project; `Git` to `BuildRunTest`. A missing `Common` grant shows as CS0122 on
+  `FallbackGitReader.GetStatus` ("is currently public"); do not change that member.
+- `BuildRunTest` lacks the global `using RoslynSentinel.Tests.Support.Basic` that `Tests.Tools.Basic` has.
+
+Baseline reference: nightly `b67a83ac-20261212-060002-29552`: `BuildRunTest` 99 tests, 123.2 s wall; full run 15,042 tests, 1,059.5 s.
 
 ## Decision
 
 Dated entries; later entries do not override earlier ones unless they say so.
 
-- **2026-11-26, Q1 scope (owner):** Area 2 (Build/RunTest) only. Area 3 (PersistentWorkspaceManager test-side work) and the selection rule
-  (`scripts/expensive-test-watch-list.json`, owned by [plan_full_suite_nightly_and_tail_shard.md](plan_full_suite_nightly_and_tail_shard.md)) are
-  out of scope. Why (owner): the saving is that the heavy tests can be excluded unless their project changed, with less frequent regression-guard
-  runs; a project boundary makes "did it change" a directory question instead of a hand-kept glob list.
-- **2026-11-26, Q2 Git namespace rename (owner):** folded into this plan as an early step (finishes Area 1's Step 19; first real use of
-  `ChangeNamespace`, which this plan's own rename step needs too).
-- **2026-11-26, constraint (owner; clarified the same day):** Common is overgrown (it took on several major roles by becoming the home for
-  anything without one) and needs splitting regardless. The standing objective is: do not add new functionality to Common; a class without a home
-  gets a proper home, not Common. It is not a mandate to evacuate Common in this plan. Applied here: `TestProjectDetector` and
-  `RemoveInheritedMsBuildPins` (proposal Area 2 item 2 put them in Common) need another home; build/test logic already in Common moves out only where
-  the move is mechanical. A wider Common split is not this plan's scope unless the owner widens it (open question).
-- **2026-11-26, goal (owner):** the splits also aim at focused, single-responsibility projects, not only test isolation. Placement
-  questions are judged by "one job per project" as well as by test selection: the new project should own the whole build/test-run responsibility
-  (engines, result types, options), not just the slow-to-test classes.
-- **2026-11-26, DTOs and mechanics (owner; refines the two entries above):** DTOs may stay in Common: they are lightweight and usually belong at
-  that layer, so moving a high-blast-radius DTO (`BuildResult` and the like) is not required. The constraint targets behaviour (logic classes), not
-  data types. The move should be almost entirely mechanical: file moves, project wiring, a namespace rename; no redesign, no new seams unless a
-  compile edge forces one.
-- **2026-11-26, DTO rule (owner; refines the entry above):** a build/test DTO moves with the area when the move is low friction, i.e. all its
-  users end up at or above the new project and the only fixes are mechanical (references, `using`, IVT). A DTO whose move would need more than
-  mechanical fixes (a user pinned below the new project, a seam, a type split) stays where it is in this plan.
-- **2026-11-26, Q5 Area 2 namespace (owner):** keep `RoslynSentinel.Engines.Basic` during the moves; one `ChangeNamespace` to the new project's
-  namespace in the final rename step. (Namespace-sensitive test: `Tests.Server/ToolResultMarshallerDetachedTests.cs:186-198` uses fully qualified
-  `RoslynSentinel.Engines.Basic.*` names; `ChangeNamespace` rewrites references.)
-- **2026-11-26, Q4 partial (owner):** the worktree harness gets a `Git.*` sub-namespace and its folder is renamed to match. Folder/namespace
-  spelling open as Q30 (a folder named `Worktree` collides with the harness-clone exemption).
-- **2026-11-26, Q29 one project (owner):** Build and RunTest go into ONE production project and ONE test project. Why: `TestRunEngine` takes
-  `BuildGate` (`TestRunEngine.cs:221`) and `TestInstanceLauncher` calls `BuildEngine.RunFullBuildAsync` (`:318`), so two projects would stack
-  (Basic <- Build <- TestRun) and a Build change would still select the TestRun tests; the split would save only the Build fixtures (about 48 s) on a
-  TestRun-only change. A later split is a possible follow-up (Out of scope).
-- **2026-11-26, Q30 worktree harness spelling (owner):** folder `RoslynSentinel.Git/Worktrees/`, namespace `RoslynSentinel.Git.Worktrees`. Why: a
-  folder named `Worktree` matches the `[\\/]Worktree[\\/]` harness-clone exemption in `.claude/hooks/enforce-dogfood.ps1` (`:632,999,1035,1089,1417,1451`)
-  and CLAUDE.md's "exclude */Worktree/" rule; the plural does not. Route: same-project `MoveFile` folder pair `GitWorktree` -> `Worktrees`, then
-  `ChangeNamespace(matchFolder: true)` on it, after the parent `ChangeNamespace` call.
-- **2026-11-26, Q6 hint text (owner): move verbatim, extract in this plan's last steps.** Why (owner): the bulk of the work (the moves) does not wait on
-  writing the text pins. The moves carry the about 20 `ToolCallHint`/tool-name sites unchanged; after the moves and renames, golden pins through the
-  tool classes, then the extraction to a tool-side renderer (design: Q33, inventory: Q34).
-- **2026-11-26, Q7 tests that move (owner):** only the OutOfProcess (process-spawning) fixtures whose subject is the area, tool-level ones included.
-  The in-process area tests (Tests.Basic, `Tests/BuildResultProjectorTests`) stay and keep running at every task end; their projects gain a reference.
-- **2026-11-26, observation (owner):** having everything in Common masked a coupling issue: engines throw `ToolException`s and build tool-surface text
-  (`ToolCallHint`, tool names, the tool surface's `isCallable` predicate) because Common lets every layer reach tool-layer concepts. The project splits
-  surface it; the hint extraction (Q33) is where this plan meets it. Owner, same day: this is an unseen benefit of the splits; the masked coupling has
-  likely added complexity and amplified the blast radius of changes. The closing docs step adds this lesson to
-  `reference_splitting_functionality_out_of_common.md` (expect masked coupling; record each instance as a finding with its own step or proposal).
-- **2026-11-26, Q35 scope (owner):** the `ToolException` fix (engine-layer exception family, rename, Common's 21 throws, the other roughly 138 engine
-  `ToolCallHint` sites) is its own proposal, written at this design's finalize step from the Q39 evidence. This plan keeps the existing exception base
-  and builds only the Build/RunTest facts-plus-builder slice, in the shape that proposal can adopt.
-- **2026-11-26, root cause (owner):** the `isCallable`-into-engine pattern likely came from "the engine knows exactly what went wrong and how to resolve
-  it, so let it write the hint". That inverted the layering: the engine reports what went wrong and which kind of next step resolves it (facts,
-  enums); only the tool layer knows the caller's tool surface and names tools. Design rule for Q37/Q38 and the proposal: engines never take
-  `isCallable` or call `ToolCallHint`.
-- **2026-11-26, roadmap first (owner):** the work is too wide for one plan. Order of work: (1) review the existing plans and proposals in this
-  area; (2) survey Common and the engines for the same coupling issues, by area; (3) write a roadmap (master plan) that ties the sub-plans together,
-  with a coverage ledger for every finding of this design session; (4) tackle areas in order of complexity, easier splits and fixes first, so later
-  ones get easier. Owner lean: implement the existing plans and fix the existing issues first, so the BuildTest move comes last and is clean and
-  mechanical. This reverses Q6's order (extraction now precedes the move). Planner boundary, proposed and not yet confirmed: only work that touches the
-  Build/RunTest files gates the move; the repo-wide exception fix does not.
-- **2026-11-26, Q3 names (owner):** `RoslynSentinel.Engines.BuildTest` and `RoslynSentinel.Tests.BuildTest` (prefix-covered by the server-source lists;
-  no `Tests` in the production name, so the ratchets scan it).
-- **2026-11-26, Q8 (owner):** `RepoPathWorktreeTests` moves from Tests.Git to Tests.BuildTest (subject is Build/RunTest's `repoPath` handling).
-- **2026-11-26, Q9 (owner):** one `MoveMember` moves `RemoveInheritedMsBuildPins` and `MsBuildPinnedVariables` from `BuildIsolation` to a new static
-  class `MsBuildPins` in Engines.Basic, before the project move.
-- **2026-11-26, Q10 (owner):** the owner is PRESENT during the run; the dispatcher may stop and ask at a decision point.
-- **2026-11-26, investigations Q11-Q15 settled (explore, evidence in the agents' reports):**
-  - Q11: `RemoveInheritedMsBuildPins` (`BuildIsolation.cs:45-51`) depends only on `MsBuildPinnedVariables` (`:34-38`); one `MoveMember` with both
-    names moves them with call-site updates. Callers: `SolutionRestore.cs:70` (stays), `BuildEngine.cs:389`, `TestRunEngine.cs:582`,
-    `TestInstanceLauncher.cs:155`; tests `Tests/TestSolutionFixture.cs:206`, `LoadSolutionForceReloadRestoreIntegrationTests.cs:93`,
-    `LoadSolutionHandWrittenCsprojRestoreIntegrationTests.cs:121`, `BuildIsolationTests.cs:67,74,76,82`. Source-text asserts at
-    `BuildIsolationTests.cs:102-103` (`Does.Contain("BuildIsolation.RemoveInheritedMsBuildPins(")`) need a hand edit in the same slice. No existing
-    class owns MSBuild pin knowledge. Home: Q9.
-  - Q12: no `GetService` resolves the three engines; constructor users are `WorkspaceTools.cs:46` and `WorkspaceBuildTestService.cs:24` (required),
-    `WorkspaceHealthMiscService` (falls back to `new BuildEngine`), `AdminTools.cs:36` (optional `TestInstanceLauncher`). `AddRoslynSentinelToolServicesBasic`
-    (`Tools.Basic/ToolServiceCollectionExtensionsBasic.cs:26`) reaches both production hosts (via `ServiceRegistrationExtensionsBasic.cs:396`),
-    `TestEngines.CreateProvider` (`TestEngines.cs:37`) and both `ToolClassRegistration*Tests`. `ValidateOnBuild` hosts that fail loudly if a
-    registration is missing: `ServerStdio.cs:95`, `ServerHttp.cs:65`, `ToolSurfaceEmptyCollectionTests.cs:137`, `ToolSurfaceGolden.cs:95`,
-    `ToolClassRegistrationTests.cs:41`, `ToolClassRegistrationAdvancedTests.cs:43`. Calling the new extension from `Engines.Advanced` is a sibling edge
-    (forbidden).
-  - Q13: `ToolErrorMapper` (`ToolException.cs:323-394`) names none of the build/test exceptions; `BuildNotRunException`, `TestRunNotRunException`,
-    `ToolTimedOutException` (only `BuildEngine.cs:402`), `NoProjectsException` (only `BuildEngine`, `TestRunEngine`) and the enums `TestOutcome`,
-    `TestResultsFilter`, `TestSuite` have no Common user; all are movable mechanically (they share `ToolException.cs` / `ToolEnums.cs`, so a `MoveType`
-    split first).
-  - Q14: edits needed: `ErrorPolicyKindRatchetTests.cs:26` (`ScannedProjects`, else `MinimumKindSites = 194` loses 3 sites), `BareFileWriteRatchetTests.cs:50,52,54,56`,
-    `BuildIsolationTests.cs:88,89,91,102`; regenerate `docs/generated/architecture_projects.md` (`ArchitectureDocFreshnessTests`) and
-    `docs/generated/todo_markers.md`; `RoslynSentinel.slnx`. Prefix-covered, no edit: `FirstMatch`, `Whitespace`, `NewlineLiteral`, `StaleReadPolicy`,
-    `EnvVarDeclarationGuard`, `TestPlacement`, `ServerBinaryStaleness.cs:44-52`, `scripts/server-source-paths.txt:8`, `TestInstanceLauncher.GetSourceRoots`.
-    Name hazard: ratchet exclusions use `Contains("Tests")`; a production project name containing `Tests` would be silently unscanned.
-    `configuration.md` keys `FullSuiteStalenessOptions` by class, not assembly; `StartupSettings.Discover` walks references, so the moved group is found.
-  - Q15: no moving type is used by Engines.Advanced, Tools.Advanced, Tools.Experimental, AgentLoop, Utilities.* or Git; `BuildGate*` users outside
-    the set: only `IdleRestartMonitor.cs:83` (Server.Advanced).
-  - New csproj carries `<Using Include="RoslynSentinel.Common" />`, `System.Management`, IVT to Tests.Tools.Basic/Tests.Basic (`Engines.Basic.csproj:20,11,24-25`);
-    internals used by tests: `TestInstanceLauncher.cs:355,540,748`.
+- **2026-11-26, constraint (owner):** no new functionality goes into Common for lack of a home.
+- **2026-11-26, goal (owner):** focused single-responsibility projects; the new project owns the whole build/test-run responsibility.
+- **2026-11-26, mechanics (owner):** file moves, project wiring, a namespace rename; no redesign, no new seams unless a compile edge forces one. A
+  build/test DTO moves with the area when only mechanical fixes are needed.
+- **2026-11-26, Q3 names (owner):** `RoslynSentinel.Engines.BuildTest` (the test-project name is superseded by M1).
+- **2026-11-26, Q5 namespace (owner):** keep the old namespaces during the moves; one rename step afterwards.
+- **2026-11-26, Q7 tests that move (owner):** only the `OutOfProcess` fixtures whose subject is the area, tool-level ones included. In-process area
+  tests stay and gain a reference.
+- **2026-11-26, Q8 (owner):** `RepoPathWorktreeTests` moves to the area test project.
+- **2026-11-26, Q9 (owner):** `MoveMember` moves the MSBuild pin members from `BuildIsolation` to a new static class `MsBuildPins` in Engines.Basic,
+  before the project move.
+- **2026-11-26, Q10 (owner):** the owner is present during the run.
+- **2026-11-26, Q29 (owner):** one production project and one test project for Build and RunTest.
+- **2026-12-12, resumed as roadmap Phase 4.3 (planner).** The first draft's rename and hint-extraction work (Q2, Q6, Q30, Q33-Q38) is done elsewhere.
+- **2026-12-12, order against Phase 4.0b (owner):** the 4.0b Common namespace sweep runs after this move.
+- **2026-12-12, M1 (owner; reopens Q3's test name):** `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` stays as the area test project.
+- **2026-12-12, M2 (owner):** `RepoPathWorktreeTests` and `BuildDiagnosticsAttributionFindingsTests` move to the area test project, an approved
+  exception to the Phase 5.2b rule (service tests in `*Service` test projects).
+- **2026-12-12, M3 (owner):** this move runs before `plan_concurrent_runtest_solution_scope.md` and the Build/RunTest `TODO.md` lines.
+- **Readiness (plan-design): independent review clean at 9a8e4819** (2026-12-12; one blocker and six fixes applied, then re-checked).
+
+Implementer defaults (planner):
+- Q9 covers both `RemoveInheritedMsBuildPins` overloads, `MsBuildPinnedVariables` and `DisableNodeReuseVariable`; leaving the constant behind would
+  make Engines.Basic reference the new project.
+- `BuildResultProjector` moves. The hint, detail and `TestRunFileStore` types move with the engines that own them.
+- `BuildNotRunException`, `TestRunNotRunException`, `TestOutcome`, `TestResultsFilter`, `TestSuite` move and take the new namespace.
+  `ToolTimedOutException`, `NoProjectsException`, `BuildResult`, `BuildVerifyLevel`, `TestRunRetentionOptions`, `ChildProcessCapture` stay.
+- DI: new `AddRoslynSentinelEnginesBuildTest()`, called from `AddRoslynSentinelToolServicesBasic`.
+
+## Current design
+
+Built: `Engines.BuildTest` (19 moved files plus 5 `Common` types) above `Engines.Basic`; `MsBuildPins` in `Engines.Basic`; 5 fixtures into
+`BuildRunTest`. Left out: tool, service, renderer and `CallArgs` code; any wire or schema change. Checklist exceptions: M2 only.
+
+Simplest alternative (checklist item 7): leave the five build/test types in `Common` and skip step 3. Rejected: the owner's DTO rule moves them when
+the fix is mechanical. The split was rehearsed for two of the five and their move not at all; step 6 leaves a type in `Common` if it is not.
 
 ## Execution rules
 
-To be written in phase 7 (copy and adapt from the reference doc's Execution rules).
+Run mode: Batched (`implement-plan` allows Direct only for up to 4 steps without a senior). Batch A = steps 1-4 (preparation), batch B = steps 5-8
+(the moves), each with one orchestrator that dispatches `implementer-senior` serially; step 9 is the main session's. Nothing pairs: one loaded
+solution, serial edits.
+
+- Implementer briefs ask for the edits and `Build` only. Every `RunTest` line in a "Done when" is run by the orchestrator.
+
+- One commit per step at `Build(level: fullBuildThrowaway)` 0 errors, with a `Plan: plan_isolate_build_test_area_into_own_project` trailer; the last
+  carries `Closes:`.
+- Before step 2: `ListAgents`, then `HOLD` on the files of the move set and the five fixtures to any session editing them; `RELEASE` after step 8.
+- `CreateProject`, `ChangeNamespace` and `MoveType` are gated: `McpToolsetControl(names: [...], enabled: true)` first.
+- After any `.csproj` or `.slnx` edit: `LoadSolution(forceReload: true)`.
+- Every `MoveFile` uses `namespaceHandling: keep` and runs once with `dryRun: true` first. A refusal that the step's Defaults do not cover is a
+  RESCOPE.
+- Undo a bad step with `UndoChange(changeId)`, not by hand.
+
+| Step | Files | Edits / call sites | Projects | Lane |
+| --- | --- | --- | --- | --- |
+| 1 | 0 | 0 | 4 test projects | orchestrator |
+| 2 | 12 | 1 `MoveMember` (18 sites) + 3 small edits | 5 | implementer-senior |
+| 3 | 7 | 5 `MoveType` | 1 | implementer-senior |
+| 4 | 3 | 3 | 2 | implementer-senior |
+| 5 | about 19 | project + 13 references + 4 grant/using items | 16 | implementer-senior |
+| 6 | 24 moved + 5 test files | 1 `MoveFile` + ratchet lists | 4 | implementer-senior |
+| 7 | about 65 | 2 `ChangeNamespace` | 10 | implementer-senior |
+| 8 | 6 | 1 `MoveFile`, 1 `ChangeNamespace`, 1 new file | 4 | implementer-senior |
+| 9 | docs | - | - | main session |
+
+## Tests
+
+No new tests: the change is a mechanical move and existing tests cover the behaviour. Pass criterion everywhere: 0 failures.
+
+| Behaviour | Test (existing) | Layer | Asserts |
+| --- | --- | --- | --- |
+| Child `dotnet` processes still strip the MSBuild pins | `BuildIsolationTests`, `RunTestMsBuildPinStripTests` | engine | environment entries; listed callers name `MsBuildPins` |
+| Hosts still resolve the Build engines | `ToolClassRegistrationTests`, `ToolClassRegistrationAdvancedTests` | server | provider validates on build |
+| Area fixtures all run with the area | counts rule (step 8) | - | summed test count unchanged |
+| Ratchets still cover the moved code | `BareFileWriteRatchetTests`, `ErrorPolicyKindRatchetTests`, `OperationResultCodeSweepTests`, `FactRendererCoverageTests`, `TestNamespaceRatchetTests`, `IntentSelectionBanTests`, `ArchitectureDocFreshnessTests` | - | existing assertions |
 
 ## Steps
 
-To be written in phase 7 (reference doc Step template).
+Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Tools.Basic.BuildRunTest`.
+
+### Step 1 - Baseline counts
+- Files: none (the numbers go into this step's text).
+- Depends on: none
+- Effect: text-neutral.
+- Change: at the start commit run, one at a time, `RunTest(scope: project, suite: full)` on the area project, `RoslynSentinel.Tests.Tools.Basic`,
+  `RoslynSentinel.Tests.Engines.Basic` and `RoslynSentinel.Tests.Services.Basic`; record commit, total, passed, skipped and wall per project here.
+- Done when: the four rows are recorded and each run has 0 failures.
+- Defaults: a failure is re-run alone once; if it still fails, stop and report it before any move.
+- Effort: S
+
+### Step 2 - MSBuild pins into `MsBuildPins`
+- Files: `RoslynSentinel.Engines.Basic/MsBuildPins.cs` (new), `BuildIsolation.cs`, `RoslynSentinel.Tests/TestSolutionFixture.cs`,
+  `RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildIsolationTests.cs`; the other call sites are rewritten by the tool.
+- Depends on: 1
+- Effect: text-neutral.
+- Change:
+  1. `CreateFile` `MsBuildPins.cs`: `using System.Diagnostics;`, namespace `RoslynSentinel.Engines.Basic`, empty `public static class MsBuildPins`.
+  2. `UsingDirective(add, RoslynSentinel.Engines.Basic)` on `TestSolutionFixture.cs`.
+  3. `MoveMember(sourceFilePath: RoslynSentinel.Engines.Basic/BuildIsolation.cs, sourceClassName: BuildIsolation, targetClassName: MsBuildPins, memberNames: ["MsBuildPinnedVariables",
+     "DisableNodeReuseVariable", "RemoveInheritedMsBuildPins(ProcessStartInfo)", "RemoveInheritedMsBuildPins(IDictionary<string, string?>)"])`.
+  4. In `BuildIsolationTests.cs` (source-text test, about `:91-107`) change the expected string `BuildIsolation.RemoveInheritedMsBuildPins(` to
+     `MsBuildPins.RemoveInheritedMsBuildPins(`, and `BuildIsolation.MsBuildPinnedVariables` in the failure message below it to
+     `MsBuildPins.MsBuildPinnedVariables`.
+- Done when: `Build` 0 errors; `RunTest(scope: project, scopeName: <area project>, suite: full, filter: "FullyQualifiedName~BuildIsolationTests")`
+  passes.
+- Defaults: unspecified behaviour is a RESCOPE.
+- Effort: S
+
+### Step 3 - Split the five `Common` types into their own files
+- Files: `RoslynSentinel.Common/ToolException.cs`, `ToolEnums.cs`; new `BuildNotRunException.cs`, `TestRunNotRunException.cs`, `TestOutcome.cs`,
+  `TestResultsFilter.cs`, `TestSuite.cs`.
+- Depends on: none
+- Effect: text-neutral.
+- Change: five `MoveType(destination: ownFile)` calls, one per type. The tool also re-wraps a few one-line properties in the source file (whitespace
+  only; INBOX 2026-12-12 22:19).
+- Done when: `Build` 0 errors; `Git(diff)` of the two source files shows only removals and whitespace.
+- Defaults: keep the tool's formatting.
+- Effort: S
+
+### Step 4 - DI registration of the three engines
+- Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBuildTest.cs` (new), `EngineServiceCollectionExtensionsBasic.cs`,
+  `RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`.
+- Depends on: 1
+- Effect: text-neutral.
+- Change:
+  - New file: `using RoslynSentinel.Engines.Basic;`, namespace `Microsoft.Extensions.DependencyInjection`, a one-line summary, and
+    `public static class EngineServiceCollectionExtensionsBuildTest` with
+    `public static IServiceCollection AddRoslynSentinelEnginesBuildTest(this IServiceCollection services)` that calls `AddSingleton<BuildEngine>()`,
+    `AddSingleton<TestRunEngine>()`, `AddSingleton<TestInstanceLauncher>()` and returns `services`.
+  - Remove those three registrations from `AddRoslynSentinelEnginesBasic` (about `:42,75,76`).
+  - In `AddRoslynSentinelToolServicesBasic`, after `services.TryAddSingleton(WriteToolAdviceHelper.WithAllToolsExposed());`, call
+    `services.AddRoslynSentinelEnginesBuildTest();`.
+  - All three in one `ReplaceSnippet` `batchEdits` call after the new file.
+- Done when: `Build` 0 errors; `RunTest(scope: project, suite: fast)` on `RoslynSentinel.Tests.Tools.Basic`,
+  `RoslynSentinel.Tests.Tools.Advanced`, `RoslynSentinel.Tests.Server` and `RoslynSentinel.Tests.Harness` passes.
+- Defaults: a test host that fails to resolve one of the three engines gets an `AddRoslynSentinelEnginesBuildTest()` call, listed in the report.
+- Effort: S
+
+### Step 5 - Create `Engines.BuildTest` and wire it
+- Files: `RoslynSentinel.Engines.BuildTest/RoslynSentinel.Engines.BuildTest.csproj` (new), `RoslynSentinel.slnx`, the consumer `.csproj` files below.
+- Depends on: 4
+- Effect: text-neutral.
+- Change:
+  - `CreateProject(projectName: RoslynSentinel.Engines.BuildTest, projectType: classlib)`, then `DeleteFile` its `Class1.cs`.
+  - Replace the template csproj: copy the `PropertyGroup` of `RoslynSentinel.Engines.Basic.csproj` (`net10.0`, `ImplicitUsings`, `Nullable`,
+    `EnforceIntentSelection`, `Configurations`); `PackageReference System.Management 11.0.0`; `ProjectReference` to `Common`, `Git`, `Engines.Core`,
+    `Engines.Basic`; `Using` for `RoslynSentinel.Common`, `RoslynSentinel.Common.Utilities`, `RoslynSentinel.Engines.Basic`;
+    `InternalsVisibleTo` for `RoslynSentinel.Tests.Tools.Basic`, `RoslynSentinel.Tests.Tools.Basic.BuildRunTest`, `RoslynSentinel.Tests.Engines.Basic`.
+  - `RoslynSentinel.slnx`: give the new project the `DebugVisualStudio|*` -> `Debug` mapping its `Engines.Core` entry has.
+  - Add a `ProjectReference` to it in: `Services.Basic`, `Tools.Basic`, `Rendering`, `Server.Advanced`, `Tests`, `Tests.Support.Basic`,
+    `Tests.Engines.Basic`, `Tests.Server`, `Tests.Services.Basic`, `Tests.Tools.Basic`, `Tests.Tools.Basic.BuildRunTest`, `Tests.Tools.Advanced`,
+    `Tests.Asyncify` (all `RoslynSentinel.` prefixed).
+  - `InternalsVisibleTo`: `RoslynSentinel.Common.csproj` -> `RoslynSentinel.Engines.BuildTest`; `RoslynSentinel.Git.csproj` ->
+    `RoslynSentinel.Engines.BuildTest` and `RoslynSentinel.Tests.Tools.Basic.BuildRunTest`.
+  - `BuildRunTest.csproj`: `<Using Include="RoslynSentinel.Tests.Support.Basic" />`.
+  - Regenerate the architecture docs: `pwsh -NoProfile -File scripts/Generate-ArchitectureMap.ps1`.
+- Done when: `LoadSolution(forceReload: true)` loads; `Build` 0 errors.
+- Defaults: unspecified behaviour is a RESCOPE.
+- Effort: S
+
+### Step 6 - Move the production files
+- Files: from `RoslynSentinel.Engines.Basic/`: `TestInstanceLauncher`, `TestRunEngine`, `BuildIsolation`, `BuildEngine`, `KillOnCloseJob`,
+  `TestRunFileStore`, `TestRunResultProjector`, `TestSuiteFilter`, `BuildGate`, `TestInstanceModels`, `BuildGateBusyException`, `TestRunHint`,
+  `TestInstanceHint`, `TestRunOutcome`, `BuildHint`, `BuildGateLease`, `GateBusyDetail`, `EngineServiceCollectionExtensionsBuildTest` (all `.cs`);
+  `RoslynSentinel.Common/BuildModel/BuildResultProjector.cs`; the five files of step 3. Destination: the root of `RoslynSentinel.Engines.BuildTest/`,
+  same file names.
+- Depends on: 2, 3, 5
+- Effect: text-neutral.
+- Change: one `MoveFile` call with all 24 pairs, dry run first. In the same commit:
+  `RoslynSentinel.Tests.Engines.Basic/BareFileWriteRatchetTests.cs` (3 path keys, about `:53,55,57`); in `BuildIsolationTests.cs` the three
+  `TestCase` paths for `TestRunEngine.cs`, `BuildEngine.cs` and `TestInstanceLauncher.cs` (about `:91`, `:92`, `:94`) ->
+  `RoslynSentinel.Engines.BuildTest/...` (the `SolutionRestore.cs` case stays in `Engines.Basic`); add the new project to
+  `ErrorPolicyKindRatchetTests.ScannedProjects`, and its assembly to the lists in `OperationResultCodeSweepTests` (about `:16-32`) and
+  `FactRendererCoverageTests` (about `:16-24`).
+- Done when: `Build` 0 errors; `RunTest(scope: solution, suite: fast, filter:
+  "FullyQualifiedName~Ratchet|FullyQualifiedName~CodeSweep|FullyQualifiedName~Coverage|FullyQualifiedName~Freshness|FullyQualifiedName~IntentSelectionBan")`
+  passes (regenerate the docs first if `ArchitectureDocFreshnessTests` reports them stale), and
+  `RunTest(scope: project, scopeName: <area project>, suite: full, filter: "FullyQualifiedName~BuildIsolationTests")` passes.
+- Defaults: if the dry run refuses one of the five step 3 types because a `Common` file uses it, that type stays in `Common`, reported. A project
+  that fails only for a missing reference to the new project gets the direct `ProjectReference`, reported.
+- Effort: M
+
+### Step 7 - Rename to the new namespace
+- Files: `RoslynSentinel.Engines.BuildTest/` and every file referencing it (65 files in the probe, before the five step 3 types).
+- Depends on: 6
+- Effect: text-neutral.
+- Change: `ChangeNamespace(filePath: "RoslynSentinel.Engines.BuildTest", newNamespace: "RoslynSentinel.Engines.BuildTest")`, dry run first; then
+  `ChangeNamespace` on the single file `EngineServiceCollectionExtensionsBuildTest.cs` back to `Microsoft.Extensions.DependencyInjection`.
+- Done when: `Build` 0 errors; `Search(mode: text, query: "Engines\.Basic\.(Build|TestRun|TestInstance|TestSuite|TestCase|KillOnClose|GateBusy)\w*", includeTests: true)`
+  returns nothing (`MsBuildPins` and `TestProjectDetector` stay and do not match).
+- Defaults: the DI extension keeps namespace `Microsoft.Extensions.DependencyInjection`.
+- Effort: S
+
+### Step 8 - Move the five fixtures
+- Files: `RoslynSentinel.Tests.Tools.Basic/TestInstanceLauncherTests.cs`; `RoslynSentinel.Tests.Engines.Basic/KillOnCloseJobTests.cs`,
+  `TestInstanceLauncherGitStampTests.cs`; `RoslynSentinel.Tests.Services.Basic/RepoPathWorktreeTests.cs`,
+  `BuildDiagnosticsAttributionFindingsTests.cs`; new `LeakDetectorSetUp.cs` in the area project.
+- Depends on: 7
+- Effect: text-neutral.
+- Change: one `MoveFile` call with the five pairs (dry run first) into the area project root; then
+  `ChangeNamespace(filePath: "RoslynSentinel.Tests.Tools.Basic.BuildRunTest", newNamespace: "RoslynSentinel.Tests.Tools.Basic.BuildRunTest")`;
+  then add `LeakDetectorSetUp.cs`: a global-namespace `[SetUpFixture]` deriving `RoslynSentinel.Tests.WorkingDirectoryLeakDetector`, as
+  `RoslynSentinel.Tests.Git/LeakDetectorSetUp.cs` does, without that project's `RepoQueryProvider` install.
+- Done when: `Build` 0 errors; `RunTest(scope: project, suite: full)` on the area project, `Tests.Tools.Basic`, `Tests.Engines.Basic` and
+  `Tests.Services.Basic` passes, and the summed total equals step 1's sum.
+- Defaults: moved fixtures keep their own parallelism attributes; no assembly-level attribute is added. If the leak detector makes an existing
+  fixture fail, delete the new file, add an INBOX line and report.
+- Effort: S
+
+### Step 9 - Docs and close
+- Files: `docs/current/references/reference_architecture_map.md`, `reference_autonomous_run_conventions.md`,
+  `reference_splitting_functionality_out_of_common.md`, `docs/generated/`, the roadmap, `plan_concurrent_runtest_solution_scope.md`, this plan.
+- Depends on: 8
+- Effect: text-neutral.
+- Change:
+  - Architecture map: the new project in the Layers table.
+  - "Which tests to run": the Build/RunTest area line becomes `RoslynSentinel.Engines.BuildTest`, `MsBuildPins` (`Engines.Basic`) and
+    `ChildProcessCapture` (`Common`) -> the area project.
+  - `proposal_isolate_heavy_test_areas_by_project.md`: Progress row "Area 2" -> done with the commit hashes, and one note in its Area 2 section that
+    the pin helper went to `MsBuildPins` and `TestProjectDetector` stayed, both in `Engines.Basic`, not `Common`.
+  - Roadmap Appendix line on `BuildToolResultShapeTests`: record it as not borne out (its tests use `quickBuild` only; grounding 2026-12-12).
+  - Splitting reference, Gotchas: `MoveMember` with a fully qualified call site; register-before-move for DI; wire transitive consumers first; the
+    misleading CS0122 on a missing grant.
+  - Concurrent RunTest plan: one Status-line note that its `Engines.Basic` anchors are now in `Engines.BuildTest`.
+  - Roadmap: Phase 4.3 section, Progress row and Status (re-read first and tell the peer session that owns the 4.0b parts).
+  - `Build(level: fullBuildThrowaway)`; on the final commit
+    `scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot <scratch root>\wt-buildtest-close -Ref <commit> -Suite fast -Projects` with the test projects
+    covering a changed production project (`RoslynSentinel.Tests`, `RoslynSentinel.Tests.Engines.Basic`, `RoslynSentinel.Tests.Server`,
+    `RoslynSentinel.Tests.Services.Basic`, `RoslynSentinel.Tests.Tools.Basic`, `RoslynSentinel.Tests.Tools.Advanced`,
+    `RoslynSentinel.Tests.Asyncify`, `RoslynSentinel.Tests.Harness`, `RoslynSentinel.Tests.Git`; the `Git.csproj` edit only adds grants, so the Git
+    area gets no `full` run), and
+    `RunTest(scope: project, scopeName: <area project>, suite: full)`; `scripts/Test-GuidanceHygiene.ps1`;
+    then restart this session's server and check one `Build(level: quickBuild)` and one filtered `RunTest` on the new binary.
+  - `SendMessage` the sessions holding RunTest plans that the files moved; `RELEASE` the holds.
+- Done when: 0 errors, 0 failures, both live calls succeed, the plan is moved to `plans/closed/` with its commit hashes.
+- Defaults: the nightly after the close is the solution-wide full run; no other solution-wide `suite: full` run.
+- Effort: S
 
 ## Out of scope
 
-- Area 3 (PersistentWorkspaceManager test-side work).
-- The selection rule, the watch-list file, the nightly run and the debt check (nightly plan).
-- Any tool class split, new `[McpServerTool]`, wire text, DTO property or tool schema change.
-- Splitting Build and RunTest into separate projects (Q29; possible follow-up).
+- Area 3 (PersistentWorkspaceManager test-side work) and affected-test selection ([plan_runtest_affected_selection.md](plan_runtest_affected_selection.md)).
+- Any tool class split, new tool, wire text, DTO property or tool schema change.
+- Splitting Build and RunTest into separate projects (Q29).
+- Pre-existing `TODO` markers in the moved files (they move with them).
 
 ## Risks and open decisions
 
-Question inventory (phase 3, 2026-11-26). Numbers are fixed.
-
-Owner decisions:
-- Q33 hint extraction design (written up in chat 2026-11-26). Owner leaning (2026-11-26): option B, reshaped: an engine-layer exception family
-  (working name `EngineException`) carrying typed facts instead of the misnamed `ToolException` in Common; Build/RunTest result DTOs carry facts; a
-  tool-layer `BuildTestHintBuilder` (Tools.Basic) turns exceptions and DTOs into the wire text. Raises Q35-Q38 once investigation Q39 is back.
-- Q35 scope of the `ToolException` -> engine-exception fix: repo-wide in this plan, or a separate proposal with Build/RunTest as the first adopter.
-- Q36 settled by evidence (Q39): the exception base stays in Common while Common throws it (21 sites: `DiffEngine`, `DocumentLookup`,
-  `NameTargetLookup`, `PersistentWorkspaceManager`, `SnippetErrorFormatter`); a base in Engines.Basic would be invisible to Common. Build/test-specific
-  types (`BuildNotRunException`, `TestRunNotRunException`, `BuildGateBusyException`, `TestInstanceException`) live in Engines.BuildTest (Q31).
-- Q37 fact shape on exceptions: typed subclasses with fact properties (pattern-matched by the builder) vs one type with a key enum plus a facts record.
-- Q38 render point: one tool-side mapping helper replacing the 8 catch bodies, so each catch site is a single call.
-
-Investigation Q39 done 2026-11-26: `ToolException` (`Common/ToolException.cs:13`, abstract, `ErrorCode`/`Category`/`StructuredDetail`) has 17 sealed
-subclasses there plus 5 elsewhere; throws: Engines.Basic 323, Engines.Advanced 234, Common 21, Tools.Basic 8, Tools.Advanced 1, Git/Server/AgentLoop/
-Utilities 0. Base type: 93 references in 7 projects; family names: 1,747 text matches in 250 files; 623 exact-type test asserts. No reflection or wire
-pin on type names (`ResultError` carries only the code); `ErrorPolicyKindRatchetTests.cs:115-120` matches the literal `"ToolNotFoundException"`.
-`EngineError`/`EngineErrorCode` (`Common/EngineError.cs`) is a leftover of the deleted `EngineResultWrapper`, not an engine-exception precursor.
-`ToolErrorMapper` has no hint logic. 152 `ToolCallHint.` text matches across `Engines.*` (14 call sites in the build/test files; an earlier looser
-count said 29): the coupling is repo-wide.
-Prior decisions: typed exceptions are the single error carrier (`plan_error_codes_follow_cause.md`, `proposal_throw_typed_exceptions_not_failure_results.md`);
-`plan_shared_tool_execution_pipeline.md` (DRAFT) plans a central `FromException` helper (its step 14i), the same idea as Q38. Pre-existing finds:
-`BuildEngine.cs:299` message does not match its cause; `TestInstanceException` NotFound carries no `MissingTargetKind`; the gate-busy re-wraps
-(`BuildEngine.cs:333-336`, `TestRunEngine.cs:223-226`) drop `BuildGateBusyException`'s facts.
-
-Investigation Q34 done 2026-11-26: 24 sites S1-S24 (14 `ToolCallHint` calls, 7 plain tool-name texts). Channels: exception message 15 (+5 that name
-only parameters), result DTO field 5 (`BuildResult.Detail`, `TestRunResult.Detail`, `ProjectTestSummary.Detail`, `LaunchedTestInstance.HowToCall`),
-returned string appended by the tool 3 (`TestSuiteFilter.ZeroMatchHint`, `AllSkippedNote`, `FullTestMarkerStore.Describe`), Finding 1
-(`FullTestMarkerStore.StaleFindings`, used by `GitTools.cs:224`). No generic hint-key mechanism exists; `GitHintText` is Git-specific code (shape
-reusable). Error code alone cannot pick the hint (same code, different hint per site). Engine-internal re-wraps: `TestInstanceLauncher.cs:320-323`,
-`TestRunEngine.cs:166-170`. Tool catch sites: `WorkspaceBuildTestService.cs:125,338,480,484,574,578`, `WorkspaceHealthMiscService.cs:176`, `AdminTools.cs:486`.
-Existing full-text goldens: `SurfaceAwareHintsBuildTestingTests` (S1, S2 two variants, S4), `FullTestMarkerStoreTests.cs:291` (S23); the rest
-fragment-only or unpinned (S3, S8, S9, S10, S16, S2 variants `:213`/`:221`, S4 BuildNotRun variant).
-
-Investigations: Q11-Q15 settled (Decision). Q16 test inventory: first pass done 2026-11-26 (Tools.Basic OutOfProcess
-area fixtures: `BuildIsolationTests`, `RunTestTests`, `TestInstanceLauncherTests`, `TestInstanceLauncherGitStampTests`, `BuildEngineTests`,
-`BuildCascadeFixtureTests`, `BuildScopeFullBuildTests`, `BuildDiagnosticsAttributionFindingsTests`, `KillOnCloseJobTests`, `RunTestMsBuildPinStripTests`;
-unchecked: `BuildEngineParseTests`, `BuildUnrestoredProjectFindingTests`, `BuildVerificationNotRunTests`, `TestInstanceStopMissTests`, `RunTestMissTests`,
-`LaunchBuildMarkerTests`, `SurfaceAwareHintsBuildTestingTests`; in-process area tests in Tests.Basic and `Tests/BuildResultProjectorTests`; not area:
-`ChildProcessCaptureTests`, `ServerBinaryStalenessGitTests`; `BuildToolResultShapeTests` may build without an OutOfProcess tag, hypothesis). The exact
-list is a plan step (reference Step 13).
-Q17 settled 2026-11-26: no shadowing. The five `Git` symbols in Tests.Git are private methods (`GitCommitHashRaceTests.cs:81` etc.); tests use no
-`Git.X`; Tests.Git declares `RoslynSentinel.Tests.Tools.Basic` and `RoslynSentinel.Tests.Battery.Basic` (30 of 62 files paged).
-
-Probe: Q18 Git rename dry run - done (Problem section): one call, 144 files, validated.
-
-Implementer defaults (no longer open unless the owner reclassifies):
-- Q19 placement above Engines.Basic (`BuildEngine.cs:44` needs `DiagnosticEngine`; "beside" would need a redesign, against the mechanical rule).
-- Q20 `TestProjectDetector` stays in Engines.Basic.
-- Q21 `ChildProcessCapture` stays in Common (generic process plumbing, pinned by `SolutionRestore.cs:91`; not build/test specific).
-- Q22 `BuildResultProjector` (logic; only Tools.Basic and test users) and `FullSuiteStalenessOptions` (only user moves) move to the new project;
-  `BuildResult` and `BuildVerifyLevel` stay (pinned by `DiagnosticReport.cs:135`, `WorkspaceHealthReport.cs:18`).
-- Q23 `System.Management` package moves with `BuildIsolation.cs`.
-- Q24 `BuildIsolation.cs` TODOs (BuildGate types to own file, `:100`, `:414`) out of scope.
-- Q25 route per the reference doc: `CreateProject` + csproj edits, `LoadSolution(forceReload: true)`, `MoveFile` set dry run, real call with
-  `addProjectReferences`/`addInternalsVisibleTo`; `Git.csproj` IVT to the new project for `GitReaders`.
-- Q26 baseline full run before the first move, final full run, outcome classes as in the reference doc.
-- Q27 heads-up messages (no hold) to the owners of `plan_full_suite_nightly_and_tail_shard.md` (watch-list globs `:141-142`),
-  `plan_shorten_verification_loop.md` (`TestSuiteFilter`) and `plan_prebuild_and_idle_stale_server_restart.md` (`IdleRestartMonitor`, `BuildGate.IsBusy`);
-  `HOLD` on the moving files during move slices.
-- Q31 (from Q13) move with the area: `BuildNotRunException`, `TestRunNotRunException` (split out of `ToolException.cs` with `MoveType`) and the enums
-  `TestOutcome`, `TestResultsFilter`, `TestSuite` (out of `ToolEnums.cs`). `ToolTimedOutException` and `NoProjectsException` stay in Common: generic
-  names that the next non-build user would want there.
-- Q32 (from Q12) DI: new `AddRoslynSentinelEnginesBuildTest()` in the new project, called from `AddRoslynSentinelToolServicesBasic` (one point reaching
-  both production hosts, `TestEngines.CreateProvider` and the registration tests); the three registrations leave `AddRoslynSentinelEnginesBasic`.
-  The `ValidateOnBuild` hosts and the full run are the check.
-- Q28 order: Git rename first (it touches 6 Engines.Basic files incl. 3 moving ones), Area 2 moves next, Area 2 namespace rename (if Q5) last.
+- Not rehearsed: `MoveType` for three of the five types and moving the five split files in the set (step 6 has the fallback); the leak detector in
+  step 8 (fallback there).
+- The rehearsal ran only filtered and area tests; step 4 and step 8 run whole projects, and the nightly covers the rest.

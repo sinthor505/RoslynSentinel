@@ -10,7 +10,7 @@
 | Selection rule, plan A: session test-run policy and hook | partial: policy and hook done 2026-12-12; measurement due 2026-12-26 | M |
 | Selection rule, plan B: `RunTest` `affected` test selection | open, not designed | DS |
 | Selection rule, plan C: Tests.Git internal/boundary split | open, after plan B | DS |
-| Area 2 (Build/RunTest project) | open, not designed | DS |
+| Area 2 (Build/RunTest project) | planned ([plan_isolate_build_test_area_into_own_project](../plans/plan_isolate_build_test_area_into_own_project.md), APPROVED 2026-12-12) | M |
 | Area 3 (PersistentWorkspaceManager fixtures) | open, not designed | DS |
 
 ## Motivation

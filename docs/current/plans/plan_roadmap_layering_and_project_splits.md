@@ -20,7 +20,7 @@ commits are in each phase under "Steps".
 | Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 waits for Phase 4.3 | L |
 | Phase 4.2: Build/RunTest extraction ([plan](closed/plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..2729ccdf, closing commit 73196609; Closes plan_build_runtest_facts_extraction) | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
-| Phase 4.3: Build/RunTest move | open; Phases 4.2 and 4.2b done | M |
+| Phase 4.3: Build/RunTest move ([plan](plan_isolate_build_test_area_into_own_project.md)) | plan APPROVED 2026-12-12, not started | M |
 | Phase 4.0b: Common family namespace sweep | partial: hub [plan](plan_common_hub_family_namespace_sweep.md) approved 2026-12-12, runs after Phase 4.3; tool-layer families wait for Phase 6 | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
@@ -328,10 +328,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: M
 
 ### Phase 4.3 - Build/RunTest move
-- Doc: to be rewritten from the on-hold draft (its decisions Q3, Q5, Q7, Q8, Q9, Q29, Q31, Q32 stand).
+- Doc: [plan_isolate_build_test_area_into_own_project.md](plan_isolate_build_test_area_into_own_project.md) (APPROVED 2026-12-12, 9 steps).
 - Depends on: Phase 4.2, Phase 0.1
 - Effect: text-neutral.
-- Change: `RoslynSentinel.Engines.BuildTest` and `RoslynSentinel.Tests.BuildTest`, mechanical route of the splitting reference.
+- Change: `RoslynSentinel.Engines.BuildTest`, mechanical route of the splitting reference; its test project is the existing
+  `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` (owner, 2026-12-12).
 - Done when: counts rule satisfied, full run clean (the nightly run of Phase 1 covers the new projects; no area selection exists, it is parked).
 - Effort: M
 
