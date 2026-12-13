@@ -154,7 +154,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Files: none (tracker only)
 - Depends on: none
 - Effect: none
-- Change: (a) if [part 2 of the Services.Advanced move](plan_move_advanced_services_into_services_advanced.md) is not
+- Change: (a) if [part 2 of the Services.Advanced move](closed/plan_move_advanced_services_into_services_advanced.md) is not
   IMPLEMENTED, stop and report; (b) re-run the dry run facts that matter: the baseline total and file list; (c) list the test
   files that call an envelope-returning method of the 21 classes (`Search(mode: callers)` per method, test projects included),
   sorted by path, with a site count each; exclude the `AddZeroHitEvidence` calls (D8) and the `Tests.Engines.Basic` helper

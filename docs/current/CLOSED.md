@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Services.Advanced extraction, part 2 - resolved (2026-12-13)
+
+Convert the Advanced services to domain results and move them into `Services.Advanced`, part 2 (2026-12-13, approved) - only after part 1, the `Common` namespace sweep and the rewrite tool; its Step 4a re-checks then; effort L - [plan](plans/closed/plan_move_advanced_services_into_services_advanced.md)
+
+Evidence: 00aa43b8, 74deaba4, 1da7e4b1, 813e91e9, 351d1e1a, 8ef0137f, 32858838; plan_move_advanced_services_into_services_advanced
+
 ## Generic Exception error-code sweep in the Basic projects - resolved (2026-12-13)
 
 Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)

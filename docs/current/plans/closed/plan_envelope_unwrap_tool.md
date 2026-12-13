@@ -4,7 +4,7 @@
 
 **Worktree:** `..\RoslynSentinel-wt-envelope_unwrap_tool`
 
-**Part of:** [Services.Advanced move](../plan_move_advanced_services_into_services_advanced.md), its D6 prerequisite.
+**Part of:** [Services.Advanced move](plan_move_advanced_services_into_services_advanced.md), its D6 prerequisite.
 
 ## Problem
 

@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED 2026-12-13. 66cda7ea (Step 1), 6208ddaf (Step 2), 5788357a (Step 3).
 
 **Part of:** [layering roadmap](../plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
-(part 2: [plan_move_advanced_services_into_services_advanced.md](../plan_move_advanced_services_into_services_advanced.md); it also needs
+(part 2: [plan_move_advanced_services_into_services_advanced.md](plan_move_advanced_services_into_services_advanced.md); it also needs
 [plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md)).
 
 ## Problem

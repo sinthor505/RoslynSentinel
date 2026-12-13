@@ -1,7 +1,8 @@
 # Plan: Convert the Advanced services to domain results and move them into `RoslynSentinel.Services.Advanced`
 
-**Status:** IN PROGRESS 2026-12-13. Part 2 (Steps 4-8). Steps 4a-6 done (4: 00aa43b8, 74deaba4, 1da7e4b1; 5: 813e91e9; 6: 351d1e1a
-and the move commit). Every converted failure is now logged by `RunAsync` as `{Tool} failed` (a kept catch logs twice).
+**Status:** IMPLEMENTED 2026-12-13. Part 2 (Steps 4-8): 00aa43b8, 74deaba4, 1da7e4b1 (4), 813e91e9 (5), 351d1e1a, 8ef0137f (6),
+32858838 (7). Verified 0 failures; live calls succeeded on build 8ef0137f (`SubAgent` out-of-run). Every converted failure is now logged by
+`RunAsync` as `{Tool} failed` (a kept catch logs twice). Later: move the service tests into `Tests.Services.Advanced` (I5).
 
 **Step 4a corrections (2026-12-13, at eb60a39e; these override the anchors below):**
 - Step 4: `_logger` restored on the six tool classes (00aa43b8). Dry run: 34 methods convert, 15 refused (`ReturnShapeNotSupported` 6,
@@ -16,13 +17,13 @@ and the move commit). Every converted failure is now logged by `RunAsync` as `{T
   `using RoslynSentinel.Services.Advanced.<Area>;`.
 - Step 7: the Tools row of the architecture map is line 31.
 
-**Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 2 of 2. Part 1
-(Steps 1-3, [plan_extract_advanced_services.md](closed/plan_extract_advanced_services.md)) must be IMPLEMENTED first.
+**Part of:** [layering roadmap](../plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 2 of 2. Part 1
+(Steps 1-3, [plan_extract_advanced_services.md](plan_extract_advanced_services.md)) must be IMPLEMENTED first.
 
 ## Problem
 
 `RoslynSentinel.Services.Basic` holds the Basic `*Service` classes and `Tools.Basic` holds only tool classes and their wiring (roadmap
-Phases 5.1 and 5.2, [plan_move_basic_services_into_services_basic.md](closed/plan_move_basic_services_into_services_basic.md)). The Advanced
+Phases 5.1 and 5.2, [plan_move_basic_services_into_services_basic.md](plan_move_basic_services_into_services_basic.md)). The Advanced
 flavor has no counterpart. Owner request 2026-12-12: do the same for `Tools.Advanced` with a new `RoslynSentinel.Services.Advanced`.
 
 Goal: `Tools.Advanced` holds tool classes (thin, building the envelope), its DI file and types only tools use; services return domain
@@ -56,7 +57,7 @@ Grounding (2026-12-12/13, `explore-tier2` sonnet passes, at or after 3af3afca; n
 - **2026-12-13 D4 (owner, Q3 = A):** a pass-through exception carries a finished `ResultError` to the wire unchanged.
 - **2026-12-13 D5 (owner, Q4):** generator outline approved. Built: `scripts/New-MoveScript.ps1`, `scripts/roslynsentinel-movedriver.ps1`.
 - **2026-12-13 D6 (owner, Q5 = A):** the envelope rewrite gets a tool first:
-  [plan_envelope_unwrap_tool.md](closed/plan_envelope_unwrap_tool.md) (Q6 = A, a separate on-demand tool), which also adds the pass-through
+  [plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md) (Q6 = A, a separate on-demand tool), which also adds the pass-through
   exception. The extraction does not wait for it.
 
 - **2026-12-13 D7 (owner):** prepare and approve this part before its prerequisites land, on condition that Step 4a passes. Readiness
