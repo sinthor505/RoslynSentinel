@@ -1,6 +1,6 @@
 # Plan: Build and RunTest results carry their own failure data; RunTest saves each run to files (Phase 4.2b)
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (cc33f949, 66acd3e8). Ten steps: Build and RunTest return one result
+**Status:** IN PROGRESS 2026-12-12. Steps 1-5 and 7 done (cc33f949, 66acd3e8, 8a4a6054, 64ccaacd, d52bedf8, cbb9689e). Ten steps: Build and RunTest return one result
 each, and RunTest saves every run to files.
 
 **Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2b (Phase 4.1e step 5).
@@ -217,6 +217,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: S
 
 ### Step 3 - Red Build returns the payload alone
+- Done: 8a4a6054
 - Files: `RoslynSentinel.Common/BuildModel/BuildResult.cs`, `RoslynSentinel.Common/OtherDataItem.cs`,
   `RoslynSentinel.Engines.Basic/BuildHint.cs`, `RoslynSentinel.Rendering/BuildHintRenderer.cs`,
   `WorkspaceBuildTestService.cs` (`Build`); tests `BuildHintRendererTests.cs`, `BuildToolResultShapeTests.cs`,
@@ -238,6 +239,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: M
 
 ### Step 4 - Build content
+- Done: 64ccaacd
 - Files: `BuildResult.cs`, `RoslynSentinel.Common/BuildModel/BuildResultProjector.cs` (rename only),
   `RoslynSentinel.Common/ToolParams.cs` (`BuildDescription`), both `ToolSurfaceGolden` folders (Tests.Harness and
   Tests.ModelEval: `_catalog.json` and the per-case `*.txt` hash files).
@@ -254,6 +256,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: S
 
 ### Step 5 - Run file store
+- Done: d52bedf8
 - Files: `RoslynSentinel.Engines.Basic/TestRunEngine.cs` (record members only),
   `RoslynSentinel.Engines.Basic/TestRunFileStore.cs` (new).
 - Depends on: 2
@@ -325,6 +328,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: M
 
 ### Step 7 - Projector: shared budget and inline rules
+- Done: cbb9689e
 - Files: `RoslynSentinel.Engines.Basic/TestRunResultProjector.cs`; tests `TestRunResultProjectorTests.cs`.
 - Depends on: 5
 - Effect: one to three failures arrive with long messages; passed rows carry no output inline.
