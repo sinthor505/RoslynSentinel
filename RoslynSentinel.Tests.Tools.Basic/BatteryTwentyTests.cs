@@ -1109,12 +1109,13 @@ public class BatteryTwentyTests
     // --- RetryFailedChangesTool ---
 
     [Test]
-    public async Task RetryFailedChanges_NoFailedChanges_ReturnsResult()
+    public async Task RetryFailedChanges_NoFailedChanges_IsNotFound()
     {
         UseRealManager();
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.RetryFailedChangesTool(reason: "test message");
-        Assert.That(result.IsError, Is.False); Assert.That(System.Text.Json.JsonSerializer.Serialize(result.SuccessData), Does.Contain("No matching failed changes found in cache to retry.")); // TODO: engine: nothing is retried; this passes on the no-op summary alone
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
     }
 
     // --- GetDiagnosticsTool (consolidated: file, project, solution) ---

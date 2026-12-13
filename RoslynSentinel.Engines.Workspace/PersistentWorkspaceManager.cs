@@ -3300,7 +3300,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         if (toRetry.Count == 0)
         {
-            return new ApplyChangesResult(false, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry.");
+            return new ApplyChangesResult(true, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry. Nothing was written.", RefusalCode: ToolErrorCode.NotFound);
         }
 
         return await ApplyProposedChangesAsync(toRetry, retryCount, staleReadPolicy: StaleReadPolicy.None);
