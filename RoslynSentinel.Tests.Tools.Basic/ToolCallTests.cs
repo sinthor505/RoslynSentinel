@@ -79,4 +79,80 @@ public class ToolCallTests
                 NullLogger.Instance,
                 () => throw new OperationCanceledException()));
     }
+
+    private sealed record HintedPayload(IReadOnlyList<ResponseHint>? ResponseHints) : RoslynSentinel.Common.EngineHints.IHasResponseHints;
+
+    private sealed class RecordingLogger : Microsoft.Extensions.Logging.ILogger
+    {
+        public List<Microsoft.Extensions.Logging.LogLevel> Levels { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Levels.Add(logLevel);
+    }
+
+    [Test]
+    [Description("Run of a call that returns a value is a success result carrying that same instance")]
+    public void Run_Value_IsSuccess()
+    {
+        var payload = new Payload("sync");
+
+        var result = ToolCall.Run<Payload>("test_tool", NullLogger.Instance, () => payload);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.SuccessData, Is.SameAs(payload));
+    }
+
+    [Test]
+    [Description("Run of a call that throws a ResultErrorException returns the carried ResultError instance unchanged")]
+    public void Run_CarriedError_ReturnsSameInstance()
+    {
+        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+
+        var result = ToolCall.Run<string>("test_tool", NullLogger.Instance, () => throw new ResultErrorException(error));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData, Is.SameAs(error));
+    }
+
+    [Test]
+    [Description("A ResultErrorException thrown through RunAsync is returned without being logged as an error")]
+    public async Task RunAsync_CarriedError_IsNotLoggedAsError()
+    {
+        var logger = new RecordingLogger();
+        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+
+        var result = await ToolCall.RunAsync<string>("test_tool", logger, () => throw new ResultErrorException(error));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(logger.Levels, Does.Not.Contain(Microsoft.Extensions.Logging.LogLevel.Error));
+    }
+
+    [Test]
+    [Description("A call that returns a result envelope instead of a payload is reported as an Exception error")]
+    public async Task RunAsync_EnvelopePayload_IsError()
+    {
+        var result = await ToolCall.RunAsync<SentinelCallToolResult<string>>(
+            "test_tool",
+            NullLogger.Instance,
+            () => Task.FromResult(SentinelCallToolResult<string>.Ok("inner")));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+    }
+
+    [Test]
+    [Description("Hints carried by a payload are lifted onto the result envelope as the same list instance")]
+    public async Task RunAsync_PayloadHints_AreOnEnvelope()
+    {
+        var hints = new List<ResponseHint> { new(ResponseHintKind.Caveat, "hint text") };
+        var payload = new HintedPayload(hints);
+
+        var result = await ToolCall.RunAsync<HintedPayload>("test_tool", NullLogger.Instance, () => Task.FromResult(payload));
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Hints, Is.SameAs(hints));
+    }
 }

@@ -9,24 +9,74 @@ namespace RoslynSentinel.Tools.Core;
 public static class ToolCall
 {
     /// <summary>
-    /// Runs <paramref name="call"/> and returns its value as a success result. A thrown exception
-    /// (other than cancellation, which is rethrown) is logged and returned as a failure mapped by
-    /// <see cref="ToolErrorMapper"/>.
+    /// Runs <paramref name="call"/> and returns its value as a success result. A
+    /// <see cref="RoslynSentinel.Common.ErrorVocabulary.ResultErrorException"/> carries a finished error and is
+    /// returned as-is without logging. Any other exception (cancellation is rethrown) is logged and returned as a
+    /// failure mapped by <see cref="ToolErrorMapper"/>. A payload that is a result envelope fails as an exception.
     /// </summary>
     public static async Task<SentinelCallToolResult<T>> RunAsync<T>(string toolName, ILogger logger, Func<Task<T>> call)
     {
         try
         {
-            return SentinelCallToolResult<T>.Ok(await call());
+            return Succeed(await call());
         }
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (RoslynSentinel.Common.ErrorVocabulary.ResultErrorException ex)
+        {
+            return SentinelCallToolResult<T>.Fail(ex.Error);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "{Tool} failed", toolName);
             return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, toolName));
         }
+    }
+
+    /// <summary>
+    /// Synchronous form of <see cref="RunAsync{T}"/>: runs <paramref name="call"/> and folds its outcome the same way.
+    /// </summary>
+    public static SentinelCallToolResult<T> Run<T>(string toolName, ILogger logger, Func<T> call)
+    {
+        try
+        {
+            return Succeed(call());
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (RoslynSentinel.Common.ErrorVocabulary.ResultErrorException ex)
+        {
+            return SentinelCallToolResult<T>.Fail(ex.Error);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Tool} failed", toolName);
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, toolName));
+        }
+    }
+
+    /// <summary>
+    /// Wraps a successful value. A payload that is itself a result envelope throws (the caller must return the
+    /// payload instead). Advice from an <see cref="RoslynSentinel.Common.EngineHints.IHasResponseHints"/> payload is
+    /// lifted onto the envelope's <c>Hints</c>, kept apart from the payload.
+    /// </summary>
+    private static SentinelCallToolResult<T> Succeed<T>(T value)
+    {
+        if (value is IErrorItemsEnvelope)
+        {
+            throw new InvalidOperationException("The call returned a result envelope; return the payload instead.");
+        }
+
+        var result = SentinelCallToolResult<T>.Ok(value);
+        if (value is RoslynSentinel.Common.EngineHints.IHasResponseHints { ResponseHints: { Count: > 0 } hints })
+        {
+            return result with { Hints = hints };
+        }
+
+        return result;
     }
 }
