@@ -505,6 +505,7 @@ public class MemberEditEngine
     /// </summary>
     private static string TypeReplaceRefusalMessage(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
     {
+        // hint-ok: the Member(replace) operation is named in prose in this refusal text; no tool call is built here
         var text = new List<string>
         {
             $"Member(replace) replaces members, not type declarations. '{memberName}' names only type declarations in '{filePath}', so nothing was written.",

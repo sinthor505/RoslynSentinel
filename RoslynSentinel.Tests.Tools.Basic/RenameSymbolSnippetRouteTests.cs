@@ -360,6 +360,8 @@ public sealed class RenameSymbolSnippetRouteTests
 
     [Test]
     [Category("RefactoringSignatureTools")]
+    // MessageTextSubject: the ready call text in the refusal is the behaviour under test; no typed field carries it.
+    [Category("MessageTextSubject")]
     public async Task ProjectNameWithoutTheLinkedFile_RefusesWithAReadyCallPerContainingProject()
     {
         using var workspace = InMemoryWorkspace.Create();

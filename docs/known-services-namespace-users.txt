@@ -63,6 +63,7 @@ RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs
 RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
+RoslynSentinel.Engines.Core/Resolution/MultiVariableFieldGuard.cs
 RoslynSentinel.Engines.Workspace/MutationCircuitBreaker.cs
 RoslynSentinel.Engines.Workspace/OrientationCircuitBreaker.cs
 RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs
