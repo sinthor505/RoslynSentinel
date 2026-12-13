@@ -6,6 +6,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 

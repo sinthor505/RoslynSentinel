@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using Microsoft.CodeAnalysis.FindSymbols;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Basic;

@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RoslynSentinel.Common.Data;
+using RoslynSentinel.Engines.Basic.Data;
 
 namespace RoslynSentinel.Engines.Basic;
 

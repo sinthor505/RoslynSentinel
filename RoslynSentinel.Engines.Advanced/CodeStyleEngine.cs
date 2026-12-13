@@ -5,9 +5,9 @@ using Microsoft.CodeAnalysis.Formatting;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Advanced.Data;
 
 namespace RoslynSentinel.Engines.Advanced;
 

@@ -3,8 +3,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;

@@ -10,13 +10,13 @@ using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

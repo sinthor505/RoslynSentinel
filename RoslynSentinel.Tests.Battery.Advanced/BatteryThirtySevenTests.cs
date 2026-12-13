@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618

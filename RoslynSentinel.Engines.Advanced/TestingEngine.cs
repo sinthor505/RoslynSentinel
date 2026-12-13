@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;

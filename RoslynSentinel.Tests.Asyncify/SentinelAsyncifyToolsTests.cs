@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;

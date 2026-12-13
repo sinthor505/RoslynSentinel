@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common.Data;
+using RoslynSentinel.Engines.Basic.Data;
 
 namespace RoslynSentinel.Engines.Basic;
 

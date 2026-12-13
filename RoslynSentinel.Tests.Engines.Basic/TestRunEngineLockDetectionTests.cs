@@ -1,4 +1,4 @@
-using RoslynSentinel.Common.Data;
+using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

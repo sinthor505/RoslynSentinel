@@ -9,6 +9,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -91,7 +92,7 @@ public class MergedToolDescriptionSyncTests
             mergedText,
             Is.EqualTo(sourceText),
             $"{merged} and {source} must emit the same description. Edit the single shared constant ToolParams.{constant} " +
-            "(RoslynSentinel.Common/ToolParams.cs) and make both tools reference it; do not hand-edit one tool's text.");
+            "(RoslynSentinel.Tools.Core/ToolParams.cs) and make both tools reference it; do not hand-edit one tool's text.");
     }
 
     // ---- 2. intentionally different wrapper text: both must still carry the shared clause ----
@@ -136,7 +137,7 @@ public class MergedToolDescriptionSyncTests
     [TestCaseSource(nameof(SharedClauseCases))]
     public void SharedClause_IsEmittedByBothMergedAndSourceTool(Slot merged, Slot source, string constantName, string clause)
     {
-        string hint = $"Edit the single shared constant ToolParams.{constantName} (RoslynSentinel.Common/ToolParams.cs) and make both " +
+        string hint = $"Edit the single shared constant ToolParams.{constantName} (RoslynSentinel.Tools.Core/ToolParams.cs) and make both " +
             "tools reference it; do not hand-edit one tool's text.";
 
         Assert.That(Emitted(merged), Does.Contain(clause), $"{merged} no longer emits ToolParams.{constantName}. {hint}");

@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 

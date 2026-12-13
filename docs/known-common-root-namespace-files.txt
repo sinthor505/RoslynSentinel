@@ -10,7 +10,6 @@ RoslynSentinel.Common/ApplyChangesResult.cs
 RoslynSentinel.Common/ApplyOutcome.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
 RoslynSentinel.Common/BatchTypes.cs
-RoslynSentinel.Common/CodeTransformCatalogues.cs
 RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
 RoslynSentinel.Common/CompilationWarmupOptions.cs
@@ -124,7 +123,6 @@ RoslynSentinel.Common/ToolException.cs
 RoslynSentinel.Common/ToolGraph.cs
 RoslynSentinel.Common/ToolGuidanceCollector.cs
 RoslynSentinel.Common/ToolOptionAttribute.cs
-RoslynSentinel.Common/ToolParams.cs
 RoslynSentinel.Common/ToolResultMarshaller.cs
 RoslynSentinel.Common/ToolSurface/DefaultToolSchemaPatches.cs
 RoslynSentinel.Common/ToolSurface/IToolSchemaPatch.cs

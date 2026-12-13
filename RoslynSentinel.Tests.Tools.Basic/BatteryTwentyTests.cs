@@ -9,10 +9,10 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
@@ -91,8 +91,8 @@ public class BatteryTwentyTests
     private static IEnumerable<OtherDataItem> OtherItemsOf(SentinelCallToolResult<object> result) =>
         result.SuccessData switch
         {
-            RoslynSentinel.Common.Data.TextSearchResult text => text.OtherData,
-            RoslynSentinel.Common.Data.SymbolListResult list => list.OtherData,
+            RoslynSentinel.Services.Basic.Data.TextSearchResult text => text.OtherData,
+            RoslynSentinel.Services.Basic.Data.SymbolListResult list => list.OtherData,
             _ => null,
         } ?? Enumerable.Empty<OtherDataItem>();
 

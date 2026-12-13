@@ -16,9 +16,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618

@@ -1,5 +1,5 @@
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

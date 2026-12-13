@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 

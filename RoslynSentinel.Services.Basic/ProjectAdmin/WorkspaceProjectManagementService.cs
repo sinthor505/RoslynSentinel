@@ -9,10 +9,10 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 

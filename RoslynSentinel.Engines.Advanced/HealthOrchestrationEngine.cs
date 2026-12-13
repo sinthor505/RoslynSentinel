@@ -4,7 +4,7 @@ using System.Diagnostics;
 using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
+using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Engines.Advanced;

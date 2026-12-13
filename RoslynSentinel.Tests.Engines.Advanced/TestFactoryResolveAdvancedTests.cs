@@ -9,8 +9,8 @@ using System.Reflection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Advanced;
 

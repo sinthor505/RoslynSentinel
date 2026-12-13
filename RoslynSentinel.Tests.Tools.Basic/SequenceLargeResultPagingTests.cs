@@ -150,10 +150,10 @@ public class SequenceLargeResultPagingTests : LargeResultPagingFixtureBase
     public async Task TextSearch_SummaryOnEveryPage()
     {
         var matches = Enumerable.Range(0, RecordCount())
-            .Select(i => new RoslynSentinel.Common.Data.TextSearchMatch(
+            .Select(i => new RoslynSentinel.Services.Basic.Data.TextSearchMatch(
                 new RoslynSentinel.Common.Paths.FilePathWrapper(Path.Combine(_tempDir, $"File{i % 3}.cs"), _tempDir), i + 1, 1, Record("m", i), MatchKind.Literal))
             .ToList();
-        var payload = new RoslynSentinel.Common.Data.TextSearchResult(SummarizeListResult.Build(matches, m => m.FilePath.Absolute), matches, RegexPatternValid: null);
+        var payload = new RoslynSentinel.Services.Basic.Data.TextSearchResult(SummarizeListResult.Build(matches, m => m.FilePath.Absolute), matches, RegexPatternValid: null);
         JsonNode fullSummary = JsonSerializer.SerializeToNode(payload.Summary, Wire)!;
 
         var (resultId, first) = await MarshalAsync(new SentinelCallToolResult<object> { IsError = false, SuccessData = payload });

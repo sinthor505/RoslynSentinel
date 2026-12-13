@@ -9,6 +9,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.RoslynFeatures;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Core;
 using RoslynSentinel.Tools.Experimental;
 
 namespace RoslynSentinel.Tests.Server;

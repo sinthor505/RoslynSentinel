@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using RoslynSentinel.Common.CallGuards;
-using RoslynSentinel.Common.Data;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 

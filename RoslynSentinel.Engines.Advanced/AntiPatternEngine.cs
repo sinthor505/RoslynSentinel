@@ -7,10 +7,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.FindSymbols;
 
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
-using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Advanced.Data;
+using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;

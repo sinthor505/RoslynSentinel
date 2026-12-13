@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

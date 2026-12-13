@@ -3,9 +3,9 @@ using System.Text;
 using System.Xml.Linq;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.BuildTest;

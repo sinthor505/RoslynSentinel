@@ -6,12 +6,13 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Advanced;
 

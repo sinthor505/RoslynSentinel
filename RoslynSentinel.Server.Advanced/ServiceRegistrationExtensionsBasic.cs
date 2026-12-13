@@ -762,7 +762,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                 if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
                     root.TryGetProperty("successData", out var data) &&
                     data.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Common.Data.SymbolListResult.Symbols)), out var symbols) &&
+                    data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Services.Basic.Data.SymbolListResult.Symbols)), out var symbols) &&
                     symbols.ValueKind == System.Text.Json.JsonValueKind.Array &&
                     symbols.GetArrayLength() == 0)
                 {

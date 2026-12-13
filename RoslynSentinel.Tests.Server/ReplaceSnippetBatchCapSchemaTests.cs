@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tests.Server;
 

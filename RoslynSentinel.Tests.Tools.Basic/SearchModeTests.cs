@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tools.Basic;
 
@@ -609,7 +609,7 @@ public class SearchModeTests
             containerName: "NoSuchContainerType");
 
         Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
-        var notes = ((RoslynSentinel.Common.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
+        var notes = ((RoslynSentinel.Services.Basic.Data.SymbolListResult)result.SuccessData!).OtherData ?? new List<RoslynSentinel.Common.OtherDataItem>();
         Assert.That(notes, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(
             i => i.Source == RoslynSentinel.Common.OtherDataItem.Sources.Search && i.Severity == RoslynSentinel.Common.FindingSeverity.Info),
             "the no-declaration explanation is a Search note at Info");
