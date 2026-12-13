@@ -15,6 +15,8 @@ that isolated tests never reach. Falling back when a tool is awkward hides them:
 ## Routes
 
 - **Outside this repo:** Edit/Write/Grep/Read on a `.cs` path outside the repo root is exempt automatically.
+  A sibling worktree named `RoslynSentinel-wt-<slug>` counts as inside the repo. The hook that runs is main's,
+  so it reads the bypass token from main's `.claude/`.
 - **Bash/PowerShell:** put `DeliberateHookBypass: <reason>` in the command (as a comment) or the
   `description`. A bare keyword is still blocked.
 - **Edit/Write/Grep/Read on repo files:** write `.claude/bypass.local.json` (valid 10 minutes):

@@ -8,6 +8,10 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Hook test relied on a missing RoslynSentinel-TestRuns folder - resolved (2026-12-12)
+
+The `git -C <sibling dir sharing repo-name prefix> status` case in `enforce-dogfood.Tests.ps1` now runs on a fixture that creates the folder (plan_worktree_location_check, Step 1).
+
 ## Full-suite staleness warning - resolved (2026-12-12)
 
 Full-suite staleness warning needs investigation (2026-12-12) - scheduled task RoslynSentinel-NightlyFullRun already runs the suite daily at 06:00; the server commit warning still fires after 40 fast runs and in every solution with no marker, with no off switch (options: a Claude Code hook, or silent without a marker); effort S - [finding W17](findings/finding_inbox_triage_2026-12-12.md)

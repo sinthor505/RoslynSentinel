@@ -41,6 +41,7 @@ function Get-FixtureHook([string]$kind) {
         $hookDir = Join-Path $root '.claude\hooks'
         New-Item -ItemType Directory -Path $hookDir -Force | Out-Null
         Copy-Item $dogfoodHook (Join-Path $hookDir 'enforce-dogfood.ps1') -Force
+        Copy-Item (Join-Path $PSScriptRoot 'repo-roots.ps1') $hookDir -Force
         & git -C $root init -q 2>&1 | Out-Null
         if ($kind -eq 'staged') {
             Set-Content -LiteralPath (Join-Path $root 'a.txt') -Value 'x'

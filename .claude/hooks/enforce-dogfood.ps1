@@ -61,9 +61,13 @@ $ErrorActionPreference = 'Stop'
 
 # Top-level so every branch can use it (the git-shell and MCP-Git-commit branches both need
 # to know this repo's root), not just the branch that first happened to need it.
-# TODO: a sibling git worktree of this repo counts as outside it, so built-in reads/edits of its .cs files are allowed.
 # TODO: no rule blocks a shell delete (rm, Remove-Item, del) of a tracked file, although CLAUDE.md forbids it.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\', '/')
+try { . (Join-Path $PSScriptRoot 'repo-roots.ps1') }
+catch {
+    [Console]::Error.WriteLine('enforce-dogfood.ps1: could not load repo-roots.ps1; enforcement SKIPPED for this call.')
+    exit 0
+}
 
 function Deny([string]$reason) {
     Write-BlockLog $reason
@@ -76,7 +80,8 @@ function Deny([string]$reason) {
 # Three routes, none advertised by the block messages themselves (they only point at that doc,
 # so the keyword does not become a reflex):
 #   1. Out-of-repo path: Edit/Write/Grep on a .cs path outside this repo's root needs nothing -
-#      the MCP tools cannot see those files, so blocking them is a false positive.
+#      the MCP tools cannot see those files, so blocking them is a false positive. A sibling
+#      worktree named <repo>-wt-<slug> counts as inside the repo (repo-roots.ps1).
 #   2. Inline keyword (Bash/PowerShell, which have a free-text command/description):
 #      "DeliberateHookBypass: <reason>" in the command (as a comment) or in the description.
 #      The reason is mandatory (3+ chars); a bare keyword is still blocked.
@@ -107,7 +112,7 @@ function Test-PathOutsideRepo([string]$p) {
         $full = [System.IO.Path]::GetFullPath($p).TrimEnd('\', '/')
     }
     catch { return $false }
-    return -not ($full -eq $repoRoot -or $full.StartsWith("$repoRoot\", [StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith("$repoRoot/", [StringComparison]::OrdinalIgnoreCase))
+    return -not (Test-InRepoPath $full)
 }
 
 # Returns $cmd with here-string / heredoc BODIES removed, so prose appended to a doc (which may
@@ -1501,7 +1506,7 @@ to get past this hook.
             # Path-boundary match, not a raw string prefix: "...\RoslynSentinel-TestRuns" must
             # not be mistaken for inside "...\RoslynSentinel" just because the text starts the
             # same way.
-            return -not ($resolved -eq $repoRoot -or $resolved.StartsWith("$repoRoot\", [StringComparison]::OrdinalIgnoreCase) -or $resolved.StartsWith("$repoRoot/", [StringComparison]::OrdinalIgnoreCase))
+            return -not (Test-InRepoPath $resolved)
         }
         # git [global options] <mutating op> - never gets the out-of-repo pass: add, commit, revert, stash (except
         # list/show), worktree add/remove/prune/move/lock/unlock/repair, and tag that creates or deletes (read-only
@@ -1548,7 +1553,7 @@ status, log, diff, stage/add, commit (incl. amend) and revert are covered by the
   GitRemote(operation: "worktree", action: "add", worktreePath: "<absolute, outside the repo>", branchName: "...", createBranch: true)
   GitRemote(operation: "worktree", action: "remove", worktreePath: "...")
       # pass discardUncommittedChanges: true only to throw away a dirty worktree
-  (GitRemote is on demand in claude-lean: McpToolsetControl(toolSet: git, enabled: true) first.)
+  (GitRemote is on demand in claude-lean: McpToolsetControl(reason: "...", names: ["GitRemote"], enabled: true) first.)
 
 The Git tool only sees this repo. For a read-only command on another repo, pass its absolute path literally after ``git -C``.
 
@@ -1603,13 +1608,15 @@ Every commit here needs the attribution trailer. Add it to the message:
             $explicitFiles = [string]$toolInput.files   # legacy alias of paths, still accepted
             $explicitPaths = [string]$toolInput.paths
             $scope         = [string]$toolInput.scope
+            # Read the index of the session's checkout (main or a -wt- worktree), which the payload's cwd names.
+            $commitRoot    = if ($payload.cwd -and -not (Test-PathOutsideRepo ([string]$payload.cwd))) { [string]$payload.cwd } else { $repoRoot }
             if (-not $explicitFiles -and -not $explicitPaths) {
                 # amend can legitimately commit nothing new (message-only reword), so an empty
                 # index is only a problem for a non-amend commit.
                 if (-not $scope -and -not $amend) {
                     $staged = $null
                     try {
-                        $out = & git -C $repoRoot diff --cached --name-only 2>$null
+                        $out = & git -C $commitRoot diff --cached --name-only 2>$null
                         # Fail open if git itself failed (not a repo, git missing): an empty
                         # result from a failed call must not read as "nothing staged".
                         if ($LASTEXITCODE -eq 0) { $staged = @($out | Where-Object { $_ }) }
@@ -1636,7 +1643,7 @@ Per CLAUDE.md, list only the files changed in the current session. Nothing was c
                 }
                 elseif ($scope -and $scope -ne 'listed') {
                     try {
-                        $porcelain = & git -C $repoRoot status --porcelain 2>$null
+                        $porcelain = & git -C $commitRoot status --porcelain 2>$null
                         $dirtyCount = ($porcelain | Where-Object { $_ }).Count
                     }
                     catch { $dirtyCount = 0 }

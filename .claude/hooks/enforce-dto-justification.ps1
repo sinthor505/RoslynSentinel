@@ -25,8 +25,8 @@
 #               or '-' diff lines). A type moved into another file counts as new there. Text with no
 #               record|class|struct token exits early.
 #
-# Scope: production .cs paths inside the repo only. Skipped: non-.cs paths; paths outside the repo
-# (Test-PathOutsideRepo); any path with a \Worktree\ segment (harness clone); a bin or obj segment;
+# Scope: production .cs paths inside the repo only (a sibling <repo>-wt-<slug> worktree is inside, see
+# repo-roots.ps1). Skipped: non-.cs paths; paths outside the repo (Test-PathOutsideRepo); any path with a \Worktree\ segment (harness clone); a bin or obj segment;
 # a first segment under the repo root matching ^RoslynSentinel\.Tests; any Samples, TempCheck or
 # DummyConsole segment (matched anywhere in the repo-relative path).
 #
@@ -54,6 +54,11 @@ $ErrorActionPreference = 'Stop'
 
 # This script lives in <repo>\.claude\hooks\.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\', '/')
+try { . (Join-Path $PSScriptRoot 'repo-roots.ps1') }
+catch {
+    [Console]::Error.WriteLine('enforce-dto-justification.ps1: could not load repo-roots.ps1; enforcement SKIPPED for this call.')
+    exit 0
+}
 
 # Service-like suffixes, owner-approved from the DTO-EXEMPT overrides in the journal. 'Source' and 'Handle' are
 # deliberately left out: real data records end in them (TestInstanceBuildSource, RenameSymbolUpdatedHandle, SymbolHandle).
@@ -85,16 +90,22 @@ function Test-PathOutsideRepo([string]$p) {
         $full = [System.IO.Path]::GetFullPath($p).TrimEnd('\', '/')
     }
     catch { return $false }
-    return -not ($full -eq $repoRoot -or $full.StartsWith("$repoRoot\", [StringComparison]::OrdinalIgnoreCase) -or $full.StartsWith("$repoRoot/", [StringComparison]::OrdinalIgnoreCase))
+    return -not (Test-InRepoPath $full)
 }
 
-# Absolute path for a file argument (relative paths resolve against the repo root), or $null.
+# Absolute path for a file argument, or $null. A relative path resolves against the checkout the session's
+# cwd is in (main or a -wt- worktree), else the repo root.
 function Get-FullPathOrNull([string]$p) {
     if (-not $p) { return $null }
     $p = $p.Trim().Trim('"', "'")
     if ($p -match '^/([A-Za-z])/') { $p = ($Matches[1] + ':\' + $p.Substring(3)) }
     try {
-        if (-not [System.IO.Path]::IsPathRooted($p)) { $p = Join-Path $repoRoot $p }
+        if (-not [System.IO.Path]::IsPathRooted($p)) {
+            $base = $null
+            if ($payload.cwd) { $base = Get-CheckoutRoot ([System.IO.Path]::GetFullPath([string]$payload.cwd)) }
+            if (-not $base) { $base = $repoRoot }
+            $p = Join-Path $base $p
+        }
         return [System.IO.Path]::GetFullPath($p).TrimEnd('\', '/')
     }
     catch { return $null }
@@ -109,7 +120,8 @@ function Test-InScope([string]$p) {
     $full = Get-FullPathOrNull $trim
     if (-not $full) { return $false }
     $rel = ''
-    if ($full.Length -gt $repoRoot.Length) { $rel = $full.Substring($repoRoot.Length).TrimStart('\', '/') }
+    $root = Get-CheckoutRoot $full
+    if ($root -and $full.Length -gt $root.Length) { $rel = $full.Substring($root.Length).TrimStart('\', '/') }
     if ($rel -match '^RoslynSentinel\.Tests') { return $false }
     if ($rel -match '(^|[\\/])(bin|obj)[\\/]') { return $false }
     if ($rel -match '(^|[\\/])(Samples|TempCheck|DummyConsole)[\\/]') { return $false }

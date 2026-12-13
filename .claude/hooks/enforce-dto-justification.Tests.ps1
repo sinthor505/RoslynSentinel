@@ -20,7 +20,8 @@ function Invoke-Hook([string]$payload, [string]$hookPath = $hook) {
 }
 
 # Fixture: a temp root with a copy of the hook under .claude\hooks (so the hook's repo root is the
-# temp root) and one on-disk file, RoslynSentinel.Common\Existing.cs, declaring OldResult.
+# temp root) and one on-disk file, RoslynSentinel.Common\Existing.cs, declaring OldResult. Each root has
+# a sibling worktree folder <root>-wt-a whose Existing.cs declares SiblingOnly instead.
 # 'dtothrow' additionally injects a throw into the hook body to prove the hook fails open.
 $fixtureRoots = @{}
 function Get-FixtureHook([string]$kind) {
@@ -30,6 +31,10 @@ function Get-FixtureHook([string]$kind) {
     New-Item -ItemType Directory -Path $hookDir -Force | Out-Null
     $hp = Join-Path $hookDir 'enforce-dto-justification.ps1'
     Copy-Item -LiteralPath $hook -Destination $hp -Force
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'repo-roots.ps1') -Destination $hookDir -Force
+    $sibSrcDir = Join-Path "$root-wt-a" 'RoslynSentinel.Common'
+    New-Item -ItemType Directory -Path $sibSrcDir -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $sibSrcDir 'Existing.cs') -Value 'public record SiblingOnly(int A);' -Encoding UTF8
     $srcDir = Join-Path $root 'RoslynSentinel.Common'
     New-Item -ItemType Directory -Path $srcDir -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $srcDir 'Existing.cs') -Value 'public record OldResult(int A);' -Encoding UTF8
@@ -197,6 +202,14 @@ $cases = @(
     @{ n = 'record TestInstanceBuildSource still triggers'; want = 'DENY'; fx = 'dto'
        p = (New-MemberPayload 'addTopLevelType' 'public sealed record TestInstanceBuildSource(int A);' $gen) }
 
+    # --- sibling -wt- worktree counts as the repo ---
+    @{ n = 'new record by -wt- sibling path'; want = 'DENY'; fx = 'dto'
+       p = (New-MemberPayload 'addTopLevelType' 'public record FooResult(int A);' $gen '{ROOT}-wt-a\RoslynSentinel.Common\Foo.cs') }
+    @{ n = 'ReplaceSnippet relative path resolves against cwd sibling'; want = 'DENY'; fx = 'dto'
+       p = @{ tool_name = 'mcp__x__ReplaceSnippet'; cwd = '{ROOT}-wt-a'; tool_input = @{ filePath = 'RoslynSentinel.Common\Existing.cs'; oldContent = 'int A'; newContent = 'public record OldResult(int A);'; reason = $gen } } }
+    @{ n = 'new record under sibling RoslynSentinel.Tests folder'; want = 'allow'; fx = 'dto'
+       p = (New-MemberPayload 'addTopLevelType' 'public record FooResult(int A);' $gen '{ROOT}-wt-a\RoslynSentinel.Tests\Foo.cs') }
+
     # --- ALLOW: other tools never checked ---
     @{ n = 'Edit payload with record text'; want = 'allow'; fx = 'dto'
        p = @{ tool_name = 'Edit'; tool_input = @{ file_path = '{ROOT}\RoslynSentinel.Common\Foo.cs'; new_string = 'public record FooResult(int A);' } } }
@@ -269,7 +282,9 @@ catch { $regDetail = "could not parse settings.json: $($_.Exception.Message)" }
 if ($regOk) { $pass++; $mark = 'ok  ' } else { $fail++; $mark = 'FAIL' }
 '{0} {1,-50} {2}' -f $mark, 'registration: PreToolUse entry covers Member/CreateFile/WriteFile', $regDetail | Write-Host
 
-foreach ($r in $fixtureRoots.Values) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
+foreach ($r in $fixtureRoots.Values) {
+    foreach ($d in @($r, "$r-wt-a")) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+}
 
 Write-Host ''
 Write-Host "pass=$pass fail=$fail"

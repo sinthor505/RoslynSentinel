@@ -22,6 +22,10 @@ function Invoke-Hook([string]$payload, [string]$hookPath = $hook) {
 # root from its own location (..\.. from the hook folder). To fake "empty index" vs "paths
 # staged" without touching the real repo, run a temp copy of the hook inside a throwaway git
 # repo. fx = 'empty' -> nothing staged; fx = 'staged' -> one staged path; fx = 'norepo' -> git fails.
+# Worktree kinds add a sibling git repo <root>-wt-a: 'sib' (both indexes empty), 'sibstaged' (one path
+# staged in the sibling), 'rootstaged' (one staged in the root), 'sibclean' (root dirty, sibling clean).
+# 'insidewt' puts the hook copy in a folder ending -wt-x ({MAIN} is that path without the suffix);
+# 'testruns' adds a <root>-TestRuns folder, which is not part of the repo. Kind names must not contain -wt-.
 $fixtureRoots = @{}
 $tierJson = @'
 {
@@ -48,10 +52,17 @@ $tierJson = @'
 function Get-FixtureHook([string]$kind) {
     if ($fixtureRoots.ContainsKey($kind)) { return Join-Path $fixtureRoots[$kind] '.claude\hooks\enforce-dogfood.ps1' }
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("rs-dogfood-fx-$kind-" + [guid]::NewGuid().ToString('N'))
+    if ($kind -eq 'insidewt') { $root += '-wt-x' }
     $hookDir = Join-Path $root '.claude\hooks'
     New-Item -ItemType Directory -Path $hookDir -Force | Out-Null
     Copy-Item $hook (Join-Path $hookDir 'enforce-dogfood.ps1') -Force
+    Copy-Item (Join-Path $PSScriptRoot 'repo-roots.ps1') $hookDir -Force
     if ($kind -notmatch '^(norepo|notier|tier)') { & git -C $root init -q 2>&1 | Out-Null }
+    if ($kind -eq 'testruns') { New-Item -ItemType Directory -Path "$root-TestRuns" -Force | Out-Null }
+    if ($kind -in @('sib', 'sibstaged', 'rootstaged', 'sibclean')) {
+        New-Item -ItemType Directory -Path "$root-wt-a" -Force | Out-Null
+        & git -C "$root-wt-a" init -q 2>&1 | Out-Null
+    }
     # Implementer-dispatch fixtures vary the tier file the hook reads from <root>\.claude\. 'tiers' is a
     # known-good copy of the plan's table with depth at tier 0 and sweep at tier 1 (independent of the
     # live file, so promoting a lane there cannot break these tests); 'tierbad' has a current tier
@@ -83,9 +94,10 @@ function Get-FixtureHook([string]$kind) {
         if (-not $txt.Contains($anchor)) { throw 'tierthrow fixture: injection anchor not found in hook' }
         Set-Content -LiteralPath $hp -Value $txt.Replace($anchor, "throw 'injected test failure'; $anchor") -Encoding UTF8
     }
-    if ($kind -eq 'staged') {
-        Set-Content -LiteralPath (Join-Path $root 'a.txt') -Value 'x'
-        & git -C $root add -- a.txt 2>&1 | Out-Null
+    if ($kind -in @('staged', 'rootstaged', 'sibstaged')) {
+        $stageIn = if ($kind -eq 'sibstaged') { "$root-wt-a" } else { $root }
+        Set-Content -LiteralPath (Join-Path $stageIn 'a.txt') -Value 'x'
+        & git -C $stageIn add -- a.txt 2>&1 | Out-Null
     }
     $fixtureRoots[$kind] = $root
     Join-Path $hookDir 'enforce-dogfood.ps1'
@@ -134,8 +146,32 @@ $cases = @(
        p = @{ tool_name = 'Write'; tool_input = @{ file_path = '/c/tmp/Foo.cs' } } }
     @{ n = 'Edit .cs via .. escaping the repo'; want = 'allow'
        p = @{ tool_name = 'Edit'; tool_input = @{ file_path = "$repo\..\elsewhere\Foo.cs" } } }
-    @{ n = 'Edit .cs in sibling dir sharing repo-name prefix'; want = 'allow'
-       p = @{ tool_name = 'Edit'; tool_input = @{ file_path = "$repo-TestRuns\Foo.cs" } } }
+    @{ n = 'Edit .cs in sibling dir sharing repo-name prefix'; want = 'allow'; fx = 'testruns'
+       p = @{ tool_name = 'Edit'; tool_input = @{ file_path = '{ROOT}-TestRuns\Foo.cs' } } }
+
+    # --- a sibling <repo>-wt-<slug> worktree counts as the repo ---
+    @{ n = 'Read .cs in -wt- sibling'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'Read'; tool_input = @{ file_path = '{ROOT}-wt-a\Foo.cs' } } }
+    @{ n = 'Edit .cs in -wt- sibling'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'Edit'; tool_input = @{ file_path = '{ROOT}-wt-a\Foo.cs' } } }
+    @{ n = 'Grep *.cs with a -wt- sibling path'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'Grep'; tool_input = @{ pattern = 'foo bar'; glob = '*.cs'; path = '{ROOT}-wt-a' } } }
+    @{ n = 'Get-Content .cs by -wt- sibling path'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'PowerShell'; tool_input = @{ command = 'Get-Content "{ROOT}-wt-a\Foo.cs"' } } }
+    @{ n = 'Set-Content .cs by -wt- sibling path'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'PowerShell'; tool_input = @{ command = 'Set-Content "{ROOT}-wt-a\Foo.cs" x' } } }
+    @{ n = 'git -C <-wt- sibling> status'; want = 'DENY'; fx = 'sib'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git -C "{ROOT}-wt-a" status' } } }
+    @{ n = 'hook copy inside a -wt- folder, Edit {MAIN} .cs'; want = 'DENY'; fx = 'insidewt'
+       p = @{ tool_name = 'Edit'; tool_input = @{ file_path = '{MAIN}\Foo.cs' } } }
+    @{ n = 'commit, cwd sibling with a staged file, root index empty'; want = 'allow'; fx = 'sibstaged'
+       p = @{ tool_name = 'Git'; cwd = '{ROOT}-wt-a'; tool_input = @{ operation = 'commit'; message = "Fix it`n`nCo-Authored-By: x" } } }
+    @{ n = 'commit, cwd sibling with empty index, root staged'; want = 'DENY'; fx = 'rootstaged'; match = 'nothing staged'
+       p = @{ tool_name = 'Git'; cwd = '{ROOT}-wt-a'; tool_input = @{ operation = 'commit'; message = "Fix it`n`nCo-Authored-By: x" } } }
+    @{ n = 'commit, cwd outside the repo, root index empty'; want = 'DENY'; fx = 'sib'; match = 'nothing staged'
+       p = @{ tool_name = 'Git'; cwd = $env:TEMP; tool_input = @{ operation = 'commit'; message = "Fix it`n`nCo-Authored-By: x" } } }
+    @{ n = 'commit scope=all, clean cwd sibling, dirty root'; want = 'allow'; fx = 'sibclean'
+       p = @{ tool_name = 'Git'; cwd = '{ROOT}-wt-a'; tool_input = @{ operation = 'commit'; scope = 'all'; message = "Fix it`n`nCo-Authored-By: x" } } }
 
     # --- Grep ---
     @{ n = 'Grep *.cs glob, no path (in-repo)'; want = 'DENY'
@@ -447,9 +483,8 @@ $cases = @(
        p = @{ tool_name = 'PowerShell'; tool_input = @{ command = "Set-Location $outRepo; Get-Content *.cs" } } }
     @{ n = 'git -C <nonexistent path> status stays covered (fail-safe)'; want = 'DENY'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git -C /no/such/path/at/all status' } } }
-    # TODO: fails when the <repo>-TestRuns sibling folder does not exist (Resolve-Path fails, so the hook keeps enforcing); create it in a fixture.
-    @{ n = 'git -C <sibling dir sharing repo-name prefix> status allowed (not a substring match)'; want = 'allow'
-       p = @{ tool_name = 'Bash'; tool_input = @{ command = "git -C `"$((Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\','/'))-TestRuns`" status" } } }
+    @{ n = 'git -C <sibling dir sharing repo-name prefix> status allowed (not a substring match)'; want = 'allow'; fx = 'testruns'
+       p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git -C "{ROOT}-TestRuns" status' } } }
     @{ n = 'cd <out-of-repo temp dir> && git log (no -C flag)'; want = 'allow'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = "cd `"$env:TEMP`" && git log --oneline -5 somebranch" } } }
     @{ n = 'cd <out-of-repo temp dir> && git commit stays covered'; want = 'DENY'
@@ -659,6 +694,7 @@ foreach ($c in $cases) {
         # {ROOT} -> the fixture's repo root, so a case can name an in-repo path.
         $fxRoot = Split-Path (Split-Path (Split-Path $hookPath))
         $json = $json.Replace('{ROOT}', $fxRoot.Replace('\', '\\'))
+        $json = $json.Replace('{MAIN}', ($fxRoot -replace '-wt-x$', '').Replace('\', '\\'))
         if ($c.token) {
             $tokenPath = Join-Path $fxRoot '.claude\bypass.local.json'
             Set-Content -LiteralPath $tokenPath -Value ($c.token | ConvertTo-Json -Depth 5 -Compress) -Encoding UTF8
@@ -756,7 +792,9 @@ $liveProblems = @(Test-LiveTierFile)
 if ($liveProblems.Count -eq 0) { $pass++; $mark = 'ok  ' } else { $fail++; $mark = 'FAIL' }
 '{0} {1,-42} {2}' -f $mark, 'live implementer-tiers.json (both lanes) valid', ($liveProblems -join '; ') | Write-Host
 
-foreach ($r in $fixtureRoots.Values) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
+foreach ($r in $fixtureRoots.Values) {
+    foreach ($d in @($r, "$r-wt-a", "$r-TestRuns")) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+}
 Remove-Item -LiteralPath $suiteJournalDir -Recurse -Force -ErrorAction SilentlyContinue
 $env:ROSLYNSENTINEL_JOURNAL_DIR = $savedJournalDir
 
