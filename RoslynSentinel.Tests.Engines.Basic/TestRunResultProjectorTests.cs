@@ -41,14 +41,14 @@ public class TestRunResultProjectorTests
     }
 
     [Test]
-    public void Project_LongErrorMessage_IsCutToExactly300CharsEndingWithEllipsis()
+    public void Project_LongErrorMessage_IsCutToTheSharedBudgetEndingWithEllipsis()
     {
-        var result = BuildResult(new[] { FailedRow(0, new string('x', 600)) }, totalCount: 1, failedCount: 1);
+        var message = new string('x', TestRunResultProjector.SharedMessageBudget + 600);
+        var result = BuildResult(new[] { FailedRow(0, message) }, totalCount: 1, failedCount: 1);
 
         var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
 
-        Assert.That(projected.Results[0].ErrorMessage, Is.EqualTo(new string('x', 297) + "..."));
-        Assert.That(projected.Results[0].ErrorMessage, Has.Length.EqualTo(300));
+        Assert.That(projected.Results[0].ErrorMessage, Is.EqualTo(new string('x', TestRunResultProjector.SharedMessageBudget - 3) + "..."));
     }
 
     [Test]
@@ -243,16 +243,105 @@ public class TestRunResultProjectorTests
     {
         // RunTest detaches the engine's unprojected rows (full message, stack, output) while only the projection goes inline,
         // so projecting must not mutate or share the input rows.
-        var longMessage = new string('m', 600);
+        var longMessage = new string('m', TestRunResultProjector.SharedMessageBudget + 600);
         var longStack = string.Join("\n", Enumerable.Range(1, 8).Select(i => $"   at Some.Type.Method{i}()"));
         var result = BuildResult(new[] { FailedRow(0, longMessage, longStack, "captured output") }, totalCount: 1, failedCount: 1);
 
         var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
 
-        Assert.That(projected.Results[0].ErrorMessage, Has.Length.EqualTo(300));
+        Assert.That(projected.Results[0].ErrorMessage, Has.Length.EqualTo(TestRunResultProjector.SharedMessageBudget));
         Assert.That(projected.Results[0].Output, Is.Null);
         Assert.That(result.Results[0].ErrorMessage, Is.EqualTo(longMessage), "the input row keeps its full message.");
         Assert.That(result.Results[0].ErrorStackTrace, Is.EqualTo(longStack), "the input row keeps its full stack trace.");
         Assert.That(result.Results[0].Output, Is.EqualTo("captured output"));
+    }
+
+    [Test]
+    public void ThreeLongFailuresShareTheBudget()
+    {
+        var message = new string('x', TestRunResultProjector.SharedMessageBudget);
+        var rows = Enumerable.Range(0, 3).Select(i => FailedRow(i, message)).ToArray();
+        var result = BuildResult(rows, totalCount: 3, failedCount: 3);
+
+        var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
+
+        var share = TestRunResultProjector.SharedMessageBudget / 3;
+        Assert.That(projected.Results.Select(row => row.ErrorMessage!.Length), Is.All.EqualTo(share));
+    }
+
+    [Test]
+    public void ManyFailuresKeepAtLeast300()
+    {
+        var message = new string('x', TestRunResultProjector.SharedMessageBudget);
+        var rows = Enumerable.Range(0, 25).Select(i => FailedRow(i, message)).ToArray();
+        var result = BuildResult(rows, totalCount: 25, failedCount: 25);
+
+        var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
+
+        var share = Math.Max(300, TestRunResultProjector.SharedMessageBudget / 10);
+        Assert.That(projected.Results.Take(10).Select(row => row.ErrorMessage!.Length), Is.All.EqualTo(share));
+        Assert.That(projected.Results.Skip(10).Select(row => row.ErrorMessage!.Length), Is.All.EqualTo(150));
+    }
+
+    [Test]
+    public void PassedRowsHaveNoOutput()
+    {
+        var longOutput = new string('o', TestRunResultProjector.MaxInlineOutputChars) + "end";
+        var passed = new TestCaseResult("RoslynSentinel.Tests.SampleClass.Passed", TestOutcome.Passed, TimeSpan.Zero, null, null, "passed-output");
+        var skipped = SkippedRow(1) with { Output = "skipped-output" };
+        var result = BuildResult(new[] { passed, skipped, FailedRow(2, output: longOutput) }, totalCount: 3, failedCount: 1, skippedCount: 1);
+
+        var projected = TestRunResultProjector.Project(result, TestResultsFilter.all, includeOutput: true);
+
+        Assert.That(projected.Results[0].Output, Is.Null);
+        Assert.That(projected.Results[1].Output, Is.Null);
+        Assert.That(projected.Results[2].Output, Does.EndWith(longOutput[^TestRunResultProjector.MaxInlineOutputChars..]));
+        Assert.That(projected.Results[2].Output, Has.Length.EqualTo("[truncated] ".Length + TestRunResultProjector.MaxInlineOutputChars));
+    }
+
+    [Test]
+    public void TailsDroppedWhenRunFilesExist()
+    {
+        var files = new TestRunFiles("runs/1", "runs/1/results.json", "runs/1/failures", new List<string>());
+        var incomplete = BuildResult(new[] { FailedRow(0) }, totalCount: 1, failedCount: 1, stdout: "stdout-tail", stderr: "stderr-tail", runCompleted: false) with { RunFiles = files };
+        var empty = BuildResult(Array.Empty<TestCaseResult>(), stdout: "stdout-tail", stderr: "stderr-tail") with { RunFiles = files };
+
+        foreach (var result in new[] { incomplete, empty })
+        {
+            var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
+
+            Assert.That(projected.StdoutTail, Is.Null);
+            Assert.That(projected.StderrTail, Is.Null);
+        }
+    }
+
+    [Test]
+    public void TailsKeptWhenRunFilesMissing()
+    {
+        var incomplete = BuildResult(new[] { FailedRow(0) }, totalCount: 1, failedCount: 1, stdout: "stdout-tail", stderr: "stderr-tail", runCompleted: false);
+        var empty = BuildResult(Array.Empty<TestCaseResult>(), stdout: "stdout-tail", stderr: "stderr-tail");
+
+        foreach (var result in new[] { incomplete, empty })
+        {
+            var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
+
+            Assert.That(projected.StdoutTail, Is.EqualTo("stdout-tail"));
+            Assert.That(projected.StderrTail, Is.EqualTo("stderr-tail"));
+        }
+    }
+
+    [Test]
+    public void ThreeTwentyThousandCharFailuresStayInline()
+    {
+        var message = new string('m', 20000);
+        var stack = string.Join("\n", Enumerable.Repeat("   at Some.Namespace.SomeClass.SomeMethod()", 200));
+        var output = new string('o', 20000);
+        var rows = Enumerable.Range(0, 3).Select(i => FailedRow(i, message, stack, output)).ToArray();
+        var result = BuildResult(rows, totalCount: 3, failedCount: 3);
+
+        var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: true);
+        var json = JsonSerializer.Serialize(projected, SharedJsonOptions.Compact);
+
+        Assert.That(json, Has.Length.LessThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
     }
 }
