@@ -10,3 +10,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-12 22:19 MoveType(ownFile) reformats an unrelated property and adds blank lines in the source file (moving ModifierEdit, AttributeEdit or BaseTypeEdit out of BatchTypes.cs also rewrites SnippetEdit.NewContent) - 2026-12-12 dry runs for plan_common_hub_family_namespace_sweep - no code spot

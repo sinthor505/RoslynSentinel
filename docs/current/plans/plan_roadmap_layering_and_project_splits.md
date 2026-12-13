@@ -8,7 +8,8 @@ commits are in each phase under "Steps".
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
 - Todo review (2026-12-12): Phase 4.1e step 6 and Phase 4.2 (73196609) are done. 4.2b runs next, then the 4.3 move. The
-  Phase 4.0b hub plan is written now (its gates are met), leaving out the result-envelope family that step 7 reshapes.
+  Phase 4.0b hub plan is written now (its gates are met), leaving out the result-envelope family that step 7 reshapes. It was
+  approved 2026-12-12 and runs after the 4.3 move.
 
 ## Progress
 
@@ -20,7 +21,7 @@ commits are in each phase under "Steps".
 | Phase 4.2: Build/RunTest extraction ([plan](closed/plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..2729ccdf, closing commit 73196609; Closes plan_build_runtest_facts_extraction) | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
 | Phase 4.3: Build/RunTest move | open; Phases 4.2 and 4.2b done | M |
-| Phase 4.0b: Common family namespace sweep | partial: hub plan not written, tool-layer families wait for Phase 6 | U |
+| Phase 4.0b: Common family namespace sweep | partial: hub [plan](plan_common_hub_family_namespace_sweep.md) approved 2026-12-12, runs after Phase 4.3; tool-layer families wait for Phase 6 | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
@@ -212,7 +213,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 4.0b - Common family namespace sweep (layering proposal, D-Q91)
 - Status 2026-12-01: DONE for the easy and medium families (18 families moved, 312 -> 155 files still in the root namespace, listed in `docs/known-common-root-namespace-files.txt`); the remaining sweep is the hub plan (to be written after Phase 4.1 and PWM P1) and Phase 6. Appendix B counts are superseded by the map's totals.
 - Doc: [plan_common_family_namespace_sweep.md](closed/plan_common_family_namespace_sweep.md) (APPROVED 2026-12-01, readiness review clean at dc2b9343; 16 steps) sweeps the easy and medium families with the map [reference_common_family_map.md](../references/reference_common_family_map.md). The hub families (Workspace manager and contracts, result envelope, edit application, operation ledger, not-found, plus error vocabulary, lookup, call context) go to a second plan after Phase 4.1 and PWM P1 (D-Q3, D-Q19); the result envelope family also waits for the Phase 4.1e proposal, which reshapes those files; the tool-layer families (65 files) wait for Phase 6 (D-Q18). The `ChangeNamespace` extension-call-site fix this needed is commit dc2b9343.
-- Depends on: Phase 4.0 (proves the namespace-first route)
+- Hub plan: [plan_common_hub_family_namespace_sweep.md](plan_common_hub_family_namespace_sweep.md) (APPROVED 2026-12-12; 10 steps). Run
+  order (owner, 2026-12-12): the hub sweep runs after the Phase 4.3 move. It supersedes the hub-family list and the PWM P1 gate in the two
+  entries above.
+- Depends on: Phase 4.0 (proves the namespace-first route); the hub sweep also on the Phase 4.3 move
 - Effect: text-neutral.
 - Change: first a family map (each `Common` file to its family, from Appendix B) as a reference doc; then one slice per family, easiest first
   (pure data, line endings, child process and paths): split multi-concept files (`MoveType`), one `ChangeNamespace` (folder move first where
