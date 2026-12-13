@@ -324,3 +324,5 @@ No open decisions. Known risks:
 - The server's idle restart can load main under a worktree session; the check catches it.
 - An instruction can be skipped, and weaker models are the likeliest to skip it.
 - A landing changes files under other sessions' loaded solutions, like any peer's write.
+
+## Drill result
