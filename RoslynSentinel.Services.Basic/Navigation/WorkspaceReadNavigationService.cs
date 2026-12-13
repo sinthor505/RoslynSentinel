@@ -386,7 +386,7 @@ public class WorkspaceReadNavigationService
         return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
     }
 
-    public async Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSource(
+    public async Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSource(
         ToolCallReason reason,
         string filePath, string methodName,
         string? containerName = null,
@@ -412,7 +412,7 @@ public class WorkspaceReadNavigationService
                 var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
                 if (bare is null)
                 {
-                    return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                    return new SentinelCallToolResult<MethodSourceResult>()
                     {
                         IsError = true,
                         ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
@@ -429,7 +429,7 @@ public class WorkspaceReadNavigationService
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
             if (root == null)
             {
-                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                return new SentinelCallToolResult<MethodSourceResult>()
                 {
                     IsError = true,
                     ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
@@ -459,7 +459,7 @@ public class WorkspaceReadNavigationService
             var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
             if (signatureMissed || matches.Count > 1)
             {
-                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                return new SentinelCallToolResult<MethodSourceResult>()
                 {
                     IsError = true,
                     ErrorData = signatureMissed ? BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved) : BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved)
@@ -497,7 +497,7 @@ public class WorkspaceReadNavigationService
                         {
                             localNotes.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, localEnvelope.ReturnedFromLine, localEnvelope.ContinuationOffset, localSpan.EndLinePosition.Line + 1));
                         }
-                        return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                        return new SentinelCallToolResult<MethodSourceResult>()
                         {
                             IsError = false,
                             SuccessData = new MethodSourceResult
@@ -512,7 +512,7 @@ public class WorkspaceReadNavigationService
                         };
                     }
 
-                    return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                    return new SentinelCallToolResult<MethodSourceResult>()
                     {
                         IsError = true,
                         ErrorData = await BuildMethodNotFoundErrorAsync(solution, root, methodName, filePathResolved, _workspaceManager.GetSolutionRoot(), cancellationToken)
@@ -537,7 +537,7 @@ public class WorkspaceReadNavigationService
                     };
                 }).ToList();
                 var candidateRows = caseRows.Concat(missCandidates).ToList();
-                return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+                return new SentinelCallToolResult<MethodSourceResult>()
                 {
                     IsError = true,
                     ErrorData = new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows))
@@ -567,7 +567,7 @@ public class WorkspaceReadNavigationService
                 readFindings.Add(MemberSourcePaging.LongLineItem((string)filePathResolved, envelope.ReturnedFromLine, envelope.ContinuationOffset, methodSpan.EndLinePosition.Line + 1));
             }
 
-            return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+            return new SentinelCallToolResult<MethodSourceResult>()
             {
                 IsError = false,
                 SuccessData = new MethodSourceResult
@@ -584,7 +584,7 @@ public class WorkspaceReadNavigationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetMethodSource failed for '{MethodName}' in '{FilePathWrapper}'", methodName, filePathResolved);
-            return new SentinelCallToolResult<MethodSourceResult, ResultError>()
+            return new SentinelCallToolResult<MethodSourceResult>()
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetMethodSource")
@@ -608,7 +608,7 @@ public class WorkspaceReadNavigationService
         return (fitted, envelope with { IsComplete = false, ReturnedToLine = nextLine - 1, ContinuationOffset = nextLine }, longLine);
     }
 
-    public async Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutline(
+    public async Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutline(
     ToolCallReason reason,
     string filePath,
     string? containingType,
@@ -629,7 +629,7 @@ public class WorkspaceReadNavigationService
                 var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
                 if (bare is null)
                 {
-                    return new SentinelCallToolResult<FileOutlineResult, ResultError>()
+                    return new SentinelCallToolResult<FileOutlineResult>()
                     {
                         IsError = true,
                         ErrorData = BuildFileNotFoundError(solution, normalizedPath, CallableCheck)
@@ -644,7 +644,7 @@ public class WorkspaceReadNavigationService
             var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
             if (root == null)
             {
-                return new SentinelCallToolResult<FileOutlineResult, ResultError>()
+                return new SentinelCallToolResult<FileOutlineResult>()
                 {
                     IsError = true,
                     ErrorData = new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found.")
@@ -666,7 +666,7 @@ public class WorkspaceReadNavigationService
             var fileByteCount = System.Text.Encoding.UTF8.GetByteCount(fileText.ToString());
             var envelope = ReadEnvelopeBuilder.Build(fileLineCount, fileByteCount, returnedFromLine: 1, returnedToLine: fileLineCount);
 
-            return new SentinelCallToolResult<FileOutlineResult, ResultError>()
+            return new SentinelCallToolResult<FileOutlineResult>()
             {
                 IsError = false,
                 SuccessData = new FileOutlineResult
@@ -683,7 +683,7 @@ public class WorkspaceReadNavigationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetFileOutline failed for '{FilePathWrapper}'", filePathResolved);
-            return new SentinelCallToolResult<FileOutlineResult, ResultError>()
+            return new SentinelCallToolResult<FileOutlineResult>()
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetFileOutline")

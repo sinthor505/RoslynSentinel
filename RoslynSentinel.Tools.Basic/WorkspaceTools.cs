@@ -134,7 +134,7 @@ public class WorkspaceTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.SolutionList)]
     [Description("Lists .sln/.slnx files under a directory, for use with LoadSolution.")]
-    public SentinelCallToolResult<List<SolutionFileInfo>, ResultError> ListWorkspaceSolutionsTool(
+    public SentinelCallToolResult<List<SolutionFileInfo>> ListWorkspaceSolutionsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("A real project/repo directory, not a drive root.")] string workspacePath,
         CancellationToken cancellationToken = default)
@@ -327,7 +327,7 @@ public class WorkspaceTools
 
     // ── Phase 1 -> Low-level fallback tools ──────────────────────────────────
     // Non-tool delegator: the GetMethodSource [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSourceTool(
+    public Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSourceTool(
         ToolCallReason reason, string filePath, string methodName, string? containerName = null, CancellationToken cancellationToken = default)
         => _readNavTools.GetMethodSourceTool(reason, filePath, methodName, containerName, cancellationToken);
 
@@ -348,7 +348,7 @@ public class WorkspaceTools
         => _fileEdit.ReadFile(reason, filePath, startLine, endLine, memberName, containerName, showLineEndings, preferredTarget, cancellationToken);
 
     // Non-tool delegator: the GetFileOutline [McpServerTool] lives on WorkspaceReadNavigationTools.
-    public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
+    public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
         ToolCallReason reason, string filePath, string? containerName = null, ListAllKind kind = ListAllKind.all, CancellationToken cancellationToken = default)
         => _readNavTools.GetFileOutlineTool(reason, filePath, containerName, kind, cancellationToken);
 
@@ -392,7 +392,7 @@ public class WorkspaceTools
     [McpServerTool(Name = "GetWorkspaceHealth", ReadOnly = true)]
     [Produces(DataTag.ResultOnly)]
     [Description("Reports live workspace/solution health: loaded state, project/document counts, and staleness.")]
-    public Task<SentinelCallToolResult<WorkspaceHealthReport, ResultError>> GetWorkspaceHealthTool(
+    public Task<SentinelCallToolResult<WorkspaceHealthReport>> GetWorkspaceHealthTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
@@ -402,7 +402,7 @@ public class WorkspaceTools
     [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns each project's TargetFramework value.")]
-    public Task<SentinelCallToolResult<List<ProjectFrameworkSummary>, ResultError>> ListProjectFrameworkTargetsTool(
+    public Task<SentinelCallToolResult<List<ProjectFrameworkSummary>>> ListProjectFrameworkTargetsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
         => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken);

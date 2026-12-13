@@ -35,7 +35,7 @@ public class WorkspaceReadNavigationTools
     [Produces(DataTag.SourceCode)]
     // hint-ok: const [Description] text cannot call ToolCallHint; names the continuation call for a cut method read
     [Description("Returns a method's or constructor's full source text and attributes. For a constructor, pass the class name. If readScope.continuationOffset is set, continue with ReadFile(startLine: that value, endLine: readScope.returnedFromLine + readScope.lineCount - 1).")]
-    public Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSourceTool(
+    public Task<SentinelCallToolResult<MethodSourceResult>> GetMethodSourceTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.MethodName, required: true)][Description(ToolParams.MethodNameWithSignature)] string methodName,
         // Optional on purpose: every existing call names a method that is unique in its file and passes no container.
@@ -47,7 +47,7 @@ public class WorkspaceReadNavigationTools
     [McpServerTool(Name = "GetFileOutline", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet on overloads (no bodies).")]
-    public Task<SentinelCallToolResult<FileOutlineResult, ResultError>> GetFileOutlineTool(
+    public Task<SentinelCallToolResult<FileOutlineResult>> GetFileOutlineTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Description("Outline only this type and its members; simple name (all types with that name) or Outer.Inner.")] [Consumes(DataTag.ContainingType, required: false)] string? containerName = null,

@@ -35,7 +35,7 @@ public class SymbolRelationshipTools
     [McpServerTool(Name = "GetBestInsertionPoint", ReadOnly = true)]
     [Produces(DataTag.StartLine)]
     [Description("Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields -> constructors -> destructors -> properties -> events -> methods -> nested types).")]
-    public Task<SentinelCallToolResult<BestInsertionResult, ResultError>> GetBestInsertionPointTool(
+    public Task<SentinelCallToolResult<BestInsertionResult>> GetBestInsertionPointTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,
         [Consumes(DataTag.ContainerName)] string containerName,

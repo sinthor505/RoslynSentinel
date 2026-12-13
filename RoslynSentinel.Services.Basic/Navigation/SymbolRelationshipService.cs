@@ -217,14 +217,14 @@ public class SymbolRelationshipService
         }
     }
 
-    public async Task<SentinelCallToolResult<BestInsertionResult, ResultError>> GetBestInsertionPoint(ToolCallReason reason, string filePath, string containerName, InsertionMemberKind memberKind, CancellationToken cancellationToken = default)
+    public async Task<SentinelCallToolResult<BestInsertionResult>> GetBestInsertionPoint(ToolCallReason reason, string filePath, string containerName, InsertionMemberKind memberKind, CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         try
         {
             var result = await _discoveryEngine.FindBestInsertionPointAsync(filePathResolved, containerName, memberKind.ToString(), cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<BestInsertionResult, ResultError>
+            return new SentinelCallToolResult<BestInsertionResult>
             {
                 IsError = false,
                 SuccessData = result
@@ -233,7 +233,7 @@ public class SymbolRelationshipService
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetBestInsertionPoint failed for '{ContainerName}' in '{FilePathWrapper}'", containerName, filePathResolved);
-            return new SentinelCallToolResult<BestInsertionResult, ResultError>
+            return new SentinelCallToolResult<BestInsertionResult>
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetBestInsertionPoint")

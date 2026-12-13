@@ -222,12 +222,12 @@ public class WorkspaceProjectManagementService
             .ToList();
     }
 
-    public SentinelCallToolResult<List<SolutionFileInfo>, ResultError> ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
+    public SentinelCallToolResult<List<SolutionFileInfo>> ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
     {
         workspacePath = FilePathWrapper.NormalizeWirePath(workspacePath);
         if (!Directory.Exists(workspacePath))
         {
-            return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
+            return new SentinelCallToolResult<List<SolutionFileInfo>>
             {
                 IsError = true,
                 ErrorData = new ResultError(File.Exists(workspacePath) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path)."))
@@ -241,7 +241,7 @@ public class WorkspaceProjectManagementService
                 pathRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                 StringComparison.OrdinalIgnoreCase))
         {
-            return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
+            return new SentinelCallToolResult<List<SolutionFileInfo>>
             {
                 IsError = true,
                 ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported.")
@@ -259,7 +259,7 @@ public class WorkspaceProjectManagementService
                     files.Add(new SolutionFileInfo(Path: path, Format: Path.GetExtension(path).TrimStart('.').ToLowerInvariant()));
                     if (files.Count > ListWorkspaceSolutionsMaxFilesWalked)
                     {
-                        return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
+                        return new SentinelCallToolResult<List<SolutionFileInfo>>
                         {
                             IsError = true,
                             ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead.")
@@ -269,7 +269,7 @@ public class WorkspaceProjectManagementService
             }
 
             files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
-            return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
+            return new SentinelCallToolResult<List<SolutionFileInfo>>
             {
                 IsError = false,
                 SuccessData = files
@@ -282,7 +282,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "ListWorkspaceSolutions failed for '{WorkspacePath}'", workspacePath);
-            return new SentinelCallToolResult<List<SolutionFileInfo>, ResultError>
+            return new SentinelCallToolResult<List<SolutionFileInfo>>
             {
                 IsError = true,
                 ErrorData = new ResultError(ToolErrorCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}")
@@ -963,12 +963,12 @@ public class WorkspaceProjectManagementService
         }
     }
 
-    public async Task<SentinelCallToolResult<List<ProjectFrameworkSummary>, ResultError>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
+    public async Task<SentinelCallToolResult<List<ProjectFrameworkSummary>>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
         try
         {
             var result = await _solutionStructureEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
-            return new SentinelCallToolResult<List<ProjectFrameworkSummary>, ResultError>
+            return new SentinelCallToolResult<List<ProjectFrameworkSummary>>
             {
                 IsError = false,
                 SuccessData = result
@@ -977,7 +977,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetProjectFrameworkSummary failed");
-            return new SentinelCallToolResult<List<ProjectFrameworkSummary>, ResultError>
+            return new SentinelCallToolResult<List<ProjectFrameworkSummary>>
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetProjectFrameworkSummary")

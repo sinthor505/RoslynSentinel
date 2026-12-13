@@ -186,7 +186,7 @@ public class WorkspaceHealthMiscService
         return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: true, LoadedSolutionPath: solutionPath, ProjectCount: projectCount, DocumentCount: documentCount, LoadErrors: loadErrors, Summary: $"Workspace operational. {projectCount} project(s) loaded, " + $"{documentCount} document(s). " + (loadErrors.Count > 0 ? $"{loadErrors.Count} load warning(s) recorded (non-fatal)." : "No load errors.") + (status.RequiresReload ? $" {status.StaleDocumentCount} file(s) changed on disk since the last load - call {ToolCallHint.Call("LoadSolution")} to refresh." : ""), StaleDocumentCount: status.StaleDocumentCount, RequiresReload: status.RequiresReload, SampleStaleFiles: status.SampleStaleFiles, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
     }
 
-    public async Task<SentinelCallToolResult<WorkspaceHealthReport, ResultError>> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
+    public async Task<SentinelCallToolResult<WorkspaceHealthReport>> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
     {
         if (_logger.IsEnabled(LogLevel.Information))
@@ -218,7 +218,7 @@ public class WorkspaceHealthMiscService
                 }
             }
 
-            return new SentinelCallToolResult<WorkspaceHealthReport, ResultError>
+            return new SentinelCallToolResult<WorkspaceHealthReport>
             {
                 IsError = false,
                 SuccessData = result with { OtherData = OtherDataItem.Merge(result.OtherData, buildFindings) },
@@ -227,7 +227,7 @@ public class WorkspaceHealthMiscService
         catch (Exception ex)
         {
             _logger.LogError(ex, "GetWorkspaceHealth failed");
-            return new SentinelCallToolResult<WorkspaceHealthReport, ResultError>
+            return new SentinelCallToolResult<WorkspaceHealthReport>
             {
                 IsError = true,
                 ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetWorkspaceHealth")
