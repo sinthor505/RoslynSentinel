@@ -30,6 +30,7 @@ public sealed record OtherDataItem(string Source, string Message, FindingSeverit
         public const string GetTypeInfo = nameof(GetTypeInfo);
         public const string GetLargeResult = nameof(GetLargeResult);
         public const string RunTest = nameof(RunTest);
+        public const string Build = nameof(Build);
         public const string Git = nameof(Git);
         public const string RunScanDetector = nameof(RunScanDetector);
         public const string ExtractMembers = nameof(ExtractMembers);

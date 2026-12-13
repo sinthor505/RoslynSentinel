@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Common.BuildModel;
 
@@ -23,8 +24,15 @@ public record BuildResult(
     BuildFailureBreakdown? Breakdown = null,
     int SuppressedDownstreamErrorCount = 0,
     // Full sha of the worktree's HEAD; set by the Build tool only when repoPath was supplied.
-    string? WorktreeCommit = null) : IOperationResult
+    string? WorktreeCommit = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult, IHasFacts
 {
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+
+    /// <summary>Facts about this build for the Rendering layer to render; never serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+
     /// <summary>True unless the build succeeded.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Outcome != BuildOutcome.Succeeded;

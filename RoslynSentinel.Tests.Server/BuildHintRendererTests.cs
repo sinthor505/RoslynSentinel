@@ -19,6 +19,7 @@ public class BuildHintRendererTests
             "LoadSolution||with a populated .slnx/.sln.",
             "ListAll|kind=all|to inspect the current workspace.",
         ],
+        [BuildHintKey.FixBuildErrors] = ["Build|level=quickBuild|after fixing the errors in this result (root-cause project first)."],
     };
 
     private static IEnumerable<BuildHintKey> CaseKeys() => Cases.Keys;

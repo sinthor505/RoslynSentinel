@@ -159,4 +159,20 @@ public class BuildToolResultShapeTests
         Assert.That(data.WarningCount, Is.GreaterThan(0));
         Assert.That(data.Warnings, Is.Not.Empty, "includeWarnings=true returns the warning list.");
     }
+
+    [Test]
+    public async Task RedBuild_PayloadOnly()
+    {
+        SetSource(ManyErrorsSource(1), "Many.cs");
+
+        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData, Is.Null);
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.BuildFailed));
+        var data = (BuildResult)result.SuccessData!;
+        var fact = result.Facts.OfType<RoslynSentinel.Engines.Basic.BuildHint>().Single();
+        Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.FixBuildErrors));
+        Assert.That(data.Facts, Is.EqualTo(result.Facts));
+    }
 }

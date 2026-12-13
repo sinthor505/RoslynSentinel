@@ -25,6 +25,10 @@ public sealed class BuildHintRenderer : FactRenderer<BuildHint>
                 CallBuilder.Call<LoadSolutionCallArgs>(context, "with a populated .slnx/.sln."),
                 Listing(context, "to inspect the current workspace."),
             ],
+            BuildHintKey.FixBuildErrors =>
+            [
+                CallBuilder.Call(context, "after fixing the errors in this result (root-cause project first).", BuildCallArgs.Level(BuildVerifyLevel.quickBuild)),
+            ],
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact.Key, "No rendering for this Build hint key."),
         };
 

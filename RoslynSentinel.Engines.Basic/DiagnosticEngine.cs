@@ -23,6 +23,10 @@ public record DiagnosticSummary(
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     ResultStatus IOperationResult.Status => ResultStatus.Success;
+
+    /// <summary>The build verification's facts, so they are not dropped by this wrapper; never serialized.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts => BuildVerification?.Facts ?? [];
 }
 
 public class DiagnosticEngine

@@ -164,9 +164,6 @@ public class WorkspaceBuildTestService
         return clean ? build with { StdoutTail = null, StderrTail = null } : build;
     }
 
-    private static string FormatDuration(TimeSpan duration) =>
-        $"{(int)duration.TotalMinutes}m{duration.Seconds:00}s";
-
     // A failed run names one concrete re-run of its first failing test, so the caller does not have to open
     // the large result to pick one. The row carries no project name, so only the filter is passed.
     public static string? FirstFailureRerunHint(TestRunResult run)
@@ -179,9 +176,6 @@ public class WorkspaceBuildTestService
 
         return ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", $"FullyQualifiedName~{firstFailed.TestName}"));
     }
-
-    private static string SummarizeBuild(BuildResult build) =>
-        $"Build {build.Outcome}: {build.ErrorCount} error(s), {build.WarningCount} warning(s) in {FormatDuration(build.Duration)}.";
 
     // Transitive project-dependency names per project, so the projector can tell root-cause projects from
     // projects that only failed because an upstream project did. Null (every project with errors then counts
@@ -442,21 +436,23 @@ public class WorkspaceBuildTestService
                 buildResult, new BuildProjection(maxDetails, includeOutput, includeWarnings), transitiveDependencies);
 
             // includeOutput=true asks for the tails even from a clean build, so only strip them otherwise.
-            var buildToolResult = new SentinelCallToolResult<object> { IsError = false, SuccessData = includeOutput ? projected : WithoutTailsWhenClean(projected) };
-            var buildSummary = SummarizeBuild(buildResult);
+            var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
             if (buildResult.Outcome == BuildOutcome.Failed)
             {
+                // A failed build reports itself through the payload alone: its outcome makes the envelope isError:true.
                 // Surface external drift: a failed build may be caused by a file changed on disk under us.
-                var driftHint = DriftMessages.BuildHint(_workspaceManager.GetExternalFileChanges());
-                var failureMessage = (driftHint is not null ? buildSummary + " " + driftHint : buildSummary) + " " + ToolCallHint.Next("Build", "after fixing the errors in this result (root-cause project first).", ("level", "quickBuild"));
-                // The build ran and failed: report isError:true like RunTestTool does for an incomplete run, but keep the
-                // BuildResult payload (inline or offloaded) so the caller still gets the error details.
+                var findings = new List<OtherDataItem>();
+                if (DriftMessages.BuildHint(_workspaceManager.GetExternalFileChanges()) is { } driftHint)
+                {
+                    findings.Add(new OtherDataItem(OtherDataItem.Sources.Build, driftHint, FindingSeverity.Caution));
+                }
+
                 // CS0246/CS0234 in a project with no current restore assets: name that as the likely cause.
-                var failureFindings = await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken);
-                return buildToolResult with { IsError = true, ErrorData = new ResultError(ToolErrorCode.BuildFailed, failureMessage) { OtherData = OtherDataItem.Merge(null, failureFindings) } };
+                findings.AddRange(await WithUnrestoredProjectFindingsAsync(WithForeignWriterFindings([], buildResult.Errors), buildResult.Errors, cancellationToken));
+                payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = [new BuildHint(BuildHintKey.FixBuildErrors)] };
             }
 
-            return buildToolResult;
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = payload };
         }
         catch (ToolNotFoundException ex)
         {
