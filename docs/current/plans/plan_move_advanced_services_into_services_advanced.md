@@ -1,6 +1,19 @@
 # Plan: Convert the Advanced services to domain results and move them into `RoslynSentinel.Services.Advanced`
 
-**Status:** APPROVED 2026-12-13. Part 2 (Steps 4-8). Runs after part 1, the `Common` namespace sweep and the rewrite tool; Step 4a re-checks it then.
+**Status:** IN PROGRESS 2026-12-13. Part 2 (Steps 4-8). Step 4a done.
+
+**Step 4a corrections (2026-12-13, at eb60a39e; these override the anchors below):**
+- Step 4: `_logger` restored on the six tool classes (00aa43b8). Dry run: 34 methods convert, 15 refused (`ReturnShapeNotSupported` 6,
+  `CatchNotSupported` 5, `SynchronousMethod` 4).
+- Step 4: the nine `AsyncifyTools` forwarders are `FlagAsyncMigrationCandidates`, `BridgeAsyncMethodsTool`, `UpliftCallersTool`,
+  `PropagateCancellationTokenTool`, `AddCancellationTokenTool`, `ExtractEventHandlersTool`, `EventHandlersToAsyncTool`, `AsyncifyTool`,
+  `AsyncifyLoopTool`. Also check `CommentingTools.BulkCommentTool` (`CommentingService` calls `ThrowIfOpen()`). `implGuard`/`syncGuard`
+  are in `AdvancedRefactoringService.SyncInterfaceTool`.
+- Step 5: `ErrorPolicyKindRatchetTests.cs:30`, `OperationResultCodeSweepTests.cs:16-34`; `Tests.Engines.Advanced` and
+  `Tests.Support.Advanced` also reference `Tools.Advanced` and need the new `ProjectReference`.
+- Step 6: the `BlobIntegrityInvariantTests` path is at `:166-167`; test files and the nine `*Tools.cs` files that use moved types also need
+  `using RoslynSentinel.Services.Advanced.<Area>;`.
+- Step 7: the Tools row of the architecture map is line 31.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 2 of 2. Part 1
 (Steps 1-3, [plan_extract_advanced_services.md](closed/plan_extract_advanced_services.md)) must be IMPLEMENTED first.
