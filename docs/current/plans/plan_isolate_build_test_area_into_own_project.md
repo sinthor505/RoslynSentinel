@@ -1,6 +1,6 @@
 # Plan: Move the Build/RunTest area into its own production project
 
-**Status:** APPROVED 2026-12-12. Nine steps, Batched mode; the tool route was rehearsed on a throwaway worktree.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-4 done (4f0e890d, ef44c78f, b4a24724, 16288df5).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.3.
 
@@ -136,8 +136,10 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
   | `RoslynSentinel.Tests.Engines.Basic` | 77622e45 | 3,607 | 3,603 | 4 | 67.7 |
   | `RoslynSentinel.Tests.Services.Basic` | 77622e45 | 437 | 437 | 0 | 49.1 |
   | Sum (step 8 compares against this) | 77622e45 | 5,922 | 5,917 | 5 | 390.7 |
+- Done: 4f0e890d
 
 ### Step 2 - MSBuild pins into `MsBuildPins`
+- Done: ef44c78f
 - Files: `RoslynSentinel.Engines.Basic/MsBuildPins.cs` (new), `BuildIsolation.cs`, `RoslynSentinel.Tests/TestSolutionFixture.cs`,
   `RoslynSentinel.Tests.Tools.Basic.BuildRunTest/BuildIsolationTests.cs`; the other call sites are rewritten by the tool.
 - Depends on: 1
@@ -156,6 +158,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 3 - Split the five `Common` types into their own files
+- Done: b4a24724
 - Files: `RoslynSentinel.Common/ToolException.cs`, `ToolEnums.cs`; new `BuildNotRunException.cs`, `TestRunNotRunException.cs`, `TestOutcome.cs`,
   `TestResultsFilter.cs`, `TestSuite.cs`.
 - Depends on: none
@@ -167,6 +170,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 4 - DI registration of the three engines
+- Done: 16288df5
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBuildTest.cs` (new), `EngineServiceCollectionExtensionsBasic.cs`,
   `RoslynSentinel.Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`.
 - Depends on: 1
