@@ -1,117 +1,126 @@
-# Have every session confirm it is in the expected checkout before it writes or commits
+# Record a run's worktree in its plan and tracker, and check the checkout at the steps that write
 
-**Status:** PROPOSED 2026-12-12. Awaiting review; nothing built.
+**Status:** PROPOSED 2026-12-12. Rewritten after a live probe; nothing built.
 
 ## Motivation
 
 Running each implementation session in its own git worktree is under consideration, to stop sessions
-colliding in one tree. It adds a new way to fail: working in the wrong checkout without noticing.
+colliding in one tree. It adds a new way to fail: writing to the wrong checkout without any error.
 
-Three things decide where work lands, and they can disagree:
+Two things decide where work lands, and a probe showed they move independently:
 
 | What | Decides | Read it with |
 | --- | --- | --- |
-| Expected checkout | Where the run is meant to happen | A record on disk (does not exist yet) |
 | Session folder | Built-in file tools and shell | `(Get-Location).Path` |
 | Server's loaded solution | MCP reads, writes, builds, tests and git | `McpServerStatus`, field `solutionPath` |
 
-The server restarts in normal use: idle restart (enabled here at 15 minutes), `StopServer`, `/mcp`
-reconnect, tab close and reopen, VS Code restart. On start the launcher adds the main checkout's
-solution when its folder is inside the main checkout
-([roslynsentinel-mcp-launch.ps1:801](../../../scripts/roslynsentinel-mcp-launch.ps1#L801-L813)). So a
-restarted server may load main while the session is in a worktree. Hypothesis: it depends on which
-folder the client starts the new server in, which is untested.
+The worst case seen: after a tab close and reopen the session was still in the worktree, but the new
+server had loaded main. It reported `Loaded` with `isFreshStartup: false`, so every MCP write, build,
+test and commit would have acted on main with nothing to say so.
 
 ## Proposal
 
-Instruction changes only. No server or launcher change.
+Instruction changes only. The expected checkout is written down once, and the check is written next to
+the steps that write, so it works whatever caused the mismatch and needs no restart detection.
 
-### 1. Record the expected checkout
+### 1. Record the checkout
 
-A `Worktree: <absolute path>` line (or `Worktree: main`) in the run tracker and in the handoff entry.
-Both live in the **main** checkout's `.claude/handoff/`: the folder is git-ignored, so a worktree does
-not have it, and a reopened session starts in main. No record means main.
+- **Plan:** a `Worktree: ..\RoslynSentinel-wt-<slug>` line (or `Worktree: main`), relative to the main
+  checkout. Commit it on master **before** creating the worktree, so both checkouts have it and a fresh
+  session in main can find it.
+- **Tracker:** the same line at the top. This is the working source of truth during the run.
+- **Tracker location:** the **worktree's** `.claude/handoff/`, because a session inside a worktree
+  cannot edit main's files with the built-in tools. Before entering, add one line to main's
+  `.claude/handoff/INDEX.md` pointing to it.
+- **Closing:** the folder is git-ignored, so removing the worktree deletes the tracker silently. Copy it
+  to main first.
 
-### 2. The check
+### 2. Create and enter the worktree
 
-1. Read `solutionPath` from `McpServerStatus` and the shell's current folder.
-2. Both must be in the expected checkout.
-3. On a mismatch, repair before doing anything else: `LoadSolution` with the expected checkout's
-   `.slnx`, `EnterWorktree` with its path (or `ExitWorktree` for main), then check again.
-4. If the expected worktree no longer exists, stop and report. Never carry on in main.
+A sibling folder of the main checkout, never inside it (the launcher loads main's solution for any
+folder inside). Then `EnterWorktree(path)`, then `LoadSolution` on the worktree's `.slnx`. The skill
+states the `EnterWorktree` call outright, because that tool is used only on an explicit request or
+project instruction.
 
-### 3. When to run it
+### 3. The check
 
-- At session start and after a resume or compaction.
-- Before the first write or dispatch of a run.
-- Before every commit (the server's git tools act on the loaded solution's repository).
-- After any sign of a restart: `isFreshStartup`, a "no solution loaded" error, a reconnect notice.
+1. Compare `solutionPath` and the session folder with the tracker's `Worktree:` line.
+2. On a mismatch, repair before anything else: `LoadSolution` for the server, `EnterWorktree` (or
+   `ExitWorktree` for main) for the session, then check again.
+3. If the worktree no longer exists, stop and report. Never carry on in main.
+
+Run it **when resuming a run, before each dispatch and before each commit**. A dispatched
+implementer runs it before its first edit.
 
 ### 4. Where the text goes
 
+Each instruction sits at the step it guards, not in a general section.
+
 | File | Change |
 | --- | --- |
-| `CLAUDE.md` | The short rule below |
-| `docs/current/references/reference_autonomous_run_conventions.md` | `Worktree:` line in the tracker layout; the full procedure |
-| `implement-plan` | Write the line at tracker creation; check before the first dispatch and each commit |
-| `dispatch-implementer` | The brief names the expected checkout; the subagent checks before its first edit |
+| `docs/current/templates/plan.md` | The `Worktree:` line |
+| `docs/current/references/reference_autonomous_run_conventions.md` | The line and location in the tracker layout; the check, written once |
+| `implement-plan` | Section 4: create, record, enter, load. Section 5: the check before each dispatch and commit. Section 6: copy the tracker out, remove the worktree |
+| `dispatch-implementer` | The brief names the expected checkout; the check is its first step |
 | `wrapup` | The handoff entry carries the line |
-| `todo-punchlist`, `commit`, `peer-coordination` | One-line pointer to the rule |
 
-Draft for `CLAUDE.md`, which is at 14.4 KB of its 15 KB budget, so it cannot grow much beyond this:
+`CLAUDE.md` gets no new section. It is at 14.4 KB of its 15 KB budget.
 
-```markdown
-## Checkout check
+## Probe results (2026-12-12)
 
-At session start, after resume, compaction or a server restart, and before committing, confirm that
-`McpServerStatus` `solutionPath` and the shell folder are both in the expected checkout (the
-`Worktree:` line of your tracker or handoff, else main). Fix a mismatch before writing
-(`LoadSolution`, `EnterWorktree`); if the worktree is gone, stop and report.
-```
+Sibling worktree `..\RoslynSentinel-wt-probe`, entered with `EnterWorktree(path)`.
 
-### 5. Optional: have the SessionStart hook show it
+| Observed | Result |
+| --- | --- |
+| Server after `EnterWorktree` | Still has main loaded. |
+| Server after `ExitWorktree` | Still has the worktree loaded. |
+| Server after `StopServer` in the worktree | Starts in the worktree folder; `NotLoaded`; `eolMode: auto`, not `crlf`. |
+| Tab close and reopen | No keep-or-remove prompt. Session still in the worktree. New server loaded **main**, with no sign of a mismatch. |
+| Enabled tools after a restart | `GitRemote` was off again. No file in the tab state folder. |
+| Transcript | Moves to a project folder named after the worktree, and back on `ExitWorktree`. |
+| Built-in `Edit` of a main file from the worktree | Refused, also after the reopen. |
+| Dogfood hook, built-in `Read` of a main `.cs` | Blocked. |
+| Dogfood hook, built-in `Read` of a worktree `.cs` | **Allowed.** |
+| Gitignored files in the worktree | `agent-identity-hook.exe` and `settings.local.json` absent; MCP calls still ran. |
 
-The hook already lists open handoffs. It could also print the session folder and each entry's
-`Worktree:` value, so a reopened or compacted session sees them without remembering to look. The hook
-cannot see the server's loaded solution, so step 1 of the check still applies.
+Not tested: VS Code restart (the check does not depend on the answer).
 
-## What this does not cover
+## Required before worktrees are used, not covered here
 
-A restart the agent does not notice. An idle restart between a check and the next write gives no
-reliable signal, and checking before every write would add a round trip to each one. The fix for that
-is on the server: save the loaded solution per tab, as toolsets already are
-([plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md), which
-names the solution path as something the same folder could hold), and let it override the launcher's
-automatic `--solution`. Recommended as a follow-up; this proposal stands without it.
+- **Landing the branch.** The server's git tools have no merge or rebase.
+- **The dogfood hook.** `enforce-dogfood.ps1` treats only its own checkout as the repo.
+- **Line endings.** A server restarted in a worktree writes with `eolMode: auto`.
 
 ## Alternatives considered, not pursued
 
-- **A worktree path parameter on the `McpServerControl` restart.** Covers only requested restarts, not
-  idle restarts, reconnects, tab reopen or VS Code restart.
-- **The launcher creates and selects the worktree.** It runs on every server start, not once per
-  session, and it cannot move the session, so built-in tools would stay in main.
-- **An `OpenWorktree` tool** (create or reuse, copy ignored files, load, return the `EnterWorktree`
-  call). Useful for setup, separate from this check.
+Deferred until the written check proves to be skipped in practice:
+
+- **Hooks** that record moves (`PostToolUse` on `EnterWorktree`, `LoadSolution`), advise on
+  `SessionStart` and warn on writes or commits from the wrong folder. A hook cannot ask the server
+  what it has loaded, and no hook fires when the server restarts.
+- **The server saving its loaded solution per tab**, as toolsets are
+  ([plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md)).
+  It would have to be found by session id too: a reopened tab gets a new tab key.
+
+Not pursued:
+
+- **A worktree path on the `McpServerControl` restart.** Covers only requested restarts.
+- **The launcher creates the worktree.** It runs on every server start and cannot move the session.
+- **A general rule in `CLAUDE.md`** triggered "after a restart". The reopen gave no sign of one.
 - **Check before every write.** A round trip per write.
 
 ## Open questions
 
-- Which folder does a respawned server start in after `EnterWorktree`?
-- Does a session stay in an entered worktree across tab reopen and VS Code restart?
-- Do write tool responses carry `solutionRoot`, as `Search` responses do? If so, an agent can spot a
-  wrong checkout at no cost.
-- Are worktrees adopted at all? They also need a way to land work (the server has no merge or rebase),
-  ignored files copied in, and `enforce-dogfood.ps1` covering sibling checkouts. None is in this
-  proposal.
+- Does a dispatched subagent start in the worktree the session entered? Untested.
 
 ## Cost / risk
 
-- Documentation and skill text, plus an optional hook change.
-- One status call and one shell call per trigger, in every session, with or without worktrees.
-- Instructions can be skipped, and weaker models are the likeliest to skip them.
+- Documentation and skill text only.
+- One status call and one shell call per check, in worktree runs.
+- An instruction can be skipped, and weaker models are the likeliest to skip it.
+- A stale record sends work to the wrong place with confidence; closing a run must update it.
 
 ## Related
 
 - [proposal_peer_session_conflict_resolution.md](./proposal_peer_session_conflict_resolution.md) --
   considered a worktree per session and did not pursue it.
-- [plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md)

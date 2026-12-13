@@ -61,6 +61,7 @@ $ErrorActionPreference = 'Stop'
 
 # Top-level so every branch can use it (the git-shell and MCP-Git-commit branches both need
 # to know this repo's root), not just the branch that first happened to need it.
+# TODO: a sibling git worktree of this repo counts as outside it, so built-in reads/edits of its .cs files are allowed.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\', '/')
 
 function Deny([string]$reason) {
