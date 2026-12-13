@@ -439,6 +439,7 @@ public class CreateFileDeleteFileTests
     // production path under test (OnFileSystemChanged's no-baseline branch) is otherwise real.
     // A real content change afterwards must still be flagged, proving the watcher is live and the
     // fix does not suppress genuine drift.
+    // Watcher timing: failed once in a ten-project run (2026-12-13); passed alone and in two other ten-project runs.
     [Test]
     public async Task ExternalTouch_BaselinelessDocumentWithIdenticalContent_IsNotFlaggedAsDriftAsync()
     {
