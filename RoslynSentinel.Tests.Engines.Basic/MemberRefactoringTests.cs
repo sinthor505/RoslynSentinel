@@ -2809,6 +2809,7 @@ public class OrderService
         Assert.That(result.UpdatedText, Does.Contain("ILogger logger"), "New param should be in ctor signature.");
         Assert.That(result.UpdatedText, Does.Contain("private readonly ILogger _logger"), "Field should be added.");
         Assert.That(result.UpdatedText, Does.Contain("_logger = logger"), "Assignment should be in body.");
+        Assert.That(result.ConstructorCreated, Is.False, "An existing constructor is extended, not created.");
     }
 
     [Test]
@@ -2826,6 +2827,24 @@ public class UserService
         Assert.That(result.UpdatedText, Does.Contain("IUserRepo repo"), "New param should be in ctor.");
         Assert.That(result.UpdatedText, Does.Contain("private readonly IUserRepo _repo"), "Field should exist.");
         Assert.That(result.UpdatedText, Does.Contain("_repo = repo"), "Assignment should be in body.");
+        Assert.That(result.ConstructorCreated, Is.True, "No constructor existed, so one is created.");
+    }
+
+    [Test]
+    public async Task AddConstructorParameter_OnlyStaticCtor_CreatesInstanceCtor()
+    {
+        SetSource(@"
+public class Clock
+{
+    static Clock() { }
+    public void Tick() { }
+}
+", "Clock.cs");
+
+        var result = await _signatureEditEngine.AddConstructorParameterAsync("Clock.cs", "Clock", "repo", "IClockRepo");
+
+        Assert.That(result.ConstructorCreated, Is.True, "Only a static constructor exists, so an instance constructor is created.");
+        Assert.That(result.UpdatedText, Does.Contain("public Clock(IClockRepo repo)"), "The new instance constructor takes the parameter.");
     }
 
     [Test]

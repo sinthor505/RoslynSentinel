@@ -543,7 +543,7 @@ public class ModifyAttributeBatchTests
             batchEdits:
             [
                 new AttributeEdit { FilePath = workspace.PathOf(NestedFixtureRelativePath), TargetName = "First", Action = AttributeModifyAction.remove, ExistingAttribute = "Conditional" },
-                new AttributeEdit { FilePath = workspace.PathOf(NestedFixtureRelativePath), TargetName = "First", Action = AttributeModifyAction.remove, ExistingAttribute = "NoSuchAttribute" },
+                new AttributeEdit { FilePath = workspace.PathOf(NestedFixtureRelativePath), TargetName = "Second", Action = AttributeModifyAction.remove, ExistingAttribute = "NoSuchAttribute" },
             ],
             dryRun: false, returnDiff: false, cancellationToken: default);
 

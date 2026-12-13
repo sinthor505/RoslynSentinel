@@ -55,6 +55,55 @@ public sealed class MemberAddReplaceViewTests
     }
 
     [Test]
+    [Category("RefactoringStructuralTools")] // sentinel:auto-category
+    public async Task Member_Replace_OnTypeName_RefusalReadyReplaceRangeCallReplacesTheClassAsync()
+    {
+        string[] lines =
+        [
+            "namespace ContosoOrders.Core;",
+            "",
+            "/// <summary>Order totals.</summary>",
+            "[Obsolete]",
+            "public class OrderTotals",
+            "{",
+            "    public int Count() => 1;",
+            "",
+            "    public int Sum()",
+            "    {",
+            "        return 2;",
+            "    }",
+            "}",
+        ];
+        using var workspace = InMemoryWorkspace.Create(("Totals.cs", string.Join("\n", lines) + "\n"));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public class OrderTotals { }");
+
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        var message = refusal.ErrorData!.Message;
+        var firstLineText = ReadCallArgument(message, "firstLineText");
+        var lastLineText = ReadCallArgument(message, "lastLineText");
+
+        var replacement = "/// <summary>Order totals, reworked.</summary>\npublic class OrderTotals\n{\n    public int Count() => 3;\n}";
+        var replaced = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceRangeTool(
+            reason: "run the ready ReplaceRange call from the refusal",
+            filePath: workspace.PathOf("Totals.cs"),
+            firstLineText: firstLineText, lastLineText: lastLineText, newContent: replacement);
+
+        Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
+        var expected = string.Join("\n", "namespace ContosoOrders.Core;", "", "/// <summary>Order totals, reworked.</summary>", "public class OrderTotals", "{", "    public int Count() => 3;", "}") + "\n";
+        Assert.That(workspace.ReadText("Totals.cs").Replace("\r\n", "\n"), Is.EqualTo(expected));
+
+        // Decodes one rendered argument from the refusal's ReplaceRange call (ToolCallHint quotes values and escapes only \ and ").
+        static string ReadCallArgument(string message, string argument)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(message, argument + @":\s*\x22((?:[^\x22\\]|\\.)*)\x22");
+            Assert.That(match.Success, Is.True, "the refusal carries a ReplaceRange call with " + argument);
+            return System.Text.RegularExpressions.Regex.Replace(match.Groups[1].Value, @"\\(.)", "$1");
+        }
+    }
+
+    [Test]
     [Category("MemberSourceInfo")] // sentinel:auto-category
     [Category("MemberSourceViewResult")] // sentinel:auto-category
     [Category("RefactoringStructuralTools")] // sentinel:auto-category
