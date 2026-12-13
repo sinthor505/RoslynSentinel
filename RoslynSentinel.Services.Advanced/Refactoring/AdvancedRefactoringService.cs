@@ -362,12 +362,9 @@ public class AdvancedRefactoringService
             if (implFileErr != null)
                 throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, implFileErr));
             var implResult = await _codeGenerationEngine.ImplementInterfaceAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
-            var implGuard = RefactoringToolHelpers.RequireUpdatedText(implResult, "SyncInterface implement", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
-            if (implGuard != null)
+            if (RefactoringToolHelpers.CheckUpdatedText(implResult, "SyncInterface implement", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.") is { } implSummary)
             {
-                if (implGuard.IsError)
-                    throw new ResultErrorException(implGuard.ErrorData!);
-                return implGuard.SuccessData!;
+                return implSummary;
             }
             var implChanges = new DocumentChangeSet
             {
@@ -387,12 +384,9 @@ public class AdvancedRefactoringService
             if (syncFileErr != null)
                 throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, syncFileErr));
             var syncResult = await _advancedRefactoringEngine.SyncInterfaceToImplementationAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
-            var syncGuard = RefactoringToolHelpers.RequireUpdatedText(syncResult, "SyncInterface sync", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.");
-            if (syncGuard != null)
+            if (RefactoringToolHelpers.CheckUpdatedText(syncResult, "SyncInterface sync", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.") is { } syncSummary)
             {
-                if (syncGuard.IsError)
-                    throw new ResultErrorException(syncGuard.ErrorData!);
-                return syncGuard.SuccessData!;
+                return syncSummary;
             }
             // Cross-file sync: the engine returns the interface's text with the interface's path in FilePath.
             var syncTargetFile = !string.IsNullOrEmpty(syncResult.FilePath) && !string.Equals(syncResult.FilePath, resolvedFilePath, PathComparison.Comparison) ? syncResult.FilePath : resolvedFilePath;

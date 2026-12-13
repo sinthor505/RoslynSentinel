@@ -94,14 +94,9 @@ public class IntelligenceService
         if (direction == "tree")
         {
             var result = await _antiPatternEngine.GenerateCallTreeAsync(resolvedFilePath, methodName, maxDepth, contextSnippet, lineBefore, lineAfter, cancellationToken);
-            if (RefactoringToolHelpers.GuardEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", ToolCallHint.Call("GetFileOutline"), NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'.")) is { } outcomeGuard)
+            if (RefactoringToolHelpers.CheckEngineResult(result, "GetCallGraph", $"method '{methodName}' in '{resolvedFilePath}'", ToolCallHint.Call("GetFileOutline"), NoOpHandling.Error($"No call tree could be built for '{methodName}' in '{resolvedFilePath}'.")) is { } noOpMessage)
             {
-                if (outcomeGuard.IsError)
-                {
-                    throw new ResultErrorException(outcomeGuard.ErrorData!);
-                }
-
-                return outcomeGuard.SuccessData!;
+                return noOpMessage;
             }
 
             return result;

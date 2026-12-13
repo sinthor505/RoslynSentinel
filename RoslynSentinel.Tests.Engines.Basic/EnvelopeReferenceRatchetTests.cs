@@ -30,13 +30,15 @@ public class EnvelopeReferenceRatchetTests
     public void SentinelCallToolResultReferences_NeverExceedTheBaseline()
     {
         var repo = RepoRootLocator.Find(AppContext.BaseDirectory);
-        var counts = ScanRepo(repo);
+        var counts = ScanRepo(repo, out var parsedFiles);
         foreach (var (name, count) in counts)
         {
             TestContext.Out.WriteLine($"{name}: {count}");
         }
 
-        Assert.That(counts, Is.Not.Empty, "The scan found no SentinelCallToolResult references; the scanner matches nothing.");
+        // The baseline reached zero with plan_services_return_dtos, so any growth from zero is what fails. An empty count is
+        // therefore expected; the guard against a broken scan is that source files were parsed at all.
+        Assert.That(parsedFiles, Is.GreaterThan(0), "The scan parsed no Services or Engines source files.");
         SourceCountBaseline.Verify(repo, BaselineRelativePath, counts, HeaderLines, FailureAdvice);
     }
 
@@ -61,10 +63,12 @@ public class EnvelopeReferenceRatchetTests
         Assert.That(CountIn(root), Is.Zero);
     }
 
-    private static SortedDictionary<string, int> ScanRepo(string repo)
+    private static SortedDictionary<string, int> ScanRepo(string repo, out int parsedFiles)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (relativePath, root) in RepoSourceScan.ParseSources(repo, IncludeProject))
+        var sources = RepoSourceScan.ParseSources(repo, IncludeProject);
+        parsedFiles = sources.Count;
+        foreach (var (relativePath, root) in sources)
         {
             SourceCountBaseline.Tally(counts, Path.GetFileName(relativePath), CountIn(root));
         }

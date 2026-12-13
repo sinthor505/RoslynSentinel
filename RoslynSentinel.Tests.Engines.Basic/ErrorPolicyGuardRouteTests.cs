@@ -1,11 +1,12 @@
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 /// <summary>
-/// Error-policy route tests for RefactoringToolHelpers.GuardEngineResult: the nothing-to-do and engine-failure
+/// Error-policy route tests for RefactoringToolHelpers.CheckEngineResult: the nothing-to-do and engine-failure
 /// guards record no missing-target kind on the ambient ToolCallContext, and the error text is unchanged.
 /// </summary>
 [TestFixture]
@@ -22,57 +23,50 @@ public class ErrorPolicyGuardRouteTests
         new(outcome, "X.cs", string.Empty, false, updatedText) { Message = message };
 
     [Test]
-    public void GuardEngineResult_NoCandidatesFoundWithErrorNoOp_RecordsNoMissingTargetKind()
+    public void CheckEngineResult_NoCandidatesFoundWithErrorNoOp_RecordsNoMissingTargetKind()
     {
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        var result = RefactoringToolHelpers.GuardEngineResult(
+        Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),
             "op",
             "method 'M'",
             Hint,
-            NoOpHandling.Error(NothingMessage));
+            NoOpHandling.Error(NothingMessage)));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.Null, "the guard route must not record a missing-target kind");
     }
 
     [Test]
-    public void GuardEngineResult_UndefinedOutcome_RecordsNoMissingTargetKind()
+    public void CheckEngineResult_UndefinedOutcome_RecordsNoMissingTargetKind()
     {
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        var result = RefactoringToolHelpers.GuardEngineResult(
+        Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit((EditOutcome)99),
             "op",
             "method 'M'",
             Hint,
-            NoOpHandling.Error(NothingMessage));
+            NoOpHandling.Error(NothingMessage)));
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.IsError, Is.True);
         Assert.That(ctx.MissingTargetKind, Is.Null, "an engine-failure outcome must not record a missing-target kind");
     }
 
     [Test]
-    public void GuardEngineResult_NoCandidatesFound_ErrorTextIsUnchanged()
+    public void CheckEngineResult_NoCandidatesFound_ErrorTextIsUnchanged()
     {
         var ctx = new ToolCallContext(null, null, "Member", null, 0);
         ToolCallContext.Set(ctx);
 
-        var result = RefactoringToolHelpers.GuardEngineResult(
+        var thrown = Assert.Throws<ResultErrorException>(() => RefactoringToolHelpers.CheckEngineResult(
             Edit(EditOutcome.NoCandidatesFound),
             "op",
             "method 'M'",
             Hint,
-            NoOpHandling.Error(NothingMessage));
+            NoOpHandling.Error(NothingMessage)))!;
 
-        Assert.That(result, Is.Not.Null);
-        Assert.That(result!.IsError, Is.True);
-        Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.Message, Is.EqualTo(NothingMessage + " " + Hint));
+        Assert.That(thrown.Error.Message, Is.EqualTo(NothingMessage + " " + Hint));
     }
 }
