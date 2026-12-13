@@ -1,18 +1,18 @@
 # Plan: Move the Build/RunTest area into its own production project
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (4f0e890d..c410751b); step 9 (docs and close) running.
+**Status:** IMPLEMENTED 2026-12-13. 4f0e890d, ef44c78f, b4a24724, 16288df5, f84d7d32, dc6cdb90, 72e751eb, c410751b, docs 7acaf1e7.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.3.
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 4.3.
 
 ## Problem
 
 The Build and RunTest logic is 17 files (3,559 lines) inside `RoslynSentinel.Engines.Basic`, which does several unrelated jobs. It should be its own
 project, `RoslynSentinel.Engines.BuildTest` (owner goal 2026-11-26: one job per project). Origin:
-[proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md), Area 2; route:
-[reference_splitting_functionality_out_of_common.md](../references/reference_splitting_functionality_out_of_common.md).
+[proposal_isolate_heavy_test_areas_by_project.md](../../proposals/proposal_isolate_heavy_test_areas_by_project.md), Area 2; route:
+[reference_splitting_functionality_out_of_common.md](../../references/reference_splitting_functionality_out_of_common.md).
 
 The heavy Build/RunTest fixtures already have their own test project, `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` (dbd42f71), and the test-run
-policy ([plan_session_test_run_policy.md](plan_session_test_run_policy.md), D2) runs it at `suite: full` only when the area changed. Five
+policy ([plan_session_test_run_policy.md](../plan_session_test_run_policy.md), D2) runs it at `suite: full` only when the area changed. Five
 `OutOfProcess` area fixtures still sit in other projects, so under D2 an area change runs them only in the nightly.
 
 ### Facts (grounding and probe, 2026-12-12)
@@ -265,6 +265,8 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Effort: S
 
 ### Step 9 - Docs and close
+- Done: 7acaf1e7 and the closing commit. Full build 0 errors; worktree fast run on 7acaf1e7 0 failures in 9 projects; area project full
+  166 tests, 0 failures; live `Build(quickBuild)` and filtered `RunTest` pass on server build 72e751eb (same server source).
 - Files: `docs/current/references/reference_architecture_map.md`, `reference_autonomous_run_conventions.md`,
   `reference_splitting_functionality_out_of_common.md`, `docs/generated/`, the roadmap, `plan_concurrent_runtest_solution_scope.md`, this plan.
 - Depends on: 8
@@ -295,7 +297,7 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 
 ## Out of scope
 
-- Area 3 (PersistentWorkspaceManager test-side work) and affected-test selection ([plan_runtest_affected_selection.md](plan_runtest_affected_selection.md)).
+- Area 3 (PersistentWorkspaceManager test-side work) and affected-test selection ([plan_runtest_affected_selection.md](../plan_runtest_affected_selection.md)).
 - Any tool class split, new tool, wire text, DTO property or tool schema change.
 - Splitting Build and RunTest into separate projects (Q29).
 - Pre-existing `TODO` markers in the moved files (they move with them).

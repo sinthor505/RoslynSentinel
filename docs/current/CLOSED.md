@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move the Build/RunTest engines into `Engines.BuildTest`, roadmap Phase 4.3 - resolved (2026-12-13)
+
+Move the Build/RunTest engines into `Engines.BuildTest`, roadmap Phase 4.3 (2026-12-12) - 9 steps; runs before the hub-family sweep and the concurrent RunTest plan; effort M - [plan](plans/closed/plan_isolate_build_test_area_into_own_project.md)
+
+Evidence: IMPLEMENTED 2026-12-13. 4f0e890d, ef44c78f, b4a24724, 16288df5, f84d7d32, dc6cdb90, 72e751eb, c410751b, docs 7acaf1e7.
+
 ## Hook test FC3 expected a block the server no longer needs - resolved (2026-12-12)
 
 `friction-cases.Tests.ps1` FC3 wanted DENY for `ReplaceSnippet` with `filePath` beside `batchEdits`; both the hook and the server accept that shape, so the case now expects allow and the outdated hook header comments are corrected.
