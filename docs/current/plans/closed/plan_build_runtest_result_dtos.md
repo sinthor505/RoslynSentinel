@@ -1,9 +1,9 @@
 # Plan: Build and RunTest results carry their own failure data; RunTest saves each run to files (Phase 4.2b)
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-5 and 7 done (cc33f949, 66acd3e8, 8a4a6054, 64ccaacd, d52bedf8, cbb9689e). Ten steps: Build and RunTest return one result
-each, and RunTest saves every run to files.
+**Status:** IMPLEMENTED 2026-12-12. cc33f949, 66acd3e8, 8a4a6054, d52bedf8, 64ccaacd, cbb9689e, 23614450, fac39266, 3d81c131,
+a453a223, 896c6a91. Full run at 1472724b: 14672 passed, 0 failed, 393 skipped.
 
-**Part of:** [roadmap](plan_roadmap_layering_and_project_splits.md), Phase 4.2b (Phase 4.1e step 5).
+**Part of:** [roadmap](../plan_roadmap_layering_and_project_splits.md), Phase 4.2b (Phase 4.1e step 5).
 
 ## Problem
 
@@ -20,13 +20,13 @@ characters (newest sample: 19,438), rows without class or project, stored rows c
 output unavailable, an incomplete run paging every project's output tail. The TRX goes to `%TEMP%` and is deleted
 after parsing (`TestRunEngine.cs:575, 725`).
 
-Sources: roadmap "Phase 4.2b", [finding_per_area_data_carrier_variants.md](../findings/finding_per_area_data_carrier_variants.md),
-[proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
+Sources: roadmap "Phase 4.2b", [finding_per_area_data_carrier_variants.md](../../findings/finding_per_area_data_carrier_variants.md),
+[proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md)
 (a domain failure is a payload with `isError:true`; `ResultError` only when no domain object exists).
 
 Goal: no Build or RunTest path sets both slots; text appears once; a failure can be acted on from the response, and the
 complete run is on disk. Non-goals: the project move (4.3); renaming `successData` to `data` (envelope step 8);
-flake/history reporting ([idea](../ideas/idea_test_run_history_flake_tracking.md)).
+flake/history reporting ([idea](../../ideas/idea_test_run_history_flake_tracking.md)).
 
 ## Decision
 
@@ -295,6 +295,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: M
 
 ### Step 6 - The engine records each run
+- Done: 23614450
 - Files: `TestRunEngine.cs`, `WorkspaceBuildTestService.cs` (one line in `RunTest`); tests
   `TestRunEngineTrxOutputTests.cs`, `RunTestTests.cs`.
 - Depends on: 5, 7
@@ -350,6 +351,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: S
 
 ### Step 8 - RunTest returns the payload alone
+- Done: fac39266, a453a223, 896c6a91
 - Files: `WorkspaceBuildTestService.cs` (`RunTest`), `RoslynSentinel.Engines.Basic/TestRunHint.cs`,
   `RoslynSentinel.Rendering/TestRunHintRenderer.cs`, `TestRunEngine.cs`; tests `TestRunHintRendererTests.cs`,
   `RunTestTests.cs`, `RunTestRejectedFilterEndToEndTests.cs`, `RoslynSentinel.Tests.Services.Basic/RunTestIncompleteHintTests.cs`.
@@ -382,6 +384,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: M
 
 ### Step 9 - RunTest descriptions
+- Done: 3d81c131
 - Files: `ToolParams.cs` (`RunTestDescription`), `RoslynSentinel.Tools.Basic/WorkspaceTools.cs` (`summary` parameter
   description, `:268`), both `ToolSurfaceGolden` folders (`_catalog.json` and the per-case `*.txt` hash files).
 - Depends on: 4, 8
@@ -395,6 +398,7 @@ Waves: (1, 2), (3, 5), (4, 7), 6, 8, 9, 10. No step is call-site heavy (largest:
 - Lane: implementer-senior. Effort: S
 
 ### Step 10 - Closure
+- Done: full run and live Build/RunTest checks 2026-12-12; closing commit
 - Files: `docs/current/references/reference_tool_response_pipeline.md` (~:150, :172, :299), the roadmap doc,
   `finding_per_area_data_carrier_variants.md` (the two "both slots" rows), `plan_concurrent_runtest_solution_scope.md`,
   `TODO.md`.

@@ -4,7 +4,7 @@
 
 ## What happened
 
-The Build/RunTest result plan ([plan_build_runtest_result_dtos.md](../plans/plan_build_runtest_result_dtos.md), D19, D20)
+The Build/RunTest result plan ([plan_build_runtest_result_dtos.md](../plans/closed/plan_build_runtest_result_dtos.md), D19, D20)
 saves each RunTest run under `.roslynsentinel/testruns/` and prunes old runs after server startup. The owner noted that
 keeping results for longer would allow flake tracking, and asked for it as a separate plan.
 

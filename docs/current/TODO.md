@@ -6,7 +6,7 @@ Rules: (1) one entry = one line (`- [OPEN|READY|IN-PROGRESS|BLOCKED|PARKED] Titl
 
 In-flight slices.
 
-- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Common splits, "engines report facts, tool layer writes text" and the Build/RunTest move; envelope step 6 and Phase 4.2 are done (73196609); next 4.2b, then the 4.3 move, then envelope step 7; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
+- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Common splits, "engines report facts, tool layer writes text" and the Build/RunTest move; envelope step 6, Phase 4.2 (73196609) and 4.2b (896c6a91) are done; next the 4.3 move, then envelope step 7; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
 
 ## P2 Next
 
@@ -70,9 +70,8 @@ Committed, not started.
 
 - [OPEN] Migrate hint-like notes to `Hints` (2026-11-30) - move advice from `*Note` strings into the typed `hints` slot in slices (site list in the plan; the `statusMessage` part now belongs to the envelope plan 2 draft); effort L - [done plan](plans/closed/plan_typed_response_hints_slot.md)
 
-- [READY] Concurrent RunTest solution scope (2026-12-04) - after plan_build_runtest_result_dtos, re-ground the plan's anchors (Steps 4-5 predate Phase 4.2), mark it APPROVED and run it (13 steps, nothing built yet; 2026-12-12); effort M - [plan](plans/plan_concurrent_runtest_solution_scope.md)
+- [READY] Concurrent RunTest solution scope (2026-12-04) - plan_build_runtest_result_dtos is done; re-ground the plan's anchors (Steps 4-5 predate Phase 4.2), mark it APPROVED and run it (13 steps, nothing built yet; 2026-12-12); effort M - [plan](plans/plan_concurrent_runtest_solution_scope.md)
 - [READY] Generic `Exception` error-code sweep in the *Basic projects (2026-12-04) - after plan_result_envelope_status_rules, sweep what it leaves of the 48 `ToolErrorCode.Exception` uses (Services 26, Engines 20, Tools 2); the other 35 stay under the ratchet (d132b8f0) and envelope step 7; effort M - [plan](plans/closed/plan_result_envelope_status_rules.md), [proposal](proposals/proposal_first_person_turn_injection.md)
-- [READY] Build/RunTest results carry their own failure data; RunTest saves each run to files (2026-12-12) - roadmap Phase 4.2b, 10 steps; effort L - [plan](plans/plan_build_runtest_result_dtos.md)
 
 - [OPEN] Writing paths that pick the first match by name or position (2026-12-12) - 13 INBOX lines: constructor, attribute, comment, docCommentId and MoveMember dependency picks can edit or skip the wrong declaration; refuse as ambiguous; effort M - [finding W1](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Writes keyed by the wire path instead of `WriteTargetResolver` (2026-12-12) - SortAndDeduplicateUsings and four generator/comment tools can create a second file; effort S - [finding W3](findings/finding_inbox_triage_2026-12-12.md)

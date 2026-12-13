@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Build/RunTest results carry their own failure data; RunTest saves each run (plan_build_runtest_result_dtos) - resolved (2026-12-12)
+
+Build/RunTest results carry their own failure data; RunTest saves each run to files (2026-12-12) - roadmap Phase 4.2b, 10 steps; effort L - [plan](plans/closed/plan_build_runtest_result_dtos.md)
+
+Evidence: cc33f949..896c6a91; full run at 1472724b 14672 passed, 0 failed; live red Build and failing/incomplete RunTest checked
+
 ## Unverified wrong-write reports - resolved (2026-12-12)
 
 Unverified wrong-write reports (2026-12-12) - six reports not reproduced (Member remove of one variable in `int a, b;`, containerName dropped by Member, bare-name write creating a new file, ExtractMethod type pick, a Member replace NotFound on a record, ChangeSignature containerName on primary constructors); effort S - [finding W2](findings/finding_inbox_triage_2026-12-12.md)

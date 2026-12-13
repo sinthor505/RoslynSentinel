@@ -10,3 +10,5 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-12 18:34 RunTest zero-match sentence appears in successData.detail, in projectSummaries[].detail and again in the zero-match hint - plan_build_runtest_result_dtos D11 - RoslynSentinel.Engines.Basic/TestRunEngine.cs RunAsync TODO
+- 2026-12-12 19:05 Tests.Asyncify test host crashed after 62/62 passed (ObjectDisposedException: CancellationTokenSource disposed, in NUnit CancelAfterCommand) - c:\tmp\rs-testtrees\_results\66acd3e8-20261212-175642-56324; next fast run at cbb9689e was clean - no code spot

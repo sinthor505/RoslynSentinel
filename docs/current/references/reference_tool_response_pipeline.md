@@ -147,7 +147,7 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | Hint | Where | Use |
 | --- | --- | --- |
 | `[ResultRecords]` | Property on the `SuccessData` type | The default sequence would pick the wrong list. Today: `EnvelopePageResult.Items`, `BuildResult.Errors`, `TextSearchResult.Matches`, the `Types` list in `TypePlacementModels.cs` |
-| `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (RunTest `fullResults`, apply `changedFiles`). Must be an array or string |
+| `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (apply `changedFiles`). Must be an array or string |
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
 | `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
@@ -169,8 +169,8 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
   page.
 - The envelope has no `totalRecords` or `listSummary`. Counts are payload members: `summary` (`ListSummary`) on Search
   text and relationship results, `summary` on a capped `ListAll` or Search kind listing, `totalCandidates` and
-  `nextOffset` on a `ScanAsyncMigrationCandidates` page, and `failuresByTestClass` on a `RunTest` result with failed
-  rows. `LargeResultInfo.TotalRecords` and the `ListSummary` record type remain.
+  `nextOffset` on a `ScanAsyncMigrationCandidates` page. `LargeResultInfo.TotalRecords` and the `ListSummary` record
+  type remain.
 
 ### `isError` and the error code
 
@@ -296,7 +296,10 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
 
 - Every stored result is an `Envelope` file; `GetLargeResult` reads nothing else. A file written by an older server
   returns a structured `NotFound` ("written by an older server version"); repeat the original call.
-- RunTest (`fullResults`) and apply tools (`changedFiles`) hand the marshaller a detached payload: `Detach(name, list)` on
+- RunTest detaches nothing: it saves each run under `<solution root>/.roslynsentinel/testruns/<runId>/`
+  (`TestRunFileStore`; swept by `RuntimeStateRetention.SweepTestRuns`) and returns the paths in `successData.runFiles`
+  and each failed row's `detailFile`.
+- Apply tools (`changedFiles`) hand the marshaller a detached payload: `Detach(name, list)` on
   the `SentinelCallToolResult`, or `ToolCallContext` (`ValidateAndApplyHelper.DetachChangedFiles`). It is stored as its
   own `Envelope` before the budget check and reached with `GetLargeResult(resultId, path: "successData.<name>")`. The
   payload must be an array or string and is dropped in `off`/`passthrough` mode. Build has no side store: it returns
