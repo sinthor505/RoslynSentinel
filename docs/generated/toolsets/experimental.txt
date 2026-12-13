@@ -3,3 +3,4 @@ ApplyFileCodeTransform
 ApplyMethodCodeTransform
 Generate
 McpServerStatus
+UnwrapResultEnvelope

@@ -156,6 +156,7 @@ public static class ErrorPolicyIntentTable
         ["TypeConsumers"] = Fixed(L),
         ["TypedMember"] = Fixed(E),
         ["UndoChange"] = Fixed(E),
+        ["UnwrapResultEnvelope"] = Fixed(E),
         ["UpliftCallers"] = Fixed(E),
         ["UsingDirective"] = Dispatch("operation", E, lookup: "view", edit: "add,remove"),
         ["WrapRange"] = Fixed(E),

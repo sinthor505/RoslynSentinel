@@ -3,9 +3,9 @@
     Library for the move runners that scripts\New-MoveScript.ps1 generates: starts a private HTTP server, runs the
     moves against it (dry run, then real) and stops it. Dot-source it; do not run it.
 .DESCRIPTION
-    The server is the newest committed build under <instances root>\builds (what a restart serves), with --mode=all so
-    gated tools are on, and its own working directory under the scratch root. Each step's raw response and a
-    summary CSV go to the run directory under the scratch root.
+    The server is the newest committed build under <instances root>\builds (what a restart serves), with
+    --mode=all,Experimental so gated tools are on, and its own working directory under the scratch root. Each step's
+    raw response and a summary CSV go to the run directory under the scratch root.
     A stopgap for the in-process playbook runner (docs/current/proposals/proposal_playbook_runner.md); the input
     uses that proposal's {name, steps:[{id, tool, args}]} shape.
 #>
@@ -20,6 +20,7 @@ $script:MoveTools = @{
     MoveFile                   = @{ DryRun = $true; Required = @('moves') }
     ChangeNamespace            = @{ DryRun = $true; Required = @('filePath') }
     UsingDirective             = @{ DryRun = $true; Required = 'filePath', 'operation' }
+    UnwrapResultEnvelope       = @{ DryRun = $true; Required = 'filePath', 'className' }
     Build                      = @{ DryRun = $false; Required = @() }
     Git                        = @{ DryRun = $false; Required = @('operation') }
     UndoChange                 = @{ DryRun = $false; Required = @('changeId') }
@@ -103,7 +104,7 @@ function Start-MoveServer([string]$ServerDir, [string]$SolutionPath, [string]$Ru
     $workDir = Join-Path $RunDir 'wd'
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null
     $out = Join-Path $RunDir 'server.out.log'
-    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--mode=all', "--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
+    $serverArgs = @('--transport=http', '--port=0', '--bind=loopback', '--respawn=none', '--mode=all,Experimental',"--solution=`"$SolutionPath`"", "--working-dir=`"$workDir`"")
     $process = Start-Process -FilePath $exe -ArgumentList $serverArgs -WindowStyle Hidden -PassThru -RedirectStandardOutput $out -RedirectStandardError (Join-Path $RunDir 'server.err.log')
     $url = $null
     $deadline = [DateTime]::UtcNow.AddSeconds(90)
