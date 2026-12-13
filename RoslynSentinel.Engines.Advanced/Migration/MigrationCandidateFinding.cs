@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.Migration;
+namespace RoslynSentinel.Engines.Advanced.Migration;
 
 /// <summary>
 /// A single method flagged by a scout tool via <c>flag_migration_candidate</c>.

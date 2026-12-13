@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.Migration;
+using RoslynSentinel.Engines.Advanced.Migration;
+
+namespace RoslynSentinel.Tools.Advanced;
 
 /// <summary>
 /// One page of migration candidates from <c>ScanAsyncMigrationCandidates</c> with <c>summarize=false</c>.
