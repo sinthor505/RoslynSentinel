@@ -30,7 +30,7 @@ commits are in each phase under "Steps".
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](plan_move_advanced_services_into_services_advanced.md) | part 1 done 2026-12-13 (5788357a); tool done (6f11374b); part 2 approved | L |
-| Phase 6: rest of Common | open, after Phase 5; the workspace manager is pulled ahead: [plan](plan_move_persistent_workspace_manager_into_own_project.md) approved 2026-12-13, not run | L (several plans) |
+| Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0; verify and close pending) | L (several plans) |
 | Phase 7: `ToolException` family rename | deferred, after Phase 6 | M |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
 
@@ -418,12 +418,13 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: DS
 
 ### Phase 6 - Rest of Common
-- Doc: several plans and one proposal (the workspace manager), written after Phase 5 shows which inbound uses are gone.
+- Doc: several plans, written after Phase 5 shows which inbound uses are gone.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
 - Effect: text-neutral per plan.
 - Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
-  hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users; `PersistentWorkspaceManager`
-  (3,957 lines, 18 interfaces) is taken apart last, under its own proposal. Option to weigh in that proposal (layering proposal D-Q106): a
+  hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users. Not in this phase:
+  `PersistentWorkspaceManager` was moved whole into `Engines.Workspace` ahead of it (plan_move_persistent_workspace_manager_into_own_project);
+  taking it apart stays with the composition-facade proposal. Option still to weigh (layering proposal D-Q106): a
   kernel project below `Common` (exception base, `IEngineHint`, result contract), so `Common` dissolves instead of shrinking to a kernel.
 - Done when: Common holds the shared kernel only (configuration, result contract, error types, paths, DTOs).
 - Effort: L (several plans)

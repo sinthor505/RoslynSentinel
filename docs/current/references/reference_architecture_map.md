@@ -20,9 +20,10 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 
 | Layer | Projects | Owns |
 | --- | --- | --- |
-| Common | `RoslynSentinel.Common` | Workspace manager, result types, filters' helpers, schema patcher, toolset catalog; the git seam (`IRepoQuery`/`RepoQueryProvider`, `IRepoProbe`) that Common code calls instead of the git readers |
+| Common | `RoslynSentinel.Common` | Workspace interfaces (`IWorkspaceManager` and its narrower contracts), result types, filters' helpers, schema patcher, toolset catalog; the git seam (`IRepoQuery`/`RepoQueryProvider`, `IRepoProbe`) that Common code calls instead of the git readers |
 | Git | `RoslynSentinel.Git` | Git plumbing (`IGitReader` and its CLI/libgit2/fallback readers, `GitProcess`, hooks, commit routes, warmup), the Git engine `GitEngine` behind `IGitOperations` with its result DTOs and `GitHint` facts (`GitResult.Facts`; no tool names in the facts, `RoslynSentinel.Rendering/GitHintRenderer` turns them into next-call hints), and the `Worktrees/` harness. Namespaces are `RoslynSentinel.Git` and, for the harness, `RoslynSentinel.Git.Worktrees`. The only `LibGit2Sharp` reference |
 | Engines.Core | `Engines.Core` | Engine logic shared by both engine flavors, one folder and one namespace per area (today `SnippetMatching/`, namespace `RoslynSentinel.Engines.Core.SnippetMatching`). References only `Common`. Admission rule (Q46): engine logic that both engine flavors use, or that an engine and a tool project use, with no MCP type, no tool name and no tool-surface check; a class with one flavor as its only user stays in that flavor; data types with users below the engines stay in `Common`. Snippet matching is a recorded exception to "no tool name" until roadmap Phase 5 removes its tool-surface text |
+| Engines.Workspace | `Engines.Workspace` | `PersistentWorkspaceManager` and the files only it uses (write lock, breakers, rate limiter, EOL pre-pass, watcher and reload helpers, observed-hash ledger, edit-effect seeder). References only `Common` (the interfaces stay there); `Engines.Basic` references it. Holds the MSBuild packages, which `Common` must not reference (`LayeringRatchetTests`) |
 | Engines | `Engines.Basic`, `Engines.Advanced` | Roslyn analysis/refactoring logic. Target: no MCP types. Today `Engines.Basic` still returns `SentinelCallToolResult<object>` (`RefactoringToolHelpers.cs`) and builds about 140 `ToolCallHint` values; the layering roadmap moves that text to the tool layer ([proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)) |
 | Engines.BuildTest | `Engines.BuildTest` | The Build and RunTest area: `BuildEngine`, `TestRunEngine`, `BuildIsolation`/`BuildGate`, `TestInstanceLauncher` and their result types, registered by `AddRoslynSentinelEnginesBuildTest`. Sits above `Engines.Basic` (references `Common`, `Git`, `Engines.Core`, `Engines.Basic`); `MsBuildPins` and `TestProjectDetector` stay in `Engines.Basic`. Its slow tests are `Tests.Tools.Basic.BuildRunTest` |
 | Engines.RoslynFeatures | `Engines.RoslynFeatures` | Trial home (plan D13, layering exception) of the Roslyn Features host adapter: MEF provider host, changed-solution converter, refactoring/code-fix/analyzer runner, ExtractInterface by reflected options; the only `Microsoft.CodeAnalysis.CSharp.Features` reference. References only `Common`; `Tools.Experimental` and `Server.Advanced` reference it. Its contents are rehomed to proper layers if the trial passes (TODO.md) |
@@ -169,7 +170,7 @@ and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`
 Tools themselves return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with `IsError=true`
 instead of throwing; see the CLAUDE.md rule on `ResultError`.
 
-### Workspace manager (`Common/WorkspaceManagement/PersistentWorkspaceManager.cs`)
+### Workspace manager (`Engines.Workspace/PersistentWorkspaceManager.cs`)
 
 One singleton; `ISolutionProvider`, `IWorkspaceManager`, `IWorkspaceReader` all resolve to it
 (`AddRoslynSentinelEnginesBasic`). It holds the in-memory `Solution`, a `FileSystemWatcher`
@@ -193,7 +194,7 @@ that used to follow the overlap check is gone: drift never refuses a write by it
 
 **Lock-order and re-entrancy rules (read before changing the chokepoint, the debounce handler or a read-path fold).** There are two
 locks: the in-process `_solutionLock` (a `SemaphoreSlim`) and the OS write lock, a `FileShare.None` `FileStream` on
-`<solution root>/.roslynsentinel/write.lock` (`Common/Locking/CrossProcessWriteLock.cs`, section 7 of `reference_file_watcher_and_drift_detection.md`).
+`<solution root>/.roslynsentinel/write.lock` (`Engines.Workspace/CrossProcessWriteLock.cs`, section 7 of `reference_file_watcher_and_drift_detection.md`).
 - **(a) `_solutionLock` first, then the OS lock; never the reverse.** Every acquirer takes them in that order (the chokepoint, the debounce
   fold, `SyncFileFromDiskIfStaleAsync`, `FlushPendingFoldsAsync`) and releases the OS lock before `_solutionLock`. Taking `_solutionLock` while
   holding the OS lock deadlocks against a call that holds `_solutionLock` and waits for the OS lock: the waiter can only escape by

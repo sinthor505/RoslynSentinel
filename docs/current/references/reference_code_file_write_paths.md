@@ -13,7 +13,7 @@ operation blobs, project-documentation output and debug dumps (see "Not source-c
 
 ### The chokepoint
 
-`PersistentWorkspaceManager.ApplyProposedChangesAsync` (`RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs`;
+`PersistentWorkspaceManager.ApplyProposedChangesAsync` (`RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`;
 interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`; the in-memory test double is `Tests/Fakes/FakeWorkspaceManager`).
 `IWorkspaceManager`, `ISolutionProvider` and `IWorkspaceReader` all resolve to the same
 `PersistentWorkspaceManager` singleton, so nothing structurally stops a caller from writing a file itself:
@@ -35,7 +35,7 @@ In order, the method:
    `RevalidateAfterForeignWriteAsync` (a second compile gate when another agent wrote elsewhere), then the cross-process write
    lock (7a), then captures a **pre-image** of every target (null = file did not exist), used for
    `OperationItemRecord.BeforeSource` and `UndoChange`.
-7a. Cross-process write lock (`CrossProcessWriteLock`, `Common/Locking/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
+7a. Cross-process write lock (`CrossProcessWriteLock`, `Engines.Workspace/CrossProcessWriteLock.cs`): an OS-held `FileShare.None` lock on
    `<solution root>/.roslynsentinel/write.lock`, taken after the checks above and before pre-image capture, so the stale-read and
    `FoldPending` checks and the writes see a disk no other RoslynSentinel process can change. Wait 10 s
    (`CrossProcessWriteLockOptions.ChokepointWait`); if still busy the whole batch is refused with the non-latching

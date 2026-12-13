@@ -58,6 +58,8 @@ Files added to `Common` after the snapshot are not all listed (for example `Pagi
 
 Added after the 2026-12-01 snapshot (Phase 4.1, owner exception D16): family `EngineHints`, tier EASY (new kind: engine-to-service contract; moves with the result envelope in Phase 6), `RoslynSentinel.Common/EngineHints/IEngineHint.cs` and `IHasFacts.cs`, namespace `RoslynSentinel.Common.EngineHints`. The totals above exclude it.
 
+Moved out of `Common` to `RoslynSentinel.Engines.Workspace/` (flat, namespace `RoslynSentinel.Engines.Workspace`) on 2026-12-13, so they have no row below; the totals above still count them: `PersistentWorkspaceManager`, `ReloadTriggerClassifier`, `SolutionFolderItemReader`, `WatcherPathFilters`, `WorkspaceFileContent`, `WorkspaceStatusBuilder`, `MutationCircuitBreaker`, `OrientationCircuitBreaker`, `OrientationBreakerOptions`, `ToolCallRateLimiter`, `UnrecoverableCircuitBreaker`, `EolPrePass`, `EolPrePassResult`, `FoldComparison`, `CrossProcessWriteLock`, `SolutionPathResolver`, `SymbolResolver`, `ObservedHashLedger`, `EditEffectSeeder`.
+
 By tier (snapshot):
 - EASY: 143 files, 8894 lines
 - HUB-deferred: 80 files, 13908 lines
@@ -110,13 +112,8 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/CallGuards/ICircuitBreaker.cs | 102 | ICircuitBreaker, IManualCircuitBreaker, IAutomaticCircuitBreaker, IUnrecoverableBreaker | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/IRateLimiter.cs | 9 | IRateLimiter | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/LoopLatchOptions.cs | 32 | LoopLatchOptions | ~.CallGuards | CallGuards | EASY |  |
-| RoslynSentinel.Common/CallGuards/MutationCircuitBreaker.cs | 227 | MutationCircuitBreaker | ~.CallGuards | CallGuards | EASY |  |
-| RoslynSentinel.Common/CallGuards/OrientationBreakerOptions.cs | 16 | OrientationBreakerOptions | ~.CallGuards | CallGuards | EASY |  |
-| RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs | 124 | OrientationCircuitBreaker | ~.CallGuards | CallGuards | EASY |  |
-| RoslynSentinel.Common/CallGuards/ToolCallRateLimiter.cs | 100 | ToolCallRateLimiter | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/ToolLoopLatch.cs | 225 | LoopLatchAgentState, ToolLoopLatch | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/CallGuards/UnrecoverableBreakerAttribute.cs | 133 | UnrecoverableBreakerAccess, UnrecoverableBreakerAttribute, UnrecoverableBreakerPolicy | ~.CallGuards | CallGuards | MEDIUM | uses MCP SDK |
-| RoslynSentinel.Common/CallGuards/UnrecoverableCircuitBreaker.cs | 81 | UnrecoverableCircuitBreaker | ~.CallGuards | CallGuards | EASY |  |
 | RoslynSentinel.Common/ChildProcess/ChildProcessCapture.cs | 364 | ChildProcessCaptureResult, ChildProcessCapture | ~.ChildProcess | ChildProcess | EASY |  |
 | RoslynSentinel.Common/ChildProcess/ChildProcessRequest.cs | 49 | ChildProcessRequest | ~.ChildProcess | ChildProcess | EASY |  |
 | RoslynSentinel.Common/Configuration/AgentOperatingModeOptions.cs | 108 | AgentOperatingMode, AgentOperatingModeOptions | ~.Configuration | Configuration | EASY |  |
@@ -192,17 +189,13 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/LineEndings/EolResolver.cs | 92 | EolResolver | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/EolUtilities.cs | 365 | LineEndingDisplay, EolUtilities | ~.LineEndings | LineEndings | MEDIUM |  |
 | RoslynSentinel.Common/LineEndings/EolWritePolicy.cs | 37 | EolWritePolicy | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/FoldComparison.cs | 51 | FoldComparisonOutcome, FoldComparison | ~.LineEndings | LineEndings | EASY | alt WorkspaceManagement (disk-vs-memory compare) |
 | RoslynSentinel.Common/LineEndings/IEolResolver.cs | 8 | IEolResolver | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolPrePass.cs | 83 | EolPrePass(i) | ~.LineEndings | LineEndings | EASY |  |
-| RoslynSentinel.Common/LineEndings/EolPrePassResult.cs | 8 | EolPrePassResult(i) | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/WorkspaceMutatorEolExtensions.cs | 22 | WorkspaceMutatorEolExtensions  [EXT: WorkspaceMutatorEolExtensions] | ~.LineEndings | LineEndings | MEDIUM | EXT |
 | RoslynSentinel.Common/Llm/ILlmClient.cs | 8 | ILlmClient | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/LlmOptions.cs | 190 | LlmOptions | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/LmStudioClient.cs | 205 | LmStudioClient | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/PromptTokenEstimator.cs | 22 | PromptTokenEstimator | ~.Llm | Llm | EASY |  |
 | RoslynSentinel.Common/Llm/SubAgentResult.cs | 56 | SubAgentResponseFormat, SubAgentResult | ~.Llm | Llm | EASY |  |
-| RoslynSentinel.Common/Locking/CrossProcessWriteLock.cs | 165 | CrossProcessWriteLock, WriteLockHolder, CrossProcessWriteLockOptions, WriteLockLease, WriteLockAcquireResult | ~.Locking | Locking | EASY |  |
 | RoslynSentinel.Common/Locking/FilePathLock.cs | 130 | FilePathLock | ~.Locking | Locking | EASY |  |
 | RoslynSentinel.Common/Lookup/AmbiguousCandidate.cs | 5 | AmbiguousCandidate | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/DocumentLookup.cs | - | DocumentLookupStatus, DocumentLookupResult, DocumentScopeKind, DocumentScope, FileCandidate, DocumentLookup | ~.Lookup | Lookup | MEDIUM | split from the old root file in 75dbe876 |
@@ -213,7 +206,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lookup/SolutionProjectLocator.cs | 44 | SolutionProjectLocator | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolHandle.cs | 22 | SymbolHandle | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolResolution.cs | 20 | SymbolResolution | ~.Lookup | Lookup | MEDIUM |  |
-| RoslynSentinel.Common/Lookup/SymbolResolver.cs | 35 | SymbolResolver | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolValidator.cs | 79 | SymbolValidationResult, SymbolValidator(i) | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolWireResolver.cs | 230 | SymbolWireResolver | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Migration/FlagMigrationCandidateResult.cs | 34 | FlagMigrationCandidateResult | ~.Migration | Migration | MEDIUM |  |
@@ -235,7 +227,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/OperationLedger/EditEffectEvidence.cs | 576 | EditEffectEvidence | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/EditEffectIndex.cs | 261 | EditEffectIndex, IEditEffectIndexProvider | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/EditEffectNames.cs | 87 | EditEffectNames | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/EditEffectSeeder.cs | 161 | EditEffectSeeder | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/IObservedContentLedger.cs | 17 | IObservedContentLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/IScopedOperationLedger.cs | 21 | IScopedOperationLedger | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/LedgerEntryBase.cs | 63 | LedgerEntryBase, CallSiteStatus, CallSiteLedgerEntry | ~.OperationLedger | OperationLedger | HUB-deferred | scoped-operation call-site ledger base (read) |
@@ -248,7 +239,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/OperationLedger/OperationOutcome.cs | 38 | ItemRecordOutcome, ItemOutcome, OperationOutcome | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/OperationSummary.cs | 177 | OperationSummary | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/OperationLedger/ScopedOperationLedgerEngine.cs | 182 | ScopedOperationLedgerEngine | ~.OperationLedger | OperationLedger | HUB-deferred |  |
-| RoslynSentinel.Common/OperationLedger/ObservedHashLedger.cs | 53 | ObservedHashLedger(i) | ~.OperationLedger | OperationLedger | HUB-deferred |  |
 | RoslynSentinel.Common/Paths/DocPathGuard.cs | 110 | DocPathGuard | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/FileIoHelper.cs | 72 | FileIoHelper | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/FilePathWrapper.cs | 219 | FilePathFailureReason, FilePathWrapper, FilePathJsonConverter | ~.Paths | Paths | MEDIUM | widest consumer set (roadmap: 61 Common files use lookup/path identity) |
@@ -256,7 +246,6 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Paths/RepoRootLocator.cs | 95 | RepoRootLocator | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/ScratchRoot.cs | 78 | ScratchRoot | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/Paths/ServerInstancePaths.cs | 80 | ServerInstancePaths | ~.Paths | Paths | EASY |  |
-| RoslynSentinel.Common/Paths/SolutionPathResolver.cs | 95 | SolutionPathResolver(i) | ~.Paths | Paths | EASY |  |
 | RoslynSentinel.Common/RepoQuery/RepoQuery.cs | 61 | WorkingTreeChange(i), ChangedCommit(i), IRepoQuery(i), RepoQueryProvider(i), IRepoProbe | ~.RepoQuery | RepoQuery | EASY | IRepoProbe public; other 3 internal |
 | RoslynSentinel.Common/DetachedPayloads.cs | 72 | IDetachedPayloadSource(i), DetachedPayloads(i) | ~ | ResultDelivery | TOOL-LAYER |  |
 | RoslynSentinel.Common/InlineBudgetClass.cs | 15 | InlineBudgetClass | ~ | ResultDelivery | TOOL-LAYER |  |
@@ -355,13 +344,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceMutator.cs | 57 | StaleReadPolicy, IWorkspaceMutator | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceReader.cs | 75 | ReadSource, IWorkspaceReader | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/IWorkspaceWarmup.cs | 30 | IWorkspaceWarmup | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs | 3556 | PersistentWorkspaceManager | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/ReloadTriggerClassifier.cs | 60 | ReloadTriggerClassifier(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/SolutionFolderItemReader.cs | 82 | SolutionFolderItemReader(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/SolutionLoadState.cs | - | SolutionLoadStatus, SolutionLoadWait, SolutionLoadState | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred | SolutionNotLoadedMessage split out in 75dbe876 |
-| RoslynSentinel.Common/WorkspaceManagement/WatcherPathFilters.cs | 42 | WatcherPathFilters(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/WorkspaceFileContent.cs | 53 | WorkspaceFileContent(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
-| RoslynSentinel.Common/WorkspaceManagement/WorkspaceStatusBuilder.cs | 38 | WorkspaceStatusBuilder(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/WorkspaceHealthReport.cs | 21 | WorkspaceHealthReport | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 | RoslynSentinel.Common/WorkspaceManagement/WorkspaceReloadFailure.cs | 211 | WorkspaceReloadTriggerKind, WorkspaceReloadFailure, WorkspaceReloadCause, WorkspaceStaleText, IWorkspaceReloadFailureProvider, ProjectLoadFailedException(i), ProjectLoadFailureCollector(i) | ~.WorkspaceManagement | WorkspaceManagement | HUB-deferred |  |
 

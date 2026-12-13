@@ -1,6 +1,6 @@
 # Plan: move PersistentWorkspaceManager out of Common into RoslynSentinel.Engines.Workspace
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-4 done; Steps 5-6 open.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-5 done; Step 6 (verify, live check, close) open.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 (the
 workspace manager, pulled ahead of the rest of that phase by D1).
@@ -200,6 +200,7 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
   other than `architecture_projects.md` that the script rewrites are committed only if their diff names the new project
   or a moved type; otherwise they are left unstaged and reported.
 - Effort: M
+- Done: 968fb0b0. `Build` 0 errors, 293 warnings, 41 projects; the filtered run had 242 tests, 0 failures, 35 skipped.
 
 ### Step 5 - Docs
 - Files: `docs/current/references/reference_architecture_map.md` (layers table row), and the paths of the moved files

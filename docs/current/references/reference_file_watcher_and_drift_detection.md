@@ -1,6 +1,6 @@
 # Reference: file watcher, external-drift flagging and per-file write protection
 
-**Status:** CURRENT 2026-11-09. Verified against `RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs`, `Common/Locking/CrossProcessWriteLock.cs`, `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
+**Status:** CURRENT 2026-11-09. Verified against `RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs`, `Engines.Workspace/CrossProcessWriteLock.cs` (both in `Common` until 2026-12-13), `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
 
 ## Purpose
 How the server notices that a source file changed outside its own write path, what protects a write
@@ -179,7 +179,7 @@ write is allowed, and it is never needed to resume writing. `DriftMessages` and 
 The only way to make a refused file writable is to re-read it (`StaleRead`) or retry after the fold
 (`FoldPending`).
 
-**7. Cross-process write lock** (`CrossProcessWriteLock`, `Common/Locking/CrossProcessWriteLock.cs`)
+**7. Cross-process write lock** (`CrossProcessWriteLock`, `Engines.Workspace/CrossProcessWriteLock.cs`)
 Purpose: two server processes on the same solution root must not interleave writes, and a process must not
 read disk mid-write by another server process (the write truncates, then writes). It serializes RoslynSentinel
 processes only; an editor, `git` or a shell does not take it.
