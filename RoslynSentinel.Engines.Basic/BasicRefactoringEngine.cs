@@ -1181,7 +1181,7 @@ public class BasicRefactoringEngine
             return document;
         }
 
-        var annotatedRoot = root.ReplaceNodes(names, (original, _) => original.WithAdditionalAnnotations(Simplifier.Annotation));
+        var annotatedRoot = root.ReplaceNodes(names, (original, _) => original.WithAdditionalAnnotations(Simplifier.Annotation, Formatter.Annotation));
         return document.WithSyntaxRoot(annotatedRoot);
     }
 
@@ -1232,9 +1232,10 @@ public class BasicRefactoringEngine
             // consults the semantic model per-node, so it only reduces a qualified name when doing so introduces no
             // ambiguity in this file.
             formattedDoc = await AnnotateNamesInAddedNamespaceAsync(formattedDoc, namespaceName, cancellationToken);
-            formattedDoc = await Simplifier.ReduceAsync(formattedDoc, Simplifier.Annotation, cancellationToken: cancellationToken);
-            var simplifiedRoot = await formattedDoc.GetSyntaxRootAsync(cancellationToken);
-            formattedDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(formattedDoc.WithSyntaxRoot(simplifiedRoot!.WithAdditionalAnnotations(Simplifier.Annotation)), eol, originalText, cancellationToken);
+            var reducedDoc = await Simplifier.ReduceAsync(formattedDoc, Simplifier.Annotation, cancellationToken: cancellationToken);
+            var simplifiedRoot = await reducedDoc.GetSyntaxRootAsync(cancellationToken);
+            // Format only the spans the shortening touched (annotated with Formatter.Annotation by the helper), never the whole file.
+            formattedDoc = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(formattedDoc, simplifiedRoot!, eol, cancellationToken);
         }
 
         // Roslyn's Formatter emits the platform newline for any line break it creates or re-flows, so

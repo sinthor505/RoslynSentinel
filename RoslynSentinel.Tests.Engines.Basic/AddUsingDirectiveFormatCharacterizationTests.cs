@@ -19,8 +19,8 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// Written against the unmodified call (plain <c>Formatter.FormatAsync(doc, annotation)</c>). The CRLF tests are
 /// byte-identical to the pre-routing behaviour; the LF and mixed-EOL tests encode the corrected output (the old code
 /// leaked formatter-inserted CRLF).
-/// The <c>simplifyExisting: true</c> tests pin the second, whole-document format that path runs; that call is not an
-/// annotated-container site and is deliberately left in place by C5b-1.
+/// The <c>simplifyExisting: true</c> tests pin that the shortening pass formats only the spans it changed: no
+/// whole-document format runs, so misindented lines outside the edit come back byte-identical.
 /// </summary>
 [TestFixture]
 [Category("BasicRefactoringEngine")] // sentinel:auto-category
@@ -112,26 +112,6 @@ public class AddUsingDirectiveFormatCharacterizationTests
         "}",
     ];
 
-    // With simplifyExisting the engine runs a second, whole-document Formatter.FormatAsync; this is what it does
-    // to irregular code today (the Simplifier.ReduceAsync step has no Simplifier.Annotation to act on).
-    private static string[] SimplifyExpected() =>
-    [
-        "using System;",
-        "using System.Linq;",
-        "",
-        "namespace Demo",
-        "{",
-        "    // keep   this   comment",
-        "    public class Foo",
-        "    {",
-        "        private int _x = 1;",
-        "",
-        "",
-        "        public void M() { }",
-        "    }",
-        "}",
-    ];
-
     [TestCase(false)]
     [TestCase(true)]
     public async Task AddUsingDirective_ExistingUsings_UntouchedCodeKeepsIrregularSpacing_ByteExact(bool crlf)
@@ -195,14 +175,14 @@ public class AddUsingDirectiveFormatCharacterizationTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task AddUsingDirective_SimplifyExisting_WholeDocumentFormatPinned_ByteExact(bool crlf)
+    public async Task AddUsingDirective_SimplifyExisting_MisindentedLinesOutsideTheEdit_StayByteIdentical_ByteExact(bool crlf)
     {
         SetSource(Src(crlf, WithUsingsInput()));
 
         var result = await _engine.AddUsingDirectiveAsync("Test.cs", "System.Linq", simplifyExisting: true);
 
         Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
-        Assert.That(result.UpdatedText, Is.EqualTo(Src(crlf, SimplifyExpected())));
+        Assert.That(result.UpdatedText, Is.EqualTo(Src(crlf, WithUsingsExpected())));
     }
 
     [Test]
