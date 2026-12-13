@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Placeholder for Services.Advanced tests (layering roadmap Phase 5.2b). No Services.Advanced source project and no tests yet. -->
+  <!-- Placeholder for Services.Advanced tests (layering roadmap Phase 5.2b). No tests yet. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>

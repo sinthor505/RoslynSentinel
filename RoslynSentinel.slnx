@@ -21,6 +21,9 @@
     </Project>
   </Folder>
   <Folder Name="/Services/">
+    <Project Path="RoslynSentinel.Services.Advanced/RoslynSentinel.Services.Advanced.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
     <Project Path="RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj">
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
     </Project>

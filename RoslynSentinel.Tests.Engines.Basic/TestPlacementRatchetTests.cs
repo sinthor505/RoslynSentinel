@@ -25,6 +25,7 @@ public class TestPlacementRatchetTests
     private static readonly string[] AdvancedSourceProjects =
     {
         "RoslynSentinel.Engines.Advanced",
+        "RoslynSentinel.Services.Advanced",
         "RoslynSentinel.Tools.Advanced",
         "RoslynSentinel.Server.Advanced",
         "RoslynSentinel.Tests.Support.Advanced",
