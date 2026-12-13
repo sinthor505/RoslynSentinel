@@ -88,7 +88,7 @@ public class BuildResultProjectorTests
         Assert.That(projected.StdoutTail, Is.Null);
         Assert.That(projected.StderrTail, Is.Null);
         Assert.That(projected.Breakdown, Is.Null);
-        Assert.That(projected.SuppressedDownstreamErrorCount, Is.EqualTo(0));
+        Assert.That(projected.DownstreamErrorCount, Is.EqualTo(0));
     }
 
     [Test]
@@ -100,7 +100,7 @@ public class BuildResultProjectorTests
         Assert.That(projected.ErrorCount, Is.EqualTo(1));
         Assert.That(projected.Errors, Has.Count.EqualTo(1));
         Assert.That(projected.Errors[0], Is.EqualTo(error));
-        Assert.That(projected.SuppressedDownstreamErrorCount, Is.EqualTo(0));
+        Assert.That(projected.DownstreamErrorCount, Is.EqualTo(0));
         Assert.That(projected.Breakdown, Is.Not.Null);
         Assert.That(projected.Breakdown!.ByProject, Is.EqualTo(new[] { new BuildProjectErrorCount("Core", 1, true) }));
         Assert.That(projected.Breakdown.ByFile, Is.EqualTo(new[] { new BuildFileErrorCount(P("Core/A.cs"), 1) }));
@@ -126,7 +126,7 @@ public class BuildResultProjectorTests
         var projected = BuildResultProjector.Project(Failed(errors), Defaults, null);
 
         Assert.That(projected.Errors, Has.Count.EqualTo(10));
-        Assert.That(projected.SuppressedDownstreamErrorCount, Is.EqualTo(0));
+        Assert.That(projected.DownstreamErrorCount, Is.EqualTo(0));
         Assert.That(
             projected.Breakdown!.ByProject,
             Is.EqualTo(new[] { new BuildProjectErrorCount("Core", 6, true), new BuildProjectErrorCount("Tools", 4, true) }),
@@ -166,7 +166,7 @@ public class BuildResultProjectorTests
         var projected = BuildResultProjector.Project(Failed(errors), Defaults, AppDependsOnCore());
 
         Assert.That(projected.ErrorCount, Is.EqualTo(1000));
-        Assert.That(projected.SuppressedDownstreamErrorCount, Is.EqualTo(700));
+        Assert.That(projected.DownstreamErrorCount, Is.EqualTo(700));
         Assert.That(projected.Errors, Has.Count.EqualTo(1000));
         Assert.That(projected.Errors.Take(300).All(e => e.Project == "Core"), Is.True, "root-cause errors are listed first");
         Assert.That(projected.Errors.Skip(300).All(e => e.Project == "App"), Is.True, "downstream errors follow");

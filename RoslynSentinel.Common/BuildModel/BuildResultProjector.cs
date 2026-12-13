@@ -62,7 +62,7 @@ public static class BuildResultProjector
                 StdoutTail = options.IncludeOutput ? full.StdoutTail : null,
                 StderrTail = options.IncludeOutput ? full.StderrTail : null,
                 Breakdown = null,
-                SuppressedDownstreamErrorCount = 0,
+                DownstreamErrorCount = 0,
             };
         }
 
@@ -111,7 +111,7 @@ public static class BuildResultProjector
             StdoutTail = keepTails ? full.StdoutTail : null,
             StderrTail = keepTails ? full.StderrTail : null,
             Breakdown = breakdown,
-            SuppressedDownstreamErrorCount = suppressed,
+            DownstreamErrorCount = suppressed,
         };
     }
 

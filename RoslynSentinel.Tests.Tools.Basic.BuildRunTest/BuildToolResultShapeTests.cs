@@ -81,7 +81,7 @@ public class BuildToolResultShapeTests
         var file = data.Breakdown.ByFile.Single();
         Assert.That(file.File, Does.Contain("Many.cs"));
         Assert.That(file.ErrorCount, Is.EqualTo(21));
-        Assert.That(data.SuppressedDownstreamErrorCount, Is.Zero);
+        Assert.That(data.DownstreamErrorCount, Is.Zero);
     }
 
     [Test]
@@ -174,5 +174,20 @@ public class BuildToolResultShapeTests
         var fact = result.Facts.OfType<RoslynSentinel.Engines.Basic.BuildHint>().Single();
         Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.FixBuildErrors));
         Assert.That(data.Facts, Is.EqualTo(result.Facts));
+    }
+
+    [Test]
+    public async Task ProjectCountSerializesNotNames()
+    {
+        SetSource(SimpleSource, "Test.cs");
+
+        var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
+
+        var data = (BuildResult)result.SuccessData!;
+        var wire = System.Text.Json.JsonSerializer.SerializeToElement(data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.That(wire.GetProperty("projectCount").GetInt32(), Is.EqualTo(1));
+        Assert.That(wire.TryGetProperty("projectsCompiled", out _), Is.False);
+        Assert.That(wire.TryGetProperty("downstreamErrorCount", out _), Is.True);
+        Assert.That(data.ProjectsCompiled, Is.EqualTo(new[] { "TestProj" }), "the names stay available in process.");
     }
 }

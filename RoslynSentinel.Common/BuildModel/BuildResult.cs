@@ -8,7 +8,7 @@ public enum BuildOutcome { Succeeded, Failed }
 public record BuildResult(
     BuildOutcome Outcome,
     BuildVerifyLevel Level,
-    List<string> ProjectsCompiled,
+    [property: JsonIgnore] List<string> ProjectsCompiled,
     bool DiagnosticsComplete,
     int ErrorCount,
     int WarningCount,
@@ -22,11 +22,14 @@ public record BuildResult(
     int? ExitCode = null,
     string? Detail = null,
     BuildFailureBreakdown? Breakdown = null,
-    int SuppressedDownstreamErrorCount = 0,
+    int DownstreamErrorCount = 0,
     // Full sha of the worktree's HEAD; set by the Build tool only when repoPath was supplied.
     string? WorktreeCommit = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOperationResult, IOtherDataResult, IHasFacts
 {
+    /// <summary>Number of projects compiled; the wire form of <see cref="ProjectsCompiled"/>, which stays in process.</summary>
+    public int ProjectCount => ProjectsCompiled.Count;
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
     /// <summary>Facts about this build for the Rendering layer to render; never serialized.</summary>
