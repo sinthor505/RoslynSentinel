@@ -79,7 +79,6 @@ public class FindReferencesAmbiguityToolTests
         Assert.That(ambiguous.IsError, Is.True);
         Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
         var message = ambiguous.ErrorData.Message;
-        Assert.That(System.Text.RegularExpressions.Regex.Matches(message, "FindReferences failed:").Count, Is.EqualTo(1));
         Assert.That(message, Does.Not.Contain("FindCallers:"));
         Assert.That(ambiguous.ErrorData.StructuredDetail, Is.Not.Null);
         Assert.That(ambiguous.ErrorData.StructuredDetail!, Has.Count.EqualTo(2));

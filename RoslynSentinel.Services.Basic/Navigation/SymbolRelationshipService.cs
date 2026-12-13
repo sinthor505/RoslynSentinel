@@ -21,6 +21,7 @@ public class SymbolRelationshipService
     private readonly DiscoveryEngine _discoveryEngine;
     private readonly SymbolNavigationEngine _symbolNavigationEngine;
     private readonly ISolutionProvider _workspaceManager;
+    // TODO: _logger is unused since ToolCall logs failures; drop the field and constructor parameter.
     private readonly ILogger _logger;
     /// <summary>
     /// <see cref = "FindUsagesSearchKind"/> kinds resolve to symbol-relationship facts that are
@@ -90,211 +91,143 @@ public class SymbolRelationshipService
         return new RelationshipQuery(((System.Collections.IEnumerable)result).Cast<object>().ToList(), selection);
     }
 
-    public async Task<SentinelCallToolResult<object>> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, string? containerName = null, CancellationToken cancellationToken = default)
+    public async Task<object> QuerySymbolRelationships(ToolCallReason reason, string name, FindUsagesSearchKind searchKind, string? projectName = null, string? filePath = null, bool sortByFrequency = false, bool includeTests = true, string? hasAttribute = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
+        // The two kinds that resolve a type: containerName applies to them, and they tell "not found" apart from "found, no rows".
+        var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
+        var hasContainer = !string.IsNullOrWhiteSpace(containerName);
+        if (hasContainer && !resolvesType)
+        {
+            throw new ToolInvalidArgumentException($"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.");
+        }
+
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        if (searchKind == FindUsagesSearchKind.objectCreations)
+        {
+            var resolved = await _symbolNavigationEngine.LocateSymbolAsync(name, "any", projectName: projectName, cancellationToken: cancellationToken);
+            if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
+            {
+                var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + $"returning anything for a member name. Use {ToolCallHint.Call("Search", ("mode", "callers"), ("query", name))} " + $"to find call sites, or {ToolCallHint.Call("Search", ("mode", "implementations"), ("query", name))} for overrides."));
+            }
+        }
+
+        var hiddenTestProjects = new List<string>();
+        RelationshipQuery primary = new([], null);
+        ToolNotFoundException? primaryMiss = null;
         try
         {
-            // The two kinds that resolve a type: containerName applies to them, and they tell "not found" apart from "found, no rows".
-            var resolvesType = searchKind is FindUsagesSearchKind.implementorsOf or FindUsagesSearchKind.extensionsFor;
-            var hasContainer = !string.IsNullOrWhiteSpace(containerName);
-            if (hasContainer && !resolvesType)
-            {
-                throw new ToolInvalidArgumentException($"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.");
-            }
+            primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, cancellationToken);
+        }
+        // No broaden pass under containerName: the other kinds cannot honor it, so the refusal and its retry rows stand.
+        catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
+        {
+            primaryMiss = ex;
+        }
 
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            if (searchKind == FindUsagesSearchKind.objectCreations)
-            {
-                var resolved = await _symbolNavigationEngine.LocateSymbolAsync(name, "any", projectName: projectName, cancellationToken: cancellationToken);
-                if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
-                {
-                    var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + $"returning anything for a member name. Use {ToolCallHint.Call("Search", ("mode", "callers"), ("query", name))} " + $"to find call sites, or {ToolCallHint.Call("Search", ("mode", "implementations"), ("query", name))} for overrides.")
-                    };
-                }
-            }
+        var results = primary.Rows;
+        // A type that was found with no rows is a final empty result.
+        if (results.Count > 0 || (primaryMiss is null && resolvesType))
+        {
+            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection };
+        }
 
-            var hiddenTestProjects = new List<string>();
-            RelationshipQuery primary = new([], null);
-            ToolNotFoundException? primaryMiss = null;
+        if (primaryMiss is null && !string.IsNullOrWhiteSpace(hasAttribute))
+        {
+            // Broaden-on-empty cannot honor the hasAttribute filter, so skip it.
+            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info,
+                $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)));
+        }
+
+        // Broaden-on-empty: the targeted kind came back empty or found no type of that name (and, for
+        // objectCreations, the semantic guard above didn't already reject it). Re-run the
+        // other 5 kinds so a real "found under a different relationship kind" doesn't get
+        // silently missed just because the caller guessed the wrong one.
+        var otherKinds = Enum.GetValues<FindUsagesSearchKind>().Where(k => k != searchKind).ToList();
+        var broadened = new Dictionary<string, List<object>>();
+        foreach (var otherKind in otherKinds)
+        {
             try
             {
-                primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, cancellationToken);
-            }
-            // No broaden pass under containerName: the other kinds cannot honor it, so the refusal and its retry rows stand.
-            catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
-            {
-                primaryMiss = ex;
-            }
-
-            var results = primary.Rows;
-            // A type that was found with no rows is a final empty result.
-            if (results.Count > 0 || (primaryMiss is null && resolvesType))
-            {
-                return new SentinelCallToolResult<object>
+                var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, null, cancellationToken);
+                if (otherResults.Rows.Count > 0)
                 {
-                    IsError = false,
-                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info, HiddenTestHitsHint(hiddenTestProjects))) { Selection = primary.Selection }
-                };
-            }
-
-            if (primaryMiss is null && !string.IsNullOrWhiteSpace(hasAttribute))
-            {
-                // Broaden-on-empty cannot honor the hasAttribute filter, so skip it.
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Info,
-                        $"0 results for '{searchKind}' with hasAttribute '{hasAttribute}'. Broaden-on-empty was skipped because it cannot apply the hasAttribute filter; drop hasAttribute to broaden." + HiddenTestHitsHint(hiddenTestProjects)))
-                };
-            }
-
-            // Broaden-on-empty: the targeted kind came back empty or found no type of that name (and, for
-            // objectCreations, the semantic guard above didn't already reject it). Re-run the
-            // other 5 kinds so a real "found under a different relationship kind" doesn't get
-            // silently missed just because the caller guessed the wrong one.
-            var otherKinds = Enum.GetValues<FindUsagesSearchKind>().Where(k => k != searchKind).ToList();
-            var broadened = new Dictionary<string, List<object>>();
-            foreach (var otherKind in otherKinds)
-            {
-                try
-                {
-                    var otherResults = await RunRelationshipQueryAsync(otherKind, name, projectName, filePathResolved, sortByFrequency, includeTests, null, hiddenTestProjects, null, cancellationToken);
-                    if (otherResults.Rows.Count > 0)
-                    {
-                        broadened[otherKind.ToString()] = otherResults.Rows;
-                    }
-                }
-                catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
-                {
-                    // The name is not one type for this kind: nothing to report under it.
+                    broadened[otherKind.ToString()] = otherResults.Rows;
                 }
             }
-
-            if (broadened.Count == 0)
+            catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
             {
-                // A target that did not resolve is an error, never a zero-result success.
-                if (primaryMiss is not null)
-                {
-                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryMiss).Throw();
-                }
-
-                // Only claim a global miss when the whole solution was searched; a narrowed scope
-                // (test projects excluded, or a single project) must say what was actually covered.
-                var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + (includeTests ? string.Empty : "; pass includeTests: true to include test projects") + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
-                        $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote))
-                };
+                // The name is not one type for this kind: nothing to report under it.
             }
-
-            var totalFound = broadened.Sum(kv => kv.Value.Count);
-            var summary = string.Join("; ", broadened.Select(kv => $"{kv.Value.Count} under '{kv.Key}'"));
-            return new SentinelCallToolResult<object>
-            {
-                IsError = false,
-                // Relationships stays null: the per-kind lists are written as arrays beside it.
-                SuccessData = new SymbolRelationshipsResult(null, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
-                    (primaryMiss is null ? $"0 results for '{searchKind}'." : $"No type '{name}' was found for '{searchKind}'.") + " Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
-                {
-                    BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value)
-                }
-            };
         }
-        catch (Exception ex)
+
+        if (broadened.Count == 0)
         {
-            _logger.LogError(ex, "QuerySymbolRelationships ({Kind}) failed for '{Name}'", searchKind, name);
-            return new SentinelCallToolResult<object>
+            // A target that did not resolve is an error, never a zero-result success.
+            if (primaryMiss is not null)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "QuerySymbolRelationships")
-            };
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(primaryMiss).Throw();
+            }
+
+            // Only claim a global miss when the whole solution was searched; a narrowed scope
+            // (test projects excluded, or a single project) must say what was actually covered.
+            var scopeNote = includeTests && string.IsNullOrEmpty(projectName) ? "This is a trustworthy 'not found anywhere' signal, not an error." : "Searched scope: " + (string.IsNullOrEmpty(projectName) ? "non-test projects only" : $"project '{projectName}'" + (includeTests ? string.Empty : " (non-test)")) + (includeTests ? string.Empty : "; pass includeTests: true to include test projects") + ". This is NOT a 'not found anywhere' signal." + HiddenTestHitsHint(hiddenTestProjects) + "";
+            return new SymbolRelationshipsResult(results, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
+                $"0 results for '{searchKind}'. Broadened search across all relationship kinds - " + "nothing found under any kind. " + scopeNote));
         }
+
+        var totalFound = broadened.Sum(kv => kv.Value.Count);
+        var summary = string.Join("; ", broadened.Select(kv => $"{kv.Value.Count} under '{kv.Key}'"));
+        // Relationships stays null: the per-kind lists are written as arrays beside it.
+        return new SymbolRelationshipsResult(null, Notes(OtherDataItem.Sources.QuerySymbolRelationships, FindingSeverity.Caution,
+            (primaryMiss is null ? $"0 results for '{searchKind}'." : $"No type '{name}' was found for '{searchKind}'.") + " Broadened search across all relationship kinds - " + $"found {totalFound} result(s): {summary}." + HiddenTestHitsHint(hiddenTestProjects)))
+        {
+            BroadenedKinds = broadened.ToDictionary(kv => kv.Key, kv => (object)kv.Value)
+        };
     }
 
-    public async Task<SentinelCallToolResult<BestInsertionResult>> GetBestInsertionPoint(ToolCallReason reason, string filePath, string containerName, InsertionMemberKind memberKind, CancellationToken cancellationToken = default)
+    public async Task<BestInsertionResult> GetBestInsertionPoint(ToolCallReason reason, string filePath, string containerName, InsertionMemberKind memberKind, CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        try
-        {
-            var result = await _discoveryEngine.FindBestInsertionPointAsync(filePathResolved, containerName, memberKind.ToString(), cancellationToken: cancellationToken);
-            return new SentinelCallToolResult<BestInsertionResult>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetBestInsertionPoint failed for '{ContainerName}' in '{FilePathWrapper}'", containerName, filePathResolved);
-            return new SentinelCallToolResult<BestInsertionResult>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetBestInsertionPoint")
-            };
-        }
+        var result = await _discoveryEngine.FindBestInsertionPointAsync(filePathResolved, containerName, memberKind.ToString(), cancellationToken: cancellationToken);
+        return result;
     }
 
-    public async Task<SentinelCallToolResult<object>> PreviewRenameImpact(ToolCallReason reason, string? filePath = null, string? symbolName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? docCommentId = null, string? projectName = null, CancellationToken cancellationToken = default)
+    public async Task<object> PreviewRenameImpact(ToolCallReason reason, string? filePath = null, string? symbolName = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? docCommentId = null, string? projectName = null, CancellationToken cancellationToken = default)
     {
         // Without either locator the engine threw "File not found: " with an empty path, and a 10-chain run
         // (host 113, 2026-11-10, run 209) repeated the same call 9 times. Say what is missing and how to get it.
         if (string.IsNullOrWhiteSpace(filePath) && string.IsNullOrWhiteSpace(docCommentId))
         {
             var search = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName ?? "<name>"));
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                    $"PreviewRenameImpact needs filePath (the file that declares '{symbolName}') or docCommentId plus projectName; " +
-                    $"symbolName alone cannot locate the symbol. Get the declaring file from {search}, then retry with filePath. Nothing was run."),
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                $"PreviewRenameImpact needs filePath (the file that declares '{symbolName}') or docCommentId plus projectName; " +
+                $"symbolName alone cannot locate the symbol. Get the declaring file from {search}, then retry with filePath. Nothing was run."));
         }
 
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-        try
+        // Each not-found candidate is offered as this same call with only the id corrected (the request's own projectName, and filePath
+        // when it was given). The tool being called is by definition callable, so no isCallable check is needed (this impl has no
+        // ActiveToolSurface). The delegate runs at render time only.
+        string RetryPreview(string candidateId)
         {
-            // Each not-found candidate is offered as this same call with only the id corrected (the request's own projectName, and filePath
-            // when it was given). The tool being called is by definition callable, so no isCallable check is needed (this impl has no
-            // ActiveToolSurface). The delegate runs at render time only.
-            string RetryPreview(string candidateId)
+            var pairs = new List<(string Name, string Value)> { ("docCommentId", candidateId) };
+            if (!string.IsNullOrWhiteSpace(projectName))
             {
-                var pairs = new List<(string Name, string Value)> { ("docCommentId", candidateId) };
-                if (!string.IsNullOrWhiteSpace(projectName))
-                {
-                    pairs.Add(("projectName", projectName));
-                }
-
-                if (!string.IsNullOrWhiteSpace(filePath))
-                {
-                    pairs.Add(("filePath", filePath));
-                }
-
-                return ToolCallHint.Call("PreviewRenameImpact", pairs.ToArray());
+                pairs.Add(("projectName", projectName));
             }
 
-            var result = await _discoveryEngine.PreviewRenameImpactAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken, RetryPreview);
-            return new SentinelCallToolResult<object>
+            if (!string.IsNullOrWhiteSpace(filePath))
             {
-                IsError = false,
-                SuccessData = result
-            };
+                pairs.Add(("filePath", filePath));
+            }
+
+            return ToolCallHint.Call("PreviewRenameImpact", pairs.ToArray());
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "PreviewRenameImpact failed for '{SymbolName}' in '{FilePathWrapper}'", symbolName, filePathResolved);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "PreviewRenameImpact")
-            };
-        }
+
+        var result = await _discoveryEngine.PreviewRenameImpactAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken, RetryPreview);
+        return result;
     }
 
     private string? AbsolutePathOrNull(string? path)
@@ -406,105 +339,77 @@ public class SymbolRelationshipService
                 ToolCallContext.Current?.ToolName ?? "Search",
                 string.IsNullOrWhiteSpace(containingType) && contextSnippet != null ? SelectorParameters.ContextSnippet : null);
 
-    public async Task<SentinelCallToolResult<object>> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
+    public async Task<object> FindReferences(ToolCallReason reason, string symbolName, FindReferencesKind kind, string? filePath = null, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containingType = null, bool includeTests = true, CancellationToken cancellationToken = default, SymbolKindFilter symbolKind = SymbolKindFilter.any)
     {
-        try
+        // Run(int) selects an overload: the engine gets the bare name and the entry. A name without '(' passes as written.
+        var signatureEntry = SignatureEntries.TrySplitSignature(symbolName, out var bareName);
+        var targetName = signatureEntry is null ? symbolName : bareName;
+        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var testDocProjects = includeTests
+            ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            : await BuildTestDocumentMapAsync(filePathResolved.Absolute, cancellationToken);
+        var droppedProjectNames = new List<string>();
+        if (kind == FindReferencesKind.callers)
         {
-            // Run(int) selects an overload: the engine gets the bare name and the entry. A name without '(' passes as written.
-            var signatureEntry = SignatureEntries.TrySplitSignature(symbolName, out var bareName);
-            var targetName = signatureEntry is null ? symbolName : bareName;
-            FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
-            var testDocProjects = includeTests
-                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                : await BuildTestDocumentMapAsync(filePathResolved.Absolute, cancellationToken);
-            var droppedProjectNames = new List<string>();
-            if (kind == FindReferencesKind.callers)
+            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
+            var result = ExcludeTestHits(hits.Items.ToList(), c => c.FilePath, testDocProjects, droppedProjectNames);
+            var summary = SummarizeListResult.Build(result, c => c.FilePath);
+            return new CallersSearchResult(result, summary)
             {
-                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
-                var result = ExcludeTestHits(hits.Items.ToList(), c => c.FilePath, testDocProjects, droppedProjectNames);
-                var summary = SummarizeListResult.Build(result, c => c.FilePath);
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = new CallersSearchResult(result, summary)
-                    {
-                        Selection = hits.Target.Selection,
-                        OtherData = OtherDataItem.Merge(
-                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
-                                ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet)),
-                            await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
-                    }
-                };
-            }
-
-            if (kind == FindReferencesKind.implementations)
-            {
-                var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
-                var result = ExcludeTestHits(hits.Items.ToList(), i => i.FilePath, testDocProjects, droppedProjectNames);
-                var summary = SummarizeListResult.Build(result, i => i.FilePath ?? "(unknown)");
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = new ImplementationsSearchResult(result, summary)
-                    {
-                        Selection = hits.Target.Selection,
-                        OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
-                    }
-                };
-            }
-
-            if (kind == FindReferencesKind.all)
-            {
-                var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
-                var callers = hits.Items.ToList();
-                // The implementations half is structurally inapplicable for a concrete target (sealed type,
-                // struct, non-virtual member): that is "nothing to implement", not a failure of the whole
-                // all-query, so the callers half must still be returned.
-                var implementationsSkipped = false;
-                List<ImplementationInfo> implementations;
-                try
-                {
-                    implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true, signatureEntry: signatureEntry, symbolKind: symbolKind)).Items.ToList();
-                }
-                catch (ToolTargetIneligibleException)
-                {
-                    implementations = [];
-                    implementationsSkipped = true;
-                }
-
-                callers = ExcludeTestHits(callers, c => c.FilePath, testDocProjects, droppedProjectNames);
-                implementations = ExcludeTestHits(implementations, i => i.FilePath, testDocProjects, droppedProjectNames);
-                var combinedPaths = callers.Select(c => c.FilePath).Concat(implementations.Select(i => i.FilePath ?? "(unknown)")).ToList();
-                var summary = SummarizeListResult.Build(combinedPaths, p => p);
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = false,
-                    SuccessData = new ReferencesSearchResult(callers, implementations, summary)
-                    {
-                        Selection = hits.Target.Selection,
-                        OtherData = OtherDataItem.Merge(
-                            Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
-                                ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet),
-                                implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
-                            await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
-                    }
-                };
-            }
-
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unhandled kind '{kind}'.")
+                Selection = hits.Target.Selection,
+                OtherData = OtherDataItem.Merge(
+                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet)),
+                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
             };
         }
-        catch (Exception ex)
+
+        if (kind == FindReferencesKind.implementations)
         {
-            _logger.LogError(ex, "FindReferences ({Kind}) failed for '{SymbolName}'", kind, symbolName);
-            return new SentinelCallToolResult<object>
+            var hits = await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
+            var result = ExcludeTestHits(hits.Items.ToList(), i => i.FilePath, testDocProjects, droppedProjectNames);
+            var summary = SummarizeListResult.Build(result, i => i.FilePath ?? "(unknown)");
+            return new ImplementationsSearchResult(result, summary)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "FindReferences")
+                Selection = hits.Target.Selection,
+                OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
             };
         }
+
+        if (kind == FindReferencesKind.all)
+        {
+            var hits = await _symbolNavigationEngine.FindCallersWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, signatureEntry: signatureEntry, symbolKind: symbolKind);
+            var callers = hits.Items.ToList();
+            // The implementations half is structurally inapplicable for a concrete target (sealed type,
+            // struct, non-virtual member): that is "nothing to implement", not a failure of the whole
+            // all-query, so the callers half must still be returned.
+            var implementationsSkipped = false;
+            List<ImplementationInfo> implementations;
+            try
+            {
+                implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true, signatureEntry: signatureEntry, symbolKind: symbolKind)).Items.ToList();
+            }
+            catch (ToolTargetIneligibleException)
+            {
+                implementations = [];
+                implementationsSkipped = true;
+            }
+
+            callers = ExcludeTestHits(callers, c => c.FilePath, testDocProjects, droppedProjectNames);
+            implementations = ExcludeTestHits(implementations, i => i.FilePath, testDocProjects, droppedProjectNames);
+            var combinedPaths = callers.Select(c => c.FilePath).Concat(implementations.Select(i => i.FilePath ?? "(unknown)")).ToList();
+            var summary = SummarizeListResult.Build(combinedPaths, p => p);
+            return new ReferencesSearchResult(callers, implementations, summary)
+            {
+                Selection = hits.Target.Selection,
+                OtherData = OtherDataItem.Merge(
+                    Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
+                        ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet),
+                        implementationsSkipped ? "Implementations skipped: the target cannot have implementations (sealed/static type or non-virtual member)." : string.Empty),
+                    await ConstructionSiteFindings.ForSymbolAsync(hits.Target.Solution, hits.Target.Symbol!, "Search", cancellationToken, path => testDocProjects.ContainsKey(path)))
+            };
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unhandled kind '{kind}'."));
     }
 }

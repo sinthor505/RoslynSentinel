@@ -1,13 +1,18 @@
 using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>Success data of a symbol location lookup (LocateSymbol and <c>Search(mode: symbol)</c>).</summary>
 public sealed record SymbolSearchResult(
     [property: ResultRecords] IReadOnlyList<SymbolLocation> Matches,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasResponseHints
 {
+    /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<ResponseHint>? ResponseHints { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }

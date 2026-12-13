@@ -34,7 +34,7 @@ public class SymbolRelationshipTools
         [ToolOption(ToolOptionTag.Sort)] bool sortByFrequency = false,
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, containerName: containerName, cancellationToken: cancellationToken);
+        ToolCall.RunAsync("QuerySymbolRelationships", _logger, () => _service.QuerySymbolRelationships(reason, name, searchKind, projectName, filePath, sortByFrequency, containerName: containerName, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "GetBestInsertionPoint", ReadOnly = true)]
     [Produces(DataTag.StartLine)]
@@ -46,7 +46,7 @@ public class SymbolRelationshipTools
         [Description("The kind of member being inserted.")]
         [ExternalInputRequired(DataTag.MemberKind)] InsertionMemberKind memberKind,
         CancellationToken cancellationToken = default) =>
-        _service.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken);
+        ToolCall.RunAsync("GetBestInsertionPoint", _logger, () => _service.GetBestInsertionPoint(reason, filePath, containerName, memberKind, cancellationToken));
 
     [McpServerTool(Name = "PreviewRenameImpact", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -63,7 +63,7 @@ public class SymbolRelationshipTools
         string? docCommentId = null,
         [Description(ToolParams.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default) =>
-        _service.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken);
+        ToolCall.RunAsync("PreviewRenameImpact", _logger, () => _service.PreviewRenameImpact(reason, filePath, symbolName, contextSnippet, lineBefore, lineAfter, docCommentId, projectName, cancellationToken));
 
     [McpServerTool(Name = "FindReferences", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -81,5 +81,5 @@ public class SymbolRelationshipTools
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         [Description("false (default) = skip test projects; true = include them. Naming a test project in projectName/filePath always includes it. Set true for blast-radius checks.")] bool includeTests = false,
         CancellationToken cancellationToken = default) =>
-        _service.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, containingType: containerName, includeTests: includeTests, cancellationToken: cancellationToken);
+        ToolCall.RunAsync("FindReferences", _logger, () => _service.FindReferences(reason, symbolName, kind, filePath, contextSnippet, lineBefore, lineAfter, containingType: containerName, includeTests: includeTests, cancellationToken: cancellationToken));
 }

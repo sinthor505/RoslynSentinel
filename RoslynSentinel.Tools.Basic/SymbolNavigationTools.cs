@@ -37,7 +37,7 @@ public class SymbolNavigationTools
         [Description("false enables a prefix/contains search instead of an exact name match.")]
         [ToolOption(ToolOptionTag.MatchType)] bool exactMatch = true,
         CancellationToken cancellationToken = default) =>
-        _service.LocateSymbol(reason, symbolName, symbolKind, containerName, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken);
+        ToolCall.RunAsync("LocateSymbol", _logger, () => _service.LocateSymbol(reason, symbolName, symbolKind, containerName, containingNamespace, projectName, filePath, exactMatch, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "InspectSymbol", ReadOnly = true)]
     [Produces(DataTag.DocCommentId)]
@@ -52,7 +52,7 @@ public class SymbolNavigationTools
         [Description(ToolParams.LineAfter)][ExternalInputRequired(DataTag.LineAfter)] string? lineAfter = null,
         CancellationToken cancellationToken = default
         ) =>
-        _service.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken);
+        ToolCall.RunAsync("InspectSymbol", _logger, () => _service.InspectSymbol(reason, filePath, contextSnippet, aspect, lineBefore, lineAfter, cancellationToken));
 
     [McpServerTool(Name = "GetTypeInfo", ReadOnly = true)]
     [Produces(DataTag.Report)]
@@ -67,5 +67,5 @@ public class SymbolNavigationTools
         [ToolOptionAttribute(ToolOptionTag.Filter)] bool includeInherited = true,
         [Description(ToolParams.ContainerName)][Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
         CancellationToken cancellationToken = default) =>
-        _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, containerName, cancellationToken);
+        ToolCall.RunAsync("GetTypeInfo", _logger, () => _service.GetTypeInfo(reason, typeName, include, projectName, includeInherited, containerName, cancellationToken));
 }
