@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## convert_out_params_to_value_tuple messages - resolved (2026-12-13)
+
+`convert_out_params_to_value_tuple` messages (2026-12-12) - stop suggesting `contextSnippet` (not forwarded) and say nothing was written; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist #10 commit; CodeTransformToolsOutcomeTests ConvertOutParamsToValueTuple_OverloadedName_RefusalOffersNoSelectorRetryCall
+
 ## Leak scan reads every Dispose body - resolved (2026-12-13)
 
 The leak scan reads every `Dispose` body, including expression bodies (2026-12-12) - check: the `Dispose()`/`Dispose(bool)` pattern yields no "never disposed" row; effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)

@@ -630,21 +630,38 @@ public class CodeTransformTools
                     }
 
                 case "convert_out_params_to_value_tuple":
-                    var result = await _outParamRefactoringEngine.ConvertOutParamsToValueTupleAsync(resolvedFilePath, methodName, cancellationToken);
-                    if (result is null || result.IsError || result.Changes is not { Count: > 0 })
                     {
-                        return new SentinelCallToolResult<object>
+                        try
                         {
-                            IsError = true,
-                            ErrorData = new ResultError(result?.Code ?? ToolErrorCode.Exception, $"convert_out_params_to_value_tuple failed for '{methodName}' in '{resolvedFilePath}': {result?.Message}")
-                        };
-                    }
+                            var result = await _outParamRefactoringEngine.ConvertOutParamsToValueTupleAsync(resolvedFilePath, methodName, cancellationToken);
+                            if (result is null || result.IsError || result.Changes is not { Count: > 0 })
+                            {
+                                return new SentinelCallToolResult<object>
+                                {
+                                    IsError = true,
+                                    ErrorData = new ResultError(result?.Code ?? ToolErrorCode.Exception, $"convert_out_params_to_value_tuple failed for '{methodName}' in '{resolvedFilePath}'; nothing was written: {result?.Message}")
+                                };
+                            }
 
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = false,
-                        SuccessData = result
-                    };
+                            return new SentinelCallToolResult<object>
+                            {
+                                IsError = false,
+                                SuccessData = result
+                            };
+                        }
+                        catch (ToolAmbiguousMatchException ex)
+                        {
+                            // TODO: no selector picks an overload for this transform
+                            var candidates = ex.Candidates?.Select(candidate => candidate with { Selections = null }).ToList();
+                            throw new ToolAmbiguousMatchException(
+                                ex.Message.Replace(" " + RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.CandidateCallSentence, string.Empty)
+                                    + " Nothing was written; this transform reads only filePath and methodName, so no argument selects one of them.",
+                                candidates)
+                            {
+                                Trace = ex.Trace
+                            };
+                        }
+                    }
                 case "convert_static_to_extension":
                     {
                         try

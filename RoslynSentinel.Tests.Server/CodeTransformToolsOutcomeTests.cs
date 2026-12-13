@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Core;
@@ -469,5 +470,24 @@ public class Counter
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+    }
+
+    [Test]
+    public async Task ConvertOutParamsToValueTuple_OverloadedName_RefusalOffersNoSelectorRetryCall()
+    {
+        var path = SetSource("Overloads.cs", "public class Parser\n{\n    public bool Parse(out int a, out int b) { a = 1; b = 2; return true; }\n    public bool Parse(out string a, out string b) { a = \"x\"; b = \"y\"; return true; }\n}");
+
+        var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Parse", "convert_out_params_to_value_tuple");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        var rows = result.ErrorData?.StructuredDetail?.OfType<AmbiguousCandidate>().ToList() ?? [];
+        Assert.That(rows, Has.Count.GreaterThanOrEqualTo(2));
+        Assert.That(result.ErrorData?.StructuredDetail?.Count, Is.EqualTo(rows.Count));
+        foreach (var row in rows)
+        {
+            Assert.That(row.Selections is null or { Count: 0 }, Is.True);
+            Assert.That(row.Call ?? string.Empty, Does.Not.Contain("contextSnippet"));
+        }
     }
 }
