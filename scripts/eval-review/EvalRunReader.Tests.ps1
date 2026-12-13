@@ -77,9 +77,11 @@ try {
     $blank = ConvertFrom-EvalToolResult -ResultJson '{"errorCode":"TopCode","errorData":{"errorCode":" "}}'
     Assert-That ($blank.ErrorCode -eq 'TopCode') 'ErrorCode: a blank nested code falls back to the top-level code'
 
-    # Payload-only failure (isError, no errorData): Message comes from hints[], else from successData.detail.
+    # Payload-only failure (isError, no errorData): Message joins hints[] and successData.detail.
     $hinted = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"errorCode":"BuildFailed","hints":[{"kind":"nextCall","tool":"Build","text":"hint-a"},{"kind":"caveat","text":"hint-b"}],"successData":{"detail":"detail-x"}}'
-    Assert-That ($hinted.Message -ceq "Build hint-a`nhint-b" -and $null -eq $hinted.ErrorData) 'PayloadOnly: Message is the joined hints (tool and text)'
+    Assert-That ($hinted.Message -ceq "Build hint-a`nhint-b`ndetail-x" -and $null -eq $hinted.ErrorData) 'PayloadOnly: Message joins hints (tool and text) and detail'
+    $hintOnly = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"hints":[{"kind":"caveat","text":"hint-b"}],"successData":{}}'
+    Assert-That ($hintOnly.Message -ceq 'hint-b') 'PayloadOnly: without detail Message is the hints'
     $detailed = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"successData":{"detail":"detail-x"}}'
     Assert-That ($detailed.Message -ceq 'detail-x') 'PayloadOnly: without hints Message is successData.detail'
     $passing = ConvertFrom-EvalToolResult -ResultJson '{"isError":false,"successData":{"detail":"detail-x"}}'
