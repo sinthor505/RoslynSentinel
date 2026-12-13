@@ -16,6 +16,9 @@
     <Project Path="RoslynSentinel.Engines.RoslynFeatures/RoslynSentinel.Engines.RoslynFeatures.csproj">
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
     </Project>
+    <Project Path="RoslynSentinel.Engines.Workspace/RoslynSentinel.Engines.Workspace.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
   </Folder>
   <Folder Name="/Services/">
     <Project Path="RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj">

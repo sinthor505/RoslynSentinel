@@ -1,6 +1,6 @@
 # Plan: move PersistentWorkspaceManager out of Common into RoslynSentinel.Engines.Workspace
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done; Steps 3-6 open.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-3 done; Steps 4-6 open.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 (the
 workspace manager, pulled ahead of the rest of that phase by D1).
@@ -142,6 +142,7 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
 - Done when: `Build` 0 errors; no `<see cref` naming a move-set type remains outside the move set.
 - Defaults: a further cref found by Step 1 gets the same change.
 - Effort: S
+- Done: 2d6785e1
 
 ### Step 3 - New project and wiring
 - Files: `RoslynSentinel.Engines.Workspace/RoslynSentinel.Engines.Workspace.csproj` (new), `RoslynSentinel.slnx`,
