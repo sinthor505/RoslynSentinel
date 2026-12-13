@@ -132,6 +132,7 @@ function Remove-HereStrings([string]$cmd) {
 # is not mistaken for a git command. Not blanked: a literal after a nested-shell or eval switch (-c, -lc,
 # -Command, /c, eval, iex, Invoke-Expression), a double-quoted literal holding $( or a backtick, and a quote
 # that is part of a word (don't). Used only by the covered-operation git test in the shell rules.
+# TODO: a single-quoted literal holding a backtick is not blanked (it is literal text there), so a script argument naming a git command is blocked.
 function Remove-QuotedProse([string]$cmd) {
     if (-not $cmd) { return $cmd }
     $pat = '(?<!\w)(?<!(?:-c|-lc|-Command|/c|eval|iex|Invoke-Expression)\s+)(''[^'']*''|"[^"]*")'

@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Hooks treated a -wt- sibling worktree as outside the repo - resolved (2026-12-12)
+
+`enforce-dogfood.ps1` treats a sibling git worktree as outside the repo (2026-12-12) - built-in Read of its `.cs` is allowed; TODO at `.claude/hooks/enforce-dogfood.ps1:64`; effort S
+
+Evidence: 4a8a31e3 (repo-roots.ps1; `RoslynSentinel-wt-*` siblings only); enforce-dogfood.Tests.ps1 pass=255 fail=0; drill: built-in Read denied in RoslynSentinel-wt-drill.
+
 ## Hook test relied on a missing RoslynSentinel-TestRuns folder - resolved (2026-12-12)
 
 The `git -C <sibling dir sharing repo-name prefix> status` case in `enforce-dogfood.Tests.ps1` now runs on a fixture that creates the folder (plan_worktree_location_check, Step 1).
