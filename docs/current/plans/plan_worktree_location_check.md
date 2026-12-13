@@ -1,6 +1,8 @@
 # Plan: record a run's worktree and check the checkout at the steps that write
 
-**Status:** APPROVED 2026-12-12. Three steps, Direct mode, no open questions.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (4a8a31e3, 5ec00779); Step 3 (drill) running.
+
+**Worktree:** ..\RoslynSentinel-wt-drill
 
 ## Problem
 
@@ -120,6 +122,7 @@ Steps 1 and 2 are independent. Step 3 needs both committed on master.
   (the fixture root would be stripped); fixture cleanup also removes the sibling folders; a case that
   cannot be expressed in a suite's table is added beside it, not skipped.
 - Effort: M
+- Done: 4a8a31e3 (dogfood pass=255, DTO pass=69, friction FC3 only).
 
 Tests (layer: hook script, out of process, as the whole suite already is; assert: the hook's decision
 `DENY`/`allow`; pass: fail=0). Fixtures are cached by kind, so each git state has its own kind. Every
@@ -267,6 +270,7 @@ repo's own source" add "; landing a worktree run uses shell `git merge`".
 - Defaults: if `CLAUDE.md` would exceed the budget, shorten the two new clauses, not other text; wording
   may be tightened, values (names, calls, order) may not.
 - Effort: M
+- Done: 5ec00779 (`CLAUDE.md` 14689 bytes; guidance findings unchanged at 13).
 
 ### Step 3 - Drill
 - Files: this plan (`## Drill result`), `docs/current/TODO.md`, `docs/current/CLOSED.md`
