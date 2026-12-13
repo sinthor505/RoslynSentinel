@@ -1,6 +1,6 @@
 # Record a run's worktree in its plan and tracker, and check the checkout at the steps that write
 
-**Status:** APPROVED 2026-12-12. Plan: [plan_worktree_location_check.md](../plans/plan_worktree_location_check.md).
+**Status:** IMPLEMENTED 2026-12-12. Plan: [plan_worktree_location_check.md](../plans/closed/plan_worktree_location_check.md).
 
 ## Motivation
 

@@ -1,15 +1,13 @@
 # Plan: record a run's worktree and check the checkout at the steps that write
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (4a8a31e3, 5ec00779); Step 3 (drill) running, master moved for the landing row.
-
-**Worktree:** ..\RoslynSentinel-wt-drill
+**Status:** IMPLEMENTED 2026-12-12. Steps 1-2 (4a8a31e3, 5ec00779); Step 3 drill passed (41c1d325, 4cf056d1).
 
 ## Problem
 
 Two things decide where work lands, and they move independently: the session folder (built-in tools,
 shell) and the server's loaded solution (MCP reads, writes, builds, tests, git). After a tab reopen the
 session stayed in a worktree while the new server had loaded main, with nothing to say so. Source and
-first probe results: [proposal_worktree_location_check.md](../proposals/proposal_worktree_location_check.md).
+first probe results: [proposal_worktree_location_check.md](../../proposals/proposal_worktree_location_check.md).
 
 ## Decision
 
@@ -306,6 +304,7 @@ repo's own source" add "; landing a worktree run uses shell `git merge`".
   row. A `Git` tool defect: abort the merge, clean up, write the blocker doc and leave the plan
   `IN PROGRESS`.
 - Effort: S
+- Done: see "Drill result".
 
 ## Out of scope
 
@@ -326,3 +325,22 @@ No open decisions. Known risks:
 - A landing changes files under other sessions' loaded solutions, like any peer's write.
 
 ## Drill result
+
+2026-12-12, slug `drill`. All rows pass; no text was changed.
+
+| Row | Result | Evidence |
+| --- | --- | --- |
+| Hook in the worktree | pass | built-in `Read` of `ScratchRoot.cs` by its worktree path denied |
+| Subagent check | pass | `explore-tier1` reported main as `solutionPath`, stopped, called no `LoadSolution` |
+| Main check | pass | `McpServerStatus` showed main; `LoadSolution` on the worktree, rechecked |
+| Merge commit | pass | `41c1d325`, second parent `d218a6d4`, `Plan:` and `Co-Authored-By` trailers |
+| Merged tree | pass | `Build` 0 errors, 292 warnings |
+| Land | pass | `merge --ff-only` `d218a6d4..41c1d325`; held entry committed in main (`4cf056d1`) |
+| Close | pass | tracker copied to main; worktree and `wt/drill` gone |
+
+Notes:
+- Landing step 4: the hook denied `scripts/Close-TodoItem.ps1` (false positive: a single-quoted argument
+  holding a backtick and the words of a git command). The same change was made with `Edit`; `INBOX.md` 21:10.
+- Not exercised: a merge conflict (probe D7 covered it), `RunTest` on the merged tree (the batch was
+  Markdown only), the implementer-ledger copy (none written).
+- The check's `McpServerStatus` call returns a few thousand tokens to give one field.

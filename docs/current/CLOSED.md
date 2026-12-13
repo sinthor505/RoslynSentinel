@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Record a run's worktree and check the checkout at the steps that write - resolved (2026-12-12)
+
+Record a run's worktree and check the checkout at the steps that write (2026-12-12) - includes the hook fix above; run `/implement-plan docs/current/plans/plan_worktree_location_check.md`; effort M - [plan](plans/closed/plan_worktree_location_check.md)
+
+Evidence: 4a8a31e3, 5ec00779, drill 41c1d325 and 4cf056d1
+
 ## Hooks treated a -wt- sibling worktree as outside the repo - resolved (2026-12-12)
 
 `enforce-dogfood.ps1` treats a sibling git worktree as outside the repo (2026-12-12) - built-in Read of its `.cs` is allowed; TODO at `.claude/hooks/enforce-dogfood.ps1:64`; effort S

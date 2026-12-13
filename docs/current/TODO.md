@@ -104,7 +104,6 @@ Committed, not started.
 - [READY] A not-found answer notes the caller's own removal too (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [READY] Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] `StopServer` with default `keepToolsets` lost a toolset enabled by `McpToolsetControl` (2026-12-12) - the tabstate folder stayed empty (server build c373eac5, one worktree probe); effort S
-- [READY] Record a run's worktree and check the checkout at the steps that write (2026-12-12) - includes the hook fix above; run `/implement-plan docs/current/plans/plan_worktree_location_check.md`; effort M - [plan](plans/plan_worktree_location_check.md)
 
 ## P3 Later
 
