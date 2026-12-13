@@ -121,7 +121,7 @@ public class WorkspaceTools
         [Description("kind=files/dependencies: limit to this project (omit for all projects).")]
         [Consumes(DataTag.ProjectName)] string? projectName = null,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListSolutionItems(reason, kind, projectName, cancellationToken);
+        => ToolCall.RunAsync("List", _logger, () => _projectManagement.ListSolutionItems(reason, kind, projectName, cancellationToken));
 
     /// <summary>
     /// Hard cap on how many files ListWorkspaceSolutionsTool will walk before giving up -> protects
@@ -138,7 +138,7 @@ public class WorkspaceTools
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("A real project/repo directory, not a drive root.")] string workspacePath,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken);
+        => ToolCall.Run("ListWorkspaceSolutions", _logger, () => _projectManagement.ListWorkspaceSolutions(reason, workspacePath, cancellationToken));
     // current directory, --base-repo-dir (if set), or the server's install directory.
     [McpServerTool(Name = "LoadSolution")]
     [Produces(DataTag.ResultOnly)]
@@ -150,7 +150,7 @@ public class WorkspaceTools
         [Description("true = discard in-memory state and reload from disk even if this solution is already loaded. Default false: no-op when already loaded.")] bool forceReload = false,
         [Description("Seconds to wait (1-3600, default 30) for a load in progress or one this call starts; a load this call starts is cancelled on expiry and the error names timeoutSeconds.")] int timeoutSeconds = 30,
         CancellationToken cancellationToken = default)
-        => _projectManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken);
+        => ToolCall.RunAsync("LoadSolution", _logger, () => _projectManagement.LoadSolution(reason, solutionPath, baseRepoDir, forceReload, timeoutSeconds, cancellationToken));
 
     // ListExternalDiskChanges/AcknowledgeExternalFileChanges moved to AdminTools.cs,
     // gated behind the "Admin" mode -> see docs/current/ideas/closed/idea_external_drift_hard_blocker.md.
@@ -242,7 +242,7 @@ public class WorkspaceTools
         [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
-        => _buildTest.GetDiagnostics(reason, scope, scopeName, summarize, maxDetails, topN, verify, cancellationToken);
+        => ToolCall.RunAsync("GetDiagnostics", _logger, () => _buildTest.GetDiagnostics(reason, scope, scopeName, summarize, maxDetails, topN, verify, cancellationToken));
     [McpServerTool(Name = "Build")]
     [Produces(DataTag.Report)]
     [Description(ToolParams.BuildDescription)]
@@ -257,7 +257,7 @@ public class WorkspaceTools
         [Description("true = also return warnings, capped by maxDetails. Default false: count only.")] bool includeWarnings = false,
         [Description(ToolParams.RepoPath)] string? repoPath = null,
         CancellationToken cancellationToken = default)
-        => _buildTest.Build(reason, level, scope, scopeName, maxDetails, useScratchDir, includeOutput, includeWarnings, repoPath, cancellationToken);
+        => ToolCall.RunAsync("Build", _logger, () => _buildTest.Build(reason, level, scope, scopeName, maxDetails, useScratchDir, includeOutput, includeWarnings, repoPath, cancellationToken));
 
     [McpServerTool(Name = "RunTest")]
     [Produces(DataTag.Report)]
@@ -278,7 +278,7 @@ public class WorkspaceTools
         [Description("Extra env vars for the test process (name -> value).")] Dictionary<string, string>? environment = null,
         [Description(ToolParams.RepoPath)] string? repoPath = null,
         CancellationToken cancellationToken = default)
-        => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, cancellationToken);
+        => ToolCall.RunAsync("RunTest", _logger, () => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, cancellationToken));
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: none of projectName/docCommentId/symbolName/line/column is
     // individually required -> the tool needs exactly one full resolution strategy: (projectName +
     // docCommentId), or symbolName (optionally with contextSnippet/lineBefore/lineAfter), or
@@ -302,7 +302,7 @@ public class WorkspaceTools
         [Description("Fallback: 1-based declaration column; needs line.")]
         [Consumes(DataTag.Offset, required: false)] int column = 0,
         CancellationToken cancellationToken = default)
-        => _projectManagement.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken);
+        => ToolCall.RunAsync("DeleteUnusedSymbol", _logger, () => _projectManagement.DeleteUnusedSymbol(reason, filePath, projectName, docCommentId, symbolName, contextSnippet, lineBefore, lineAfter, line, column, cancellationToken));
 
     [McpServerTool(Name = "CreateProject")]
     [Produces(DataTag.ResultOnly)]
@@ -312,7 +312,7 @@ public class WorkspaceTools
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string projectName,
         [ExternalInputRequired(DataTag.ProjectType)] string projectType = "console",
         CancellationToken cancellationToken = default)
-        => _projectManagement.CreateProject(reason, projectName, projectType, cancellationToken);
+        => ToolCall.RunAsync("CreateProject", _logger, () => _projectManagement.CreateProject(reason, projectName, projectType, cancellationToken));
 
     [McpServerTool(Name = "SplitProjectByFolder")]
     [Produces(DataTag.ResultOnly)]
@@ -323,7 +323,7 @@ public class WorkspaceTools
         [ExternalInputRequired(DataTag.ClassName, required: true)] string folderName,
         [ExternalInputRequired(DataTag.ProjectName, required: true)] string targetProjectName,
         CancellationToken cancellationToken = default)
-        => _projectManagement.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken);
+        => ToolCall.RunAsync("SplitProjectByFolder", _logger, () => _projectManagement.SplitProjectByFolder(reason, sourceProjectName, folderName, targetProjectName, cancellationToken));
 
     // ── Phase 1 -> Low-level fallback tools ──────────────────────────────────
     // Non-tool delegator: the GetMethodSource [McpServerTool] lives on WorkspaceReadNavigationTools.
@@ -405,7 +405,7 @@ public class WorkspaceTools
     public Task<SentinelCallToolResult<List<ProjectFrameworkSummary>>> ListProjectFrameworkTargetsTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         CancellationToken cancellationToken = default)
-        => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken);
+        => ToolCall.RunAsync("GetProjectFrameworkSummary", _logger, () => _projectManagement.ListProjectFrameworkTargets(reason, cancellationToken));
 
     // ── get_large_result ────────────────────────────────────────────────────────
 

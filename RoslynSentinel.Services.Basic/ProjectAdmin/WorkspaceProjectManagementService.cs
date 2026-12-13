@@ -32,9 +32,8 @@ namespace RoslynSentinel.Services.Basic.ProjectAdmin;
 public record SolutionFileInfo(string Path, string Format);
 
 /// <summary>
-/// Plain DI-constructed implementation backing the project-management tools on WorkspaceTools. Method bodies are
-/// moved verbatim from WorkspaceTools (Decision 7 step 2) - not yet MCP-agnostic in return
-/// type, per Decision 1-Amendment's explicit scope (mechanical shim only for this pass).
+/// Plain DI-constructed implementation backing the project-management tools on WorkspaceTools. Methods return the
+/// payload and throw on a refusal; WorkspaceTools builds the result envelope.
 /// </summary>
 public class WorkspaceProjectManagementService
 {
@@ -65,151 +64,123 @@ public class WorkspaceProjectManagementService
         _editAttributionLedgerProvider = editAttributionLedgerProvider;
     }
 
-    public async Task<SentinelCallToolResult<object>> ListSolutionItems(ToolCallReason reason, SolutionItemsKind kind,
+    public async Task<object> ListSolutionItems(ToolCallReason reason, SolutionItemsKind kind,
         string? projectName = null, CancellationToken cancellationToken = default)
     {
-        try
+        if (kind == SolutionItemsKind.projects)
         {
-            if (kind == SolutionItemsKind.projects)
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var projectInfos = solution.Projects.Select(p => new ProjectInfoEntry(p.Name, p.FilePath)).ToList();
+            return projectInfos;
+        }
+
+        if (kind == SolutionItemsKind.solutionItems)
+        {
+            var solutionRoot = _workspaceManager.GetSolutionRoot();
+            if (solutionRoot is null)
+            {
+                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.Plain));
+            }
+
+            var items = _workspaceManager.GetSolutionFolderItems().Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder)).ToList();
+            return items;
+        }
+
+        if (kind == SolutionItemsKind.files)
+        {
+            if (string.IsNullOrEmpty(projectName))
+            {
+                // projectName omitted: every project's files, one group per project (the kind=all group shape, no dependencies).
+                var wholeSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+                var fileGroups = wholeSolution.Projects.Select(p => new ProjectFilesAndDependencies(p.Name, SourceFilesOf(p), null)).ToList();
+                return fileGroups;
+            }
+
+            try
             {
                 var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                var projectInfos = solution.Projects.Select(p => new ProjectInfoEntry(p.Name, p.FilePath)).ToList();
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = projectInfos };
-            }
-
-            if (kind == SolutionItemsKind.solutionItems)
-            {
-                var solutionRoot = _workspaceManager.GetSolutionRoot();
-                if (solutionRoot is null)
+                var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true);
+                if (project == null)
                 {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.Plain)
-                    };
-                }
-
-                var items = _workspaceManager.GetSolutionFolderItems().Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder)).ToList();
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = items };
-            }
-
-            if (kind == SolutionItemsKind.files)
-            {
-                if (string.IsNullOrEmpty(projectName))
-                {
-                    // projectName omitted: every project's files, one group per project (the kind=all group shape, no dependencies).
-                    var wholeSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                    var fileGroups = wholeSolution.Projects.Select(p => new ProjectFilesAndDependencies(p.Name, SourceFilesOf(p), null)).ToList();
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = fileGroups };
-                }
-
-                try
-                {
-                    var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                    var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true);
-                    if (project == null)
-                    {
-                        // hint-ok: the prefix names the call that failed, it does not suggest a call
-                        return new SentinelCallToolResult<object>()
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.NotFound, "ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()))
-                        };
-                    }
-
-                    var sep = Path.DirectorySeparatorChar;
-                    var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = files };
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "List files unexpected exception for project '{ProjectName}'", projectName);
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"List files for project '{projectName}'")
-                    };
-                }
-            }
-
-            if (kind == SolutionItemsKind.dependencies)
-            {
-                if (string.IsNullOrEmpty(projectName))
-                {
-                    // projectName omitted: every project's dependencies, one group per project (the kind=all group shape, no files).
-                    var wholeSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                    var dependencyGroups = new List<ProjectFilesAndDependencies>();
-                    foreach (var project in wholeSolution.Projects)
-                    {
-                        dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
-                    }
-
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = dependencyGroups };
-                }
-
-                var result = await _solutionStructureEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = result
-                };
-            }
-
-            if (kind == SolutionItemsKind.all)
-            {
-                var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                var solutionRoot = _workspaceManager.GetSolutionRoot();
-
-                var projectInfos = solution.Projects.Select(p => new ProjectInfoEntry(p.Name, p.FilePath)).ToList();
-
-                var solutionItems = new List<SolutionItemFile>();
-                if (solutionRoot is not null)
-                {
-                    solutionItems = _workspaceManager.GetSolutionFolderItems()
-                        .Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder))
-                        .ToList();
+                    // hint-ok: the prefix names the call that failed, it does not suggest a call
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, "ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList())));
                 }
 
                 var sep = Path.DirectorySeparatorChar;
-                var projectDetails = new List<ProjectFilesAndDependencies>();
-                foreach (var project in solution.Projects)
+                var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
+                return files;
+            }
+            catch (ResultErrorException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "List files unexpected exception for project '{ProjectName}'", projectName);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"List files for project '{projectName}'"));
+            }
+        }
+
+        if (kind == SolutionItemsKind.dependencies)
+        {
+            if (string.IsNullOrEmpty(projectName))
+            {
+                // projectName omitted: every project's dependencies, one group per project (the kind=all group shape, no files).
+                var wholeSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+                var dependencyGroups = new List<ProjectFilesAndDependencies>();
+                foreach (var project in wholeSolution.Projects)
                 {
-                    var filesByPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var document in project.Documents)
-                    {
-                        var path = document.FilePath ?? document.Name;
-                        if (path.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) ||
-                            path.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue;
-                        }
-
-                        filesByPath[path] = path;
-                    }
-
-                    var dependencies = await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken);
-                    projectDetails.Add(new ProjectFilesAndDependencies(project.Name, filesByPath.Values.ToList(), dependencies));
+                    dependencyGroups.Add(new ProjectFilesAndDependencies(project.Name, null, await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken)));
                 }
 
-                var combined = new SolutionItemsAllResult(projectInfos, solutionItems, projectDetails);
-                return new SentinelCallToolResult<object> { IsError = false, SuccessData = combined };
+                return dependencyGroups;
             }
 
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}." + " " + ToolCallHint.Next("ListSolutionItems", "with one of the valid kinds.", ("kind", "projects")))
-            };
+            var result = await _solutionStructureEngine.GetProjectDependenciesAsync(projectName, cancellationToken);
+            return result;
         }
-        catch (Exception ex)
+
+        if (kind == SolutionItemsKind.all)
         {
-            _logger.LogError(ex, "List ({Kind}) failed", kind);
-            return new SentinelCallToolResult<object>()
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+            var solutionRoot = _workspaceManager.GetSolutionRoot();
+
+            var projectInfos = solution.Projects.Select(p => new ProjectInfoEntry(p.Name, p.FilePath)).ToList();
+
+            var solutionItems = new List<SolutionItemFile>();
+            if (solutionRoot is not null)
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "List")
-            };
+                solutionItems = _workspaceManager.GetSolutionFolderItems()
+                    .Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder))
+                    .ToList();
+            }
+
+            var sep = Path.DirectorySeparatorChar;
+            var projectDetails = new List<ProjectFilesAndDependencies>();
+            foreach (var project in solution.Projects)
+            {
+                var filesByPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var document in project.Documents)
+                {
+                    var path = document.FilePath ?? document.Name;
+                    if (path.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) ||
+                        path.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    filesByPath[path] = path;
+                }
+
+                var dependencies = await _solutionStructureEngine.GetProjectDependenciesAsync(project.Name, cancellationToken);
+                projectDetails.Add(new ProjectFilesAndDependencies(project.Name, filesByPath.Values.ToList(), dependencies));
+            }
+
+            var combined = new SolutionItemsAllResult(projectInfos, solutionItems, projectDetails);
+            return combined;
         }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}." + " " + ToolCallHint.Next("ListSolutionItems", "with one of the valid kinds.", ("kind", "projects"))));
     }
 
     // A project's documents without the obj/bin build output, each path once.
@@ -222,16 +193,12 @@ public class WorkspaceProjectManagementService
             .ToList();
     }
 
-    public SentinelCallToolResult<List<SolutionFileInfo>> ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
+    public List<SolutionFileInfo> ListWorkspaceSolutions(ToolCallReason reason, string workspacePath, CancellationToken cancellationToken = default)
     {
         workspacePath = FilePathWrapper.NormalizeWirePath(workspacePath);
         if (!Directory.Exists(workspacePath))
         {
-            return new SentinelCallToolResult<List<SolutionFileInfo>>
-            {
-                IsError = true,
-                ErrorData = new ResultError(File.Exists(workspacePath) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path)."))
-            };
+            throw new ResultErrorException(new ResultError(File.Exists(workspacePath) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path).")));
         }
 
         var fullWorkspacePath = Path.GetFullPath(workspacePath);
@@ -241,11 +208,7 @@ public class WorkspaceProjectManagementService
                 pathRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                 StringComparison.OrdinalIgnoreCase))
         {
-            return new SentinelCallToolResult<List<SolutionFileInfo>>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported."));
         }
 
         try
@@ -259,21 +222,17 @@ public class WorkspaceProjectManagementService
                     files.Add(new SolutionFileInfo(Path: path, Format: Path.GetExtension(path).TrimStart('.').ToLowerInvariant()));
                     if (files.Count > ListWorkspaceSolutionsMaxFilesWalked)
                     {
-                        return new SentinelCallToolResult<List<SolutionFileInfo>>
-                        {
-                            IsError = true,
-                            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead.")
-                        };
+                        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead."));
                     }
                 }
             }
 
             files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
-            return new SentinelCallToolResult<List<SolutionFileInfo>>
-            {
-                IsError = false,
-                SuccessData = files
-            };
+            return files;
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {
@@ -282,11 +241,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "ListWorkspaceSolutions failed for '{WorkspacePath}'", workspacePath);
-            return new SentinelCallToolResult<List<SolutionFileInfo>>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 
@@ -819,37 +774,25 @@ public class WorkspaceProjectManagementService
             : [new OtherDataItem("RestoreState", $"{count} project(s) still unrestored; {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))} retries the restore.")];
     }
 
-    public async Task<SentinelCallToolResult<object>> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
+    public async Task<object> LoadSolution(ToolCallReason reason, string solutionPath, string? baseRepoDir = null,
         bool forceReload = false, int timeoutSeconds = 30, CancellationToken cancellationToken = default)
     {
         try
         {
             if (timeoutSeconds < 1 || timeoutSeconds > 3600)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}." + " " + ToolCallHint.Next("LoadSolution", "with timeoutSeconds between 1 and 3600.", ("solutionPath", solutionPath)))
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}." + " " + ToolCallHint.Next("LoadSolution", "with timeoutSeconds between 1 and 3600.", ("solutionPath", solutionPath))));
             }
             var timeout = TimeSpan.FromSeconds(timeoutSeconds);
             if (_workspaceManager.SolutionLoadStatus == SolutionLoadStatus.Loading
                 && await _workspaceManager.WaitForLoadAsync(timeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.SolutionLoadTimeout, "LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout))
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionLoadTimeout, "LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout)));
             }
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.")
-                };
+                return new LoadSolutionResult($"Solution '{currentPath}' is already loaded - no changes made. Pass forceReload:true to discard in-memory state and re-open it from disk.");
             }
 
             // A project added since the last load (or a fresh checkout) has no obj/project.assets.json; Build restores into a
@@ -867,29 +810,21 @@ public class WorkspaceProjectManagementService
                 var reloadNote = isReload
                     ? " In-memory analysis state was discarded and rebuilt from what's on disk now - any edits made by tools since the last load are reflected; anything else is unaffected."
                     : "";
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList())
-                };
+                return new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList());
             }
             else
             {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, $"LoadSolution failed: Workspace root is null after loading '{solutionPath}'.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"LoadSolution failed: Workspace root is null after loading '{solutionPath}'."));
             }
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (SolutionLoadTimeoutException ex)
         {
             _logger.LogError(ex, "LoadSolution timed out for '{SolutionPath}'", solutionPath);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ex.ErrorCode, $"LoadSolution '{solutionPath}' timed out: {ex.Message}")
-            };
+            throw new ResultErrorException(new ResultError(ex.ErrorCode, $"LoadSolution '{solutionPath}' timed out: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -897,92 +832,40 @@ public class WorkspaceProjectManagementService
             var codeAndMessage = ex is ToolException toolEx
                 ? (toolEx.ErrorCode, toolEx.Message)
                 : (ToolErrorCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}");
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(codeAndMessage.Item1, $"LoadSolution '{solutionPath}' {codeAndMessage.Item2}" + (codeAndMessage.Item1 == ToolErrorCode.NotFound ? " " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path.") : " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath))))
-            };
+            throw new ResultErrorException(new ResultError(codeAndMessage.Item1, $"LoadSolution '{solutionPath}' {codeAndMessage.Item2}" + (codeAndMessage.Item1 == ToolErrorCode.NotFound ? " " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path.") : " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath)))));
         }
     }
 
-    public async Task<SentinelCallToolResult<object>> CreateProject(ToolCallReason reason, string projectName, string projectType = "console",
+    public async Task<object> CreateProject(ToolCallReason reason, string projectName, string projectType = "console",
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var result = await _solutionStructureEngine.CreateProjectAsync(projectName, projectType, cancellationToken);
+        var result = await _solutionStructureEngine.CreateProjectAsync(projectName, projectType, cancellationToken);
 
-            // The engine does not reload the workspace, so the earliest hook is right after it returns: the csproj exists on disk
-            // and the new project is restored before anything loads it. A restore problem never fails the creation.
-            var solutionDir = _workspaceManager.SolutionPath is { } slnPath ? Path.GetDirectoryName(slnPath) : null;
-            var csprojPath = solutionDir is null ? null : Path.Combine(solutionDir, projectName, projectName + ".csproj");
-            if (csprojPath is not null && File.Exists(csprojPath))
-            {
-                var restoreNote = await RunRestoreAsync(csprojPath, $"project '{projectName}'", null, cancellationToken);
-                result = result with { Message = result.Message + restoreNote };
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
+        // The engine does not reload the workspace, so the earliest hook is right after it returns: the csproj exists on disk
+        // and the new project is restored before anything loads it. A restore problem never fails the creation.
+        var solutionDir = _workspaceManager.SolutionPath is { } slnPath ? Path.GetDirectoryName(slnPath) : null;
+        var csprojPath = solutionDir is null ? null : Path.Combine(solutionDir, projectName, projectName + ".csproj");
+        if (csprojPath is not null && File.Exists(csprojPath))
         {
-            _logger.LogError(ex, "CreateProject failed for '{ProjectName}'", projectName);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "CreateProject")
-            };
+            var restoreNote = await RunRestoreAsync(csprojPath, $"project '{projectName}'", null, cancellationToken);
+            result = result with { Message = result.Message + restoreNote };
         }
+
+        return result;
     }
 
-    public async Task<SentinelCallToolResult<object>> SplitProjectByFolder(ToolCallReason reason, string sourceProjectName, string folderName,
+    public async Task<object> SplitProjectByFolder(ToolCallReason reason, string sourceProjectName, string folderName,
         string targetProjectName, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            // TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
-            var result = await _solutionStructureEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "SplitProjectByFolder failed for '{SourceProjectName}'", sourceProjectName);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "SplitProjectByFolder")
-            };
-        }
+        // TODO: the target project this creates (engine CreateProjectAsync) is not restored the way CreateProject restores its project (punchlist #19 follow-up)
+        var result = await _solutionStructureEngine.SplitProjectByFolderAsync(sourceProjectName, folderName, targetProjectName, cancellationToken);
+        return result;
     }
 
-    public async Task<SentinelCallToolResult<List<ProjectFrameworkSummary>>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
+    public async Task<List<ProjectFrameworkSummary>> ListProjectFrameworkTargets(ToolCallReason reason, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var result = await _solutionStructureEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
-            return new SentinelCallToolResult<List<ProjectFrameworkSummary>>
-            {
-                IsError = false,
-                SuccessData = result
-            };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetProjectFrameworkSummary failed");
-            return new SentinelCallToolResult<List<ProjectFrameworkSummary>>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetProjectFrameworkSummary")
-            };
-        }
+        var result = await _solutionStructureEngine.GetProjectFrameworkSummaryAsync(cancellationToken);
+        return result;
     }
 
     /// <summary>
@@ -1020,14 +903,14 @@ public class WorkspaceProjectManagementService
         return problems.Count == 0 ? null : string.Join(" ", problems);
     }
 
-    public async Task<SentinelCallToolResult<object>> DeleteUnusedSymbol(ToolCallReason reason, string filePath,
+    public async Task<object> DeleteUnusedSymbol(ToolCallReason reason, string filePath,
         string projectName = "", string docCommentId = "", string? symbolName = null,
         string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null,
         int line = 0, int column = 0, CancellationToken cancellationToken = default)
     {
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        async Task<SentinelCallToolResult<object>> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
+        async Task<object> ApplyAndRespondAsync(DocumentEditResult result, string? resolutionNote = null)
         {
             var changes = new DocumentChangeSet
             {
@@ -1037,12 +920,8 @@ public class WorkspaceProjectManagementService
             if (apply.IsError)
             {
                 if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
-                    return new SentinelCallToolResult<object>() { IsError = true, ErrorData = refusal };
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}")
-                };
+                    throw new ResultErrorException(refusal);
+                throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}"));
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
@@ -1051,61 +930,37 @@ public class WorkspaceProjectManagementService
             var deleteSummary = AppliedChangeSummary.From(new List<FileLineChange> { FileLineChange.Compute(filePathResolved, apply.PreImages != null && apply.PreImages.TryGetValue(filePathResolved, out var before) ? before : null, result.UpdatedText) }, apply.OtherData, [filePathResolved], $"Deleted unused symbol in {Path.GetFileName(filePathResolved)}.", dryRun: false) with { ChangeId = changeId };
             deleteSummary = writeTarget.WithFinding(deleteSummary);
             var deleteNotes = new[] { resolutionNote }.Concat(result.Warnings ?? []).Where(note => !string.IsNullOrEmpty(note));
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note!, FindingSeverity.Caution)).ToList()) }
-            };
+            return deleteSummary with { OtherData = OtherDataItem.Merge(deleteSummary.OtherData, deleteNotes.Select(note => new OtherDataItem(OtherDataItem.Sources.DeleteUnusedSymbol, note!, FindingSeverity.Caution)).ToList()) };
         }
 
-        try
+        if (!string.IsNullOrEmpty(docCommentId) && !string.IsNullOrEmpty(projectName))
         {
-            if (!string.IsNullOrEmpty(docCommentId) && !string.IsNullOrEmpty(projectName))
+            // Each not-found candidate is offered as this same call with only the id corrected (the request's own filePath and
+            // projectName). The tool being called is by definition callable, so no isCallable check is needed (this impl has no
+            // ActiveToolSurface). The delegate runs at render time only.
+            SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken,
+                candidateId => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", projectName), ("docCommentId", candidateId)));
+            if (!resolution.Resolved)
             {
-                // Each not-found candidate is offered as this same call with only the id corrected (the request's own filePath and
-                // projectName). The tool being called is by definition callable, so no isCallable check is needed (this impl has no
-                // ActiveToolSurface). The delegate runs at render time only.
-                SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken,
-                    candidateId => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", projectName), ("docCommentId", candidateId)));
-                if (!resolution.Resolved)
-                {
-                    return new SentinelCallToolResult<object>
-                    {
-                        IsError = true,
-                        ErrorData = SymbolWireResolver.ToResultError(resolution.Error!)
-                    };
-                }
-
-                var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
-                return await ApplyAndRespondAsync(result, resolution.Note);
+                throw new ResultErrorException(SymbolWireResolver.ToResultError(resolution.Error!));
             }
 
-            if (!string.IsNullOrEmpty(symbolName))
-            {
-                var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                return await ApplyAndRespondAsync(result);
-            }
-
-            if (line > 0 && column > 0)
-            {
-                var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, line, column, cancellationToken);
-                return await ApplyAndRespondAsync(result);
-            }
-
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, await DescribeMissingParameterAsync(filePathResolved, projectName, docCommentId, line, column, cancellationToken) ?? "DeleteUnusedSymbol requires one of: (projectName, docCommentId) for handle-based resolution, (symbolName, optionally with contextSnippet/lineBefore/lineAfter) for name-based resolution, or (line, column) for legacy line/column-based resolution.")
-            };
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
+            return await ApplyAndRespondAsync(result, resolution.Note);
         }
-        catch (Exception ex)
+
+        if (!string.IsNullOrEmpty(symbolName))
         {
-            _logger.LogError(ex, "DeleteUnusedSymbol failed for '{FilePathWrapper}' at {Line}:{Column} or handle {ProjectName}/{DocCommentId}", filePathResolved, line, column, projectName, docCommentId);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "DeleteUnusedSymbol")
-            };
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, symbolName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            return await ApplyAndRespondAsync(result);
         }
+
+        if (line > 0 && column > 0)
+        {
+            var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, line, column, cancellationToken);
+            return await ApplyAndRespondAsync(result);
+        }
+
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, await DescribeMissingParameterAsync(filePathResolved, projectName, docCommentId, line, column, cancellationToken) ?? "DeleteUnusedSymbol requires one of: (projectName, docCommentId) for handle-based resolution, (symbolName, optionally with contextSnippet/lineBefore/lineAfter) for name-based resolution, or (line, column) for legacy line/column-based resolution."));
     }
 }

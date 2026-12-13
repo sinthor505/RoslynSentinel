@@ -46,102 +46,70 @@ public class WorkspaceBuildTestService
 
     private Func<string, bool>? CallableCheck => _activeToolSurface is null ? null : _activeToolSurface.IsCallable;
 
-    public async Task<SentinelCallToolResult<object>> GetDiagnostics(ToolCallReason reason, ToolScope scope = ToolScope.solution,
+    public async Task<object> GetDiagnostics(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, bool summarize = false, int maxDetails = 50, int topN = 20,
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild, CancellationToken cancellationToken = default)
     {
-        try
+        DiagnosticSummary summary;
+        if (scope == ToolScope.file)
         {
-            DiagnosticSummary summary;
-            if (scope == ToolScope.file)
+            if (string.IsNullOrEmpty(scopeName))
             {
-                if (string.IsNullOrEmpty(scopeName))
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "scopeName (filePath) is required when scope=file.")
-                    };
-                }
-
-                // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
-                // wire form (solution-root-relative '/' or absolute) here, and reuse it for the quickBuild
-                // file scope below so both agree on the file.
-                scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
-                summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
-            }
-            else if (scope == ToolScope.project)
-            {
-                if (string.IsNullOrEmpty(scopeName))
-                {
-                    return new SentinelCallToolResult<object>()
-                    {
-                        IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "scopeName (projectName) is required when scope=project.")
-                    };
-                }
-
-                summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
-            }
-            else if (scope == ToolScope.solution)
-            {
-                summary = await _diagnosticEngine.GetSolutionDiagnosticsAsync(maxDetails, cancellationToken: cancellationToken);
-            }
-            else
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, $"Unhandled scope '{scope}'.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "scopeName (filePath) is required when scope=file."));
             }
 
-            BuildResult? buildVerification = null;
-            IReadOnlyList<OtherDataItem> buildFindings = [];
-            if (verify != BuildVerifyLevel.noBuild)
-            {
-                var (rawBuild, notRunFinding) = await RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: VerificationBuildLevel(verify))
-                    : _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken));
-                if (notRunFinding is not null)
-                {
-                    buildFindings = [notRunFinding];
-                }
-
-                if (rawBuild is not null)
-                {
-                    // Project like Build does (breakdown, root-cause order); every error is inline and the result marshaller pages a long list.
-                    buildVerification = BuildResultProjector.Project(
-                        rawBuild, new BuildProjection(maxDetails, IncludeOutput: false, IncludeWarnings: false), await GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken));
-                }
-            }
-
-            if (!summarize)
-            {
-                return new SentinelCallToolResult<object>()
-                {
-                    IsError = false,
-                    SuccessData = summary with { BuildVerification = buildVerification, OtherData = OtherDataItem.Merge(summary.OtherData, WithForeignWriterFindings(buildFindings, summary)) }
-                };
-            }
-
-            var relevant = summary.Details.Where(d => d.Severity is "Error" or "Warning").ToList();
-            var groups = relevant.GroupBySeverity(topN);
-            return new SentinelCallToolResult<object>()
-            {
-                IsError = false,
-                SuccessData = new DiagnosticsSummaryResult(TotalIssues: relevant.Count, Errors: summary.Errors, Warnings: summary.Warnings, TopIssues: groups, BuildVerification: buildVerification, OtherData: OtherDataItem.Merge(null, WithForeignWriterFindings(buildFindings, summary)))
-            };
+            // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
+            // wire form (solution-root-relative '/' or absolute) here, and reuse it for the quickBuild
+            // file scope below so both agree on the file.
+            scopeName = _workspaceManager.ResolveFromWire(scopeName).Absolute;
+            summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
-        catch (Exception ex)
+        else if (scope == ToolScope.project)
         {
-            _logger.LogError(ex, "GetDiagnostics ({Scope}) failed", scope);
-            return new SentinelCallToolResult<object>()
+            if (string.IsNullOrEmpty(scopeName))
             {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetDiagnostics")
-            };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "scopeName (projectName) is required when scope=project."));
+            }
+
+            summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
         }
+        else if (scope == ToolScope.solution)
+        {
+            summary = await _diagnosticEngine.GetSolutionDiagnosticsAsync(maxDetails, cancellationToken: cancellationToken);
+        }
+        else
+        {
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled scope '{scope}'."));
+        }
+
+        BuildResult? buildVerification = null;
+        IReadOnlyList<OtherDataItem> buildFindings = [];
+        if (verify != BuildVerifyLevel.noBuild)
+        {
+            var (rawBuild, notRunFinding) = await RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
+                ? _buildEngine.RunFullBuildAsync(cancellationToken, level: VerificationBuildLevel(verify))
+                : _buildEngine.RunQuickBuildAsync(scope, scopeName, cancellationToken));
+            if (notRunFinding is not null)
+            {
+                buildFindings = [notRunFinding];
+            }
+
+            if (rawBuild is not null)
+            {
+                // Project like Build does (breakdown, root-cause order); every error is inline and the result marshaller pages a long list.
+                buildVerification = BuildResultProjector.Project(
+                    rawBuild, new BuildProjection(maxDetails, IncludeOutput: false, IncludeWarnings: false), await GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken));
+            }
+        }
+
+        if (!summarize)
+        {
+            return summary with { BuildVerification = buildVerification, OtherData = OtherDataItem.Merge(summary.OtherData, WithForeignWriterFindings(buildFindings, summary)) };
+        }
+
+        var relevant = summary.Details.Where(d => d.Severity is "Error" or "Warning").ToList();
+        var groups = relevant.GroupBySeverity(topN);
+        return new DiagnosticsSummaryResult(TotalIssues: relevant.Count, Errors: summary.Errors, Warnings: summary.Warnings, TopIssues: groups, BuildVerification: buildVerification, OtherData: OtherDataItem.Merge(null, WithForeignWriterFindings(buildFindings, summary)));
     }
 
     // Raw stdout/stderr tails are diagnostic material for a run that went wrong. The engines return
@@ -354,12 +322,11 @@ public class WorkspaceBuildTestService
     }
 
     /// <summary>
-    /// Validates the optional repoPath of Build/RunTest against the loaded solution's repository. Null with
-    /// <paramref name="worktreeRoot"/> set (or null when repoPath is omitted) means proceed; otherwise the InvalidArgument result to return.
+    /// Validates the optional repoPath of Build/RunTest against the loaded solution's repository. Returns the worktree
+    /// root, or null when repoPath is omitted; a repoPath that does not resolve throws the InvalidArgument error.
     /// </summary>
-    private SentinelCallToolResult<object>? RepoPathError(string? repoPath, out string? worktreeRoot)
+    private string? ResolveWorktreeRoot(string? repoPath)
     {
-        worktreeRoot = null;
         if (string.IsNullOrWhiteSpace(repoPath))
         {
             return null;
@@ -367,18 +334,17 @@ public class WorkspaceBuildTestService
 
         if (RepoWorktrees.TryResolve(repoPath, _workspaceManager.GetSolutionRoot(), out var root, out var error))
         {
-            worktreeRoot = root;
-            return null;
+            return root;
         }
 
         // The worktree listing lives in GitRemote, which a lean surface may not serve; name it only when callable.
         var listing = CallableCheck is null || CallableCheck("GitRemote")
             ? " Worktrees of this repository: " + ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")) + "."
             : string.Empty;
-        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, error + listing) };
+        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, error + listing));
     }
 
-    public async Task<SentinelCallToolResult<object>> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
+    public async Task<object> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
         ToolScope scope = ToolScope.solution, string? scopeName = null, int maxDetails = 20,
         bool useScratchDir = false, bool includeOutput = false, bool includeWarnings = false,
         string? repoPath = null, CancellationToken cancellationToken = default)
@@ -388,20 +354,17 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("Build", 10);
             if (rateLimitError is not null)
             {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.RateLimited, rateLimitError) };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.RateLimited, rateLimitError));
             }
 
             var isFullBuild = level is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway;
 
             if (!string.IsNullOrWhiteSpace(repoPath) && !isFullBuild)
             {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath.") };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath."));
             }
 
-            if (RepoPathError(repoPath, out var worktreeRoot) is { } repoPathError)
-            {
-                return repoPathError;
-            }
+            var worktreeRoot = ResolveWorktreeRoot(repoPath);
 
             // file scope (quick and full builds): the engine takes an already-resolved path, so resolve the wire form
             // (solution-root-relative '/' or absolute) here. Project scope is a name; full builds map file scope to its containing project.
@@ -442,25 +405,29 @@ public class WorkspaceBuildTestService
                 payload = payload with { OtherData = OtherDataItem.Merge(payload.OtherData, findings), Facts = [new BuildHint(BuildHintKey.FixBuildErrors)] };
             }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = payload };
+            return payload;
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (ToolNotFoundException ex)
         {
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "Build") };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "Build"));
         }
         catch (ToolException ex)
         {
             // The exception names its own cause (BuildNotRun, NoProjects, InvalidArgument, SolutionNotLoaded, TimedOut). No "Build failed: " prefix: it would misdescribe a build that never ran.
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts } };
+            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Build ({Level}) failed", level);
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}") };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 
-    public async Task<SentinelCallToolResult<object>> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
+    public async Task<object> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, string? filter = null, TestSuite suite = TestSuite.fast, TestResultsFilter resultsType = TestResultsFilter.failed,
         int maxDetails = 50, int timeoutSeconds = 600, bool summary = false, bool useScratchDir = false, bool includeOutput = false,
         Dictionary<string, string>? environment = null, string? repoPath = null,
@@ -471,13 +438,10 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("RunTest", 10);
             if (rateLimitError is not null)
             {
-                return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.RateLimited, rateLimitError) };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.RateLimited, rateLimitError));
             }
 
-            if (RepoPathError(repoPath, out var worktreeRoot) is { } repoPathError)
-            {
-                return repoPathError;
-            }
+            var worktreeRoot = ResolveWorktreeRoot(repoPath);
 
             var testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, cancellationToken: cancellationToken);
 
@@ -527,21 +491,25 @@ public class WorkspaceBuildTestService
 
             // includeOutput=true asks for the tails even from a clean run, so only strip them otherwise.
             var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = payload };
+            return payload;
+        }
+        catch (ResultErrorException)
+        {
+            throw;
         }
         catch (ToolNotFoundException ex)
         {
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "RunTest") };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "RunTest"));
         }
         catch (ToolException ex)
         {
             // The exception names its own cause (TestRunNotRun, NoProjects, InvalidArgument, SolutionNotLoaded). No "RunTest failed: " prefix: it would misdescribe a run that never started.
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts } };
+            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "RunTest failed");
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}") };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 }
