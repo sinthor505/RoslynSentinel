@@ -32,6 +32,17 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FullTestMarkerStore and FullSuiteStalenessOptions (full-suite staleness warning)
+- Removed: 2026-12-12
+- Was: `RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs` (also the `FullTestMarker` and `FullSuiteStale` records),
+  `RoslynSentinel.Common/Configuration/FullSuiteStalenessOptions.cs`, `RoslynSentinel.Tests.Engines.Basic/FullTestMarkerStoreTests.cs`
+- Did: kept `.roslynsentinel/full-test-marker.json` (last full run, fast runs since) and warned on fast `RunTest` and `Git`
+  commit results when the last full run was too old (`--full-suite-max-age-days`, `--full-suite-max-fast-runs`).
+- Why removed: the warning told sessions to run the full suite; the nightly run and its session-start line replace it
+  (plan_session_test_run_policy, D3).
+- Bring back if: there is no scheduled full run and callers need to learn how old the last one is.
+- Last commit containing it: 826a95f2
+
 ### FirstMatchRatchetTests rule 1 (name-keyed First/Single detector) and its Baseline
 - Removed: 2026-12-12
 - Was: `RoslynSentinel.Tests.Engines.Basic/FirstMatchRatchetTests.cs` (`FindNameKeyedPicks`, `IsNameKeyedPair`, `IsNameKeyedComparison`, the `Baseline` dictionary, `NameKeyedPicks_AreOnlyInTheBaseline` and the `FindNameKeyedPicks_*` tests, the `Compare_Tolerant_*` tests)

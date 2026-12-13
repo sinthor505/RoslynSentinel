@@ -50,18 +50,13 @@
     project except Support libraries and *.Live projects (live fixtures need a model host).
 
 .PARAMETER Filter
-    Passed to `dotnet test --filter` for every project (combined with -Suite). A full unfiltered run
-    (no -Projects) that completes for every project resets the main tree's
-    .roslynsentinel/full-test-marker.json (the RunTest full-suite staleness marker). A fast one only
-    increments fastRunsSince in an existing marker.
+    Passed to `dotnet test --filter` for every project (combined with -Suite).
 
 .PARAMETER Suite
     Without -Suite: full when -Filter is given (so filtered runs keep their OutOfProcess tests), fast
     otherwise. full runs everything. fast excludes [Category("OutOfProcess")] fixtures, exactly as
-    RunTest's default does (the filter mirrors TestSuiteFilter.Compose). A fast unfiltered run with no
-    -Projects that completes for every project only increments fastRunsSince in an existing marker;
-    it never creates the marker or resets lastFullRunUtc. build.ps1 -Fast and Test-Parallel.ps1
-    -Filter apply the same category filter to every project.
+    RunTest's default does (the filter mirrors TestSuiteFilter.Compose). build.ps1 -Fast and
+    Test-Parallel.ps1 -Filter apply the same category filter to every project.
 
 .PARAMETER WithRatchets
     With -Filter, also runs every test marked [Category("Ratchet")] in each selected project (the
@@ -486,52 +481,6 @@ foreach ($p in $selected) {
 }
 
 $summary | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $resultsDir 'summary.json') -Encoding utf8
-
-# An unfiltered default-selection run that completed for every project counts as a full suite run:
-# reset the main tree's RunTest staleness marker (same shape as FullTestMarker in
-# RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs), so batch runs here silence the
-# fullSuiteStale warning just like RunTest(suite: "full") does.
-$allCompleted = -not ($summary.projects | Where-Object { $_.note })
-$markerPath = Join-Path (Join-Path $mainRoot '.roslynsentinel') 'full-test-marker.json'
-if (-not $Filter -and -not $Projects -and $allCompleted -and $Suite -eq 'full') {
-    $markerDir = Split-Path $markerPath -Parent
-    New-Item -ItemType Directory -Path $markerDir -Force | Out-Null
-    $marker = [ordered]@{
-        lastFullRunUtc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-        totalCount     = [int](($summary.projects | ForEach-Object { $_.total } | Measure-Object -Sum).Sum)
-        failedCount    = [int](($summary.projects | ForEach-Object { $_.failed } | Measure-Object -Sum).Sum)
-        fastRunsSince  = 0
-    }
-    $tmp = "$markerPath.$PID.tmp"
-    $marker | ConvertTo-Json | Set-Content -Path $tmp -Encoding utf8
-    Move-Item -Path $tmp -Destination $markerPath -Force
-    Write-Host "Full-suite marker updated: $markerPath"
-} elseif ($Suite -eq 'fast' -and -not $Filter -and -not $Projects -and $allCompleted) {
-    # A fast run only counts toward an existing marker; it never creates one or resets lastFullRunUtc.
-    # Read lastFullRunUtc from the raw text so it is written back in its original form.
-    try {
-        if (Test-Path $markerPath) {
-            $raw = Get-Content -Path $markerPath -Raw
-            $old = $raw | ConvertFrom-Json
-            $fast = $old.fastRunsSince
-            $lastFullMatch = [regex]::Match($raw, '"lastFullRunUtc"\s*:\s*"([^"]*)"')
-            if (($fast -is [int] -or $fast -is [long] -or $fast -is [double]) -and $lastFullMatch.Success) {
-                $counted = [ordered]@{
-                    lastFullRunUtc = $lastFullMatch.Groups[1].Value
-                    totalCount     = [int]$old.totalCount
-                    failedCount    = [int]$old.failedCount
-                    fastRunsSince  = [int]$fast + 1
-                }
-                $tmp = "$markerPath.$PID.tmp"
-                $counted | ConvertTo-Json | Set-Content -Path $tmp -Encoding utf8
-                Move-Item -Path $tmp -Destination $markerPath -Force
-                Write-Host "Fast run counted in marker: fastRunsSince = $($counted.fastRunsSince)"
-            }
-        }
-    } catch {
-        Write-Host "Fast run not counted in marker: $($_.Exception.Message)"
-    }
-}
 
 Write-Host ''
 Write-Host ("{0,-40} {1,7} {2,7} {3,7} {4,7}" -f 'Project', 'Total', 'Passed', 'Failed', 'Skipped')

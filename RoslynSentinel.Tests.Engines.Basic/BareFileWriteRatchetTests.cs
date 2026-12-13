@@ -49,8 +49,6 @@ public class BareFileWriteRatchetTests
         ["RoslynSentinel.Common/TabToolsetState.cs::Save"] = 1,
         // Per-session tool-call transcript JSONL under the scratch root (server state, not a workspace file; append-only).
         ["RoslynSentinel.Common/ToolCallTranscript.cs::Record"] = 1,
-        // Full-test marker under .roslynsentinel/ (server state, not a workspace source file): temp file, then atomic replace.
-        ["RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs::Write"] = 1,
         // .gitignore inside a throwaway build output directory.
         ["RoslynSentinel.Engines.Basic/BuildIsolation.cs::GetArtifactsPath"] = 1,
         // File.Copy of server binaries into a test instance directory (non-workspace).

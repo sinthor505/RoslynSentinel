@@ -184,13 +184,6 @@ public class GitService
                 findings.AddRange(StatusRenameHintFindings(gitRoot, statusResult, includeMoveRecords: ownRepo));
             }
 
-            if (operation == GitOperation.commit)
-            {
-                // A commit result warns when the full test suite is stale (marker read only, never incremented here).
-                // The marker belongs to the loaded solution, and commit always targets that solution's repo.
-                findings.AddRange(FullTestMarkerStore.StaleFindings(_workspaceManager.GetSolutionRoot()));
-            }
-
             // The commit/revert happened but its hash could not be established (another session committed at the
             // same moment and no summary line was usable): an empty CommitHash is honest, silence about it is not.
             if ((result is GitCommitResult { CommitHash.Length: 0 })

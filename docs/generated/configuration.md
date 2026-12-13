@@ -40,13 +40,6 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | ExternalEnvironmentSettings.ClaudeCodeSessionId |  | `CLAUDE_CODE_SESSION_ID` | string | `(none)` | Server | External | Session id set by Claude Code, read for tool-call attribution. |
 | ExternalEnvironmentSettings.NuGetPackages |  | `NUGET_PACKAGES` | string | `(none)` | Server | External | NuGet package cache location, read by the commenting engine. |
 
-## Full-suite staleness
-
-| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| FullSuiteStalenessOptions.MaxAgeDays | `--full-suite-max-age-days` | `ROSLYNSENTINEL_FULL_SUITE_MAX_AGE_DAYS` | double | `2` | Server | Startup | Full-suite staleness: maximum age of the last full run, in days. |
-| FullSuiteStalenessOptions.MaxFastRuns | `--full-suite-max-fast-runs` | `ROSLYNSENTINEL_FULL_SUITE_MAX_FAST_RUNS` | int | `40` | Server | Startup | Full-suite staleness: maximum number of fast runs since the last full run. |
-
 ## Inline budget
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |

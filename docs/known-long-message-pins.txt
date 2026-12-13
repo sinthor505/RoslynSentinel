@@ -154,7 +154,6 @@ FlagMigrationCandidateTests.cs | 1
 FoldPendingGuardTests.cs | 9
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
-FullTestMarkerStoreTests.cs | 11
 GenericContainerNameTests.cs | 53
 GetLargeResultTests.cs | 9
 GetMethodSourceTests.cs | 40

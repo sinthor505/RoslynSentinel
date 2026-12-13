@@ -476,18 +476,7 @@ public class WorkspaceBuildTestService
 
             var testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, cancellationToken: cancellationToken);
 
-            // Marker bookkeeping (completed runs only): a full solution run resets it, a fast run increments it. Never throws.
-            var solutionRoot = _workspaceManager.GetSolutionRoot();
-            var now = DateTime.UtcNow;
-            // A worktree run says nothing about the loaded tree, so it neither records into nor reads the full-suite marker.
-            if (testRunResult.RanToCompletion && worktreeRoot is null)
-            {
-                FullTestMarkerStore.RecordRun(solutionRoot, suite, scope, testRunResult, now, filter);
-            }
-
-            // Only a completed fast run carries the staleness object; a full run never does.
-            var stale = suite == TestSuite.fast && testRunResult.RanToCompletion && worktreeRoot is null ? FullTestMarkerStore.EvaluateForRoot(solutionRoot, now) : null;
-            testRunResult = testRunResult with { Suite = suite, FullSuiteStale = stale, WorktreeCommit = worktreeRoot is null ? null : RepoWorktrees.ReadHeadCommit(worktreeRoot) };
+            testRunResult = testRunResult with { Suite = suite, WorktreeCommit = worktreeRoot is null ? null : RepoWorktrees.ReadHeadCommit(worktreeRoot) };
 
             var projected = TestRunResultProjector.Project(testRunResult, resultsType, includeOutput: includeOutput);
             if (summary)

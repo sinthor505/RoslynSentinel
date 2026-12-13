@@ -70,8 +70,6 @@ public record TestRunResult(
     int OmittedResultCount = 0,
     // The suite the run used (fast skips the OutOfProcess fixtures); set by the RunTest tool, null for an engine-level run.
     TestSuite? Suite = null,
-    // Set by the RunTest tool on a completed fast run when the full suite is stale; never on a full run.
-    FullSuiteStale? FullSuiteStale = null,
     // Full sha of the worktree's HEAD; set by the RunTest tool only when repoPath was supplied.
     string? WorktreeCommit = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null

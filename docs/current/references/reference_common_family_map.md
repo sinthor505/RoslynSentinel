@@ -139,7 +139,6 @@ Note: 5 of 14 files in Common/ToolSurface declare `RoslynSentinel.Common.ToolSur
 | RoslynSentinel.Common/Configuration/ExternalEnvironmentSettings.cs | 14 | ExternalEnvironmentSettings | ~ | Configuration | EASY |  |
 | RoslynSentinel.Common/Configuration/StartupSetting.cs | 445 | SettingScope, SettingSource, SettingKind, ConfigurationProblemKind, StartupSettingGroupAttribute, TryParseSetting, StartupArgs, SettingRead, StartupSetting, StartupSetting | ~ | Configuration | EASY |  |
 | RoslynSentinel.Common/Configuration/StartupSettings.cs | 474 | ConfigurationProblem, ConfigurationReport, ConfigurationInvalidException, StartupSettingDeclarationException, StartupSettings | ~ | Configuration | EASY |  |
-| RoslynSentinel.Common/FullSuiteStalenessOptions.cs | 41 | FullSuiteStalenessOptions | ~ | Configuration | EASY |  |
 | RoslynSentinel.Common/LiftRenamesOptions.cs | 42 | LiftRenamesOptions | ~ | Configuration | EASY |  |
 | RoslynSentinel.Common/SentinelConfiguration.cs | 112 | SentinelConfiguration | ~ | Configuration | EASY |  |
 | RoslynSentinel.Common/SentinelHostOptions.cs | 73 | OperatingMode, SentinelHostOptions, HostTransport, RespawnPolicy, HttpBindScope | ~ | Configuration | EASY | also holds OperatingMode, RespawnPolicy, HttpBindScope |
