@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** APPROVED 2026-12-13. Readiness review clean; starts after part 2 of the Services.Advanced move and on the overnight coordinator's RUN.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-3 done (c67e6bfb, 4d397e54).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -163,6 +163,11 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: the tracker holds the four file lists with counts.
 - Defaults: re-locate every line number named in this plan by member name.
 - Effort: S
+- Done: 2026-12-13 (no commit). 594 references in 21 files; 230 test call sites in 45 files. Found since the review:
+  Step 4 also covers the two-argument tool methods in `WorkspaceTools.cs`; Steps 17/18 need the rethrow line in the
+  catch that moves with `LargeResultReader`, and the `LargeResultOffloadFilter.cs` comment names moving members;
+  Step 21 also switches `ToSummaryResult` calls in `RefactoringStructuralService`; Step 22: `AdvancedRefactoringService`
+  calls `RequireUpdatedText`, switch to `CheckUpdatedText`.
 
 ### Step 2 - `ToolCall`: synchronous form, hint copy, hardening
 - Files: `RoslynSentinel.Tools.Core/ToolCall.cs`, `RoslynSentinel.Common/EngineHints/IHasResponseHints.cs` (new),
@@ -177,6 +182,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; `ToolCallTests` passes with the tests in the test table.
 - Defaults: cancellation keeps rethrowing.
 - Effort: S
+- Done: c67e6bfb
 
 ### Step 3 - Test call helper
 - Files: `RoslynSentinel.Tests.Support.Basic/TestCall.cs` (new), `RoslynSentinel.Tests.Tools.Basic/TestCallTests.cs` (new)
@@ -189,6 +195,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; `TestCallTests` passes.
 - Defaults: no other helper members.
 - Effort: S
+- Done: 4d397e54
 
 ### Step 4 - Two-argument envelope methods become one-argument
 - Files: `WorkspaceReadNavigationService.cs` (`GetMethodSource`, `GetFileOutline`), `SymbolRelationshipService.cs`
