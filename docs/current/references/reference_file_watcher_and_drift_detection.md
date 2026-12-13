@@ -1,6 +1,6 @@
 # Reference: file watcher, external-drift flagging and per-file write protection
 
-**Status:** CURRENT 2026-11-09. Verified against `RoslynSentinel.Common/PersistentWorkspaceManager.cs`, `Common/CrossProcessWriteLock.cs`, `Common/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
+**Status:** CURRENT 2026-11-09. Verified against `RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs`, `Common/Locking/CrossProcessWriteLock.cs`, `Common/NotFound/NotFoundEvidence.cs` and the `Tools.Basic` read tools after plan_stale_read_guard_followups steps 1-9h (anchor and engine tools opted in, outline/InspectSymbol recording, create-on-write, `FoldPending` guard, drift halt removed, cross-process write lock, debounce fold under the lock, fold-on-read, zero-hit Search hint). Sections 3-9 describe the model AS IMPLEMENTED; sections 7-9 are new (lock, fold-on-read, zero-hit hint). Symbols cited by name because line numbers shift.
 
 ## Purpose
 How the server notices that a source file changed outside its own write path, what protects a write
@@ -89,7 +89,7 @@ lock, then `_solutionLock`. Compile validation runs before `_solutionLock`, so i
 *5a. Observed-content ledger (what an agent has seen)*
 - `_observedHashes` holds, per `(agent key, path)`, the `ContentFingerprint.Compute` hash of the whole
   file text this server last returned to that agent. Agent key = `ToolCallContext.Current?.AgentId ?? ""`.
-  Interface: `Common/IObservedContentLedger.cs` (`RecordObserved`), composed into `IWorkspaceManager`.
+  Interface: `Common/OperationLedger/IObservedContentLedger.cs` (`RecordObserved`), composed into `IWorkspaceManager`.
 - Recorded by `ReadFile` (every content branch, partial reads count as the whole file),
   `GetMethodSource`, Search text mode (documents among the returned hits only), `GetFileOutline`
   (whole-file text of the document, success path only) and `InspectSymbol(aspect: info)`, which records the
@@ -123,7 +123,7 @@ you last read it"). A target with no entry is allowed.
   `::CreateFile`); a second test fails when an allowlist key no longer matches, so the list only shrinks. It
   checks that the argument is PRESENT, not which value it carries, and it does not see the helper's default.
 - Mapping to the tool result: `WriteRefusal.TryMap(toolName, result, out ResultError)`
-  (`Common/WriteRefusal.cs`) maps every failed write and returns false only for a success or a compile rejection
+  (`Common/EditApplication/WriteRefusal.cs`) maps every failed write and returns false only for a success or a compile rejection
   (`ApplyChangesResult.IsCompileRejection`). A refusal keeps its own code; no refusal code means a failed disk write or
   delete, `ToolErrorCode.WriteFailed`, which names the file and the operating system's reason and lists per-file state
   (`WriteFailureFile`) in `StructuredDetail`. `WriteLockBusy` becomes
@@ -179,7 +179,7 @@ write is allowed, and it is never needed to resume writing. `DriftMessages` and 
 The only way to make a refused file writable is to re-read it (`StaleRead`) or retry after the fold
 (`FoldPending`).
 
-**7. Cross-process write lock** (`CrossProcessWriteLock`, `Common/CrossProcessWriteLock.cs`)
+**7. Cross-process write lock** (`CrossProcessWriteLock`, `Common/Locking/CrossProcessWriteLock.cs`)
 Purpose: two server processes on the same solution root must not interleave writes, and a process must not
 read disk mid-write by another server process (the write truncates, then writes). It serializes RoslynSentinel
 processes only; an editor, `git` or a shell does not take it.

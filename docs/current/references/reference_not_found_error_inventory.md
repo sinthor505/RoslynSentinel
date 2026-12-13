@@ -66,7 +66,7 @@ Other columns:
 Not-found reaches the agent by five routes, measured 2026-11-12 (section 2 has the counts):
 
 1. `new ToolNotFoundException(...)` thrown in an engine or tool (291 non-test sites; the exception's code is
-   `ToolErrorCode.NotFound`, `RoslynSentinel.Common/ToolException.cs:67`).
+   `ToolErrorCode.NotFound`, `RoslynSentinel.Common/ErrorVocabulary/ToolException.cs:67`).
 2. A result record whose error code is `ToolErrorCode.NotFound` (70 hits, of which most are producers in
    engines and tools; in Common only `ToolException.cs:67` produces, the other 9 are mappers, consumers or comments).
 3. The shared file lookup: `DocumentLookup.RequireDocument` / `GetDocumentOrThrow` then

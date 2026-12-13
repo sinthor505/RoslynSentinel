@@ -45,7 +45,7 @@ gap is visible in the response:
   selector gap: either the tool lacks a parameter or no value tells the declarations apart.
 
 On the wire a row has `symbol`, `kind`, `location`, `call`, and when they apply `selects`, `counted` and `projectNames`
-(`filePath` and `line` are still written too; `RoslynSentinel.Common/AmbiguousCandidate.cs`).
+(`filePath` and `line` are still written too; `RoslynSentinel.Common/Lookup/AmbiguousCandidate.cs`).
 
 ## Usage
 

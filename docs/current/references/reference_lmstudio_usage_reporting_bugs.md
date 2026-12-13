@@ -17,7 +17,7 @@ this lists them, the endpoint each one hits, and whether the RoslynSentinel harn
 | [#2569](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/2569) | `/v1/messages` | Same bug as #2535 (independent report on MLX, 0.4.27-0.4.28). | No, as #2535. |
 
 - The harness client calls `/v1/responses` and reads `usage.input_tokens` as the full prompt and
-  `input_tokens_details.cached_tokens` as the cached part (`RoslynSentinel.Common/LmStudioAgentClient.cs:357`).
+  `input_tokens_details.cached_tokens` as the cached part (`RoslynSentinel.AgentLoop/LmStudioAgentClient.cs:357`).
   That is correct OpenAI Responses semantics, so #2535/#2569 do not apply to it.
 - Our observed case: 10-chain batch Y run 4 (`20261113-004446-932`), T3. One POST in the agent log, yet usage
   read input 53720 (about twice the real ~26k prompt) and output 196 for 6.4k characters of tool-call
@@ -25,7 +25,7 @@ this lists them, the endpoint each one hits, and whether the RoslynSentinel harn
   T8 (66381, then 34027). Write-up: [eval_tenchain_reasoning_replay_2026_11_10.md](../evals/eval_tenchain_reasoning_replay_2026_11_10.md).
   Matching it to #2559 is a hypothesis: confirming it needs T3's `CachedInputTokens` (inflated beyond the real
   prompt under #2559) or the LM Studio server log's `Prompt cache restore` lines for that request.
-- Harness guard: `ModelAgentRunner.IsUsageJumpImplausible` (`RoslynSentinel.Common/AgentLoop/ModelAgentRunner.cs`)
+- Harness guard: `ModelAgentRunner.IsUsageJumpImplausible` (`RoslynSentinel.AgentLoop/ModelAgentRunner.cs`)
   treats a reported jump larger than twice the estimated added content plus `UsageJumpSlackTokens` (4000)
   as implausible, logs it and uses the estimate for both the context warning and the context-exhausted check.
 

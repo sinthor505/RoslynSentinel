@@ -194,19 +194,19 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
 `ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. In registration order:
 
 1. `AddAgentIdentityFilter` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the
-   arguments, latches the operating mode and sets the ambient `ToolCallContext` (`Common/ToolCallContext.cs`), with the
+   arguments, latches the operating mode and sets the ambient `ToolCallContext` (`Common/CallContext/ToolCallContext.cs`), with the
    `filePath` and missing term of the tools in its `MissingTermArgument` map. Outermost so the echo and the argument
    validator never see the keys. Never refuses or throws; on failure the call runs with a null context.
 2. `AddToolCallEchoFilter`: always assigns the call id to `ToolCallContext` (commit trailer, edit effects); stamps call id/tool/args
    onto the first text block (sees final content) only when `ToolCallEchoOptions.Enabled` (off by default; `--echo-tool-args=true`
    or `ROSLYNSENTINEL_ECHO_TOOL_ARGS=true`).
-2a. `AddToolCallTranscriptFilter` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Common/ToolCallTranscript.cs`; always on, one DI
+2a. `AddToolCallTranscriptFilter` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Common/CallContext/ToolCallTranscript.cs`; always on, one DI
    singleton per host): appends one JSONL line per call (`utc`, `tool`, `callId`, `agentId`, `arguments` as received, `isError`,
    `response` text as sent, `durationMs`; nulls omitted) to `<scratch root>/call-transcripts/calls-<yyyyMMdd-HHmmss>-<pid>-<guid8>.jsonl`,
    created on the first call; older files are swept by age and count when the host starts (`RuntimeStateRetention.SweepLogs`). Third
    so it wraps argument validation, the breakers and ToolError (sees the corrected `IsError`) with the call id already assigned.
    Reads the response only to log it and returns the same result object; a write failure is swallowed (reported once via Debug).
-3. `AddToolTelemetryFilter` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Common/ToolTelemetry.cs`): counts every call per
+3. `AddToolTelemetryFilter` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Common/Telemetry/ToolTelemetry.cs`): counts every call per
    tool (success / error / error code / duration) for `McpServerStatus.toolTelemetry`. Fourth on purpose, so it wraps the
    argument-validation and breaker refusals and sees the `IsError` that the ToolError filter (item 7) copied from the body.
    Records after `next` returns, so a status call is counted only from the following call on.
@@ -217,7 +217,7 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
    object is left unchanged, and the launch warning is then not consumed. Never fails a call. The payload copies on
    `AppliedChangeSummary`, `ApplyChangesResult`, `QualifyCrefsSummary`, `TestCategoryAppliedSummary` and
    `McpServerStatusResult` are `[JsonIgnore]`, so they do not repeat it inside `successData`.
-3a. `AddLoopLatchFilter` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/ToolLoopLatch.cs`, flag `--loop-latch`, off by
+3a. `AddLoopLatchFilter` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/CallGuards/ToolLoopLatch.cs`, flag `--loop-latch`, off by
    default and then a pure pass-through): when the same tool fails the same way twice (same tool + `errorData.errorCode` + first
    diagnostic id for a compile-gate rejection; arguments not part of the key) with no successful call in between, refuses that
    tool's next call WITHOUT running it, for that caller agent id only (no id = one shared `default` key), as a `TargetIneligible`
@@ -231,7 +231,7 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
 5. `AddHaltStampFilter` (`Server.Advanced/HaltStamp.cs`): while any breaker is tripped or the drift latch is set, inserts
    four top-level properties into the first text block of the response: `isSessionHalted`, `sessionHaltKind`,
    `sessionHaltReason`, `sessionHaltRecovery`, so the model learns the recovery call without a discovery call. The
-   single source of truth is `HaltInfo.From(...)` in `Common/HaltInfo.cs`. Four kinds, first match wins (the others
+   single source of truth is `HaltInfo.From(...)` in `Common/CallGuards/HaltInfo.cs`. Four kinds, first match wins (the others
    show once it clears): `unrecoverable`, `externalDrift`, `orientation`, `mutation`. The property is named
    `isSessionHalted` for all four kinds, which overstates it for `orientation` and `mutation` (other tools still
    run); `sessionHaltKind` and the reason text carry the precision. State is read after `next` returns (so a breaker an
@@ -286,7 +286,7 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
     text bodies to relative ones (`WirePathRewriter.RewriteJsonText`).
 12. Orientation (automatic) breaker, then the unrecoverable breaker (filters 12 and 13). The latter refuses every tool that is not
     marked `[UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]` on its method
-    (`Common/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
+    (`Common/CallGuards/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
     Absent attribute = refused. Currently 8 names are allowed: `ReadFile`, `ListAll`, `ListSolutionItems`,
     `GetFileOutline`, `GetOperationDetail`, `GetWorkspaceHealth`, `ExternalFileDrift`, `Git`. A tool name declared by
     both a facade (`WorkspaceTools`) and its own class needs the attribute on both. Both refusals are JSON failure

@@ -148,7 +148,7 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
 
 ### Request pipeline (`WithRequestFilters` in `AddRoslynSentinelToolsBasic`)
 
-Every tool call runs through 16 call-tool filters (plus the optional NearMissRecord and ErrorPolicy) (one is the opt-in `--loop-latch`, `Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/ToolCallTranscript.cs`) (`CallToolFilterRegistrations` in
+Every tool call runs through 16 call-tool filters (plus the optional NearMissRecord and ErrorPolicy) (one is the opt-in `--loop-latch`, `Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/CallContext/ToolCallTranscript.cs`) (`CallToolFilterRegistrations` in
 `Server.Advanced/ServiceRegistrationExtensionsBasic.cs`, first registered is outermost), which see only the request and
 serialized text. Inside them, `ToolResultMarshaller` turns the typed result into the response text at the SDK's
 `MarshalResult` hook, and owns the size budget, offload and paging. The filter list, the marshaller's decisions and
@@ -169,7 +169,7 @@ and the blind-timer `ProcessExitScheduler` remains only for `IdleRestartMonitor`
 Tools themselves return `SentinelCallToolResult<T>` (`Common/SentinelCallToolResult.cs`) with `IsError=true`
 instead of throwing; see the CLAUDE.md rule on `ResultError`.
 
-### Workspace manager (`Common/PersistentWorkspaceManager.cs`)
+### Workspace manager (`Common/WorkspaceManagement/PersistentWorkspaceManager.cs`)
 
 One singleton; `ISolutionProvider`, `IWorkspaceManager`, `IWorkspaceReader` all resolve to it
 (`AddRoslynSentinelEnginesBasic`). It holds the in-memory `Solution`, a `FileSystemWatcher`
@@ -181,7 +181,7 @@ default 30) is cancelled and surfaces `SolutionLoadTimeout`.
 
 ### Write chokepoint
 
-`PersistentWorkspaceManager.ApplyProposedChangesAsync` (interface `Common/IWorkspaceMutator.cs`). Every
+`PersistentWorkspaceManager.ApplyProposedChangesAsync` (interface `Common/WorkspaceManagement/IWorkspaceMutator.cs`). Every
 `.cs` write must go through it, directly or via a caller that does. Order of refusals, verified in source 2026-11-09:
 dead `_sessionHalted` check (nothing sets it; cleanup pending) -> unrecoverable breaker (the only session halt) ->
 failed-reload refusal -> scoped-ledger opener and per-target block -> write/delete overlap -> optional compile validation
@@ -224,7 +224,7 @@ from `IEolResolver.ResolveEol` / `ResolveEolAsync` (implemented by the workspace
 it) and pass it as `eol`; they never detect it from the source file. `EolFileWriter` covers the two workspace writes outside the chokepoint.
 Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatchetTests` (all `Tests.Engines.Basic`).
 
-Most tools reach it through the injected `Common/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
+Most tools reach it through the injected `Common/EditApplication/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
 `WholeFileWriteService`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
@@ -244,20 +244,20 @@ fixes the mode for the process; `auto` latches on the first tool call, `MultiAge
 reports `operatingMode`, `operatingModeSource` and `callerAgentId`. In `MultiAgent` the scoped operation ledger cannot open, so
 `MoveMember` refuses unresolved call sites before writing. In `SingleAgent` a different known agent is refused while one is open.
 
-The edit attribution ledger (`Common/EditAttributionLedger.cs`, in memory, per server, last 8 writes per file; not the scoped
+The edit attribution ledger (`Common/OperationLedger/EditAttributionLedger.cs`, in memory, per server, last 8 writes per file; not the scoped
 operation ledger) records who wrote each file. Inside `_solutionLock` (before the OS write lock), after the refusals above, the chokepoint refuses with
 `ConcurrentEditRefused` when a different known agent wrote a target after this call started (`CheckConcurrentEditConflict`), or
 wrote anywhere since the call started and re-running the compile gate now finds new errors (`RevalidateAfterForeignWriteAsync`,
 only for a call whose gate passed, `ToolCallContext.GatePassed`). `UndoChange` refuses over another agent's later write, using
-`OperationItemRecord.AppliedByAgentId`. `Common/EditAttributionFindings.cs` adds last-writer `Findings` to `Build`,
-`GetDiagnostics`, compile-gate failures and `Git(status)`. `Common/NotFoundEvidence.cs` adds them to not-found errors by searching
+`OperationItemRecord.AppliedByAgentId`. `Common/OperationLedger/EditAttributionFindings.cs` adds last-writer `Findings` to `Build`,
+`GetDiagnostics`, compile-gate failures and `Git(status)`. `Common/NotFound/NotFoundEvidence.cs` adds them to not-found errors by searching
 the operation blobs, which every window shares, and then Git. It also adds the zero-hit `Search` hint (`ForZeroHitSearch` /
 `FindAcrossFiles`: a foreign write that removed the term in the last 60 minutes, or put it on disk under 15 s ago); text mode calls it
 inside `SearchSolutionText`, the other modes through `AddZeroHitEvidence` in `DispatchSearch` (`reference_file_watcher_and_drift_detection.md`
 section 9, including the modes it does not reach).
 
 **Stale-read guard.** The observed-content ledger (`_observedHashes` in `PersistentWorkspaceManager`, interface
-`Common/IObservedContentLedger.cs`, hash `Common/ContentHash/ContentFingerprint.cs`) holds, per agent key and path, the hash of the file text
+`Common/OperationLedger/IObservedContentLedger.cs`, hash `Common/ContentHash/ContentFingerprint.cs`) holds, per agent key and path, the hash of the file text
 last returned to that agent by `ReadFile`, `GetMethodSource`, Search text mode, `GetFileOutline` or `InspectSymbol(info)` (which
 records the DECLARING file; `ListAll` and `InspectSymbol(blastRadius)` record nothing). After pre-image capture and before the EOL
 pre-pass, a call passing a `StaleReadPolicy` other than `None` is refused with the non-latching `StaleRead` code if a target's
@@ -266,7 +266,7 @@ entry differs from disk or memory. Opted in: the anchor and whole-file tools (`W
 `ValidateAndApplyService`, whose default is `RefuseIfObservedStaleQuiet` (no "not read first" finding); the direct callers
 (`AsyncifyTools`, `AsyncBatchEngine`, `CommentingTools`, `MsToolAugmentEngine`, `DeleteUnusedSymbol`) pass `Quiet`. Exempt:
 `UndoChange` (`exactRestore`) and `CreateFile`. `StaleReadPolicyRatchetTests` fails a production call site that does not name
-`staleReadPolicy:` (presence, not value). `Common/WriteRefusal.TryMap` turns every failed write except a compile rejection
+`staleReadPolicy:` (presence, not value). `Common/EditApplication/WriteRefusal.TryMap` turns every failed write except a compile rejection
 into the tool's `ResultError` (a refusal keeps its code; no code is `WriteFailed`). A successful write CREATES the writer's entry after the rollback decision, so a writer is protected
 against later changes to files it wrote. Directly after the stale check, the `FoldPending` guard (every policy except
 `exactRestore`) refuses a write once when a target's in-memory text lags its disk pre-image, folding that file inline; a
@@ -287,7 +287,7 @@ its `Status` line prints `SessionHalted=False` because it reads the dead latch, 
 
 ### Read chokepoint (partly built)
 
-`Common/IWorkspaceReader.cs` defines the intended gate: every method takes a mandatory `ReadSource`
+`Common/WorkspaceManagement/IWorkspaceReader.cs` defines the intended gate: every method takes a mandatory `ReadSource`
 (`Committed` / `IncludeStaged`). Adoption is minimal: on 2026-10-03 the only consumer outside DI registration is
 `CloneDetectionEngine`. Everything else still takes `ISolutionProvider` / `PersistentWorkspaceManager` and calls
 `GetCurrentSolutionAsync` (389 call sites in 78 files as of 2026-09-24, per the design doc). It is the
