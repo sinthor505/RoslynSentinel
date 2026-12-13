@@ -1,13 +1,13 @@
 # Isolate the heavy test areas (Git, then Build/RunTest) into their own projects so their slow tests run only when they change
 
-**Status:** ACCEPTED 2026-11-24; Area 1 (Git) IMPLEMENTED 2026-11-24 by [plan_isolate_git_area_into_own_project.md](../plans/closed/plan_isolate_git_area_into_own_project.md) (Tests.Tools.Basic wall 1,189 s -> 277 s; Tests.Git 760 s; open questions 2, 4, 5 settled there). Areas 2 and 3 remain proposed. Selection rule: plan A APPROVED 2026-12-12, [plan_session_test_run_policy.md](../plans/plan_session_test_run_policy.md) (policy and hook enforcement); plan B (`affected` test selection) and plan C (Tests.Git internal/boundary split) not yet designed.
+**Status:** ACCEPTED 2026-11-24; Area 1 (Git) IMPLEMENTED 2026-11-24 by [plan_isolate_git_area_into_own_project.md](../plans/closed/plan_isolate_git_area_into_own_project.md) (Tests.Tools.Basic wall 1,189 s -> 277 s; Tests.Git 760 s; open questions 2, 4, 5 settled there). Areas 2 and 3 remain proposed. Selection rule: plan A IN PROGRESS 2026-12-12 (enforcement done, measurement pending), [plan_session_test_run_policy.md](../plans/plan_session_test_run_policy.md) (policy and hook enforcement); plan B (`affected` test selection) and plan C (Tests.Git internal/boundary split) not yet designed.
 
 ## Progress
 
 | Item | State | Effort |
 | --- | --- | --- |
 | Area 1 (Git project split) | done (plan_isolate_git_area_into_own_project) | - |
-| Selection rule, plan A: session test-run policy and hook | **next**, APPROVED | M |
+| Selection rule, plan A: session test-run policy and hook | partial: policy and hook done 2026-12-12; measurement due 2026-12-26 | M |
 | Selection rule, plan B: `RunTest` `affected` test selection | open, not designed | DS |
 | Selection rule, plan C: Tests.Git internal/boundary split | open, after plan B | DS |
 | Area 2 (Build/RunTest project) | open, not designed | DS |

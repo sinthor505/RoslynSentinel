@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Full-suite staleness warning - resolved (2026-12-12)
+
+Full-suite staleness warning needs investigation (2026-12-12) - scheduled task RoslynSentinel-NightlyFullRun already runs the suite daily at 06:00; the server commit warning still fires after 40 fast runs and in every solution with no marker, with no off switch (options: a Claude Code hook, or silent without a marker); effort S - [finding W17](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 258b1edd deleted the marker and its warnings; the nightly run and its session-start line replace it (plan_session_test_run_policy, D3).
+
 ## Build/RunTest results carry their own failure data; RunTest saves each run (plan_build_runtest_result_dtos) - resolved (2026-12-12)
 
 Build/RunTest results carry their own failure data; RunTest saves each run to files (2026-12-12) - roadmap Phase 4.2b, 10 steps; effort L - [plan](plans/closed/plan_build_runtest_result_dtos.md)

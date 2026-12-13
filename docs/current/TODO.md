@@ -10,7 +10,7 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Session test-run policy: no solution-wide full runs in sessions, hook-enforced (2026-12-12) - one "Which tests to run" section, cheap script defaults, a `TEST-FULL` hygiene check, the `enforce-test-scope` hook with a one-shot owner approval file, marker deletion and a facts-only `suite` description; plan A of the heavy-test-areas selection rule; effort M - [plan](plans/plan_session_test_run_policy.md)
+- [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
 
@@ -88,7 +88,6 @@ Committed, not started.
 - [OPEN] Eval harness, queue and script defects (2026-12-12) - lost error codes, stale comparison tasks, no per-host lock, one-way queue guard, recovery report finds nothing; effort M - [finding W14](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Wrong tool text that misleads dog-fooding (2026-12-12) - hook suggests a nonexistent toolset, RunTest names a nonexistent project, docCommentId source unexplained; effort S - [finding W15](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Gate-busy errors are typed only as a message (2026-12-12) - own `BuildGateBusy` code and a typed operation enum, deferred from Phase 4.2 (Q23 B); effort S - [finding W16](findings/finding_inbox_triage_2026-12-12.md)
-- [OPEN] Full-suite staleness warning needs investigation (2026-12-12) - scheduled task RoslynSentinel-NightlyFullRun already runs the suite daily at 06:00; the server commit warning still fires after 40 fast runs and in every solution with no marker, with no off switch (options: a Claude Code hook, or silent without a marker); effort S - [finding W17](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Test and build-baseline hygiene (2026-12-12) - vacuous or stale tests, a failing explicit E2E test, stale `known-build-warnings.Solution.txt`; effort S - [finding W18](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Dead code and small server-state defects (2026-12-12) - unused members and forwarders, halted sessions cannot page results, tab state loses toolset names; effort M - [finding W19](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Small capability gaps (2026-12-12) - InlineParameter unimplemented, MoveFile cannot move a test project folder, attribute usage rows and variable trace skip some declarations, new file in a multi-targeted project; effort M - [finding W20](findings/finding_inbox_triage_2026-12-12.md)

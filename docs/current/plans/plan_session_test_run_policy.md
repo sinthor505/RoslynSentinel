@@ -1,6 +1,6 @@
 # Plan: sessions never run the full test suite; the nightly run covers it, and a hook enforces it
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-3 done (637af43d, 826a95f2, d1fe0fa1).
+**Status:** IN PROGRESS 2026-12-12. Steps 1-6 done (637af43d, 826a95f2, d1fe0fa1, ef483138, 258b1edd, cab18836); only the Step 7 measurement is left, due 2026-12-26.
 
 **Part of:** [proposal_isolate_heavy_test_areas_by_project.md](../proposals/proposal_isolate_heavy_test_areas_by_project.md),
 the selection rule (plan A of three: A policy and enforcement, B `affected` test selection, C Tests.Git internal/boundary split).
@@ -245,6 +245,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 - Effort: M
 
 ### Step 4 - Hook enforce-test-scope (D13, D5, D15, D16)
+- Done: ef483138 (hook tests 61/0; live RunTest refusal seen 2026-12-12 without a session restart)
 - Files: `.claude/hooks/enforce-test-scope.ps1` (new), `.claude/hooks/enforce-test-scope.Tests.ps1` (new),
   `.claude/settings.json`
 - Depends on: Step 2 (the `build.ps1` and `Invoke-WorktreeTests.ps1` rules assume the new defaults), Step 3 (the deny
@@ -286,6 +287,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 - Effort: M
 
 ### Step 5 - Delete the marker (D3)
+- Done: 258b1edd
 - Files: `RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs` (221 lines; delete with `DeleteFile`),
   `RoslynSentinel.Common/Configuration/FullSuiteStalenessOptions.cs` (41 lines; `[StartupSettingGroup]` found by
   reflection, no registration to remove; delete), `RoslynSentinel.Engines.Basic/TestRunEngine.cs` (`:74`,
@@ -317,6 +319,7 @@ Pairs: Steps 1 and 2 (disjoint files). Step 3 after Step 1; Step 4 after Steps 2
 - Effort: M
 
 ### Step 6 - `suite` description as facts (D4)
+- Done: cab18836
 - Files: `RoslynSentinel.Common/ToolParams.cs` (`:20-21`, `RunTestSuite`); goldens regenerated:
   `RoslynSentinel.Tests.Harness/ToolSurfaceGolden/`, `RoslynSentinel.Tests.ModelEval/ToolSurfaceGolden/`
 - Depends on: `plan_build_runtest_result_dtos.md` Step 9 committed (D14; met; same goldens and schema budget)
