@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-8 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d, 450dab4c, afd6561a).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-9 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d, 450dab4c, afd6561a, 9ede3f6c).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -249,6 +249,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Defaults: the manager logs through `ILogger<IWorkspaceManager>` (`PersistentWorkspaceManager.cs:42`), so its log category changes with
   this step (log text only). The snapshot's constructor row (near line 24) changes here too.
 - Effort: S
+- Done: 9ede3f6c
 
 ### Step 10 - Closing
 - Files: [reference_common_family_map.md](../references/reference_common_family_map.md), the roadmap (Phase 4.0b section, its Progress row
