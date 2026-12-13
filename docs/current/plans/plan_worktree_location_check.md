@@ -41,6 +41,7 @@ Instruction text that records the expected checkout and checks it at the steps t
   into one script, `.claude/hooks/repo-roots.ps1`, that both hooks load.
 - **D15 (Q14, 2026-12-12, owner exception): the main session edits Steps 1 and 2 itself**, over the
   direct-edit cap in `CLAUDE.md`. No implementer lane fits PowerShell or Markdown.
+- **Run (2026-12-12):** Direct mode, owner present. Staleness check at `48f155f3`: nothing stale.
 
 - **Readiness (plan-design): independent review clean at `cfdb6dfa`** (2026-12-12; two rounds, its three
   last one-line notes folded in).
