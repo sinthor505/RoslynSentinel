@@ -2,6 +2,11 @@
 
 **Status:** DRAFT 2026-12-07. Steps written 2026-12-07, not yet reviewed by the owner; Q3, Q14, Q21/Q25 and Q28 are answered (see "Decisions (todo review 2026-12-07)"); probes P1-P4 done.
 
+**Superseded in part (2026-12-12):** [plan_build_runtest_result_dtos.md](plan_build_runtest_result_dtos.md) goes first
+(its D5, D35). This plan's D4 run folder and D26 `resultsDirectory` field are replaced by
+`.roslynsentinel/testruns/<runId>/` and `runFiles`, and its Step 7 uses the one-envelope-slot result shape. Whether TRX
+files are also kept there is this plan's call. Re-ground its anchors before running it.
+
 ## Problem
 
 `RunTest` with no project scope (the full or fast suite over the solution) takes about 25 minutes, and every

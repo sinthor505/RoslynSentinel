@@ -16,7 +16,7 @@ commits are in each phase under "Steps".
 | Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
 | Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 waits for Phase 4.3 | L |
 | Phase 4.2: Build/RunTest extraction ([plan](closed/plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..2729ccdf, closing commit 73196609; Closes plan_build_runtest_facts_extraction) | L |
-| Phase 4.2b: Build/RunTest DTOs without the two envelope slots | open, after Phase 4.2 | M |
+| Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](plan_build_runtest_result_dtos.md)) | plan approved 2026-12-12, not started; scope widened to saved run files | L |
 | Phase 4.3: Build/RunTest move | open, after Phase 4.2 (Phase 4.2b preferred first) | M |
 | Phase 4.0b: Common family namespace sweep | partial: hub plan not written, tool-layer families wait for Phase 6 | U |
 | Phase 0.3: doc hygiene | open | S |
@@ -307,8 +307,10 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: L
 
 ### Phase 4.2b - Build/RunTest DTOs without the two envelope slots (Phase 4.1e step 5)
-- Doc: to be written; it is the Build/RunTest DTO part of Phase 4.1e step 5. The `isError` rule, the top-level `errorCode`
-  (proposal item 73) and the RunTest status are in [plan_result_envelope_status_rules.md](closed/plan_result_envelope_status_rules.md).
+- Doc: [plan_build_runtest_result_dtos.md](plan_build_runtest_result_dtos.md) (APPROVED 2026-12-12, 10 steps; its
+  Decision log supersedes the Change, Effect and Effort lines below, which it widens to saved run files, effort L). It is
+  the Build/RunTest DTO part of Phase 4.1e step 5. The `isError` rule, the top-level `errorCode` (proposal item 73) and
+  the RunTest status are in [plan_result_envelope_status_rules.md](closed/plan_result_envelope_status_rules.md).
 - Depends on: Phase 4.1e step 5 plan, Phase 4.2. Preferred before Phase 4.3, so the moved project carries its final
   DTOs; not a gate on 4.3.
 - Effect: same information (wire shape of Build and RunTest changes; new goldens pin it).
