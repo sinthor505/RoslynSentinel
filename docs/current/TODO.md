@@ -105,6 +105,7 @@ Committed, not started.
 - [READY] Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] `StopServer` with default `keepToolsets` lost a toolset enabled by `McpToolsetControl` (2026-12-12) - the tabstate folder stayed empty (server build c373eac5, one worktree probe); effort S
 - [OPEN] `enforce-dogfood.ps1` treats a sibling git worktree as outside the repo (2026-12-12) - built-in Read of its `.cs` is allowed; TODO at `.claude/hooks/enforce-dogfood.ps1:64`; effort S
+- [READY] Record a run's worktree and check the checkout at the steps that write (2026-12-12) - includes the hook fix above; run `/implement-plan docs/current/plans/plan_worktree_location_check.md`; effort M - [plan](plans/plan_worktree_location_check.md)
 
 ## P3 Later
 

@@ -10,5 +10,8 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-12 20:00 friction-cases hook test FC3 fails (want=DENY got=allow): ReplaceSnippet now accepts filePath beside batchEdits, case looks stale; suite 16 pass 1 fail - found taking baselines for plan_worktree_location_check - .claude/hooks/friction-cases.Tests.ps1:79
+- 2026-12-12 19:30 hook test "git -C <sibling dir> status allowed" fails (want=allow got=DENY): the RoslynSentinel-TestRuns folder it relies on no longer exists; suite 243 pass 1 fail - fixed by plan_worktree_location_check Step 1 - .claude/hooks/enforce-dogfood.Tests.ps1:450
+- 2026-12-12 18:30 dogfood hook has no rule for a shell delete (rm/Remove-Item) of a tracked file - plan-design grounding, Grep of enforce-dogfood.ps1 finds only the advice text - .claude/hooks/enforce-dogfood.ps1:65
 - 2026-12-12 18:34 RunTest zero-match sentence appears in successData.detail, in projectSummaries[].detail and again in the zero-match hint - plan_build_runtest_result_dtos D11 - RoslynSentinel.Engines.Basic/TestRunEngine.cs RunAsync TODO
 - 2026-12-12 19:05 Tests.Asyncify test host crashed after 62/62 passed (ObjectDisposedException: CancellationTokenSource disposed, in NUnit CancelAfterCommand) - c:\tmp\rs-testtrees\_results\66acd3e8-20261212-175642-56324; next fast run at cbb9689e was clean - no code spot

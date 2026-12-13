@@ -76,6 +76,7 @@ $cases += [pscustomobject]@{
 # Real case: transcript 65ec410b... line 247 - server rejected filePath+batchEdits together
 # with a generic "supply either .../oldContent/newContent or 'edits', not both" error that
 # doesn't show the corrected shape. This hook should catch it before the server round-trip.
+# TODO: FC3 fails (want DENY, got allow); ReplaceSnippet now accepts filePath beside batchEdits, so the case looks stale.
 $cases += [pscustomobject]@{
     N = 'FC3: ReplaceSnippet filePath + batchEdits together (transcript 65ec410b line 247)'
     Kind = 'dogfood'

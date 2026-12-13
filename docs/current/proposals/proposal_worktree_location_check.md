@@ -1,6 +1,6 @@
 # Record a run's worktree in its plan and tracker, and check the checkout at the steps that write
 
-**Status:** PROPOSED 2026-12-12. Rewritten after a live probe, landing decided by the owner; nothing built.
+**Status:** APPROVED 2026-12-12. Plan: [plan_worktree_location_check.md](../plans/plan_worktree_location_check.md).
 
 ## Motivation
 

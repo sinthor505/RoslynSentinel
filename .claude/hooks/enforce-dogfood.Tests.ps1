@@ -447,6 +447,7 @@ $cases = @(
        p = @{ tool_name = 'PowerShell'; tool_input = @{ command = "Set-Location $outRepo; Get-Content *.cs" } } }
     @{ n = 'git -C <nonexistent path> status stays covered (fail-safe)'; want = 'DENY'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = 'git -C /no/such/path/at/all status' } } }
+    # TODO: fails when the <repo>-TestRuns sibling folder does not exist (Resolve-Path fails, so the hook keeps enforcing); create it in a fixture.
     @{ n = 'git -C <sibling dir sharing repo-name prefix> status allowed (not a substring match)'; want = 'allow'
        p = @{ tool_name = 'Bash'; tool_input = @{ command = "git -C `"$((Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\','/'))-TestRuns`" status" } } }
     @{ n = 'cd <out-of-repo temp dir> && git log (no -C flag)'; want = 'allow'
