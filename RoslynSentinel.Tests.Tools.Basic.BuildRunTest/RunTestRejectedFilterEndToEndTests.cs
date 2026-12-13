@@ -100,7 +100,7 @@ public class RunTestRejectedFilterEndToEndTests
     private static async Task RestoreAsync(string solutionPath, string workingDirectory)
     {
         var environment = new Dictionary<string, string?>();
-        BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
         environment["MSBUILDDISABLENODEREUSE"] = "1";
         environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 

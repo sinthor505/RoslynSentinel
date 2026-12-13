@@ -67,7 +67,7 @@ public static class SolutionRestore
         startInfo.ArgumentList.Add("-v");
         startInfo.ArgumentList.Add("quiet");
         // The MSBuildLocator pins in this process must not reach the child: it resolves its own toolset.
-        BuildIsolation.RemoveInheritedMsBuildPins(startInfo);
+        MsBuildPins.RemoveInheritedMsBuildPins(startInfo);
 
         Process? process;
         try

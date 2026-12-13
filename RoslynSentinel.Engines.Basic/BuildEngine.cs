@@ -341,7 +341,7 @@ public class BuildEngine
         // environment to a specific MSBuild toolset. Strip the pin from the spawned "dotnet build"
         // child so it resolves its own toolset independently, rather than inheriting ours.
         var environment = new Dictionary<string, string?>();
-        BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
 
         // A grandchild (e.g. an MSBuild worker node with /nodeReuse:true) can inherit and hold the redirected
         // stdout/stderr handles open after dotnet itself exited, so waiting for pipe EOF can last until the

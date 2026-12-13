@@ -85,7 +85,7 @@ public class LoadSolutionForceReloadRestoreIntegrationTests
     {
         // The test host pins an MSBuild toolset in its environment; the child resolves its own (null removes the variable).
         var environment = new Dictionary<string, string?>();
-        BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
         // Callers pass plain space-separated tokens (no quoting), so a split is faithful to the old command-line string.
         var request = new ChildProcessRequest(
             "dotnet", arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries), TimeSpan.FromMinutes(2), _root, environment);

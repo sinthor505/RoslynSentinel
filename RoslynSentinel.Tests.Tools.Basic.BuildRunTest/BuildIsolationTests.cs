@@ -66,23 +66,23 @@ public class BuildIsolationTests
     public void RemoveInheritedMsBuildPins_StripsEveryPinnedVariableAndKeepsTheRest()
     {
         var startInfo = new ProcessStartInfo("dotnet");
-        foreach (var name in BuildIsolation.MsBuildPinnedVariables)
+        foreach (var name in MsBuildPins.MsBuildPinnedVariables)
         {
             startInfo.Environment[name] = @"C:\Program Files\dotnet\sdk\pinned";
         }
 
         startInfo.Environment["ROSLYNSENTINEL_TEST_KEEP"] = "kept";
 
-        BuildIsolation.RemoveInheritedMsBuildPins(startInfo);
+        MsBuildPins.RemoveInheritedMsBuildPins(startInfo);
 
-        foreach (var name in BuildIsolation.MsBuildPinnedVariables)
+        foreach (var name in MsBuildPins.MsBuildPinnedVariables)
         {
             Assert.That(startInfo.Environment.ContainsKey(name), Is.False, name);
         }
 
         Assert.That(startInfo.Environment["ROSLYNSENTINEL_TEST_KEEP"], Is.EqualTo("kept"));
-        Assert.That(startInfo.Environment[BuildIsolation.DisableNodeReuseVariable], Is.EqualTo("1"));
-        Assert.That(BuildIsolation.MsBuildPinnedVariables, Does.Contain("MSBUILD_EXE_PATH").And.Contain("MSBuildSDKsPath").And.Contain("MSBuildExtensionsPath"));
+        Assert.That(startInfo.Environment[MsBuildPins.DisableNodeReuseVariable], Is.EqualTo("1"));
+        Assert.That(MsBuildPins.MsBuildPinnedVariables, Does.Contain("MSBUILD_EXE_PATH").And.Contain("MSBuildSDKsPath").And.Contain("MSBuildExtensionsPath"));
     }
 
     // The server pins MSBUILD_EXE_PATH to its own SDK. In a git worktree without global.json (it is git-ignored here) dotnet picks the
@@ -102,8 +102,8 @@ public class BuildIsolationTests
 
         var source = File.ReadAllText(path);
 
-        Assert.That(source, Does.Contain("BuildIsolation.RemoveInheritedMsBuildPins("), relativePath);
-        Assert.That(source, Does.Not.Contain("\"MSBUILD_EXE_PATH\""), relativePath + " keeps its own copy of the pin list; use BuildIsolation.MsBuildPinnedVariables");
+        Assert.That(source, Does.Contain("MsBuildPins.RemoveInheritedMsBuildPins("), relativePath);
+        Assert.That(source, Does.Not.Contain("\"MSBUILD_EXE_PATH\""), relativePath + " keeps its own copy of the pin list; use MsBuildPins.MsBuildPinnedVariables");
     }
 
     [Test]

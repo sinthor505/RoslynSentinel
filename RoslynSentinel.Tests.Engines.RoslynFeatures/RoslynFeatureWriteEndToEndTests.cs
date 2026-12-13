@@ -446,7 +446,7 @@ public class RoslynFeatureWriteEndToEndTests
 
         // MSBuildLocator.RegisterDefaults() in this test process pins MSBuild toolset variables; the restore child must resolve its own (null removes the variable).
         var environment = new Dictionary<string, string?>();
-        BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
         environment["MSBUILDDISABLENODEREUSE"] = "1";
         environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 

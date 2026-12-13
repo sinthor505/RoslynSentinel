@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests;
 
@@ -190,7 +191,7 @@ public sealed class TestSolutionFixture : IDisposable
 
         // MSBuildLocator.RegisterDefaults() in this test process pins MSBuild toolset variables; the restore child must resolve its own (null removes the variable).
         var environment = new Dictionary<string, string?>();
-        RoslynSentinel.Engines.Basic.BuildIsolation.RemoveInheritedMsBuildPins(environment);
+        MsBuildPins.RemoveInheritedMsBuildPins(environment);
         environment["MSBUILDDISABLENODEREUSE"] = "1";
         environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
 

@@ -155,7 +155,7 @@ public sealed class TestInstanceLauncher
         }
 
         // The MSBuildLocator pins in this process must not reach the child: it resolves its own toolset.
-        BuildIsolation.RemoveInheritedMsBuildPins(startInfo);
+        MsBuildPins.RemoveInheritedMsBuildPins(startInfo);
 
         startInfo.EnvironmentVariables[BuildIsolation.InstanceIdEnvironmentVariable] = ResolveChildInstanceId(Environment.ProcessId, workingDirectory);
 

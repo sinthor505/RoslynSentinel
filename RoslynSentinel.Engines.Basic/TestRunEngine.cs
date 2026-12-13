@@ -641,7 +641,7 @@ public class TestRunEngine
             // nodes to the server's SDK while dotnet runs the SDK global.json selects (the newest installed one in a worktree that
             // lacks global.json), and the node handshake then fails with no output and no TRX.
             var childEnvironment = new Dictionary<string, string?>();
-            BuildIsolation.RemoveInheritedMsBuildPins(childEnvironment);
+            MsBuildPins.RemoveInheritedMsBuildPins(childEnvironment);
             // Caller env is applied after the pin removal (so a caller can set one on purpose) and before ArtifactsPath, which still wins.
             if (environment is not null)
             {
