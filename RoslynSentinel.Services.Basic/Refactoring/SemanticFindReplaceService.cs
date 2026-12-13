@@ -5,6 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -38,7 +39,7 @@ public class SemanticFindReplaceService
         _validateAndApply = validateAndApply;
     }
 
-    public async Task<SentinelCallToolResult<object>> SemanticFindReplaceTool(
+    public async Task<object> SemanticFindReplaceTool(
         ToolCallReason reason,
         SemanticReplaceOperation operation,
         string symbol,
@@ -52,7 +53,7 @@ public class SemanticFindReplaceService
         // Validate required parameters
         if (string.IsNullOrWhiteSpace(symbol))
         {
-            return InvalidArgument("symbol cannot be empty.");
+            throw InvalidArgument("symbol cannot be empty.");
         }
 
         switch (operation)
@@ -60,75 +61,54 @@ public class SemanticFindReplaceService
             case SemanticReplaceOperation.replaceConstruction:
                 if (string.IsNullOrWhiteSpace(factory))
                 {
-                    return InvalidArgument("factory cannot be empty for operation replaceConstruction. Pass the docCommentId of a static factory method, for example 'M:Ns.Factories.CreateType(System.Int32)'.");
+                    throw InvalidArgument("factory cannot be empty for operation replaceConstruction. Pass the docCommentId of a static factory method, for example 'M:Ns.Factories.CreateType(System.Int32)'.");
                 }
 
                 break;
             case SemanticReplaceOperation.replaceInvocation:
                 if (string.IsNullOrWhiteSpace(factory))
                 {
-                    return InvalidArgument("factory cannot be empty for operation replaceInvocation. Pass the docCommentId of the static method to call instead, for example 'M:Ns.Type.Method(System.Int32)'.");
+                    throw InvalidArgument("factory cannot be empty for operation replaceInvocation. Pass the docCommentId of the static method to call instead, for example 'M:Ns.Type.Method(System.Int32)'.");
                 }
 
                 break;
             case SemanticReplaceOperation.removeNullForgiving:
                 if (!string.IsNullOrWhiteSpace(newName))
                 {
-                    return InvalidArgument("newName is not accepted for operation removeNullForgiving; it is used only by invertBoolean. Omit it.");
+                    throw InvalidArgument("newName is not accepted for operation removeNullForgiving; it is used only by invertBoolean. Omit it.");
                 }
 
                 if (!string.IsNullOrWhiteSpace(factory))
                 {
-                    return InvalidArgument("factory is not accepted for operation removeNullForgiving; it is used only by replaceConstruction and replaceInvocation. Omit it.");
+                    throw InvalidArgument("factory is not accepted for operation removeNullForgiving; it is used only by replaceConstruction and replaceInvocation. Omit it.");
                 }
 
                 break;
             case SemanticReplaceOperation.invertBoolean:
                 if (string.IsNullOrWhiteSpace(newName))
                 {
-                    return InvalidArgument("newName cannot be empty (required for operation invertBoolean).");
+                    throw InvalidArgument("newName cannot be empty (required for operation invertBoolean).");
                 }
 
                 break;
             default:
-                return InvalidArgument($"operation '{operation}' is not supported. Use invertBoolean, replaceConstruction, replaceInvocation or removeNullForgiving.");
+                throw InvalidArgument($"operation '{operation}' is not supported. Use invertBoolean, replaceConstruction, replaceInvocation or removeNullForgiving.");
         }
 
         // Call the engine
-        SemanticReplaceOutcome outcome;
-        try
+        var outcome = operation switch
         {
-            outcome = operation switch
-            {
-                SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
-                SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
-                SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
-                    symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
-                _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "SemanticFindReplace {Operation} failed", operation);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "SemanticFindReplace")
-            };
-        }
+            SemanticReplaceOperation.invertBoolean => await _engine.InvertBooleanAndRenameAsync(symbol, newName!, InvertBooleanProjectFilter(projectFilter), cancellationToken),
+            SemanticReplaceOperation.replaceConstruction => await _engine.ReplaceConstructionAsync(symbol, factory!, projectFilter, cancellationToken),
+            SemanticReplaceOperation.replaceInvocation => await _engine.ReplaceInvocationAsync(
+                symbol, factory!, projectFilter, InvocationMethodHint(), (symbolId, factoryId) => InvocationRetryCall(symbolId, factoryId, projectFilter), cancellationToken),
+            _ => await _engine.RemoveNullForgivingAsync(symbol, projectFilter, fileFilter, cancellationToken),
+        };
 
         // If there's an error, return it immediately
         if (outcome.Error is not null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = outcome.Error
-            };
+            throw new ResultErrorException(outcome.Error);
         }
 
         var rewritten = outcome.Sites.Count(s => s.UnsupportedReason is null);
@@ -141,30 +121,26 @@ public class SemanticFindReplaceService
         // Preview mode: return sites without writing
         if (mode == SemanticReplaceMode.preview)
         {
-            return new SentinelCallToolResult<object>
+            return operation switch
             {
-                IsError = false,
-                SuccessData = operation switch
+                SemanticReplaceOperation.replaceConstruction or SemanticReplaceOperation.replaceInvocation => new
                 {
-                    SemanticReplaceOperation.replaceConstruction or SemanticReplaceOperation.replaceInvocation => new
-                    {
-                        mode = "preview",
-                        rewritten,
-                        skipped,
-                        skippedSitesNotListed,
-                        sites = listedSites
-                    },
-                    SemanticReplaceOperation.removeNullForgiving => new
-                    {
-                        mode = "preview",
-                        sites = outcome.Sites,
-                        filesChanged = outcome.Changes.Count
-                    },
-                    _ => new
-                    {
-                        mode = "preview",
-                        sites = outcome.Sites
-                    }
+                    mode = "preview",
+                    rewritten,
+                    skipped,
+                    skippedSitesNotListed,
+                    sites = listedSites
+                },
+                SemanticReplaceOperation.removeNullForgiving => new
+                {
+                    mode = "preview",
+                    sites = outcome.Sites,
+                    filesChanged = outcome.Changes.Count
+                },
+                _ => new
+                {
+                    mode = "preview",
+                    sites = outcome.Sites
                 }
             };
         }
@@ -172,37 +148,29 @@ public class SemanticFindReplaceService
         // A replaceConstruction or replaceInvocation apply with nothing to rewrite writes nothing and issues no changeId.
         if (skipsSites && outcome.Changes.Count == 0)
         {
-            return new SentinelCallToolResult<object>
+            return new
             {
-                IsError = false,
-                SuccessData = new
-                {
-                    mode = "apply",
-                    rewritten,
-                    skipped,
-                    skippedSitesNotListed,
-                    filesChanged = 0,
-                    message = operation == SemanticReplaceOperation.replaceConstruction
-                        ? "No creation site could be rewritten, so nothing was written. See sites for the construction sites that were found and why each was skipped."
-                        : "No call site could be rewritten, so nothing was written. See sites for the uses of the method that were found and why each was skipped.",
-                    sites = listedSites
-                }
+                mode = "apply",
+                rewritten,
+                skipped,
+                skippedSitesNotListed,
+                filesChanged = 0,
+                message = operation == SemanticReplaceOperation.replaceConstruction
+                    ? "No creation site could be rewritten, so nothing was written. See sites for the construction sites that were found and why each was skipped."
+                    : "No call site could be rewritten, so nothing was written. See sites for the uses of the method that were found and why each was skipped.",
+                sites = listedSites
             };
         }
 
         // A removeNullForgiving apply with no matching expression writes nothing and issues no changeId.
         if (operation == SemanticReplaceOperation.removeNullForgiving && outcome.Changes.Count == 0)
         {
-            return new SentinelCallToolResult<object>
+            return new
             {
-                IsError = false,
-                SuccessData = new
-                {
-                    mode = "apply",
-                    filesChanged = 0,
-                    message = "No redundant null-forgiving '!' on this member was found in the selected projects and files, so nothing was written.",
-                    sites = outcome.Sites
-                }
+                mode = "apply",
+                filesChanged = 0,
+                message = "No redundant null-forgiving '!' on this member was found in the selected projects and files, so nothing was written.",
+                sites = outcome.Sites
             };
         }
 
@@ -219,35 +187,27 @@ public class SemanticFindReplaceService
 
         if (applyOutcome.Error is not null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = applyOutcome.Error
-            };
+            throw new ResultErrorException(applyOutcome.Error);
         }
 
-        return new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = skipsSites
-                ? new
-                {
-                    mode = "apply",
-                    changeId = applyOutcome.ChangeId,
-                    rewritten,
-                    skipped,
-                    skippedSitesNotListed,
-                    sites = listedSites,
-                    filesChanged = outcome.Changes.Count
-                }
-                : new
-                {
-                    mode = "apply",
-                    changeId = applyOutcome.ChangeId,
-                    sites = outcome.Sites,
-                    filesChanged = outcome.Changes.Count
-                }
-        };
+        return skipsSites
+            ? new
+            {
+                mode = "apply",
+                changeId = applyOutcome.ChangeId,
+                rewritten,
+                skipped,
+                skippedSitesNotListed,
+                sites = listedSites,
+                filesChanged = outcome.Changes.Count
+            }
+            : new
+            {
+                mode = "apply",
+                changeId = applyOutcome.ChangeId,
+                sites = outcome.Sites,
+                filesChanged = outcome.Changes.Count
+            };
     }
 
     // The comma or semicolon separated project names as a list; null when none were given.
@@ -307,10 +267,6 @@ public class SemanticFindReplaceService
         return ToolCallHint.Call("SemanticFindReplace", pairs.ToArray());
     }
 
-    private static SentinelCallToolResult<object> InvalidArgument(string message) =>
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"SemanticFindReplace: {message}")
-        };
+    private static ResultErrorException InvalidArgument(string message) =>
+        new(new ResultError(ToolErrorCode.InvalidArgument, $"SemanticFindReplace: {message}"));
 }

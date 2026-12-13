@@ -107,7 +107,7 @@ public class WorkspaceTools
         [Description("Test-only: delay before acting.")]
         int delaySeconds = 0,
         CancellationToken cancellationToken = default)
-        => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken);
+        => ToolCall.RunAsync("AnalyzerRules", _logger, () => _healthMisc.AnalyzerRules(reason, action, names, enabled, delaySeconds, cancellationToken));
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ListSolutionItems", ReadOnly = true)]
     [Produces(DataTag.FileList)]
@@ -397,7 +397,7 @@ public class WorkspaceTools
         [Description("quickBuild/fullBuild/fullBuildThrowaway also run a build check; fullBuild runs as fullBuildThrowaway here, so the solution's bin/obj are untouched. A build that could not run is reported as a finding.")]
         BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
-        => _healthMisc.GetWorkspaceHealth(reason, verify, cancellationToken);
+        => ToolCall.RunAsync("GetWorkspaceHealth", _logger, () => _healthMisc.GetWorkspaceHealth(reason, verify, cancellationToken));
 
     [McpServerTool(Name = "ListProjectFrameworkTargets", ReadOnly = true)]
     [Produces(DataTag.Report)]

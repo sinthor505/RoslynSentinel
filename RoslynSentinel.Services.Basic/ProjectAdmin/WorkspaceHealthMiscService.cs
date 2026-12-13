@@ -80,7 +80,7 @@ public class WorkspaceHealthMiscService
     }
 
     /// <summary>Returns an InvalidArgument error naming the unknown rule names, or null when every name is a known rule.</summary>
-    private static SentinelCallToolResult<object>? UnknownRuleNamesError(IEnumerable<string> names)
+    private static ResultError? UnknownRuleNamesError(IEnumerable<string> names)
     {
         var unknown = names.Where(name => !AnalyzerRuleCatalog.IsKnown(name)).Select(name => $"'{name}'").Distinct().ToList();
         if (unknown.Count == 0)
@@ -89,66 +89,43 @@ public class WorkspaceHealthMiscService
         }
 
         var valid = string.Join(", ", AnalyzerRuleCatalog.All.Select(rule => rule.Name));
-        return new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by {ToolCallHint.Call("AnalyzerRules", ("action", "list"))}.")
-        };
+        return new ResultError(ToolErrorCode.InvalidArgument,
+            $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by {ToolCallHint.Call("AnalyzerRules", ("action", "list"))}.");
     }
 
-    public async Task<SentinelCallToolResult<object>> AnalyzerRules(ToolCallReason reason, AnalyzerRulesAction action,
+    public async Task<object> AnalyzerRules(ToolCallReason reason, AnalyzerRulesAction action,
         List<string>? names = null, List<KeyValuePair<string, bool>>? enabled = null,
         int delaySeconds = 0, CancellationToken cancellationToken = default)
     {
-        try
+        if (delaySeconds > 0)
         {
-            if (delaySeconds > 0)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken).ConfigureAwait(false);
-            }
-
-            if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
-            {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule.")
-                };
-            }
-
-            // Validate before touching the config so an unknown name applies nothing.
-            if (action == AnalyzerRulesAction.get && UnknownRuleNamesError(names!) is { } unknownGet)
-            {
-                return unknownGet;
-            }
-
-            if (action == AnalyzerRulesAction.update && UnknownRuleNamesError((enabled ?? []).Select(update => update.Key)) is { } unknownUpdate)
-            {
-                return unknownUpdate;
-            }
-
-            return action switch
-            {
-                AnalyzerRulesAction.list => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses() },
-                AnalyzerRulesAction.get => new SentinelCallToolResult<object> { IsError = false, SuccessData = _config.GetRuleStatuses(names) },
-                AnalyzerRulesAction.update => new SentinelCallToolResult<object> { IsError = false, SuccessData = UpdateRulesInternal(enabled ?? []) },
-                _ => new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: list, get, update.")
-                }
-            };
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception ex)
+
+        if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
         {
-            _logger.LogError(ex, "AnalyzerRules ({Action}) failed", action);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "AnalyzerRules")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                "AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
         }
+
+        // Validate before touching the config so an unknown name applies nothing.
+        if (action == AnalyzerRulesAction.get && UnknownRuleNamesError(names!) is { } unknownGet)
+        {
+            throw new ResultErrorException(unknownGet);
+        }
+
+        if (action == AnalyzerRulesAction.update && UnknownRuleNamesError((enabled ?? []).Select(update => update.Key)) is { } unknownUpdate)
+        {
+            throw new ResultErrorException(unknownUpdate);
+        }
+
+        return action switch
+        {
+            AnalyzerRulesAction.list => _config.GetRuleStatuses(),
+            AnalyzerRulesAction.get => _config.GetRuleStatuses(names),
+            AnalyzerRulesAction.update => UpdateRulesInternal(enabled ?? []),
+            _ => throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: list, get, update."))
+        };
     }
 
     /// <summary>
@@ -186,7 +163,7 @@ public class WorkspaceHealthMiscService
         return new WorkspaceHealthReport(IsOperational: true, HasLoadedSolution: true, LoadedSolutionPath: solutionPath, ProjectCount: projectCount, DocumentCount: documentCount, LoadErrors: loadErrors, Summary: $"Workspace operational. {projectCount} project(s) loaded, " + $"{documentCount} document(s). " + (loadErrors.Count > 0 ? $"{loadErrors.Count} load warning(s) recorded (non-fatal)." : "No load errors.") + (status.RequiresReload ? $" {status.StaleDocumentCount} file(s) changed on disk since the last load - call {ToolCallHint.Call("LoadSolution")} to refresh." : ""), StaleDocumentCount: status.StaleDocumentCount, RequiresReload: status.RequiresReload, SampleStaleFiles: status.SampleStaleFiles, IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
     }
 
-    public async Task<SentinelCallToolResult<WorkspaceHealthReport>> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
+    public async Task<WorkspaceHealthReport> GetWorkspaceHealth(ToolCallReason reason, BuildVerifyLevel verify = BuildVerifyLevel.noBuild,
         CancellationToken cancellationToken = default)
     {
         if (_logger.IsEnabled(LogLevel.Information))
@@ -194,44 +171,28 @@ public class WorkspaceHealthMiscService
             _logger.LogInformation("GetWorkspaceHealth called");
         }
 
-        try
+        var result = await GetWorkspaceHealthAsync(cancellationToken: cancellationToken);
+        IReadOnlyList<OtherDataItem>? buildFindings = null;
+
+        // Verification needs a loaded solution with projects; without one there is nothing to build and the health report stands alone.
+        if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
         {
-            var result = await GetWorkspaceHealthAsync(cancellationToken: cancellationToken);
-            IReadOnlyList<OtherDataItem>? buildFindings = null;
-
-            // Verification needs a loaded solution with projects; without one there is nothing to build and the health report stands alone.
-            if (verify != BuildVerifyLevel.noBuild && result.HasLoadedSolution && result.ProjectCount > 0)
+            var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
+                ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify))
+                : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, cancellationToken));
+            if (notRunFinding is not null)
             {
-                var (data, notRunFinding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(() => verify is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway
-                    ? _buildEngine.RunFullBuildAsync(cancellationToken, level: WorkspaceBuildTestService.VerificationBuildLevel(verify))
-                    : _buildEngine.RunQuickBuildAsync(ToolScope.solution, null, cancellationToken));
-                if (notRunFinding is not null)
-                {
-                    buildFindings = [notRunFinding];
-                }
-
-                if (data is not null)
-                {
-                    // The projector does not cap errors, so a long list is cut by the marshaller (ResultPager.Fit, nested under buildVerification).
-                    var dependencies = await WorkspaceBuildTestService.GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken);
-                    result = result with { BuildVerification = BuildResultProjector.Project(data, new BuildProjection(20, IncludeOutput: false, IncludeWarnings: false), dependencies) };
-                }
+                buildFindings = [notRunFinding];
             }
 
-            return new SentinelCallToolResult<WorkspaceHealthReport>
+            if (data is not null)
             {
-                IsError = false,
-                SuccessData = result with { OtherData = OtherDataItem.Merge(result.OtherData, buildFindings) },
-            };
+                // The projector does not cap errors, so a long list is cut by the marshaller (ResultPager.Fit, nested under buildVerification).
+                var dependencies = await WorkspaceBuildTestService.GetTransitiveDependenciesAsync(_workspaceManager, _logger, cancellationToken);
+                result = result with { BuildVerification = BuildResultProjector.Project(data, new BuildProjection(20, IncludeOutput: false, IncludeWarnings: false), dependencies) };
+            }
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GetWorkspaceHealth failed");
-            return new SentinelCallToolResult<WorkspaceHealthReport>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GetWorkspaceHealth")
-            };
-        }
+
+        return result with { OtherData = OtherDataItem.Merge(result.OtherData, buildFindings) };
     }
 }

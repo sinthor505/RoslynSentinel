@@ -66,7 +66,7 @@ public class TestCategoryTaggingTools
         [Description("Dry run only (ignored when dryRun is false). Omit for the solution-wide summary. Pass a test project name from the summary's projects table for that project's detail. Must be one of applyProjects when that is set.")] string? reportProject = null,
         [Description("Comma-separated scanned test project names whose edits are applied (dryRun: false) and whose rows the dry-run summary lists. Omit for every scanned project. Does NOT change planning: ubiquity shares, exclusions and class-level decisions always use the full testScope, so the plan for a project is the same with or without it. Prefer this over testScope to edit a subset of projects.")] string? applyProjects = null,
         CancellationToken cancellationToken = default) =>
-        _service.TagAsync(
+        ToolCall.RunAsync("TagTestCategories", _logger, () => _service.TagAsync(
             targets, testScope, excludedTargets, excludedTests, maxTestShare, classLevelThreshold,
-            framework, dryRun, reportProject, applyProjects, cancellationToken);
+            framework, dryRun, reportProject, applyProjects, cancellationToken));
 }

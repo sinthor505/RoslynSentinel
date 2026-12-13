@@ -3,6 +3,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -10,8 +11,8 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// Backs TestCategoryTaggingTools: validates the tool arguments, runs the read-only
 /// <see cref="TestCategoryTaggingEngine"/> planner and either shapes its plan into a paged report (dryRun: solution-wide
 /// summary, or one test project's detail) or applies it through <see cref="TestCategoryApplyEngine"/> (one validated
-/// write batch per test project). Never throws; every failure is a structured
-/// <see cref="SentinelCallToolResult{T}"/> error that names the parameter and a correct value.
+/// write batch per test project). Every refusal throws a
+/// <see cref="ResultErrorException"/> whose error names the parameter and a correct value.
 /// </summary>
 public class TestCategoryTaggingService
 {
@@ -38,7 +39,7 @@ public class TestCategoryTaggingService
     /// Plans, then (dryRun) returns the summary or, when <paramref name="reportProject"/> is set, that project's detail, or
     /// (dryRun: false) applies the plan and returns the applied-change summary with per-project counts.
     /// </summary>
-    public async Task<SentinelCallToolResult<object>> TagAsync(
+    public async Task<object> TagAsync(
         string? targets,
         string? testScope,
         string? excludedTargets,
@@ -53,99 +54,76 @@ public class TestCategoryTaggingService
     {
         if (string.IsNullOrWhiteSpace(targets))
         {
-            return Error(ToolErrorCode.InvalidArgument,
+            throw Error(ToolErrorCode.InvalidArgument,
                 "targets is required. Pass a comma-separated list of project names or namespace prefixes whose types become categories, e.g. \"RoslynSentinel.Engines.Basic,RoslynSentinel.Common\".");
         }
 
         if (double.IsNaN(maxTestShare) || maxTestShare < 0 || maxTestShare > 1)
         {
-            return Error(ToolErrorCode.InvalidArgument,
+            throw Error(ToolErrorCode.InvalidArgument,
                 $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests, i.e. of the testScope set); got {maxTestShare}. Omit it for the default 0.25.");
         }
 
         if (double.IsNaN(classLevelThreshold) || classLevelThreshold < 0 || classLevelThreshold > 1)
         {
-            return Error(ToolErrorCode.InvalidArgument,
+            throw Error(ToolErrorCode.InvalidArgument,
                 $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's tests); got {classLevelThreshold}. Omit it for the default 0.5.");
         }
 
-        try
+        var plan = await _engine.PlanAsync(
+            new TestCategoryPlanOptions(
+                targets,
+                NullIfBlank(testScope),
+                NullIfBlank(excludedTargets),
+                NullIfBlank(excludedTests),
+                maxTestShare,
+                classLevelThreshold,
+                framework),
+            cancellationToken);
+
+        if (plan.Error is not null)
         {
-            var plan = await _engine.PlanAsync(
-                new TestCategoryPlanOptions(
-                    targets,
-                    NullIfBlank(testScope),
-                    NullIfBlank(excludedTargets),
-                    NullIfBlank(excludedTests),
-                    maxTestShare,
-                    classLevelThreshold,
-                    framework),
-                cancellationToken);
-
-            if (plan.Error is not null)
-            {
-                return new SentinelCallToolResult<object> { IsError = true, ErrorData = plan.Error };
-            }
-
-            // Planning above always ran over the full testScope, so shares and exclusions do not depend on applyProjects.
-            // applyProjects only narrows what is applied and reported (the boundary), never the plan itself.
-            var (selected, applyError) = ResolveApplyProjects(plan, applyProjects);
-            if (applyError is not null)
-            {
-                return applyError;
-            }
-
-            if (!dryRun)
-            {
-                return await ApplyPlanAsync(plan with { Projects = selected }, cancellationToken);
-            }
-
-            if (string.IsNullOrWhiteSpace(reportProject))
-            {
-                return Success(BuildSummary(plan, selected, string.IsNullOrWhiteSpace(applyProjects) ? null : selected.Select(p => p.ProjectName).ToList()));
-            }
-
-            var project = plan.Projects.FirstInOrderOrDefault(p => string.Equals(p.ProjectName, reportProject.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (project is null)
-            {
-                var valid = plan.Projects.Count == 0
-                    ? "none (no test project was scanned; check testScope and targets)"
-                    : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-                return Error(ToolErrorCode.InvalidArgument,
-                    $"reportProject '{reportProject}' is not a scanned test project. Valid values: {valid}. Omit reportProject for the solution-wide summary.");
-            }
-
-            if (!selected.Contains(project))
-            {
-                return Error(ToolErrorCode.InvalidArgument,
-                    $"reportProject '{reportProject}' is outside applyProjects ({string.Join(", ", selected.Select(p => p.ProjectName))}). Pass a project listed in applyProjects, or omit reportProject.");
-            }
-
-            return Success(BuildDetail(plan, project));
+            throw new ResultErrorException(plan.Error);
         }
-        catch (OperationCanceledException)
+
+        // Planning above always ran over the full testScope, so shares and exclusions do not depend on applyProjects.
+        // applyProjects only narrows what is applied and reported (the boundary), never the plan itself.
+        var selected = ResolveApplyProjects(plan, applyProjects);
+
+        if (!dryRun)
         {
-            throw;
+            return await ApplyPlanAsync(plan with { Projects = selected }, cancellationToken);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "{Tool} failed while planning or applying test categories", ToolName);
 
-            // ToolException subclasses (SessionHalted, SolutionNotLoaded, ...) carry their own code and an agent-facing
-            // message; the mapper keeps them instead of flattening every failure to a generic Exception.
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, ToolName),
-            };
+        if (string.IsNullOrWhiteSpace(reportProject))
+        {
+            return BuildSummary(plan, selected, string.IsNullOrWhiteSpace(applyProjects) ? null : selected.Select(p => p.ProjectName).ToList());
         }
+
+        var project = plan.Projects.FirstInOrderOrDefault(p => string.Equals(p.ProjectName, reportProject.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (project is null)
+        {
+            var valid = plan.Projects.Count == 0
+                ? "none (no test project was scanned; check testScope and targets)"
+                : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
+            throw Error(ToolErrorCode.InvalidArgument,
+                $"reportProject '{reportProject}' is not a scanned test project. Valid values: {valid}. Omit reportProject for the solution-wide summary.");
+        }
+
+        if (!selected.Contains(project))
+        {
+            throw Error(ToolErrorCode.InvalidArgument,
+                $"reportProject '{reportProject}' is outside applyProjects ({string.Join(", ", selected.Select(p => p.ProjectName))}). Pass a project listed in applyProjects, or omit reportProject.");
+        }
+
+        return BuildDetail(plan, project);
     }
 
     /// <summary>
     /// Resolves the applyProjects CSV (case-insensitive, trimmed) against the scanned test projects. Null/blank selects every
     /// scanned project. An unknown name is an InvalidArgument error listing the valid names. The returned projects keep plan order.
     /// </summary>
-    private static (IReadOnlyList<TestProjectPlan> Projects, SentinelCallToolResult<object>? Error) ResolveApplyProjects(
+    private static IReadOnlyList<TestProjectPlan> ResolveApplyProjects(
         TestCategoryPlan plan,
         string? applyProjects)
     {
@@ -153,7 +131,7 @@ public class TestCategoryTaggingService
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (names.Length == 0)
         {
-            return (plan.Projects, null);
+            return plan.Projects;
         }
 
         var selected = new List<TestProjectPlan>();
@@ -165,8 +143,8 @@ public class TestCategoryTaggingService
                 var valid = plan.Projects.Count == 0
                     ? "none (no test project was scanned; check testScope and targets)"
                     : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-                return ([], Error(ToolErrorCode.InvalidArgument,
-                    $"applyProjects '{name}' is not a scanned test project. Valid values: {valid}. Omit applyProjects to apply to every scanned project."));
+                throw Error(ToolErrorCode.InvalidArgument,
+                    $"applyProjects '{name}' is not a scanned test project. Valid values: {valid}. Omit applyProjects to apply to every scanned project.");
             }
 
             if (!selected.Contains(match))
@@ -175,10 +153,10 @@ public class TestCategoryTaggingService
             }
         }
 
-        return (plan.Projects.Where(selected.Contains).ToList(), null);
+        return plan.Projects.Where(selected.Contains).ToList();
     }
 
-    private async Task<SentinelCallToolResult<object>> ApplyPlanAsync(TestCategoryPlan plan, CancellationToken cancellationToken)
+    private async Task<object> ApplyPlanAsync(TestCategoryPlan plan, CancellationToken cancellationToken)
     {
         var result = await _applyEngine.ApplyAsync(plan, _logger, cancellationToken);
         var summary = TestCategoryApplyReport.Build(plan, result, _workspaceManager.WorkspaceVersion);
@@ -188,17 +166,13 @@ public class TestCategoryTaggingService
             var failures = summary.Projects.Where(p => p.Status == "failed").ToList();
             var message = "No test project's batch could be applied; every file is unchanged. " +
                 string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(
-                    failures[0].ErrorCode ?? ToolErrorCode.Exception,
-                    $"{ToolName}: {message}",
-                    StructuredDetail: failures.Cast<object>().ToList()),
-            };
+            throw new ResultErrorException(new ResultError(
+                failures[0].ErrorCode ?? ToolErrorCode.Exception,
+                $"{ToolName}: {message}",
+                StructuredDetail: failures.Cast<object>().ToList()));
         }
 
-        return Success(summary);
+        return summary;
     }
 
     private static object BuildSummary(TestCategoryPlan plan, IReadOnlyList<TestProjectPlan> shownProjects, IReadOnlyList<string>? applyProjects) => new
@@ -310,13 +284,6 @@ public class TestCategoryTaggingService
 
     private static double Round(double value) => Math.Round(value, 3);
 
-    private static SentinelCallToolResult<object> Success(object data) =>
-        new SentinelCallToolResult<object> { IsError = false, SuccessData = data };
-
-    private static SentinelCallToolResult<object> Error(string code, string message) =>
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(code, $"{ToolName}: {message}"),
-        };
+    private static ResultErrorException Error(string code, string message) =>
+        new(new ResultError(code, $"{ToolName}: {message}"));
 }

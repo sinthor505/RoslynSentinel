@@ -56,5 +56,5 @@ public class SemanticFindReplaceTools
         [Description("replaceInvocation: the target static method. replaceConstruction (required there): docCommentId of the static, non-generic factory method (e.g. M:Ns.Factories.Create(System.Int32)) whose return type is the constructed type or a subtype; pass exactly as returned by Search(mode: symbol). Ignored by invertBoolean. Rejected by removeNullForgiving.")] string? factory = null,
         [Description("Optional: project name(s), comma separated; selects the declaration when several projects declare the symbol. Omit to cover every project.")] string? projectFilter = null,
         [Description("removeNullForgiving only, optional: glob on the solution-relative path ('*' within a folder, '**' across folders), e.g. 'Proj/File.cs'; without '/' it matches the bare file name. Omit to cover every file.")] string? fileFilter = null,
-        CancellationToken cancellationToken = default) => _semanticFindReplaceService.SemanticFindReplaceTool(reason, operation, symbol, mode, newName, factory, projectFilter, fileFilter, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("SemanticFindReplace", _logger, () => _semanticFindReplaceService.SemanticFindReplaceTool(reason, operation, symbol, mode, newName, factory, projectFilter, fileFilter, cancellationToken));
 }
