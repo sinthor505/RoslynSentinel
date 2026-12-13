@@ -7,6 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Services.Basic.Refactoring;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.Sources;
@@ -355,6 +356,55 @@ public sealed class RenameSymbolSnippetRouteTests
             Assert.That(result.IsError, Is.False, $"row at line {row.Line}: {result.ErrorData?.Message}");
             Assert.That(fresh.ReadText("Api.cs"), Is.EqualTo(Crlf(expectedAfterRow[index])), $"row at line {row.Line}");
         }
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task ProjectNameWithoutTheLinkedFile_RefusesWithAReadyCallPerContainingProject()
+    {
+        using var workspace = InMemoryWorkspace.Create();
+        var sharedPath = workspace.PathOf("Shared.cs");
+        // Shared.cs is linked into ProjectA and ProjectB; ProjectC is a third project that does not contain it.
+        workspace.Manager.SetTestSolution(TestSolutionBuilder.CreateSolution(
+            Path.GetDirectoryName(sharedPath)!,
+            new TestProjectSpec("ProjectA", [], [new TestSourceFile("Shared.cs", ApiSource, sharedPath)]),
+            new TestProjectSpec("ProjectB", [], [new TestSourceFile("Shared.cs", ApiSource, sharedPath)]),
+            new TestProjectSpec("ProjectC", [], [])));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+        const string snippet = "public static string Find(string? containingType = null)";
+
+        var refused = await tools.RenameSymbolTool(
+            reason: "test message",
+            projectName: "ProjectC",
+            newName: "Scope",
+            filePath: sharedPath,
+            contextSnippet: snippet,
+            symbolName: "containingType");
+
+        ErrorAssert.Is(refused.ErrorData, ToolErrorCode.InvalidArgument);
+        var message = refused.ErrorData!.Message;
+        foreach (var project in new[] { "ProjectA", "ProjectB" })
+        {
+            var expectedCall = ToolCallHint.Call(
+                "RenameSymbol",
+                ("filePath", sharedPath),
+                ("contextSnippet", snippet),
+                ("symbolName", "containingType"),
+                ("newName", "Scope"),
+                ("projectName", project));
+            Assert.That(message, Does.Contain(expectedCall));
+        }
+
+        // The ready call for ProjectA succeeds as one call: the projectName picks that copy of the linked file.
+        var retry = await tools.RenameSymbolTool(
+            reason: "test message",
+            projectName: "ProjectA",
+            newName: "Scope",
+            filePath: sharedPath,
+            contextSnippet: snippet,
+            symbolName: "containingType");
+
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
     }
 
     [Test]

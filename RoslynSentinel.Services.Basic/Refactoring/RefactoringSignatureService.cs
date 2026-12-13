@@ -407,9 +407,17 @@ public class RefactoringSignatureService
                 if (copies.Length > 1)
                 {
                     var project = ProjectLookup.RequireProject(solution, projectName, ignoreCase: false);
-                    var copy = copies.FirstOrDefault(id => id.ProjectId == project.Id)
-                        ?? throw new ToolInvalidArgumentException(RenameSymbolMessages.ProjectDoesNotContainFile(
-                            filePath, projectName, string.Join(", ", copies.Select(id => solution.GetProject(id.ProjectId)!.Name))));
+                    var copy = copies.FirstOrDefault(id => id.ProjectId == project.Id);
+                    if (copy is null)
+                    {
+                        // The refusal names the projects that do contain the file, each with the ready call that reads it through them.
+                        var containing = copies.Select(id => solution.GetProject(id.ProjectId)!.Name).ToList();
+                        var readyCalls = containing.Select(name => RenameSnippetCall(
+                            filePath, contextSnippet, symbolName, newName, name, lineBefore, lineAfter, renameCounterparts, dryRun));
+                        throw new ToolInvalidArgumentException(
+                            $"{RenameSymbolMessages.ProjectDoesNotContainFile(filePath, projectName, string.Join(", ", containing))} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", readyCalls)}");
+                    }
+
                     document = solution.GetDocument(copy)!;
                 }
             }
@@ -440,32 +448,9 @@ public class RefactoringSignatureService
         catch (ToolAmbiguousMatchException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
         {
             // Several symbols share the name inside the snippet: keep the candidate rows and add one ready call per row.
-            var calls = ex.Candidates.Select(candidate =>
-            {
-                var pairs = new List<(string Name, string Value)>
-                {
-                    ("filePath", candidate.FilePath),
-                    ("contextSnippet", candidate.ContextSnippet),
-                    ("symbolName", symbolName),
-                    ("newName", newName),
-                };
-                if (candidate.LineBefore is not null)
-                {
-                    pairs.Add(("lineBefore", candidate.LineBefore));
-                }
-
-                if (!renameCounterparts)
-                {
-                    pairs.Add(("renameCounterparts", "false"));
-                }
-
-                if (dryRun)
-                {
-                    pairs.Add(("dryRun", "true"));
-                }
-
-                return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
-            });
+            var calls = ex.Candidates.Select(candidate => RenameSnippetCall(
+                candidate.FilePath, candidate.ContextSnippet, symbolName, newName, projectName: null,
+                candidate.LineBefore, lineAfter: null, renameCounterparts, dryRun));
             var augmented = new ToolAmbiguousMatchException(
                 $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
             return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
@@ -475,6 +460,53 @@ public class RefactoringSignatureService
             _logger.LogError(ex, "RenameSymbol failed to resolve '{SymbolName}' in '{FilePath}'", symbolName, filePath);
             return (null, default, ToolErrorMapper.ToResultError(ex, _workspaceManager, "RenameSymbol"));
         }
+    }
+
+    // One ready RenameSymbol call on the snippet route, built from the request's own arguments so the retry is a single call.
+    private static string RenameSnippetCall(
+        string filePath,
+        string contextSnippet,
+        string symbolName,
+        string newName,
+        string? projectName,
+        string? lineBefore,
+        string? lineAfter,
+        bool renameCounterparts,
+        bool dryRun)
+    {
+        var pairs = new List<(string Name, string Value)>
+        {
+            ("filePath", filePath),
+            ("contextSnippet", contextSnippet),
+            ("symbolName", symbolName),
+            ("newName", newName),
+        };
+        if (projectName is not null)
+        {
+            pairs.Add(("projectName", projectName));
+        }
+
+        if (lineBefore is not null)
+        {
+            pairs.Add(("lineBefore", lineBefore));
+        }
+
+        if (lineAfter is not null)
+        {
+            pairs.Add(("lineAfter", lineAfter));
+        }
+
+        if (!renameCounterparts)
+        {
+            pairs.Add(("renameCounterparts", "false"));
+        }
+
+        if (dryRun)
+        {
+            pairs.Add(("dryRun", "true"));
+        }
+
+        return ToolCallHint.Call("RenameSymbol", pairs.ToArray());
     }
 
     public async Task<SentinelCallToolResult<object>> MethodSignature(

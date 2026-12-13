@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Linked-file projectName refusal gives ready retry calls - resolved (2026-12-13)
+
+Linked-file `projectName` refusal gives ready retry calls (2026-12-12) - `ResolveRenameTargetBySnippetAsync` adds one `RenameSymbol` call per project that contains the file, like its ambiguous branch, with a test; effort S
+
+Evidence: punchlist item #5: one RenameSymbol call per containing project; RenameSymbolSnippetRouteTests
+
 ## Member(replace) of a type declaration refuses with a ReplaceRange call - resolved (2026-12-13)
 
 `Member(replace)` of a type declaration refuses with its kind and a `ReplaceRange` call instead of NotFound (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
