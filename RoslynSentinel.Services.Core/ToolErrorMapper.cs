@@ -35,6 +35,9 @@ public static class ToolErrorMapper
     public static ResultError ToResultError(Exception ex, string context)
     {
         // No sentence is rendered here: the facts travel on ResultError.Facts and the server's render points append it.
+        // A carried ResultError is already final: return it so the Facts and Trace below do not overwrite it.
+        if (ex is ResultErrorException carried)
+            return carried.Error;
         var result = ToolErrorDetail.ToResultError(ex, context);
         var trace = ex switch
         {

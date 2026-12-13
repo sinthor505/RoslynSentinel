@@ -33,6 +33,9 @@ public static class ToolErrorDetail
     /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
     public static ResultError ToResultError(Exception ex, string context)
     {
+        // A finished error carried by ResultErrorException goes to the wire unchanged: no prefix, no detail rebuild.
+        if (ex is ResultErrorException carried)
+            return carried.Error;
         // Error-policy side channel, text-neutral: records the missing-target kind on the ambient call context.
         if (ex is ToolNotFoundException notFound)
             ToolCallContext.Current?.RecordMissingTarget(notFound.MissingTargetKind);
@@ -53,6 +56,8 @@ public static class ToolErrorDetail
     /// </summary>
     public static string ToErrorMessage(Exception ex, string context)
     {
+        if (ex is ResultErrorException carried)
+            return carried.Error.Message;
         var (_, message) = ToCodeAndMessage(ex, context);
         return message;
     }
