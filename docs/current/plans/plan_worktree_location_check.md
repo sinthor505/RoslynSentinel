@@ -1,6 +1,6 @@
 # Plan: record a run's worktree and check the checkout at the steps that write
 
-**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (4a8a31e3, 5ec00779); Step 3 (drill) running.
+**Status:** IN PROGRESS 2026-12-12. Steps 1-2 done (4a8a31e3, 5ec00779); Step 3 (drill) running, master moved for the landing row.
 
 **Worktree:** ..\RoslynSentinel-wt-drill
 
