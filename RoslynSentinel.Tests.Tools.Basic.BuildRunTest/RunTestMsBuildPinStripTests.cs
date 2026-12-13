@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 /// Green: the test process carries pin values that break any <c>dotnet test</c> that inherits them (nonexistent SDK paths); the
 /// engine strips them, so the run reports its two tests.
 /// Red control: the same values go through the engine's caller <c>environment</c> parameter, which is applied after the strip, and the
-/// run fails with the no-TRX detail. That proves the values really break a run, so the green case cannot pass for another reason.
+/// run fails, and its project summary carries the no-TRX detail. That proves the values really break a run, so the green case cannot pass for another reason.
 /// Why nonexistent paths: pins naming a valid but different installed SDK did not break a hand-run <c>dotnet test</c> reliably (the
 /// worktree failure needed the server's node handshake to land on a mismatched SDK), while unresolvable SDK paths fail every time.
 /// </summary>
@@ -78,8 +78,11 @@ public class RunTestMsBuildPinStripTests
         Assert.That(result.RanToCompletion, Is.False, "the breaking values must break a run, or the green case proves nothing");
         Assert.That(result.Outcome, Is.EqualTo(TestRunOutcome.RunError));
         Assert.That(result.TotalCount, Is.Zero);
-        Assert.That(result.Detail, Does.Contain("No TRX result file was produced"));
-        Assert.That(result.Detail, Does.Contain("dotnet test exited with code 1"));
+        // The aggregate detail names the incomplete projects only; the reason stays on the project.
+        Assert.That(result.Detail, Does.StartWith(TestRunEngine.IncompleteDetailPrefix));
+        var projectDetail = result.ProjectSummaries![0].Detail;
+        Assert.That(projectDetail, Does.Contain("No TRX result file was produced"));
+        Assert.That(projectDetail, Does.Contain("dotnet test exited with code 1"));
     }
 
     private Task<TestRunResult> RunContosoOrdersTestsAsync(IReadOnlyDictionary<string, string>? environment)
