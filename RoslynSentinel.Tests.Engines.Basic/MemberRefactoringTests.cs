@@ -179,6 +179,26 @@ public enum ToolScope
         Assert.That(ex.Message, Does.Contain("ModifyEnum"), "The exception should point at the enum-shaped tool.");
     }
 
+    [Test]
+    public async Task ReplaceMember_TypeNameWithoutConstructor_ThrowsTargetIneligibleAndWritesNothing()
+    {
+        SetSource(@"
+public class Plain
+{
+    public int Value => 1;
+}
+", "Plain.cs");
+        var before = await CurrentTextAsync("Plain.cs");
+
+        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        {
+            await _memberEditEngine.ReplaceMemberAsync("Plain.cs", "Plain", "public class Plain { }");
+        });
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(await CurrentTextAsync("Plain.cs"), Is.EqualTo(before));
+    }
+
     // ══════════════════════════════════════════════════════════════
     // Enum member support: AddEnumMemberAsync / RemoveEnumMemberAsync /
     // ReplaceEnumMemberAsync / IsEnumContainerAsync / TryGetEnumMemberContainerNameAsync /

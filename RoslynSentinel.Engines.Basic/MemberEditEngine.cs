@@ -485,10 +485,107 @@ public class MemberEditEngine
         var member = resolved.Candidate?.Node;
         if (member == null)
         {
+            if (memberCandidates.Count == 0 && typeMatches.Count > 0)
+            {
+                throw new ToolTargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, typeMatches, sourceText));
+            }
+
             throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
         return (solution, document, root, member, shadowedLocalFunctionHint);
+    }
+
+    /// <summary>
+    /// Refusal text for Member(replace) when memberName names only type declarations: per declaration its kind, name, lines
+    /// and one ready ReplaceRange call. The block runs from the first doc comment, attribute or declaration line through the
+    /// declaration's last line, so replacing it leaves no old doc comment or attribute behind.
+    /// </summary>
+    private static string TypeReplaceRefusalMessage(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
+    {
+        var text = new List<string>
+        {
+            $"Member(replace) replaces members, not type declarations. '{memberName}' names only type declarations in '{filePath}', so nothing was written.",
+        };
+        foreach (var type in typeMatches)
+        {
+            var (firstLine, lastLine) = TypeDeclarationLineSpan(type.Node, sourceText);
+            var kind = type.Kind.ToString().ToLowerInvariant();
+            text.Add($"- {kind} {type.Name}, lines {firstLine + 1}-{lastLine + 1}:");
+            if (firstLine == lastLine)
+            {
+                // TODO: a one-line declaration has no ReplaceRange anchor (both anchors would be the same line); offer a ReplaceSnippet call instead.
+                text.Add("  starts and ends on one line, which ReplaceRange cannot select by its first and last line text, so no call is offered.");
+                continue;
+            }
+
+            var (firstText, lastText) = RangeAnchorTexts(sourceText, firstLine, lastLine);
+            text.Add("  " + ToolCallHint.Call("ReplaceRange", ("filePath", filePath), ("firstLineText", firstText), ("lastLineText", lastText), ("newContent", "<replacement source for the declaration>")));
+        }
+
+        return string.Join("\n", text);
+    }
+
+    /// <summary>
+    /// 0-based inclusive line span of a type declaration: from the first doc comment, attribute or declaration line (blank
+    /// lines skipped) through the line holding its last token.
+    /// </summary>
+    private static (int FirstLine, int LastLine) TypeDeclarationLineSpan(SyntaxNode declaration, SourceText sourceText)
+    {
+        var lines = sourceText.Lines;
+        var firstLine = lines.GetLineFromPosition(declaration.FullSpan.Start).LineNumber;
+        while (firstLine < lines.Count - 1 && lines[firstLine].ToString().Trim().Length == 0)
+        {
+            firstLine++;
+        }
+
+        return (firstLine, lines.GetLineFromPosition(declaration.Span.End).LineNumber);
+    }
+
+    /// <summary>
+    /// firstLineText and lastLineText for a ReplaceRange over the 0-based inclusive lines firstLine..lastLine. The tool matches
+    /// anchor lines trimmed of whitespace; firstLineText must match exactly one place in the file, and lastLineText resolves to
+    /// the first match starting after firstLineText. Both are extended until they select this block.
+    /// </summary>
+    private static (string FirstText, string LastText) RangeAnchorTexts(SourceText sourceText, int firstLine, int lastLine)
+    {
+        var lines = sourceText.Lines.Select(line => line.ToString().Trim()).ToList();
+        var firstEnd = firstLine;
+        while (firstEnd < lastLine && BlockMatchStarts(lines, firstLine, firstEnd - firstLine + 1, 0).Count > 1)
+        {
+            firstEnd++;
+        }
+
+        var lastStart = lastLine;
+        while (lastStart > firstEnd + 1 && BlockMatchStarts(lines, lastStart, lastLine - lastStart + 1, firstEnd + 1)[0] != lastStart)
+        {
+            lastStart--;
+        }
+
+        return (
+            string.Join("\n", lines.GetRange(firstLine, firstEnd - firstLine + 1)),
+            string.Join("\n", lines.GetRange(lastStart, lastLine - lastStart + 1)));
+    }
+
+    /// <summary>Start indexes (at or after searchFrom) where the blockLength lines from blockStart occur in the file.</summary>
+    private static List<int> BlockMatchStarts(IReadOnlyList<string> lines, int blockStart, int blockLength, int searchFrom)
+    {
+        var starts = new List<int>();
+        for (var start = searchFrom; start + blockLength <= lines.Count; start++)
+        {
+            var same = true;
+            for (var offset = 0; same && offset < blockLength; offset++)
+            {
+                same = lines[start + offset] == lines[blockStart + offset];
+            }
+
+            if (same)
+            {
+                starts.Add(start);
+            }
+        }
+
+        return starts;
     }
 
     /// <summary>
