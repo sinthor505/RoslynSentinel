@@ -36,10 +36,10 @@ public static class EngineServiceCollectionExtensionsBasic
         // AddRoslynSentinelHostOptions first keeps its own value -> registering unconditionally
         // here would make the last-wins order depend on which extension the host called last.
         services.TryAddSingleton(new SentinelHostOptions());
+        // TODO: this comment describes the StoppedByScriptMarker TryAdd at the end of the method; move it there
         // TryAdd only so a caller that already registered StoppedByScriptMarker (e.g., ServerStdio.cs
         // or ServerHttp.cs from a real host) is not overwritten. Test fixtures without that context
         // get this default stub.
-        services.AddSingleton<BuildEngine>();
         services.AddSingleton<DiagnosticEngine>();
         services.AddSingleton<DiffEngine>();
         services.AddSingleton<DiscoveryEngine>();
@@ -72,8 +72,6 @@ public static class EngineServiceCollectionExtensionsBasic
             sp.GetService<ILogger<SymbolNavigationEngine>>() ?? NullLogger<SymbolNavigationEngine>.Instance,
             sp.GetService<ActiveToolSurface>() is { } surface ? surface.IsCallable : null));
         services.AddSingleton<SyntaxUpgradeEngine>();
-        services.AddSingleton<TestRunEngine>();
-        services.AddSingleton<TestInstanceLauncher>();
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
         services.AddSingleton(sp => new ValidateAndApplyService(sp.GetService<IEditAttributionLedgerProvider>()));

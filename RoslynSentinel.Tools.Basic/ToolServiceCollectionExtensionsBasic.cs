@@ -37,6 +37,8 @@ public static class ToolServiceCollectionExtensionsBasic
         // The real ctor takes activeToolClasses / allowedToolNames and is not DI-constructible.
         services.TryAddSingleton(WriteToolAdviceHelper.WithAllToolsExposed());
 
+        services.AddRoslynSentinelEnginesBuildTest();
+
         services.TryAddSingleton<WorkspaceReadNavigationService>();
         services.TryAddSingleton<SymbolNavigationService>();
         services.TryAddSingleton<SymbolRelationshipService>();
