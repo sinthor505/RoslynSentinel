@@ -49,6 +49,9 @@ journal filename; create the folder if missing). Local-only, like the journal. U
 `.claude/handoff/INDEX.md`: `<yyyy-MM-dd HH:mm> | <sid8> | open | <topic, 3-6 words> | <log filename>`.
 The SessionStart hook lists open entries so a new session can find it without listing the folder.
 
+Worktree run: put the handoff sections in the run's tracker instead of a new file (main's INDEX line
+already points to it).
+
 Everything the next session needs must be *in the file* - it must not require this chat. Use
 absolute dates, `file:line` or symbol names for code, quoted text for errors. Template:
 
@@ -56,6 +59,7 @@ absolute dates, `file:line` or symbol names for code, quoted text for errors. Te
 # Handoff <yyyy-MM-dd HH:mm> (session <sid8>)
 
 **Branch:** <branch> @ <short hash> (<N> commits this session: <hash subject>, ...)
+**Checkout:** <main | ..\RoslynSentinel-wt-<slug>>
 **Build/tests:** <Build result; tests run and outcome; known-baseline failures ignored>
 **Working tree:** <clean | list of uncommitted files, each with why>
 
@@ -82,6 +86,7 @@ absolute dates, `file:line` or symbol names for code, quoted text for errors. Te
 - <doc path or one-line description; "none">
 
 ## Resume checklist
+- [ ] Worktree run: run the check ("Worktree runs") before anything else
 - [ ] `LoadSolution`; if source of the server itself was edited, `McpServerControl(stop)` then reload
 - [ ] `Git(status)` matches "Working tree" above
 - [ ] Journal for this session: <path>
@@ -100,7 +105,8 @@ Rules for the log:
   just to duplicate the handoff log.
 - Open items that outlive the session and are one-liners go in `docs/current/TODO.md`; larger ones in
   the doc genre per `docs/current/templates/README.md`. Skip if they are already in the log's NEXT
-  and the user did not ask for docs.
+  and the user did not ask for docs. Worktree run: one-liners go to the tracker's Held entries, not
+  `TODO.md`.
 
 ## 6. Final message
 

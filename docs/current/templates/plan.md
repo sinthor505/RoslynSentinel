@@ -2,6 +2,9 @@
 
 **Status:** <DRAFT | APPROVED | IN PROGRESS | IMPLEMENTED> <YYYY-MM-DD>. <One sentence; commit hashes once built.>
 
+**Worktree:** <..\RoslynSentinel-wt-<slug>; omit the line to work in main. Rules:
+references/reference_autonomous_run_conventions.md, "Worktree runs".>
+
 **Part of:** <[parent plan or proposal](link), and which part of it this is. Omit the line if none; rules in
 `references/reference_next_steps_block.md`.>
 

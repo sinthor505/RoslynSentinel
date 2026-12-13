@@ -47,6 +47,9 @@ Every field on its own line, label first:
 Tier: D0 | S0 ...          (letter = lane, number = tier)
 Limits: files<=N, edits<=N, acceptance<=N, toolcalls<=N        (depth; values copied from the tier file)
         operations<=N, files<=N, callsites<=N, projects<=N, toolcalls<=N   (sweep)
+Checkout: (worktree runs only) <absolute worktree root>; Files are under it. Before anything else,
+  McpServerStatus solutionPath must be <root>\RoslynSentinel.slnx and (Get-Location).Path under <root>;
+  on a mismatch report and stop, do not call LoadSolution
 Files: full paths including the project (distinct .cs files must not exceed the tier's files limit;
   for a sweep list EVERY file touched, call-site files included - the hook counts only this list)
 Symbols: exact types/members to change

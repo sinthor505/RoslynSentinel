@@ -25,7 +25,8 @@ specific.
     owner is away. Temperature and top-p can still be sent per request.
   - Keep exactly one model loaded per machine at a time, whichever backend serves it (limited VRAM):
     unload before loading, and never unload while a queue job is running on that machine.
-- Commit each finished slice to master; never push.
+- Commit each finished slice to master; never push. A worktree run commits to its branch and lands per
+  [Worktree runs](#worktree-runs).
 - Decisions: with the owner present, ask with `AskUserQuestion`, recommended option first. With the
   owner away, defer the decision (tracker "Deferred decisions", with a recommendation) and continue
   with work that does not depend on it.
@@ -53,6 +54,7 @@ Common sections (a skill adds its own, for example Scoping notes):
 
 ```markdown
 # <Run kind>: <subject> (started <date>)
+Worktree: <..\RoslynSentinel-wt-<slug>; omit the line to work in main>
 READ THIS FIRST after compaction or in a resumed session. Journal: <path>
 ## Owner rulings            (scope, decisions, standing rulings from this reference)
 ## Rules to keep following  (mode, tiers from .claude/implementer-tiers.json, 0-failure test baseline, commit rule)
@@ -63,10 +65,77 @@ READ THIS FIRST after compaction or in a resumed session. Journal: <path>
 ## Commits                  (hash, items)
 ## Morning checklist        (live-window steps, things to check by hand)
 ## Deferred decisions       (each a question the owner can answer quickly, with a recommendation)
+## Held entries            (worktree runs only)
 ```
 
 Status values: `TODO` / `WIP` / `DONE (hash)` / `PARTIAL (what is left)` / `DEFERRED (why)` /
 `STALE (evidence)`.
+
+### Worktree runs
+
+A run may use its own git worktree, so sessions do not collide in one tree. Opt-in: the plan's
+`Worktree:` line names it, or the owner says `worktree` on the invoke line. Only `implement-plan` runs.
+
+**Names.** Folder `..\RoslynSentinel-wt-<slug>`, a sibling of the main checkout (never inside it: the
+launcher loads main's solution for any folder inside). Branch `wt/<slug>`. `<slug>` is the plan slug.
+The hook treats only this folder pattern as part of the repo.
+
+**Start.**
+
+1. Set `Worktree: ..\RoslynSentinel-wt-<slug>` in the plan and commit it on master.
+2. `McpToolsetControl(names: ["GitRemote"], enabled: true)`, then
+   `GitRemote(operation: "worktree", action: "add", worktreePath: <absolute>, branchName: "wt/<slug>",
+   createBranch: true)`.
+3. Append the tracker's line to main's `.claude/handoff/INDEX.md`; the topic ends `(worktree <slug>)`.
+   For such a line the file is in that worktree's `.claude/handoff/`, not main's.
+4. `EnterWorktree(path: <absolute>)`, then `LoadSolution` on the worktree's `RoslynSentinel.slnx`.
+5. Write the tracker in the worktree's `.claude/handoff/`, with the same `Worktree:` line at the top and
+   a `## Held entries` section. The `project_` memory names its absolute path.
+
+**The check.** Run it when resuming a run, before each dispatch and before each commit.
+
+1. Expected root: the tracker's `Worktree:` line, resolved against the main checkout (`main` = the main
+   checkout). Landing steps 2-4 expect main.
+2. `McpServerStatus` field `solutionPath` is `<root>\RoslynSentinel.slnx`, and `(Get-Location).Path` is
+   `<root>` or under it.
+3. On a mismatch the main session repairs before anything else (`LoadSolution` for the server;
+   `EnterWorktree`, or `ExitWorktree(action: "keep")` for main, for the session) and checks again. If the
+   worktree no longer exists, or the session cannot be moved, stop and report; never carry on in main.
+
+A dispatched agent (orchestrator, implementer, test-writer) runs the check before anything else; on a
+mismatch it reports and stops. It does not call `LoadSolution`: the server is shared with the main
+session and the other lane.
+
+**Landing** (after each tested batch).
+
+1. In the worktree: commit everything. Run `git merge --no-commit master` in the shell. "Already up to
+   date": go to step 2. Conflicts: resolve with the MCP edit tools and stage. `Build` (0 errors) and
+   `RunTest` the batch's projects on the merged tree; fix and stage what fails, or back out with
+   `Git(operation: "abort")` and report. Then `Git(operation: "commit")` with a message and trailers and
+   no `paths` (git refuses a partial commit during a merge).
+2. `ExitWorktree(action: "keep")`, `LoadSolution` on main, run the check.
+3. In main: `git merge --ff-only wt/<slug>`. Refused because master moved: enter, load, step 1 again.
+   Refused because main has uncommitted changes to a file the branch changed: ask the owning session to
+   commit (`peer-coordination`). Never stash or discard them.
+4. Write the held entries into `INBOX.md`, `TODO.md` or `CLOSED.md` in main. Commit a file only if it
+   has no one else's uncommitted change; else leave it and say so.
+5. More batches: `EnterWorktree`, `LoadSolution`, check.
+
+Merge, never rebase: plans record commit hashes.
+
+**Held entries.** A worktree run does not edit `INBOX.md`, `TODO.md` or `CLOSED.md` in its branch. New
+entries and closures wait in the tracker until landing step 4. Code `// TODO:` comments go in the branch.
+
+**Close.** After the last landing, from main: copy the tracker, and the lines this run added to the
+worktree's `.claude/journal/implementer-ledger.md`, to main; append a new INDEX line for main's copy
+(without the `(worktree <slug>)` suffix) and point the memory at it; enable `GitRemote` if it is off;
+`GitRemote` worktree remove; delete the branch
+(`GitRemote(operation: "branch", branchName: "wt/<slug>", deleteBranch: true)`). Removing the folder
+deletes git-ignored files without warning.
+
+**Abandoning a run.** From main: write the held entries, copy the tracker, append the INDEX line and
+repoint the memory as in Close, remove a clean worktree, keep the branch (it holds the unlanded
+commits) and report it. A dirty worktree stays unless the owner says to discard it.
 
 ### Dispatch modes
 

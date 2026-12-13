@@ -83,6 +83,10 @@ is the step heading. Owner rulings include the mode and the presence answer. Eac
 the step's estimated effort tag (from the plan; the review's size if the plan has none) and, once
 done, the actual size by the same scale (slices dispatched, senior needed, sessions spanned).
 
+Worktree run (the plan's `Worktree:` line, or `worktree` on the invoke line): do "Worktree runs", Start,
+in the reference before writing the tracker. This skill is the instruction to call `EnterWorktree` and
+`ExitWorktree`.
+
 ## 5. Execute (in plan step order)
 
 - Each slice commits with a `Plan: <id>` trailer above `Co-Authored-By` (put this in every brief).
@@ -99,13 +103,16 @@ done, the actual size by the same scale (slices dispatched, senior needed, sessi
 - A step that turns out larger than the review said: split it into compile-green slices (new member
   beside the old, `[Obsolete]`, `// TODO:` for the rest, per CLAUDE.md) rather than one big dispatch;
   note the split in the plan.
+- Worktree run: run the check before each dispatch and commit, put `Checkout:` in each brief, and land
+  after each tested batch (reference, "Worktree runs").
 
 ## 6. Close
 
 - Verification runs: `reference_autonomous_run_conventions.md`, "Which tests to run".
 - **All steps done:** Status `IMPLEMENTED <date>. <hashes>`; move the plan to `plans/closed/` and fix
   relative links; update the source proposal's Status line; close the plan's TODO.md entry with
-  `scripts/Close-TodoItem.ps1`; the final commit carries `Closes: <id>`.
+  `scripts/Close-TodoItem.ps1`; the final commit carries `Closes: <id>`. Worktree run: land first; move
+  the plan, close the TODO entry and make the final commit in main, then do the reference's Close.
 - **Not all done:** Status stays `IN PROGRESS` with what is left and why; shrink its TODO.md line to
   match; deferred decisions go to the plan's "Risks and open decisions" as well as the tracker.
 - Close the `project_` memory; final message per the reference's end-of-run summary, plus the plan's

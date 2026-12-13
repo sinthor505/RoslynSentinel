@@ -49,7 +49,7 @@ Budget 15 KB; the `tidy-guidance` skill holds the placement rules.
 ## Deferred issues (no approval needed)
 
 - On noticing an issue or deferring a fix, leave `// TODO: <brief issue statement>` (the colon puts it in
-  the Visual Studio Task List) at the spot in the code, append one line to `docs/current/INBOX.md` at once (format in its header) and name it in your
+  the Visual Studio Task List) at the spot in the code, append one line to `docs/current/INBOX.md` at once (a worktree run holds it in its tracker until landing; format in its header) and name it in your
   report. The code is the source of truth; `.md` files drift and miss what
   another plan or session already flagged. `Search` a file for `TODO` before editing it.
 - Never hold work for all-or-nothing completion: new member beside the old, old `[Obsolete("Use X")]`,
@@ -91,7 +91,7 @@ Why: brute force hides the gap and burns context.
 ## Dog-fooding (hard rule)
 
 All C# reads and writes and all git operations go through the RoslynSentinel MCP tools, including work
-on this repo's own source.
+on this repo's own source; landing a worktree run uses shell `git merge`.
 
 | Instead of | Use |
 | --- | --- |
