@@ -216,6 +216,8 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
 - Defaults: path and ownership edits only; no rewriting of design text. Proposals, findings, issues and other plans are
   left as written (they are dated records).
 - Effort: S
+- Done: d068d234. The ten-project fast run on 968fb0b0 (`968fb0b0-20261213-033606-49892`) had 0 failures; every count
+  equals the Step 1 baseline except `Tests.Engines.Basic`, 3531 (plus 1, the new ratchet).
 
 ### Step 6 - Verify, live check, close
 - Files: this plan.
