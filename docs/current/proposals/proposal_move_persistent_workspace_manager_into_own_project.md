@@ -1,6 +1,7 @@
 # Move PersistentWorkspaceManager out of Common into its own project
 
-**Status:** PROPOSED 2026-12-12. Read-only scoping done; not designed; owner is considering it.
+**Status:** APPROVED 2026-12-13. Plan: [plan_move_persistent_workspace_manager_into_own_project.md](../plans/plan_move_persistent_workspace_manager_into_own_project.md)
+(it corrects several numbers and claims below; the rebuild-time gain is small).
 
 ## Motivation
 
@@ -52,7 +53,7 @@ After the Phase 4.3 Build/RunTest move.
 
 Recommendations given to the owner, not yet decided: move the class whole (splitting it, facade phases P2-P7, is L and not needed for
 the move); remove `PersistentWorkspaceManager.cs` from step 8 of
-[plan_common_hub_family_namespace_sweep.md](../plans/plan_common_hub_family_namespace_sweep.md) so it is not renamed twice; fix the
+[plan_common_hub_family_namespace_sweep.md](../plans/closed/plan_common_hub_family_namespace_sweep.md) so it is not renamed twice; fix the
 tool-name coupling before the move.
 
 ### Probes (2026-12-12, `MoveFile(namespaceHandling: keep, dryRun: true)`, into existing projects)
