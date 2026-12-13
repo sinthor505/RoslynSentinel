@@ -1,6 +1,6 @@
 # Plan: move PersistentWorkspaceManager out of Common into RoslynSentinel.Engines.Workspace
 
-**Status:** APPROVED 2026-12-13. Readiness review clean; not started (the overnight coordinator sends the start).
+**Status:** IN PROGRESS 2026-12-13. Step 1 done (records under Step 1); Steps 2-6 open.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 6 (the
 workspace manager, pulled ahead of the rest of that phase by D1).
@@ -104,6 +104,26 @@ Paths as they should be after the sweep (its Step 8 puts the manager and the `Wo
 - Defaults: a move-set file that now has a code user in `Common` or above stays behind and is reported; if that file is
   the manager itself or `WorkspaceStatusBuilder.cs`, RESCOPE.
 - Effort: S
+- Records (2026-12-13, start commit c59554ce):
+  - (a) Both overlap plans are IMPLEMENTED (in `plans/closed/`). `Git(status)`: no `.cs`, `.csproj` or `.slnx` changes.
+  - (b) All 19 move-set files are at the listed paths.
+  - (c) Every hit in `Common` outside the move set is a comment or a `<see cref>`; the crefs are exactly the ones Step 2
+    lists. The secondary types in those files (`FoldComparisonOutcome`, `WriteLockHolder`,
+    `CrossProcessWriteLockOptions`, `WriteLockLease`, `WriteLockAcquireResult`) have no user in `Common` outside the set.
+  - (d) `Build`: 0 errors, 293 warnings, 40 projects. Test run `c59554ce-20261213-031523-26736` (fast), 0 failures:
+
+    | Project (`RoslynSentinel.` prefix) | Total | Passed | Skipped |
+    | --- | --- | --- | --- |
+    | `Tests` | 1418 | 1416 | 2 |
+    | `Tests.Engines.Basic` | 3530 | 3527 | 3 |
+    | `Tests.Engines.Advanced` | 1775 | 1775 | 0 |
+    | `Tests.Engines.RoslynFeatures` | 40 | 40 | 0 |
+    | `Tests.Asyncify` | 157 | 157 | 0 |
+    | `Tests.Battery.Basic` | 237 | 237 | 0 |
+    | `Tests.Tools.Basic` | 1748 | 1748 | 0 |
+    | `Tests.Tools.Advanced` | 228 | 228 | 0 |
+    | `Tests.Services.Basic` | 400 | 400 | 0 |
+    | `Tests.Server` | 1409 | 1376 | 33 |
 
 ### Step 2 - Text-neutral preparation
 - Files: `RoslynSentinel.Common/WorkspaceManagement/EdgeGateLease.cs`, `.../IBackgroundReloadSource.cs`,
