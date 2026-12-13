@@ -2,8 +2,8 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Workspace;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

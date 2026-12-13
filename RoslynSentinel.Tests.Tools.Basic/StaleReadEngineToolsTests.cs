@@ -7,6 +7,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;

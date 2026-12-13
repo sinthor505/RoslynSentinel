@@ -3,7 +3,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.OperationLedger;
+namespace RoslynSentinel.Engines.Workspace;
 
 internal sealed class ObservedHashLedger
 {

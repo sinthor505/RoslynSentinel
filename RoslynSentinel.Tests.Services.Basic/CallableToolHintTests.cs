@@ -3,8 +3,8 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 

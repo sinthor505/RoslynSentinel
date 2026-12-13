@@ -1,7 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using RoslynSentinel.Common.CallGuards;
 
-namespace RoslynSentinel.Common.CallGuards;
+namespace RoslynSentinel.Engines.Workspace;
 
 public class ToolCallRateLimiter : IRateLimiter
 {

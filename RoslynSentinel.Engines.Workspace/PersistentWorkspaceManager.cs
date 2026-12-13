@@ -11,6 +11,7 @@ using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
@@ -34,7 +35,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core;
 
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Engines.Workspace;
 
 /// <summary>
 /// Production <see cref="IWorkspaceManager"/>: loads and mutates a real MSBuild-backed

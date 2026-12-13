@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
 
 namespace RoslynSentinel.Tests;
 

@@ -10,6 +10,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using Microsoft.Extensions.DependencyInjection;
 

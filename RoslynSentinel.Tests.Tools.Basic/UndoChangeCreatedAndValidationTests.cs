@@ -10,6 +10,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tests.Support.Basic;
 

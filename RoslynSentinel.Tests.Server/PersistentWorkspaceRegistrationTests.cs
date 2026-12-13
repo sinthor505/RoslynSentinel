@@ -4,6 +4,7 @@ using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Server;

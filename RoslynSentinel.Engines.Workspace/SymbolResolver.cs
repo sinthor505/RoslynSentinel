@@ -1,7 +1,8 @@
 using Microsoft.CodeAnalysis;
+using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Common.Lookup;
+namespace RoslynSentinel.Engines.Workspace;
 
 public class SymbolResolver
 {

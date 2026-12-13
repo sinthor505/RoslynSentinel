@@ -196,6 +196,30 @@ public class LayeringRatchetTests
     }
 
     [Test]
+    public void CommonProject_ReferencesNoMsBuildPackages()
+    {
+        // The MSBuild packages belong to RoslynSentinel.Engines.Workspace, which holds the workspace manager.
+        var msBuildPackages = new[]
+        {
+            "Microsoft.Build.Framework",
+            "Microsoft.Build.Locator",
+            "Microsoft.NET.StringTools",
+            "Microsoft.CodeAnalysis.Workspaces.MSBuild",
+        };
+        var document = XDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "RoslynSentinel.Common", "RoslynSentinel.Common.csproj")));
+        var references = document.Descendants()
+            .Where(element => element.Name.LocalName == "PackageReference")
+            .Select(element => element.Attribute("Include")?.Value ?? string.Empty)
+            .ToList();
+        Assert.That(references, Is.Not.Empty, "The scan found no PackageReference in Common.csproj; the lookup is broken.");
+
+        var violations = references.Intersect(msBuildPackages, StringComparer.OrdinalIgnoreCase).ToList();
+        Assert.That(violations, Is.Empty,
+            "RoslynSentinel.Common must not reference the MSBuild packages; they belong to RoslynSentinel.Engines.Workspace: "
+            + string.Join(", ", violations));
+    }
+
+    [Test]
     public void PilotTypes_LiveInServicesCoreNamespaces()
     {
         using (Assert.EnterMultipleScope())

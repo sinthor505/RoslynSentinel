@@ -1,12 +1,12 @@
 using System;
 
 using RoslynSentinel.Common.CallContext;
-using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
 
 namespace RoslynSentinel.Tests;
 

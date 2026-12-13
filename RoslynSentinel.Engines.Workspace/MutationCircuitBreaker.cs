@@ -1,9 +1,10 @@
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common.CallGuards;
+namespace RoslynSentinel.Engines.Workspace;
 
 /// <summary>
 /// Tracks batch-operation failure rates and halts mutating tools after repeated failures. Manual

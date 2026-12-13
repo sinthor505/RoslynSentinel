@@ -6,7 +6,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common.Data;
 
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Engines.Workspace;
 
 /// <summary>
 /// Reads the solution-folder file entries from a classic .sln file on disk.

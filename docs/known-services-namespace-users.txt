@@ -11,13 +11,10 @@ RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/WorkspaceManagement/DriftMessages.cs
 RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs
 RoslynSentinel.Common/CallGuards/HaltInfo.cs
-RoslynSentinel.Common/CallGuards/MutationCircuitBreaker.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
 RoslynSentinel.Common/OperationLedger/LedgerMessages.cs
 RoslynSentinel.Common/NotFound/SolutionNotLoadedMessage.cs
-RoslynSentinel.Common/CallGuards/OrientationCircuitBreaker.cs
-RoslynSentinel.Common/WorkspaceManagement/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs
 RoslynSentinel.Common/NotFound/SymbolNotFoundDetail.cs
 RoslynSentinel.Common/Lookup/SymbolValidator.cs
@@ -66,3 +63,6 @@ RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs
 RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs
 RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs
+RoslynSentinel.Engines.Workspace/MutationCircuitBreaker.cs
+RoslynSentinel.Engines.Workspace/OrientationCircuitBreaker.cs
+RoslynSentinel.Engines.Workspace/PersistentWorkspaceManager.cs

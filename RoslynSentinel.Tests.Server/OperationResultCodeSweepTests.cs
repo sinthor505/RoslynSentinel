@@ -21,6 +21,7 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Engines.Basic",
         "RoslynSentinel.Engines.Advanced",
         "RoslynSentinel.Engines.BuildTest",
+        "RoslynSentinel.Engines.Workspace",
         "RoslynSentinel.Services.Core",
         "RoslynSentinel.Services.Basic",
         "RoslynSentinel.Tools.Core",

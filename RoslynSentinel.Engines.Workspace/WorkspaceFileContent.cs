@@ -1,7 +1,7 @@
 using System.Text;
 using RoslynSentinel.Common.ContentHash;
 
-namespace RoslynSentinel.Common.WorkspaceManagement;
+namespace RoslynSentinel.Engines.Workspace;
 
 internal static class WorkspaceFileContent
 {

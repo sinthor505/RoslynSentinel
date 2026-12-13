@@ -2,7 +2,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common.Paths;
+namespace RoslynSentinel.Engines.Workspace;
 
 internal static class SolutionPathResolver
 {

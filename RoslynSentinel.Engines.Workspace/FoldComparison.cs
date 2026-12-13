@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common.LineEndings;
+namespace RoslynSentinel.Engines.Workspace;
 
 /// <summary>Outcome of comparing an in-memory document's text with its disk text.</summary>
 public enum FoldComparisonOutcome

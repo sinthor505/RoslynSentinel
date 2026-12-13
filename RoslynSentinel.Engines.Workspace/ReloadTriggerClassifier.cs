@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Common.WorkspaceManagement;
+
+namespace RoslynSentinel.Engines.Workspace;
 
 internal static class ReloadTriggerClassifier
 {
