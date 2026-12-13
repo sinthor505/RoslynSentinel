@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-13 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-16 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282, adc2ee06, 66baa9b2, 562b1fe2).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -315,6 +315,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; the file leaves the baseline; standard test set and `MassiveRefactoringTests`
   (`Tests.Engines.Advanced`) pass.
 - Effort: M
+- Done: adc2ee06 (also dropped the unused `SymbolRelationshipService` logger)
 
 ### Step 15 - Convert `CoreRefactoringService`
 - Files: the service; `CoreRefactoringTools`
@@ -322,6 +323,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Effect, change, defaults: as Step 11. `ChangeSignatureFailure` and the local `Failed` function become throws.
 - Done when: `Build` 0 errors; the file leaves the baseline; standard test set passes.
 - Effort: M
+- Done: 66baa9b2
 
 ### Step 16 - Convert `WorkspaceProjectManagementService`, `WorkspaceBuildTestService`
 - Files: those services; `WorkspaceTools`
@@ -331,6 +333,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; `Search(mode: text, query: "catch (ResultErrorException)")` finds one in each of the four
   methods; both files leave the baseline; standard test set and `Tests.Tools.Basic.BuildRunTest` pass.
 - Effort: M
+- Done: 562b1fe2
 
 ### Step 17 - Move `GetLargeResult` paging to the tool layer
 - Files: `WorkspaceReadNavigationService.cs`, `RoslynSentinel.Tools.Basic/LargeResultReader.cs` (new),
