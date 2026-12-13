@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -51,5 +52,15 @@ public class ToolErrorDetailTests
         {
             Assert.That(result[i], Is.SameAs(candidates[i]));
         }
+    }
+
+    [Test]
+    public void CarriedError_ReturnsSameInstance()
+    {
+        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+        var exception = new ResultErrorException(error);
+
+        Assert.That(ToolErrorDetail.ToResultError(exception, "ctx"), Is.SameAs(error));
+        Assert.That(ToolErrorDetail.ToErrorMessage(exception, "ctx"), Is.EqualTo(error.Message));
     }
 }

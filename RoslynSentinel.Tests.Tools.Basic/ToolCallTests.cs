@@ -41,6 +41,22 @@ public class ToolCallTests
     }
 
     [Test]
+    [Description("A ResultErrorException thrown by the call carries its finished ResultError to the wire unchanged")]
+    public async Task CarriedError_ReachesWireUnchanged()
+    {
+        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+
+        var result = await ToolCall.RunAsync<string>(
+            "test_tool",
+            NullLogger.Instance,
+            () => throw new ResultErrorException(error));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData, Is.SameAs(error));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+    }
+
+    [Test]
     [Description("An unexpected exception thrown by the call is reported with the generic Exception code")]
     public async Task UnexpectedException_IsException()
     {
