@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-16 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282, adc2ee06, 66baa9b2, 562b1fe2).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-19 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282, adc2ee06, 66baa9b2, 562b1fe2, 13e2e819, 33381a3e, ee19aa35).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -350,6 +350,7 @@ change to the wire shape. Exceptions to the design checklist: none.
   `LargeResultMissTests`, `ResidualMentionDetailPagingTests` and the standard test set pass unchanged.
 - Defaults: bodies move as they are.
 - Effort: M
+- Done: 13e2e819 (`MoveMember` refused; bodies retyped and compared with the removed lines)
 
 ### Step 18 - Convert the rest of `WorkspaceReadNavigationService`
 - Files: the service; `WorkspaceReadNavigationTools`, `WorkspaceTools`;
@@ -360,6 +361,7 @@ change to the wire shape. Exceptions to the design checklist: none.
   contains a throw.
 - Done when: `Build` 0 errors; the file leaves the baseline; standard test set passes.
 - Effort: M
+- Done: 33381a3e
 
 ### Step 19 - Convert `WorkspaceFileEditService`
 - Files: the service; `WorkspaceTools`, `EditSnippetsTools`; `RoslynSentinel.Common/Snippets/ReplaceSnippetResult.cs`
@@ -367,6 +369,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Effect, change, defaults: as Step 11. `ReplaceSnippetResult` implements `IHasResponseHints` (`[JsonIgnore]` member).
 - Done when: `Build` 0 errors; the file leaves the baseline; standard test set passes.
 - Effort: M
+- Done: ee19aa35
 
 ### Step 20 - Convert `WholeFileWriteService`, `MoveFileCopyAndObsolete`
 - Files: those two; `WholeFileWriteTools`
