@@ -110,8 +110,9 @@ public static class SequenceMessages
     /// The <see cref="ResultPager"/> Fit counterpart of <see cref="MarkPartialPage"/>: any cut under <c>successData</c> sets
     /// <c>successData.readScope.isComplete</c> to false. Where a <c>source</c> string was cut, the object holding it is marked
     /// too (its <c>isComplete</c> and its <c>readScope</c>) and the returned line range is narrowed to the kept lines (removed
-    /// when none were kept). A holder with its own <c>isComplete</c> (a member view) keeps <c>startLine</c>/<c>endLine</c>,
-    /// which there are the member's extent, not the returned range. Nothing is added.
+    /// when none were kept). A holder with its own <c>isComplete</c> (a member view) keeps <c>memberStartLine</c>/
+    /// <c>memberEndLine</c>, the member's extent; its <c>returnedStartLine</c>/<c>returnedEndLine</c>, when present, are
+    /// narrowed instead. Nothing is added.
     /// </summary>
     /// <param name="fitted">The fitted copy of the envelope; it is modified.</param>
     /// <param name="omitted">The cuts that produced it.</param>
@@ -152,6 +153,7 @@ public static class SequenceMessages
             if (holder.ContainsKey("isComplete"))
             {
                 MarkIncomplete(holder);
+                NarrowRange(holder, "returnedStartLine", "returnedEndLine", offset: 0, part.Returned, chunked: false);
             }
             else
             {

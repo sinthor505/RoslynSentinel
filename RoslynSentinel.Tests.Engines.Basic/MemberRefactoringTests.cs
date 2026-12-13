@@ -290,8 +290,8 @@ public enum ToolScope
         Assert.That(info.Source, Does.StartWith("/// <summary>d</summary>"));
         Assert.That(info.Source, Does.Contain("[Obsolete]"));
         Assert.That(info.Source, Does.Contain("public string Name { get; set; } = \"x\";"));
-        Assert.That(info.StartLine, Is.EqualTo(3));
-        Assert.That(info.EndLine, Is.EqualTo(5));
+        Assert.That(info.MemberStartLine, Is.EqualTo(3));
+        Assert.That(info.MemberEndLine, Is.EqualTo(5));
         Assert.That(info.IsComplete, Is.True);
     }
 
@@ -322,8 +322,8 @@ public enum ToolScope
         Assert.That(info.Source, Does.Contain("return sum;"));
         Assert.That(info.Source.TrimEnd(), Does.EndWith("}"));
         Assert.That(info.Source, Does.Not.Contain("Other"));
-        Assert.That(info.StartLine, Is.EqualTo(3));
-        Assert.That(info.EndLine, Is.EqualTo(7));
+        Assert.That(info.MemberStartLine, Is.EqualTo(3));
+        Assert.That(info.MemberEndLine, Is.EqualTo(7));
         Assert.That(info.IsComplete, Is.True);
     }
 
@@ -379,7 +379,7 @@ public enum ToolScope
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
-        Assert.That(info.StartLine, Is.EqualTo(1));
+        Assert.That(info.MemberStartLine, Is.EqualTo(1));
     }
 
     [Test]
@@ -404,7 +404,7 @@ public enum ToolScope
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("method"));
-        Assert.That(info.StartLine, Is.EqualTo(3));
+        Assert.That(info.MemberStartLine, Is.EqualTo(3));
     }
 
     [Test]
@@ -425,7 +425,7 @@ public enum ToolScope
 
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified));
         Assert.That(info!.Kind, Is.EqualTo("class"));
-        Assert.That(info.StartLine, Is.EqualTo(1));
+        Assert.That(info.MemberStartLine, Is.EqualTo(1));
     }
 
     [Test]
@@ -541,7 +541,7 @@ public class C
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.Source, Does.Contain("string s"));
         Assert.That(info.Source, Does.Not.Contain("int x"));
-        Assert.That(info.StartLine, Is.EqualTo(4));
+        Assert.That(info.MemberStartLine, Is.EqualTo(4));
     }
 
     private const string OverloadedRunSource = """
@@ -1223,7 +1223,7 @@ public class C
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.Kind, Is.EqualTo("enumMember"));
         Assert.That(info.Source, Is.EqualTo("Green = 2"));
-        Assert.That(info.StartLine, Is.EqualTo(4));
+        Assert.That(info.MemberStartLine, Is.EqualTo(4));
     }
 
     [Test]
@@ -1241,8 +1241,8 @@ public class C
         Assert.That(outcome, Is.EqualTo(EditOutcome.Modified), message);
         Assert.That(info!.IsComplete, Is.False);
         Assert.That(info.Source.Split('\n'), Has.Length.EqualTo(200));
-        Assert.That(info.StartLine, Is.EqualTo(5));
-        Assert.That(info.EndLine, Is.EqualTo(5 + 250 - 1));
+        Assert.That(info.MemberStartLine, Is.EqualTo(5));
+        Assert.That(info.MemberEndLine, Is.EqualTo(5 + 250 - 1));
     }
 
     [Test]

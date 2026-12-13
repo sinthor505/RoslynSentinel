@@ -34,7 +34,7 @@ public class WorkspaceReadNavigationTools
     [McpServerTool(Name = "GetMethodSource", ReadOnly = true)]
     [Produces(DataTag.SourceCode)]
     // hint-ok: const [Description] text cannot call ToolCallHint; names the continuation call for a cut method read
-    [Description("Returns a method's or constructor's full source text and attributes. For a constructor, pass the class name. If readScope.continuationOffset is set, continue with ReadFile(startLine: that value).")]
+    [Description("Returns a method's or constructor's full source text and attributes. For a constructor, pass the class name. If readScope.continuationOffset is set, continue with ReadFile(startLine: that value, endLine: readScope.returnedFromLine + readScope.lineCount - 1).")]
     public Task<SentinelCallToolResult<MethodSourceResult, ResultError>> GetMethodSourceTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath, [Consumes(DataTag.MethodName, required: true)][Description(ToolParams.MethodNameWithSignature)] string methodName,

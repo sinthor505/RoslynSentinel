@@ -129,7 +129,7 @@ public class MemberLocalFunctionViewTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var member = ((MemberSourceViewResult)result.SuccessData!).Member;
         Assert.That(member.Kind, Is.EqualTo("localFunction"));
-        Assert.That(member.StartLine, Is.EqualTo(5));
+        Assert.That(member.MemberStartLine, Is.EqualTo(5));
         Assert.That(member.Source, Does.Contain("void Helper()"));
     }
 

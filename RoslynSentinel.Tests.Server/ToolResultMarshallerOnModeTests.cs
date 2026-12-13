@@ -647,18 +647,21 @@ public class ToolResultMarshallerOnModeTests
         var result = new SentinelCallToolResult<object>
         {
             IsError = false,
-            SuccessData = new { member = new { source, startLine = 10, endLine = 1509, isComplete = true } },
+            SuccessData = new { member = new { source, memberStartLine = 10, memberEndLine = 1509, returnedStartLine = 10, returnedEndLine = 1509, isComplete = true } },
         };
 
         var marshalled = JsonNode.Parse((string)(await MarshalAsync(On(_root), result))!)!.AsObject();
 
         Assert.That(marshalled["largeResult"]!["omitted"]!.AsArray(), Is.Not.Empty, "fixture sanity: Fit cut the nested source");
         JsonNode member = marshalled["successData"]!["member"]!;
+        int kept = marshalled["largeResult"]!["omitted"]![0]!["returned"]!.GetValue<int>();
         using (Assert.EnterMultipleScope())
         {
             Assert.That(member["isComplete"]!.GetValue<bool>(), Is.False);
-            Assert.That(member["startLine"]!.GetValue<int>(), Is.EqualTo(10));
-            Assert.That(member["endLine"]!.GetValue<int>(), Is.EqualTo(1509));
+            Assert.That(member["memberStartLine"]!.GetValue<int>(), Is.EqualTo(10));
+            Assert.That(member["memberEndLine"]!.GetValue<int>(), Is.EqualTo(1509));
+            Assert.That(member["returnedStartLine"]!.GetValue<int>(), Is.EqualTo(10));
+            Assert.That(member["returnedEndLine"]!.GetValue<int>(), Is.EqualTo(9 + kept));
         }
     }
 

@@ -13,8 +13,9 @@ namespace RoslynSentinel.Services.Basic.FileEdits;
 internal static class MemberSourcePaging
 {
     /// <summary><paramref name="member"/> as one page. NextStartLine is set when the budget cuts the source here or the
-    /// engine's line cap already did; Member.EndLine stays the member's real last line. A first line over the budget is
-    /// returned alone with <see cref="ReadNotice.LineExceedsBudget"/>.</summary>
+    /// engine's line cap already did, together with Member.ReturnedStartLine/ReturnedEndLine; Member.MemberEndLine stays
+    /// the member's real last line. A first line over the budget is returned alone with
+    /// <see cref="ReadNotice.LineExceedsBudget"/>.</summary>
     public static MemberSourceViewResult ToViewResult(SymbolNavigationEngine.MemberSourceInfo member, string? message, string filePath)
     {
         var (source, count, cut, longLine) = FitSource(member.Source, 1024 + ContentBudget.WireLength(message ?? string.Empty));
@@ -23,11 +24,17 @@ internal static class MemberSourcePaging
             member = member with { Source = source, IsComplete = false };
         }
 
-        int? nextStartLine = member.IsComplete ? null : member.StartLine + count;
+        int? nextStartLine = null;
+        if (!member.IsComplete)
+        {
+            member = member with { ReturnedStartLine = member.MemberStartLine, ReturnedEndLine = member.MemberStartLine + count - 1 };
+            nextStartLine = member.MemberStartLine + count;
+        }
+
         List<OtherDataItem> notes = message is null ? [] : [new OtherDataItem("MemberSource", message)];
         if (longLine)
         {
-            notes.Add(LongLineItem(filePath, member.StartLine, nextStartLine, member.EndLine));
+            notes.Add(LongLineItem(filePath, member.MemberStartLine, nextStartLine, member.MemberEndLine));
         }
 
         return new MemberSourceViewResult(member, NextStartLine: nextStartLine, Notice: longLine ? ReadNotice.LineExceedsBudget : null)

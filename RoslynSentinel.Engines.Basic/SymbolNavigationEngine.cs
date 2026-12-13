@@ -2466,11 +2466,19 @@ public class SymbolNavigationEngine
 
     /// <summary>
     /// One member's declaration as written (leading doc comment, attributes, body/initializer),
-    /// as returned by GetMemberSourceAsync. StartLine/EndLine are 1-based; EndLine is the member's
-    /// real last line even when Source was truncated (IsComplete == false).
+    /// as returned by GetMemberSourceAsync. MemberStartLine/MemberEndLine are the 1-based extent of
+    /// the member, unchanged when Source was truncated (IsComplete == false).
     /// </summary>
-    public record MemberSourceInfo(string? Name, string Kind, string Source, int StartLine, int EndLine, bool IsComplete)
+    public record MemberSourceInfo(string? Name, string Kind, string Source, int MemberStartLine, int MemberEndLine, bool IsComplete)
     {
+        /// <summary>First file line in Source; set only when Source was cut.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? ReturnedStartLine { get; init; }
+
+        /// <summary>Last file line in Source; set only when Source was cut.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public int? ReturnedEndLine { get; init; }
+
         /// <summary>The automatic pick of a type over other declarations of the name; null when there was none.</summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public SelectionFact? Selection { get; init; }
@@ -2561,7 +2569,7 @@ public class SymbolNavigationEngine
     /// no candidate is refused (NotFound, listing the types that declare the member). Unlike remove/replace, an overloaded name with no
     /// contextSnippet is reported as Ambiguous rather than silently resolved to the first overload,
     /// since a read that returns the wrong overload is worse than an error. Output is capped at
-    /// 200 lines; past the cap Source is the first 200 lines, IsComplete is false, and EndLine is
+    /// 200 lines; past the cap Source is the first 200 lines, IsComplete is false, and MemberEndLine is
     /// still the member's real last line so a follow-up file-read call is one precise call.
     /// callingTool names the tool whose ambiguity text is built: "Member" (default) or "ReadFile" (its memberName read).
     /// </summary>

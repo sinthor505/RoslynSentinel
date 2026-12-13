@@ -94,7 +94,6 @@ Committed, not started.
 - [OPEN] Dead code and small server-state defects (2026-12-12) - unused members and forwarders, halted sessions cannot page results, tab state loses toolset names; effort M - [finding W19](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Small capability gaps (2026-12-12) - InlineParameter unimplemented, MoveFile cannot move a test project folder, attribute usage rows and variable trace skip some declarations, new file in a multi-targeted project; effort M - [finding W20](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Design: `Member` replaces a whole type without silently dropping members (2026-12-12) - three journal hits, each needed a workaround; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
-- [READY] Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
 - [OPEN] Hook rule for shell delete of a tracked file (2026-12-12) - `enforce-dogfood.ps1` blocks no `rm`/`Remove-Item`/`del` of a tracked file although CLAUDE.md forbids it (`// TODO:` in the hook); effort S
 - [OPEN] RunTest repeats the zero-match sentence (2026-12-12) - it appears in `successData.detail`, in each `projectSummaries[].detail` and in the zero-match hint (`// TODO:` in `TestRunEngine.RunAsync`); effort S - [plan](plans/closed/plan_build_runtest_result_dtos.md) D11
 

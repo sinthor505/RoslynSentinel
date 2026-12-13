@@ -334,7 +334,7 @@ public class WorkspaceTools
     [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "ReadFile", ReadOnly = true)]
     [Produces(DataTag.SourceCode)]
-    [Description("Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. To read a single member, pass memberName (optionally containerName). A long read stops at a whole line and returns nextStartLine; pass it as startLine to continue.")]
+    [Description("Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. To read a single member, pass memberName (optionally containerName). A long read stops at a whole line and returns nextStartLine; continue with startLine set to it and endLine set to where to stop (the same endLine, or member.memberEndLine after memberName).")]
     public Task<SentinelCallToolResult<object>> ReadFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Consumes(DataTag.SourceFilepath, required: true)] string filePath,

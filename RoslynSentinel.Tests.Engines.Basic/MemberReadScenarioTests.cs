@@ -83,7 +83,7 @@ public class MemberReadScenarioTests
         var info = await ReadAsync(source, PreferredTarget.@class);
 
         Assert.That(info.Kind, Is.EqualTo("class"));
-        Assert.That(info.StartLine, Is.EqualTo(1));
+        Assert.That(info.MemberStartLine, Is.EqualTo(1));
         Assert.That(info.Selection?.Rule, Is.EqualTo(SelectionRules.TypeOverMembers));
         Assert.That(info.Selection!.Others, Has.Count.EqualTo(1));
     }

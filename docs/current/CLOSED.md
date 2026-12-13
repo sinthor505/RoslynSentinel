@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Member view range fields - resolved (2026-12-13)
+
+Member view range fields (2026-12-12) - add `returnedStartLine`/`returnedEndLine` when cut, rename to `memberStartLine`/`memberEndLine`, and `ReadFile`/`GetMethodSource` descriptions say to pass `endLine` when continuing; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist #14; member.memberStartLine/memberEndLine replace startLine/endLine, returnedStartLine/returnedEndLine added when the source is cut, ReadFile/Member/GetMethodSource descriptions name the endLine to pass; MemberSourcePagingTests, ToolResultMarshallerOnModeTests; tool surface goldens regenerated (also picks up the SemanticFindReplace description from 222e3c19)
+
 ## StopServer with default keepToolsets lost an enabled toolset - resolved (2026-12-13)
 
 `StopServer` with default `keepToolsets` lost a toolset enabled by `McpToolsetControl` (2026-12-12) - check the probe's `launch.log` and `StopServer` text first (a server without `--tab-state-dir` saves nothing), add a test and fix only if it reproduces, and correct the `EnabledToolSetsChanged` comment in `ServiceRegistrationExtensionsBasic.cs` (the code uses `RuntimeNamesChanged`); effort S
