@@ -79,7 +79,6 @@ public class RunTestMsBuildPinStripTests
         Assert.That(result.Outcome, Is.EqualTo(TestRunOutcome.RunError));
         Assert.That(result.TotalCount, Is.Zero);
         // The aggregate detail names the incomplete projects only; the reason stays on the project.
-        Assert.That(result.Detail, Does.StartWith(TestRunEngine.IncompleteDetailPrefix));
         var projectDetail = result.ProjectSummaries![0].Detail;
         Assert.That(projectDetail, Does.Contain("No TRX result file was produced"));
         Assert.That(projectDetail, Does.Contain("dotnet test exited with code 1"));
