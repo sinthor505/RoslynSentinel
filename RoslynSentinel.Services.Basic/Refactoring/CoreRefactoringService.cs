@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.OperationLedger;

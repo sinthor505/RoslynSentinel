@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 
 namespace RoslynSentinel.Common.OperationLedger;

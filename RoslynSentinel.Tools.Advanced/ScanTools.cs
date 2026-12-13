@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.AnalyzerRules;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Advanced;

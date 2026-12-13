@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;

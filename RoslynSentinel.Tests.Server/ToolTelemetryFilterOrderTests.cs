@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Server.Advanced;

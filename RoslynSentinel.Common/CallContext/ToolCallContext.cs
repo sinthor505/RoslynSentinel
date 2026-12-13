@@ -2,7 +2,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallContext;
 
 /// <summary>
 /// Identity and start state of the current tool call. Set once per call by the outermost request filter, read at

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Services.Basic.GitOps;

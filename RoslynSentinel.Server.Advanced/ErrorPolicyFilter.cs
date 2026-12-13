@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Server.Advanced;

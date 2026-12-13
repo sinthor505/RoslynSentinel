@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;

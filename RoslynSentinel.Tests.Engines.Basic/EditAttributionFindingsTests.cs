@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

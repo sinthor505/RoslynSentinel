@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.OperationLedger;

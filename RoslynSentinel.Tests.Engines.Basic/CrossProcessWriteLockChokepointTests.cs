@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;

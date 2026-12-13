@@ -17,7 +17,7 @@ public static class TestHostAmbientDefaults
     /// </summary>
     public static void Apply()
     {
-        RoslynSentinel.Common.ToolCallTranscript.UseTestHostDefaults();
+        RoslynSentinel.Common.CallContext.ToolCallTranscript.UseTestHostDefaults();
         RoslynSentinel.Engines.Basic.SolutionRestore.AmbientRestore = RoslynSentinel.Engines.Basic.SolutionRestore.NoOpRestoreForTests;
     }
 }

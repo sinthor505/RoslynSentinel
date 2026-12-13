@@ -9,6 +9,7 @@
 // existing file also write a disk copy; the fake applies in memory only, so the outcome is read from the workspace.
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;

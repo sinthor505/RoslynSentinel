@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-3 done (75dbe876, 2c964eb9, ec38679c).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-4 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -182,6 +182,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Done when: `Build` 0 errors; ratchets green.
 - Defaults: a type name found in persisted JSON is a RESCOPE.
 - Effort: S
+- Done: ebf1eb01
 
 ### Step 5 - CallContext
 - Files: `ToolCallContext`, `ToolCallEchoOptions`, `ToolCallReason`, `ToolCallTranscript` (all `.cs`); baselines.

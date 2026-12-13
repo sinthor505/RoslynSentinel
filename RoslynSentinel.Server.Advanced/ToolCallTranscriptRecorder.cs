@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 
 namespace RoslynSentinel.Server.Advanced;
 

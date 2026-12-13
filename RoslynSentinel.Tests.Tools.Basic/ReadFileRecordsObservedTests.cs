@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Tests.Fakes;

@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ErrorPolicy;
@@ -1077,7 +1078,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                     toolCallId = ToolCallEcho.NewToolCallId();
                     // The same id reaches the tool (ToolCallContext is set by the identity filter just outside this one), so a commit
                     // trailer can carry the id the response echoes. Assigned even when the echo is off.
-                    RoslynSentinel.Common.ToolCallContext.Current?.AssignToolCallId(toolCallId);
+                    RoslynSentinel.Common.CallContext.ToolCallContext.Current?.AssignToolCallId(toolCallId);
                 }
                 catch (Exception ex)
                 {
@@ -1086,7 +1087,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                 }
 
                 var echoEnabled = context.Server.Services?.GetService<ToolCallEchoSettings>()?.Enabled
-                    ?? RoslynSentinel.Common.ToolCallEchoOptions.Enabled;
+                    ?? RoslynSentinel.Common.CallContext.ToolCallEchoOptions.Enabled;
                 if (!echoEnabled || toolCallId is null)
                 {
                     return await next(context, cancellationToken);

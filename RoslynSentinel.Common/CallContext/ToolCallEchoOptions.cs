@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallContext;
 
 /// <summary>
 /// Startup switch for the <c>toolCall</c> echo that the outermost call-tool filter stamps onto

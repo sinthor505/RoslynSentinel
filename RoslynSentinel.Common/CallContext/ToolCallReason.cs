@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.CallContext;
 
 /// <summary>
 /// Wraps a tool call's mandatory <c>reason</c> string so it can't be silently swapped with an

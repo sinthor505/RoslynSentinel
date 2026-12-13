@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Services.Basic.FileEdits;

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Refactoring;

@@ -1,4 +1,5 @@
 using System.Text;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;

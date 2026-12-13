@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.CallContext;
+
 namespace RoslynSentinel.Common.OperationLedger;
 
 public static class EditAttributionFindings

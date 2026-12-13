@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;

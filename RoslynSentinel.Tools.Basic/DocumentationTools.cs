@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 
 using Microsoft.Extensions.Logging;

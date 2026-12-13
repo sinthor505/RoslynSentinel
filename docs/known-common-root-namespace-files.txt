@@ -72,10 +72,6 @@ RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/TabToolsetState.cs
 RoslynSentinel.Common/ToolAllowList.cs
-RoslynSentinel.Common/ToolCallContext.cs
-RoslynSentinel.Common/ToolCallEchoOptions.cs
-RoslynSentinel.Common/ToolCallReason.cs
-RoslynSentinel.Common/ToolCallTranscript.cs
 RoslynSentinel.Common/ToolEnums.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolException.cs
