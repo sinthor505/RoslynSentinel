@@ -162,7 +162,7 @@ public class McpServerStatusGitBackendTests
     }
 
     [Test]
-    public void SlowNativeProbe_StatusReturnsWarmingWithinTheBound_ThenTheRealResult()
+    public void BlockedWarmup_StatusReturnsWarmingAfterItsWait_ThenTheRealResult()
     {
         var gate = new TaskCompletionSource();
         var warmup = new GitBackendWarmup(() => { gate.Task.Wait(); return "v-slow"; }, _ => "ok", NewReader());
@@ -171,10 +171,14 @@ public class McpServerStatusGitBackendTests
             warmup.Start();
             var timer = Stopwatch.StartNew();
 
-            var block = StatusBlock(warmup);
+            // The probe stays gated until the finally block, so a status call that returns at all (with
+            // "warming") proved it did not wait for the probe. The 30 s ceiling only catches a hang; a tight
+            // wall-clock bound flaked under parallel load (10.4 s against the old 4 s bound).
+            var statusTask = Task.Run(() => StatusBlock(warmup));
+            Assert.That(statusTask.Wait(TimeSpan.FromSeconds(30)), Is.True, "McpServerStatus must not block until the probe finishes");
+            var block = statusTask.Result;
 
             timer.Stop();
-            Assert.That(timer.Elapsed, Is.LessThan(TimeSpan.FromSeconds(4)), "McpServerStatus must not block past its bound");
             Assert.That(timer.Elapsed, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(1)), "the status waits for the warmup before it gives up");
             Assert.That(block.ActiveBackend, Is.EqualTo("warming"));
             Assert.That(block.NativeLoad, Is.EqualTo("warming"));
