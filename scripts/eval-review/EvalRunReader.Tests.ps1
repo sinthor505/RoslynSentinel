@@ -82,6 +82,8 @@ try {
     Assert-That ($hinted.Message -ceq "Build hint-a`nhint-b`ndetail-x" -and $null -eq $hinted.ErrorData) 'PayloadOnly: Message joins hints (tool and text) and detail'
     $hintOnly = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"hints":[{"kind":"caveat","text":"hint-b"}],"successData":{}}'
     Assert-That ($hintOnly.Message -ceq 'hint-b') 'PayloadOnly: without detail Message is the hints'
+    $redBuild = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"hints":[{"kind":"caveat","text":"hint-b"}],"successData":{"detail":"detail-x","errorSummary":[{"diagnosticId":"CS1002","messageTemplate":"template-a"},{"diagnosticId":"CS1585","messageTemplate":"template-b"}]}}'
+    Assert-That ($redBuild.Message -ceq "hint-b`ndetail-x`nCS1002 template-a`nCS1585 template-b") 'PayloadOnly: Message lists errorSummary ids and messages'
     $detailed = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"successData":{"detail":"detail-x"}}'
     Assert-That ($detailed.Message -ceq 'detail-x') 'PayloadOnly: without hints Message is successData.detail'
     $passing = ConvertFrom-EvalToolResult -ResultJson '{"isError":false,"successData":{"detail":"detail-x"}}'

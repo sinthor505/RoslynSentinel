@@ -121,11 +121,15 @@ function ConvertTo-EvalShapeResult($Object) {
         $result.ErrorData = $errorData
     }
     elseif ($isError -eq $true) {
-        # A failure carried in the payload alone: the hints say what to do and successData.detail says what failed.
+        # A failure carried in the payload alone: the hints say what to do, successData.detail and errorSummary say what failed.
         $lines = @(Get-EvalProperty $Object 'hints' | Where-Object { Test-EvalValue (Get-EvalProperty $_ 'text') } |
             ForEach-Object { (@((Get-EvalProperty $_ 'tool'), (Get-EvalProperty $_ 'text')) | Where-Object { Test-EvalValue $_ }) -join ' ' })
-        $detail = Get-EvalProperty (Get-EvalProperty $Object 'successData') 'detail'
+        $successData = Get-EvalProperty $Object 'successData'
+        $detail = Get-EvalProperty $successData 'detail'
         if (Test-EvalValue $detail) { $lines += $detail }
+        $lines += @(Get-EvalProperty $successData 'errorSummary' | ForEach-Object {
+                (@((Get-EvalProperty $_ 'diagnosticId'), (Get-EvalProperty $_ 'messageTemplate')) | Where-Object { Test-EvalValue $_ }) -join ' '
+            } | Where-Object { Test-EvalValue $_ })
         if ($lines.Count -gt 0) { $result.Message = $lines -join "`n" }
     }
     return $result
