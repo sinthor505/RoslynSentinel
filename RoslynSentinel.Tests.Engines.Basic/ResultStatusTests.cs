@@ -373,17 +373,15 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void TypeHierarchyReport_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
+    public void TypeHierarchyReport_IsSuccess_AndSerializationHasNoStatusFields()
     {
-        IOperationResult ok = new TypeHierarchyReport { TypeName = "T" };
-        IOperationResult bad = new TypeHierarchyReport { Error = "boom" };
+        var report = new TypeHierarchyReport { TypeName = "T" };
+        IOperationResult result = report;
 
-        Assert.That(ok.IsError, Is.False);
-        Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(bad.IsError, Is.True);
-        Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
+        Assert.That(result.IsError, Is.False);
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
 
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((TypeHierarchyReport)bad));
+        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(report));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
         Assert.That(rootProperties, Does.Not.Contain("IsError"));
         Assert.That(rootProperties, Does.Not.Contain("Status"));

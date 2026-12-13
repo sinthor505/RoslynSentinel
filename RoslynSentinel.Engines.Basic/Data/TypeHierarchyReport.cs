@@ -18,23 +18,14 @@ public record TypeHierarchyReport : IOperationResult, IOtherDataResult, RoslynSe
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 
+    // Always Success: GetTypeHierarchyAsync throws on a missing type.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsError => Error is not null;
+    public ResultStatus Status => ResultStatus.Success;
 
+    // Declared, not inherited: OperationResultCodeSweepTests requires every implementer outside its allowlist to declare one.
     [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
+    public string? Code => null;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Message => Error;
-
-    // TODO: Error is never set since GetTypeHierarchyAsync throws on a missing type; drop it with the IOperationResult members.
-    public string? Error
-    {
-        get; init;
-    }
     public string TypeName { get; init; } = "";
     public string? BaseClass
     {

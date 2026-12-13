@@ -219,7 +219,6 @@ public class Circle : BaseShape { public override double Area() => 3.14; }";
 
         var report = await _symbolNavigationEngine.GetTypeHierarchyAsync("Circle");
 
-        Assert.That(report.Error, Is.Null, $"Should not error: {report.Error}");
         Assert.That(report.TypeName, Does.Contain("Circle"));
         Assert.That(report.BaseClass, Does.Contain("BaseShape"),
             "Direct base class should be BaseShape");
@@ -241,7 +240,6 @@ public class LazyWorker : IWorker { public void Work() {} }";
 
         var report = await _symbolNavigationEngine.GetTypeHierarchyAsync("IWorker");
 
-        Assert.That(report.Error, Is.Null, $"Should not error: {report.Error}");
         Assert.That(report.IsInterface, Is.True);
         Assert.That(report.ImplementingTypes.Any(e => e.TypeName.Contains("HardWorker")), Is.True,
             "HardWorker should be listed as implementing IWorker");
@@ -266,7 +264,6 @@ public class LazyWorker : IWorker { public void Work() {} }";
         SetSource(src, "Abs.cs");
         var report = await _symbolNavigationEngine.GetTypeHierarchyAsync("AbstractBase");
 
-        Assert.That(report.Error, Is.Null);
         Assert.That(report.IsAbstract, Is.True);
     }
 
