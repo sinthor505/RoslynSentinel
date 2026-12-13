@@ -231,6 +231,15 @@ Done via Haiku 5.5 implementer (A1, A2, A3, cap fix) and test-writer. Defects 2-
 - Remaining leftover: the Member/UsingDirective tool wrappers do not expose autoStage, so the autoStage:false cases are reachable only through the Service classes (answers the "Unchecked" item above).
 - Full suite 2026-10-15: 4469 tests, 1 failure (T5_GetLargeResult_ReadsFile_PagingWorks_TotalRecordsMatchesT4 NullReferenceException, pre-existing, see plan_scoped_operation_ledger.md).
 
+## Decisions (todo review 2026-12-12)
+
+- **Closing this plan (READY):** check the leftovers nobody has verified (the Step 4 codes for
+  RetryFailedChanges, InlineClass and SyncTypeAndFilename and the "not found or" message split; Slice B; the
+  2026-11-09 throw-migration markers; the 2026-11-13 `Exception` re-measure), fix or record each, then close
+  the plan and keep one PARKED TODO line for the `CodeTransformTools` conversion. Why: the plan is nearly done
+  and its Status line cites a TODO entry that does not exist. Check: the plan is in `plans/closed/` and every
+  leftover has an outcome.
+
 ## Decisions (todo review 2026-11-08)
 
 - Step 4 leftovers: fix the 4 tool-layer codes (DeleteFile ~133 and RetryFailedChanges ~376 to NotFound, InlineClass ~319 to NotFound, SyncTypeAndFilename ~1447 to TargetIneligible) and also split the 4 conflated engine "not found or" messages (READY). Why: the owner wants Step 4 finished rather than recorded as known. Check: one test per code; no "not found or" text left.

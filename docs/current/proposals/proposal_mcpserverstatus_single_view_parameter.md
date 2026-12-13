@@ -77,6 +77,12 @@ reaches the server: `McpServerStatus(settings: all)` worked from a session whose
   owns it is undecided (not traced).
 - Whether the old parameters stay hidden-but-bound for a fixed period or until a named eval run shows no use.
 
+## Decisions (todo review 2026-12-12)
+
+- **Short response for the worktree run check:** a `summary` value of `view` (build identity and `solutionPath`),
+  not a separate `summaryOnly` flag. Why: the flag would add a parameter this proposal removes. Check:
+  `McpServerStatus(view: "summary")` returns build identity and `solutionPath` without tool telemetry.
+
 ## Cost / risk
 
 - C#: `toolListing` appears in 8 files (41 hits; 24 in `Tests.Tools.Basic/McpServerStatusToolListingTests.cs`),

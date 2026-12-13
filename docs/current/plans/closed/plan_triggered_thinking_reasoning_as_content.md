@@ -391,6 +391,13 @@ ReasoningReplayPolicy.cs 239. Registry plan closed (ThinkingOptions Step 15 done
 
 Open: none (phase 6/7).
 
+## Decisions (todo review 2026-12-12)
+
+- **Transcript `ToolResultFormat`:** type it as the existing enum now, still writing the lowercase strings. Why:
+  the plan it waited on is done. Check: `ToolResultFormatRunnerTests` string pins stay green and an old
+  transcript still reads.
+- **`ReasoningReplayMode` record:** dropped. Why: the only reader reads transcripts from PowerShell.
+
 Risks:
 - Q7 User-role notes (malformed-call nudge `ModelAgentRunner.cs:614`, identical-success nudge
   :743-747, loop-assist injection :810 when enabled; role from LoopAssistOptions.InjectionRole, default user) move the
