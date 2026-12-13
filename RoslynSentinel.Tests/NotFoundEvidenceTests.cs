@@ -154,13 +154,18 @@ public class NotFoundEvidenceTests
     }
 
     [Test]
-    public async Task OwnWrite_NoNote_AndNoGitNote()
+    [Category("MessageTextSubject")]
+    public async Task OwnRemovalAlone_OneNote_AndNoGitNote()
     {
         InitRepoWithHead("class Foo { void Bar() { } }");
         File.WriteAllText(Path.Combine(_root, "Foo.cs"), "class Foo { }");
         await WriteBlobAsync("main", "s1", "class Foo { void Bar() { } }");
 
-        Assert.That(Find("Bar", agentId: "main", sessionId: "s1"), Is.Empty);
+        var findings = Find("Bar", agentId: "main", sessionId: "s1");
+
+        Assert.That(findings, Has.Count.EqualTo(1));
+        Assert.That(findings[0].Source, Is.EqualTo("EditAttribution"));
+        Assert.That(findings[0].Message, Does.Not.Contain("HEAD"));
     }
 
     [Test]
@@ -394,11 +399,14 @@ public class NotFoundEvidenceTests
     }
 
     [Test]
-    public async Task AcrossFiles_OwnWrite_NoNote()
+    public async Task AcrossFiles_OwnRemovalAlone_OneNote()
     {
         await WriteBlobForFileAsync("Bar.cs", "main", "s1", DateTime.UtcNow.AddMinutes(-5), "class Bar { void Widget() { } }");
 
-        Assert.That(NotFoundEvidence.FindAcrossFiles(_root, "Widget", false, "main", "s1", DateTime.UtcNow), Is.Empty);
+        var findings = NotFoundEvidence.FindAcrossFiles(_root, "Widget", false, "main", "s1", DateTime.UtcNow);
+
+        Assert.That(findings, Has.Count.EqualTo(1));
+        Assert.That(findings[0].Source, Is.EqualTo("EditAttribution"));
     }
 
     [Test]
@@ -591,5 +599,18 @@ public class NotFoundEvidenceTests
         Assert.That(findings, Has.Count.EqualTo(1));
         Assert.That(findings[0].Message, Does.Contain("own_tool").And.Contain("`a1`").And.Contain("stamped write"));
         Assert.That(findings[0].Message, Does.Not.Contain("older_tool").And.Not.Contain("b7"));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task AcrossFiles_OwnRemovalsDoNotCrowdOutForeignNote()
+    {
+        await WriteBlobForFileAsync("Own.cs", "main", "s1", DateTime.UtcNow.AddMinutes(-2), "class Own { void Widget() { } }");
+        await WriteBlobForFileAsync("Other.cs", "b7", "s1", DateTime.UtcNow.AddMinutes(-5), "class Other { void Widget() { } }");
+
+        var findings = NotFoundEvidence.FindAcrossFiles(_root, "Widget", false, "main", "s1", DateTime.UtcNow, maxNotes: 1);
+
+        Assert.That(findings, Has.Count.EqualTo(1));
+        Assert.That(findings[0].Message, Does.Contain("Other.cs"));
     }
 }

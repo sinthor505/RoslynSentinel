@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## A not-found answer notes the caller's own removal too - resolved (2026-12-13)
+
+A not-found answer notes the caller's own removal too (2026-12-12); effort S - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: punchlist #13; the own-removal note is returned on its own by both the single-file and cross-file lookups (NotFoundEvidence.cs); NotFoundEvidenceTests.OwnRemovalAlone_OneNote_AndNoGitNote, AcrossFiles_OwnRemovalAlone_OneNote, AcrossFiles_OwnRemovalsDoNotCrowdOutForeignNote
+
 ## Close plan_error_codes_follow_cause - resolved (2026-12-13)
 
 Close plan_error_codes_follow_cause (2026-12-12) - check its unverified leftovers, fix or record each, close the plan and keep a PARKED line for the `CodeTransformTools` conversion; effort S - [plan](plans/plan_error_codes_follow_cause.md)
