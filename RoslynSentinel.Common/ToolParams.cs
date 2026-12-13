@@ -18,7 +18,7 @@ public static class ToolParams
         "Runs `dotnet test` on the solution or one project. Returns TotalCount/PassedCount/FailedCount/SkippedCount, a FailureSummary grouping failures by shared cause, and a Results list (resultsType, default failed; capped by maxDetails; OmittedResultCount counts rows beyond it). The run is saved to files (paths in runFiles) that hold the full data; long inline text is cut. Each failed row has className, projectName and detailFile (its message, stack and output). Row output is inline only with includeOutput=true, on failed rows. filter goes to `dotnet test --filter`; an unresolvable filter is a distinct error from zero matches.";
 
     public const string RunTestSuite =
-        "fast (default) skips [Category(\"OutOfProcess\")] fixtures (git/build/test-run/process tests) unless filter is exactly FullyQualifiedName=<one test>; full runs everything - use before committing.";
+        "fast (default) skips [Category(\"OutOfProcess\")] (git/build/process) fixtures unless filter is exactly FullyQualifiedName=<one test>; full adds them (solution-wide about 30 min; run nightly).";
 
     public const string ProjectName =
         "Project name returned by Search(reason: \"<why you call this>\", mode: \"symbol\") in the projectName field. " +
