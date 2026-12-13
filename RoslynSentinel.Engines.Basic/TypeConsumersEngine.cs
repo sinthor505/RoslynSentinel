@@ -86,51 +86,68 @@ public sealed class TypeConsumersEngine
 
         var parallelOptions = new ParallelOptions
         {
-            MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 8),
+            MaxDegreeOfParallelism = Environment.ProcessorCount,
             CancellationToken = cancellationToken,
         };
 
+        // Projects are scanned concurrently; their uses are merged afterwards, serially and in project order.
+        var usesByProject = new HashSet<TypeUse>?[scanProjects.Count];
         var scanned = 0;
-        foreach (var project in scanProjects)
+        var progressGate = new object();
+        await Parallel.ForEachAsync(Enumerable.Range(0, scanProjects.Count), parallelOptions, async (index, token) =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var isDeclaring = project.Id == declaring.Id;
-            var compilation = isDeclaring ? declaringCompilation : await project.GetCompilationAsync(cancellationToken);
+            var project = scanProjects[index];
+            var compilation = project.Id == declaring.Id ? declaringCompilation : await project.GetCompilationAsync(token);
             if (compilation is not null)
             {
-                var uses = await CollectUsesAsync(project, compilation, declaringAssembly, parallelOptions);
-                var isTest = !isDeclaring && (TestProjectDetector.IsTestProject(project) || namedTestProjects.Contains(project.Name));
-                foreach (var use in uses)
-                {
-                    if (!declared.TryGetValue(use.UsedType, out var used))
-                    {
-                        continue;
-                    }
-
-                    if (isDeclaring)
-                    {
-                        if (use.EnclosingType is null)
-                        {
-                            used.UsedByUnattributedCode = true;
-                        }
-                        else if (!string.Equals(use.EnclosingType, use.UsedType, StringComparison.Ordinal))
-                        {
-                            used.UsedByTypes.Add(use.EnclosingType);
-                        }
-                    }
-                    else if (isTest)
-                    {
-                        used.TestConsumers.Add(project.Name);
-                    }
-                    else
-                    {
-                        used.ProductionConsumers.Add(project.Name);
-                    }
-                }
+                usesByProject[index] = await CollectUsesAsync(project, compilation, declaringAssembly, parallelOptions);
             }
 
-            scanned++;
-            progress?.Report(new EngineProgress(scanned, $"Scanned {project.Name} ({scanned} of {scanProjects.Count})", scanProjects.Count));
+            // Counted and reported under one lock so the reported count never goes backwards.
+            lock (progressGate)
+            {
+                scanned++;
+                progress?.Report(new EngineProgress(scanned, $"Scanned {project.Name} ({scanned} of {scanProjects.Count})", scanProjects.Count));
+            }
+        });
+
+        for (var index = 0; index < scanProjects.Count; index++)
+        {
+            if (usesByProject[index] is not { } uses)
+            {
+                continue;
+            }
+
+            var project = scanProjects[index];
+            var isDeclaring = project.Id == declaring.Id;
+            var isTest = !isDeclaring && (TestProjectDetector.IsTestProject(project) || namedTestProjects.Contains(project.Name));
+            foreach (var use in uses)
+            {
+                if (!declared.TryGetValue(use.UsedType, out var used))
+                {
+                    continue;
+                }
+
+                if (isDeclaring)
+                {
+                    if (use.EnclosingType is null)
+                    {
+                        used.UsedByUnattributedCode = true;
+                    }
+                    else if (!string.Equals(use.EnclosingType, use.UsedType, StringComparison.Ordinal))
+                    {
+                        used.UsedByTypes.Add(use.EnclosingType);
+                    }
+                }
+                else if (isTest)
+                {
+                    used.TestConsumers.Add(project.Name);
+                }
+                else
+                {
+                    used.ProductionConsumers.Add(project.Name);
+                }
+            }
         }
 
         var usages = declared.Values
