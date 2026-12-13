@@ -1,6 +1,6 @@
 # Plan: Extract the `Tools.Advanced` logic into seven `*Service` classes (inside `Tools.Advanced`)
 
-**Status:** APPROVED 2026-12-13. Three steps; the owner waived the readiness review for them.
+**Status:** IN PROGRESS 2026-12-13. Step 1 done; Steps 2-3 open. The owner waived the readiness review for them.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
 (part 2: [plan_move_advanced_services_into_services_advanced.md](plan_move_advanced_services_into_services_advanced.md); it also needs
@@ -63,6 +63,8 @@ Run mode: Direct. Three steps in one dependency chain.
 - Done when: commit, counts and any failure are written into this step.
 - Defaults: a failure is recorded, not fixed.
 - Effort: S
+- Done 2026-12-13 on 84224eeb, `suite: fast`, 0 failures (passed/total): Tools.Advanced 228/228, Asyncify 157/157,
+  Harness 985/1023 (38 skipped), Engines.Basic 3526/3529 (3 skipped), Server 1372/1405 (33 skipped).
 
 ### Step 2 - Scan types and descriptors leave `ScanTools`
 - Files: `RoslynSentinel.Tools.Advanced/ScanTools.cs`, `ScanDetectorRuleMap.cs`, new `DetectorId.cs`, `ScanDescriptor.cs`,
