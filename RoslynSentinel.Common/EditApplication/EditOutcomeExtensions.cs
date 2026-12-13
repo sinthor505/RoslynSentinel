@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 public static class EditOutcomeExtensions
 {

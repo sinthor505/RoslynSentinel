@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Common.OperationLedger;
 

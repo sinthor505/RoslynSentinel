@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

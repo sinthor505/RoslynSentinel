@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 

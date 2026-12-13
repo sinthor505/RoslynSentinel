@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.EditApplication;
+
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 using Microsoft.Extensions.Logging.Abstractions;

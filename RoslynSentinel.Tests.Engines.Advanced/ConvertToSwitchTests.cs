@@ -381,7 +381,7 @@ public class ConvertToSwitchTests
         
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 
@@ -413,7 +413,7 @@ public class ConvertToSwitchTests
         
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 
@@ -445,7 +445,7 @@ public class ConvertToSwitchTests
         
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 
@@ -477,7 +477,7 @@ public class ConvertToSwitchTests
         
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
     }
 
@@ -604,7 +604,7 @@ public class ConvertToSwitchTests
         
         var result = await _logicOptimizationEngine.ConvertToSwitchAsync("Test.cs");
         
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.NoCandidatesFound));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.NoCandidatesFound));
         Assert.That(result.UpdatedText, Is.EqualTo(source));
         // The two-branch fixture has no else, so the rewriter leaves it unchanged.
         

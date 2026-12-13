@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -199,7 +200,7 @@ public class MemberSingleDeclarationTests
             Assert.That(gamma, Is.GreaterThan(-1), "Gamma was not added.");
             Assert.That(name, Is.GreaterThan(gamma), "Name must follow Gamma.");
             Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("addMember takes exactly one member per call"));
-            var description = (result.SuccessData as RoslynSentinel.Common.AppliedChangeSummary)?.Description ?? string.Empty;
+            var description = (result.SuccessData as RoslynSentinel.Common.EditApplication.AppliedChangeSummary)?.Description ?? string.Empty;
             Assert.That(description, Does.Not.Contain("addMember takes exactly one member per call"));
             Assert.That(description, Does.Contain("Added 2 members"));
         }

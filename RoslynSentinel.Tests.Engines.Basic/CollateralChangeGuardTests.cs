@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

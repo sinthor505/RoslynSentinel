@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 

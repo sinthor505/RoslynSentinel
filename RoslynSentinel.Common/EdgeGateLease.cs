@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Common;
 

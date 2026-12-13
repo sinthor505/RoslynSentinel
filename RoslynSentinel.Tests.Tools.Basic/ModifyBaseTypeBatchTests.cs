@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;

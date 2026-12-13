@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Tests.Fakes;
 

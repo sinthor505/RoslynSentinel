@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.EditApplication;
+
 namespace RoslynSentinel.Common.Data;
 
 /// <summary>

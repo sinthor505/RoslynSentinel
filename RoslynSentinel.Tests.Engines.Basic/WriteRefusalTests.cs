@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 

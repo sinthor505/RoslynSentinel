@@ -12,7 +12,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Instance form of the validate-then-write-through pattern in <see cref="ValidateAndApplyHelper"/>: validates proposed

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

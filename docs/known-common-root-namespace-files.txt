@@ -2,28 +2,16 @@
 # Shrink-only ratchet for plan_common_family_namespace_sweep (Step 1); enforced by CommonFamilyNamespaceRatchetTests.
 # Remove a line when its file moves to its family folder and namespace. Never add a line.
 RoslynSentinel.Common/ActiveToolSurface.cs
-RoslynSentinel.Common/AppliedChangeSummary.cs
-RoslynSentinel.Common/AppliedEditSpan.cs
-RoslynSentinel.Common/ApplyCancellationTokenToFileResult.cs
-RoslynSentinel.Common/ApplyChangesResult.cs
-RoslynSentinel.Common/ApplyOutcome.cs
 RoslynSentinel.Common/BatchItemFieldAttribute.cs
-RoslynSentinel.Common/CollateralChangeGuard.cs
 RoslynSentinel.Common/CompilationWarmupModels.cs
 RoslynSentinel.Common/CompilationWarmupOptions.cs
 RoslynSentinel.Common/ConsumesAttribute.cs
-RoslynSentinel.Common/ContextHelper.cs
 RoslynSentinel.Common/DataTag.cs
 RoslynSentinel.Common/DetachedPayloads.cs
-RoslynSentinel.Common/DocumentChangeSet.cs
-RoslynSentinel.Common/DocumentEditResult.cs
 RoslynSentinel.Common/DriftMessages.cs
 RoslynSentinel.Common/EdgeGateLease.cs
-RoslynSentinel.Common/EditOutcomeExtensions.cs
 RoslynSentinel.Common/ExternalInputRequiredAttribute.cs
 RoslynSentinel.Common/FailureRouter.cs
-RoslynSentinel.Common/FileLineChange.cs
-RoslynSentinel.Common/FileMoveMemory.cs
 RoslynSentinel.Common/OtherDataItem.cs
 RoslynSentinel.Common/HealthReport.cs
 RoslynSentinel.Common/IBackgroundReloadSource.cs
@@ -54,13 +42,11 @@ RoslynSentinel.Common/OversizeUnitSignal.cs
 RoslynSentinel.Common/PagingHints.cs
 RoslynSentinel.Common/PersistentWorkspaceManager.cs
 RoslynSentinel.Common/ProducesAttribute.cs
-RoslynSentinel.Common/ProjectEditResult.cs
 RoslynSentinel.Common/ReadEnvelope.cs
 RoslynSentinel.Common/ResponseHint.cs
 RoslynSentinel.Common/ResultMarshallerOptions.cs
 RoslynSentinel.Common/ResultPager.cs
 RoslynSentinel.Common/ResultRecordsAttribute.cs
-RoslynSentinel.Common/RoslynFormattingHelper.cs
 RoslynSentinel.Common/SchemaOptions.cs
 RoslynSentinel.Common/SentinelCallToolResult.cs
 RoslynSentinel.Common/SentinelToolFactory.cs
@@ -88,10 +74,6 @@ RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
 RoslynSentinel.Common/ToolsetCatalog.cs
 RoslynSentinel.Common/ToolsetService.cs
-RoslynSentinel.Common/UndoLastOnlyGuard.cs
-RoslynSentinel.Common/ValidateAndApplyHelper.cs
-RoslynSentinel.Common/ValidateAndApplyService.cs
-RoslynSentinel.Common/ValidationEngine.cs
 RoslynSentinel.Common/WirePathOptions.cs
 RoslynSentinel.Common/WirePathRewriter.cs
 RoslynSentinel.Common/Workspace/ReloadTriggerClassifier.cs
@@ -101,5 +83,3 @@ RoslynSentinel.Common/Workspace/WorkspaceFileContent.cs
 RoslynSentinel.Common/Workspace/WorkspaceStatusBuilder.cs
 RoslynSentinel.Common/WorkspaceHealthReport.cs
 RoslynSentinel.Common/WorkspaceReloadFailure.cs
-RoslynSentinel.Common/WriteRefusal.cs
-RoslynSentinel.Common/WriteToolAdviceHelper.cs

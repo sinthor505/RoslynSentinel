@@ -3,6 +3,7 @@ using System.Linq;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Advanced;
 

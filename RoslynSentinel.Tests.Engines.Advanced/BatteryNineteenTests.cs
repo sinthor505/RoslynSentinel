@@ -1,5 +1,6 @@
 // Battery #19 engine tests (split from the GenerationTools battery in Tests.Tools.Advanced).
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Tests.Support;

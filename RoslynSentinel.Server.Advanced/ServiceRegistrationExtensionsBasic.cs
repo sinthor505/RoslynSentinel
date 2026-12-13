@@ -13,6 +13,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;

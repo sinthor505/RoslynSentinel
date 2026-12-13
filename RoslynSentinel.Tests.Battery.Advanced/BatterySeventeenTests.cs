@@ -63,7 +63,7 @@ public class Guard
 
         var result = await _engine.ConvertToNullCoalescingAsync("Guard.cs");
 
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("??"));
     }
 

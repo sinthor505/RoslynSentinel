@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.RoslynFeatures;

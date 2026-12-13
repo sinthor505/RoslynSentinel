@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core.Hints;
 

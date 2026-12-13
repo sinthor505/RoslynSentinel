@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Result of a project- or folder-level edit (create project, split project, namespace-folder preview).

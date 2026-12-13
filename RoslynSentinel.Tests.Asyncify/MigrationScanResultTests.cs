@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Advanced;

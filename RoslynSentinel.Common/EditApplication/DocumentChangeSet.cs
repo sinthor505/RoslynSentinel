@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// A document path -> new full text map. Data, not an outcome: it carries no result or status.

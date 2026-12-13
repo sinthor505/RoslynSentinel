@@ -13,6 +13,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Server;

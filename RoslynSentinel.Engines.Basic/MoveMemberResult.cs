@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 

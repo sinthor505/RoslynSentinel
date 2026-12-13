@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Shared implementation of the validate-then-write-through pattern used by both

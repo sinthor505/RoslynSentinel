@@ -1,6 +1,7 @@
 using NUnit.Framework;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Locking;
 using RoslynSentinel.Common.Paths;
 

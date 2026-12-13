@@ -3,7 +3,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common
+namespace RoslynSentinel.Common.EditApplication
 {
     public enum EditOutcome
     {

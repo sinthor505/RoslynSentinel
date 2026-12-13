@@ -1,6 +1,7 @@
 #pragma warning disable CS8618
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -89,7 +90,7 @@ public class MathHelper
     {
         SetSource("public class Service { public void Go(int a, int[] b) {} }", "Service.cs");
         var result = await _signatureEditEngine.AddRemoveParamsAsync("Service.cs", "Go");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
         Assert.That(result.UpdatedText, Does.Contain("params int[] b"));
     }
 
@@ -110,7 +111,7 @@ public class MathHelper
     {
         SetSource(SimpleSource, "Order.cs");
         var result = await _memberEditEngine.SortMembersAsync("Order.cs", "Order");
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.Modified));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.Modified));
         // Sort key: member kind category, then static first, then name.
         var positions = new[] { "public Order(", "public string CustomerName", "public int OrderId", "GetLabel()", "GetStatus()" }
             .Select(member => result.UpdatedText!.IndexOf(member, StringComparison.Ordinal))
@@ -152,7 +153,7 @@ public class MathHelper
     {
         SetSource(source);
         var result = await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", add);
-        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditOutcome.AlreadyInTargetState));
+        Assert.That(result.Outcome, Is.EqualTo(RoslynSentinel.Common.EditApplication.EditOutcome.AlreadyInTargetState));
         Assert.That(result.Changes, Is.Empty);
     }
 

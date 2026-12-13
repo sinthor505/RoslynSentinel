@@ -7,6 +7,7 @@ using ModelContextProtocol;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;

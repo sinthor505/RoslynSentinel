@@ -50,8 +50,8 @@ public class StaleReadWriteToolsTests
     // The payload is an ApplyChangesResult, or the diff branch's anonymous { result, diff, diffHunkFindings }.
     private static List<RoslynSentinel.Common.OtherDataItem> PayloadOtherData(object? successData)
     {
-        var applied = successData as RoslynSentinel.Common.ApplyChangesResult
-            ?? successData?.GetType().GetProperty("result")?.GetValue(successData) as RoslynSentinel.Common.ApplyChangesResult;
+        var applied = successData as RoslynSentinel.Common.EditApplication.ApplyChangesResult
+            ?? successData?.GetType().GetProperty("result")?.GetValue(successData) as RoslynSentinel.Common.EditApplication.ApplyChangesResult;
         return (applied?.OtherData ?? []).ToList();
     }
 

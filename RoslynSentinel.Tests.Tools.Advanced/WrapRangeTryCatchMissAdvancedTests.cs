@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 

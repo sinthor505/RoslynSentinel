@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// One edit the engine applied to a file: start and length in the PRE-IMAGE text, plus the replacement text (capped).

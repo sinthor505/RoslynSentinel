@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Common.Snippets;
 

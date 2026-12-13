@@ -11,6 +11,7 @@
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Tests;

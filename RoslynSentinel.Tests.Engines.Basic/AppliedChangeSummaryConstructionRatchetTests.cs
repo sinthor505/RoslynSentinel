@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Ratchet for the AppliedChangeSummary factory: fails when a production .cs file other than RoslynSentinel.Common/AppliedChangeSummary.cs
+// Ratchet for the AppliedChangeSummary factory: fails when a production .cs file other than RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 // writes "new AppliedChangeSummary(" directly. Only the factory-free constructor is flagged; AppliedChangeSummary.From(...) fills LineChanges
 // and Findings. Only object-creation nodes are counted, so comments and string literals never match. Baseline is zero allowed files.
 [TestFixture]
@@ -14,7 +14,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 [Category("Ratchet")]
 public class AppliedChangeSummaryConstructionRatchetTests
 {
-    private const string FactoryFile = "RoslynSentinel.Common/AppliedChangeSummary.cs";
+    private const string FactoryFile = "RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs";
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
 

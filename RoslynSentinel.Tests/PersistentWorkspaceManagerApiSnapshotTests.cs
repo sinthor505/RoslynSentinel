@@ -22,7 +22,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
     private static readonly Entry[] ExpectedSurface =
     [
         new("Constructor", ".ctor", "System.Void", "Microsoft.Extensions.Logging.ILogger<RoslynSentinel.Common.IWorkspaceManager>, RoslynSentinel.Common.OperationLedger.IScopedOperationLedger, RoslynSentinel.Common.ActiveToolSurface, RoslynSentinel.Common.RepoQuery.IRepoProbe, RoslynSentinel.Common.Configuration.SentinelConfiguration, RoslynSentinel.Common.IWorkspaceWarmup"),
-        new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.StaleReadPolicy, System.Boolean"),
+        new("Method", "ApplyProposedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.Dictionary<RoslynSentinel.Common.Paths.FilePathWrapper, System.String>, System.Int32, System.Boolean, System.Boolean, System.IProgress<RoslynSentinel.Common.Data.EngineProgress>, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyCollection<RoslynSentinel.Common.Paths.FilePathWrapper>, System.Boolean, System.String, RoslynSentinel.Common.StaleReadPolicy, System.Boolean"),
         new("Method", "CheckBreaker", "RoslynSentinel.Common.Migration.BatchResultSummary", ""),
         new("Method", "CheckRateLimit", "System.String", "System.String, System.Int32"),
         new("Method", "ClearExternalFileChanges", "System.Void", ""),
@@ -67,7 +67,7 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "ResolveFromWire", "RoslynSentinel.Common.Paths.FilePathWrapper", "System.String"),
         new("Method", "ResolveFromWireAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.Lookup.SymbolResolution>", "System.String, System.String, System.Threading.CancellationToken, System.Func<System.String, System.String>"),
         new("Method", "ResolveSymbolAsync", "System.Threading.Tasks.Task<Microsoft.CodeAnalysis.ISymbol>", "RoslynSentinel.Common.Lookup.SymbolHandle, System.Threading.CancellationToken"),
-        new("Method", "RetryFailedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.ApplyChangesResult>", "System.Collections.Generic.List<System.String>, System.Int32, System.Threading.CancellationToken"),
+        new("Method", "RetryFailedChangesAsync", "System.Threading.Tasks.Task<RoslynSentinel.Common.EditApplication.ApplyChangesResult>", "System.Collections.Generic.List<System.String>, System.Int32, System.Threading.CancellationToken"),
         new("Method", "SetTestEditAttributionLedger", "System.Void", "RoslynSentinel.Common.OperationLedger.EditAttributionLedger"),
         new("Method", "SetTestSolution", "System.Void", "Microsoft.CodeAnalysis.Solution"),
         new("Method", "SyncFileFromDiskIfStaleAsync", "System.Threading.Tasks.Task", "RoslynSentinel.Common.Paths.FilePathWrapper, System.Threading.CancellationToken"),

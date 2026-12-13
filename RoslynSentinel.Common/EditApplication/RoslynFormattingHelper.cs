@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 public static class RoslynFormattingHelper
 {

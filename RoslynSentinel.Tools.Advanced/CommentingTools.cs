@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.OperationLedger;

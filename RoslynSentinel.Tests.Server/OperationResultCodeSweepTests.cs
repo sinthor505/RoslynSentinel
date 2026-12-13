@@ -45,7 +45,7 @@ public class OperationResultCodeSweepTests
     private static readonly string[] ResultErrorMemberAllowlist =
     {
         // Common: the validate-then-apply carrier that services turn into an envelope; it is not a wire payload.
-        "RoslynSentinel.Common.ApplyOutcome.Error",
+        "RoslynSentinel.Common.EditApplication.ApplyOutcome.Error",
         // Common: the offload pointer carries the nested error body on purpose (plan_result_envelope_status_rules Step 2).
         "RoslynSentinel.Common.OffloadPointerResult.ErrorData",
         // Engines.Basic: engine-internal records, not wire payloads.

@@ -2,7 +2,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Result of an attempt to apply multiple file changes to disk.

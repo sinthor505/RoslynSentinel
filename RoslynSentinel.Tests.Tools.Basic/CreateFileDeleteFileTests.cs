@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 //using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
@@ -368,7 +369,7 @@ public class CreateFileDeleteFileTests
         Assert.That(!deleteResult.IsError, Is.True);
         Assert.That(File.Exists(newFile), Is.False);
 
-        var changeId = ((RoslynSentinel.Common.ApplyChangesResult)deleteResult.SuccessData!).ChangeId!;
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)deleteResult.SuccessData!).ChangeId!;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
 
         var undoResult = await workspaceTools.UndoChangeTool(reason: "test message", changeId);
@@ -1313,7 +1314,7 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
@@ -1332,7 +1333,7 @@ public class CreateFileDeleteFileTests
         var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", newFile);
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }
@@ -1350,7 +1351,7 @@ public class CreateFileDeleteFileTests
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, newFile, "public class Written { }");
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
-        var changeId = ((RoslynSentinel.Common.ApplyChangesResult)result.SuccessData!).ChangeId;
+        var changeId = ((RoslynSentinel.Common.EditApplication.ApplyChangesResult)result.SuccessData!).ChangeId;
         Assert.That(changeId, Is.Not.Null.And.Not.Empty);
         Assert.That(RoslynSentinel.Common.OperationLedger.OperationBlobWriter.FindBlobPath(changeId!, fixture.SolutionDirectory), Is.Not.Null);
     }

@@ -1,6 +1,6 @@
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// The kind of escape hatch <see cref="WriteToolAdviceHelper"/> selected for an edit that a

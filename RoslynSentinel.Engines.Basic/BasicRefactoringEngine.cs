@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -1222,7 +1223,7 @@ public class BasicRefactoringEngine
         }
 
         var newRoot = root.AddUsings(newUsing.WithAdditionalAnnotations(Formatter.Annotation));
-        var formattedDoc = await RoslynSentinel.Common.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
+        var formattedDoc = await RoslynSentinel.Common.EditApplication.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
         if (simplifyExisting)
         {
             // Semantic-safe shortening of now-redundant fully-qualified names. Names resolving into the added

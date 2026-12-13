@@ -1,6 +1,6 @@
 # Plan: Common hub family namespace sweep (second plan of roadmap Phase 4.0b)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-5 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-6 done (75dbe876, 2c964eb9, ec38679c, ebf1eb01, 8aff27ad, 483c0e4d).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 4.0b (the hub families).
 
@@ -203,6 +203,7 @@ Baseline: 0 failing tests; `Build` 0 errors.
 - Done when: `Build` 0 errors; ratchets green.
 - Defaults: recipe.
 - Effort: S
+- Done: 483c0e4d
 
 ### Step 7 - EditApplication
 - Files: `AppliedChangeSummary`, `AppliedEditSpan`, `ApplyCancellationTokenToFileResult`, `ApplyChangesResult`, `ApplyOutcome`,

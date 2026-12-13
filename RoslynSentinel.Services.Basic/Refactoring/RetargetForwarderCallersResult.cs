@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;

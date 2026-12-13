@@ -1,7 +1,7 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Result of a validate-then-write-through call (see RefactoringStructuralTools/

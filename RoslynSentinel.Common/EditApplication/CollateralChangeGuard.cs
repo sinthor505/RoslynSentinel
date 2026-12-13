@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis.Text;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>Why a <see cref="CollateralChangeViolation"/> was reported.</summary>
 public enum CollateralChangeKind

@@ -1,3 +1,5 @@
+using RoslynSentinel.Common.EditApplication;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>Classifies a reference to a symbol by its syntactic role.</summary>

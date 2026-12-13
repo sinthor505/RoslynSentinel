@@ -4,7 +4,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Maps a failed write (a write-chokepoint refusal, <see cref="ApplyChangesResult.RefusalCode"/>, or a failed disk write) to the structured
