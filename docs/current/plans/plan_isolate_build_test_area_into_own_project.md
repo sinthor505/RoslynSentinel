@@ -127,6 +127,15 @@ Paths are relative to the repo root. "Area project" is `RoslynSentinel.Tests.Too
 - Done when: the four rows are recorded and each run has 0 failures.
 - Defaults: a failure is re-run alone once; if it still fails, stop and report it before any move.
 - Effort: S
+- Recorded 2026-12-12 (`RunTest(scope: project, suite: full)`, 0 failures in each run):
+
+  | Project | Commit | Total | Passed | Skipped | Wall (s) |
+  | --- | --- | --- | --- | --- | --- |
+  | `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` | 77622e45 | 102 | 102 | 0 | 194.7 |
+  | `RoslynSentinel.Tests.Tools.Basic` | 77622e45 | 1,776 | 1,775 | 1 | 79.2 |
+  | `RoslynSentinel.Tests.Engines.Basic` | 77622e45 | 3,607 | 3,603 | 4 | 67.7 |
+  | `RoslynSentinel.Tests.Services.Basic` | 77622e45 | 437 | 437 | 0 | 49.1 |
+  | Sum (step 8 compares against this) | 77622e45 | 5,922 | 5,917 | 5 | 390.7 |
 
 ### Step 2 - MSBuild pins into `MsBuildPins`
 - Files: `RoslynSentinel.Engines.Basic/MsBuildPins.cs` (new), `BuildIsolation.cs`, `RoslynSentinel.Tests/TestSolutionFixture.cs`,
