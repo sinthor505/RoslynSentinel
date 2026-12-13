@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Services.Advanced extraction, part 1 - resolved (2026-12-13)
+
+Extract the `Tools.Advanced` logic into seven `*Service` classes, `Services.Advanced` part 1 (2026-12-13, owner approved) - run `/implement-plan`; waits for a clean tree; effort M - [plan](plans/plan_extract_advanced_services.md)
+
+Evidence: 66cda7ea..5788357a; five test projects 0 failures; plans/closed/plan_extract_advanced_services.md
+
 ## Common hub-family namespace sweep (roadmap Phase 4.0b) - resolved (2026-12-13)
 
 Common hub-family namespace sweep, second plan of roadmap Phase 4.0b (2026-12-01) - WorkspaceManagement, EditApplication, OperationLedger, NotFound, ErrorVocabulary, Lookup, CallContext into family namespaces; run after the roadmap Phase 4.3 Build/RunTest move is closed (owner, 2026-12-12); effort L - [plan](plans/plan_common_hub_family_namespace_sweep.md)

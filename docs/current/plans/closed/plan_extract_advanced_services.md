@@ -1,10 +1,10 @@
 # Plan: Extract the `Tools.Advanced` logic into seven `*Service` classes (inside `Tools.Advanced`)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done; Step 3 open. The owner waived the readiness review for them.
+**Status:** IMPLEMENTED 2026-12-13. 66cda7ea (Step 1), 6208ddaf (Step 2), 5788357a (Step 3).
 
-**Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
-(part 2: [plan_move_advanced_services_into_services_advanced.md](plan_move_advanced_services_into_services_advanced.md); it also needs
-[plan_envelope_unwrap_tool.md](plan_envelope_unwrap_tool.md)).
+**Part of:** [layering roadmap](../plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
+(part 2: [plan_move_advanced_services_into_services_advanced.md](../plan_move_advanced_services_into_services_advanced.md); it also needs
+[plan_envelope_unwrap_tool.md](../plan_envelope_unwrap_tool.md)).
 
 ## Problem
 
@@ -136,6 +136,10 @@ Run mode: Direct. Three steps in one dependency chain.
 - Defaults: a field a test reflects on that extraction moved out is restored on the tool class. A refused extraction step stops the run for
   the owner (`TOOL-GAP:`).
 - Effort: M
+- Done 5788357a: no refusal; `Build` 0 errors, 291 quickBuild warnings as before; the five test projects match Step 1. Hand
+  fixes: the manager field restored on five tool classes (`ISolutionProvider _solutionProvider` on `QualityTools` and
+  `IntelligenceTools`), and a dead copy of the nested `AsyncifyRunState` removed from `AsyncifyTools` (INBOX). No logger field
+  was restored; part 2 Step 4 does that.
 
 ## Out of scope
 

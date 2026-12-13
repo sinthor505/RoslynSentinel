@@ -3,7 +3,7 @@
 **Status:** APPROVED 2026-12-13. Part 2 (Steps 4-8). Runs after part 1, the `Common` namespace sweep and the rewrite tool; Step 4a re-checks it then.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 2 of 2. Part 1
-(Steps 1-3, [plan_extract_advanced_services.md](plan_extract_advanced_services.md)) must be IMPLEMENTED first.
+(Steps 1-3, [plan_extract_advanced_services.md](closed/plan_extract_advanced_services.md)) must be IMPLEMENTED first.
 
 ## Problem
 
