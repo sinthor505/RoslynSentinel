@@ -1009,4 +1009,62 @@ public class Service
             Assert.That(CompileErrors(plan), Is.Empty);
         }
     }
+
+    [Test]
+    public async Task TestProjectCaller_DoesNotRefuse()
+    {
+        // TestProjectDetector reads the caller's project file from disk, so that project needs a real one.
+        var root = Path.Combine(ScratchRoot.Resolve(), "ResultUnwrapEngineTests", Guid.NewGuid().ToString("N"));
+        var testProjectDirectory = Path.Combine(root, "ProdProj.Tests");
+        Directory.CreateDirectory(testProjectDirectory);
+        try
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(testProjectDirectory, "ProdProj.Tests.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><PackageReference Include=\"Microsoft.NET.Test.Sdk\" /></ItemGroup></Project>");
+
+            _sources =
+            [
+                ("Service.cs", Usings + """
+public class Service
+{
+    private readonly ILogger _logger = null!;
+
+    public async Task<SentinelCallToolResult<int>> Count()
+    {
+        var value = await CountAsync();
+        return new SentinelCallToolResult<int> { IsError = false, SuccessData = value };
+    }
+
+    private static Task<int> CountAsync() => Task.FromResult(1);
+}
+"""),
+                ("Stubs.cs", Stubs),
+            ];
+            const string testSource = """
+public class ServiceTests
+{
+    public async System.Threading.Tasks.Task<bool> Count() => (await new Service().Count()).IsError;
+}
+""";
+            _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolution(
+                root,
+                new TestProjectSpec("ProdProj", [], [.. _sources.Select(f => new TestSourceFile(f.Name, f.Source, f.Name))]),
+                new TestProjectSpec("ProdProj.Tests", ["ProdProj"], [new TestSourceFile("ServiceTests.cs", testSource, "ServiceTests.cs")])));
+
+            var plan = await _engine.PlanAsync(new FilePathWrapper("Service.cs"), "Service", null);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(plan.Converted, Is.EqualTo(new[] { "Count" }));
+                Assert.That(plan.Refused, Is.Empty);
+                Assert.That(plan.Changes.Keys, Is.EqualTo(new[] { new FilePathWrapper("Service.cs") }));
+                Assert.That(CompileErrors(plan), Is.Empty);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

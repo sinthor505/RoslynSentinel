@@ -10,6 +10,7 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 
@@ -290,6 +291,14 @@ public class ResultUnwrapEngine
         foreach (var location in references.SelectMany(r => r.Locations))
         {
             var document = location.Document;
+
+            // A test call neither blocks nor gets rewritten; the compile check still rejects an edit that breaks it.
+            // TODO: a forwarder in a test project is skipped too, so unwrapping a class declared there fails the compile check.
+            if (TestProjectDetector.IsTestProject(document.Project))
+            {
+                continue;
+            }
+
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             var model = await document.GetSemanticModelAsync(cancellationToken);
             if (root is null || model is null)
