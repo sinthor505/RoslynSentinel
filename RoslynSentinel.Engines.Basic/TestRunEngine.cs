@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Xml.Linq;
 using RoslynSentinel.Common.ChildProcess;
+using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -125,7 +127,6 @@ public record TestRunResult(
 public class TestRunEngine
 {
     private readonly IWorkspaceManager _workspaceManager;
-    private const int MaxTestOutputChars = 2000;
 
     public TestRunEngine(IWorkspaceManager workspaceManager)
     {
@@ -254,12 +255,16 @@ public class TestRunEngine
             throw new TestRunNotRunException(busy.Message, [GateBusyDetail.From(busy)]);
         }
 
+        // The run folder belongs to the loaded solution root, also for a worktree run.
+        var solutionRoot = _workspaceManager.GetSolutionRoot();
+        TestRunFileStore store;
         var projectResults = new List<(TestRunResult Result, string ProjectName)>();
         using (gateLease)
         {
+            store = await TestRunFileStore.CreateAsync(solutionRoot, start, cancellationToken);
             foreach (var (name, path) in targets)
             {
-                var result = await RunOneProjectAsync(name, path, filter, suite, timeoutSeconds, artifactsSolutionDirectory, environment, cancellationToken);
+                var result = await RunOneProjectAsync(name, path, filter, suite, timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
                 projectResults.Add((result, name));
             }
         }
@@ -273,6 +278,30 @@ public class TestRunEngine
         var allExitZero = projectResults.All(p => p.Result.ExitCode == 0);
 
         var allCaseResults = projectResults.SelectMany(p => p.Result.Results).ToList();
+
+        // Saved before resultsType, summary and maxDetails apply, so the files hold every row.
+        var commitRoot = repoRoot ?? solutionRoot;
+        var commit = string.IsNullOrWhiteSpace(commitRoot) ? null : RepoWorktrees.ReadHeadCommit(commitRoot);
+        var record = new TestRunRecord(store.RunId, start, commit, scope, scopeName, suite, filter);
+        var rowsWithDetailFiles = store.AssignDetailFiles(allCaseResults);
+        var runFiles = await store.WriteAsync(record, rowsWithDetailFiles, cancellationToken);
+        List<OtherDataItem>? otherData = null;
+        if (runFiles is null)
+        {
+            otherData = [new OtherDataItem(OtherDataItem.Sources.RunTest, $"Run files were not saved: {store.FailureCause}", FindingSeverity.Caution)];
+        }
+        else
+        {
+            allCaseResults = rowsWithDetailFiles;
+        }
+
+        if (!string.IsNullOrWhiteSpace(solutionRoot))
+        {
+            _ = Task.Run(
+                () => RuntimeStateRetention.SweepTestRuns(solutionRoot, TimeSpan.FromDays(TestRunRetentionOptions.RetentionDays), TestRunRetentionOptions.MaxTotalMb * 1024L * 1024L),
+                CancellationToken.None);
+        }
+
         var failedCaseResults = allCaseResults.Where(r => r.Outcome == TestOutcome.Failed).ToList();
 
         var testGroups = failedCaseResults
@@ -295,8 +324,13 @@ public class TestRunEngine
             _ => allCaseResults,
         };
 
+        // Summary mode names the failed tests only, whatever resultsType asked for.
         var ordered = summary
-            ? []
+            ? allCaseResults
+                .Where(r => r.Outcome == TestOutcome.Failed)
+                .Take(maxDetails)
+                .Select(r => r with { ErrorMessage = null, ErrorStackTrace = null, Output = null })
+                .ToList()
             : filtered
                 .OrderBy(r => r.Outcome switch { TestOutcome.Failed => 0, TestOutcome.Skipped or TestOutcome.NotExecuted => 1, _ => 2 })
                 .Take(maxDetails)
@@ -313,12 +347,16 @@ public class TestRunEngine
                 Detail: p.Result.Detail))
             .ToList();
 
+        // Tails come from the failed and incomplete projects; from all of them when there is none.
+        var troubledResults = projectResults.Where(p => p.Result.IsError).ToList();
+        var tailResults = troubledResults.Count > 0 ? troubledResults : projectResults;
+
         var combinedStdoutTail = string.Join(
             Environment.NewLine + Environment.NewLine,
-            projectResults.Where(p => p.Result.StdoutTail is not null).Select(p => $"── {p.ProjectName} ──{Environment.NewLine}{p.Result.StdoutTail}"));
+            tailResults.Where(p => p.Result.StdoutTail is not null).Select(p => $"── {p.ProjectName} ──{Environment.NewLine}{p.Result.StdoutTail}"));
         var combinedStderrTail = string.Join(
             Environment.NewLine + Environment.NewLine,
-            projectResults.Where(p => p.Result.StderrTail is not null).Select(p => $"── {p.ProjectName} ──{Environment.NewLine}{p.Result.StderrTail}"));
+            tailResults.Where(p => p.Result.StderrTail is not null).Select(p => $"── {p.ProjectName} ──{Environment.NewLine}{p.Result.StderrTail}"));
 
         string? overallDetail = null;
         if (!allRunCompleted)
@@ -346,9 +384,20 @@ public class TestRunEngine
             StderrTail: string.IsNullOrEmpty(combinedStderrTail) ? null : combinedStderrTail,
             Duration: DateTime.UtcNow - start,
             Detail: overallDetail,
-            ProjectSummaries: projectSummaries
-        );
+            ProjectSummaries: OrderProjectSummaries(projectSummaries),
+            OtherData: otherData
+        )
+        {
+            FilterRejected = projectResults.Any(p => p.Result.FilterRejected),
+            RunFiles = runFiles,
+        };
     }
+
+    /// <summary>Incomplete projects (timed out or run error) first, then failed ones, then the rest; otherwise in the given order.</summary>
+    public static List<ProjectTestSummary> OrderProjectSummaries(IReadOnlyList<ProjectTestSummary> summaries) =>
+        summaries
+            .OrderBy(s => s.Outcome switch { TestRunOutcome.TimedOut or TestRunOutcome.RunError => 0, TestRunOutcome.TestsFailed => 1, _ => 2 })
+            .ToList();
 
     /// <summary>Classifies one project's run. Precedence: TimedOut, then RunError (blame hang, no TRX, or a non-zero exit with no failed test),
     /// then TestsFailed (failedCount above 0), then NoTestsMatched (totalCount 0), then Passed.</summary>
@@ -580,6 +629,7 @@ public class TestRunEngine
         int timeoutSeconds,
         string artifactsSolutionDirectory,
         IReadOnlyDictionary<string, string>? environment,
+        TestRunFileStore store,
         CancellationToken cancellationToken)
     {
         var start = DateTime.UtcNow;
@@ -625,6 +675,8 @@ public class TestRunEngine
             var capture = await ChildProcessCapture.RunAsync(
                 new ChildProcessRequest("dotnet", arguments, TimeSpan.FromSeconds(timeoutSeconds), Path.GetDirectoryName(projectPath), childEnvironment),
                 cancellationToken);
+            // Written here so that every exit path below has the full streams on disk.
+            await store.WriteConsoleLogAsync(projectName, capture.StdOut, capture.StdErr, cancellationToken);
             // Null only when the root never exited (timeout); the timeout branch below returns before this value is read.
             var exitCode = capture.ExitCode ?? -1;
 
@@ -664,7 +716,8 @@ public class TestRunEngine
 
             if (!File.Exists(trxPath))
             {
-                var noTrxDetail = lockDetail ?? InvalidFilterDetail(filter, exitCode, stdoutText, stderrText) ?? NoTrxDetail(exitCode, stdoutText, stderrText);
+                var rejectedFilterDetail = InvalidFilterDetail(filter, exitCode, stdoutText, stderrText);
+                var noTrxDetail = lockDetail ?? rejectedFilterDetail ?? NoTrxDetail(exitCode, stdoutText, stderrText);
                 return new TestRunResult(
                     Outcome: ClassifyOutcome(exitCode: exitCode, failedCount: 0, totalCount: 0, hung: hungTestName is not null, timedOut: false, trxExists: false),
                     ExitCode: exitCode,
@@ -678,10 +731,13 @@ public class TestRunEngine
                     StderrTail: string.IsNullOrWhiteSpace(stderrText) ? null : Tail(stderrText),
                     Duration: DateTime.UtcNow - start,
                     Detail: hungDetail ?? noTrxDetail
-                );
+                )
+                {
+                    FilterRejected = rejectedFilterDetail is not null && (hungDetail ?? noTrxDetail) == rejectedFilterDetail,
+                };
             }
 
-            var allResults = ParseTrx(trxPath);
+            var allResults = ParseTrx(trxPath).Select(r => r with { ProjectName = projectName }).ToList();
 
             var totalCount = allResults.Count;
             var passedCount = allResults.Count(r => r.Outcome == TestOutcome.Passed);
@@ -725,7 +781,10 @@ public class TestRunEngine
                 StderrTail: string.IsNullOrWhiteSpace(stderrText) ? null : Tail(stderrText),
                 Duration: DateTime.UtcNow - start,
                 Detail: hungDetail ?? detail
-            );
+            )
+            {
+                FilterRejected = invalidFilterDetail is not null && (hungDetail ?? detail) == invalidFilterDetail,
+            };
         }
         finally
         {
@@ -761,6 +820,16 @@ public class TestRunEngine
         var doc = XDocument.Load(trxPath);
         XNamespace ns = doc.Root?.Name.Namespace ?? "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
 
+        // The class name is on the test definition; a result row refers to it by testId.
+        var classNames = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var unitTest in doc.Descendants(ns + "UnitTest"))
+        {
+            if (unitTest.Attribute("id")?.Value is { } id)
+            {
+                classNames[id] = unitTest.Element(ns + "TestMethod")?.Attribute("className")?.Value;
+            }
+        }
+
         var results = new List<TestCaseResult>();
         foreach (var unitTestResult in doc.Descendants(ns + "UnitTestResult"))
         {
@@ -783,7 +852,8 @@ public class TestRunEngine
             var stackTrace = errorInfo?.Element(ns + "StackTrace")?.Value;
 
             var stdOut = output?.Element(ns + "StdOut")?.Value;
-            var testOutput = outcome == TestOutcome.Failed && !string.IsNullOrWhiteSpace(stdOut) ? CapOutput(stdOut) : null;
+            var testOutput = string.IsNullOrWhiteSpace(stdOut) ? null : stdOut.TrimEnd();
+            var testId = unitTestResult.Attribute("testId")?.Value;
 
             results.Add(new TestCaseResult(
                 TestName: testName,
@@ -791,21 +861,11 @@ public class TestRunEngine
                 Duration: duration,
                 ErrorMessage: message,
                 ErrorStackTrace: stackTrace,
-                Output: testOutput
+                Output: testOutput,
+                ClassName: testId is null ? null : classNames.GetValueOrDefault(testId)
             ));
         }
 
         return results;
-    }
-
-    private static string CapOutput(string text)
-    {
-        var trimmed = text.TrimEnd();
-        if (trimmed.Length <= MaxTestOutputChars)
-        {
-            return trimmed;
-        }
-
-        return "[truncated] " + trimmed[^MaxTestOutputChars..];
     }
 }

@@ -517,7 +517,8 @@ public class WorkspaceBuildTestService
             var projected = TestRunResultProjector.Project(testRunResult, resultsType, includeOutput: includeOutput);
             if (summary)
             {
-                projected = projected with { OmittedResultCount = 0 };
+                // Summary mode returns the failed rows only, so only failed rows past maxDetails count as omitted.
+                projected = projected with { OmittedResultCount = projected.FailedCount - projected.Results.Count };
             }
 
             // TimedOut and RunError both return isError true. A RunError from a non-zero exit with a TRX and 0 failed tests

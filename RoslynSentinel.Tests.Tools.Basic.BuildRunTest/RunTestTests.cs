@@ -305,7 +305,14 @@ public class RunTestTests
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
-        Assert.That(data.Results, Is.Empty);
+        var named = data.Results.Single();
+        Assert.That(named.Outcome, Is.EqualTo(TestOutcome.Failed));
+        Assert.That(named.TestName, Does.Contain("AlwaysFails"));
+        Assert.That(named.ErrorMessage, Is.Null);
+        Assert.That(named.ErrorStackTrace, Is.Null);
+        Assert.That(named.Output, Is.Null);
+        Assert.That(named.ClassName, Is.EqualTo("ContosoOrders.Tests.FailingTests"));
+        Assert.That(named.ProjectName, Is.EqualTo("ContosoOrders.Tests"));
         Assert.That(data.FailedCount, Is.EqualTo(1));
         Assert.That(data.FailureSummary, Is.Not.Empty);
     }
@@ -324,7 +331,7 @@ public class RunTestTests
         Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunFailed));
         var data = (TestRunResult)result.SuccessData!;
         Assert.That(data.FailedCount, Is.EqualTo(1));
-        Assert.That(data.OmittedResultCount, Is.Zero, "summary=true omits Results by request, so nothing is counted as omitted.");
+        Assert.That(data.OmittedResultCount, Is.Zero, "summary=true names every failed test here, so nothing is counted as omitted.");
         Assert.That(result.Detached, Is.Empty, "summary=true stores no full-results payload.");
     }
 
