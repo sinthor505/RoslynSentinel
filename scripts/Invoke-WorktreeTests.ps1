@@ -56,7 +56,8 @@
     increments fastRunsSince in an existing marker.
 
 .PARAMETER Suite
-    full (the default) runs everything. fast excludes [Category("OutOfProcess")] fixtures, exactly as
+    Without -Suite: full when -Filter is given (so filtered runs keep their OutOfProcess tests), fast
+    otherwise. full runs everything. fast excludes [Category("OutOfProcess")] fixtures, exactly as
     RunTest's default does (the filter mirrors TestSuiteFilter.Compose). A fast unfiltered run with no
     -Projects that completes for every project only increments fastRunsSince in an existing marker;
     it never creates the marker or resets lastFullRunUtc. build.ps1 -Fast and Test-Parallel.ps1
@@ -90,15 +91,19 @@
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref HEAD -Projects RoslynSentinel.Tests.Engines.Basic,RoslynSentinel.Tests.Tools.Basic
+    No -Suite and no -Filter, so the suite is fast.
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -RepoPath c:\tmp\rs-testtree-debug -Ref 3e4ed6fa -Filter "FullyQualifiedName~FoldPending"
+    -Filter given and no -Suite, so the suite is full (OutOfProcess fixtures still run).
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref 1b7879d7 -Projects RoslynSentinel.Tests.Tools.Basic -Filter "FullyQualifiedName~GitCommitSeamParityTests"
+    -Filter given and no -Suite, so the suite is full (OutOfProcess fixtures still run).
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref HEAD -Projects RoslynSentinel.Tests.Tools.Basic -Filter "FullyQualifiedName~GitCommitSeamParityTests" -WithRatchets
+    -Filter given and no -Suite, so the suite is full (OutOfProcess fixtures still run).
 
 .EXAMPLE
     pwsh -File scripts/Invoke-WorktreeTests.ps1 -WorktreeRoot c:\tmp\rs-testtrees -Ref HEAD -Suite fast
@@ -121,7 +126,7 @@ param(
     [string]$Filter,
 
     [ValidateSet('full', 'fast')]
-    [string]$Suite = 'full',
+    [string]$Suite,
 
     [switch]$WithRatchets,
 
@@ -138,6 +143,12 @@ param(
 
     [switch]$NoFailFast
 )
+
+# No -Suite: full when -Filter is given (filtered runs keep their OutOfProcess tests), fast otherwise.
+# Assigned before any $Suite use below; the ValidateSet accepts both values.
+if (-not $PSBoundParameters.ContainsKey('Suite')) {
+    $Suite = if ([string]::IsNullOrWhiteSpace($Filter)) { 'fast' } else { 'full' }
+}
 
 # Suite filter mirrors TestSuiteFilter.Compose (RoslynSentinel.Engines.Basic). -WithRatchets keys on the
 # ORIGINAL -Filter: a fast unfiltered run already runs the ratchets, because the OutOfProcess exclusion

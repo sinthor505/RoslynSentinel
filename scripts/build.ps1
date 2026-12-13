@@ -31,10 +31,12 @@
     Debug | Release. Default: Debug.
 
 .PARAMETER Mode
-    Build | Test | Both. Default: Both.
+    Build | Test | Both. Default: Build. Tests are opt-in: pass -Mode Test or -Mode Both (add -Fast for the
+    fast filter).
 
 .PARAMETER UpdateBaseline
     Overwrite the baseline file(s) for the modes actually run, instead of diffing against them.
+    Without -Mode the default is Build, so -UpdateBaseline then refreshes only the warnings baseline.
     Use after intentionally fixing warnings/tests (baseline shrinks) or accepting new ones
     (baseline grows) - review the diff before running this, don't use it to silence a real
     regression.
@@ -48,8 +50,9 @@
     always come from the full suite.
 
 .EXAMPLE
-    .\build.ps1 -Flavor Advanced -Config Debug
+    .\build.ps1 -Flavor Advanced -Config Debug -Mode Both
     Build + test the Advanced flavor's Debug config; report only new warnings/failures.
+    (Without -Mode only the build runs; tests need -Mode Test or -Mode Both.)
 
 .EXAMPLE
     .\build.ps1 -Flavor Solution -Mode Build -UpdateBaseline
@@ -66,7 +69,7 @@ param(
     [string]$Config = 'Debug',
 
     [ValidateSet('Build', 'Test', 'Both')]
-    [string]$Mode = 'Both',
+    [string]$Mode = 'Build',
 
     [switch]$UpdateBaseline,
 
