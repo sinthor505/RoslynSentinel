@@ -60,7 +60,7 @@ public class BatteryTwentyTwoTests
     public async Task RunScanDetector_UnusedReferencesWithoutProjectScope_ReturnsInvalidArgument()
     {
         SetSource(RichSource, "Test.cs");
-        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.unused_references, scope: ToolScope.file, filePath: "Test.cs");
+        var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.file, filePath: "Test.cs");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));

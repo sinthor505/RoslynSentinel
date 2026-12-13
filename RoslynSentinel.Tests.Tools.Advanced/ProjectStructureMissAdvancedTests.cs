@@ -59,14 +59,14 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task RunScanDetectorUnusedReferences_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.unused_references, scope: ToolScope.project, scopeName: "InMemoryProjct"));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.project, scopeName: "InMemoryProjct"));
         AssertCandidate(message);
     }
 
     [Test]
     public async Task RunScanDetectorUnusedReferences_NoSimilarProject_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.unused_references, scope: ToolScope.project, scopeName: "Zzz.Missing"));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.project, scopeName: "Zzz.Missing"));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 
@@ -75,14 +75,14 @@ public sealed class ProjectStructureMissAdvancedTests
     [Test]
     public async Task RunScanDetectorLayerViolations_MisspeltProject_OffersTheNearProjectAsync()
     {
-        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.layer_violations, scope: ToolScope.project, scopeName: "InMemoryProjct"));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ToolScope.project, scopeName: "InMemoryProjct"));
         AssertCandidate(message);
     }
 
     [Test]
     public async Task RunScanDetectorLayerViolations_NoSimilarProject_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: ScanTools.DetectorId.layer_violations, scope: ToolScope.project, scopeName: "Zzz.Missing"));
+        var message = await RunMissAsync(t => t.RunScanDetectorTool(reason: "test message", detector: DetectorId.layer_violations, scope: ToolScope.project, scopeName: "Zzz.Missing"));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 

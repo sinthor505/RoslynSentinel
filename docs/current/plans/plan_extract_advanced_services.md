@@ -1,6 +1,6 @@
 # Plan: Extract the `Tools.Advanced` logic into seven `*Service` classes (inside `Tools.Advanced`)
 
-**Status:** IN PROGRESS 2026-12-13. Step 1 done; Steps 2-3 open. The owner waived the readiness review for them.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done; Step 3 open. The owner waived the readiness review for them.
 
 **Part of:** [layering roadmap](plan_roadmap_layering_and_project_splits.md), the `Services.Advanced` extraction, part 1 of 2
 (part 2: [plan_move_advanced_services_into_services_advanced.md](plan_move_advanced_services_into_services_advanced.md); it also needs
@@ -85,6 +85,8 @@ Run mode: Direct. Three steps in one dependency chain.
 - Defaults: if (b) or (c) is refused, do it by hand the same way as (a). A further `SharedMutableState` field moves to
   `ScanDetectorCatalog`; any other refusal is a RESCOPE.
 - Effort: M
+- Done 2026-12-13: `Build` 0 errors, Tools.Advanced 228/228, scan extraction `dry_run_ok` (run with the tool, not the runner,
+  which refuses an uncommitted tree). `MoveType(ownFile)` omitted two usings (INBOX), so `ScanDescriptor.cs` was created by hand.
 
 ### Step 3 - Extract the seven services
 - Files: the seven tool classes and their new `*Service.cs`; `RoslynSentinel.Tests.Engines.Basic/BareFileWriteRatchetTests.cs:64`;
