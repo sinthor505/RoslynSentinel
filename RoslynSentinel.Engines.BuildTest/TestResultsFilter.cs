@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.BuildTest;
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum TestResultsFilter

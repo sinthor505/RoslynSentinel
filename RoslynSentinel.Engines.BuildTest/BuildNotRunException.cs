@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// The build did not run: no projects in the solution, worktree mapping failed, build gate busy, or a competing

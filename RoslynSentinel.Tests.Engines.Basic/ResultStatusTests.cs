@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>A running dotnet/msbuild process whose command line targets the same solution or project
 /// as the build or test run about to start.</summary>

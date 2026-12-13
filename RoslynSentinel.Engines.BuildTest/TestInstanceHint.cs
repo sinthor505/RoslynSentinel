@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.EngineHints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>The situation a <see cref="TestInstanceHint"/> reports. Names are situations, not wording.</summary>
 public enum TestInstanceHintKey

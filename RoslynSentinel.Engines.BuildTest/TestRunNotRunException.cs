@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Common;
+using RoslynSentinel.Common;
+
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// The test run did not start: gate busy or worktree mapping failed. A run that ran and had failing tests is a

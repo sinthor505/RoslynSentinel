@@ -8,9 +8,10 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>A launch/stop failure that names its own <see cref="ToolErrorCode"/>; the tool layer maps it to a ResultError.</summary>
 public sealed class TestInstanceException(string errorCode, string message) : ToolException(message)

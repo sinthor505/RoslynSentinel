@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;

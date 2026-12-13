@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 
 namespace RoslynSentinel.Tests.Services.Basic;

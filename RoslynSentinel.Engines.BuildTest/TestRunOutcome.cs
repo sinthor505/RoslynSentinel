@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>How a RunTest run (or one project's run) ended. Serialized as a string by the shared JSON options (like BuildOutcome).
 /// No BuildFailed value: `dotnet test` builds implicitly, so a build failure is not structurally distinguishable from a

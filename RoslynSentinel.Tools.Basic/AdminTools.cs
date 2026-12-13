@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolSurface;
 
 using RoslynSentinel.Common.Utilities;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 

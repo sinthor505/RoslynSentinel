@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Common;
+namespace RoslynSentinel.Engines.BuildTest;
 
 public enum TestOutcome
 {

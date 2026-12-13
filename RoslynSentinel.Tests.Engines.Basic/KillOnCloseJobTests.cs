@@ -2,7 +2,7 @@
 // killed by the OS; the process-wide job is never disposed (no way to do so by design), so its test kills its child.
 using System.Diagnostics;
 
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

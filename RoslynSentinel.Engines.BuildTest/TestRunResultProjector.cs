@@ -1,7 +1,7 @@
 using System.Linq;
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// RunTest counterpart to BuildResultProjector. Truncation is applied at the tool boundary

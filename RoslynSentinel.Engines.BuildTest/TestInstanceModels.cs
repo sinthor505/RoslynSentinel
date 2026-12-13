@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>How <c>McpServerControl(LaunchTestInstance)</c> obtains the server binary: Auto reuses the throwaway
 /// build output when it is newer than every server source file and rebuilds otherwise; Always rebuilds; Skip

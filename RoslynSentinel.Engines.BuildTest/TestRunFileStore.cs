@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>Where one saved test run is on disk; every path is relative to the solution root, with forward slashes.</summary>
 public sealed record TestRunFiles(string Directory, string ResultsFile, string FailureDirectory, List<string> ConsoleLogs);

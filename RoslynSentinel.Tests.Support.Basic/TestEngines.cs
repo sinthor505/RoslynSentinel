@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Support.Basic;
 

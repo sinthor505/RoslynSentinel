@@ -1,4 +1,6 @@
-namespace RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic;
+
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// Composes the `dotnet test --filter` expression for a RunTest <see cref="TestSuite"/>. The fast suite excludes the

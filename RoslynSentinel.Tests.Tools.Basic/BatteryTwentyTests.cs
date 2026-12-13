@@ -1390,8 +1390,8 @@ public class Order
         Assert.That(result.ErrorData, Is.Not.Null);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
-        Assert.That(((RoslynSentinel.Engines.Basic.BuildHint)result.ErrorData!.Facts[0]).Key,
-            Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.ScopeResolvedNothing));
+        Assert.That(((RoslynSentinel.Engines.BuildTest.BuildHint)result.ErrorData!.Facts[0]).Key,
+            Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.ScopeResolvedNothing));
     }
 
     [Test]

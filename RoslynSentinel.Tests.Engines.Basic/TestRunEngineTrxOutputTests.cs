@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -5,9 +5,10 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 public record TestCaseResult(
     string TestName,

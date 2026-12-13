@@ -11,7 +11,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -256,8 +256,8 @@ public class AdminToolsTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
-        Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.Basic.TestInstanceHint>());
-        Assert.That(((RoslynSentinel.Engines.Basic.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.Basic.TestInstanceHintKey.InstanceNotTracked));
+        Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.BuildTest.TestInstanceHint>());
+        Assert.That(((RoslynSentinel.Engines.BuildTest.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.TestInstanceHintKey.InstanceNotTracked));
     }
 
     [Test]

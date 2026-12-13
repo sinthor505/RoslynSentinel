@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Support.Basic;
 using Microsoft.Extensions.DependencyInjection;
-using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
@@ -160,7 +160,7 @@ public class BuildScopeFullBuildTests
             scope: ToolScope.project, scopeName: "Nope"));
 
         Assert.That(ex.Facts, Has.Count.EqualTo(1));
-        Assert.That((ex.Facts[0] as RoslynSentinel.Engines.Basic.BuildHint)?.Key, Is.EqualTo(RoslynSentinel.Engines.Basic.BuildHintKey.ScopeResolvedNothing));
+        Assert.That((ex.Facts[0] as RoslynSentinel.Engines.BuildTest.BuildHint)?.Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.ScopeResolvedNothing));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Nope"));
     }

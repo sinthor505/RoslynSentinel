@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lifecycle;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Server.Advanced
 {

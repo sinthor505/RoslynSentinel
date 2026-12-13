@@ -2,6 +2,7 @@ using System.Text;
 
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;

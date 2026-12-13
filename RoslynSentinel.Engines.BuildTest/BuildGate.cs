@@ -1,4 +1,4 @@
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>Serialises the `dotnet build` / `dotnet test` subprocesses one server spawns: they share the
 /// solution's obj/ and the instance's artifacts directory, so two at once would race each other. Callers

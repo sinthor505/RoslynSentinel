@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using ModelContextProtocol;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.BuildTest;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -184,19 +185,19 @@ public class ToolResultMarshallerDetachedTests
     {
         string fullStack = string.Join("\n", Enumerable.Range(1, 8).Select(i => $"   at {Marker}-{i} Some.Type.Method{i}()"));
         string fullMessage = "distinct solitary failure " + new string('x', 600);
-        var unprojected = new RoslynSentinel.Engines.Basic.TestRunResult(
-            Outcome: RoslynSentinel.Engines.Basic.TestRunOutcome.TestsFailed,
+        var unprojected = new RoslynSentinel.Engines.BuildTest.TestRunResult(
+            Outcome: RoslynSentinel.Engines.BuildTest.TestRunOutcome.TestsFailed,
             ExitCode: 1,
             TotalCount: 1,
             PassedCount: 0,
             FailedCount: 1,
             SkippedCount: 0,
             FailureSummary: [],
-            Results: [new RoslynSentinel.Engines.Basic.TestCaseResult("Tests.Failing.AlwaysFails", TestOutcome.Failed, TimeSpan.FromMilliseconds(5), fullMessage, fullStack, "captured output")],
+            Results: [new RoslynSentinel.Engines.BuildTest.TestCaseResult("Tests.Failing.AlwaysFails", TestOutcome.Failed, TimeSpan.FromMilliseconds(5), fullMessage, fullStack, "captured output")],
             StdoutTail: null,
             StderrTail: null,
             Duration: TimeSpan.FromSeconds(1));
-        var projected = RoslynSentinel.Engines.Basic.TestRunResultProjector.Project(unprojected, TestResultsFilter.failed, includeOutput: false);
+        var projected = RoslynSentinel.Engines.BuildTest.TestRunResultProjector.Project(unprojected, TestResultsFilter.failed, includeOutput: false);
         var result = new SentinelCallToolResult<object> { IsError = false, SuccessData = projected };
         result.Detach(Name, unprojected.Results.ToList());
 
