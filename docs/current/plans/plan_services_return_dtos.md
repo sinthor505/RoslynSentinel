@@ -1,6 +1,6 @@
 # Plan: The Basic services and RefactoringToolHelpers return DTOs instead of envelopes
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-10 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-13 done (c67e6bfb, 4d397e54, c680e4b8, 9f0cbc85, 8579a769, 95a7f9a8, d229a734, b5b6d363, bff23aa1, 7413b49b, 7d5de5de, 36a8d282).
 
 **Part of:** [result envelope proposal](../proposals/proposal_result_envelope_ownership_and_flat_wire.md), Phase 4.1e step 7.
 
@@ -287,6 +287,8 @@ change to the wire shape. Exceptions to the design checklist: none.
   `RoslynSentinel.Tests.Git.ProcessState` pass.
 - Defaults: a shape the recipe does not cover is a RESCOPE.
 - Effort: M
+- Done: 7413b49b. Exceptions that NamedArguments (and, in Step 12, SemanticFindReplace) did not catch before now become
+  error envelopes through `ToolCall`, as for every other converted tool.
 
 ### Step 12 - Convert `SemanticFindReplaceService`, `TestCategoryTaggingService`, `WorkspaceHealthMiscService`
 - Files: those services; `SemanticFindReplaceTools`, `TestCategoryTaggingTools`, `WorkspaceTools`
@@ -294,6 +296,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Effect, change, defaults: as Step 11
 - Done when: `Build` 0 errors; the three files leave the baseline; standard test set passes.
 - Effort: M
+- Done: 7d5de5de
 
 ### Step 13 - Convert `SymbolNavigationService`, `SymbolRelationshipService`
 - Files: those services; `SymbolNavigationTools`, `SymbolRelationshipTools`, `WorkspaceReadNavigationTools`;
@@ -303,6 +306,7 @@ change to the wire shape. Exceptions to the design checklist: none.
 - Done when: `Build` 0 errors; both files leave the baseline; standard test set passes (including
   `LocateSymbolNotFoundCandidateTests` and `LocateSymbolIncludeTestsTests` unchanged).
 - Effort: M
+- Done: 36a8d282 (one message assertion removed from `FindReferencesAmbiguityToolTests`; the label now comes from the tool)
 
 ### Step 14 - Convert `RefactoringSignatureService`
 - Files: the service; `RefactoringSignatureTools`, `DeclarationTools`, `ParameterEditTools`; `RenameSymbolView.cs`
