@@ -4,6 +4,27 @@
     <BuildType Name="DebugVisualStudio" />
     <BuildType Name="Release" />
   </Configurations>
+  <Folder Name="/Engines/">
+    <Project Path="RoslynSentinel.Engines.Advanced/RoslynSentinel.Engines.Advanced.csproj" />
+    <Project Path="RoslynSentinel.Engines.Basic/RoslynSentinel.Engines.Basic.csproj" />
+    <Project Path="RoslynSentinel.Engines.BuildTest/RoslynSentinel.Engines.BuildTest.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+    <Project Path="RoslynSentinel.Engines.Core/RoslynSentinel.Engines.Core.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+    <Project Path="RoslynSentinel.Engines.RoslynFeatures/RoslynSentinel.Engines.RoslynFeatures.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+  </Folder>
+  <Folder Name="/Services/">
+    <Project Path="RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+    <Project Path="RoslynSentinel.Services.Core/RoslynSentinel.Services.Core.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>
@@ -33,36 +54,23 @@
     <Project Path="RoslynSentinel.Tests.Tools.Basic/RoslynSentinel.Tests.Tools.Basic.csproj" Id="e7916837-b4e5-4649-9e47-9c9fd690e231" />
     <Project Path="RoslynSentinel.Tests/RoslynSentinel.Tests.csproj" />
   </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="RoslynSentinel.Tools.Advanced/RoslynSentinel.Tools.Advanced.csproj" Id="41b58d4b-cc7b-48db-98ee-ee3b3f703b70" />
+    <Project Path="RoslynSentinel.Tools.Basic/RoslynSentinel.Tools.Basic.csproj" Id="812627e6-7ea8-49dc-89e4-b7ea1f6b7570" />
+    <Project Path="RoslynSentinel.Tools.Core/RoslynSentinel.Tools.Core.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+    <Project Path="RoslynSentinel.Tools.Experimental/RoslynSentinel.Tools.Experimental.csproj" />
+  </Folder>
+  <Folder Name="/Utilities/">
+    <Project Path="RoslynSentinel.Utilities.AgentIdentityHook/RoslynSentinel.Utilities.AgentIdentityHook.csproj" />
+    <Project Path="RoslynSentinel.Utilities.PlanStepRunner/RoslynSentinel.Utilities.PlanStepRunner.csproj" />
+  </Folder>
   <Project Path="RoslynSentinel.AgentLoop/RoslynSentinel.AgentLoop.csproj" />
   <Project Path="RoslynSentinel.Common/RoslynSentinel.Common.csproj" Id="fbd51816-ef10-4c4c-a0fa-7792a6fe7db7" />
-  <Project Path="RoslynSentinel.Engines.Advanced/RoslynSentinel.Engines.Advanced.csproj" />
-  <Project Path="RoslynSentinel.Engines.Basic/RoslynSentinel.Engines.Basic.csproj" />
-  <Project Path="RoslynSentinel.Engines.BuildTest/RoslynSentinel.Engines.BuildTest.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Engines.Core/RoslynSentinel.Engines.Core.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Engines.RoslynFeatures/RoslynSentinel.Engines.RoslynFeatures.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
   <Project Path="RoslynSentinel.Git/RoslynSentinel.Git.csproj" />
   <Project Path="RoslynSentinel.Rendering/RoslynSentinel.Rendering.csproj">
     <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
   </Project>
   <Project Path="RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj" Id="c76d7d9f-da14-4474-a0ef-fa7e59bb0986" />
-  <Project Path="RoslynSentinel.Services.Basic/RoslynSentinel.Services.Basic.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Services.Core/RoslynSentinel.Services.Core.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Tools.Advanced/RoslynSentinel.Tools.Advanced.csproj" Id="41b58d4b-cc7b-48db-98ee-ee3b3f703b70" />
-  <Project Path="RoslynSentinel.Tools.Basic/RoslynSentinel.Tools.Basic.csproj" Id="812627e6-7ea8-49dc-89e4-b7ea1f6b7570" />
-  <Project Path="RoslynSentinel.Tools.Core/RoslynSentinel.Tools.Core.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Tools.Experimental/RoslynSentinel.Tools.Experimental.csproj" />
-  <Project Path="RoslynSentinel.Utilities.AgentIdentityHook/RoslynSentinel.Utilities.AgentIdentityHook.csproj" />
-  <Project Path="RoslynSentinel.Utilities.PlanStepRunner/RoslynSentinel.Utilities.PlanStepRunner.csproj" />
 </Solution>
