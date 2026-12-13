@@ -4,25 +4,20 @@
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # EnvelopeReferenceRatchetTests.SentinelCallToolResultReferences_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 594
-CoreRefactoringService.cs | 42
-DocumentationService.cs | 3
-GitRemoteService.cs | 11
-GitService.cs | 13
+# Total: 545
+CoreRefactoringService.cs | 38
 MoveFileCopyAndObsolete.cs | 3
-NamedArgumentsService.cs | 8
-QualifyCrefsService.cs | 7
 RefactoringExtractionDocsService.cs | 26
 RefactoringSignatureService.cs | 33
 RefactoringStructuralService.cs | 117
 RefactoringToolHelpers.cs | 15
 SemanticFindReplaceService.cs | 10
-SymbolNavigationService.cs | 21
+SymbolNavigationService.cs | 20
 SymbolRelationshipService.cs | 20
 TestCategoryTaggingService.cs | 10
 WholeFileWriteService.cs | 53
-WorkspaceBuildTestService.cs | 23
-WorkspaceFileEditService.cs | 77
+WorkspaceBuildTestService.cs | 22
+WorkspaceFileEditService.cs | 76
 WorkspaceHealthMiscService.cs | 12
 WorkspaceProjectManagementService.cs | 44
 WorkspaceReadNavigationService.cs | 46

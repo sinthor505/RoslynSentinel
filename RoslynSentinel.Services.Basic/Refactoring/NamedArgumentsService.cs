@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
@@ -37,7 +38,7 @@ public class NamedArgumentsService
         _validateAndApply = validateAndApply;
     }
 
-    public async Task<SentinelCallToolResult<object>> NamedArgumentsTool(
+    public async Task<object> NamedArgumentsTool(
         ToolCallReason reason,
         NamedArgumentsScope scope,
         string? scopeName,
@@ -49,18 +50,18 @@ public class NamedArgumentsService
     {
         if (scope == NamedArgumentsScope.solution && !string.IsNullOrWhiteSpace(scopeName))
         {
-            return InvalidArgument("scopeName must be omitted when scope is solution. Pass scope: project or file to use a scopeName.");
+            throw new ResultErrorException(InvalidArgument("scopeName must be omitted when scope is solution. Pass scope: project or file to use a scopeName."));
         }
 
         if (scope != NamedArgumentsScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            return InvalidArgument($"scopeName is required when scope is {scope}. " +
-                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path."));
+            throw new ResultErrorException(InvalidArgument($"scopeName is required when scope is {scope}. " +
+                (scope == NamedArgumentsScope.project ? "Pass the project name, e.g. RoslynSentinel.Common." : "Pass the file path.")));
         }
 
         if (minParameters is < 1)
         {
-            return InvalidArgument("minParameters must be 1 or greater.");
+            throw new ResultErrorException(InvalidArgument("minParameters must be 1 or greater."));
         }
 
         string? resolvedScopeName = scopeName;
@@ -86,11 +87,7 @@ public class NamedArgumentsService
 
         if (outcome.Error is not null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = outcome.Error
-            };
+            throw new ResultErrorException(outcome.Error);
         }
 
         var files = outcome.Files
@@ -101,32 +98,24 @@ public class NamedArgumentsService
 
         if (mode == SemanticReplaceMode.preview)
         {
-            return new SentinelCallToolResult<object>
+            return WithFinding(new NamedArgumentsResult
             {
-                IsError = false,
-                SuccessData = WithFinding(new NamedArgumentsResult
-                {
-                    Mode = "preview",
-                    FilesAffected = files.Count,
-                    TotalCallSites = totalCallSites,
-                    TotalArguments = totalArguments,
-                    Files = files
-                })
-            };
+                Mode = "preview",
+                FilesAffected = files.Count,
+                TotalCallSites = totalCallSites,
+                TotalArguments = totalArguments,
+                Files = files
+            });
         }
 
         if (outcome.Changes.Count == 0)
         {
-            return new SentinelCallToolResult<object>
+            return WithFinding(new NamedArgumentsResult
             {
-                IsError = false,
-                SuccessData = WithFinding(new NamedArgumentsResult
-                {
-                    Mode = "apply",
-                    Message = "Nothing to convert: no positional call arguments matched the scope and filters.",
-                    FilesChanged = 0
-                })
-            };
+                Mode = "apply",
+                Message = "Nothing to convert: no positional call arguments matched the scope and filters.",
+                FilesChanged = 0
+            });
         }
 
         var applyOutcome = await _validateAndApply.ValidateAndApplyAsync(
@@ -141,32 +130,20 @@ public class NamedArgumentsService
 
         if (applyOutcome.Error is not null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = applyOutcome.Error
-            };
+            throw new ResultErrorException(applyOutcome.Error);
         }
 
-        return new SentinelCallToolResult<object>
+        return WithFinding(new NamedArgumentsResult
         {
-            IsError = false,
-            SuccessData = WithFinding(new NamedArgumentsResult
-            {
-                Mode = "apply",
-                ChangeId = applyOutcome.ChangeId,
-                FilesChanged = outcome.Changes.Count,
-                TotalCallSites = totalCallSites,
-                TotalArguments = totalArguments,
-                Files = files
-            })
-        };
+            Mode = "apply",
+            ChangeId = applyOutcome.ChangeId,
+            FilesChanged = outcome.Changes.Count,
+            TotalCallSites = totalCallSites,
+            TotalArguments = totalArguments,
+            Files = files
+        });
     }
 
-    private static SentinelCallToolResult<object> InvalidArgument(string message) =>
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"NamedArguments: {message}")
-        };
+    private static ResultError InvalidArgument(string message) =>
+        new ResultError(ToolErrorCode.InvalidArgument, $"NamedArguments: {message}");
 }

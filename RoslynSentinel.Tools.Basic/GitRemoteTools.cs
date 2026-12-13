@@ -82,5 +82,5 @@ public class GitRemoteTools
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: configValue is required for config set; unused otherwise.
     [Description("config set: the value to store")]
         string? configValue = null,
-    CancellationToken cancellationToken = default) => _gitRemoteService.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.RunAsync("GitRemote", _logger, () => _gitRemoteService.GitRemoteTool(reason, operation, action, branchName, startPoint, deleteBranch, createBranch, remoteName, setUpstream, rebase, tagName, @ref, message, count, paths, stashIndex, includeUntracked, worktreePath, discardUncommittedChanges, repoPath, configKey, configValue, cancellationToken));
 }

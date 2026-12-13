@@ -26,7 +26,7 @@ public class DocumentationTools
     }
     private readonly DocumentationService _documentationService;
     private readonly ILogger<DocumentationTools> _logger;
-    // Legacy bare-object implementation behind the ProjectDoc tool; ProjectDocTool wraps it in SentinelCallToolResult.
+    // Legacy bare-object implementation behind the ProjectDoc tool; ProjectDocTool wraps it in the result envelope.
     public object ProjectDocCore(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         [Description("read, write, append (completed_work only), list, trailers (docs with Plan:/Closes: commits, unknown IDs), validate (name = doc ID), close (name = doc ID, content = Status text: sets Status, moves to closed/, CLOSED.md entry, fixes links).")]
@@ -62,5 +62,5 @@ public class DocumentationTools
     [Description("Required for action=write/append.")]
         string? content = null,
     // RequestContext<CallToolRequestParams> requestParams = null,
-    CancellationToken cancellationToken = default) => _documentationService.ProjectDocTool(reason, action, docType, name, content, cancellationToken);
+    CancellationToken cancellationToken = default) => ToolCall.Run("ProjectDoc", _logger, () => _documentationService.ProjectDocTool(reason, action, docType, name, content, cancellationToken));
 }

@@ -328,7 +328,7 @@ public class DocumentationService
             BytesWritten = bytes
         };
     }
-    // Legacy bare-object implementation behind the ProjectDoc tool; ProjectDocTool wraps it in SentinelCallToolResult.
+    // Legacy bare-object implementation behind the ProjectDoc tool; ProjectDocTool throws for its failed results.
     public object ProjectDocCore(
         ToolCallReason reason,
         DocAction action,
@@ -517,7 +517,7 @@ public class DocumentationService
         }
     }
 
-    public SentinelCallToolResult<object> ProjectDocTool(
+    public object ProjectDocTool(
     ToolCallReason reason,
     DocAction action,
     DocType docType,
@@ -532,9 +532,7 @@ public class DocumentationService
     {
         var core = ProjectDocCore(reason, action, docType, name, content, cancellationToken);
         var error = Fold(core);
-        return error is null
-            ? new SentinelCallToolResult<object> { IsError = false, SuccessData = core }
-            : new SentinelCallToolResult<object> { IsError = true, ErrorData = error };
+        return error is null ? core : throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(error);
     }
 
     /// <summary>

@@ -44,5 +44,5 @@ public class QualifyCrefsTools
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = true,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default) =>
-        _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken);
+        ToolCall.RunAsync("QualifyCrefs", _logger, () => _service.QualifyAsync(scope, scopeName, containerName, dryRun, returnDiff, cancellationToken));
 }

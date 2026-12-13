@@ -80,5 +80,5 @@ public class GitTools
         [Description("log: follow renames (one path)")]
         bool follow = false,
         // RequestContext<CallToolRequestParams> requestParams = null,
-        CancellationToken cancellationToken = default) => _service.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("Git", _logger, () => _service.GitTool(reason, operation, count, paths, maxBytes, message, scope, noCommit, amend, mode, repoPath, maxEntries, nameOnly, stat, mainline, @ref, hunkIds, hunkFingerprint, lineRange, pickaxe, pickaxeRegex, follow, cancellationToken));
 }

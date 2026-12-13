@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -15,7 +16,7 @@ namespace RoslynSentinel.Services.Basic.Refactoring;
 /// Backs the QualifyCrefsTool tool: resolves the scope to documents, qualifies bare member crefs per document through
 /// <see cref="CrefQualifier"/>, and writes each project's edits as one validated batch through
 /// <see cref="ValidateAndApplyHelper"/>. dryRun runs the same compile gate and returns the same batch without writing.
-/// Projects run one after another. Never throws; every failure is a structured <see cref="SentinelCallToolResult{T}"/> error.
+/// Projects run one after another. A call-level failure is thrown; a per-project failure is recorded in the report.
 /// </summary>
 public class QualifyCrefsService
 {
@@ -40,10 +41,10 @@ public class QualifyCrefsService
     /// </summary>
     /// <remarks>
     /// Each project is isolated: an exception in one project is recorded as that project's failed outcome, and the
-    /// batches earlier projects already wrote keep their ChangeIds. Only failures before the project loop reach the
-    /// outer catch. In a dry run, partially_applied means some projects would be rejected by the compile gate.
+    /// batches earlier projects already wrote keep their ChangeIds. Only failures before the project loop propagate to
+    /// the caller. In a dry run, partially_applied means some projects would be rejected by the compile gate.
     /// </remarks>
-    public async Task<SentinelCallToolResult<object>> QualifyAsync(
+    public async Task<object> QualifyAsync(
         ToolScope scope,
         string? scopeName,
         string? containingType,
@@ -53,86 +54,64 @@ public class QualifyCrefsService
     {
         if (scope != ToolScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            return Error(ToolErrorCode.InvalidArgument,
-                $"scopeName is required when scope is '{scope}'. Pass a file path for scope: file or a project name for scope: project. Use scope: solution to cover the whole solution.");
+            throw new ResultErrorException(Error(ToolErrorCode.InvalidArgument,
+                $"scopeName is required when scope is '{scope}'. Pass a file path for scope: file or a project name for scope: project. Use scope: solution to cover the whole solution."));
         }
 
-        try
+        var writeTarget = scope == ToolScope.file
+            ? await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!.Trim(), cancellationToken)
+            : null;
+
+        var documentScope = scope switch
         {
-            var writeTarget = scope == ToolScope.file
-                ? await WriteTargetResolver.ResolveAsync(_workspaceManager, scopeName!.Trim(), cancellationToken)
-                : null;
+            ToolScope.file => DocumentScope.ForFile(writeTarget!.Path),
+            ToolScope.project => DocumentScope.ForProject(scopeName!.Trim()),
+            _ => DocumentScope.WholeSolution,
+        };
 
-            var documentScope = scope switch
-            {
-                ToolScope.file => DocumentScope.ForFile(writeTarget!.Path),
-                ToolScope.project => DocumentScope.ForProject(scopeName!.Trim()),
-                _ => DocumentScope.WholeSolution,
-            };
+        var initial = await _workspaceManager.GetDocumentsAsync(documentScope, ReadSource.Committed, cancellationToken);
 
-            var initial = await _workspaceManager.GetDocumentsAsync(documentScope, ReadSource.Committed, cancellationToken);
+        // One group per project, one entry per file (a linked file appears in several projects; the first one wins).
+        var groups = initial
+            .Where(d => d.FilePath is not null)
+            .GroupBy(d => d.FilePath!, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.FirstInOrder())
+            .GroupBy(d => d.Project.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-            // One group per project, one entry per file (a linked file appears in several projects; the first one wins).
-            var groups = initial
-                .Where(d => d.FilePath is not null)
-                .GroupBy(d => d.FilePath!, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.FirstInOrder())
-                .GroupBy(d => d.Project.Name, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            // A scope with no documents (an empty project or solution) is valid input: nothing to qualify, so no_changes.
-            if (groups.Count == 0)
-            {
-                return Success(WithFinding(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion), writeTarget));
-            }
-
-            var filter = BuildFilter(containingType);
-            var runs = new List<QualifyCrefsProjectRun>();
-
-            foreach (var group in groups)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                runs.Add(await QualifyProjectAsync(group, filter, dryRun, returnDiff, cancellationToken));
-            }
-
-            var outcomes = runs.Select(r => QualifyCrefsReport.ToOutcome(r, dryRun)).ToList();
-            var failures = outcomes.Where(o => o.IsError).ToList();
-
-            // An error only when every project failed; a project that needed no change counts as not failed (D30).
-            if (failures.Count > 0 && failures.Count == outcomes.Count)
-            {
-                var message = (dryRun
-                        ? "No project passed validation; nothing would be written. "
-                        : "No project's batch could be applied; every file is unchanged. ")
-                    + string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(
-                        failures[0].ErrorCode ?? ToolErrorCode.Exception,
-                        $"{ToolName}: {message}",
-                        StructuredDetail: failures.Cast<object>().ToList()),
-                };
-            }
-
-            return Success(WithFinding(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion), writeTarget));
-        }
-        catch (OperationCanceledException)
+        // A scope with no documents (an empty project or solution) is valid input: nothing to qualify, so no_changes.
+        if (groups.Count == 0)
         {
-            throw;
+            return WithFinding(QualifyCrefsReport.Build(Array.Empty<QualifyCrefsProjectOutcome>(), dryRun, _workspaceManager.WorkspaceVersion), writeTarget);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "{Tool} failed while resolving the scope", ToolName);
 
-            // ToolException subclasses carry their own code and an agent-facing message; the mapper keeps them.
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, ToolName),
-            };
+        var filter = BuildFilter(containingType);
+        var runs = new List<QualifyCrefsProjectRun>();
+
+        foreach (var group in groups)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            runs.Add(await QualifyProjectAsync(group, filter, dryRun, returnDiff, cancellationToken));
         }
+
+        var outcomes = runs.Select(r => QualifyCrefsReport.ToOutcome(r, dryRun)).ToList();
+        var failures = outcomes.Where(o => o.IsError).ToList();
+
+        // An error only when every project failed; a project that needed no change counts as not failed (D30).
+        if (failures.Count > 0 && failures.Count == outcomes.Count)
+        {
+            var message = (dryRun
+                    ? "No project passed validation; nothing would be written. "
+                    : "No project's batch could be applied; every file is unchanged. ")
+                + string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
+            throw new ResultErrorException(new ResultError(
+                failures[0].ErrorCode ?? ToolErrorCode.Exception,
+                $"{ToolName}: {message}",
+                StructuredDetail: failures.Cast<object>().ToList()));
+        }
+
+        return WithFinding(QualifyCrefsReport.Build(outcomes, dryRun, _workspaceManager.WorkspaceVersion), writeTarget);
     }
 
     /// <summary>
@@ -247,13 +226,6 @@ public class QualifyCrefsService
     private static QualifyCrefsSummary WithFinding(QualifyCrefsSummary summary, WriteTargetPath? writeTarget) =>
         writeTarget is null ? summary : writeTarget.WithFinding(summary);
 
-    private static SentinelCallToolResult<object> Success(object data) =>
-        new SentinelCallToolResult<object> { IsError = false, SuccessData = data };
-
-    private static SentinelCallToolResult<object> Error(string code, string message) =>
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(code, $"{ToolName}: {message}"),
-        };
+    private static ResultError Error(string code, string message) =>
+        new ResultError(code, $"{ToolName}: {message}");
 }

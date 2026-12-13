@@ -55,5 +55,5 @@ public class NamedArgumentsTools
         [Description("Minimum parameter count of the called method. Omit for the default (2, or 1 when targetSymbol is given).")] int? minParameters,
         [Description("true: only name literal arguments. false: name every positional argument.")] bool literalArgumentsOnly,
         [Description("preview: report counts without writing. apply: perform the changes.")] SemanticReplaceMode mode,
-        CancellationToken cancellationToken = default) => _namedArgumentsService.NamedArgumentsTool(reason, scope, scopeName, targetSymbol, minParameters, literalArgumentsOnly, mode, cancellationToken);
+        CancellationToken cancellationToken = default) => ToolCall.RunAsync("NamedArguments", _logger, () => _namedArgumentsService.NamedArgumentsTool(reason, scope, scopeName, targetSymbol, minParameters, literalArgumentsOnly, mode, cancellationToken));
 }
