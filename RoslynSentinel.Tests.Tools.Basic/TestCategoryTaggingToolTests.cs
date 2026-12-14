@@ -298,9 +298,9 @@ namespace Fixtures
     }
 
     [Test]
-    [Description("The tool is declared with McpServerTool and belongs to the testCategories toolset in the catalog")]
+    [Description("The tool is declared with McpServerTool under the TagTestCategories name")]
     [Category("TestCategoryTaggingTools")] // sentinel:auto-category
-    public void Tool_IsDeclaredAndCatalogued()
+    public void Tool_IsDeclaredUnderItsToolName()
     {
         var method = typeof(TestCategoryTaggingTools).GetMethod(nameof(TestCategoryTaggingTools.TagTestCategoriesTool));
         var attribute = (ModelContextProtocol.Server.McpServerToolAttribute?)Attribute.GetCustomAttribute(
@@ -308,6 +308,5 @@ namespace Fixtures
 
         Assert.That(attribute, Is.Not.Null);
         Assert.That(attribute!.Name, Is.EqualTo("TagTestCategories"));
-        Assert.That(ToolsetCatalog.FindSet("TagTestCategories"), Is.EqualTo(ToolSetName.testCategories));
     }
 }

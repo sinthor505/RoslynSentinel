@@ -3,7 +3,6 @@
 // capability. ToolSurfaceGolden.ListToolsAsync disposes its host before returning, so this file builds its own host that
 // stays alive for the assertions (same steps as ListToolsAsync).
 using System.IO.Pipelines;
-using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -20,7 +19,6 @@ using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
-using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Harness;
 
@@ -161,15 +159,6 @@ public class ToolSurfaceEmptyCollectionTests
         }
     }
 
-    /// <summary>Builds GitRemote the way the server builds its startup tools (McpToolSchemaPatcher.CreateSentinelTool).</summary>
-    private static McpServerTool? CreateGitRemoteTool(string toolName, IServiceProvider services)
-    {
-        var method = typeof(GitRemoteTools)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
-            .FirstOrDefault(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name == toolName);
-        return method is null ? null : McpToolSchemaPatcher.CreateSentinelTool(method, typeof(GitRemoteTools), services);
-    }
-
     [Test]
     public async Task ZeroToolHost_HasAnEmptyCollection_AndAWorkingController()
     {
@@ -188,9 +177,10 @@ public class ToolSurfaceEmptyCollectionTests
             Assert.That(snapshot.Tools, Is.Empty);
         }
 
-        var change = controller.ApplyToolset(ToolSetName.git, true, ["GitRemote"], name => CreateGitRemoteTool(name, services));
+        var change = controller.ApplyNames(["GitRemote"], true);
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(change.Changed, Is.True);
             Assert.That(change.AddedTools, Is.EqualTo(new[] { "GitRemote" }));
             Assert.That(collection!.TryGetPrimitive("GitRemote", out _), Is.True);
         }

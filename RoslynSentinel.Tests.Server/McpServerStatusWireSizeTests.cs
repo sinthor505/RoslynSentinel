@@ -109,8 +109,7 @@ public class McpServerStatusWireSizeTests
     // The allow-list is the claude-lean set, so the active surface is claude-lean sized.
     private static ActiveToolSurface LeanSurface()
     {
-        var allClasses = ToolClassRegistry.BasicToolClassTypes
-            .Concat(ToolClassRegistry.AdvancedToolClassTypes)
+        var allClasses = DeclaredToolCatalog.Instance.ToolClassTypes
             .Select(t => t.Name)
             .ToHashSet();
         var none = new HashSet<string>();

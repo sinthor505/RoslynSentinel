@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ToolClassTableTests (tests of the tool class tables and their guard)
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.Tests.Server/ToolClassTableTests.cs`
+- Did: checked `DescribeToolClassTableProblems` and that every tool type had exactly one table row.
+- Why removed: the class tables are being deleted (plan_toolset_legacy_deletion, Step 3d); the assertions that stay true
+  are in `DeclaredToolCatalogTests`.
+- Bring back if: never; the catalog is built from the tool assemblies, so there is no table to guard.
+- Last commit containing it: 5aa3c15f
+
 ### ToolSurfaceControllerApplyTests (tests of ToolSurfaceController.ApplyToolset)
 - Removed: 2026-12-14
 - Was: `RoslynSentinel.Tests.Server/ToolSurfaceControllerApplyTests.cs` (with the helpers `CreateController`, `MakeTool`,

@@ -47,8 +47,8 @@ public class DeclaredToolCatalogTests
     [Test]
     public void EveryToolClassInToolsDlls_IsInTheCatalog()
     {
-        // Same folder scan as ToolClassTableTests.EveryToolTypeInTheToolsAssemblies_HasARow: a Tools assembly
-        // copied to the output folder must appear in the catalog even when no code names one of its types.
+        // Scans the output folder for Tools assemblies: a Tools assembly copied there must appear
+        // in the catalog even when no code names one of its types.
         var toolsAssemblies = Directory.GetFiles(AppContext.BaseDirectory, "RoslynSentinel.Tools.*.dll")
             .Select(path => Assembly.Load(AssemblyName.GetAssemblyName(path)))
             .Where(assembly => assembly.GetName().Name!.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal))

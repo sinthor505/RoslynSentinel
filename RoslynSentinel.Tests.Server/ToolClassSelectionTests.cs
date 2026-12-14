@@ -1,6 +1,6 @@
-// ToolClassRegistry.SelectStartupToolTypes pins: which table rows a launch selects, in table order.
+// ToolClassRegistry.SelectStartupToolTypes pins: which tool classes a launch selects, from DeclaredToolCatalog's lists.
 //
-// A row is selected when its class is always on (ServerStatusTools), or when it is in the active class set and is either
+// A class is selected when its class is always on (ServerStatusTools), or when it is in the active class set and is either
 // not a claude-lean-only class (ToolsetControlTools, DeclarationTools, ParameterEditTools) or the launch is claude-lean.
 // Only those four classes plus WorkspaceTools are probed here: they are the ones the rule treats differently, and the
 // rest of the table behaves like WorkspaceTools.
@@ -33,7 +33,7 @@ public class ToolClassSelectionTests
             .SetName("ClaudeLeanOnlyClassesActive_NotClaudeLean_AreDropped");
         yield return new TestCaseData(everything, true,
                 new[] { "ServerStatusTools", "ToolsetControlTools", "DeclarationTools", "ParameterEditTools", "WorkspaceTools" })
-            .SetName("ClaudeLeanOnlyClassesActive_ClaudeLean_AreSelectedInTableOrder");
+            .SetName("ClaudeLeanOnlyClassesActive_ClaudeLean_AreSelected");
         yield return new TestCaseData(new[] { "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" }, true,
                 new[] { "ServerStatusTools", "ToolsetControlTools", "ParameterEditTools", "WorkspaceTools" })
             .SetName("ClaudeLean_ClassMissingFromTheActiveSet_IsNotSelected");
@@ -46,9 +46,9 @@ public class ToolClassSelectionTests
     {
         var activeSet = new HashSet<string>(active, StringComparer.OrdinalIgnoreCase);
 
-        var selected = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeSet, claudeLean);
+        var selected = ToolClassRegistry.SelectStartupToolTypes(DeclaredToolCatalog.Instance.BasicTypes, activeSet, claudeLean);
 
-        Assert.That(ProbedNames(selected), Is.EqualTo(expected));
+        Assert.That(ProbedNames(selected), Is.EquivalentTo(expected));
     }
 
     private static IEnumerable<TestCaseData> LaunchArgumentCases()
@@ -84,31 +84,31 @@ public class ToolClassSelectionTests
             activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools);
 
         var selected = ToolClassRegistry.SelectStartupToolTypes(
-            ToolClassRegistry.BasicToolClassTypes, active, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
+            DeclaredToolCatalog.Instance.BasicTypes, active, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
 
-        Assert.That(ProbedNames(selected), Is.EqualTo(expected));
+        Assert.That(ProbedNames(selected), Is.EquivalentTo(expected));
     }
 
     [Test]
-    public void SelectStartupToolTypes_AdvancedTable_FollowsTheSameRule()
+    public void SelectStartupToolTypes_AdvancedClasses_FollowTheSameRule()
     {
         var active = new HashSet<string>(["SubAgentTools", "DeclarationTools"], StringComparer.OrdinalIgnoreCase);
 
-        var selected = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, active, claudeLean: false);
+        var selected = ToolClassRegistry.SelectStartupToolTypes(DeclaredToolCatalog.Instance.AdvancedTypes, active, claudeLean: false);
 
         Assert.That(selected.Select(t => t.Name), Is.EqualTo(new[] { "SubAgentTools" }),
-            "ServerStatusTools is not in the Advanced table, and DeclarationTools is a Basic table class.");
+            "ServerStatusTools is not an Advanced class, and DeclarationTools is a Basic class.");
     }
 
     [Test]
     public void SelectStartupToolTypes_SelectsTheSameClasses_WhateverTheActiveSetOrder()
     {
-        var active = new HashSet<string>(ToolClassRegistry.BasicToolClassTypes.Reverse().Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
+        var active = new HashSet<string>(DeclaredToolCatalog.Instance.BasicTypes.Reverse().Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
 
-        var selected = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, active, claudeLean: true);
+        var selected = ToolClassRegistry.SelectStartupToolTypes(DeclaredToolCatalog.Instance.BasicTypes, active, claudeLean: true);
 
         // Selection only: the order of the returned types is not pinned here (tools/list order belongs to ToolRegistry).
-        Assert.That(selected, Is.EquivalentTo(ToolClassRegistry.BasicToolClassTypes));
+        Assert.That(selected, Is.EquivalentTo(DeclaredToolCatalog.Instance.BasicTypes));
     }
 
     private static string[] ProbedNames(IReadOnlyList<Type> selected) =>

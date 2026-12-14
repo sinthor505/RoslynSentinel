@@ -255,10 +255,8 @@ public class ClaudeLeanModeTests
         Assert.That(ToolClassRegistry.ModeToToolClasses["TestCategories"], Is.EqualTo(new[] { "TestCategoryTaggingTools" }));
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("TestCategoryTaggingTools"));
 
-        // Off by default in claude-lean: the class is active but the tool is not allow-listed; the toolset switches it on.
+        // Off by default in claude-lean: the class is active but the tool is not allow-listed.
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("TagTestCategories"));
-        Assert.That(ToolsetCatalog.FindSet("TagTestCategories"), Is.EqualTo(ToolSetName.testCategories));
-        Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("TagTestCategories"));
     }
 
     [Test]
@@ -267,38 +265,32 @@ public class ClaudeLeanModeTests
         Assert.That(ToolClassRegistry.ModeToToolClasses["QualifyCrefs"], Is.EqualTo(new[] { "QualifyCrefsTools" }));
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("QualifyCrefsTools"));
 
-        // Off by default in claude-lean: the class is active but the tool is not allow-listed; the toolset switches it on.
+        // Off by default in claude-lean: the class is active but the tool is not allow-listed.
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("QualifyCrefs"));
-        Assert.That(ToolsetCatalog.FindSet("QualifyCrefs"), Is.EqualTo(ToolSetName.moveExtract));
-        Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("QualifyCrefs"));
     }
 
     [Test]
     public void ChangeNamespace_IsRegisteredInModeMap_AndOnDemandOnlyInClaudeLean()
     {
-        // In the Claude advanced baseline (the pre-existing tool set) and in the moveExtract toolset, never in the claude-lean core.
+        // In the Claude advanced baseline (the pre-existing tool set), never in the claude-lean core.
         Assert.That(ClaudeAdvancedBaseline, Does.Contain("ChangeNamespace"));
         Assert.That(CoreTools, Does.Not.Contain("ChangeNamespace"));
 
-        // Off by default in claude-lean: the class is on demand, the tool is not allow-listed, and the toolset switches it on.
+        // Off by default in claude-lean: the class is on demand and the tool is not allow-listed.
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("CoreRefactoringTools"));
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("ChangeNamespace"));
-        Assert.That(ToolsetCatalog.FindSet("ChangeNamespace"), Is.EqualTo(ToolSetName.moveExtract));
-        Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("ChangeNamespace"));
     }
 
     [Test]
     public void RetargetForwarderCallers_IsOnDemandOnlyInClaudeLean()
     {
-        // In the Claude advanced baseline (the pre-existing tool set) and in the moveExtract toolset, never in the claude-lean core.
+        // In the Claude advanced baseline (the pre-existing tool set), never in the claude-lean core.
         Assert.That(ClaudeAdvancedBaseline, Does.Contain("RetargetForwarderCallers"));
         Assert.That(CoreTools, Does.Not.Contain("RetargetForwarderCallers"));
 
-        // Off by default in claude-lean: the class is on demand, the tool is not allow-listed, and the toolset switches it on.
+        // Off by default in claude-lean: the class is on demand and the tool is not allow-listed.
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("CoreRefactoringTools"));
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("RetargetForwarderCallers"));
-        Assert.That(ToolsetCatalog.FindSet("RetargetForwarderCallers"), Is.EqualTo(ToolSetName.moveExtract));
-        Assert.That(ToolsetCatalog.AllToolNames, Does.Contain("RetargetForwarderCallers"));
     }
 
     [Test]
@@ -313,19 +305,17 @@ public class ClaudeLeanModeTests
         var classes = ServerStartupHelpers.ResolveActiveToolClasses(activeModes, ToolClassRegistry.ModeToToolClasses, [], []);
         Assert.That(classes, Does.Contain("SemanticFindReplaceTools"));
 
-        // Core in claude-lean: the tool is allow-listed at startup and is in no toolset.
+        // Core in claude-lean: the tool is allow-listed at startup.
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Contain("SemanticFindReplace"));
-        Assert.That(ToolsetCatalog.FindSet("SemanticFindReplace"), Is.Null);
     }
 
     [Test]
-    public void SubAgent_IsOnDemandOnlyInClaudeLean_ViaTheModelEvalToolset()
+    public void SubAgent_IsOnDemandOnlyInClaudeLean()
     {
         Assert.That(ToolClassRegistry.ModeToToolClasses["SubAgent"], Is.EqualTo(new[] { "SubAgentTools" }));
         Assert.That(ToolClassRegistry.ModeToToolClasses["claude-lean"], Does.Contain("SubAgentTools"), "the class must stay hosted in Advanced claude-lean so enabling modelEval works");
         Assert.That(ToolClassRegistry.ClaudeLeanOnDemandToolClasses, Does.Contain("SubAgentTools"));
         Assert.That(ToolClassRegistry.ClaudeLeanToolNames, Does.Not.Contain("SubAgent"));
-        Assert.That(ToolsetCatalog.FindSet("SubAgent"), Is.EqualTo(ToolSetName.modelEval));
     }
 
     // ---- escape-hatch advice must not name tools the allow-list removed ----

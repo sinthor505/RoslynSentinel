@@ -424,23 +424,8 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void ToolsetChange_ChangedMapsToSuccessOrAlreadyInState_AndSerializationHasNoStatusFields()
+    public void ToolSurfaceChange_ChangedMapsToSuccessOrAlreadyInState_AndSerializationHasNoStatusFields()
     {
-        IOperationResult changed = new ToolsetChange(default, true, true, [], [], [], [], []);
-        IOperationResult noop = new ToolsetChange(default, false, false, [], [], [], [], []);
-
-        Assert.That(changed.IsError, Is.False);
-        Assert.That(changed.Status, Is.EqualTo(ResultStatus.Success));
-        Assert.That(noop.IsError, Is.False);
-        Assert.That(noop.Status, Is.EqualTo(ResultStatus.AlreadyInState));
-
-        using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ToolsetChange)noop));
-        string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
-        Assert.That(rootProperties, Does.Not.Contain("IsError"));
-        Assert.That(rootProperties, Does.Not.Contain("Status"));
-        Assert.That(rootProperties, Does.Not.Contain("Code"));
-        Assert.That(rootProperties, Does.Not.Contain("Message"));
-
         IOperationResult surfaceChanged = new ToolSurfaceChange(["ReadFile"], true, true, [], [], [], []);
         IOperationResult surfaceNoop = new ToolSurfaceChange(["ReadFile"], true, false, [], [], [], []);
 
