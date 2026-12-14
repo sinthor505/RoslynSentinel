@@ -265,7 +265,7 @@ public class CallToolFailureFilterTests
     public async Task OffSurface_NoStatusOrControl_ListsServedNames()
     {
         using var host = BuildSurfaceHost(
-            new HashSet<string>(StringComparer.Ordinal) { "Workspace", "ReadFile", "GetFileOutline" },
+            new HashSet<string>(StringComparer.Ordinal) { "Search", "ReadFile", "GetFileOutline" },
             new HashSet<string>(StringComparer.Ordinal));
 
         var result = await UnknownToolResultAsync(host, "GitRemote");
@@ -275,7 +275,7 @@ public class CallToolFailureFilterTests
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
         var served = errorData["structuredDetail"]!.AsArray()[0]!["servedTools"]!.AsArray()
             .Select(n => n!.GetValue<string>()).ToList();
-        Assert.That(served, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "Workspace" }));
+        Assert.That(served, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "Search" }));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
         Assert.That(message, Does.Not.Contain(ToolSurfaceNames.StatusTool));
