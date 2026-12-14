@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -89,7 +90,7 @@ public class LargeResultReader
             string message = SequenceMessages.ForPage(full, sequence, built, built.NextOffset is { } next ? FetchHint(next) : null);
             if (!string.IsNullOrWhiteSpace(path))
             {
-                message += $" Note: this result is paged by sequence unit ({unit}), so offset counts {unit} and path '{path.Trim()}' was ignored.";
+                message += $" Note: this result is paged by sequence unit ({unit}), so offset counts {unit} and path '{WirePaths.ToWire(path.Trim())}' was ignored.";
             }
 
             return new SentinelCallToolResult<object>
@@ -109,7 +110,8 @@ public class LargeResultReader
                         ? new List<OtherDataItem>
                         {
                             new OtherDataItem(OtherDataItem.Sources.GetLargeResult, message),
-                            new OtherDataItem(OtherDataItem.Sources.GetLargeResult, $"One unit is larger than a page ({built.ViolationDetail}); it is returned alone, whole, and paging continues after it.", FindingSeverity.Caution),
+                            // ViolationDetail starts with the oversize unit's internal path (or with no path at all).
+                            new OtherDataItem(OtherDataItem.Sources.GetLargeResult, $"One unit is larger than a page ({WirePaths.ToWire(built.ViolationDetail ?? string.Empty)}); it is returned alone, whole, and paging continues after it.", FindingSeverity.Caution),
                         }
                         : new List<OtherDataItem>
                         {
@@ -170,7 +172,7 @@ public class LargeResultReader
         JsonSerializerOptions wire = SentinelToolFactory.NullOmittingSdkOptions;
         JsonNode root = stored.Data!;
         IReadOnlyList<string> available = EnvelopePagePaths(stored, root);
-        string availableText = available.Count == 0 ? "none" : string.Join(", ", available);
+        string availableText = available.Count == 0 ? "none" : string.Join(", ", available.Select(p => WirePaths.ToWire(p)));
 
         string FetchHint(int? fromOffset, string forPath) => LargeResultHints.FetchCall(resultId, offset: fromOffset, path: forPath);
 
@@ -199,12 +201,12 @@ public class LargeResultReader
         string? text = node is JsonValue value && value.TryGetValue(out string? s) ? s : null;
         if (array is null && text is null)
         {
-            var children = node is JsonObject obj ? $" Its properties: {string.Join(", ", obj.Select(p => effectivePath + "." + p.Key))}." : string.Empty;
+            var children = node is JsonObject obj ? $" Its properties: {string.Join(", ", obj.Select(p => WirePaths.ToWire(effectivePath + "." + p.Key)))}." : string.Empty;
             return new SentinelCallToolResult<object>
             {
                 IsError = true,
                 ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                    $"Path '{effectivePath}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}.")
+                    $"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}.")
             };
         }
 
@@ -270,8 +272,8 @@ public class LargeResultReader
             if (pageCount == 0 && want > 0)
             {
                 return array is not null
-                    ? $"Element {start} of '{effectivePath}' is larger than one page and was skipped. Page inside it with {FetchHint(null, $"{effectivePath}[{start}]")}, and continue this list from offset {start + 1}."
-                    : $"Line {start} of '{effectivePath}' is longer than one page and was skipped; continue from offset {start + 1}.";
+                    ? $"Element {start} of '{WirePaths.ToWire(effectivePath)}' is larger than one page and was skipped. Page inside it with {FetchHint(null, $"{effectivePath}[{start}]")}, and continue this list from offset {start + 1}."
+                    : $"Line {start} of '{WirePaths.ToWire(effectivePath)}' is longer than one page and was skipped; continue from offset {start + 1}.";
             }
 
             return limit is not null && pageCount < want
@@ -301,18 +303,18 @@ public class LargeResultReader
 
         var parts = new List<string>
         {
-            $"Path '{wantedPath}' was not found in the stored result ({available.Count} pageable path(s) searched; paths use property names separated by dots and [i] array indexes, for example successData.items[0].list)."
+            $"Path '{WirePaths.ToWire(wantedPath)}' was not found in the stored result ({available.Count} pageable path(s) searched; paths use property names separated by dots and [i] array indexes, for example {WirePaths.ToWire("successData.items[0].list")})."
         };
 
         var candidates = NameCandidates.Rank(LastSegment(wantedPath), available, LastSegment);
         foreach (var candidate in candidates)
         {
-            parts.Add($"Did you mean '{candidate.Item}'? Retry with {fetchHint(null, candidate.Item)}.");
+            parts.Add($"Did you mean '{WirePaths.ToWire(candidate.Item)}'? Retry with {fetchHint(null, candidate.Item)}.");
         }
 
         if (candidates.Count == 0)
         {
-            parts.Add($"No pageable path has a name similar to '{wantedPath}'.");
+            parts.Add($"No pageable path has a name similar to '{WirePaths.ToWire(wantedPath)}'.");
             if (available.Count > 0)
             {
                 parts.Add($"{fetchHint(null, available[0])} pages the first pageable path.");
@@ -366,6 +368,9 @@ public class LargeResultReader
         string? path = null,
         CancellationToken cancellationToken = default)
     {
+        // The caller writes paths as its wire shape shows them; everything below works on the stored (internal) form.
+        path = path is null ? null : WirePaths.ToInternal(path.Trim());
+
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         string? resolvedPath = null;
 

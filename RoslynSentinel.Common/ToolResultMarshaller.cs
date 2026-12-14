@@ -379,7 +379,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
         string summary = string.Join(
             "; ",
-            omitted.Take(3).Select(p => p.Path + " " + p.Returned + "/" + p.Total + " " + p.Unit)) + (omitted.Count > 3 ? "; ..." : string.Empty);
+            omitted.Take(3).Select(p => WirePaths.ToWire(p.Path) + " " + p.Returned + "/" + p.Total + " " + p.Unit)) + (omitted.Count > 3 ? "; ..." : string.Empty);
 
         JsonNode pointerNode;
         if (resultId is not null)

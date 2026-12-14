@@ -1,5 +1,6 @@
 using System.Globalization;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common;
 
@@ -10,6 +11,7 @@ namespace RoslynSentinel.Common;
 public static class LargeResultHints
 {
     /// <summary>Builds the complete GetLargeResult call for hints; every hint naming GetLargeResult must use this so required parameters stay in one place.</summary>
+    /// <remarks><paramref name="path"/> is the internal path; it is mapped to the caller's wire shape here.</remarks>
     public static string FetchCall(string resultId, int? offset = null, string? path = null) =>
         ToolCallHint.Call("GetLargeResult", BuildPairs(resultId, offset, path));
 
@@ -23,7 +25,7 @@ public static class LargeResultHints
 
         if (!string.IsNullOrEmpty(path))
         {
-            pairs.Add(("path", path));
+            pairs.Add(("path", WirePaths.ToWire(path)));
         }
 
         return pairs.ToArray();
