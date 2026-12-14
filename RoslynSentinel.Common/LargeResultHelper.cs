@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 
@@ -29,16 +30,20 @@ public static class LargeResultHelper
     public const int PageSafetyMarginChars = 64;
 
     /// <summary>JSON key of the error flag in a tool result body.</summary>
-    public const string IsErrorKey = "isError";
+    [Obsolete("Use WireKeys.IsError")]
+    public const string IsErrorKey = WireKeys.IsError;
 
     /// <summary>JSON key of the success payload in a tool result body.</summary>
-    public const string SuccessDataKey = "successData";
+    [Obsolete("Use WireKeys.SuccessData")]
+    public const string SuccessDataKey = WireKeys.SuccessData;
 
     /// <summary>JSON key of the error payload in a tool result body.</summary>
-    public const string ErrorDataKey = "errorData";
+    [Obsolete("Use WireKeys.ErrorData")]
+    public const string ErrorDataKey = WireKeys.ErrorData;
 
     /// <summary>JSON key of the <see cref="OtherDataItem"/> list inside a success or error payload.</summary>
-    public const string OtherDataKey = "otherData";
+    [Obsolete("Use WireKeys.OtherData")]
+    public const string OtherDataKey = WireKeys.OtherData;
 
     /// <summary>The default inline budget in characters, from <see cref="InlineBudgetOptions.BudgetChars"/>.</summary>
     public static int DefaultBudgetChars => InlineBudgetOptions.BudgetChars;
