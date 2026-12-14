@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.Telemetry;
+using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -16,7 +17,7 @@ public static class ToolTelemetryRecorder
 {
     /// <summary>
     /// Runs <paramref name="next"/> and records one call for <paramref name="toolName"/>. A result whose
-    /// <c>IsError</c> is true counts as an error with the code read by <see cref="ExtractErrorCode"/>; an exception
+    /// <c>IsError</c> is true counts as an error with the code read by <see cref="Response.ResponseRead.ErrorCode"/>; an exception
     /// counts as an error with the exception type name as code and is rethrown unchanged. Recording never throws and
     /// never alters the result. With a null <paramref name="telemetry"/> it is a plain pass-through.
     /// </summary>
@@ -47,7 +48,7 @@ public static class ToolTelemetryRecorder
 
             var elapsed = Stopwatch.GetElapsedTime(started);
             var isError = result.IsError == true;
-            Record(telemetry, toolName, isError, isError ? ExtractErrorCode(result) : null, elapsed);
+            Record(telemetry, toolName, isError, isError ? Response.ResponseRead.ErrorCode(result) : null, elapsed);
             FinishGuidance(telemetry, toolName, collector, followedOriginator, succeeded: !isError);
             return result;
         }

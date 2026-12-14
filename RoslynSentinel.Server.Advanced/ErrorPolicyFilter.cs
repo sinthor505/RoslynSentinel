@@ -9,6 +9,7 @@ using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorPolicy;
+using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -120,7 +121,7 @@ public static class ErrorPolicyFilter
             var key = ErrorPolicyClassifier.Classify(
                 toolName,
                 arguments is null ? null : new ReadOnlyDictionary<string, JsonElement>(arguments),
-                ToolTelemetryRecorder.ExtractErrorCode(result),
+                ResponseRead.ErrorCode(result),
                 ToolCallContext.Current?.MissingTargetKind);
             if (key is null || result.Content is null)
             {
