@@ -1,7 +1,7 @@
 # Plan: move tool-surface consumers to shipped toolsets and add toolset launch parameters (JSON toolsets P3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-6 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
-73092fb45, dde0f7819).
+**Status:** IN PROGRESS 2026-12-14. Steps 1-7 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
+73092fb45, dde0f7819, 76d723178, d02d29d3c).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), JSON toolsets
 P3 (consumers and toolset parameters).
@@ -354,6 +354,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
   `McpServerControl` are re-recorded with unchanged name lists (D8: if over budget 51885, raise to measured + 200).
 - Defaults: per `Defaults` of the skill; unlisted behaviour is a RESCOPE.
 - Effort: M
+- Done: 76d723178, d02d29d3c (schema budget 51885 to 52166, measured 51966)
 
 ### Step 8 - PlanStepRunner on `planstep-runner` (D2, D3, D14)
 - Files: `Utilities.PlanStepRunner/RunnerOptions.cs` (`:62-214`), `Program.cs` (`:202-238`),
