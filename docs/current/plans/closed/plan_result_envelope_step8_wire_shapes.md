@@ -1,7 +1,7 @@
 # Plan: wire shapes, a selectable single-data layout and its client reader (Phase 4.1e step 8, plan 3 of 3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-8 done (`7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`, `07c6cdab`,
-`99a650b8`, `4cc5cefa`, `8785d9e7`); step 9 done (`692a83d0`, `0a79b9d4`, `99846d74`).
+**Status:** IMPLEMENTED 2026-12-14. `7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`, `07c6cdab`, `99a650b8`,
+`4cc5cefa`, `8785d9e7`, `692a83d0`, `0a79b9d4`, `99846d74`, `b2b6ebe1`, `e1fb0ad8`.
 
 ## Wire changes
 
@@ -16,15 +16,15 @@
 - `single-data` sentences print `data.x` (errors: `message`, `detail`); `GetLargeResult` maps the caller's `path` back.
   The sub-agent child server always starts with `--wire-shape=default`.
 
-**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
+**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
 
 ## Problem
 
-Plan 1 ([plan_result_envelope_step8.md](closed/plan_result_envelope_step8.md), S8-D7, S8-D8, S8-D10, S8-D16, S8-D19)
+Plan 1 ([plan_result_envelope_step8.md](plan_result_envelope_step8.md), S8-D7, S8-D8, S8-D10, S8-D16, S8-D19)
 left the last part of the response module to this plan: shape transforms that change the wire keys per server process,
 and a client wire reader. Background:
-[proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md).
+[proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md).
 
 Goal:
 - One late shape step over the finished body (Q3).
@@ -43,7 +43,7 @@ paths, `GetLargeResult` and in-repo readers still work.
 ### Decision log
 
 - 2026-12-13, Q1 (A, owner): design decisions are settled now; steps and anchors are written after plan 2
-  ([plan_result_envelope_step8_typed_stages.md](closed/plan_result_envelope_step8_typed_stages.md)) lands.
+  ([plan_result_envelope_step8_typed_stages.md](plan_result_envelope_step8_typed_stages.md)) lands.
 - 2026-12-13, Q2 (A, owner): the first non-default shape is the single `data` slot, selectable, not the default.
 - 2026-12-13, Q3 (A, owner; reopens S8-D7): one shape step where plan 2 puts its emit stage, after every filter that
   reads keys. Relativize and offload are not changed or merged. Why: the size cut happens in the marshaller inside the
@@ -352,6 +352,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Done when: `pwsh scripts/roslynsentinel-wireshape.Tests.ps1` exits 0; `WireShapeScriptKeysTests` green.
 - Defaults: the C# test fails when the block is missing or empty.
 - Effort: S
+- Done: `b2b6ebe1`
 
 ### Step 11 - Scripts call the helper
 
@@ -371,6 +372,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Defaults: a script that needs a server run to exercise (`movedriver`, `Measure-CompilationWarmup`) is checked by a
   parse (`[scriptblock]::Create`) only; say so.
 - Effort: M
+- Done: `e1fb0ad8` (`movedriver` and `Measure-CompilationWarmup` parse-checked only)
 
 ### Step 12 - Docs and close
 
@@ -467,7 +469,7 @@ Paths are relative to the repo.
 ## Overlap
 
 - Plan 2 landed, Step 6 (transport and emit) included (peer note, 2026-12-14; close 52b31216,
-  [plan](closed/plan_result_envelope_step8_typed_stages.md)): filters are in `Server.Advanced/Response/` behind one
+  [plan](plan_result_envelope_step8_typed_stages.md)): filters are in `Server.Advanced/Response/` behind one
   composed SDK filter, `ResponseEmit` writes the stamps, serialization stays in the tool call, the latch still reads text.
   Nothing slipped to this plan.
 - At approval the legacy toolset deletion run holds the writer slot and edits server registration and toolset files;

@@ -221,6 +221,26 @@ the transcript, writes it into the first text block: stale, then halt (each inse
 then the server values at the end. Every stage inside `ResponseEmit` (telemetry, near-miss record, latch and the rest)
 therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` writes its own.
 
+#### Wire shapes
+
+`--wire-shape` / `ROSLYNSENTINEL_WIRE_SHAPE` (`default` or `single-data`; `WireShapeOptions`, per-host override
+`WireShapeSettings`) picks the shape for the call; `AgentIdentity` puts it on `ToolCallContext.WireShape`.
+
+- **Position.** `ResponseEmit` calls `WireShape.For(...).Apply` right after the stamps, so every stage inside it, and
+  every server-side reader, sees default keys. The default shape has no transforms and does no parse. The call id and
+  echo are added outside and are not renamed. The transcript records the shaped body.
+- **`single-data`** (`Response/SingleDataWireShape.cs`): `successData` is `data`; `errorData` fields move to the top
+  level (an offload pointer keeps them nested); a `GetLargeResult` page is flattened (no nested `envelope`, cursor keys
+  at the top). Key names are in `Common/Envelope/WireShapeKeys.cs`.
+- **Data paths.** A sentence that prints a data path calls `WirePaths.ToWire`; `GetLargeResult` maps its `path`
+  argument back with `ToInternal`. Stored files and in-process paths keep the default form. A path compared in code is
+  never mapped.
+- **Client readers.** A reader that parses a response body first calls `WireShapeConverter.ToDefaultShape` (scripts:
+  `ConvertFrom-WireShape` in `scripts/roslynsentinel-wireshape.ps1`; `WireShapeScriptKeysTests` pins its key block to
+  the C# constants). It does not rebuild the page cursor or rewrite sentences.
+- The sub-agent child server is always started with `--wire-shape=default`.
+- Goldens: `Shape.<default golden name>` files mirror the default ones (`ShapedGoldenNames`, `WireGoldenTests`).
+
 #### Stages, outermost first
 
 1. `AgentIdentity` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the

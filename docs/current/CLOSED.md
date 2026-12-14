@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 8, plan 3: wire shapes - resolved (2026-12-14)
+
+Result envelope step 8, plan 3: wire shapes (2026-12-14) - an opt-in single-`data` shape (`--wire-shape`) and its client reader; default bytes unchanged; 12 steps; effort L - [plan](plans/plan_result_envelope_step8_wire_shapes.md)
+
+Evidence: implemented 2026-12-14, plans/closed/plan_result_envelope_step8_wire_shapes.md (7abfacf8..e1fb0ad8)
+
 ## Delete the legacy toolset code, stage G P2 - resolved (2026-12-14)
 
 Delete the legacy toolset code, stage G P2 (2026-12-13) - `ToolSetName`, `ToolsetCatalog`, the class tables, `ToolAllowList`; tests move to names first; effort L - [plan](plans/plan_toolset_legacy_deletion.md)

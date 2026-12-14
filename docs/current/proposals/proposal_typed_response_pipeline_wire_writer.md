@@ -1,6 +1,6 @@
 # Typed response pipeline: the envelope travels to the end, one swappable wire writer
 
-**Status:** IN PROGRESS 2026-12-13 (design APPROVED 2026-12-06, then parked until step 8): plans 1 and 2 of the step 8 decision below have landed, plan 3 is open. It was parked because the layering cleanup went first and it was to be decided again at step 8 of [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) (D60), and the "Order" section below is not the current order. The envelope travels typed through one stage chain to one swappable wire writer; split
+**Status:** IMPLEMENTED 2026-12-14 as the three plans of the step 8 decision below (design APPROVED 2026-12-06, then parked until step 8; plan 3: [plan_result_envelope_step8_wire_shapes.md](../plans/closed/plan_result_envelope_step8_wire_shapes.md)). It was parked because the layering cleanup went first and it was to be decided again at step 8 of [proposal_result_envelope_ownership_and_flat_wire.md](proposal_result_envelope_ownership_and_flat_wire.md) (D60), and the "Order" section below is not the current order. The envelope travels typed through one stage chain to one swappable wire writer; split
 out of the result envelope proposal by its D47, ordered by its D50; readiness review clean (decision log of the result
 envelope proposal). Roadmap Phase 4.1e.
 
@@ -15,7 +15,7 @@ Q1). Stages record stamps and one emit stage (`ResponseEmit`) writes them into t
 writer or serialization moves to the outermost filter, the marshal hook returns a placeholder, or body producers store
 envelopes ("Shape of the pipeline", "Order" steps 1-2), plan 2 did not do that; it also kept the `ToolError` stage and
 left the transcript inside the echo. The tasks-path holder flow (open question 1) is tested (`TasksResponseSlotTests`).
-Plan 3 is separate. Current behaviour: [reference_tool_response_pipeline.md](../references/reference_tool_response_pipeline.md).
+Plan 3 (wire shapes) landed 2026-12-14. Current behaviour: [reference_tool_response_pipeline.md](../references/reference_tool_response_pipeline.md).
 
 ## Motivation
 

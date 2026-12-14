@@ -155,7 +155,9 @@ Every tool call runs through one SDK call-tool filter, `ResponsePipeline.Compose
 fixed stages plus the optional NearMissRecord and ErrorPolicy; one is the opt-in `--loop-latch`,
 `Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/CallContext/ToolCallTranscript.cs`).
 The stage classes are in `Server.Advanced/Response/`. The halt, workspace-stale and transport stamp stages only record on
-`ResponseTransport`; the `ResponseEmit` stage, just inside the transcript, writes them into the text. Stages work on the
+`ResponseTransport`; the `ResponseEmit` stage, just inside the transcript, writes them into the text and then applies the
+`--wire-shape` shape (`single-data` renames keys; client readers convert back with `Common/Envelope/WireShapeConverter.cs`).
+Stages work on the
 request and serialized text; `ResponseRead` also gives them the failure flag and error code from the typed envelope
 (`ToolCallContext.Response`), with the text as fallback. Inside the stages, `ToolResultMarshaller` turns the typed result
 into the response text at the SDK's `MarshalResult` hook, and owns the size budget, offload and paging. The stage list,
