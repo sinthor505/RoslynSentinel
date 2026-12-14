@@ -11,7 +11,6 @@ using Microsoft.CodeAnalysis.MSBuild;
 using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
-using RoslynSentinel.Common;
 using RoslynSentinel.Common.AnalyzerRules;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
@@ -30,10 +29,9 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.RepoQuery;
-using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Workspace;
 
@@ -3434,7 +3432,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             // This is the only sanctioned synchronous wait on a load: every file-path tool resolves its path
             // here before it touches the solution, and ResolveFromWire is synchronous, so waiting here covers
-            // them all with one bounded (DefaultLoadTimeout, 30 s unless a test factory raised it) block of a pool thread. There is no
+            // them all with one bounded (DefaultLoadTimeout, 60 s unless a test factory raised it) block of a pool thread. There is no
             // SynchronizationContext on the server, so this cannot deadlock the load. After a timeout the
             // NoSolutionLoaded result below is returned as before (ReadFile of an absolute path still falls
             // back to the disk).

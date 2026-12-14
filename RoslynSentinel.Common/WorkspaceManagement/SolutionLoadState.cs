@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace RoslynSentinel.Common.WorkspaceManagement;
@@ -28,8 +27,8 @@ public enum SolutionLoadStatus
 /// </summary>
 public static class SolutionLoadWait
 {
-    /// <summary>Default timeout for waiting on a solution to load (30 seconds).</summary>
-    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+    /// <summary>Default timeout for waiting on a solution to load (60 seconds).</summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
 }
 
 /// <summary>
