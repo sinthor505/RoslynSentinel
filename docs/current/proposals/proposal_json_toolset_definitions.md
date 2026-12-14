@@ -3,6 +3,15 @@
 **Status:** P1 BUILT 2026-12-01 (plan_json_toolset_definitions Steps 1-13; P2 APPROVED 2026-12-13, plan [plan_toolset_legacy_deletion.md](../plans/plan_toolset_legacy_deletion.md); P3-P4 not started). Plan: plans/closed/plan_json_toolset_definitions.md (P1 of four, redesigned 2026-11-30: every tool registered and filtered live, the C# runtime groups removed; P2-P4 follow P1). Earlier status: PROPOSED 2026-11-22. Design decisions settled with the owner on 2026-11-22. Prerequisite
 [plan_tab_scoped_toolset_persistence.md](../plans/closed/plan_tab_scoped_toolset_persistence.md) closed 2026-11-23. Plan: [plan_json_toolset_definitions.md](../plans/closed/plan_json_toolset_definitions.md) (DRAFT 2026-11-23; adds the owner rulings on group shape, HTTP fold and flag removal; the HTTP fold was dropped later the same day in favour of plan_stateless_http_toolset_enablement.md, and the plan is to be reviewed against proposal_tool_surface_controller.md). RESHAPE 2026-11-29: see the plan's Status line ([layering proposal](proposal_engines_report_facts_tool_layer_writes_text.md), APPROVED).
 
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| JSON toolsets P1: tool registry, live filter, toolset files | done | L |
+| JSON toolsets P2: delete the legacy toolset code | **next**, [plan](../plans/plan_toolset_legacy_deletion.md) APPROVED | L |
+| JSON toolsets P3: consumers and toolset parameters | open, after JSON toolsets P2 | U |
+| JSON toolsets P4: remove the legacy flags | open, after JSON toolsets P3 | U |
+
 ## Motivation
 
 ### The trigger
