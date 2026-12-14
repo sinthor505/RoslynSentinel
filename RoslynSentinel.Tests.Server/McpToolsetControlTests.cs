@@ -681,6 +681,27 @@ public class McpToolsetControlTests
     }
 
     [Test]
+    public void LegacyFlagBesideToolset_Warns()
+    {
+        // A legacy mode flag beside --toolset is ignored by surface resolution, so one warning names it.
+        using (var host = BuildHost(advanced: true, "claude-lean", null))
+        {
+            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolset=claude-lean", "--mode=all" });
+
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            Assert.That(warnings[0], Does.Contain("--mode"));
+        }
+
+        // --toolsets is the runtime list, not a surface flag, so a legacy flag beside it gives no legacy warning.
+        using (var host = BuildHost(advanced: true, "claude-lean", null))
+        {
+            var warnings = ServerStartupHelpers.ApplyStartupToolsets(host.Services, new[] { "--toolsets=Declaration", "--mode=all" });
+
+            Assert.That(warnings.Any(w => w.Contains("--mode", StringComparison.Ordinal)), Is.False);
+        }
+    }
+
+    [Test]
     public void ApplyStartupToolsets_OutsideClaudeLean_AppliesRegisteredToolByName()
     {
         // Every registered tool is reachable by name on every server, so a name outside the claude-lean set is applied silently on the Workspace host.

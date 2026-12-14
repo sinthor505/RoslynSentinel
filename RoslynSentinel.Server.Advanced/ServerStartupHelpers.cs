@@ -177,9 +177,24 @@ public static class ServerStartupHelpers
             }
         }
 
+        // Surface resolution (ToolSurfaceSettings.ResolveSurface) ignores the legacy mode flags when a toolset flag is given; say so.
+        static bool HasFlag(string[] tokens, string flag) =>
+            tokens.Any(t => t == flag || t.StartsWith(flag + "=", StringComparison.Ordinal));
+
+        if (HasFlag(args, "--toolset") || HasFlag(args, "--toolset-file") || HasFlag(args, "--tools"))
+        {
+            foreach (var legacy in new[] { "--mode", "--modes", "--include-tools", "--exclude-tools", "--hide-tools" })
+            {
+                if (HasFlag(args, legacy))
+                {
+                    warnings.Add($"{legacy} is ignored: a toolset flag (--toolset, --toolset-file or --tools) is present.");
+                }
+            }
+        }
+
         if (enable.Count == 0 && disable.Count == 0 && store is null)
         {
-            return Array.Empty<string>();
+            return warnings;
         }
 
         if (toolsetService is null)
