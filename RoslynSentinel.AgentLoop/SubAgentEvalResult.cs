@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common;
 
@@ -179,7 +180,7 @@ public sealed record SubAgentEvalResult : IOperationResult
             }
 
             string? resultId = null;
-            if (TryGetPropertyIgnoreCase(root, "largeResult", out var large) && large.ValueKind == JsonValueKind.Object)
+            if (TryGetPropertyIgnoreCase(root, WireKeys.LargeResult, out var large) && large.ValueKind == JsonValueKind.Object)
             {
                 resultId = ReadString(large, "resultId");
             }
@@ -219,9 +220,9 @@ public sealed record SubAgentEvalResult : IOperationResult
             }
 
             // The generic backstop stores the whole envelope; a typed large result stores the payload alone.
-            return TryGetPropertyIgnoreCase(data, "successData", out _)
+            return TryGetPropertyIgnoreCase(data, WireKeys.SuccessData, out _)
                 ? data.GetRawText()
-                : "{\"successData\":" + data.GetRawText() + "}";
+                : "{\"" + WireKeys.SuccessData + "\":" + data.GetRawText() + "}";
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -255,7 +256,7 @@ public sealed record SubAgentEvalResult : IOperationResult
         {
             using var document = JsonDocument.Parse(envelopeJson);
             if (document.RootElement.ValueKind == JsonValueKind.Object
-                && TryGetPropertyIgnoreCase(document.RootElement, "successData", out var data)
+                && TryGetPropertyIgnoreCase(document.RootElement, WireKeys.SuccessData, out var data)
                 && data.ValueKind == JsonValueKind.Object)
             {
                 // The document is disposed on return; clone so the caller can keep reading it.

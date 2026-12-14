@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Llm;
 
 namespace RoslynSentinel.Common.AgentLoop;
@@ -984,7 +985,7 @@ public sealed class ModelAgentRunner
     /// </remarks>
     private static string BuildFailureSignature(string toolName, string argumentsJson, string resultJson)
     {
-        var errorCode = TryReadStringProperty(resultJson, "errorCode");
+        var errorCode = TryReadStringProperty(resultJson, WireKeys.ErrorCode);
         var target = TryReadStringProperty(argumentsJson, "filePath")
             ?? TryReadStringProperty(argumentsJson, "filepath")
             ?? TryReadStringProperty(argumentsJson, "docCommentId")
@@ -1066,7 +1067,7 @@ public sealed class ModelAgentRunner
         catch (JsonException ex)
         {
             stopwatch.Stop();
-            return ($$"""{"isError":true,"error":"Malformed tool-call arguments JSON: {{JsonEncode(ex.Message)}}"}""", true, stopwatch.Elapsed, startedAt, DateTimeOffset.Now, string.Empty, null);
+            return ($$"""{"{{WireKeys.IsError}}":true,"error":"Malformed tool-call arguments JSON: {{JsonEncode(ex.Message)}}"}""", true, stopwatch.Elapsed, startedAt, DateTimeOffset.Now, string.Empty, null);
         }
 
         CallToolResult result;
@@ -1077,7 +1078,7 @@ public sealed class ModelAgentRunner
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             stopwatch.Stop();
-            return ($$"""{"isError":true,"error":"MCP call threw: {{JsonEncode(ex.Message)}}"}""", true, stopwatch.Elapsed, startedAt, DateTimeOffset.Now, string.Empty, null);
+            return ($$"""{"{{WireKeys.IsError}}":true,"error":"MCP call threw: {{JsonEncode(ex.Message)}}"}""", true, stopwatch.Elapsed, startedAt, DateTimeOffset.Now, string.Empty, null);
         }
 
         stopwatch.Stop();
@@ -1118,7 +1119,7 @@ public sealed class ModelAgentRunner
         {
             using var doc = JsonDocument.Parse(resultText);
             return doc.RootElement.ValueKind == JsonValueKind.Object
-                && doc.RootElement.TryGetProperty("isError", out var errorProp)
+                && doc.RootElement.TryGetProperty(WireKeys.IsError, out var errorProp)
                 && errorProp.ValueKind == JsonValueKind.True;
         }
         catch (JsonException)

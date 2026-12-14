@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common.AgentLoop;
 
@@ -289,7 +290,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
                 var root = doc.RootElement;
                 if (root.ValueKind == JsonValueKind.Object)
                 {
-                    if (root.TryGetProperty("errorData", out var errorData)
+                    if (root.TryGetProperty(WireKeys.ErrorData, out var errorData)
                         && errorData.ValueKind == JsonValueKind.Object
                         && errorData.TryGetProperty("message", out var dataMessage)
                         && dataMessage.ValueKind == JsonValueKind.String)
