@@ -296,7 +296,7 @@ if (-not $NoSchema) {
             $current[$t.name] = @($t.inputSchema.properties.PSObject.Properties.Name)
         }
         Write-Host "Current schema: $SchemaPath ($($current.Count) tools)" -ForegroundColor DarkGray
-    } else { Write-Warning 'No tool_list_all.json found; using historical accepted lists. Pass -SchemaPath or start a server with --mode all.' }
+    } else { Write-Warning 'No tool_list_all.json found; using historical accepted lists. Pass -SchemaPath or start a server with --toolset=all.' }
 }
 $dropped = @{ Retired = 0; NowValid = 0 }
 

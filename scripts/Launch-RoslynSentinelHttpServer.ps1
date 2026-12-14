@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Build a fresh RoslynSentinel.Server.Advanced into its own folder and start it as a throwaway
-    HTTP server (mode, tools and port are parameters).
+    HTTP server (toolset, tools and port are parameters).
 
 .DESCRIPTION
     For short-lived HTTP instances (manual testing, curl, trying a tool subset). Each launch builds
@@ -19,17 +19,14 @@
     McpServerControl(operation: LaunchTestInstance) instead. The server binds loopback only by
     default (--bind=loopback; pass -Bind any to listen on all interfaces) and has no authentication.
 
-.PARAMETER Mode
-    Server --mode value. Default: all.
+.PARAMETER ToolSet
+    Maps to --toolset=<value>: the name of a shipped toolset. Default: all. Not used when -Tools is given;
+    mutually exclusive with -Tools.
 
 .PARAMETER Tools
-    Maps to --include-tools=<value>: comma-separated tool CLASS names (for example GitTools), not tool
-    names (Git, ReadFile). The classes are unioned with whatever -Mode selects, so with the default
-    -Mode all every tool stays active; the include list only narrows when -Mode selects fewer classes.
-    The server logs a startup warning listing the valid class names for any unknown name.
-
-.PARAMETER ExcludeTools
-    Maps to --exclude-tools=<value>.
+    Maps to --tools=<value>: comma-separated tool names (Git, ReadFile) or tool class names (GitTools).
+    Exactly the named tools are served (plus McpServerStatus), not the default toolset. Mutually exclusive
+    with -ToolSet.
 
 .PARAMETER Port
     HTTP port. Default: 5100 (the server default). The script refuses to start if the port is taken.
@@ -49,17 +46,16 @@
 
 .EXAMPLE
     .\Launch-RoslynSentinelHttpServer.ps1 -Port 5199 -Tools 'GitTools'
-    Build and start a server on port 5199 with the default -Mode all plus the GitTools tool class (include adds to the mode).
+    Build and start a server on port 5199 that serves only the GitTools tool class (plus McpServerStatus).
 
 .EXAMPLE
-    .\Launch-RoslynSentinelHttpServer.ps1 -Mode all -Port 5199 -Tools 'GitTools' -DryRun
+    .\Launch-RoslynSentinelHttpServer.ps1 -ToolSet claude-lean -Port 5199 -DryRun
     Show what would be built and started.
 #>
 [CmdletBinding()]
 param(
-    [string]$Mode = 'all',
+    [string]$ToolSet = 'all',
     [string]$Tools,
-    [string]$ExcludeTools,
     [int]$Port = 5100,
     [ValidateSet('loopback', 'any')]
     [string]$Bind = 'loopback',
@@ -70,6 +66,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Tools -and $PSBoundParameters.ContainsKey('ToolSet')) {
+    throw '-ToolSet and -Tools each choose the served tools; pass one of them.'
+}
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
 # Opt-in prod-instances layout (roslynsentinel-instances-common.ps1): with ROSLYNSENTINEL_INSTANCES_ROOT set,
@@ -86,10 +85,10 @@ $outDir   = Join-Path $binRoot ("http-{0}-{1:yyyyMMddHHmmss}" -f $Port, (Get-Dat
 $project  = Join-Path $repoRoot 'RoslynSentinel.Server.Advanced\RoslynSentinel.Server.Advanced.csproj'
 $exe      = Join-Path $outDir 'RoslynSentinel.Server.Advanced.exe'
 
-$serverArgs = @('--transport=http', "--port=$Port", "--bind=$Bind", "--mode=$Mode")
-if ($Tools)        { $serverArgs += "--include-tools=$Tools" }
-if ($ExcludeTools) { $serverArgs += "--exclude-tools=$ExcludeTools" }
-if ($Solution)     { $serverArgs += "--solution=$Solution" }
+$serverArgs = @('--transport=http', "--port=$Port", "--bind=$Bind")
+if ($Tools)    { $serverArgs += "--tools=$Tools" }
+else           { $serverArgs += "--toolset=$ToolSet" }
+if ($Solution) { $serverArgs += "--solution=$Solution" }
 
 if ($Bind -eq 'any') {
     Write-Host "Note: the server listens on ALL interfaces (--bind=any) with no authentication." -ForegroundColor Yellow

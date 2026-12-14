@@ -191,7 +191,7 @@ $work\RoslynSentinel.slnx first if no solution is loaded. The shell is available
         $mcp = @{ mcpServers = @{ roslyn_sentinel = @{
                     command = 'powershell.exe'
                     args    = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repo 'scripts\roslynsentinel-mcp-launch.ps1'),
-                        "--mode=$ServerMode", "--solution=$(Join-Path $work 'RoslynSentinel.slnx')",
+                        "--toolset=$($ServerMode.ToLowerInvariant())","--solution=$(Join-Path $work 'RoslynSentinel.slnx')",
                         '--replace-snippet-max-old-lines=300', '--replace-snippet-max-new-lines=300',
                         '--replace-snippet-max-old-chars=6000', '--replace-snippet-max-new-chars=6000')
                 } } }

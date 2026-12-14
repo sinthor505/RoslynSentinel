@@ -34,7 +34,7 @@ Write-Host @"
       `"command`": `"dotnet`",
       `"args`": [
         `"$normalizedPath`",
-        `"--mode=all`"
+        `"--toolset=all`"
       ]
     }
   }

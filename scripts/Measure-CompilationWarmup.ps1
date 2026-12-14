@@ -183,7 +183,7 @@ function Start-Instance([string]$Depth, [string]$Tag) {
     $port = $BasePort + $script:portCounter
     $wd = Join-Path $OutDir ("wd\" + $Tag)
     New-Item -ItemType Directory -Force -Path $wd | Out-Null
-    $serverArgs = @('--transport=http', "--port=$port", '--bind=loopback', '--mode=all', "--warmup-depth=$Depth", "--working-dir=$wd")
+    $serverArgs = @('--transport=http', "--port=$port", '--bind=loopback', '--toolset=all',"--warmup-depth=$Depth", "--working-dir=$wd")
     $proc = Start-Process -FilePath $exe -ArgumentList $serverArgs -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $wd 'server.out.log') -RedirectStandardError (Join-Path $wd 'server.err.log')
     $url = "http://127.0.0.1:$port/mcp"

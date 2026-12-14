@@ -31,6 +31,10 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// builds from pieces, or passes through from its own caller (<c>$ServerArgs</c>), are not seen.
 /// </para>
 /// <para>
+/// The other launching scripts (<c>ScriptLaunches</c>) are scanned by their argument-building lines only; a value
+/// that holds a PowerShell variable is replaced by a valid literal for its flag.
+/// </para>
+/// <para>
 /// ErrorPolicyWiring.ChildServerArgs is exercised for every mode with a policy file, and for Off without one; Pointer
 /// or Inline without a file is not a launch the product produces (ComposePrompt throws for it), so it is not a known set.
 /// </para>
@@ -81,6 +85,12 @@ public class KnownArgSetsTests
     private static IEnumerable<TestCaseData> ShippedArgSets()
     {
         yield return new TestCaseData("launcher script", LauncherScriptArgs().ToArray()).SetName("ShippedArgSet_LauncherScript_HasNoProblems");
+
+        foreach (var launch in ScriptLaunches)
+        {
+            yield return new TestCaseData($"{launch.Script} ({launch.SourceFlag})", ScriptLaunchArgs(launch).ToArray())
+                .SetName($"ShippedArgSet_Script_{launch.Name}_HasNoProblems");
+        }
 
         // launchSettings.json is gitignored, so it exists only on developer machines; a clean checkout gets one ignored case instead.
         var launchSettingsPath = Path.Combine(RepoRoot(), "RoslynSentinel.Server.Advanced", "Properties", "launchSettings.json");
@@ -210,6 +220,82 @@ public class KnownArgSetsTests
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// One server launch a script builds. <c>ArgLine</c> picks the script lines that build the argument list;
+    /// <c>SourceFlag</c> is the tool-surface flag the launch uses. The HTTP launcher has one entry per source flag
+    /// because it emits one or the other, never both.
+    /// </summary>
+    private sealed record ScriptLaunch(string Name, string Script, string ArgLine, string SourceFlag);
+
+    private static readonly ScriptLaunch[] ScriptLaunches =
+    [
+        new("HttpLauncherToolSet", "Launch-RoslynSentinelHttpServer.ps1", @"\$serverArgs\s*\+?=", "--toolset"),
+        new("HttpLauncherTools", "Launch-RoslynSentinelHttpServer.ps1", @"\$serverArgs\s*\+?=", "--tools"),
+        new("VsCodeControl", "roslynsentinel-vscode-control.ps1", @"Start-Process -FilePath \$httpExe", "--toolset"),
+        new("Install", "install.ps1", "^`\"--", "--toolset"),
+        new("MeasureToolSchemaCost", "Measure-ToolSchemaCost.ps1", @"\$psi\.Arguments\s*=", "--toolset"),
+        new("ToolComparison", "Invoke-ToolComparison.ps1", "^(\"--(toolset|mode|include-tools)=|'--replace-snippet-)", "--toolset"),
+        new("CompilationWarmup", "Measure-CompilationWarmup.ps1", @"\$serverArgs\s*\+?=", "--toolset"),
+        new("MoveDriver", "roslynsentinel-movedriver.ps1", @"\$serverArgs\s*\+?=", "--tools"),
+    ];
+
+    private static readonly Regex ScriptFlag = new("(?<name>--[a-z][a-z0-9-]*)(?<assign>=(?<value>[^'\"\\s`]*))?", RegexOptions.CultureInvariant);
+
+    private static IEnumerable<string> ScriptLaunchArgs(ScriptLaunch launch)
+    {
+        // The other source flag of a two-source script belongs to that script's other launch.
+        var otherSourceFlag = launch.SourceFlag == "--tools" ? "--toolset" : "--tools";
+        var argLine = new Regex(launch.ArgLine, RegexOptions.CultureInvariant);
+        foreach (var rawLine in File.ReadAllLines(Path.Combine(RepoRoot(), "scripts", launch.Script)))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith('#') || !argLine.IsMatch(line))
+            {
+                continue;
+            }
+
+            foreach (Match match in ScriptFlag.Matches(line))
+            {
+                var name = match.Groups["name"].Value;
+                if (name == otherSourceFlag)
+                {
+                    continue;
+                }
+
+                // An empty value is one cut off at an escaped quote (`"$path`"), so it stands for a variable too.
+                var value = match.Groups["value"].Value;
+                yield return !match.Groups["assign"].Success ? name
+                    : value.Length == 0 || value.Contains('$') ? name + "=" + LiteralFor(name)
+                    : name + "=" + value;
+            }
+        }
+    }
+
+    private static string LiteralFor(string flag) => flag switch
+    {
+        "--toolset" => "all",
+        "--tools" => "ReadFile",
+        "--port" => "5000",
+        "--bind" => "loopback",
+        "--warmup-depth" => "off",
+        _ => Placeholder,
+    };
+
+    private static IEnumerable<TestCaseData> ScriptLaunchCases() =>
+        ScriptLaunches.Select(launch => new TestCaseData(launch.Script, launch.ArgLine, launch.SourceFlag)
+            .SetName($"ScriptScan_{launch.Name}_FindsItsSourceFlag"));
+
+    [TestCaseSource(nameof(ScriptLaunchCases))]
+    public void ScriptScan_FindsItsSourceFlag(string script, string argLine, string sourceFlag)
+    {
+        var args = ScriptLaunchArgs(new ScriptLaunch(script, script, argLine, sourceFlag)).ToList();
+        var names = args.Select(a => a.Split('=')[0]).ToList();
+
+        // An empty or partial scan would pass the no-problems case without checking anything.
+        Assert.That(names, Has.Exactly(1).EqualTo(sourceFlag), $"Scanned from {script}: {string.Join(" ", args)}");
+        Assert.That(names, Has.None.AnyOf("--mode", "--modes", "--include-tools", "--exclude-tools"), $"Scanned from {script}: {string.Join(" ", args)}");
     }
 
     private static IEnumerable<(string Profile, string CommandLine)> LaunchSettingsProfiles()

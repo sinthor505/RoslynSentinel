@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Measures the per-tool schema cost of a server mode by starting the built exe over stdio and calling tools/list.
+  Measures the per-tool schema cost of a shipped toolset by starting the built exe over stdio and calling tools/list.
 
 .DESCRIPTION
   Prints each emitted tool's serialized JSON size (chars) and an estimated token count, largest first,
@@ -9,7 +9,7 @@
   current source. Writes the raw tools/list response to -OutFile when given.
 
 .PARAMETER Mode
-  Server mode (default claude-lean).
+  Shipped toolset name (default claude-lean).
 
 .PARAMETER CharsPerToken
   Calibration. 2.57 reproduces the client-reported Git figure (7205 chars = ~2800 tokens).
@@ -38,7 +38,7 @@ $exe = Join-Path $repoRoot "RoslynSentinel.Server.Advanced\bin\$Configuration\ne
 if (-not (Test-Path $exe)) { throw "Not built: $exe (run Build first)" }
 
 $psi = New-Object Diagnostics.ProcessStartInfo $exe
-$psi.Arguments = "--transport=stdio --mode=$Mode"
+$psi.Arguments = "--transport=stdio --toolset=$($Mode.ToLowerInvariant())"
 $psi.RedirectStandardInput = $true
 $psi.RedirectStandardOutput = $true
 $psi.RedirectStandardError = $true
