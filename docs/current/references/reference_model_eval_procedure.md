@@ -578,26 +578,18 @@ Standing preferences (user, 2026-09-13):
   tests/commit). Complex refactoring steps legitimately need more real time, not just more turns. Use a
   different value only if the user asks for one for that run.
 
-### Tool surface of a PlanStepRunner run (lean allow-list)
+### Tool surface of a PlanStepRunner run (`planstep-runner` toolset)
 
-- The model sees and may call only `AgentToolAllowLists.PlanStepRunnerSurface` (`RoslynSentinel.AgentLoop/AgentToolAllowLists.cs`):
-  the 18-tool lean surface (`AgentToolAllowLists.Lean`, also the source of `ChainEvalToolSurface.LeanAllowList`)
-  plus `GetDiagnostics`. `Program.cs` wraps the MCP client in `FilteringToolHost`, a model-side `IAgentToolHost`
-  filter: `ListToolsAsync` returns only allowed tools, and `CallToolAsync` for any other name returns a
-  `ToolNotAvailable` error that lists the callable tools (the inner host is not called).
-- A model that requests a tool absent from the list it was shown gets the host's error result as that call's tool
-  message (the filter's `ToolNotAvailable` error with the callable tool names) and the run continues. After
-  `ModelAgentRunner.ConsecutiveUnavailableToolLimit` (3) consecutive such calls the run ends with
+- The step's server starts with `--toolset=planstep-runner` (`RoslynSentinel.Common/ToolSurface/Shipped/planstep-runner.json`:
+  `eval-lean` plus `GetDiagnostics`), and the model sees what that server serves; nothing filters the list client-side.
+  `-ToolSet` picks another toolset; `-Tools` serves exactly the named tools or classes instead. Pass one of the two.
+  Either way the server must serve `ListSolutionItems`, `Build` and `RunTest`, which the runner calls itself.
+- A model that requests a tool that is not served gets the server's reply as that call's tool message and the run
+  continues. After `ModelAgentRunner.ConsecutiveUnavailableToolLimit` (3) consecutive such calls the run ends with
   `AgentStopReason.UnknownToolRequested`; a call to a listed tool resets the count. This applies to every
-  `ModelAgentRunner` caller (ModelEval, sub-agent, PlanStepRunner); a non-filtering host returns the server's own
-  unknown-tool error for such a call.
-- The runner's own `LoadSolution`, `Build` and `RunTest` calls use the raw MCP client and are not filtered. A computed
-  `--hide-tools` list cannot do this job: a hidden tool is not registered at all, so the runner's `LoadSolution` would fail.
-- The server registers the classes behind those tools through `--include-tools`; the default is
-  `RunnerOptions.DefaultIncludeTools` (`WorkspaceTools, WorkspaceReadNavigationTools, WholeFileWriteTools,
-  RefactoringStructuralTools, RefactoringSignatureTools, RefactoringExtractionDocsTools, CoreRefactoringTools`), mirrored
-  as the `-IncludeTools` default in `roslynsentinel-planstep.ps1`. `--mode=Workspace,Refactor,WholeFileWrite` is not
-  equivalent: it also registers Git, Documentation, SymbolNavigation and AdvancedRefactoring classes the model never sees.
-  Tests (`Tests.PlanStepRunner`) keep the script default, the options default and `docs/generated/architecture_tools.md` in step.
+  `ModelAgentRunner` caller (ModelEval, sub-agent, PlanStepRunner).
+- The server loads the worktree's solution from `--solution=`. Before the model starts, the runner calls
+  `ListSolutionItems(kind: projects)`, repeating while it returns `SolutionLoadTimeout`, up to
+  `SolutionLoadWait.DefaultTimeout`; an empty project list (also what a failed load answers) stops the step.
 - The step prompt is `StepPrompts.BuildUserPrompt`; it names no tool, and a test checks the user and system prompts
-  against every known tool name outside the list.
+  against every known tool name outside `AgentToolAllowLists.PlanStepRunnerSurface`.

@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Llm;
+using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Git.Worktrees;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;
@@ -18,7 +19,7 @@ namespace RoslynSentinel.Utilities.PlanStepRunner;
 ///
 /// Each step: create a worktree off the running branch tip, `dotnet build` that worktree's own
 /// RoslynSentinel.Server.Advanced (never build.ps1 -> see DotnetProcess's remarks on why), launch
-/// it over stdio, LoadSolution, run the step's prompt to convergence via ModelAgentRunner, log a
+/// it over stdio on that solution, run the step's prompt to convergence via ModelAgentRunner, log a
 /// build+test snapshot, then either commit-and-advance or halt and leave the worktree for
 /// inspection.
 /// </summary>
@@ -204,38 +205,46 @@ public static class Program
         // calling the MCP tools itself (via ModelAgentRunner), never the model's own LM Studio
         // host directly, so stdio's built-in per-worktree child-process ownership is exactly
         // what's wanted here; no port to coordinate or collide with the user's own separately
-        // running server. --solution is likewise omitted -> Server.Advanced's own auto-load on
-        // --solution is fire-and-forget/unawaited (see PostStartupActions), so it can't
-        // be trusted to have finished before the first tool call arrives. LoadSolution is called
-        // explicitly below instead, which blocks until the real load completes.
+        // running server. --solution starts the load without being awaited (see PostStartupActions),
+        // so the runner waits for the project list below before the model gets a turn.
         var transport = new StdioClientTransport(new StdioClientTransportOptions
         {
             Name = "RoslynSentinel.Server.Advanced",
             Command = serverExe,
-            // --testing puts ProjectDoc on docs/current/evals/ instead of docs/. Required here because
-            // the worktree is a copy of this very repo, so the runner-specific plan files and the
-            // production plans they mirror share basenames; without it ProjectDoc's basename
-            // fallback silently answered with the production copy (run 20260910-013550-398 spent
-            // all 60 turns implementing a plan it never asked for).
-            Arguments = ["--base-repo-dir=" + worktreePath, "--include-tools=" + options.IncludeTools, "--testing", "--log-dir=" + stepDir, "--run-id=" + runId, "--step-id=" + stepId, .. ErrorPolicyWiring.ChildServerArgs()],
+            Arguments = [.. RunnerServerLaunch.BuildServerArguments(options, worktreePath, solutionPath, stepDir, runId, stepId)],
             WorkingDirectory = worktreePath,
         });
 
         await using var mcpClient = await McpClient.CreateAsync(transport, cancellationToken: CancellationToken.None);
 
-        await mcpClient.CallToolAsync(
-            "LoadSolution",
-            new Dictionary<string, object?>
+        var lastListing = "";
+        var loaded = await RunnerServerLaunch.WaitForProjectsAsync(
+            async () =>
             {
-                ["reason"] = "PlanStepRunner: loading solution before running the model's step.",
-                ["solutionPath"] = solutionPath,
+                var listing = await mcpClient.CallToolAsync(
+                    "ListSolutionItems",
+                    new Dictionary<string, object?>
+                    {
+                        ["reason"] = "PlanStepRunner: checking the solution loaded before running the model's step.",
+                        ["kind"] = "projects",
+                    },
+                    progress: null, options: null, cancellationToken: CancellationToken.None);
+                lastListing = ToolResultText(listing);
+                return listing;
             },
-            progress: null, options: null, cancellationToken: CancellationToken.None);
+            SolutionLoadWait.DefaultTimeout,
+            CancellationToken.None);
+        if (!loaded)
+        {
+            throw new InvalidOperationException(
+                $"No projects loaded from {solutionPath} within {SolutionLoadWait.DefaultTimeout.TotalSeconds:0} s; " +
+                $"the step did not start. Last ListSolutionItems reply: {lastListing}");
+        }
 
         var runner = new ModelAgentRunner(
-            // The model sees only the lean surface plus GetDiagnostics; the runner's own
-            // LoadSolution/Build/RunTest calls go through the raw mcpClient, not through this filter.
-            agentClient, new FilteringToolHost(new McpClientToolHost(mcpClient), AgentToolAllowLists.PlanStepRunnerSurface),
+            // The model sees what the child server serves; the runner's own Build/RunTest calls go
+            // through the raw mcpClient.
+            agentClient, new McpClientToolHost(mcpClient),
             // Bail after 3 identical consecutive tool failures rather than letting the turn cap
             // absorb the loop. Run 20260910-013550-398 spent its last 23 turns (~13 minutes)
             // re-issuing one failing ReplaceSnippet call and was reported as TurnCapExceeded.

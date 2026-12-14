@@ -1,6 +1,10 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Utilities.PlanStepRunner;
@@ -8,10 +12,8 @@ using RoslynSentinel.Utilities.PlanStepRunner;
 namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
-/// Keeps the PlanStepRunner's tool surface consistent across the four places that name it: the allow-list
-/// (<see cref="AgentToolAllowLists"/>), the server include default (<see cref="RunnerOptions.DefaultIncludeTools"/>),
-/// the planstep script default, and the prompts the model reads. Drift between them is what let the model see tools
-/// the server did not register, or the server register classes the model never sees.
+/// The PlanStepRunner's options, how it launches its child server and checks the solution loaded, and that the prompts
+/// the model reads name no tool outside the allow-list (<see cref="AgentToolAllowLists"/>).
 /// </summary>
 [TestFixture]
 public class PlanStepRunnerSurfaceTests
@@ -26,24 +28,94 @@ public class PlanStepRunnerSurfaceTests
     ];
 
     [Test]
-    public void Options_DefaultIncludeTools_IsUsedWhenFlagOmitted()
+    public void ServerArguments_UseToolsetAndSolution()
     {
-        var options = RunnerOptions.Parse(["--plan-dir", "p", "--repo", "r"]);
-        var classes = options.IncludeTools.Split(',');
+        var arguments = ServerArgumentsFor("--plan-dir", "p", "--repo", "r");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(options.IncludeTools, Is.EqualTo(RunnerOptions.DefaultIncludeTools));
-            Assert.That(classes, Is.SupersetOf(new[]
-            {
-                "WorkspaceTools", "WorkspaceReadNavigationTools", "WholeFileWriteTools", "RefactoringStructuralTools",
-                "RefactoringSignatureTools", "RefactoringExtractionDocsTools", "CoreRefactoringTools",
-            }));
-            Assert.That(classes, Does.Not.Contain("RefactoringTools"), "RefactoringTools is not a server tool class.");
-            Assert.That(classes, Does.Not.Contain("SymbolNavigationTools"));
-            Assert.That(classes, Does.Not.Contain("CommentingTools"));
+            Assert.That(arguments, Does.Contain("--toolset=" + ToolSurfaceNames.PlanStepRunner));
+            Assert.That(arguments, Does.Contain("--solution=s.slnx"));
+            Assert.That(arguments, Has.None.StartsWith("--include-tools"));
+            Assert.That(arguments, Has.None.StartsWith("--tools="));
         }
     }
+
+    [Test]
+    public void ServerArguments_ToolsFlag_SuppressesDefaultToolset()
+    {
+        var arguments = ServerArgumentsFor("--plan-dir", "p", "--repo", "r", "--tools=ReadFile,Search");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(arguments, Does.Contain("--tools=ReadFile,Search"));
+            Assert.That(arguments, Has.None.StartsWith("--toolset="));
+        }
+    }
+
+    [Test]
+    public void Options_ToolsetBesideTools_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => RunnerOptions.Parse(
+            ["--plan-dir", "p", "--repo", "r", "--toolset=" + ToolSurfaceNames.EvalLean, "--tools=ReadFile"]));
+    }
+
+    [Test]
+    public async Task SolutionCheck_EmptyProjectList_Fails()
+    {
+        var empty = await RunnerServerLaunch.WaitForProjectsAsync(
+            () => Task.FromResult(ProjectListing()), TimeSpan.FromSeconds(5), CancellationToken.None);
+        var loaded = await RunnerServerLaunch.WaitForProjectsAsync(
+            () => Task.FromResult(ProjectListing("A")), TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(empty, Is.False);
+            Assert.That(loaded, Is.True);
+        }
+    }
+
+    [Test]
+    public async Task SolutionCheck_LoadTimeout_Retries()
+    {
+        var calls = 0;
+        var loaded = await RunnerServerLaunch.WaitForProjectsAsync(
+            () => Task.FromResult(++calls == 1 ? LoadTimeoutReply() : ProjectListing("A")),
+            TimeSpan.FromSeconds(30),
+            CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(loaded, Is.True);
+            Assert.That(calls, Is.EqualTo(2));
+        }
+    }
+
+    private static IReadOnlyList<string> ServerArgumentsFor(params string[] runnerArgs) =>
+        RunnerServerLaunch.BuildServerArguments(
+            RunnerOptions.Parse(runnerArgs), "w", "s.slnx", "logs", "run", "step");
+
+    private static CallToolResult ProjectListing(params string[] projectNames) => Reply(
+        isError: false,
+        WireKeys.SuccessData,
+        projectNames.Select(name => new Dictionary<string, object?> { ["name"] = name }).ToList());
+
+    private static CallToolResult LoadTimeoutReply() => Reply(
+        isError: true,
+        WireKeys.ErrorData,
+        new Dictionary<string, object?> { [WireKeys.ErrorCode] = ToolErrorCode.SolutionLoadTimeout });
+
+    private static CallToolResult Reply(bool isError, string dataKey, object data) => new()
+    {
+        IsError = isError,
+        Content =
+        [
+            new TextContentBlock
+            {
+                Text = JsonSerializer.Serialize(new Dictionary<string, object?> { [WireKeys.IsError] = isError, [dataKey] = data }),
+            },
+        ],
+    };
 
     // Mutates the process environment variable ROSLYNSENTINEL_SCRATCH_ROOT, so it must not run in parallel with other tests.
     [Test]
@@ -62,39 +134,6 @@ public class PlanStepRunnerSurfaceTests
         {
             Environment.SetEnvironmentVariable(ScratchRoot.EnvironmentVariable, previous);
         }
-    }
-
-    [Test]
-    public void DefaultIncludeTools_CoversTheClassOfEveryAllowListedTool()
-    {
-        var rows = ReadToolRows(RequireRepoFile(Path.Combine("docs", "generated", "architecture_tools.md")));
-        var defaultClasses = RunnerOptions.DefaultIncludeTools.Split(',').ToHashSet(StringComparer.Ordinal);
-        var offenders = new List<string>();
-
-        foreach (var tool in AgentToolAllowLists.PlanStepRunnerSurface)
-        {
-            var classes = rows.Where(r => r.Tool == tool).Select(r => r.Class).Distinct().ToList();
-            if (classes.Count == 0)
-            {
-                offenders.Add($"{tool}: no row in architecture_tools.md");
-            }
-            else if (!classes.Any(c => defaultClasses.Contains(c)))
-            {
-                offenders.Add($"{tool}: class {string.Join("/", classes)} is not in DefaultIncludeTools");
-            }
-        }
-
-        Assert.That(offenders, Is.Empty, "Allow-listed tools whose server class is not included by default: " + string.Join("; ", offenders));
-    }
-
-    [Test]
-    public void PlanStepScript_IncludeToolsDefault_MatchesRunnerOptions()
-    {
-        var text = File.ReadAllText(RequireRepoFile(Path.Combine("scripts", "roslynsentinel-planstep.ps1")));
-        var match = Regex.Match(text, @"\[string\]\$IncludeTools\s*=\s*'([^']*)'");
-
-        Assert.That(match.Success, Is.True, "scripts/roslynsentinel-planstep.ps1 has no [string]$IncludeTools default in single quotes.");
-        Assert.That(match.Groups[1].Value, Is.EqualTo(RunnerOptions.DefaultIncludeTools));
     }
 
     [Test]

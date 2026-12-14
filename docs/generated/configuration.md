@@ -238,11 +238,12 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | RunnerOptions.BranchMode | `--branch-mode` |  | BranchMode | `Shared` | PlanStepRunner | Startup | How step branches relate: shared (one branch for all steps) or stacked (one branch per step, stacked off the previous tip). |
 | RunnerOptions.Clean | `--clean` |  | bool | `false` | PlanStepRunner | Startup | Clean the run folder before starting. |
 | RunnerOptions.EndStep | `--end-step` |  | int | `2147483647` | PlanStepRunner | Startup | Last plan step number to run. |
-| RunnerOptions.IncludeTools | `--include-tools` |  | string | `WorkspaceTools,WorkspaceReadNavigationTools,WholeFileWriteTools,RefactoringStructuralTools,RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools` | PlanStepRunner | Startup | Comma-separated server tool classes the child server exposes to the model. |
 | RunnerOptions.PlanDir | `--plan-dir` |  | string | `(none)` | PlanStepRunner | Startup | Path to the plan step files directory (the runner-specific copy whose prompts omit the load-solution step). |
 | RunnerOptions.RunDir | `--run-dir` |  | string | `(none)` | PlanStepRunner | Startup | Run folder; unset means a per-run folder under the scratch root. |
 | RunnerOptions.SourceRepo | `--repo` |  | string | `(none)` | PlanStepRunner | Startup | The git repo to branch and worktree from. |
 | RunnerOptions.StartStep | `--start-step` |  | int | `0` | PlanStepRunner | Startup | First plan step number to run. |
+| RunnerOptions.ToolSet | `--toolset` |  | string | `(none)` | PlanStepRunner | Startup | Toolset the child server starts with; unset means planstep-runner unless --tools is given. |
+| RunnerOptions.Tools | `--tools` |  | string | `(none)` | PlanStepRunner | Startup | Comma-separated tool or class names the child server serves instead of a toolset. |
 | RunnerOptions.TurnCap | `--turn-cap` |  | int | `40` | PlanStepRunner | Startup | Maximum model turns per step. |
 | RunnerOptions.WallClockCapMinutes | `--wall-clock-cap-minutes` |  | int | `30` | PlanStepRunner | Startup | Maximum wall-clock minutes per step. |
 

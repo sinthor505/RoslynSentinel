@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Utilities.PlanStepRunner;
 
@@ -59,7 +60,13 @@ public sealed class RunnerOptions
     {
         get; init;
     }
-    public required string IncludeTools
+    /// <summary>Toolset the child server starts with; null when <see cref="Tools"/> chooses the surface.</summary>
+    public string? ToolSet
+    {
+        get; init;
+    }
+    /// <summary>Tool or class names the child server serves instead of a toolset; null when a toolset is used.</summary>
+    public string? Tools
     {
         get; init;
     }
@@ -68,15 +75,6 @@ public sealed class RunnerOptions
         get; init;
     }
 
-    /// <summary>
-    /// Default server tool classes for --include-tools: the classes behind
-    /// AgentToolAllowLists.PlanStepRunnerSurface (the model sees only that list; the classes are
-    /// exactly those that declare those tools). LoadSolution, Build and RunTest also come from
-    /// WorkspaceTools.
-    /// </summary>
-    public const string DefaultIncludeTools = "WorkspaceTools,WorkspaceReadNavigationTools,WholeFileWriteTools,RefactoringStructuralTools,RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools";
-
-    // --include-tools is also declared by the server's ServerHostSettings (scope Server); the scopes are disjoint.
     /// <summary>Path to the plan step files directory (required).</summary>
     public static readonly StartupSetting<string?> PlanDirSetting = StartupSetting.String(
         "--plan-dir", null, null,
@@ -131,10 +129,17 @@ public sealed class RunnerOptions
         "Maximum wall-clock minutes per step.",
         SettingScope.PlanStepRunner);
 
-    /// <summary>Server tool classes the child server exposes to the model.</summary>
-    public static readonly StartupSetting<string?> IncludeToolsSetting = StartupSetting.String(
-        "--include-tools", null, DefaultIncludeTools,
-        "Comma-separated server tool classes the child server exposes to the model.",
+    // --toolset and --tools are also declared by the server's ServerHostSettings (scope Server); the scopes are disjoint.
+    /// <summary>Toolset the child server starts with; null means planstep-runner unless --tools is given.</summary>
+    public static readonly StartupSetting<string?> ToolSetSetting = StartupSetting.String(
+        "--toolset", null, null,
+        "Toolset the child server starts with; unset means " + ToolSurfaceNames.PlanStepRunner + " unless --tools is given.",
+        SettingScope.PlanStepRunner);
+
+    /// <summary>Tool or class names the child server serves instead of a toolset.</summary>
+    public static readonly StartupSetting<string?> ToolsSetting = StartupSetting.String(
+        "--tools", null, null,
+        "Comma-separated tool or class names the child server serves instead of a toolset.",
         SettingScope.PlanStepRunner);
 
     /// <summary>Clean flag.</summary>
@@ -158,14 +163,15 @@ public sealed class RunnerOptions
         var endStepRead = EndStepSetting.Read(parsedArgs, getEnv);
         var turnCapRead = TurnCapSetting.Read(parsedArgs, getEnv);
         var wallClockCapRead = WallClockCapMinutesSetting.Read(parsedArgs, getEnv);
-        var includeToolsRead = IncludeToolsSetting.Read(parsedArgs, getEnv);
+        var toolSetRead = ToolSetSetting.Read(parsedArgs, getEnv);
+        var toolsRead = ToolsSetting.Read(parsedArgs, getEnv);
         var cleanRead = CleanSetting.Read(parsedArgs, getEnv);
 
         var problems = new[]
         {
             planDirRead.Problem, sourceRepoRead.Problem, runDirRead.Problem, branchRead.Problem,
             branchModeRead.Problem, startStepRead.Problem, endStepRead.Problem, turnCapRead.Problem,
-            wallClockCapRead.Problem, includeToolsRead.Problem, cleanRead.Problem,
+            wallClockCapRead.Problem, toolSetRead.Problem, toolsRead.Problem, cleanRead.Problem,
         }.OfType<ConfigurationProblem>().ToList();
         if (problems.Count > 0)
         {
@@ -193,6 +199,13 @@ public sealed class RunnerOptions
         // without needing to pass --branch explicitly.
         var branch = branchRead.Value ?? ("eval-defect-remediation-v2-auto-" + Path.GetFileName(runDir));
 
+        var toolSet = toolSetRead.Value;
+        var tools = toolsRead.Value;
+        if (toolSet is not null && tools is not null)
+        {
+            throw new ArgumentException("--toolset and --tools each choose the child server's tool surface; pass one of them.");
+        }
+
         var startStep = startStepRead.Value;
         var endStep = endStepRead.Value;
         if (startStep > endStep)
@@ -211,7 +224,8 @@ public sealed class RunnerOptions
             EndStep = endStep,
             TurnCap = turnCapRead.Value,
             WallClockCapMinutes = wallClockCapRead.Value,
-            IncludeTools = includeToolsRead.Value!,
+            ToolSet = tools is null ? toolSet ?? ToolSurfaceNames.PlanStepRunner : null,
+            Tools = tools,
             Clean = cleanRead.Value,
         };
     }

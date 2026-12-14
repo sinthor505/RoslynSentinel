@@ -9,13 +9,12 @@
     new LM Studio chat per step with "Load the solution. Review <step>.md. Implement the plan."
     (see RoslynSentinel.Tools.PlanStepRunner's own doc comments for the full per-step flow: fresh
     worktree off -Branch's tip, isolated `dotnet build` of that worktree's own Server.Advanced,
-    stdio MCP connection, LoadSolution, ModelAgentRunner to convergence, build+test snapshot,
+    stdio MCP connection started on that solution, ModelAgentRunner to convergence, build+test snapshot,
     then commit-and-advance or halt-and-leave-the-worktree).
 
     Uses plan-eval-defect-remediation-v2-steps-runner (not the non-runner
     plan-eval-defect-remediation-v2-steps directory) - that copy's prompts omit the load-solution
-    instruction, since PlanStepRunner already loads the worktree's solution itself before the
-    model gets a turn.
+    instruction, since the worktree's solution is already loaded before the model gets a turn.
 
     Everything for one run lives under one folder: <scratch>\TestRuns\PlanStepRunner\<timestamp>\,
     where <scratch> is ROSLYNSENTINEL_SCRATCH_ROOT when set, else ..\RoslynSentinel-ScratchDir next to
@@ -102,13 +101,15 @@
 .PARAMETER WallClockCapMinutes
     Max wall-clock minutes per step before giving up without converging. Default: 30.
 
-.PARAMETER IncludeTools
-    CSV of tool class names to enable on each step's server instance (passed through as
-    --include-tools). Must register the classes behind every tool the model may call (the
-    PlanStepRunner surface: lean 18 tools plus GetDiagnostics, filtered model-side).
-    Default: WorkspaceTools,WorkspaceReadNavigationTools,WholeFileWriteTools,
-    RefactoringStructuralTools,RefactoringSignatureTools,RefactoringExtractionDocsTools,
-    CoreRefactoringTools.
+.PARAMETER ToolSet
+    Toolset each step's server instance starts with (passed through as --toolset). The model
+    sees what that server serves. Default: planstep-runner (applied by the runner when neither
+    -ToolSet nor -Tools is given). Mutually exclusive with -Tools.
+
+.PARAMETER Tools
+    CSV of tool or class names each step's server instance serves instead of a toolset (passed
+    through as --tools). The runner itself needs ListSolutionItems, Build and RunTest to be
+    served. Mutually exclusive with -ToolSet.
 
 .PARAMETER Temperature
     Sampling temperature sent on every request (omitted entirely if not passed, letting LM Studio
@@ -169,7 +170,9 @@ param(
 
     [int]$WallClockCapMinutes = 30,
 
-    [string]$IncludeTools = 'WorkspaceTools,WorkspaceReadNavigationTools,WholeFileWriteTools,RefactoringStructuralTools,RefactoringSignatureTools,RefactoringExtractionDocsTools,CoreRefactoringTools',
+    [string]$ToolSet,
+
+    [string]$Tools,
 
     [double]$Temperature,
 
@@ -256,11 +259,16 @@ $runnerArgs = @(
     '--turn-cap', $TurnCap
     '--wall-clock-cap-minutes', $WallClockCapMinutes
     '--run-dir', $runDir
-    '--include-tools', $IncludeTools
     '--llm-base-url', $baseUrl
     '--llm-model', $Model
 )
 
+if ($ToolSet) {
+    $runnerArgs += @('--toolset', $ToolSet)
+}
+if ($Tools) {
+    $runnerArgs += @('--tools', $Tools)
+}
 if ($Clean) {
     $runnerArgs += @('--clean')
 }
