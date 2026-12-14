@@ -1,6 +1,6 @@
 # Plan: Delete the tool-surface code that P1 (JSON toolset files) left behind (P2)
 
-**Status:** APPROVED 2026-12-13. 8 steps (tests to names, then delete the old toolset code); not started.
+**Status:** IN PROGRESS 2026-12-14. Steps 1-3 done (8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), plan P2 of four.
 
@@ -68,6 +68,9 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: the numbers are written here.
 - Defaults: a red test is recorded, not fixed.
 - Lane: dispatcher. Effort: S.
+- Done: 2026-12-14 at `c964e2b0`. `Build`: 0 errors, 136 warnings, all CS0618. Tests (passed/total, skipped):
+  Server 1392/1425 (33), Tools.Basic 1774/1774, Harness 988/1026 (38), Engines.Basic 3531/3534 (3),
+  Services.Basic 399/399, ModelEval filtered 25/26 (1). 0 failed.
 
 ### Step 2 - Assembly anchors, typed split and guard tests
 - Files: `RoslynSentinel.Server.Advanced/DeclaredToolCatalog.cs`; `RoslynSentinel.Tests.Server/DeclaredToolCatalogTests.cs`.
@@ -87,6 +90,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; `FullyQualifiedName~DeclaredToolCatalogTests` green.
 - Defaults: a new test red on the unchanged tables is a RESCOPE.
 - Lane: `implementer`, then `test-writer`. Effort: S.
+- Done: 8aba540f, 288ca064.
 
 ### Step 3a - `McpToolsetControlTests` to names
 - Files: `RoslynSentinel.Tests.Server/McpToolsetControlTests.cs`.
@@ -118,6 +122,8 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; the fixture is green; no `ToolSetName` or `ToolsetCatalog` left in the file.
 - Defaults: before deleting a "covered" test, read the covering test; keep any assert it lacks.
 - Lane: `test-writer`. Effort: M.
+- Done: 07b1a04f. The startup schema-parity test was kept (renamed `Names_EnabledTools_AreIdenticalToTheSameToolsRegisteredAtStartup`):
+  the cited covering test lacks its asserts.
 
 ### Step 3b - Controller fixtures to names
 - Files: `RoslynSentinel.Tests.Server/ToolSurfaceControllerApplyTests.cs` (delete), `ToolSurfaceFilterTests.cs`,
@@ -141,6 +147,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; the four remaining fixtures green.
 - Defaults: a `ToolSet` attribution assert that needs a deleted member is dropped and reported.
 - Lane: `test-writer`. Effort: M.
+- Done: a86396c1.
 
 ### Step 3c - Cache, parameter, registry and tab-state tests
 - Files: `RoslynSentinel.Tests.Server/ToolSurfaceCacheTests.cs`, `ToolSurfaceParameterTests.cs`,
@@ -159,6 +166,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; the five fixtures green.
 - Defaults: as 3a.
 - Lane: `test-writer`. Effort: S.
+- Done: 5aa3c15f.
 
 ### Step 3d - Class-table, lean-mode and other-project tests
 - Files: `RoslynSentinel.Tests.Server/ClaudeLeanModeTests.cs`, `McpServerStatusWireSizeTests.cs`,
@@ -182,6 +190,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; the touched fixtures green.
 - Defaults: as 3a.
 - Lane: `test-writer`. Effort: S.
+- Done: 24b58cb3.
 
 ### Step 4 - Delete the enum toolset API
 - Files: `RoslynSentinel.Common/ToolsetService.cs`, `ToolSurface/ToolSurfaceController.cs`,
