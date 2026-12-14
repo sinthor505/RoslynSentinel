@@ -421,7 +421,9 @@ public static class RoslynSentinelServiceExtensionsBasic
                 excludeTools: resolvedExcludeTools,
                 activeToolClasses: surfaceToolClasses,
                 classModes: surfaceClassModes,
-                allowedToolNames: surfaceFilter.EnabledToolNames);
+                allowedToolNames: surfaceFilter.EnabledToolNames,
+                toolsetName: surface.ToolsetName,
+                source: surface.Source);
             var controller = new Lazy<ToolSurfaceController?>(() => sp.GetService<ToolSurfaceController>());
             // The live filter replaces the construction-time names, so allowed names follow runtime changes.
             return activeToolSurface.WithLiveFilter(surfaceFilter).WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);

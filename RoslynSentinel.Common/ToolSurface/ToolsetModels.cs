@@ -105,6 +105,12 @@ public static class ToolSurfaceNames
     /// <summary>The planstep-runner toolset name.</summary>
     public const string PlanStepRunner = "planstep-runner";
 
+    /// <summary>The eval-lean toolset name.</summary>
+    public const string EvalLean = "eval-lean";
+
+    /// <summary>The eval-full toolset name.</summary>
+    public const string EvalFull = "eval-full";
+
     /// <summary>The inline source label.</summary>
     public const string Inline = "inline";
 }

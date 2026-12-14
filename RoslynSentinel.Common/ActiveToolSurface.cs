@@ -37,6 +37,18 @@ public record ActiveToolSurface
         get;
     }
 
+    /// <summary>Name of the toolset that resolved this surface, or null when none was named.</summary>
+    public string? ToolsetName
+    {
+        get;
+    }
+
+    /// <summary>Where the resolved toolset came from (see ToolSurfaceSource), or null when unknown.</summary>
+    public ToolSurfaceSource? Source
+    {
+        get;
+    }
+
     /// <summary>Per-tool allow-list in effect (the exclusive claude-lean mode), or null when every
     /// tool of every active class is registered. A tool is active only if its class is active AND,
     /// when this is non-null, its name is listed here.</summary>
@@ -125,9 +137,13 @@ public record ActiveToolSurface
         IReadOnlySet<string> excludeTools,
         IReadOnlySet<string> activeToolClasses,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? classModes = null,
-        IReadOnlySet<string>? allowedToolNames = null)
+        IReadOnlySet<string>? allowedToolNames = null,
+        string? toolsetName = null,
+        ToolSurfaceSource? source = null)
     {
         _allowedToolNames = allowedToolNames;
+        ToolsetName = toolsetName;
+        Source = source;
         ModeArg = modeArg;
         ActiveModes = activeModes;
         IncludeTools = includeTools;
