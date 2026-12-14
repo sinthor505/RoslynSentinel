@@ -2,7 +2,6 @@
 ChangeAccessibility
 ChangeSignature
 CreateFile
-DeleteFile
 GetDiagnostics
 GetFileOutline
 GetLargeResult

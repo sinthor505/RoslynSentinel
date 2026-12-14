@@ -22,7 +22,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 [TestFixture]
 public class EditArmToolSurfaceTests
 {
-    private static readonly string[] OtherLeanTools = ["Member", "ReadFile", "Build", "RunTest", "DeleteFile"];
+    private static readonly string[] OtherLeanTools = ["Member", "ReadFile", "Build", "RunTest"];
 
     [Test]
     public void Parse_UnsetEmptyOrWhitespace_IsDefault()

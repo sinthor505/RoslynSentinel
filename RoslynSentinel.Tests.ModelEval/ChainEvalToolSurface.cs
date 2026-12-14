@@ -18,8 +18,8 @@ namespace RoslynSentinel.Tests.ModelEval;
 
 // Both chain tests and the transcript-resume tests use this so the resume environment matches.
 // The lean 18-tool surface is the default; ROSLYNSENTINEL_MODELEVAL_TOOLSET=full opts out to the full surface.
-// DeleteFile is kept; the other WholeFileWrite tools (WriteFile, ApplyDiff, ApplyUnifiedDiff) and the
-// git/project tools are hidden because they are useless on a temp fixture and cost schema tokens.
+// The WholeFileWrite tools (DeleteFile, WriteFile, ApplyDiff, ApplyUnifiedDiff) and the git/project tools
+// are hidden because they are useless on a temp fixture and cost schema tokens.
 public static class ChainEvalToolSurface
 {
     // Fresh set per call: the registration call may keep the instance.
@@ -180,14 +180,14 @@ public class ChainEvalToolSurfaceTests
     }
 
     [Test]
-    public async Task OfferedTools_HaveDeleteFile_AndNoWriteFileGitOrProjectTools()
+    public async Task OfferedTools_HaveNoDeleteFileWriteFileGitOrProjectTools()
     {
         var tools = await _mcpClient.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(names, Does.Contain("DeleteFile"), "DeleteFile must be offered (self-made duplicate files)");
+            Assert.That(names, Does.Not.Contain("DeleteFile"), "DeleteFile must be hidden");
             Assert.That(names, Does.Contain("ReplaceSnippet"), "ReplaceSnippet must be offered");
             Assert.That(names, Does.Contain("Member"), "Member must be offered");
             Assert.That(names, Does.Contain("GetFileOutline"), "GetFileOutline must be offered");
