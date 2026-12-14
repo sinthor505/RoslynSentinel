@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Harness;
@@ -7,32 +8,27 @@ namespace RoslynSentinel.Tests.Harness;
 /// <summary>
 /// Ready-made <c>configureToolSurface</c> callbacks for <c>ModelEvalMcpEnvironment.CreateAsync</c>, for worlds that
 /// need a surface other than the default (<c>AddRoslynSentinelToolsAdvanced</c> with the <c>ChainEvalToolSurface</c>
-/// modes and hidden tools). Each is a method group, so a caller passes it as is or calls it from its own callback and then
-/// adds request filters.
+/// toolset). A caller passes one as is, or calls it from its own callback and then adds request filters.
 /// </summary>
 public static class ModelEvalToolSurfaces
 {
-    /// <summary>Fresh set per call: the registration call may keep the instance.</summary>
-    public static HashSet<string> NewBasicModes() =>
-        new(new[] { "Refactor", "Workspace" }, StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
-    /// The Basic tool surface: <c>AddRoslynSentinelToolsBasic</c> with the "Refactor" and "Workspace" modes and no hidden
-    /// tools (the Advanced-only tool classes and the WholeFileWrite tools are not registered). The mode strings are the
-    /// exact ones AddRoslynSentinelToolsBasic checks ("Refactor", not "Refactoring").
+    /// The Basic tool surface: <c>AddRoslynSentinelToolsBasic</c> with the shipped <c>eval-lean</c> toolset.
+    /// ROSLYNSENTINEL_MODELEVAL_TOOLSET is not read here.
     /// </summary>
     public static void Basic(IMcpServerBuilder mcpBuilder, IServiceCollection services) =>
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, NewBasicModes());
+        BasicWith()(mcpBuilder, services);
 
-    /// <summary>Fresh set per call: the registration call may keep the instance.</summary>
-    public static HashSet<string> NewWorkspaceAndSymbolNavigationModes() =>
-        new(new[] { "Workspace", "SymbolNavigation" }, StringComparer.OrdinalIgnoreCase);
+    /// <summary><see cref="Basic"/> plus the tools a fixture's prompts, asserts or metrics need.</summary>
+    public static Action<IMcpServerBuilder, IServiceCollection> BasicWith(params string[] additions) =>
+        (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsBasic(
+            services, ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean, additions));
 
     /// <summary>
     /// The small Advanced surface the fake-model runner tests use (<see cref="ModelEvalFakeModelEnvironment"/>'s default):
-    /// <c>AddRoslynSentinelToolsAdvanced</c> with the "Workspace" and "SymbolNavigation" modes (McpServerStatus,
-    /// LocateSymbol, GetFileOutline; "Workspace" alone no longer covers LocateSymbol since the DI split) and no hidden tools.
+    /// <c>AddRoslynSentinelToolsAdvanced</c> with the shipped <c>workspace</c> and <c>symbolnavigation</c> toolsets
+    /// (McpServerStatus, LocateSymbol, GetFileOutline and the rest of those two).
     /// </summary>
     public static void WorkspaceAndSymbolNavigation(IMcpServerBuilder mcpBuilder, IServiceCollection services) =>
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, NewWorkspaceAndSymbolNavigationModes());
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, ModelEvalSurface.Resolve(["workspace", "symbolnavigation"]));
 }

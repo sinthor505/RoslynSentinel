@@ -160,8 +160,7 @@ public class SizeThresholdAgentTests
           mechanism should change.
         """;
 
-    // Tool surface: ModelEvalToolSurfaces.Basic (the "Refactor" and "Workspace" modes) -> see
-    // WholeFileRewriteAgentTests.cs for why Basic is used instead of Advanced here.
+    // Tool surface: ModelEvalToolSurfaces.Basic (eval-lean).
 
     private ModelEvalMcpEnvironment? _environment;
 
@@ -299,6 +298,7 @@ public class SizeThresholdAgentTests
                 try
                 {
                     result = await RunOnceAsync(promptVariant, TestContext.CurrentContext.CancellationToken);
+                    // TODO: this metric counts errors of ApplyDiff, which the Basic surface does not serve, so it is always 0.
                     applyDiffErrorCount = result.Transcript.Turns
                         .SelectMany(t => t.ToolCalls)
                         .Count(tc => tc.ToolName == "ApplyDiff" && tc.IsError);

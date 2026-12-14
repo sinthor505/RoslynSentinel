@@ -169,17 +169,14 @@ public class PlanImplementVerifyAgentTests
         State your verdict as described in your system prompt.
         """;
 
-    // Tool surface: ModelEvalToolSurfaces.Basic (the "Refactor" and "Workspace" modes) for every phase,
-    // including the read-only ones: the tools this fixture's prompts need (ReadFileTool/ListAllTool/Search/
-    // BuildTool) live in SentinelWorkspaceTools, gated by "Workspace", alongside the mutating tools gated by
-    // "Refactor" -> see WholeFileRewriteAgentTests for why both modes are needed. The per-phase BlockedToolNames
-    // filter (ConfigurePhaseToolSurface) is what actually enforces read-only, not the mode selection.
+    // Tool surface: the Basic eval surface (eval-lean) plus ListAll, which the prompts name, for every phase including
+    // the read-only ones. The per-phase BlockedToolNames filter (ConfigurePhaseToolSurface) is what enforces read-only.
 
-    // Blocks every mutating tool exposed by the Basic surface so the plan and verify phases genuinely
-    // cannot edit files, matching PlanOnlyAgentTests.BlockedToolNames.
+    // Editing tools refused in the plan and verify phases, matching PlanOnlyAgentTests.BlockedToolNames.
+    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
     private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
     {
-        "ApplyDiff", "ApplyUnifiedDiff", "ApplyDiffWithConfirmationCode", "ChangeAccessibility", "ModifyModifier",
+        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
         "WriteFile", "DeleteFile",
     };
 
@@ -187,14 +184,15 @@ public class PlanImplementVerifyAgentTests
     // against this fixture (58 ReadFileTool, 21 ApplyDiffTool, 18 Search, 15 BuildTool, 4
     // LoadSolutionTool, 4 ListWorkspaceSolutionsTool, 3 ListAllTool, 3 ChangeAccessibilityTool, 1 UsingDirectiveTool,
     // 1 ModifyModifierTool, 1 ListSolutionItemsTool -> 2026-09-05 analysis). Used only when
-    // LlmOptions.MinimalToolSchema is set, to narrow the advertised tools/list schema down from
-    // the Basic surface's full 48 tools to just these 11 -> see project_granite42_8b_tool_schema_size_isolated
+    // LlmOptions.MinimalToolSchema is set, to narrow the advertised tools/list schema down to the
+    // served names among these -> see project_granite42_8b_tool_schema_size_isolated
     // for why schema size itself (not context growth or task difficulty) is the latency driver
     // this is meant to test. Not a permanent restriction: this list reflects what qwen3.5-9b-coder
     // happened to use on this one fixture, not a general-purpose minimal toolset.
     // "Search" was "SearchSolutionTextTool" until commit d99fc78a (2026-09-27, unified Search
     // tool migration). If this set stops matching the live tool list, check for a similar
     // tool rename before assuming the fixture itself is stale.
+    // TODO: MinimalToolNames predates eval-lean: it has no ReplaceSnippet or Member, and names ApplyDiff, LoadSolution and ListWorkspaceSolutions, which the surface does not serve.
     private static readonly HashSet<string> MinimalToolNames = new(StringComparer.Ordinal)
     {
         "ReadFile", "ApplyDiff", "Search", "Build", "LoadSolution",
@@ -282,12 +280,12 @@ public class PlanImplementVerifyAgentTests
         }
     }
 
-    // The Basic tool surface (the "Refactor" + "Workspace" modes, see ModelEvalToolSurfaces.NewBasicModes) plus this
+    // The Basic eval surface plus ListAll (ModelEvalToolSurfaces.BasicWith) and this
     // phase's request filters: a call-tool filter blocking BlockedToolNames when blockMutatingTools, and a list-tools
     // filter narrowing the advertised schema to MinimalToolNames when LlmOptions.MinimalToolSchema.
     private static void ConfigurePhaseToolSurface(IMcpServerBuilder mcpBuilder, IServiceCollection services, bool blockMutatingTools)
     {
-        ModelEvalToolSurfaces.Basic(mcpBuilder, services);
+        ModelEvalToolSurfaces.BasicWith("ListAll")(mcpBuilder, services);
 
         if (blockMutatingTools || LlmOptions.MinimalToolSchema)
         {

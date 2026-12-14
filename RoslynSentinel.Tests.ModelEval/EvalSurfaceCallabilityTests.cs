@@ -54,8 +54,7 @@ public class EvalSurfaceCallabilityTests
                 $"Basic edit arm {arm}",
                 (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsBasic(
                     services,
-                    EditArmToolSurface.NewBasicModes(arm),
-                    hideTools: EditArmToolSurface.ArmHiddenTools(arm)));
+                    EditArmToolSurface.ResolveBasic(arm)));
         }
 
         // The named surfaces, registered through the same method groups the harness passes as configureToolSurface.

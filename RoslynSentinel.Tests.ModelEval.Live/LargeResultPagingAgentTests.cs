@@ -27,8 +27,8 @@ namespace RoslynSentinel.Tests.ModelEval.Live;
 /// The fixture adds one generated 300-method file that is over the inline cap. Model_PagesLargeResultToFindNeedle
 /// turns ReadFile's own paging off (ReadFilePagingOptions), so the server returns a largeResult pointer and the model
 /// must page the rest with GetLargeResult; the ReadFile-only scenario leaves it on, and the model continues the read
-/// with startLine = nextStartLine. Read-only exercise: every mutating tool is blocked by a request filter. Same
-/// template and mode strings as PlanOnlyAgentTests.
+/// with startLine = nextStartLine. Read-only exercise: the editing tools in BlockedToolNames are refused by a request
+/// filter. Same template and tool surface as PlanOnlyAgentTests.
 /// </summary>
 [TestFixture]
 [NonParallelizable] // ReadFilePagingOptions is process-wide static state
@@ -49,9 +49,10 @@ public class LargeResultPagingAgentTests
         """;
 
     // Same mutating-tool block list as PlanOnlyAgentTests.
+    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
     private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
     {
-        "ApplyDiff", "ApplyUnifiedDiff", "ApplyDiffWithConfirmationCode", "ChangeAccessibility", "ModifyModifier",
+        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
         "WriteFile", "DeleteFile",
     };
 

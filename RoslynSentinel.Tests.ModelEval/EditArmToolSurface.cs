@@ -34,8 +34,6 @@ public static class EditArmToolSurface
     /// <summary>Environment variable that selects the edit arm.</summary>
     public const string EnvVar = "ROSLYNSENTINEL_MODELEVAL_EDIT_ARM";
 
-    private const string EditSnippetsMode = "EditSnippetsExperiment";
-
     /// <summary>Unset, empty or whitespace gives <see cref="EditArm.Default"/>; the three arm names (trimmed, case-insensitive) give that arm; anything else throws.</summary>
     public static EditArm Parse(string? value)
     {
@@ -95,38 +93,33 @@ public static class EditArmToolSurface
         AddArmTextPatch(services, arm);
     }
 
-    /// <summary>The Basic-surface modes for the arm: the Basic modes, plus the EditSnippets experiment mode for that arm.</summary>
-    public static HashSet<string> NewBasicModes(EditArm arm)
-    {
-        var modes = ModelEvalToolSurfaces.NewBasicModes();
-        if (arm == EditArm.EditSnippets)
-        {
-            modes.Add(EditSnippetsMode);
-        }
-
-        return modes;
-    }
+    /// <summary>
+    /// The Basic surface for the arm: <c>eval-lean</c> plus <paramref name="additions"/> minus <see cref="ArmHiddenTools"/>,
+    /// with EditSnippets added for that arm. The toolset environment variable is not read.
+    /// </summary>
+    public static ToolsetResolveResult ResolveBasic(EditArm arm, params string[] additions) =>
+        ModelEvalSurface.Resolve(
+            ToolSurfaceNames.EvalLean,
+            arm == EditArm.EditSnippets ? [.. additions, "EditSnippets"] : additions,
+            [.. ArmHiddenTools(arm)]);
 
     /// <summary>
     /// The Basic tool registration for a <c>configureToolSurface</c> callback: reads <see cref="EnvVar"/>, logs the arm, and
-    /// registers the surface. With the Default arm the result equals <see cref="ModelEvalToolSurfaces.Basic"/>. The Basic
-    /// surface registers both ReplaceRange (WorkspaceTools, mode Workspace) and EditSnippets (mode EditSnippetsExperiment),
-    /// so all three arms are supported.
+    /// registers the surface. With the Default arm the result equals <see cref="ModelEvalToolSurfaces.Basic"/>.
     /// </summary>
-    public static void RegisterBasic(IMcpServerBuilder mcpBuilder, IServiceCollection services)
-    {
-        var arm = Parse(Environment.GetEnvironmentVariable(EnvVar));
-        LogArm(arm);
+    public static void RegisterBasic(IMcpServerBuilder mcpBuilder, IServiceCollection services) =>
+        RegisterBasicWith()(mcpBuilder, services);
 
-        if (arm == EditArm.Default)
+    /// <summary><see cref="RegisterBasic"/> plus the tools a fixture's prompts, asserts or metrics need.</summary>
+    public static Action<IMcpServerBuilder, IServiceCollection> RegisterBasicWith(params string[] additions) =>
+        (mcpBuilder, services) =>
         {
-            ModelEvalToolSurfaces.Basic(mcpBuilder, services);
-            return;
-        }
+            var arm = Parse(Environment.GetEnvironmentVariable(EnvVar));
+            LogArm(arm);
 
-        mcpBuilder.AddRoslynSentinelToolsBasic(services, NewBasicModes(arm), hideTools: ArmHiddenTools(arm));
-        AddArmTextPatch(services, arm);
-    }
+            mcpBuilder.AddRoslynSentinelToolsBasic(services, ResolveBasic(arm, additions));
+            AddArmTextPatch(services, arm);
+        };
 
     /// <summary>
     /// The text rewrites that take a hidden edit tool's name out of the other tools' model-visible text. Only the

@@ -8,6 +8,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Harness;
@@ -105,6 +106,23 @@ public class EditArmToolSurfaceTests
         }
     }
 
+    [Test]
+    public void ResolveBasic_IsEvalLeanPlusAdditionsMinusTheArmsExcludes_PlusEditSnippetsForThatArm()
+    {
+        var baseNames = ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean).EnabledToolNames;
+
+        foreach (var arm in Enum.GetValues<EditArm>())
+        {
+            var expected = baseNames.Append("ListAll").Except(EditArmToolSurface.ArmHiddenTools(arm));
+            if (arm == EditArm.EditSnippets)
+            {
+                expected = expected.Append("EditSnippets");
+            }
+
+            Assert.That(EditArmToolSurface.ResolveBasic(arm, "ListAll").EnabledToolNames, Is.EquivalentTo(expected), $"arm {arm}");
+        }
+    }
+
     [TestCase(EditArm.Default, new[] { "ReplaceSnippet", "ReplaceRange" }, new[] { "EditSnippets" })]
     [TestCase(EditArm.ReplaceSnippet, new[] { "ReplaceSnippet" }, new[] { "ReplaceRange", "EditSnippets" })]
     [TestCase(EditArm.ReplaceRange, new[] { "ReplaceRange" }, new[] { "ReplaceSnippet", "EditSnippets" })]
@@ -146,9 +164,12 @@ public class EditArmToolSurfaceTests
         var names = await WithEnvironmentAsync(
             armValue,
             null,
-            () => ListOfferedNamesAsync(EditArmToolSurface.RegisterBasic));
+            () => ListOfferedNamesAsync(EditArmToolSurface.RegisterBasicWith("ListAll")));
 
         AssertEditTools(names, offeredEdit, absentEdit);
+        Assert.That(
+            names,
+            Is.EquivalentTo(EditArmToolSurface.ResolveBasic(EditArmToolSurface.Parse(armValue), "ListAll").EnabledToolNames));
     }
 
     [Test]

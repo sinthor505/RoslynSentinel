@@ -1,5 +1,6 @@
 using ModelContextProtocol.Client;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
@@ -15,7 +16,7 @@ namespace RoslynSentinel.Tests.ModelEval;
 public class ModelEvalToolSurfacesTests
 {
     [Test]
-    public async Task Basic_OffersWorkspaceAndRefactorTools_NotWholeFileWriteOrAdvancedOnly()
+    public async Task Basic_OffersExactlyEvalLean_NotWholeFileWriteOrAdvancedOnly()
     {
         var sampleDirectory = Path.Combine(
             TestContext.CurrentContext.WorkDirectory,
@@ -45,19 +46,36 @@ public class ModelEvalToolSurfacesTests
 
         using (Assert.EnterMultipleScope())
         {
-            // "Workspace" mode (read/search/build/edit) and "Refactor" mode (member and modifier edits).
-            Assert.That(names, Does.Contain("ReadFile"));
-            Assert.That(names, Does.Contain("Search"));
-            Assert.That(names, Does.Contain("Build"));
-            Assert.That(names, Does.Contain("ReplaceSnippet"));
-            Assert.That(names, Does.Contain("Member"));
-            Assert.That(names, Does.Contain("ModifyModifier"));
-
-            // The "WholeFileWrite" mode is not part of this surface, and no hide list is applied.
+            Assert.That(names, Is.EquivalentTo(ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean).EnabledToolNames));
             Assert.That(names, Does.Not.Contain("WriteFile"));
             Assert.That(names, Does.Not.Contain("ApplyDiff"));
             Assert.That(advancedOnly, Is.Empty, "Tools.Advanced tools offered by the Basic surface");
         }
+    }
+
+    [Test]
+    public async Task BasicWith_OffersEvalLeanPlusTheDeclaredAdditions()
+    {
+        var sampleDirectory = Path.Combine(
+            TestContext.CurrentContext.WorkDirectory,
+            "model-eval",
+            TestContext.CurrentContext.Test.Name,
+            DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
+
+        await using var environment = await ModelEvalMcpEnvironment.CreateAsync(
+            sampleDirectory,
+            restorePackages: false,
+            beforeLoad: null,
+            afterLoad: null,
+            TestContext.CurrentContext.CancellationToken,
+            configureToolSurface: ModelEvalToolSurfaces.BasicWith("ListAll"),
+            loadSolution: false);
+
+        var tools = await environment.Client.ListToolsAsync(cancellationToken: TestContext.CurrentContext.CancellationToken);
+
+        Assert.That(
+            tools.Select(t => t.Name),
+            Is.EquivalentTo(ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean).EnabledToolNames.Append("ListAll")));
     }
 
     [Test]

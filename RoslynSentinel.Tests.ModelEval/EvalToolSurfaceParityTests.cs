@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness;
 
@@ -135,17 +136,13 @@ public class EvalToolSurfaceParityTests
     }
 
     /// <summary>
-    /// The EditSnippets arm, copied from WholeFileRewriteAgentTests.ConfigureToolSurface (WholeFileRewriteAgentTests.cs:350-358):
-    /// the ActiveModes literal (WholeFileRewriteAgentTests.cs:279-282, "Refactor", "Workspace"), plus "EditSnippetsExperiment", on the
-    /// Basic registration with ReplaceSnippet hidden. The brief named the Advanced method; the eval arm registers Basic, and this
-    /// pins what the eval serves.
+    /// The EditSnippets arm as WholeFileRewriteAgentTests serves it (EditArmToolSurface.RegisterBasicWith("ListAll") with that
+    /// arm), written out by hand: eval-lean plus ListAll and EditSnippets, minus ReplaceSnippet and ReplaceRange, on the Basic
+    /// registration.
     /// </summary>
-    private static void RegisterEditSnippetsArm(IMcpServerBuilder mcpBuilder, IServiceCollection services)
-    {
-        var activeModes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Refactor", "Workspace", "EditSnippetsExperiment" };
+    private static void RegisterEditSnippetsArm(IMcpServerBuilder mcpBuilder, IServiceCollection services) =>
         mcpBuilder.AddRoslynSentinelToolsBasic(
             services,
-            activeModes,
-            hideTools: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ReplaceSnippet" });
-    }
+            ModelEvalSurface.Resolve(
+                ToolSurfaceNames.EvalLean, ["ListAll", "EditSnippets"], ["ReplaceSnippet", "ReplaceRange"]));
 }

@@ -294,16 +294,16 @@ public class WholeFileRewriteAgentTests
             TestContext.CurrentContext.Test.Name,
             DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
 
-        // Edit arm comes from ROSLYNSENTINEL_MODELEVAL_EDIT_ARM (unset = ReplaceSnippet). The Basic modes are
-        // Refactor and Workspace (what this file's prompts need, without the Advanced catalog); the EditSnippets
-        // arm adds EditSnippetsExperiment and hides ReplaceSnippet and ReplaceRange.
+        // Edit arm comes from ROSLYNSENTINEL_MODELEVAL_EDIT_ARM (unset = no arm: ReplaceSnippet and ReplaceRange). The
+        // surface is the Basic eval surface (eval-lean) plus ListAll, which this file's prompts name; the EditSnippets
+        // arm adds EditSnippets and hides ReplaceSnippet and ReplaceRange.
         _environment = await ModelEvalMcpEnvironment.CreateAsync(
             _runDirectory,
             restorePackages: false,
             beforeLoad: null,
             afterLoad: StageFilesAsync,
             TestContext.CurrentContext.CancellationToken,
-            configureToolSurface: EditArmToolSurface.RegisterBasic);
+            configureToolSurface: EditArmToolSurface.RegisterBasicWith("ListAll"));
         _host = _environment.Host;
         _mcpClient = _environment.Client;
         _fixture = _environment.Fixture;

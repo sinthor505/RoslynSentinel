@@ -63,9 +63,8 @@ public class PlanThenExecuteAgentTests
         leave it exactly as you found it. Report what you changed and the verification result.
         """;
 
-    // Tool surface: ModelEvalToolSurfaces.Basic (the "Refactor" and "Workspace" modes), same as
-    // WholeFileRewriteAgentTests -> nothing blocked here; only the prompt differs from that test's
-    // MinimalGuidanceDisambiguated variant.
+    // Tool surface: ModelEvalToolSurfaces.Basic (eval-lean); WholeFileRewriteAgentTests adds ListAll on top, which this
+    // prompt does not name. Nothing blocked here.
     private ModelEvalMcpEnvironment? _environment;
 
     // Aliases of _environment's members, assigned in SetUp so the test bodies keep their field names; _environment owns disposal.

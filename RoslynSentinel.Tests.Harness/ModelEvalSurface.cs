@@ -18,9 +18,16 @@ public static class ModelEvalSurface
     /// </summary>
     /// <exception cref="ToolsetValidationException">An unknown toolset, tool or class name.</exception>
     public static ToolsetResolveResult Resolve(string baseToolset,
+        IReadOnlyList<string>? additions = null, IReadOnlyList<string>? exclude = null) =>
+        Resolve([baseToolset], additions, exclude);
+
+    /// <summary>As the single-base overload, for a surface that extends several shipped toolsets.</summary>
+    /// <exception cref="ToolsetValidationException">An unknown toolset, tool or class name.</exception>
+    public static ToolsetResolveResult Resolve(IReadOnlyList<string> baseToolsets,
         IReadOnlyList<string>? additions = null, IReadOnlyList<string>? exclude = null)
     {
-        var definition = new ToolsetDefinition(NamePrefix + baseToolset, null, [baseToolset], additions ?? [], exclude ?? []);
+        var definition = new ToolsetDefinition(
+            NamePrefix + string.Join("-", baseToolsets), null, baseToolsets, additions ?? [], exclude ?? []);
         return ToolsetResolver.Resolve(definition, ToolSurfaceSource.Inline, ToolsetFileLoader.TryLoadShipped,
             DeclaredToolCatalog.Instance);
     }

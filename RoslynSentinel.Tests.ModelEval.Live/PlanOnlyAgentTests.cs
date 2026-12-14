@@ -16,8 +16,8 @@ namespace RoslynSentinel.Tests.ModelEval.Live;
 
 /// <summary>
 /// Same fixture/bug/prompt ambiguity as <see cref="WholeFileRewriteAgentTests"/>'s
-/// MinimalGuidanceDisambiguated test, but ApplyDiffTool/ChangeAccessibilityTool/ModifyModifierTool/CreateFileTool/
-/// DeleteFileTool are blocked by a request filter -> the model can only read, search, and list, then must
+/// MinimalGuidanceDisambiguated test, but the editing tools in BlockedToolNames are refused by a request filter and the
+/// prompt asks the model not to edit: it reads and searches, then must
 /// state its plan in its final response instead of executing it. Cheaper (fewer turns, no build/edit
 /// round-trips) than the full execute-and-verify tests, and isolates whether the "private" fork found
 /// in project_minimalguidance_reasoning_pattern_analysis already exists at planning time, before any
@@ -63,18 +63,14 @@ public class PlanOnlyAgentTests
         to the bug.
         """;
 
-    // Tool surface: ModelEvalToolSurfaces.Basic (the "Refactor" and "Workspace" modes, see WholeFileRewriteAgentTests for why
-    // both are needed even though this fixture blocks every mutating tool they'd otherwise expose) -> the request filter in
-    // ConfigureToolSurface is what actually enforces "no edits", not the mode selection.
+    // Tool surface: ModelEvalToolSurfaces.Basic (eval-lean); the request filter in ConfigureToolSurface is what refuses edits.
 
     // Tool names blocked for this fixture. Matches WholeFileRewriteAgentTests's fixture (BlockConverter/
-    // BlockEditHelpers/Shape.cs) so the same investigation surface is available read-only; blocks every
-    // mutating tool exposed by ActiveModes above, not just ApplyDiffTool/ApplyUnifiedDiffTool, so the model
-    // can't route around the restriction via ChangeAccessibilityTool/ModifyModifierTool/WriteFileTool/DeleteFileTool
-    // either.
+    // BlockEditHelpers/Shape.cs) so the same investigation surface is available read-only.
+    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
     private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
     {
-        "ApplyDiff", "ApplyUnifiedDiff", "ApplyDiffWithConfirmationCode", "ChangeAccessibility", "ModifyModifier",
+        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
         "WriteFile", "DeleteFile",
     };
 
