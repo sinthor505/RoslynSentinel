@@ -262,6 +262,7 @@ public class CallToolFailureFilterTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task OffSurface_NoStatusOrControl_ListsServedNames()
     {
         using var host = BuildSurfaceHost(
@@ -282,6 +283,7 @@ public class CallToolFailureFilterTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task OffSurface_StatusServed_HasNoList()
     {
         using var host = BuildSurfaceHost(
@@ -298,6 +300,7 @@ public class CallToolFailureFilterTests
     }
 
     [Test]
+    [Category("MessageTextSubject")]
     public async Task OffSurface_LockedName_OffersNoEnableCall()
     {
         using var host = BuildSurfaceHost(
