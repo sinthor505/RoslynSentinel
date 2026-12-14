@@ -1,6 +1,6 @@
 # Plan: envelope cleanups, error facts into hints, and the response slot (Phase 4.1e step 8, plan 1 of 3)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-7 done (a353425c..97a1c06c); plan 1 of 3 for Phase 4.1e step 8.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-11 done (a353425c..041a1c39); plan 1 of 3 for Phase 4.1e step 8.
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -403,6 +403,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 8 - Response slot and `EnvelopeWire` (S8-D15)
+- Done: 19435227.
 - Files: `RoslynSentinel.Common/CallContext/ToolCallContext.cs`, `RoslynSentinel.Common/Envelope/EnvelopeWire.cs` (new),
   `RoslynSentinel.Common/ToolResultMarshaller.cs`
 - Depends on: Steps 1, 3, 4 (`ToolResultMarshaller.cs` is edited by Steps 1 and 4).
@@ -421,6 +422,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 9 - Failure and refusal bodies through `EnvelopeWire` (S8-D15)
+- Done: e137225f.
 - Files: `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`, `RoslynSentinel.Server.Advanced/BreakerFilters.cs`
 - Depends on: Step 8.
 - Effect: text-neutral (same bytes: the runtime type equals the static `SentinelCallToolResult<object>`).
@@ -432,6 +434,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 10 - Response slot tests
+- Done: 041a1c39.
 - Files: `RoslynSentinel.Tests.Server/ResponseSlotTests.cs` (new)
 - Depends on: Step 9. Lane: test-writer.
 - Effect: tests only.
@@ -452,6 +455,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 11 - Golden rig registers the fact-carrying probe tool (fixture fix)
+- Done: 39470323.
 - Files: `RoslynSentinel.Tests.Server/WireGoldens/WireGoldenRig.cs`, `RoslynSentinel.Tests.Server/RenderSeamTests.cs`,
   golden `RoslynSentinel.Tests.Server/Resources/Golden/wire/A.Thrown.RenderFactProbe.txt` (name as on disk)
 - Depends on: none. Lane: test-writer.
