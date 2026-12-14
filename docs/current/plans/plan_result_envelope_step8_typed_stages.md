@@ -1,7 +1,6 @@
 # Plan: response filters become typed stages (Phase 4.1e step 8, plan 2 of 3)
 
-**Status:** APPROVED 2026-12-13. Filters become one typed stage list behind one host filter; refusals gain the halt and
-stale stamps.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done (d290f428, a2b6c511).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -115,6 +114,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 1 - Record the missing goldens
 
+- Done: d290f4287c49ea06864fcac791664cb4cf9dd535 (17 goldens, settable `SessionHalted` on the fake; none dropped).
 - Files: `TS/WireGoldens/WireGoldenTests.cs`, `TS/WireGoldens/WireGoldenRig.cs`,
   `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`, new files under the wire golden folder.
 - Depends on: none.
@@ -151,6 +151,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 2 - Move HaltStamp and WorkspaceStaleStamp outside LoopLatch
 
+- Done: a2b6c5111485abe4ad75596fe4e51cc616f36336 (Tests.Server fast: 1383 passed, 0 failed, 33 skipped).
 - Files: `SRE` (list `:317-359`), `TS/ToolTelemetryFilterOrderTests.cs`, `TS/LoopLatchTests.cs`, golden files.
 - Depends on: 1.
 - Effect: behaviour-changing: latch and argument-validation refusals carry the halt keys while the session is halted and
@@ -349,7 +350,10 @@ One line per change: commit, what differs on the wire, which calls, why it was n
   `errorData.message` loses the appended "Next: ..." sentences and a top-level `hints` array `{kind,text,tool,arguments}`
   appears. Success and payload-only failures are unchanged. Why: next calls are structured. Golden:
   `Resources/Golden/wire/A.Thrown.RenderFactProbe.txt`.
-- Planned (Step 2): latch and argument-validation refusals gain the halt and workspace-stale keys.
+- a2b6c511 (Step 2): latch and argument-validation refusals gain `isSessionHalted`, `sessionHaltKind`,
+  `sessionHaltReason`, `sessionHaltRecovery` while the session is halted, and `workspaceStale`, `workspaceStaleReason`,
+  `workspaceStaleRecovery` while a reload has failed. Added keys only. Why: owner Q3. Goldens in
+  `Resources/Golden/wire/`: `Halt.ArgValidation`, `Halt.latchSearch3`, `Stale.ArgValidation`, `Stale.latch3`.
 
 ## Out of scope
 
