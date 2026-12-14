@@ -309,7 +309,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// and the breakers (which refuse without calling next), and ToolError, which copies the body's isError onto
     /// CallToolResult.IsError before the telemetry filter reads it. What each filter does, and how they fit with the result
     /// marshaller: docs/current/references/reference_tool_response_pipeline.md.
-    /// The transport stamp filter (see AddTransportStampFilter) sits directly outside LoopLatch and appends workspaceVersion,
+    /// The transport stamp filter (see AddTransportStampFilter) sits outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so it covers the refusal bodies LoopLatch rebuilds, and appends workspaceVersion,
     /// isServerBinaryStale and launchWarning to every JSON object body.
     /// The error-policy entry (see AddErrorPolicyFilter) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
@@ -322,14 +322,15 @@ public static class RoslynSentinelServiceExtensionsBasic
         ("ToolCallEcho", AddToolCallEchoFilter),
         ("ToolCallTranscript", AddToolCallTranscriptFilter),
         ("ToolTelemetry", AddToolTelemetryFilter),
-        // Fifth, directly outside LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
+        // Fifth, outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
         ("TransportStamp", AddTransportStampFilter),
-        // Sixth, outside argument validation, so it sees (and can refuse before) the validation rejections that
+        // Sixth and seventh, outside LoopLatch and argument validation, so the halt and stale stamps also cover latch, validation and breaker refusals.
+        ("HaltStamp", AddHaltStampFilter),
+        ("WorkspaceStaleStamp", AddWorkspaceStaleStampFilter),
+        // Eighth, outside argument validation, so it sees (and can refuse before) the validation rejections that
         // make up the alternating-argument-error loops, and inside telemetry, so a refusal is counted like any error.
         ("LoopLatch", AddLoopLatchFilter),
         ("ArgumentValidation", AddArgumentValidationFilter),
-        ("HaltStamp", AddHaltStampFilter),
-        ("WorkspaceStaleStamp", AddWorkspaceStaleStampFilter),
         ("ToolError", AddToolErrorFilter),
         ("WorkspaceNotLoaded", AddWorkspaceNotLoadedFilter),
         ("Drift", AddDriftFilter),
@@ -886,9 +887,9 @@ public static class RoslynSentinelServiceExtensionsBasic
     {
         // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
         // isSessionHalted / sessionHaltKind / sessionHaltReason / sessionHaltRecovery onto the first
-        // text block of every response, so recovery needs no discovery call. Registered right after
-        // the argument-validation filter (outer to the breaker filters, so it sees their
-        // refusals; inner to the echo filter, which still stamps last). State is read AFTER next
+        // text block of every response, so recovery needs no discovery call. Registered outside LoopLatch
+        // and argument validation, so it sees latch, validation and breaker refusals; still inner to the echo filter, which
+        // stamps last. State is read AFTER next
         // returns, so an orientation breaker an inner filter just reset is not stamped.
         // See docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3).
         filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<

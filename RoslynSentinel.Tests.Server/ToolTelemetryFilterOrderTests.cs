@@ -47,7 +47,7 @@ public class ToolTelemetryFilterOrderTests
         Assert.That(names[1], Is.EqualTo("ToolCallEcho"), "The echo filter must sit outside every filter that can change the response.");
         Assert.That(names[2], Is.EqualTo("ToolCallTranscript"), "The transcript filter must be third so it wraps ToolError, argument validation and the breakers and logs the corrected IsError.");
         Assert.That(names[3], Is.EqualTo("ToolTelemetry"), "The telemetry filter must be fourth, directly inside the transcript filter, so it wraps ToolError, argument validation and the breakers.");
-        Assert.That(names[names.ToList().IndexOf("TransportStamp") + 1], Is.EqualTo("LoopLatch"), "TransportStamp must sit directly outside LoopLatch, so the stamp also covers the refusal bodies LoopLatch rebuilds.");
+        Assert.That(names.Skip(names.ToList().IndexOf("TransportStamp") + 1).Take(3), Is.EqualTo(new[] { "HaltStamp", "WorkspaceStaleStamp", "LoopLatch" }), "TransportStamp must sit outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the stamp also covers the refusal bodies LoopLatch rebuilds.");
         Assert.That(names, Does.Contain("ToolError"));
         Assert.That(host.Services.GetService<ToolTelemetry>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolTelemetry singleton.");
         Assert.That(host.Services.GetService<ToolCallTranscript>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolCallTranscript singleton.");
