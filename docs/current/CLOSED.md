@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## UnwrapResultEnvelope refusals - resolved (2026-12-14)
+
+TOOL-GAP: `UnwrapResultEnvelope` refuses catches with extra statements or interpolated labels and non-forwarder callers (2026-12-13) - envelope step 7 finished those by hand; it could keep the catch, turn its return into a throw and wrap the callers; recommended: do not build it, the conversion is done; also does not scan other partial-class files or accept `.Fail`/`.Ok` returns; effort M - [plan](plans/closed/plan_services_return_dtos.md), [finding](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: dropped by owner 2026-12-14: the service conversion it was built for is finished (plan_services_return_dtos), so nothing waits on the refused shapes; the tool is kept; code TODOs stay in ResultUnwrapEngine.cs
+
 ## Result envelope step 8, plan 3: wire shapes - resolved (2026-12-14)
 
 Result envelope step 8, plan 3: wire shapes (2026-12-14) - an opt-in single-`data` shape (`--wire-shape`) and its client reader; default bytes unchanged; 12 steps; effort L - [plan](plans/plan_result_envelope_step8_wire_shapes.md)
