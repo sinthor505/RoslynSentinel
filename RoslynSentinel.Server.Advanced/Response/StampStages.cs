@@ -1,0 +1,221 @@
+using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.Lifecycle;
+using RoslynSentinel.Common.WorkspaceManagement;
+
+namespace RoslynSentinel.Server.Advanced.Response;
+
+/// <summary>Call-tool filters that stamp values onto a response: echo, transport, halt and stale workspace.</summary>
+public static class StampStages
+{
+    internal static void AddHaltStampFilter(IMcpRequestFilterBuilder filters)
+    {
+        // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
+        // isSessionHalted / sessionHaltKind / sessionHaltReason / sessionHaltRecovery onto the first
+        // text block of every response, so recovery needs no discovery call. Registered outside LoopLatch
+        // and argument validation, so it sees latch, validation and breaker refusals; still inner to the echo filter, which
+        // stamps last. State is read AFTER next
+        // returns, so an orientation breaker an inner filter just reset is not stamped.
+        // See docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3).
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    var services = context.Server.Services;
+                    var healthReporter = services?.GetService<IWorkspaceHealthReporter>();
+                    var unrecoverable = services?.GetService<IUnrecoverableBreaker>();
+                    var orientation = services?.GetService<IAutomaticCircuitBreaker>();
+                    var mutation = services?.GetService<IManualCircuitBreaker>();
+                    if (healthReporter is null || unrecoverable is null || orientation is null || mutation is null)
+                    {
+                        return result;
+                    }
+
+                    // The live tool collection is the authoritative answer to "is ResetMutationBreaker
+                    // exposed right now" (static modes, allow-lists and McpToolsetControlTool all land in it).
+                    // Any failure to resolve it counts as "not active": the safe recovery text names no reset call.
+                    var resetActive = false;
+                    try
+                    {
+                        resetActive = services?
+                            .GetService<Microsoft.Extensions.Options.IOptions<ModelContextProtocol.Server.McpServerOptions>>()?
+                            .Value.ToolCollection is { } toolCollection &&
+                            toolCollection.TryGetPrimitive("ResetMutationBreaker", out _);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Halt stamp ResetMutationBreaker lookup failed: {ex}");
+                    }
+
+                    var info = HaltInfo.From(
+                        healthReporter,
+                        unrecoverable,
+                        orientation,
+                        mutation,
+                        resetActive);
+
+                    if (info is null)
+                    {
+                        return result;
+                    }
+
+                    // The drift tool's own reply already carries the drift state.
+                    if (context.Params?.Name == "ExternalFileDrift" && info.Kind == HaltInfo.KindExternalDrift)
+                    {
+                        return result;
+                    }
+
+                    HaltStamp.Stamp(result, info);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Halt stamp failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+
+    internal static void AddWorkspaceStaleStampFilter(IMcpRequestFilterBuilder filters)
+    {
+        // Stale-workspace stamping: while a workspace reload has failed and not yet succeeded, stamp
+        // workspaceStale / workspaceStaleReason / workspaceStaleRecovery onto the first text block of every
+        // response, so a caller sees why source edits are refused. State is read AFTER next returns, so a
+        // LoadSolution that just cleared the failure is not stamped. Advanced reuses this registration via
+        // AddRoslynSentinelToolsBasic. See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    var failure = context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>()?.ReloadFailure;
+                    if (failure is not null)
+                    {
+                        WorkspaceStaleStamp.Stamp(result, WorkspaceStaleText.Reason(failure), WorkspaceStaleText.Recovery);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Workspace stale stamp failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+
+    /// <summary>
+    /// Registers the transport stamp filter (<see cref="TransportStamp"/>): after the inner filters return, appends
+    /// workspaceVersion, isServerBinaryStale and launchWarning to the first text block when its text is a JSON object body.
+    /// Only a stampable body takes the one-shot launch warning. An exception from the stamp is logged and the result is
+    /// returned unstamped; an exception from <c>next</c> propagates unchanged.
+    /// </summary>
+    internal static void AddTransportStampFilter(IMcpRequestFilterBuilder filters)
+    {
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    var block = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().FirstInOrderOrDefault();
+                    if (block is not null && TransportStamp.CanStamp(block.Text))
+                    {
+                        var workspaceVersion = context.Server.Services?.GetService<IWorkspaceManager>()?.WorkspaceVersion;
+                        block.Text = TransportStamp.Append(
+                            block.Text, workspaceVersion, ServerBinaryStaleness.EnvelopeFlag, LaunchBuildMarker.TakeEnvelopeWarning());
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Transport stamp failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+
+    /// <summary>
+    /// Registers the tool-call echo filter: stamps a <c>toolCall</c> property (call id, tool name,
+    /// truncated arguments as sent) onto the first text block of every response, so a transcript,
+    /// log line or offloaded result can be tied back to the call that produced it. See
+    /// <see cref="ToolCallEcho"/> and docs/current/plans/closed/plan_tool_call_echo.md.
+    /// The echo is off by default; the call id is assigned either way.
+    /// <para>
+    /// Must be registered right inside <see cref="RecordStages.AddAgentIdentityFilter"/>, ahead of every other filter: an earlier filter
+    /// is further out, so this one post-processes after them and sees the final content of every path (argument-validation rejection, breaker refusals,
+    /// the exception catch-all, and the large-result offload stub), none of which carry a tool-level
+    /// identifier of their own. The arguments are snapshotted before <c>next</c> runs because the
+    /// validation filter repairs parameter-name case in place, and the echo must show what the caller actually sent, apart from the identity keys, which are not the caller's own arguments.
+    /// </para>
+    /// </summary>
+    internal static void AddToolCallEchoFilter(IMcpRequestFilterBuilder filters)
+    {
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                string? toolCallId = null;
+                try
+                {
+                    toolCallId = ToolCallEcho.NewToolCallId();
+                    // The same id reaches the tool (ToolCallContext is set by the identity filter just outside this one), so a commit
+                    // trailer can carry the id the response echoes. Assigned even when the echo is off.
+                    RoslynSentinel.Common.CallContext.ToolCallContext.Current?.AssignToolCallId(toolCallId);
+                }
+                catch (Exception ex)
+                {
+                    // A diagnostic aid must never break a call.
+                    Debug.WriteLine($"Tool call id assignment failed: {ex}");
+                }
+
+                var echoEnabled = context.Server.Services?.GetService<ToolCallEchoSettings>()?.Enabled
+                    ?? RoslynSentinel.Common.CallContext.ToolCallEchoOptions.Enabled;
+                if (!echoEnabled || toolCallId is null)
+                {
+                    return await next(context, cancellationToken);
+                }
+
+                System.Text.Json.Nodes.JsonObject? echo = null;
+                try
+                {
+                    echo = ToolCallEcho.CreateEcho(
+                        toolCallId, context.Params?.Name, context.Params?.Arguments);
+                }
+                catch (Exception ex)
+                {
+                    // A diagnostic aid must never break a call.
+                    Debug.WriteLine($"Tool call echo snapshot failed: {ex}");
+                }
+
+                var result = await next(context, cancellationToken);
+
+                if (echo is not null)
+                {
+                    try
+                    {
+                        ToolCallEcho.Stamp(result, echo);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Tool call echo stamp failed: {ex}");
+                    }
+                }
+
+                return result;
+            }));
+    }
+}

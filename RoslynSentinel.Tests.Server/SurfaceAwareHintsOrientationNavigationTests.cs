@@ -1,10 +1,10 @@
-// Coverage for the orientation-breaker fallback text (ServiceRegistrationExtensionsBasic.OrientationBreakerFallbackText).
+// Coverage for the orientation-breaker fallback text (GuardStages.OrientationBreakerFallbackText).
 // Golden cases pin today's full-surface wording: with no surface (null) or every tool callable, the text names
 // ListAll and ListSolutionItems exactly as before. Lean cases use a claude-lean style callable set and must name only
 // the listing tool that is callable. Expected strings are built from ToolCallHint so the rendered call shape is the
 // oracle, not a hand-copied literal.
 using RoslynSentinel.Services.Core.Hints;
-using RoslynSentinel.Server.Advanced;
+using RoslynSentinel.Server.Advanced.Response;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -23,7 +23,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     [Test]
     public void FullSurface_NullIsCallable_NamesBothListingToolsAsToday()
     {
-        var text = RoslynSentinelServiceExtensionsBasic.OrientationBreakerFallbackText(null);
+        var text = GuardStages.OrientationBreakerFallbackText(null);
 
         Assert.That(text, Is.EqualTo(FullSurfaceText()));
     }
@@ -31,7 +31,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     [Test]
     public void FullSurface_AllToolsCallable_NamesBothListingToolsAsToday()
     {
-        var text = RoslynSentinelServiceExtensionsBasic.OrientationBreakerFallbackText(_ => true);
+        var text = GuardStages.OrientationBreakerFallbackText(_ => true);
 
         Assert.That(text, Is.EqualTo(FullSurfaceText()));
     }
@@ -47,7 +47,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     [Test]
     public void Lean_ListAllHidden_NamesOnlyListSolutionItems()
     {
-        var text = RoslynSentinelServiceExtensionsBasic.OrientationBreakerFallbackText(name => LeanCallable.Contains(name));
+        var text = GuardStages.OrientationBreakerFallbackText(name => LeanCallable.Contains(name));
 
         Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. " + ListSolutionItemsCall() + " lists what exists."));
         Assert.That(text, Does.Not.Contain("ListAll"));
@@ -60,7 +60,7 @@ public class SurfaceAwareHintsOrientationNavigationTests
     [Test]
     public void Lean_NothingCallable_NamesNoListingTool()
     {
-        var text = RoslynSentinelServiceExtensionsBasic.OrientationBreakerFallbackText(_ => false);
+        var text = GuardStages.OrientationBreakerFallbackText(_ => false);
 
         Assert.That(text, Is.EqualTo(SearchCall() + " is DISABLED. No listing tool is callable on this surface."));
         Assert.That(text, Does.Not.Contain("ListAll"));

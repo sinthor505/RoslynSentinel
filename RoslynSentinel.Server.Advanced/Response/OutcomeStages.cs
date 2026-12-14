@@ -1,0 +1,187 @@
+using System.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Workspace;
+
+namespace RoslynSentinel.Server.Advanced.Response;
+
+/// <summary>Call-tool filters that shape a call's outcome: tool error, workspace not loaded, drift and wire paths.</summary>
+public static class OutcomeStages
+{
+    // Centralized exception filter: an exception that escapes a tool becomes a structured failure (the
+    // same SentinelCallToolResult body a tool returns itself: isError + errorData{errorCode, message,
+    // detail, structuredDetail}) built by ToolErrorMapper.ToResultError, with CallToolResult.IsError = true.
+    // A SolutionNotLoadedException keeps its actionable "Call LoadSolution" sentence and a typed
+    // ToolException keeps its code and payload. A client abort (the request's own token cancelled) is
+    // rethrown for the SDK; any other cancellation or timeout becomes a structured Cancelled/TimedOut.
+    // Registered after AddToolErrorFilter and before the drift/offload/wire filters, so those never see an
+    // escaped exception (unchanged from before). See CallToolFailureHandler.
+    internal static void AddWorkspaceNotLoadedFilter(IMcpRequestFilterBuilder filters)
+    {
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            (context, cancellationToken) => CallToolFailureHandler.InvokeAsync(
+                () => next(context, cancellationToken), context.Params?.Name, cancellationToken, context.Server.Services)));
+    }
+
+    internal static void AddToolErrorFilter(IMcpRequestFilterBuilder filters)
+    {
+
+        // Domain-failure -> protocol-error sync: every tool in this codebase (by design, see
+        // docs/current/feedback_agent_friendly_error_messages.md) catches its own exceptions
+        // and returns a SentinelCallToolResult<T>/ApplyChangesResult/etc. with IsError=true instead of
+        // throwing, so the MCP SDK's own exception-based IsError detection never fires for a
+        // domain-level failure. Copy the serialized response body's top-level "isError" field onto
+        // CallToolResult.IsError (same name and polarity, so no inversion), so a client relying on the
+        // protocol-level flag (rather than parsing the JSON body) sees an accurate signal.
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+                ModelContextProtocol.Protocol.CallToolRequestParams,
+                ModelContextProtocol.Protocol.CallToolResult>(
+                async (context, cancellationToken) =>
+                {
+                    var result = await next(context, cancellationToken);
+
+                    if (result.IsError != true && BodyReportsError(result))
+                    {
+                        result.IsError = true;
+                    }
+
+                    return result;
+                }));
+    }
+
+    // True when a text block of the serialized response is a JSON object with a top-level "isError": true.
+    internal static bool BodyReportsError(ModelContextProtocol.Protocol.CallToolResult result)
+    {
+        try
+        {
+            if (result.Content is null)
+            {
+                return false;
+            }
+
+            foreach (var block in result.Content)
+            {
+                if (block is not ModelContextProtocol.Protocol.TextContentBlock textBlock ||
+                    string.IsNullOrEmpty(textBlock.Text))
+                {
+                    continue;
+                }
+
+                using var doc = System.Text.Json.JsonDocument.Parse(textBlock.Text);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty(WireKeys.IsError, out var errorProp) &&
+                    errorProp.ValueKind == System.Text.Json.JsonValueKind.True)
+                {
+                    return true;
+                }
+            }
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            // Response text isn't JSON (or isn't a SentinelCallToolResult-shaped object) -> not an error body.
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"IsError body probe failed: {ex}");
+        }
+
+        return false;
+    }
+
+    internal static void AddDriftFilter(IMcpRequestFilterBuilder filters)
+    {
+
+        // Diagnostic drift check: after every tool call, compare each tracked document's
+        // in-memory text against the bytes on disk and log any mismatch. This is a content-level
+        // check (unlike GetExternalFileChanges, which depends on the FileSystemWatcher and can miss
+        // events under overflow), so it also catches drift the watcher never reported.
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    var workspaceManager = context.Server.Services?.GetService<IWorkspaceHealthReporter>();
+                    if (workspaceManager is not null)
+                    {
+                        var drift = await workspaceManager.GetContentExternalFileChangesAsync(cancellationToken);
+                        if (drift.Count > 0)
+                        {
+                            var logger = context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>();
+                            logger?.LogWarning(
+                                "External file changes detected after tool '{Tool}': {Count} file(s) differ from in-memory workspace state: {Files}",
+                                context.Params?.Name, drift.Count, string.Join(", ", drift));
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"External file changes drift check filter failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+
+    // Wire path relativization backstop filter (see docs/current/plans/closed/plan_wire_relative_paths_backstop_filter.md):
+    // runs inside (registered after) the offload filter so the offload threshold and stored raw file see the
+    // relativized text; never throws. Rewrites absolute paths in tool result JSON text blocks to be relative
+    // to the solution root, enabling agents to work with portable relative paths.
+    internal static void AddWirePathRelativizeFilter(IMcpRequestFilterBuilder filters)
+    {
+        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+
+                try
+                {
+                    if (!RoslynSentinel.Common.WirePathOptions.Enabled || result.Content is null)
+                    {
+                        return result;
+                    }
+
+                    var root = context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot();
+                    if (string.IsNullOrEmpty(root))
+                    {
+                        return result;
+                    }
+
+                    foreach (var block in result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>())
+                    {
+                        var text = block.Text;
+                        if (string.IsNullOrEmpty(text) || !text.AsSpan().TrimStart().StartsWith("{"))
+                        {
+                            continue;
+                        }
+
+                        var rewritten = RoslynSentinel.Common.WirePathRewriter.RewriteJsonText(text, root, out var rewrites);
+                        if (rewritten is null)
+                        {
+                            continue;
+                        }
+
+                        block.Text = rewritten;
+
+                        var logger = context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>();
+                        logger?.LogDebug("Wire path rewrite: tool '{Tool}' rewrote {Count} value(s)", context.Params?.Name, rewrites);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Wire path relativize filter failed: {ex}");
+                }
+
+                return result;
+            }));
+    }
+}
