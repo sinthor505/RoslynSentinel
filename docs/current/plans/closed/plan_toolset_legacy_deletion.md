@@ -1,12 +1,12 @@
 # Plan: Delete the tool-surface code that P1 (JSON toolset files) left behind (P2)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-7 done (8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3, 9007815d, d8420758, dceacfd3).
+**Status:** IMPLEMENTED 2026-12-14. 8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3, 9007815d, d8420758, dceacfd3, 07ec9f88.
 
-**Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), plan P2 of four.
+**Part of:** [proposal_json_toolset_definitions.md](../../proposals/proposal_json_toolset_definitions.md), plan P2 of four.
 
 ## Problem
 
-P1 ([done plan](closed/plan_json_toolset_definitions.md)) made the tool surface data: a registry of every tool, a
+P1 ([done plan](plan_json_toolset_definitions.md)) made the tool surface data: a registry of every tool, a
 live name filter and JSON toolset files. It kept the old code compiled, partly `[Obsolete]`, for this plan to
 delete: `ToolSetName`, `ToolsetCatalog`, `BasicToolClassTypes`, `AdvancedToolClassTypes`, `ToolAllowList`, and the
 members that exist only for them. References that remain are mostly tests.
@@ -36,7 +36,7 @@ Run mode: Batched - 8 steps, several `implementer-senior` slices and deletions a
   reference exists (tests and doc crefs included, D3), so fix references first.
 - **Removed code.** Each deleting commit adds its entry to `docs/current/references/reference_removed_code.md`.
 - **Overlap.** `plan_result_envelope_step8_typed_stages.md` (in progress on 2026-12-13) touches `ServiceRegistrationExtensionsBasic.cs`;
-  plan 1 ([closed](closed/plan_result_envelope_step8.md)) touched it and `AdminTools.cs`. Line numbers below were
+  plan 1 ([closed](plan_result_envelope_step8.md)) touched it and `AdminTools.cs`. Line numbers below were
   read at 2f2abd27 and 409967ad; each step re-checks them with `Search`.
 
 | Step | Files | Edits (est.) | Call sites | Projects | Tier limit (files/edits) | Lane |
@@ -323,6 +323,11 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
   goldens unchanged; the live outcome is recorded here.
 - Defaults: a non-`same` outcome is a blocker.
 - Lane: dispatcher. Effort: S.
+- Done: 2026-12-14 at `07ec9f88`. `Build`: 0 errors, 82 warnings, all CS0618 (Step 1: 136). Tests (passed/total,
+  skipped): Server 1369/1402 (33), Tools.Basic 1774/1774, Harness 988/1026 (38), Engines.Basic 3531/3534 (3),
+  Services.Basic 399/399, ModelEval filtered 25/26 (1). 0 failed. No declaration or exact-case text hit; no golden
+  file in `c964e2b0..07ec9f88`. Live `McpToolsetControl(["GitRemote"])`: `same`, on a server built from `dceacfd3`
+  (`07ec9f88` differs from it in docs only).
 
 ## Tests
 

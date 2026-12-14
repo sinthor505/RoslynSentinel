@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Delete the legacy toolset code, stage G P2 - resolved (2026-12-14)
+
+Delete the legacy toolset code, stage G P2 (2026-12-13) - `ToolSetName`, `ToolsetCatalog`, the class tables, `ToolAllowList`; tests move to names first; effort L - [plan](plans/plan_toolset_legacy_deletion.md)
+
+Evidence: 8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3, 9007815d, d8420758, dceacfd3, 07ec9f88; plans/closed/plan_toolset_legacy_deletion.md Step 8 (0 failed tests, golden files unchanged)
+
 ## Result envelope step 8, plan 2: filters as typed stages - resolved (2026-12-13)
 
 Result envelope step 8, plan 2: response filters become typed stages (2026-12-13) - host filter and one stage list, writer outermost, `Enter` fills the context, `Transport`; after plan 1; own plan-design (D59); effort DS - [plan](plans/closed/plan_result_envelope_step8.md) S8-D9, [proposal](proposals/proposal_typed_response_pipeline_wire_writer.md)
