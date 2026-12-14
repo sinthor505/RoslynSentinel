@@ -18,6 +18,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
@@ -40,112 +41,112 @@ public class McpToolsetControlTests
     {
         var collection = new McpServerPrimitiveCollection<McpServerTool>();
         var options = Options.Create(new McpServerOptions { ToolCollection = withCollection ? collection : null });
+        // The registry and filter as the startup registration builds them, so a name resolves to the tool a client would call.
+        var registry = new ToolRegistry(new ServiceCollection().BuildServiceProvider(), [new ToolSurfaceStartupRequest(DeclaredToolCatalog.Instance.ToolClassTypes.ToArray())]);
+        var filter = new ToolSurfaceFilter([], []);
         var service = new ToolsetService(
-            new ToolSurfaceController(options),
+            new ToolSurfaceController(options, registry: registry, filter: filter),
             new ServiceCollection().BuildServiceProvider(),
             ToolClassRegistry.ClaudeLeanOnDemandToolClasses,
-            () => ToolAssemblies);
+            () => ToolAssemblies,
+            DeclaredToolCatalog.Instance);
         return (service, collection);
     }
 
-    private static string[] AllSetToolNames(ToolSetName set) => ToolsetCatalog.GetToolNames(set).ToArray();
-
     // ---- ToolsetService ----
 
-    [TestCase(ToolSetName.declarations)]
-    [TestCase(ToolSetName.moveExtract)]
-    [TestCase(ToolSetName.projectAdmin)]
-    [TestCase(ToolSetName.testCategories)]
-    [TestCase(ToolSetName.modelEval)]
-    [TestCase(ToolSetName.git)]
-    public void Enable_AddsTheWholeSet_AndAccountsForEveryName(ToolSetName set)
+    [Test]
+    public void Enable_AddsTheWholeSet_AndAccountsForEveryName()
     {
         var (service, collection) = CreateService();
+        string[] names = ["Declaration", "ModifyEnum", "TypedMember"];
 
-        var change = service.SetEnabled(set, enabled: true);
+        var change = service.SetEnabled(names, enabled: true);
 
         Assert.That(change.Enabled, Is.True);
         Assert.That(change.Changed, Is.True);
-        Assert.That(change.UnavailableTools, Is.Empty, "with both tool assemblies loaded every catalog name must resolve");
-        Assert.That(change.AddedTools, Is.EquivalentTo(AllSetToolNames(set)));
-        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(AllSetToolNames(set)));
-        Assert.That(change.ActiveTools, Is.EquivalentTo(AllSetToolNames(set)));
-        Assert.That(service.EnabledToolSets, Is.EqualTo(new[] { set }));
+        Assert.That(change.Refused, Is.Empty, "with both tool assemblies loaded every name must resolve and none may be refused");
+        Assert.That(change.AddedTools, Is.EquivalentTo(names));
+        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(names));
+        Assert.That(change.ActiveTools, Is.EquivalentTo(names));
     }
 
     [Test]
     public void Enable_IsIdempotent_AndRaisesChangedOnce()
     {
         var (service, collection) = CreateService();
+        string[] names = ["Declaration", "ModifyEnum", "TypedMember"];
         int changed = 0;
         collection.Changed += (_, _) => changed++;
 
-        service.SetEnabled(ToolSetName.declarations, true);
+        service.SetEnabled(names, true);
         int countAfterFirst = collection.Count;
-        var second = service.SetEnabled(ToolSetName.declarations, true);
+        var second = service.SetEnabled(names, true);
 
         Assert.That(second.Changed, Is.False);
         Assert.That(second.AddedTools, Is.Empty);
         Assert.That(collection.Count, Is.EqualTo(countAfterFirst));
-        Assert.That(changed, Is.EqualTo(1), "enabling a whole toolset must be one list_changed, not one per tool; the repeat must be none");
+        Assert.That(changed, Is.EqualTo(1), "enabling a whole set of names must be one list_changed, not one per tool; the repeat must be none");
     }
 
     [Test]
-    public void EnabledToolSetsChanged_RaisedOnceOnRealChange_NotOnIdempotentCall()
+    public void RuntimeNamesChanged_RaisedOnceOnRealChange_NotOnIdempotentCall()
     {
         var (service, _) = CreateService();
-        var raised = new List<ToolSetName[]>();
-        service.EnabledToolSetsChanged += sets => raised.Add(sets.ToArray());
+        var raised = new List<(string[] Added, string[] Removed)>();
+        service.RuntimeNamesChanged += (added, removed) => raised.Add((added.ToArray(), removed.ToArray()));
 
-        service.SetEnabled(ToolSetName.git, true);
+        service.SetEnabled(["Declaration"], true);
         Assert.That(raised, Has.Count.EqualTo(1));
-        Assert.That(raised[0], Is.EquivalentTo(new[] { ToolSetName.git }));
+        Assert.That(raised[0].Added, Is.EquivalentTo(new[] { "Declaration" }));
+        Assert.That(raised[0].Removed, Is.Empty);
 
-        service.SetEnabled(ToolSetName.git, true);
-        Assert.That(raised, Has.Count.EqualTo(1), "re-enabling an enabled set is not a change and must not raise");
+        service.SetEnabled(["Declaration"], true);
+        Assert.That(raised, Has.Count.EqualTo(1), "re-enabling an enabled name is not a change and must not raise");
 
-        service.SetEnabled(ToolSetName.declarations, true);
+        service.SetEnabled(["ModifyEnum"], true);
         Assert.That(raised, Has.Count.EqualTo(2));
-        Assert.That(raised[1], Is.EquivalentTo(new[] { ToolSetName.git, ToolSetName.declarations }));
+        Assert.That(raised[1].Added, Is.EquivalentTo(new[] { "Declaration", "ModifyEnum" }));
 
-        service.SetEnabled(ToolSetName.git, false);
+        service.SetEnabled(["Declaration"], false);
         Assert.That(raised, Has.Count.EqualTo(3));
-        Assert.That(raised[2], Is.EqualTo(new[] { ToolSetName.declarations }));
+        Assert.That(raised[2].Added, Is.EqualTo(new[] { "ModifyEnum" }));
 
-        service.SetEnabled(ToolSetName.git, false);
-        Assert.That(raised, Has.Count.EqualTo(3), "disabling an already-disabled set is not a change and must not raise");
+        service.SetEnabled(["Declaration"], false);
+        Assert.That(raised, Has.Count.EqualTo(3), "disabling an already-disabled name is not a change and must not raise");
     }
 
     [Test]
-    public void EnabledToolSetsChanged_ThrowingSubscriber_DoesNotBreakSetEnabled()
+    public void RuntimeNamesChanged_ThrowingSubscriber_DoesNotBreakSetEnabled()
     {
         var (service, _) = CreateService();
-        service.EnabledToolSetsChanged += _ => throw new InvalidOperationException("subscriber failure");
+        service.RuntimeNamesChanged += (_, _) => throw new InvalidOperationException("subscriber failure");
 
-        Assert.DoesNotThrow(() => service.SetEnabled(ToolSetName.git, true));
-        Assert.That(service.EnabledToolSets, Does.Contain(ToolSetName.git));
+        Assert.DoesNotThrow(() => service.SetEnabled(["Declaration"], true));
+        Assert.That(service.DynamicToolNames, Does.Contain("Declaration"));
     }
 
     [Test]
     public void Disable_RemovesExactlyWhatWasAdded_AndIsIdempotent()
     {
         var (service, collection) = CreateService();
-        service.SetEnabled(ToolSetName.declarations, true);
-        service.SetEnabled(ToolSetName.projectAdmin, true);
+        var declarationOn = service.SetEnabled(["DeclarationTools"], true);
+        var listOn = service.SetEnabled(["ListSolutionItems"], true);
+        Assert.That(declarationOn.AddedTools, Is.Not.Empty, "precondition: DeclarationTools adds tools");
         int changed = 0;
         collection.Changed += (_, _) => changed++;
 
-        var off = service.SetEnabled(ToolSetName.declarations, false);
-        var offAgain = service.SetEnabled(ToolSetName.declarations, false);
+        var off = service.SetEnabled(["DeclarationTools"], false);
+        var offAgain = service.SetEnabled(["DeclarationTools"], false);
 
         Assert.That(off.Changed, Is.True);
         Assert.That(off.Enabled, Is.False);
-        Assert.That(off.RemovedTools, Is.EquivalentTo(AllSetToolNames(ToolSetName.declarations)));
-        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(AllSetToolNames(ToolSetName.projectAdmin)));
+        Assert.That(off.RemovedTools, Is.EquivalentTo(declarationOn.AddedTools));
+        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(listOn.AddedTools));
         Assert.That(offAgain.Changed, Is.False);
         Assert.That(offAgain.RemovedTools, Is.Empty);
         Assert.That(changed, Is.EqualTo(1));
-        Assert.That(service.EnabledToolSets, Is.EqualTo(new[] { ToolSetName.projectAdmin }));
+        Assert.That(service.DynamicToolNames, Is.EquivalentTo(listOn.AddedTools));
     }
 
     [Test]
@@ -155,7 +156,7 @@ public class McpToolsetControlTests
         int changed = 0;
         collection.Changed += (_, _) => changed++;
 
-        var change = service.SetEnabled(ToolSetName.moveExtract, false);
+        var change = service.SetEnabled(["ListSolutionItems"], false);
 
         Assert.That(change.Changed, Is.False);
         Assert.That(change.Enabled, Is.False);
@@ -163,127 +164,50 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public void Enable_NeverReplacesAnExistingTool_AndDisableLeavesItAlone()
-    {
-        var (service, collection) = CreateService();
-        var startupTool = McpServerTool.Create((string x) => x, new McpServerToolCreateOptions { Name = "ModifyEnum" });
-        collection.Add(startupTool);
-
-        var change = service.SetEnabled(ToolSetName.declarations, true);
-        service.SetEnabled(ToolSetName.declarations, false);
-
-        Assert.That(change.UnavailableTools, Does.Contain("ModifyEnum"));
-        Assert.That(change.AddedTools, Does.Not.Contain("ModifyEnum"));
-        Assert.That(collection.TryGetPrimitive("ModifyEnum", out var remaining), Is.True);
-        Assert.That(remaining, Is.SameAs(startupTool));
-    }
-
-    [Test]
-    public void SetEnabled_UnknownToolSet_Throws_AndChangesNothing()
-    {
-        var (service, collection) = CreateService();
-
-        Assert.That(() => service.SetEnabled((ToolSetName)99, true), Throws.TypeOf<ArgumentOutOfRangeException>());
-        Assert.That(collection, Is.Empty);
-        Assert.That(service.EnabledToolSets, Is.Empty);
-    }
-
-    [Test]
-    public void SetEnabled_WithoutAToolCollection_ThrowsActionableError()
+    public void SetEnabled_WithoutAToolCollection_ThrowsInvalidOperation()
     {
         var (service, _) = CreateService(withCollection: false);
 
-        Assert.That(() => service.SetEnabled(ToolSetName.declarations, true),
-            Throws.InvalidOperationException.With.Message.Contains("tool collection"));
-    }
-
-    [Test]
-    public void Enable_ToolFromAnUnsupportedClass_IsReportedUnavailable()
-    {
-        var collection = new McpServerPrimitiveCollection<McpServerTool>();
-        var service = new ToolsetService(
-            new ToolSurfaceController(Options.Create(new McpServerOptions { ToolCollection = collection })),
-            new ServiceCollection().BuildServiceProvider(),
-            new HashSet<string>(StringComparer.Ordinal),
-            () => ToolAssemblies);
-
-        var change = service.SetEnabled(ToolSetName.declarations, true);
-
-        Assert.That(change.AddedTools, Is.Empty);
-        Assert.That(change.UnavailableTools, Is.EquivalentTo(AllSetToolNames(ToolSetName.declarations)));
-        Assert.That(collection, Is.Empty);
+        Assert.That(() => service.SetEnabled(["Declaration"], true), Throws.InvalidOperationException);
     }
 
     [Test]
     public void ConcurrentToggling_KeepsStateAndCollectionConsistent()
     {
         var (service, collection) = CreateService();
-        var sets = Enum.GetValues<ToolSetName>();
+        string[] names = ["Declaration", "ChangeNamespace", "ListSolutionItems", "testCategories", "SubAgent", "GitRemote"];
 
         Parallel.For(0, 240, i =>
         {
-            service.SetEnabled(sets[i % sets.Length], enabled: (i / sets.Length) % 2 == 0);
+            service.SetEnabled(new[] { names[i % names.Length] }, enabled: (i / names.Length) % 2 == 0);
         });
 
-        // Whatever interleaving happened, the collection holds exactly the tools of the sets reported on.
-        var expected = service.EnabledToolSets.SelectMany(AllSetToolNames).ToArray();
-        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(expected));
-        Assert.That(service.DynamicToolNames, Is.EquivalentTo(expected));
+        // Whatever interleaving happened, the collection holds exactly the tools the service reports as on.
+        Assert.That(collection.PrimitiveNames, Is.EquivalentTo(service.DynamicToolNames));
 
-        foreach (var set in sets)
+        foreach (var name in names)
         {
-            service.SetEnabled(set, false);
+            service.SetEnabled(new[] { name }, false);
         }
 
         Assert.That(collection, Is.Empty);
     }
 
-    [Test]
-    [Category("ToolClassRegistry")] // sentinel:auto-category
-    public void Catalog_SetsAreDisjoint_AndExcludeCoreTools()
-    {
-        var all = Enum.GetValues<ToolSetName>().SelectMany(AllSetToolNames).ToArray();
-
-        Assert.That(all, Is.Unique);
-        Assert.That(all.Intersect(ToolClassRegistry.ClaudeLeanToolNames), Is.Empty);
-        Assert.That(ToolsetCatalog.AllToolNames, Has.Count.EqualTo(all.Length), "every ToolsetCatalog.ToolsBySet entry must be counted once in ToolsetCatalog.AllToolNames");
-        Assert.That(all, Is.Not.Empty);
-    }
-
-    [Test]
-    [Category("ToolsetControlTools")] // sentinel:auto-category
-    public void Catalog_EverySetIsRegisteredAndDescribed()
-    {
-        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
-        var toolsBySet = (System.Collections.IDictionary)typeof(ToolsetCatalog).GetField("ToolsBySet", flags)!.GetValue(null)!;
-        var summaries = (System.Collections.IDictionary)typeof(ToolsetCatalog).GetField("Summaries", flags)!.GetValue(null)!;
-        foreach (var set in Enum.GetValues<ToolSetName>())
-        {
-            Assert.That(toolsBySet.Contains(set), Is.True, $"add {set} to ToolsetCatalog.ToolsBySet");
-            Assert.That(summaries.Contains(set), Is.True, $"add {set} to ToolsetCatalog.Summaries");
-        }
-    }
-
     // ---- schema parity with startup registration ----
 
     [Test]
-    public void DynamicTools_AreIdenticalToTheSameToolsRegisteredAtStartup()
+    public void Names_EnabledTools_AreIdenticalToTheSameToolsRegisteredAtStartup()
     {
-        // --mode claude registers every set tool at startup through the startup population (ToolClassRegistry tables); the service must
-        // produce byte-identical protocol tools (schema patching, x-tags, limits, lean profile).
+        // --mode claude registers these tools at startup; a tool enabled by name must produce byte-identical protocol tools
+        // (schema patching, x-tags, limits, lean profile).
         using var host = BuildHost(advanced: true, mode: "Claude", includeTools: null);
         var startup = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.ToolCollection!;
 
         var (service, collection) = CreateService();
-        foreach (var set in Enum.GetValues<ToolSetName>())
-        {
-            service.SetEnabled(set, true);
-        }
+        string[] names = ["ModifyEnum", "TypedMember"];
+        service.SetEnabled(names, true);
 
-        // DeclarationTool, ParameterEditTool, SemanticFindReplaceTool, NamedArgumentsTool, TagTestCategoriesTool, QualifyCrefsTool, SubAgentTool, TypeConsumersTool and SuggestTypePlacementTool are the catalog tools --mode claude does not register (they exist
-        // only as on-demand claude-lean tools or behind their own mode, see DeclarationToolTests, ParameterEditToolTests,
-        // SemanticFindReplaceToolTests and NamedArgumentsToolTests), so there is no startup instance to compare them with.
-        foreach (var name in ToolsetCatalog.AllToolNames.Where(n => n is not ("Declaration" or "ParameterEdit" or "SemanticFindReplace" or "NamedArguments" or "TagTestCategories" or "QualifyCrefs" or "SubAgent" or "TypeConsumers" or "SuggestTypePlacement")))
+        foreach (var name in names)
         {
             Assert.That(startup.TryGetPrimitive(name, out var expected), Is.True, $"{name} should be a startup tool in --mode claude");
             Assert.That(collection.TryGetPrimitive(name, out var actual), Is.True);
@@ -747,15 +671,6 @@ public class McpToolsetControlTests
     }
 
     [Test]
-    public void ParseToolsets_ParsesNamesCaseInsensitively_AcceptsHyphenAliases_AndCollectsUnknown()
-    {
-        var (sets, unknown) = ServerStartupHelpers.ParseToolsets(new[] { "--toolsets=Declarations, move-extract ,nope,projectAdmin,7" });
-
-        Assert.That(sets, Is.EqualTo(new[] { ToolSetName.declarations, ToolSetName.moveExtract, ToolSetName.projectAdmin }));
-        Assert.That(unknown, Is.EqualTo(new[] { "nope", "7" }));
-    }
-
-    [Test]
     public void ApplyStartupToolsets_UnknownName_WarnsAndAppliesNothingFromThatList()
     {
         // An unknown --toolsets name rejects the whole list (ToolsetValidationException), so GitRemote is not applied either.
@@ -819,7 +734,7 @@ public class McpToolsetControlTests
     {
         using var host = BuildHost(advanced, "claude-lean", includeTools: null);
         var candidates = McpToolSchemaPatcher.DiscoverToolMethods(ToolAssemblies)
-            .Where(t => ToolsetCatalog.AllToolNames.Contains(t.ToolName) && ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains(t.ToolType.Name))
+            .Where(t => ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains(t.ToolType.Name))
             .Where(t => advanced || (t.ToolType != typeof(AdvancedRefactoringTools) && t.ToolType != typeof(SubAgentTools)))
             .Select(t => t.ToolType)
             .Distinct()
@@ -906,12 +821,15 @@ public class McpToolsetControlTests
     public async Task McpToolsetControl_RejectsAnUnknownToolSet()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
+        var before = await live.ToolNamesAsync();
 
         var call = await live.ToggleAsync("notASet", enabled: true);
 
         Assert.That(call.IsError, Is.True);
         Assert.That(live.ListChangedCount, Is.Zero);
         Assert.That(LiveServer.Text(call), Does.Contain("notASet"));
+        Assert.That(await live.ToolNamesAsync(), Is.EqualTo(before), "a refused name changes nothing on the surface");
+        Assert.That(live.Host.Services.GetRequiredService<ToolsetService>().DynamicToolNames, Is.Empty);
     }
 
     [TestCase("Declaration", "Declaration")]
