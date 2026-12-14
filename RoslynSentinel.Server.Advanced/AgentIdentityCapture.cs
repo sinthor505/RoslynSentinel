@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
@@ -68,7 +69,8 @@ public static class AgentIdentityCapture
         Func<string?>? solutionRoot = null,
         Func<EditEffectIndex?>? editEffects = null,
         Func<Microsoft.CodeAnalysis.Solution?>? currentSolution = null,
-        Func<bool?>? workspaceCurrent = null)
+        Func<bool?>? workspaceCurrent = null,
+        Func<WireShapeKind?>? wireShape = null)
     {
         try
         {
@@ -106,6 +108,7 @@ public static class AgentIdentityCapture
                 EditEffects = lookup ? TryGet(editEffects) : null,
                 CurrentSolution = lookup ? currentSolution : null,
                 WorkspaceCurrent = TryGetWorkspaceCurrent(workspaceCurrent),
+                WireShape = wireShape?.Invoke() ?? WireShapeOptions.Selected,
             });
         }
         catch (Exception ex)

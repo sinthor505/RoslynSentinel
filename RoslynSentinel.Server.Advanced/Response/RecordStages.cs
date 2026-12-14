@@ -97,7 +97,9 @@ public static class RecordStages
                     () => context.Server.Services?.GetService<ISolutionProvider>()?.CurrentSolution,
 #pragma warning restore CS0618
                     // True when the manager reports no recorded reload failure, false when one is recorded, null (unknown) with no manager.
-                    () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null);
+                    () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null,
+                    // Null unless a host registered an override; the capture then takes the startup setting.
+                    () => context.Server.Services?.GetService<WireShapeSettings>()?.Shape);
                 return await next(context, cancellationToken);
             });
     }

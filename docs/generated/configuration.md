@@ -217,6 +217,12 @@ Shipped toolset JSON files are documented in [toolsets/](toolsets/).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | WirePathOptions.Enabled |  | `ROSLYNSENTINEL_RELATIVE_PATHS` | bool | `true` | Server | Live | Relativize wire paths in tool responses; read on each access |
 
+## Wire shape
+
+| Setting | Flag | Env | Type | Default | Scope | Kind | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WireShapeOptions.Shape | `--wire-shape` | `ROSLYNSENTINEL_WIRE_SHAPE` | WireShapeKind | `Default` | Server | Startup | Key layout of tool response bodies (default keeps today's keys; single-data puts the payload under data and error fields at the top level). |
+
 ## Idle restart
 
 | Setting | Flag | Env | Type | Default | Scope | Kind | Description |

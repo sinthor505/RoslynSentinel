@@ -1,3 +1,4 @@
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -77,6 +78,9 @@ public sealed class ToolCallContext : IDetachedPayloadSource
 
     /// <summary>Host session id from the request, or null when the host does not supply one.</summary>
     public string? SessionId { get; init; }
+
+    /// <summary>The wire shape of this call's response, set by the host; null when none was, and then the startup setting applies (see <see cref="WirePaths.Current"/>).</summary>
+    public WireShapeKind? WireShape { get; init; }
 
     /// <summary>The last envelope serialized for this call, set by EnvelopeWire; read by the response stages of a later plan.</summary>
     public IErrorItemsEnvelope? Response { get; set; }
