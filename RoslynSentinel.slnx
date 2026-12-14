@@ -20,6 +20,12 @@
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
     </Project>
   </Folder>
+  <Folder Name="/Servers/">
+    <Project Path="RoslynSentinel.Rendering/RoslynSentinel.Rendering.csproj">
+      <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
+    </Project>
+    <Project Path="RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj" Id="c76d7d9f-da14-4474-a0ef-fa7e59bb0986" />
+  </Folder>
   <Folder Name="/Services/">
     <Project Path="RoslynSentinel.Services.Advanced/RoslynSentinel.Services.Advanced.csproj">
       <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
@@ -75,8 +81,4 @@
   <Project Path="RoslynSentinel.AgentLoop/RoslynSentinel.AgentLoop.csproj" />
   <Project Path="RoslynSentinel.Common/RoslynSentinel.Common.csproj" Id="fbd51816-ef10-4c4c-a0fa-7792a6fe7db7" />
   <Project Path="RoslynSentinel.Git/RoslynSentinel.Git.csproj" />
-  <Project Path="RoslynSentinel.Rendering/RoslynSentinel.Rendering.csproj">
-    <BuildType Solution="DebugVisualStudio|*" Project="Debug" />
-  </Project>
-  <Project Path="RoslynSentinel.Server.Advanced/RoslynSentinel.Server.Advanced.csproj" Id="c76d7d9f-da14-4474-a0ef-fa7e59bb0986" />
 </Solution>
