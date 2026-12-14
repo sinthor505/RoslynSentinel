@@ -157,8 +157,8 @@ public class ToolReturnShapeRatchetTests
     {
         var (scanned, offenders) = Collect(new[] { typeof(SyntheticTools) });
 
-        // Ten attributed methods; the unattributed one is not a tool and must not be scanned.
-        Assert.That(scanned, Is.EqualTo(10));
+        // Eight attributed methods; the unattributed one is not a tool and must not be scanned.
+        Assert.That(scanned, Is.EqualTo(8));
         Assert.That(offenders.Select(offender => offender.Line), Is.EquivalentTo(new[]
         {
             "SyntheticTools.ObjectTool | object",
@@ -167,8 +167,6 @@ public class ToolReturnShapeRatchetTests
             "SyntheticTools.AsyncStringTool | string",
             "SyntheticTools.ObjectResult | SentinelCallToolResult<object>",
             "SyntheticTools.StringResult | SentinelCallToolResult<string>",
-            "SyntheticTools.ObjectErrorResult | SentinelCallToolResult<object, ResultError>",
-            "SyntheticTools.StringErrorResult | SentinelCallToolResult<string, ResultError>",
         }));
     }
 
@@ -252,11 +250,6 @@ public class ToolReturnShapeRatchetTests
             return $"SentinelCallToolResult<{payload}>";
         }
 
-        if (generic == typeof(SentinelCallToolResult<,>))
-        {
-            return $"SentinelCallToolResult<{payload}, {arguments[1].Name}>";
-        }
-
         return null;
     }
 
@@ -320,8 +313,6 @@ public class ToolReturnShapeRatchetTests
         [McpServerTool] public ValueTask<string> AsyncStringTool() => ValueTask.FromResult<string>(null!);
         [McpServerTool] public SentinelCallToolResult<object> ObjectResult() => null!;
         [McpServerTool] public Task<SentinelCallToolResult<string>> StringResult() => Task.FromResult<SentinelCallToolResult<string>>(null!);
-        [McpServerTool] public SentinelCallToolResult<object, ResultError> ObjectErrorResult() => null!;
-        [McpServerTool] public SentinelCallToolResult<string, ResultError> StringErrorResult() => null!;
         [McpServerTool] public SentinelCallToolResult<int> TypedResult() => null!;
         [McpServerTool] public Task VoidTask() => Task.CompletedTask;
         public object Unattributed() => null!;

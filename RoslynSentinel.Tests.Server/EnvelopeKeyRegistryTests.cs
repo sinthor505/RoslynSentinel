@@ -64,7 +64,7 @@ public sealed class EnvelopeKeyRegistryTests
     // Serialized names of the envelope: [JsonPropertyName] wins, [JsonIgnore] with Condition Always is skipped,
     // everything else is camelCase. Reads the open generic so the base record's members are covered.
     private static IEnumerable<string> SerializedEnvelopeKeys() =>
-        typeof(SentinelCallToolResult<,>)
+        typeof(SentinelCallToolResult<>)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p =>
             {

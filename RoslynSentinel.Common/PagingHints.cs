@@ -13,7 +13,7 @@ public enum PagingOrder
 }
 
 /// <summary>
-/// Server-side mark on a result's paging state. Set on <see cref="SentinelCallToolResult{TSuccess, TError}.Paging"/>;
+/// Server-side mark on a result's paging state. Set on <see cref="SentinelCallToolResult{TSuccess}.Paging"/>;
 /// never serialized.
 /// </summary>
 /// <param name="AlreadyPaged">

@@ -90,7 +90,7 @@ public class McpServerStatusToolListingTests
     public void ResponseEnvelope_DoesNotCarryPerResponseServerInfo()
     {
         // BuildTool identity lives in McpServerStatusTool only, to keep every other response small.
-        var envelope = typeof(SentinelCallToolResult<,>);
+        var envelope = typeof(SentinelCallToolResult<>);
         Assert.That(envelope.GetProperty("ServerInfo"), Is.Null);
     }
 

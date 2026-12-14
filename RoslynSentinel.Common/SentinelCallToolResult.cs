@@ -295,7 +295,7 @@ public static class ToolErrorCode
 
 // ── Envelope ──────────────────────────────────────────────────────────────────
 
-/// <summary>Non-generic view of a <see cref="SentinelCallToolResult{TSuccess, TError}"/>, so a caller holding the result as an object can add items to an error without reflection.</summary>
+/// <summary>Non-generic view of a <see cref="SentinelCallToolResult{TSuccess}"/>, so a caller holding the result as an object can add items to an error without reflection.</summary>
 public interface IErrorItemsEnvelope
 {
     /// <summary>True when the operation did not succeed.</summary>
@@ -338,13 +338,9 @@ public interface IErrorItemsEnvelope
 /// never carried on this type.
 /// </summary>
 /// <remarks>
-/// Two generic parameters: <typeparamref name="TSuccess"/> for <see cref="SuccessData"/>,
-/// <typeparamref name="TError"/> for <see cref="ErrorData"/> - most tools only need to vary the
-/// success shape, so <see cref="SentinelCallToolResult{T}"/> (below) fixes TError to the shared
-/// <see cref="ResultError"/> and is what nearly every tool method actually returns. A tool opts into
-/// a structured, non-ResultError error shape by returning this base type directly instead.
+/// <typeparamref name="TSuccess"/> is the type of <see cref="SuccessData"/>; <see cref="ErrorData"/> is always the shared <see cref="ResultError"/>.
 /// </remarks>
-public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErrorItemsEnvelope, IDetachedPayloadSource
+public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEnvelope, IDetachedPayloadSource
 {
     // Fails closed: an envelope nobody marked successful is an error, so a construction site that forgets to
     // set a flag reports failure rather than success.
@@ -450,7 +446,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
     }
 
     /// <summary>Error details. Null on success, and on a failure that only the payload reports.</summary>
-    public TError? ErrorData
+    public ResultError? ErrorData
     {
         get; init;
     }
@@ -483,7 +479,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
 
         if (ErrorData is ResultError error)
         {
-            return this with { ErrorData = (TError)(object)(error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), items) }) };
+            return this with { ErrorData = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), items) } };
         }
 
         if (ErrorData is null && SuccessData is IOtherDataResult payload)
@@ -517,7 +513,7 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
 
     /// <inheritdoc />
     public object WithErrorMessageRewritten(Func<string, string> rewrite) =>
-        ErrorData is ResultError re ? this with { ErrorData = (TError)(object)(re with { Message = rewrite(re.Message) }) } : this;
+        ErrorData is ResultError re ? this with { ErrorData = re with { Message = rewrite(re.Message) } } : this;
 
     /// <summary>The facts of <see cref="SuccessData"/> when it has any, else the facts of <see cref="ErrorData"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -540,21 +536,12 @@ public record SentinelCallToolResult<TSuccess, TError> : IOperationResult, IErro
     {
         get; init;
     }
-}
 
-/// <summary>
-/// The envelope shape nearly every tool method returns: <see cref="SentinelCallToolResult{TSuccess, TError}.ErrorData"/>
-/// fixed to the shared <see cref="ResultError"/> shape, only the success payload varies by <typeparamref name="T"/>.
-/// See <see cref="SentinelCallToolResult{TSuccess, TError}"/> for the two-parameter base a tool can
-/// return directly instead, when its error shape needs to be more than a flat code/message/detail.
-/// </summary>
-public record SentinelCallToolResult<T> : SentinelCallToolResult<T, ResultError>
-{
     /// <summary>Builds a successful result carrying <paramref name="data"/>.</summary>
-    public static SentinelCallToolResult<T> Ok(T data) => new() { IsError = false, SuccessData = data };
+    public static SentinelCallToolResult<TSuccess> Ok(TSuccess data) => new() { IsError = false, SuccessData = data };
 
     /// <summary>Builds a failed result carrying <paramref name="error"/>.</summary>
-    public static SentinelCallToolResult<T> Fail(ResultError error) => new() { IsError = true, ErrorData = error };
+    public static SentinelCallToolResult<TSuccess> Fail(ResultError error) => new() { IsError = true, ErrorData = error };
 }
 
 // ── ErrorData detail ─────────────────────────────────────────────────────────────

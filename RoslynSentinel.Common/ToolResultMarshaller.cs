@@ -221,15 +221,15 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         }
     }
 
-    // The envelope's server-side paging mark (SentinelCallToolResult<,>.Paging, never serialized); null for any other
+    // The envelope's server-side paging mark (SentinelCallToolResult<T>.Paging, never serialized); null for any other
     // result shape. SuccessData stays typed as the tool's own type - an interface there would serialize as {}.
     private static PagingHints? PagingHintsOf(object? result)
     {
         for (Type? type = result?.GetType(); type is not null; type = type.BaseType)
         {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(SentinelCallToolResult<,>))
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(SentinelCallToolResult<>))
             {
-                return type.GetProperty(nameof(SentinelCallToolResult<object, object>.Paging))?.GetValue(result) as PagingHints;
+                return type.GetProperty(nameof(SentinelCallToolResult<object>.Paging))?.GetValue(result) as PagingHints;
             }
         }
 
@@ -583,15 +583,15 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         return WithPointerFirst(final, detachment.PointerNode, options);
     }
 
-    // The runtime type of SentinelCallToolResult<TSuccess, TError>.SuccessData, where the typed hint ([ResultRecords])
+    // The runtime type of SentinelCallToolResult<T>.SuccessData, where the typed hint ([ResultRecords])
     // lives; null for any other result shape or an empty SuccessData.
     private static Type? SuccessDataTypeOf(object? result)
     {
         for (Type? type = result?.GetType(); type is not null; type = type.BaseType)
         {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(SentinelCallToolResult<,>))
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(SentinelCallToolResult<>))
             {
-                return type.GetProperty(nameof(SentinelCallToolResult<object, object>.SuccessData))?.GetValue(result)?.GetType();
+                return type.GetProperty(nameof(SentinelCallToolResult<object>.SuccessData))?.GetValue(result)?.GetType();
             }
         }
 
