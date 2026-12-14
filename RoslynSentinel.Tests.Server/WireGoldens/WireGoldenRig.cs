@@ -11,6 +11,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
@@ -82,7 +83,7 @@ internal sealed class WireGoldenRig : IAsyncDisposable
     /// Starts a rig: a fresh temp solution holding <paramref name="files"/>, the fake workspace (after
     /// <paramref name="configure"/> has set its failure state), and a client connected through the real pipeline.
     /// </summary>
-    public static async Task<WireGoldenRig> StartAsync(string name, (string FileName, string Content)[] files, Action<FakeWorkspaceManager>? configure = null, bool echoOn = false, int? orientationThreshold = null)
+    public static async Task<WireGoldenRig> StartAsync(string name, (string FileName, string Content)[] files, Action<FakeWorkspaceManager>? configure = null, bool echoOn = false, int? orientationThreshold = null, WireShapeKind? wireShape = null)
     {
         string solutionDir = FreshSolutionDir();
         Directory.CreateDirectory(Path.Combine(solutionDir, ProjectName));
@@ -106,6 +107,10 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         mcp.AddRoslynSentinelToolsBasic(services, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Workspace" });
         services.AddWorkspaceRoles(fake);
         services.AddSingleton(new ToolCallEchoSettings(echoOn));
+        if (wireShape is not null)
+        {
+            services.AddSingleton(new WireShapeSettings(wireShape.Value));
+        }
 
         // Test-only tools, registered through the same factory as production tools.
         foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool), typeof(WireGoldenOversizeTool), typeof(RenderFactProbeTool) })
