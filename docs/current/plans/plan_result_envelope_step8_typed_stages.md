@@ -1,6 +1,6 @@
 # Plan: response filters become typed stages (Phase 4.1e step 8, plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-2 done (d290f428, a2b6c511).
+**Status:** IN PROGRESS 2026-12-13. Steps 1-4 done (d290f428, a2b6c511, f09f465d, 00cb80f9).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -169,6 +169,8 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 3 - Move the filter bodies to `Response/`
 
+- Done: f09f465da1118bb076453963172a09f19a700f2e (one member moved with `Member`; MoveMember gap in INBOX). Anchors
+  below are stale.
 - Files: `SRE`; new `Response/RecordStages.cs`, `Response/StampStages.cs`, `Response/GuardStages.cs`,
   `Response/OutcomeStages.cs`; `TS/SurfaceAwareHintsOrientationNavigationTests.cs` (rewritten by the move).
 - Depends on: 2.
@@ -194,6 +196,8 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 4 - Stage list and one host filter
 
+- Done: 00cb80f946987bfc8defa1dd2b1c123c888d5d3e (Tests.Server fast: 1384 passed, 0 failed, 33 skipped; no golden
+  change).
 - Files: new `Response/ResponseStage.cs`, `Response/ResponsePipeline.cs`; the four stage classes; `SRE` (registration
   `:129-135`, list builder, `CallToolFilterNames` `:411`); `BreakerFilters.cs` (`:37`, `:66`);
   `LargeResultOffloadFilter.cs` (`:24`); `TS/ToolTelemetryFilterOrderTests.cs`; new `TS/ResponsePipelineTests.cs`.
@@ -307,7 +311,9 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 - Files: `docs/current/references/reference_tool_response_pipeline.md`, `reference_architecture_map.md`,
   `docs/current/proposals/proposal_typed_response_pipeline_wire_writer.md`,
-  `docs/current/proposals/proposal_result_envelope_ownership_and_flat_wire.md`, the `TODO.md` lines that say the writer
+  `docs/current/proposals/proposal_result_envelope_ownership_and_flat_wire.md`,
+  `docs/current/references/reference_file_watcher_and_drift_detection.md` (line 79, old `AddDriftFilter` location), the
+  `TODO.md` lines that say the writer
   moves outermost (commit only this plan's lines if another session has it dirty), this plan.
 - Depends on: 1-7.
 - Effect: docs.
