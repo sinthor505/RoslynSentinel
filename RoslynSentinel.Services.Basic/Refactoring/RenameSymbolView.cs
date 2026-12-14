@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Basic;
 
@@ -23,7 +24,7 @@ public sealed record RenameSymbolView(
     [property: JsonPropertyName("fileRenameNote")] string? FileRenameNote,
     [property: JsonPropertyName("callSites")] IReadOnlyList<RewrittenFileSites>? CallSites,
     [property: JsonPropertyName("counterparts")] IReadOnlyList<ParameterCounterpart>? Counterparts,
-    [property: JsonPropertyName("otherData"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasResponseHints
+    [property: JsonPropertyName(WireKeys.OtherData), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult, IHasResponseHints
 {
     /// <summary>Advice for the caller, lifted onto the response envelope; never part of the payload.</summary>
     [JsonIgnore]

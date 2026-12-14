@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
@@ -59,7 +60,7 @@ public sealed record NamedArgumentsResult : IOtherDataResult
     public List<NamedArgumentsFileEntry>? Files { get; init; }
 
     /// <summary>Findings such as the resolved file path. Null, and so omitted, when there are none.</summary>
-    [JsonPropertyName("otherData")]
+    [JsonPropertyName(WireKeys.OtherData)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData { get; init; }
 

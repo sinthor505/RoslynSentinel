@@ -8,6 +8,7 @@ using ModelContextProtocol.Client;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ChildProcess;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git.Worktrees;
 
@@ -487,7 +488,7 @@ public static class ChildToolResult
         {
             using var document = JsonDocument.Parse(text);
             if (document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty("isError", out var isError)
+                && document.RootElement.TryGetProperty(WireKeys.IsError, out var isError)
                 && isError.ValueKind == JsonValueKind.True)
             {
                 envelopeSaysFailure = true;

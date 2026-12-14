@@ -4,6 +4,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.OperationLedger;
@@ -534,11 +535,11 @@ public class AdminTools
         {
             var root = document.RootElement;
             if (root.ValueKind == System.Text.Json.JsonValueKind.Object
-                && root.TryGetProperty("isError", out var isError)
+                && root.TryGetProperty(WireKeys.IsError, out var isError)
                 && isError.ValueKind == System.Text.Json.JsonValueKind.True)
             {
                 ResultError? error = null;
-                if (root.TryGetProperty("errorData", out var errorData))
+                if (root.TryGetProperty(WireKeys.ErrorData, out var errorData))
                 {
                     try
                     {
