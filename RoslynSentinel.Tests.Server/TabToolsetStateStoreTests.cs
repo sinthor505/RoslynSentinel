@@ -32,19 +32,6 @@ public class TabToolsetStateStoreTests
     private string TabC => Path.Combine(_root, "c");
 
     [Test]
-    public void SaveThenLoad_RoundTrips()
-    {
-        new TabToolsetStateStore(TabA, "session-1").Save(new[] { ToolSetName.git, ToolSetName.declarations });
-
-        var loaded = new TabToolsetStateStore(TabA, "session-1").Load();
-
-        Assert.That(loaded, Is.Not.Null);
-        Assert.That(loaded!.EnabledToolSets, Is.EqualTo(new[] { "git", "declarations" }));
-        Assert.That(loaded.SessionId, Is.EqualTo("session-1"));
-        Assert.That(Math.Abs((DateTime.UtcNow - loaded.SavedUtc).TotalSeconds), Is.LessThan(60));
-    }
-
-    [Test]
     public void SaveLoad_RoundTripsResolvedToolNames()
     {
         new TabToolsetStateStore(TabA, "session-1").Save(new[] { "GitRemote" }, new[] { "Declaration" });
@@ -54,6 +41,8 @@ public class TabToolsetStateStoreTests
         Assert.That(loaded, Is.Not.Null);
         Assert.That(loaded!.EnabledToolSets, Is.EqualTo(new[] { "GitRemote" }));
         Assert.That(loaded.DisabledTools, Is.EqualTo(new[] { "Declaration" }));
+        Assert.That(loaded.SessionId, Is.EqualTo("session-1"));
+        Assert.That(Math.Abs((DateTime.UtcNow - loaded.SavedUtc).TotalSeconds), Is.LessThan(60));
     }
 
     [Test]

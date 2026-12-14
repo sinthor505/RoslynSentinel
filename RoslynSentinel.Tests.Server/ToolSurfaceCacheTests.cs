@@ -197,11 +197,11 @@ public class ToolSurfaceCacheTests
 
         var initial = controller.Refresh("test").Version;
 
-        toolsets.SetEnabled(ToolSetName.git, true);
+        toolsets.SetEnabled(["GitRemote"], true);
         var enabled = controller.Current.Version;
-        toolsets.SetEnabled(ToolSetName.git, false);
+        toolsets.SetEnabled(["GitRemote"], false);
         var disabled = controller.Current.Version;
-        toolsets.SetEnabled(ToolSetName.git, true);
+        toolsets.SetEnabled(["GitRemote"], true);
         var reenabled = controller.Current;
 
         Assert.That(enabled, Is.GreaterThan(initial), "Enabling git must bump the snapshot version.");

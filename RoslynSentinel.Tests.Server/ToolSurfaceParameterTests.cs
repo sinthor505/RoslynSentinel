@@ -236,10 +236,10 @@ public class ToolSurfaceParameterTests
         using var harness = BuildHarness(surface);
         var controller = harness.Host.Services.GetRequiredService<ToolSurfaceController>();
         _ = controller.Current;
-        Assert.That(controller.Current.IsExposed("TypedMember"), Is.False, "declarations is not enabled at start in claude-lean.");
+        Assert.That(controller.Current.IsExposed("TypedMember"), Is.False, "TypedMember is not exposed at start in claude-lean.");
 
-        // The declarations set is disabled at start in claude-lean (ToolSurfaceControllerTests enables it the same way).
-        harness.Host.Services.GetRequiredService<ToolsetService>().SetEnabled(ToolSetName.declarations, true);
+        // TypedMember is off at start in claude-lean; enable it by tool name, as the set-free SetEnabled overload takes names.
+        harness.Host.Services.GetRequiredService<ToolsetService>().SetEnabled(["TypedMember"], true);
 
         var row = controller.Current.Find("TypedMember");
         Assert.That(row, Is.Not.Null);

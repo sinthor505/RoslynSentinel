@@ -69,6 +69,7 @@ public class ToolSurfaceStartupPopulationTests
         var population = NewPopulation(services, requests);
         var tools = population.Tools;
 
+        Assert.That(tools, Is.Not.Empty, "the startup population must build tools with no ToolSurfaceController registered");
         Assert.That(tools.Select(t => t.ProtocolTool.Name).ToList(), Is.EqualTo(expected.Select(e => e.Name).ToList()));
         for (var i = 0; i < expected.Count; i++)
         {
@@ -195,16 +196,5 @@ public class ToolSurfaceStartupPopulationTests
         emptyTypes.PostConfigure(null, fromEmptyTypes);
         Assert.That(fromEmptyTypes.ToolCollection, Is.Not.Null);
         Assert.That(fromEmptyTypes.ToolCollection!.Count, Is.EqualTo(0));
-    }
-
-    [Test]
-    public void BuildStartupTools_WithAProviderWithoutAController_Builds()
-    {
-        // No ToolSurfaceController is registered: the static builder must not resolve one.
-        var services = new ServiceCollection().BuildServiceProvider();
-
-        var tools = ToolSurfaceController.BuildStartupTools(StartupRequests(), null, services);
-
-        Assert.That(tools, Is.Not.Empty);
     }
 }

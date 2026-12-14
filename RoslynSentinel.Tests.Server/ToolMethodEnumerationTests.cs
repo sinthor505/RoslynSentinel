@@ -50,11 +50,11 @@ public class ToolMethodEnumerationTests
         var services = new ServiceCollection().BuildServiceProvider();
         var requests = new[] { new ToolSurfaceStartupRequest(toolTypes) };
 
-        return ToolSurfaceController.BuildStartupTools(requests, null, services).Select(t => t.ProtocolTool.Name).ToList();
+        return new RoslynSentinel.Common.ToolSurface.ToolRegistry(services, requests).Tools.Select(t => t.ProtocolTool.Name).ToList();
     }
 
     [Test]
-    public void BuildStartupTools_OverTwoDerivedTypes_YieldsOneToolPerDeclaredMethod_AndNeverTheInheritedBaseMethod()
+    public void StartupRegistry_OverTwoDerivedTypes_YieldsOneToolPerDeclaredMethod_AndNeverTheInheritedBaseMethod()
     {
         var names = StartupToolNames(typeof(ProbeFirst), typeof(ProbeSecond));
 
@@ -63,7 +63,7 @@ public class ToolMethodEnumerationTests
     }
 
     [Test]
-    public void BuildStartupTools_OverTheBaseAndItsDerivedTypes_ListsTheBaseMethodExactlyOnce()
+    public void StartupRegistry_OverTheBaseAndItsDerivedTypes_ListsTheBaseMethodExactlyOnce()
     {
         var names = StartupToolNames(typeof(ProbeBase), typeof(ProbeFirst), typeof(ProbeSecond));
 
