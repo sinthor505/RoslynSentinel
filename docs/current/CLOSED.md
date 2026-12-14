@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Two deferred run decisions kept as built - resolved (2026-12-14)
+
+(1) The named-arguments and `SemanticFindReplace` tools, and some path-resolution failures, return unexpected exceptions as error envelopes through `ToolCall`, slightly beyond D4 of plan_services_return_dtos (Steps 11-12, 15-16). (2) `ResultErrorMemberAllowlist` in `OperationResultCodeSweepTests` keeps the envelope's own `ErrorData` entry added by plan_result_envelope_step8.
+
+Evidence: owner kept both at the 2026-12-14 todo review; 97a1c06c.
+
 ## UnwrapResultEnvelope refusals - resolved (2026-12-14)
 
 TOOL-GAP: `UnwrapResultEnvelope` refuses catches with extra statements or interpolated labels and non-forwarder callers (2026-12-13) - envelope step 7 finished those by hand; it could keep the catch, turn its return into a throw and wrap the callers; recommended: do not build it, the conversion is done; also does not scan other partial-class files or accept `.Fail`/`.Ok` returns; effort M - [plan](plans/closed/plan_services_return_dtos.md), [finding](findings/finding_inbox_triage_2026-12-14.md)
