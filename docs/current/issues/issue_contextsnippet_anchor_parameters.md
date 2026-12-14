@@ -1,7 +1,7 @@
 # What lineBefore/lineAfter still do, tool by tool - OPEN
 
 **Status:** OPEN 2026-12-14. Owner: a leftover of earlier tool behaviour that needs further review and design per
-tool; nothing decided.
+tool. Parked by the owner for a later design session; nothing decided.
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # The server depends on the eval harness through the SubAgent tools - OPEN
 
-**Status:** OPEN 2026-12-14. Owner: needs further review and design; nothing decided.
+**Status:** OPEN 2026-12-14. Parked by the owner for a later design session; nothing decided.
 
 ## Summary
 
