@@ -99,6 +99,12 @@ function Get-FixtureHook([string]$kind) {
         Set-Content -LiteralPath (Join-Path $stageIn 'a.txt') -Value 'x'
         & git -C $stageIn add -- a.txt 2>&1 | Out-Null
     }
+    # 'tracked' = CLAUDE.md and docs/a.md in the index; u.txt and scratch/b.md untracked (tracked-delete rule).
+    if ($kind -eq 'tracked') {
+        New-Item -ItemType Directory -Path "$root\docs", "$root\scratch" -Force | Out-Null
+        foreach ($f in 'CLAUDE.md', 'docs\a.md', 'u.txt', 'scratch\b.md') { Set-Content -LiteralPath (Join-Path $root $f) -Value 'x' }
+        & git -C $root add -- CLAUDE.md docs/a.md 2>&1 | Out-Null
+    }
     $fixtureRoots[$kind] = $root
     Join-Path $hookDir 'enforce-dogfood.ps1'
 }
@@ -670,6 +676,42 @@ $cases = @(
        p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'implementer'; model = 'haiku'; prompt = (New-Brief 2 'D0') } } }
     @{ n = 'non-implementer dispatch unaffected by the dispatch block'; want = 'allow'; fx = 'tierthrow'
        p = @{ tool_name = 'Agent'; tool_input = @{ subagent_type = 'Explore'; prompt = 'where is X' } } }
+
+    # --- shell delete of a tracked file (fixture 'tracked'; cwd = the fixture root) ---
+    @{ n = 'del: rm tracked'; want = 'DENY'; fx = 'tracked'; match = 'DeleteFile'
+       p = @{ tool_name = 'Bash'; cwd = '{ROOT}'; tool_input = @{ command = 'rm -f CLAUDE.md' } } }
+    @{ n = 'del: Remove-Item tracked'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item -LiteralPath "{ROOT}\docs\a.md" -Force' } } }
+    @{ n = 'del: del tracked'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'del docs\a.md' } } }
+    @{ n = 'del: list with one tracked file'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'ri u.txt, claude.md -ErrorAction SilentlyContinue' } } }
+    @{ n = 'del: tracked directory'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'Bash'; cwd = '{ROOT}'; tool_input = @{ command = 'rm -rf docs/' } } }
+    @{ n = 'del: glob matching a tracked file'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item docs\*.md' } } }
+    @{ n = 'del: cd then rm'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'Bash'; cwd = $env:TEMP; tool_input = @{ command = 'cd "{ROOT}/docs" && rm a.md' } } }
+    @{ n = 'del: cmd /c del'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'cmd /c del CLAUDE.md' } } }
+    @{ n = 'del: not skipped by an uncovered git op'; want = 'DENY'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'git fetch; rm CLAUDE.md' } } }
+    @{ n = 'del: untracked file'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item u.txt' } } }
+    @{ n = 'del: untracked directory'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'Bash'; cwd = '{ROOT}'; tool_input = @{ command = 'rm -rf scratch' } } }
+    @{ n = 'del: -Include matching no tracked file'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item docs -Recurse -Include *.tmp' } } }
+    @{ n = 'del: same name outside the repo'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item "$env:TEMP\CLAUDE.md"' } } }
+    @{ n = 'del: unresolvable variable and Env: drive'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'Remove-Item $x; Remove-Item Env:\FOO' } } }
+    @{ n = 'del: quoted prose'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'echo "rm CLAUDE.md"' } } }
+    @{ n = 'del: git failure allows'; want = 'allow'; fx = 'norepo'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'rm CLAUDE.md' } } }
+    @{ n = 'del: bypass keyword'; want = 'allow'; fx = 'tracked'
+       p = @{ tool_name = 'PowerShell'; cwd = '{ROOT}'; tool_input = @{ command = 'rm CLAUDE.md # DeliberateHookBypass: testing the bypass' } } }
 
     # --- unrelated commands: allow ---
     @{ n = 'dotnet build'; want = 'allow'

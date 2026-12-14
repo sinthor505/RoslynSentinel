@@ -39,6 +39,8 @@
 #     sed...) naming a .cs file or glob (path-shaped token, see above) -> Search/ReadFile/GetMethodSource.
 #   - Bash/PowerShell WRITES to a .cs file (Set-Content/Out-File/Copy-Item/Move-Item/tee/cp/mv,
 #     [IO.File]::WriteAll*, or a > redirect to a .cs target) -> Member/ReplaceSnippet/WriteFile/...
+#   - Bash/PowerShell delete (rm, Remove-Item, del, erase, rd, rmdir, ri) of a git-TRACKED file of this repo,
+#     any extension, incl. a directory or glob holding tracked files -> DeleteFile (Find-TrackedDelete).
 #   - Agent dispatch of `implementer` (depth lane) or `implementer-sweep` (sweep lane): slice-contract
 #     fields (Files, Symbols, Call sites, Acceptance, Out of scope, Tier, Limits; Operation for sweep),
 #     Tier letter matching the lane (D/S), tier number not above the lane's current tier and present in
@@ -59,7 +61,6 @@ $ErrorActionPreference = 'Stop'
 
 # Top-level so every branch can use it (the git-shell and MCP-Git-commit branches both need
 # to know this repo's root), not just the branch that first happened to need it.
-# TODO: no rule blocks a shell delete (rm, Remove-Item, del) of a tracked file, although CLAUDE.md forbids it.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path.TrimEnd('\', '/')
 try { . (Join-Path $PSScriptRoot 'repo-roots.ps1') }
 catch {
@@ -496,6 +497,7 @@ $script:unk = [string][char]1
 $csWriters   = 'Set-Content|Add-Content|Out-File|Copy-Item|Move-Item|Rename-Item|New-Item|tee|cp|mv|copy|move|ren|sc|ac'
 $csWriteApis = '\b(WriteAllText|WriteAllLines|WriteAllBytes|AppendAllText|AppendAllLines)\b'
 $csRedirect  = '>{1,2}\s*["'']?[^\s"''|;&]*\.cs\b'
+$script:deleteVerbs = '^(remove-item|rm|del|erase|rd|rmdir|ri)$'
 
 function Join-PathValue($a, $b) {
     if ($null -eq $a) { return $null }
@@ -693,7 +695,9 @@ function Split-CommandArgs($c, [hashtable]$vars) {
             continue
         }
         if ($name -eq 'cmd' -and $info.Pos.Count -eq 0 -and $e.Extent.Text -match '^/[cCkK]$') {
-            $info.Inner = (@($els | Select-Object -Skip ($i + 1) | ForEach-Object { $_.Extent.Text }) -join ' '); break
+            $info.Inner = (@($els | Select-Object -Skip ($i + 1) | ForEach-Object { $_.Extent.Text }) -join ' ')
+            if ($info.Inner -match '^"([^"]*)"$') { $info.Inner = $Matches[1] }   # cmd /c "del x"
+            break
         }
         if ($e.Extent.Text -match '^-') { $info.Flags.Add($e); continue }
         $info.Pos.Add($e)
@@ -707,8 +711,37 @@ function Get-NamedValues($info, [string[]]$keys) {
     return , $l
 }
 
+# The 'delete' op of one delete command: resolved path Targets (array literals flattened; -ErrorAction style values
+# come along, harmless since they match no tracked file) and the -Include/-Filter Patterns. -Stream deletes a data
+# stream, not the file, so it yields no targets.
+function Get-DeleteOp($c, [hashtable]$vars) {
+    $targets = New-Object 'System.Collections.Generic.List[object]'
+    $patterns = New-Object 'System.Collections.Generic.List[object]'
+    $els = $c.CommandElements
+    $mode = $null
+    for ($i = 1; $i -lt $els.Count; $i++) {
+        $e = $els[$i]
+        if ($e -is [System.Management.Automation.Language.CommandParameterAst]) {
+            $cn = Get-ParamCanon $e.ParameterName
+            if ($cn -eq '#stream') { return [pscustomobject]@{ Kind = 'delete'; Targets = @(); Patterns = @() } }
+            $mode = if ($cn -in @('#include', '#filter', '#exclude')) { $cn } else { $null }
+            if (-not $e.Argument) { continue }
+            $e = $e.Argument
+        }
+        $items = if ($e -is [System.Management.Automation.Language.ArrayLiteralAst]) { @($e.Elements) } else { @($e) }
+        foreach ($item in $items) {
+            $v = Resolve-ArgValue $item $vars
+            if ($mode -eq '#include' -or $mode -eq '#filter') { $patterns.Add($v) }
+            elseif (-not $mode) { $targets.Add($v) }
+        }
+        $mode = $null
+    }
+    return [pscustomobject]@{ Kind = 'delete'; Targets = $targets.ToArray(); Patterns = $patterns.ToArray() }
+}
+
 # Appends one op per write found in $text: Kind 'write' (Targets), 'copy' (Dest, Sources) or 'unknown' (a statement
-# that did not parse but looks like a write - the caller falls back to the token judgment).
+# that did not parse but looks like a write - the caller falls back to the token judgment). Also, for the tracked-delete
+# rule, 'delete' (Get-DeleteOp) and 'cd' (Dest; $null = unknown) in command order.
 function Add-ShellWriteOps([string]$text, [hashtable]$vars, [System.Collections.Generic.List[object]]$ops, [int]$depth = 0) {
     $L = 'System.Management.Automation.Language'
     foreach ($st in @(Get-ShellStatements $text)) {
@@ -740,6 +773,12 @@ function Add-ShellWriteOps([string]$text, [hashtable]$vars, [System.Collections.
             $posV = New-Object 'System.Collections.Generic.List[object]'
             foreach ($p in $info.Pos) { $posV.Add((Resolve-ArgValue $p $vars)) }
             $pathV = Get-NamedValues $info @('path', 'literalpath', 'filepath', 'pspath')
+            if ($info.Name -match $script:deleteVerbs) { $ops.Add((Get-DeleteOp $c $vars)); continue }
+            if ($info.Name -match '^(cd|chdir|sl|pushd|popd|set-location|push-location|pop-location)$') {
+                $to = if ($pathV.Count -gt 0) { $pathV[0] } elseif ($posV.Count -gt 0) { $posV[0] } else { $null }
+                $ops.Add([pscustomobject]@{ Kind = 'cd'; Targets = @(); Dest = $to; Sources = @() })
+                continue
+            }
             switch -regex ($info.Name) {
                 '^(set-content|add-content|out-file|sc|ac|tee-object|new-item|ni)$' {
                     $t = New-Object 'System.Collections.Generic.List[object]'
@@ -802,6 +841,7 @@ function Test-CsShellWrite([string]$command, [string]$scan) {
             }
             continue
         }
+        if ($op.Kind -ne 'copy') { continue }
         # copy: reading a .cs out of the repo is not a C# write; a .cs destination, or a .cs source copied to a
         # destination in the repo, is.
         $d = Get-PathClass $op.Dest $scan
@@ -883,6 +923,71 @@ function Test-ReaderStatementClean([string]$stmt, [hashtable]$vars, [string]$loc
         return $true
     }
     catch { return $false }
+}
+
+# --- Tracked-file delete ---------------------------------------------------------------------------------------
+# $path against $base, as a full path; $null when it cannot be told (unknown value, ~, a non-filesystem drive such as
+# Env:, or a relative path with no known base). Wildcards survive.
+function Resolve-DeletePath($path, $base) {
+    if ($null -eq $path) { return $null }
+    $p = Convert-LocationPath ([string]$path)
+    if (-not $p -or $p.Contains($script:unk) -or $p -match '[$~`]' -or $p -match '^\w{2,}:') { return $null }
+    try {
+        if (-not [System.IO.Path]::IsPathRooted($p)) {
+            if (-not $base) { return $null }
+            $p = ([string]$base).TrimEnd('\', '/') + '\' + $p
+        }
+        # GetFullPath rejects * and ? on Windows PowerShell 5.1, so they are swapped out around it.
+        $p = $p.Replace('*', '__glob_star__').Replace('?', '__glob_one__')
+        return [System.IO.Path]::GetFullPath($p).TrimEnd('\', '/').Replace('__glob_star__', '*').Replace('__glob_one__', '?')
+    }
+    catch { return $null }
+}
+
+# One tracked file (repo-relative) that deleting $full would remove, else $null - also when git fails or $full is
+# outside this repo and its -wt- worktrees. A directory matches the files under it, a glob the files it matches.
+function Find-TrackedFile([string]$full, [object[]]$patterns) {
+    if ((Get-PathClass $full '').Out) { return $null }
+    $root = Get-CheckoutRoot $full
+    if (-not $root) { return $null }
+    $rel = $full.Substring($root.Length).Trim('\', '/').Replace('\', '/')
+    $specs = if (-not $rel) { @('.') }
+             elseif ($rel -match '[*?\[]') { @(":(icase,glob)$rel", ":(icase,glob)$rel/**") }
+             else { @(":(icase,literal)$rel") }
+    try {
+        $out = & git -C $root ls-files -- $specs 2>$null
+        if ($LASTEXITCODE -ne 0) { return $null }
+    }
+    catch { return $null }
+    foreach ($f in @($out | Where-Object { $_ })) {
+        if (-not $patterns -or $patterns.Count -eq 0) { return $f }
+        $leaf = ([string]$f -split '/')[-1]
+        foreach ($pat in $patterns) { if ($null -ne $pat -and $leaf -like [string]$pat) { return $f } }
+    }
+    return $null
+}
+
+# The first tracked file a delete in $command would remove, else $null. Relative targets resolve against the payload's
+# cwd, moved by any earlier cd in the command. Not seen (allowed): targets that arrive by pipeline or unknown variable.
+function Find-TrackedDelete([string]$command, [string]$cwd) {
+    $text = Remove-HereStrings $command
+    # Cheap pre-filter: no parsing and no git process unless a delete verb is at a command position.
+    if ($text -notmatch '(?i)(^|[;&|({\r\n]|\s-(c|lc|ic|command)\s+["'']|\s/[ck]\s+["'']?)\s*(rm|remove-item|del|erase|rd|rmdir|ri)(\.exe)?(?=[\s"'']|$)') { return $null }
+    $vars = Get-VarMap $text
+    $ops = New-Object 'System.Collections.Generic.List[object]'
+    Add-ShellWriteOps $text $vars $ops
+    $base = if ($cwd) { $cwd } else { $repoRoot }
+    foreach ($op in $ops) {
+        if ($op.Kind -eq 'cd') { $base = Resolve-DeletePath $op.Dest $base; continue }
+        if ($op.Kind -ne 'delete') { continue }
+        foreach ($t in $op.Targets) {
+            $full = Resolve-DeletePath $t $base
+            if (-not $full) { continue }
+            $hit = Find-TrackedFile $full $op.Patterns
+            if ($hit) { return [pscustomobject]@{ File = $hit; Path = $full } }
+        }
+    }
+    return $null
 }
 
 function Get-InlineBypassReason([string]$text) {
@@ -1387,6 +1492,23 @@ positive if the referenced name already exists elsewhere in the file. Proceeding
     if ($toolName -in @('Bash', 'PowerShell')) {
         $command = [string]$toolInput.command
         if (-not $command) { exit 0 }
+
+        # --- shell delete of a tracked file ----------------------------------------
+        # First among the shell rules, so no later `exit 0` (journal, out-of-repo or uncovered git) can skip it.
+        $delete = Find-TrackedDelete $command ([string]$payload.cwd)
+        if ($delete) {
+            Exit-IfBypassed "$command`n$([string]$toolInput.description)" $delete.Path
+            DenyBypassable @"
+BLOCKED by dog-fooding policy: shell delete of a git-tracked file.
+
+  $command
+
+Tracked file that would be removed: $($delete.File)
+
+Delete a tracked file with the DeleteFile MCP tool, one call per file, so the server's workspace stays consistent.
+Untracked files can still be deleted in the shell.
+"@
+        }
 
         # Tool-experience journal writes (CLAUDE.md "Tool-experience journal") often quote git
         # commands in the note text itself ("blocked a git diff ..."). That is prose, not a
