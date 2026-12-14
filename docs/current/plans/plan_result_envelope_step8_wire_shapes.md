@@ -1,7 +1,7 @@
 # Plan: wire shapes, a selectable single-data layout and its client reader (Phase 4.1e step 8, plan 3 of 3)
 
 **Status:** IN PROGRESS 2026-12-14. Steps 1-8 done (`7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`, `07c6cdab`,
-`99a650b8`, `4cc5cefa`, `8785d9e7`).
+`99a650b8`, `4cc5cefa`, `8785d9e7`); step 9 done (`692a83d0`, `0a79b9d4`, `99846d74`).
 
 ## Wire changes
 
@@ -336,6 +336,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Defaults: the round-trip test compares parsed JSON without key order; it skips the page goldens and the cut-body golden
   (their sentences and cursor are not converted back). A golden that contradicts a rule is a finding.
 - Effort: M
+- Done: `692a83d0`, `0a79b9d4`, `99846d74`
 
 ### Step 10 - PowerShell helper
 
