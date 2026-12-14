@@ -1,7 +1,6 @@
 # Plan: envelope cleanups, error facts into hints, and the response slot (Phase 4.1e step 8, plan 1 of 3)
 
-**Status:** APPROVED 2026-12-13. Wire-neutral envelope cleanups and `WireKeys`, the `ToolCallContext.Response` slot,
-then D35 (error facts into `hints`); plan 1 of 3 for Phase 4.1e step 8.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-7 done (a353425c..97a1c06c); plan 1 of 3 for Phase 4.1e step 8.
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -273,6 +272,7 @@ the behaviour-changing Steps 12-14.
 ## Steps
 
 ### Step 1 - Collapse `SentinelCallToolResult<TSuccess, TError>` into one generic (S8-D5)
+- Done: a353425c, fix 97a1c06c (envelope `ErrorData` added to the ResultError member sweep allowlist).
 - Files: `RoslynSentinel.Common/SentinelCallToolResult.cs`, `RoslynSentinel.Common/ToolResultMarshaller.cs`,
   `RoslynSentinel.Common/PagingHints.cs`, `RoslynSentinel.Tests.Server/EnvelopeKeyRegistryTests.cs`,
   `RoslynSentinel.Tests.Server/ToolReturnShapeRatchetTests.cs`,
@@ -295,6 +295,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 2 - Delete `MigrationEnvelope<T>` (S8-D5)
+- Done: e5ff95af.
 - Files: `RoslynSentinel.Common/Migration/MigrationEnvelope.cs`, `RoslynSentinel.Tests.Asyncify/MigrationScanResultTests.cs`
 - Depends on: none. Pairs with: Step 1.
 - Effect: text-neutral (record has no production use).
@@ -309,6 +310,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 3 - `WireKeys` contract (S8-D14)
+- Done: f905ce0c.
 - Files: `RoslynSentinel.Common/Envelope/WireKeys.cs` (new), `RoslynSentinel.Common/LargeResultHelper.cs`
 - Depends on: none.
 - Effect: text-neutral.
@@ -326,6 +328,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 4 - Route envelope-key literals through `WireKeys`: Common and Server.Advanced (S8-D5)
+- Done: 44bed448 (also deleted `ResultPager.ErrorKey`).
 - Files: inventory first, then about 16 files. Known sites (2026-12-13): `Common/LargeResultHelper.cs` (alias uses
   `:99, 104, 122`, crefs `:89, 112`), `Common/ToolResultMarshaller.cs` (`:157, 159, 445, 566, 574`),
   `Common/SequenceMessages.cs` (`:43, 91, 123`), `Common/CallGuards/PayloadFailureText.cs` (`:23, 34`),
@@ -357,6 +360,7 @@ the behaviour-changing Steps 12-14.
 - Effort: M
 
 ### Step 5 - Route envelope-key literals: Services and Tools.Basic (S8-D5)
+- Done: e82ef5d3 (`ResidualMentionSummarizer` keeps its literals: stored detail file, not a tool response).
 - Files: `RoslynSentinel.Services.Basic/Refactoring/NamedArgumentsResult.cs:62` and `RenameSymbolView.cs:26`
   (`[JsonPropertyName("otherData")]` becomes `[JsonPropertyName(WireKeys.OtherData)]`),
   `RoslynSentinel.Services.Advanced/SubAgent/SubAgentChildServerLauncher.cs:490`, `RoslynSentinel.Tools.Basic/AdminTools.cs`
@@ -369,6 +373,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 6 - Route envelope-key literals: AgentLoop (S8-D5)
+- Done: c326aaca.
 - Files: `RoslynSentinel.AgentLoop/ModelAgentRunner.cs` (`:987, 1069, 1080, 1121`; `:1069` and `:1080` are `$$"""`
   raw strings), `RoslynSentinel.AgentLoop/SubAgentEvalResult.cs` (`:182, 222, 224` escaped, `:258`),
   `RoslynSentinel.AgentLoop/LoopAssist.cs:292`
@@ -381,6 +386,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 7 - Remove the `LargeResultHelper` key aliases; key registry test (S8-D5)
+- Done: e0220d7a.
 - Files: `RoslynSentinel.Common/LargeResultHelper.cs`, `RoslynSentinel.Tests.Server/EnvelopeKeyRegistryTests.cs`,
   `RoslynSentinel.Tests.Server/ToolResultMarshallerOnModeTests.cs`
 - Depends on: Steps 4, 5, 6.
