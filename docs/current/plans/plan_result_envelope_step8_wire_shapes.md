@@ -1,6 +1,7 @@
 # Plan: wire shapes, a selectable single-data layout and its client reader (Phase 4.1e step 8, plan 3 of 3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-4 done (`7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`).
+**Status:** IN PROGRESS 2026-12-14. Steps 1-8 done (`7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`, `07c6cdab`,
+`99a650b8`, `4cc5cefa`, `8785d9e7`).
 
 ## Wire changes
 
@@ -12,6 +13,8 @@
   added after the fetch's own.
 - `single-data` edges: an offload pointer keeps `errorData` nested; outside page flattening an existing top-level key is
   never overwritten (a body already holding `data` keeps `successData`).
+- `single-data` sentences print `data.x` (errors: `message`, `detail`); `GetLargeResult` maps the caller's `path` back.
+  The sub-agent child server always starts with `--wire-shape=default`.
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -265,6 +268,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
   `Tests.Tools.Basic` filter `FullyQualifiedName~LargeResult` green.
 - Defaults: under `Default` every mapping is the identity; a path compared in code is never mapped.
 - Effort: M
+- Done: `07c6cdab`
 
 ### Step 6 - The converter
 
@@ -281,6 +285,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Done when: `Build` 0 errors.
 - Defaults: never throw; on a parse failure return the input.
 - Effort: S
+- Done: `99a650b8`
 
 ### Step 7 - C# readers call the converter
 
@@ -297,6 +302,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
   `FullyQualifiedName~LoopLatchTests|FullyQualifiedName~PayloadFailureTextTests` green.
 - Defaults: a reader that receives a parsed node instead of text converts where the text is parsed; report it.
 - Effort: S
+- Done: `4cc5cefa`
 
 ### Step 8 - The sub-agent child server stays on the default shape
 
@@ -309,6 +315,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
   `FullyQualifiedName~KnownArgSets` green.
 - Defaults: the flag beats an inherited env var, so no environment edit.
 - Effort: S
+- Done: `8785d9e7`
 
 ### Step 9 - Shaped goldens, round trip and reader tests
 
