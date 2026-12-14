@@ -11,17 +11,6 @@ public static class MigrationErrorCode
     public const string Exception = "Exception";
 }
 
-// ── Envelope ──────────────────────────────────────────────────────────────────
-
-/// <summary>
-/// Typed envelope returned by migration scan tools.
-/// See <see cref="SentinelCallToolResult{TSuccess, TError}"/> for how success, error data and error code combine.
-/// </summary>
-public record MigrationEnvelope<T> : SentinelCallToolResult<T> where T : class
-{
-
-}
-
 // ── Scan summary ─────────────────────────────────────────────────────────────
 
 /// <summary>

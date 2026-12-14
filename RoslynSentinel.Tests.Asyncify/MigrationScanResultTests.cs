@@ -130,17 +130,17 @@ public class MigrationScanResultTests
     }
 
     /// <summary>
-    /// Adapts a plain <see cref="SentinelCallToolResult{object}"/> to a typed <see cref="MigrationEnvelope{T}"/>.
+    /// Adapts a plain <see cref="SentinelCallToolResult{object}"/> to a typed <see cref="SentinelCallToolResult{T}"/>.
     /// The migration-scan-result-handling spec (v2) this test file was written against expected
-    /// scan tools to return a nested envelope (SuccessDetails = MigrationEnvelope&lt;T&gt;). The shipped
+    /// scan tools to return a nested envelope (SuccessDetails = SentinelCallToolResult&lt;T&gt;). The shipped
     /// implementation flattens that: IsError/ErrorDetails live
     /// directly on the outer SentinelCallToolResult&lt;object&gt;, and SuccessDetails is the plain T. Rather than rewrite
     /// every assertion in this file against the outer result, wrap it back into the shape the
     /// tests already expect.
     /// </summary>
-    private static MigrationEnvelope<T> Wrap<T>(SentinelCallToolResult<object> raw) where T : class
+    private static SentinelCallToolResult<T> Wrap<T>(SentinelCallToolResult<object> raw) where T : class
     {
-        return new MigrationEnvelope<T>
+        return new SentinelCallToolResult<T>
         {
             IsError = raw.IsError,
             SuccessData = raw.SuccessData as T,
@@ -204,7 +204,7 @@ public class Svc
         var rawResult = await _asyncifyTools.ScanAsyncMigrationCandidatesTool(reason: "test message", summarize: true);
 
         var result = Wrap<MigrationScanSummary>(rawResult);
-        Assert.That(result, Is.Not.Null, "Should return MigrationEnvelope<MigrationScanSummary> when summarize=true.");
+        Assert.That(result, Is.Not.Null, "Should return SentinelCallToolResult<MigrationScanSummary> when summarize=true.");
         Assert.That(!result!.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Not.Null);
 
