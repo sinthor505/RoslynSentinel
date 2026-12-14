@@ -108,7 +108,7 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         services.AddSingleton(new ToolCallEchoSettings(echoOn));
 
         // Test-only tools, registered through the same factory as production tools.
-        foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool), typeof(RenderFactProbeTool) })
+        foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool), typeof(WireGoldenOversizeTool), typeof(RenderFactProbeTool) })
         {
             foreach (MethodInfo method in toolType.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
             {
@@ -213,4 +213,15 @@ public static class WireGoldenHintTool
         SuccessData = "ok",
         Hints = [new ResponseHint(ResponseHintKind.Caveat, "golden hint")],
     });
+}
+
+/// <summary>Test-only tool whose dictionary of strings is oversize, so the marshaller cuts it on the fit path (omitted[]).</summary>
+public static class WireGoldenOversizeTool
+{
+    [McpServerTool(Name = "GoldenOversize")]
+    public static Task<SentinelCallToolResult<object>> Oversize(string reason)
+    {
+        var files = Enumerable.Range(1, 30).ToDictionary(i => $"File{i}", i => new string((char)('g' + (i % 20)), 1_000));
+        return Task.FromResult(new SentinelCallToolResult<object> { IsError = false, SuccessData = new { contents = files } });
+    }
 }

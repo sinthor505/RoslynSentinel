@@ -101,6 +101,9 @@ public sealed class WireGoldenTests
         "Mutation.ReadFile",
         "ExternalDrift.ReadFile",
         "Fresh.ReadFile",
+        "Offload.Search.offloaded",
+        "Omit.GoldenOversize",
+        "Omit.GetLargeResult.path",
     ];
 
     private string? savedMarshaller;
@@ -377,6 +380,33 @@ public sealed class WireGoldenTests
             Program.isFreshStartup = true;
             await ReadCalculatorHeadAsync(fresh, "ReadFile");
             goldens.AddRange(CollectGoldens(fresh));
+        }
+
+        // Offload pointer: with the marshaller off, the oversize body reaches the offload backstop, which stores it and
+        // returns the pointer (offloaded:true). The mode is restored before the rig is disposed.
+        Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "off");
+        try
+        {
+            await using var off = await WireGoldenRig.StartAsync("Offload", [("BigClasses.cs", BigClassesSource())]);
+            await off.CallAsync("Search.offloaded", "Search", new() { ["mode"] = "text", ["query"] = "public void" });
+            goldens.AddRange(CollectGoldens(off));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ResultMarshallerOptions.EnvVarName, "on");
+        }
+
+        // Oversize body on the fit path (marshaller on): the dictionary is cut and listed in largeResult.omitted[]. A path-based
+        // GetLargeResult then pages the cut part, taking the resultId and the omitted[].path from the first response.
+        await using (var om = await WireGoldenRig.StartAsync("Omit", SmallFiles))
+        {
+            string cut = (await om.CallAsync("GoldenOversize", "GoldenOversize", new())).Blocks[0];
+            Match cutResultId = Regex.Match(cut, "\"resultId\":\"([0-9a-f]{32})\"");
+            Assert.That(cutResultId.Success, Is.True, "the cut body carries no resultId to page");
+            Match cutPath = Regex.Match(cut, "\"omitted\":\\[\\{\"path\":\"([^\"]+)\"");
+            Assert.That(cutPath.Success, Is.True, "the cut body lists no omitted[] path");
+            await om.CallAsync("GetLargeResult.path", "GetLargeResult", new() { ["resultId"] = cutResultId.Groups[1].Value, ["path"] = cutPath.Groups[1].Value });
+            goldens.AddRange(CollectGoldens(om));
         }
 
         return goldens;

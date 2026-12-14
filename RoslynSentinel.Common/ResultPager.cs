@@ -160,6 +160,7 @@ public static class ResultPager
     /// indexes (<c>successData.matches</c>, <c>successData.groups[0].items</c>). Null when any step is missing or of the
     /// wrong kind. The empty path selects <paramref name="root"/>. The same syntax <see cref="Fit(JsonNode, int, JsonSerializerOptions, string?)"/> writes.
     /// </summary>
+    // TODO: a dictionary key holding a dot (contents.File1.cs) splits into two steps here, so the omitted[] path GetLargeResult is given back is NotFound
     public static JsonNode? SelectNode(JsonNode root, string path)
     {
         ArgumentNullException.ThrowIfNull(root);
