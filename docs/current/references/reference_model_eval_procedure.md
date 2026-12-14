@@ -592,4 +592,4 @@ Standing preferences (user, 2026-09-13):
   `ListSolutionItems(kind: projects)`, repeating while it returns `SolutionLoadTimeout`, up to
   `SolutionLoadWait.DefaultTimeout`; an empty project list (also what a failed load answers) stops the step.
 - The step prompt is `StepPrompts.BuildUserPrompt`; it names no tool, and a test checks the user and system prompts
-  against every known tool name outside `AgentToolAllowLists.PlanStepRunnerSurface`.
+  against every known tool name the `planstep-runner` toolset does not serve.

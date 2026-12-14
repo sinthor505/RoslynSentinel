@@ -44,7 +44,7 @@ Code window's process ID, stable for that window's life, distinct across windows
    rather than launching a stale/partial binary; VS Code treats the dead launch like any other
    process exit and retries on its next tool call.
 4. **Launches** the built exe with `--transport=stdio` plus whatever args the wrapper itself was
-   given (typically `--include-tools=...`), so `C:\Users\Administrator\.mcp.json`'s command line stays the one place
+   given (surface flags such as `--toolset=...`), so `C:\Users\Administrator\.mcp.json`'s command line stays the one place
    that list is kept, not duplicated in this script.
 
 ## On-disk layout
@@ -75,5 +75,5 @@ JSON-RPC transport once the real server process is running.
   APIs (e.g. `[SHA256]::HashData`) are not available; the script uses the classic
   `Create()`+`ComputeHash()`+`Dispose()` pattern instead.
 - **Passthrough args.** The script declares `[Parameter(ValueFromRemainingArguments = $true)]` so
-  `--include-tools=...`-style args aren't matched against named parameters — a script with an empty
+  `--toolset=...`-style args aren't matched against named parameters — a script with an empty
   `param()` block would otherwise reject them.

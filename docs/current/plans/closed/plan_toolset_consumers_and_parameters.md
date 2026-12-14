@@ -1,9 +1,10 @@
 # Plan: move tool-surface consumers to shipped toolsets and add toolset launch parameters (JSON toolsets P3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-10 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
-73092fb45, dde0f7819, 76d723178, d02d29d3c, 53f55367c, 1c3527e05, 6abc73c3e).
+**Status:** IMPLEMENTED 2026-12-14. 95e602f1c, cc2f4d08e, ff50eafa1, dde0f7819, bc6a7486d, e3d5426c1, 73092fb45,
+76d723178, d02d29d3c, 63a82eb3f, 53f55367c, 1c3527e05, 6abc73c3e, b4359c15c, adcd5f3e7, f9fc35970. Out-of-run: one
+real PlanStepRunner step with a model.
 
-**Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), JSON toolsets
+**Part of:** [proposal_json_toolset_definitions.md](../../proposals/proposal_json_toolset_definitions.md), JSON toolsets
 P3 (consumers and toolset parameters).
 
 ## Problem
@@ -14,7 +15,7 @@ parameters of `McpServerControl` and `LaunchTestInstance` cannot name a toolset.
 flags) cannot start until every caller has moved.
 
 Sources: the proposal's "Consumer migration" table, and "Decision" and "Out of scope" in
-[plan_json_toolset_definitions.md](closed/plan_json_toolset_definitions.md).
+[plan_json_toolset_definitions.md](plan_json_toolset_definitions.md).
 
 ## Decision
 
@@ -462,6 +463,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
   except "do not call" mentions.
 - Defaults: a fixture that needs a tool not listed here but served today gets it, named in the report.
 - Effort: M
+- Done: b4359c15c, adcd5f3e7 (Basic 58 to 18 names; `ListAll` added back for three fixtures)
 
 ### Step 12 - Delete `AgentToolAllowLists` and `FilteringToolHost` (D2)
 - Files: `AgentLoop/AgentToolAllowLists.cs`, `AgentLoop/FilteringToolHost.cs`, `Tests.Harness/FilteringToolHostTests.cs`
@@ -479,6 +481,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: `Search` finds neither type name; `RunnerToolHostTests` and the parity classes pass.
 - Defaults: no production caller may remain; one found is a RESCOPE.
 - Effort: S
+- Done: f9fc35970
 
 ### Step 13 - Docs and closeout
 - Files: `reference_architecture_map.md`, `reference_roslynsentinel_mcp_launch.md`,
@@ -492,6 +495,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: `ArchitectureDocFreshnessTests` and `ConfigurationReferenceFreshnessTests` pass.
 - Out-of-run: one real PlanStepRunner step with a model, when a host is free.
 - Effort: S
+- Done: the closing commit. Live launch: 19 tools, 42 projects.
 
 ## Out of scope
 

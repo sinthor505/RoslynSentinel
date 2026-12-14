@@ -93,8 +93,12 @@ collection and `initialize` clients get `tools/list_changed`.
 excluded names are locked (cannot be enabled at runtime). Startup flags: `--toolset=<shipped name>`,
 `--toolset-file=<path>`, `--tools=<a,b>` (exactly one; resolution runs in `ToolSurfaceSettings.ResolveSurface`, a
 failure halts the server to `McpServerStatus` only); the legacy `--mode`/`--include-tools`/`--exclude-tools`/
-`--hide-tools` path computes the same name set through `LegacyModeToolset`. `claude-lean` is `claude-lean.json`
+`--hide-tools` path computes the same name set through `LegacyModeToolset`; a legacy flag beside a new one is
+ignored with a startup warning. `claude-lean` is `claude-lean.json`
 (`McpToolsetControl` is listed there; `ToolClassRegistry.ClaudeLean*` still feed the legacy path until P4).
+The subagent child (`subagent-child`), PlanStepRunner (`planstep-runner`), ModelEval (`eval-lean` plus additions
+built in code, `Tests.Harness/ModelEvalSurface`) and test instance launches (`toolset`/`tools`) choose their
+surface this way; no client filters a tool list.
 At runtime `McpToolsetControl(names, enabled)` calls `ToolsetService` -> `ToolSurfaceController.ApplyNames`, the only
 runtime writer of the collection; each entry is a tool, a class or a toolset name (in that precedence).
 `docs/generated/toolsets/<name>.txt` lists each shipped toolset's resolved tools. To make a tool reachable in

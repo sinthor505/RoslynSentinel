@@ -12,9 +12,9 @@ known recovery from that connection being down was running `build.ps1` — a ful
 build/test pass just to restart one process. This script manages that copy directly. `build.ps1`
 does not touch any HTTP server (its old refresh path was deleted 2026-10-09).
 
-For a throwaway HTTP instance with its own mode, tools and port, use
-`scripts/Launch-RoslynSentinelHttpServer.ps1` (parameters `-Mode`, `-Tools`, `-ExcludeTools`,
-`-Port`, `-Solution`, `-Configuration`, `-DryRun`). It builds the current source into
+For a throwaway HTTP instance with its own tool surface and port, use
+`scripts/Launch-RoslynSentinelHttpServer.ps1` (parameters `-ToolSet` (default `all`) or `-Tools` (exactly the
+named tools or classes), `-Port`, `-Solution`, `-Configuration`, `-DryRun`). It builds the current source into
 `bin-vscode\http-<port>-<timestamp>`, which does not match the stdio instance-folder pattern, and it
 never stops or deletes anything (stop it with `Stop-Process -Id <pid>`).
 
