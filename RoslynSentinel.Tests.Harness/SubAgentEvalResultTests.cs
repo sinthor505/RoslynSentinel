@@ -184,4 +184,49 @@ public class SubAgentEvalResultTests
 
         Assert.That(result.FirstFailedTestName, Is.Null);
     }
+
+    [Test]
+    public void ShapedBuildAndTestResults_GiveTheSameCounts()
+    {
+        // The single-data twins of the default-shape constants: the payload is under data, not successData.
+        const string shapedBuildSucceeded = """{"isError":false,"data":{"outcome":"Succeeded","errorCount":0,"warningCount":3}}""";
+        const string shapedBuildFailed = """{"isError":false,"data":{"outcome":"Failed","errorCount":4,"warningCount":0}}""";
+        const string shapedTests = """{"isError":false,"data":{"outcome":"TestsFailed","totalCount":12,"passedCount":10,"failedCount":2,"skippedCount":0}}""";
+
+        var fromDefault = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsJson, ["a/b.cs"]);
+        var fromShaped = SubAgentEvalResult.Build(Run(), shapedBuildSucceeded, shapedTests, ["a/b.cs"]);
+        var failedDefault = SubAgentEvalResult.Build(Run(), BuildFailedJson, testResultJson: null, []);
+        var failedShaped = SubAgentEvalResult.Build(Run(), shapedBuildFailed, testResultJson: null, []);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fromShaped.BuildSucceeded, Is.EqualTo(fromDefault.BuildSucceeded));
+            Assert.That(fromShaped.BuildErrorCount, Is.EqualTo(fromDefault.BuildErrorCount));
+            Assert.That(fromShaped.TestPassedCount, Is.EqualTo(fromDefault.TestPassedCount));
+            Assert.That(fromShaped.TestFailedCount, Is.EqualTo(fromDefault.TestFailedCount));
+            Assert.That(fromShaped.BuildSucceeded, Is.True);
+            Assert.That(fromShaped.TestPassedCount, Is.EqualTo(10));
+            Assert.That(fromShaped.TestFailedCount, Is.EqualTo(2));
+            Assert.That(failedShaped.BuildSucceeded, Is.EqualTo(failedDefault.BuildSucceeded));
+            Assert.That(failedShaped.BuildErrorCount, Is.EqualTo(failedDefault.BuildErrorCount));
+            Assert.That(failedShaped.BuildErrorCount, Is.EqualTo(4));
+        }
+    }
+
+    [Test]
+    public void ShapedFailedTestResults_ReportTheSameFailure()
+    {
+        const string shapedTestsWithFailure = """{"isError":false,"data":{"outcome":"TestsFailed","totalCount":12,"passedCount":11,"failedCount":1,"skippedCount":0,"results":[{"testName":"Ns.Suite.Adds_Fails","outcome":"Failed","duration":"00:00:00.1","errorMessage":"boom"}]}}""";
+
+        var fromDefault = SubAgentEvalResult.Build(Run(), BuildSucceededJson, TestsWithFailureJson, []);
+        var fromShaped = SubAgentEvalResult.Build(Run(), BuildSucceededJson, shapedTestsWithFailure, []);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fromShaped.TestFailedCount, Is.EqualTo(fromDefault.TestFailedCount));
+            Assert.That(fromShaped.TestPassedCount, Is.EqualTo(fromDefault.TestPassedCount));
+            Assert.That(fromShaped.FirstFailedTestName, Is.EqualTo(fromDefault.FirstFailedTestName));
+            Assert.That(fromShaped.FirstFailedTestName, Is.EqualTo("Ns.Suite.Adds_Fails"));
+        }
+    }
 }
