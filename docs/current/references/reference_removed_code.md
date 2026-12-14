@@ -32,6 +32,15 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ToolSurfaceControllerApplyTests (tests of ToolSurfaceController.ApplyToolset)
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.Tests.Server/ToolSurfaceControllerApplyTests.cs` (with the helpers `CreateController`, `MakeTool`,
+  `ToggleSet`)
+- Did: drove the enum toolset apply with fake tool factories; its three live behaviours moved to `ToolSurfaceFilterTests`.
+- Why removed: `ApplyToolset` is being deleted (plan_toolset_legacy_deletion, Step 3b).
+- Bring back if: never; the by-name path has its own fixtures.
+- Last commit containing it: 288ca064
+
 ### FactRenderDispatcher.AppendSentences and IErrorItemsEnvelope.WithErrorMessageRewritten
 - Removed: 2026-12-13
 - Was: `RoslynSentinel.Rendering/FactRenderDispatcher.cs`, `RoslynSentinel.Common/SentinelCallToolResult.cs`

@@ -73,7 +73,6 @@ public class ToolSurfaceControllerWiringTests
 
         toolsets.SetEnabled(new[] { GitRemoteTool }, true);
 
-        Assert.That(toolsets.EnabledToolSets, Is.EqualTo(controller.RuntimeToolSets));
         Assert.That(toolsets.DynamicToolNames, Is.EqualTo(controller.RuntimeToolNames));
     }
 

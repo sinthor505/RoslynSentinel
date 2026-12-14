@@ -20,6 +20,8 @@ public class ToolSurfaceFilterTests
 {
     private const string StartupName = "SurfaceFilterStartupProbe";
     private const string OptionalName = "SurfaceFilterOptionalProbe";
+    private const string OptionalTwoName = "SurfaceFilterOptionalProbeTwo";
+    private const string OptionalThreeName = "SurfaceFilterOptionalProbeThree";
     private const string LockedName = "SurfaceFilterLockedProbe";
 
     private static readonly string[] StartupNames = [StartupName, ToolSurfaceNames.StatusTool, ToolSurfaceNames.ControlTool];
@@ -39,6 +41,14 @@ public class ToolSurfaceFilterTests
         [McpServerTool(Name = LockedName)]
         [System.ComponentModel.Description("Test-only locked tool for the tool surface filter tests.")]
         public string Locked() => "locked";
+
+        [McpServerTool(Name = OptionalTwoName)]
+        [System.ComponentModel.Description("Test-only optional tool for the tool surface filter tests.")]
+        public string OptionalTwo() => "optional two";
+
+        [McpServerTool(Name = OptionalThreeName)]
+        [System.ComponentModel.Description("Test-only optional tool for the tool surface filter tests.")]
+        public string OptionalThree() => "optional three";
     }
 
     private sealed record Fixture(ToolSurfaceController Controller, McpServerPrimitiveCollection<McpServerTool> Collection, ToolSurfaceFilter Filter);
@@ -69,6 +79,14 @@ public class ToolSurfaceFilterTests
         return new Fixture(controller, collection, filter);
     }
 
+    private static void ToggleNames(ToolSurfaceController controller, IReadOnlyCollection<string> names)
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            controller.ApplyNames(names, enabled: i % 3 != 0);
+        }
+    }
+
     [Test]
     public void Enable_ServesNames_OneListChanged()
     {
@@ -80,6 +98,7 @@ public class ToolSurfaceFilterTests
 
         Assert.That(change.Changed, Is.True);
         Assert.That(change.AddedTools, Is.EqualTo(new[] { OptionalName }));
+        Assert.That(change.ActiveTools, Is.EquivalentTo(StartupNames.Append(OptionalName)));
         Assert.That(fixture.Collection.PrimitiveNames, Does.Contain(OptionalName));
         Assert.That(fixture.Filter.IsEnabled(OptionalName), Is.True);
         Assert.That(notifications, Is.EqualTo(1));
@@ -95,6 +114,7 @@ public class ToolSurfaceFilterTests
         Assert.That(change.Changed, Is.True);
         Assert.That(change.RemovedTools, Is.EqualTo(new[] { StartupName }));
         Assert.That(fixture.Collection.PrimitiveNames, Does.Not.Contain(StartupName));
+        Assert.That(fixture.Collection.PrimitiveNames, Is.EquivalentTo(new[] { ToolSurfaceNames.StatusTool, ToolSurfaceNames.ControlTool }));
         Assert.That(fixture.Filter.IsEnabled(StartupName), Is.False);
     }
 
@@ -143,12 +163,82 @@ public class ToolSurfaceFilterTests
         var fixture = CreateFixture();
 
         var first = fixture.Controller.ApplyNames(new[] { OptionalName }, true);
+        fixture.Collection.TryGetPrimitive(OptionalName, out var firstInstance);
+        var changedRaised = 0;
+        fixture.Collection.Changed += (_, _) => changedRaised++;
+
         var second = fixture.Controller.ApplyNames(new[] { OptionalName }, true);
 
         Assert.That(first.Changed, Is.True);
         Assert.That(second.Changed, Is.False);
         Assert.That(second.AddedTools, Is.Empty);
+        Assert.That(changedRaised, Is.Zero, "A repeated enable must not raise Changed.");
+        Assert.That(fixture.Collection.TryGetPrimitive(OptionalName, out var kept), Is.True);
+        Assert.That(kept, Is.SameAs(firstInstance));
         Assert.That(fixture.Collection.PrimitiveNames, Does.Contain(OptionalName));
+    }
+
+    [Test]
+    public void Enable_RaisesChangedOnce_WithLayerAlreadyUpdatedInTheHandler()
+    {
+        var fixture = CreateFixture();
+        var notifications = 0;
+        IReadOnlyCollection<string>? namesSeen = null;
+        fixture.Collection.Changed += (_, _) =>
+        {
+            notifications++;
+            namesSeen = fixture.Controller.RuntimeToolNames;
+        };
+
+        fixture.Controller.ApplyNames(new[] { OptionalName, OptionalTwoName }, true);
+
+        Assert.That(notifications, Is.EqualTo(1));
+        Assert.That(namesSeen, Is.EquivalentTo(new[] { OptionalName, OptionalTwoName }));
+    }
+
+    [Test]
+    public void NoCollection_ThrowsInvalidOperation()
+    {
+        var services = new ServiceCollection().BuildServiceProvider();
+        var registry = new ToolRegistry(services, new[] { new ToolSurfaceStartupRequest(new[] { typeof(SurfaceFilterProbeTools) }) });
+        var filter = new ToolSurfaceFilter(StartupNames, new[] { LockedName });
+        var controller = new ToolSurfaceController(Options.Create(new McpServerOptions()), registry: registry, filter: filter);
+
+        Assert.Throws<InvalidOperationException>(() => controller.ApplyNames(new[] { OptionalName }, true));
+        Assert.That(controller.RuntimeToolNames, Is.Empty);
+    }
+
+    [Test]
+    public async Task ConcurrentApplyAndRefresh_FinishesAndStaysConsistent()
+    {
+        var fixture = CreateFixture();
+        fixture.Controller.Refresh("startup");
+
+        var workers = new List<Task>
+        {
+            Task.Run(() => ToggleNames(fixture.Controller, new[] { OptionalName })),
+            Task.Run(() => ToggleNames(fixture.Controller, new[] { OptionalTwoName })),
+            Task.Run(() => ToggleNames(fixture.Controller, new[] { OptionalThreeName })),
+            Task.Run(() =>
+            {
+                for (var i = 0; i < 50; i++)
+                {
+                    fixture.Controller.Refresh("concurrent");
+                }
+            }),
+        };
+
+        var all = Task.WhenAll(workers);
+        var finished = await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(30)));
+        Assert.That(finished, Is.SameAs(all), "Concurrent applies and refreshes did not finish within 30 s.");
+        await all;
+
+        // Startup tools sit in the collection but not in RuntimeToolNames, so compare the runtime part only.
+        var liveRuntimeNames = fixture.Collection.PrimitiveNames
+            .Where(n => !StartupNames.Contains(n))
+            .OrderBy(n => n, StringComparer.Ordinal)
+            .ToList();
+        Assert.That(liveRuntimeNames, Is.EqualTo(fixture.Controller.RuntimeToolNames.ToList()));
     }
 
     [Test]

@@ -20,7 +20,8 @@ namespace RoslynSentinel.Tests.Server;
 public class ToolSurfaceControllerTests
 {
     private const string ClaudeLeanMode = "claude-lean";
-    private const string DeclarationsSet = "declarations";
+    private const string TestCategoriesSet = "testCategories";
+    private const string TagTool = "TagTestCategories";
 
     private sealed class Harness : IDisposable
     {
@@ -106,17 +107,16 @@ public class ToolSurfaceControllerTests
         var before = harness.Controller.Refresh("test").Version;
 
         // No explicit Refresh: the controller's Changed subscription must rebuild the snapshot itself.
-        harness.Toolsets.SetEnabled(ToolSetName.declarations, true);
+        harness.Toolsets.SetEnabled([TestCategoriesSet], true);
 
         var current = harness.Controller.Current;
         Assert.That(current.Version, Is.GreaterThan(before));
         Assert.That(current.Trigger, Is.EqualTo("toolCollectionChanged"));
-        Assert.That(current.EnabledToolSets, Does.Contain(DeclarationsSet));
 
-        var typedMember = current.Find("TypedMember");
-        Assert.That(typedMember, Is.Not.Null);
-        Assert.That(typedMember!.Origin, Is.EqualTo(ToolSurfaceOrigin.RuntimeToolset));
-        Assert.That(typedMember.ToolSet, Is.EqualTo(DeclarationsSet));
+        var tagTool = current.Find(TagTool);
+        Assert.That(tagTool, Is.Not.Null);
+        Assert.That(tagTool!.Origin, Is.EqualTo(ToolSurfaceOrigin.RuntimeToolset));
+        Assert.That(tagTool.ToolSet, Is.EqualTo(TestCategoriesSet));
     }
 
     [Test]
@@ -124,15 +124,14 @@ public class ToolSurfaceControllerTests
     {
         using var harness = BuildHarness();
         harness.Controller.Refresh("test");
-        harness.Toolsets.SetEnabled(ToolSetName.declarations, true);
+        harness.Toolsets.SetEnabled([TestCategoriesSet], true);
         var enabledVersion = harness.Controller.Current.Version;
 
-        harness.Toolsets.SetEnabled(ToolSetName.declarations, false);
+        harness.Toolsets.SetEnabled([TestCategoriesSet], false);
 
         var current = harness.Controller.Current;
         Assert.That(current.Version, Is.GreaterThan(enabledVersion));
-        Assert.That(current.EnabledToolSets, Does.Not.Contain(DeclarationsSet));
-        Assert.That(current.IsExposed("TypedMember"), Is.False);
+        Assert.That(current.IsExposed(TagTool), Is.False);
     }
 
     [Test]

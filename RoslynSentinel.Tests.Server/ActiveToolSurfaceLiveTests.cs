@@ -45,22 +45,6 @@ public class ActiveToolSurfaceLiveTests
     }
 
     [Test]
-    public void ToolsetEnable_MakesItsToolsCallable_DisableRevokes()
-    {
-        using var host = BuildHost();
-        var surface = host.Services.GetRequiredService<ActiveToolSurface>();
-        var toolsets = host.Services.GetRequiredService<ToolsetService>();
-        host.Services.GetRequiredService<ToolSurfaceController>().Refresh("test");
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "claude-lean does not serve it at startup");
-
-        toolsets.SetEnabled(ToolSetName.projectAdmin, true);
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.True, "the enabled toolset's tool is callable");
-
-        toolsets.SetEnabled(ToolSetName.projectAdmin, false);
-        Assert.That(surface.IsCallable(ListSolutionItemsTool), Is.False, "disabling the set revokes it");
-    }
-
-    [Test]
     public void ToolsetEnableByName_MakesTheToolCallable_LiveFilterFollowsTheChange()
     {
         // Names overload: the change goes through ToolSurfaceController.ApplyNames and the live ToolSurfaceFilter, which
