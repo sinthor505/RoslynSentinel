@@ -10,8 +10,8 @@ namespace RoslynSentinel.Tools.Basic;
 /// <summary>
 /// <c>ParameterEditTool</c>: one tool for adding, removing or viewing parameters, merging MethodSignatureTool and
 /// ConstructorParameterTool behind a closed <see cref="ParameterEditOperation"/> enum.
-/// Opt-in and additive: exposed only in claude-lean, through the <c>declarations</c> toolset
-/// (see ToolsetCatalog and ServiceRegistrationExtensionsBasic); the two original tools are untouched and stay
+/// Opt-in and additive: exposed only in claude-lean, off until McpToolsetControlTool enables it
+/// (see ServiceRegistrationExtensionsBasic); the two original tools are untouched and stay
 /// available in the other modes. Each operation delegates to the same Service method its original tool calls, so
 /// behavior is identical. proposal_reduce_tool_schema_token_cost.md, Step 4a.
 /// </summary>

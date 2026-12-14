@@ -4,16 +4,16 @@
 
 | Class | Tool name | Modes | Breaker | Summary |
 |-------|-----------|-------|---------|---------|
-| AdvancedRefactoringTools | ConvertAnonymousToNamed | Claude, claude-lean (on demand), Refactor | - | Converts the first anonymous object creation in a file into a named class declaration. |
-| AdvancedRefactoringTools | ExtractMembers | Claude, claude-lean (on demand), Refactor | - | Extracts class members into a new interface or partial class (newType=superclass is not implemented). |
-| AdvancedRefactoringTools | Inline | Claude, claude-lean (on demand), Refactor | - | Inlines a symbol by replacing all usages with its definition. |
-| AdvancedRefactoringTools | InlineClass | Claude, claude-lean (on demand), Refactor | - | Merges a source class's members into a target class and removes the source declaration. |
-| AdvancedRefactoringTools | Introduce | Claude, claude-lean (on demand), Refactor | - | Introduces a named local variable, field, parameter, or constant from an expression. |
-| AdvancedRefactoringTools | IntroduceParameterObject | Claude, claude-lean (on demand), Refactor | - | Encapsulates method parameters into a new C# 12 record type; call sites need manual follow-up (flagged with TODO). |
-| AdvancedRefactoringTools | InvertAssignments | Claude, claude-lean (on demand), Refactor | - | Swaps left and right sides of all assignment statements within a range. |
-| AdvancedRefactoringTools | MoveType | Claude, claude-lean (on demand), Refactor | - | Moves a type to its own file, or a nested type out to its containing namespace. |
-| AdvancedRefactoringTools | SyncInterface | Claude, claude-lean (on demand), Refactor | - | Generates stub implementations, syncs missing members into an interface, or verifies implementation coverage. |
-| AdvancedRefactoringTools | WrapRange | Claude, claude-lean (on demand), Refactor | - | Wraps a line range or snippet in a try/catch, using, or #region block. |
+| AdvancedRefactoringTools | ConvertAnonymousToNamed | Claude, Refactor | - | Converts the first anonymous object creation in a file into a named class declaration. |
+| AdvancedRefactoringTools | ExtractMembers | Claude, Refactor | - | Extracts class members into a new interface or partial class (newType=superclass is not implemented). |
+| AdvancedRefactoringTools | Inline | Claude, Refactor | - | Inlines a symbol by replacing all usages with its definition. |
+| AdvancedRefactoringTools | InlineClass | Claude, Refactor | - | Merges a source class's members into a target class and removes the source declaration. |
+| AdvancedRefactoringTools | Introduce | Claude, Refactor | - | Introduces a named local variable, field, parameter, or constant from an expression. |
+| AdvancedRefactoringTools | IntroduceParameterObject | Claude, Refactor | - | Encapsulates method parameters into a new C# 12 record type; call sites need manual follow-up (flagged with TODO). |
+| AdvancedRefactoringTools | InvertAssignments | Claude, Refactor | - | Swaps left and right sides of all assignment statements within a range. |
+| AdvancedRefactoringTools | MoveType | Claude, Refactor | - | Moves a type to its own file, or a nested type out to its containing namespace. |
+| AdvancedRefactoringTools | SyncInterface | Claude, Refactor | - | Generates stub implementations, syncs missing members into an interface, or verifies implementation coverage. |
+| AdvancedRefactoringTools | WrapRange | Claude, Refactor | - | Wraps a line range or snippet in a try/catch, using, or #region block. |
 | AsyncifyTools | AddCancellationToken | Asyncify | - | Adds a CancellationToken parameter to async methods that lack one, in the specified files. |
 | AsyncifyTools | Asyncify | Asyncify | - | Full-workflow macro: runs the complete async-migration bridge path (extract event handler bodies, flag candidates,... |
 | AsyncifyTools | AsyncifyLoop | Asyncify | - | Debug and test harness: runs Asyncify in a loop until the workflow converges (Succeeded=0 and Failed=0), the circuit... |
@@ -53,7 +53,7 @@
 | ScanTools | ScanBreakingChanges | Intelligence | - | Compares a captured API baseline against current code and reports breaking changes. |
 | ScanTools | ScanDuplicateBlocksInClass | Intelligence | - | Finds duplicate statement sequences within a single class's methods via structural hashing. |
 | SubAgentEvalTools | SubAgentEval | SubAgentEval | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
-| SubAgentTools | SubAgent | claude-lean (on demand), SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
+| SubAgentTools | SubAgent | SubAgent | - | Runs a prompt against a real model on a model host in a fresh, worktree-isolated copy of the repo (branched from... |
 
 ## RoslynSentinel.Tools.Basic
 
@@ -61,23 +61,23 @@
 |-------|-----------|-------|---------|---------|
 | AdminTools | ExternalFileDrift | Admin, Claude, claude-lean | Allowed | Inspect and clear external file drift: a tracked file changed on disk outside this server. |
 | AdminTools | McpServerControl | Admin, Claude, claude-lean | - | Operator control. |
-| CoreRefactoringTools | ChangeNamespace | Claude, claude-lean (on demand), Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
+| CoreRefactoringTools | ChangeNamespace | Claude, Refactor | - | Changes the namespace of a file's types (a folder: every .cs under it, subfolders included, no globs): moves the... |
 | CoreRefactoringTools | ChangeSignature | Claude, claude-lean, Refactor | - | Reorders, adds, removes or renames method parameters and updates all call sites and every override and interface... |
-| CoreRefactoringTools | ExtractClassWithForwarders | Claude, claude-lean (on demand), Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
-| CoreRefactoringTools | MoveAllTypesToFiles | Claude, claude-lean (on demand), Refactor | - | Moves secondary types out of a file into their own files. |
+| CoreRefactoringTools | ExtractClassWithForwarders | Claude, Refactor | - | Extracts methods of a class into a new class and leaves forwarders in the source, keeping its public surface. |
+| CoreRefactoringTools | MoveAllTypesToFiles | Claude, Refactor | - | Moves secondary types out of a file into their own files. |
 | CoreRefactoringTools | MoveMember | Claude, claude-lean, Refactor | - | Moves methods/properties/fields from one class to another as a single atomic change, rewriting call sites. |
-| CoreRefactoringTools | RetargetForwarderCallers | Claude, claude-lean (on demand), Refactor | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
-| DeclarationTools | Declaration | claude-lean (on demand) | - | Changes a declaration's modifier, accessibility, attribute or base type. |
-| DocumentationTools | ProjectDoc | Claude, claude-lean (on demand), Workspace | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
+| CoreRefactoringTools | RetargetForwarderCallers | Claude, Refactor | - | Retargets the callers of a class's forwarder methods onto the engine each forwarder delegates to. |
+| DeclarationTools | Declaration |  | - | Changes a declaration's modifier, accessibility, attribute or base type. |
+| DocumentationTools | ProjectDoc | Claude, Workspace | - | Reads, writes, appends, lists project doc files under docs/; trailers/validate/close reconcile docs with... |
 | EditSnippetsTools | EditSnippets | EditSnippetsExperiment | - | Replaces text blocks in one or more files as one atomic change. |
-| GitRemoteTools | GitRemote | Claude, claude-lean (on demand), Workspace | - | Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the... |
+| GitRemoteTools | GitRemote | Claude, Workspace | - | Git branch, checkout, push, fetch, pull, tag, stash, worktree and config. status, log, diff, commit, stage and the... |
 | GitTools | Git | Claude, claude-lean, Workspace | Allowed | Unified git tool. |
-| NamedArgumentsTools | NamedArguments | claude-lean (on demand), NamedArguments | - | Convert positional call arguments to named arguments (M(1, 2) -> M(a: 1, b: 2)) using the compiler's binding, for... |
-| ParameterEditTools | ParameterEdit | claude-lean (on demand) | - | Add, remove, or view parameters of a method (operation method, any method) or of a class's DI constructor (operation... |
-| QualifyCrefsTools | QualifyCrefs | claude-lean (on demand), QualifyCrefs | - | Qualify bare member crefs in XML doc comments: rewrites a bare member cref such as <see cref="Foo"/> to its qualified... |
-| RefactoringExtractionDocsTools | ExtractLocalVariable | Claude, claude-lean (on demand), Refactor, RefactorExtractionDocs | - | Extracts an inline expression into a named local variable declaration. exactExpressionText must be the WHOLE... |
-| RefactoringExtractionDocsTools | ExtractMethod | Claude, claude-lean (on demand), Refactor, RefactorExtractionDocs | - | Extracts selected statements into a new method with the return type inferred from the selection. |
-| RefactoringExtractionDocsTools | SummaryComment | Claude, claude-lean (on demand), Refactor, RefactorExtractionDocs | - | Add, remove, or view a /// <summary> XML doc comment on a type or member. |
+| NamedArgumentsTools | NamedArguments | NamedArguments | - | Convert positional call arguments to named arguments (M(1, 2) -> M(a: 1, b: 2)) using the compiler's binding, for... |
+| ParameterEditTools | ParameterEdit |  | - | Add, remove, or view parameters of a method (operation method, any method) or of a class's DI constructor (operation... |
+| QualifyCrefsTools | QualifyCrefs | QualifyCrefs | - | Qualify bare member crefs in XML doc comments: rewrites a bare member cref such as <see cref="Foo"/> to its qualified... |
+| RefactoringExtractionDocsTools | ExtractLocalVariable | Claude, Refactor, RefactorExtractionDocs | - | Extracts an inline expression into a named local variable declaration. exactExpressionText must be the WHOLE... |
+| RefactoringExtractionDocsTools | ExtractMethod | Claude, Refactor, RefactorExtractionDocs | - | Extracts selected statements into a new method with the return type inferred from the selection. |
+| RefactoringExtractionDocsTools | SummaryComment | Claude, Refactor, RefactorExtractionDocs | - | Add, remove, or view a /// <summary> XML doc comment on a type or member. |
 | RefactoringExtractionDocsTools | UsingDirective | Claude, claude-lean, Refactor, RefactorExtractionDocs | - | Add, remove, or view using directives in a file. |
 | RefactoringSignatureTools | ChangeAccessibility | Claude, Refactor, RefactorSignature | - | Sets the accessibility of a type or member to the given level, replacing whatever is present. |
 | RefactoringSignatureTools | ConstructorParameter | Claude, Refactor, RefactorSignature | - | Add, remove, or view DI constructor parameters on a class. |
@@ -86,51 +86,51 @@
 | RefactoringStructuralTools | Member | Claude, claude-lean, Refactor, RefactoringStructural | - | Add, remove, replace, or view a raw source member, or add a brand-new top-level type. |
 | RefactoringStructuralTools | ModifyAttribute | Claude, Refactor, RefactoringStructural | - | Adds, replaces, or removes an [Attribute] on a type or member. |
 | RefactoringStructuralTools | ModifyBaseType | Claude, Refactor, RefactoringStructural | - | Adds or removes a base type or interface from a type declaration. |
-| RefactoringStructuralTools | ModifyEnum | Claude, claude-lean (on demand), Refactor, RefactoringStructural | - | Replaces an enum's complete member list in one operation. |
+| RefactoringStructuralTools | ModifyEnum | Claude, Refactor, RefactoringStructural | - | Replaces an enum's complete member list in one operation. |
 | RefactoringStructuralTools | ModifyModifier | Claude, Refactor, RefactoringStructural | - | Adds or removes a non-accessibility modifier keyword (use ChangeAccessibility for private/public/etc.,... |
-| RefactoringStructuralTools | SyncTypeAndFilename | Claude, claude-lean (on demand), Refactor, RefactoringStructural | - | Synchronizes the filename to match a type declared in the file. |
+| RefactoringStructuralTools | SyncTypeAndFilename | Claude, Refactor, RefactoringStructural | - | Synchronizes the filename to match a type declared in the file. |
 | SemanticFindReplaceTools | SemanticFindReplace | claude-lean, SemanticFindReplace | - | Semantic (compiler-aware, not text) find-replace. invertBoolean renames a bool property or field and inverts its... |
 | ServerStatusTools | McpServerStatus | always on | Allowed | Diagnostic snapshot: server build identity (serverVersion, serverBuildTimeUtc, serverBinaryPath, serverPid, buildSha,... |
-| SymbolNavigationTools | GetTypeInfo | Claude, claude-lean (on demand), SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
+| SymbolNavigationTools | GetTypeInfo | Claude, SymbolNavigation, Workspace | - | Returns type information for a type you already know the name of - hierarchy, members, or both. |
 | SymbolNavigationTools | InspectSymbol | Claude, claude-lean, SymbolNavigation, Workspace | - | Inspects a symbol in depth. |
 | SymbolNavigationTools | LocateSymbol | Claude, SymbolNavigation, Workspace | - | Locates declaration sites for a symbol by name. |
 | SymbolRelationshipTools | FindReferences | Claude, SymbolRelationship, Workspace | - | Finds call sites and/or implementations for a symbol (single-level, flat lookup). |
-| SymbolRelationshipTools | GetBestInsertionPoint | Claude, claude-lean (on demand), SymbolRelationship, Workspace | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
-| SymbolRelationshipTools | PreviewRenameImpact | Claude, claude-lean (on demand), SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
-| SymbolRelationshipTools | QuerySymbolRelationships | Claude, claude-lean (on demand), SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
-| TestCategoryTaggingTools | TagTestCategories | claude-lean (on demand), TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
+| SymbolRelationshipTools | GetBestInsertionPoint | Claude, SymbolRelationship, Workspace | - | Returns the best 1-based line number for inserting a new member in a type, following standard C# ordering (fields ->... |
+| SymbolRelationshipTools | PreviewRenameImpact | Claude, SymbolRelationship, Workspace | - | Previews the impact of renaming a symbol across the solution without applying changes. |
+| SymbolRelationshipTools | QuerySymbolRelationships | Claude, SymbolRelationship, Workspace | - | Queries type-relationship facts by name: implementors of an interface, attribute usages, object-creation sites,... |
+| TestCategoryTaggingTools | TagTestCategories | TestCategories | - | Plan test-category attributes: for every test method, find the production types it references (semantic model: calls,... |
 | ToolsetControlTools | McpToolsetControl | claude-lean | - | Enables or disables tools on this server's surface by tool, class or toolset name; McpServerStatus(toolListing:... |
-| TypedMemberTools | TypedMember | Claude, claude-lean (on demand), Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
-| TypePlacementTools | SuggestTypePlacement | claude-lean (on demand), TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
-| TypePlacementTools | TypeConsumers | claude-lean (on demand), TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
-| WholeFileWriteTools | ApplyDiff | Claude, claude-lean (on demand), WholeFileWrite | - | Applies or validates a change set as either full file contents (changesetFormat=files) or a unified diff... |
-| WholeFileWriteTools | ApplyUnifiedDiff | Claude, claude-lean (on demand), WholeFileWrite | - | Applies or validates a unified diff against a single file; mismatched hunk lines are re-anchored nearby. |
+| TypedMemberTools | TypedMember | Claude, Refactor, RefactoringStructural | - | Generates a typed property or field in an existing type. |
+| TypePlacementTools | SuggestTypePlacement | TypePlacement, Workspace | - | Given projects that share a type, returns the narrowest project(s) every listed project sees, from the project... |
+| TypePlacementTools | TypeConsumers | TypePlacement, Workspace | - | Finds the consumers of each type declared in a project and suggests where each type belongs. |
+| WholeFileWriteTools | ApplyDiff | Claude, WholeFileWrite | - | Applies or validates a change set as either full file contents (changesetFormat=files) or a unified diff... |
+| WholeFileWriteTools | ApplyUnifiedDiff | Claude, WholeFileWrite | - | Applies or validates a unified diff against a single file; mismatched hunk lines are re-anchored nearby. |
 | WholeFileWriteTools | DeleteFile | Claude, claude-lean, WholeFileWrite | - | Deletes a file from disk; fails if it doesn't exist. |
 | WholeFileWriteTools | MoveFile | Claude, claude-lean, WholeFileWrite | - | Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and... |
 | WholeFileWriteTools | WriteFile | Claude, claude-lean, WholeFileWrite | - | Writes a whole file to disk, creating or overwriting it. |
 | WorkspaceReadNavigationTools | GetFileOutline | Claude, claude-lean, Workspace, WorkspaceReadNav | Allowed | Returns a structural outline of a file: types with their members, 1-based line ranges, and signature/contextSnippet... |
 | WorkspaceReadNavigationTools | GetLargeResult | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved,... |
 | WorkspaceReadNavigationTools | GetMethodSource | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Returns a method's or constructor's full source text and attributes. |
-| WorkspaceReadNavigationTools | GetOperationDetail | Claude, claude-lean (on demand), Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
+| WorkspaceReadNavigationTools | GetOperationDetail | Claude, Workspace, WorkspaceReadNav | Allowed | Returns a filtered, paged slice of an operation result blob by changeId. |
 | WorkspaceReadNavigationTools | ListAll | Claude, Workspace, WorkspaceReadNav | Allowed | Lists every declared symbol in the loaded solution with file, kind, name, container, and line range. |
 | WorkspaceReadNavigationTools | Search | Claude, claude-lean, Workspace, WorkspaceReadNav | - | Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob). symbol: declaration... |
-| WorkspaceTools | AnalyzerRules | Claude, claude-lean (on demand), Workspace | - | Queries or updates analyzer rules that produce findings. |
+| WorkspaceTools | AnalyzerRules | Claude, Workspace | - | Queries or updates analyzer rules that produce findings. |
 | WorkspaceTools | Build | Claude, claude-lean, Workspace | - | Compiles the solution. level=quickBuild: in-memory Roslyn diagnostics (fast). |
 | WorkspaceTools | CreateFile | Claude, claude-lean, Workspace | - | Creates a new file; fails if it already exists (never overwrites). |
-| WorkspaceTools | CreateProject | Claude, claude-lean (on demand), Workspace | - | Creates a new project and adds it to the loaded solution. |
-| WorkspaceTools | DeleteUnusedSymbol | Claude, claude-lean (on demand), Workspace | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
+| WorkspaceTools | CreateProject | Claude, Workspace | - | Creates a new project and adds it to the loaded solution. |
+| WorkspaceTools | DeleteUnusedSymbol | Claude, Workspace | - | Deletes a symbol only if it has zero usages anywhere in the codebase. |
 | WorkspaceTools | GetDiagnostics | Claude, claude-lean, Workspace | - | Gets compiler diagnostics for a file, project, or the whole solution. |
-| WorkspaceTools | GetWorkspaceHealth | Claude, claude-lean (on demand), Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
-| WorkspaceTools | ListProjectFrameworkTargets | Claude, claude-lean (on demand), Workspace | - | Returns each project's TargetFramework value. |
-| WorkspaceTools | ListSolutionItems | Claude, claude-lean (on demand), Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
-| WorkspaceTools | ListWorkspaceSolutions | Claude, claude-lean (on demand), Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
+| WorkspaceTools | GetWorkspaceHealth | Claude, Workspace | Allowed | Reports live workspace/solution health: loaded state, project/document counts, and staleness. |
+| WorkspaceTools | ListProjectFrameworkTargets | Claude, Workspace | - | Returns each project's TargetFramework value. |
+| WorkspaceTools | ListSolutionItems | Claude, Workspace | Allowed | Lists projects, files, dependencies, or solution-folder items in the loaded solution. |
+| WorkspaceTools | ListWorkspaceSolutions | Claude, Workspace | - | Lists .sln/.slnx files under a directory, for use with LoadSolution. |
 | WorkspaceTools | LoadSolution | Claude, claude-lean, Workspace | - | Loads a .NET solution into memory; required before any tool that needs a loaded solution. |
 | WorkspaceTools | ReadFile | Claude, claude-lean, Workspace | Allowed | Returns a file's raw text verbatim, or a 1-based line-range slice via startLine/endLine. |
 | WorkspaceTools | ReplaceRange | Claude, claude-lean, Workspace | - | Replaces or deletes the block of whole lines from firstLineText through lastLineText. |
 | WorkspaceTools | ReplaceSnippet | Claude, claude-lean, Workspace | - | Replaces one text block with another in a file, for small localized edits. |
-| WorkspaceTools | RetryFailedChanges | Claude, claude-lean (on demand), Workspace | - | Retries failed file writes using server-cached content. |
+| WorkspaceTools | RetryFailedChanges | Claude, Workspace | - | Retries failed file writes using server-cached content. |
 | WorkspaceTools | RunTest | Claude, claude-lean, Workspace | - | Runs `dotnet test` on the solution or one project. |
-| WorkspaceTools | SplitProjectByFolder | Claude, claude-lean (on demand), Workspace | - | Moves all files under a folder from one project to a new target project, preserving structure. |
+| WorkspaceTools | SplitProjectByFolder | Claude, Workspace | - | Moves all files under a folder from one project to a new target project, preserving structure. |
 | WorkspaceTools | UndoChange | Claude, claude-lean, Workspace | - | Reverts files from a previous apply back to their pre-apply state. |
 
 ## RoslynSentinel.Tools.Experimental

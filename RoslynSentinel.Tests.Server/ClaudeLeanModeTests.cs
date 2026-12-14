@@ -107,7 +107,7 @@ public class ClaudeLeanModeTests
     [Test]
     public async Task ClaudeLean_ExposesExactlyTheCoreTools()
     {
-        // SubAgent is on demand via the modelEval toolset.
+        // SubAgent is on demand: McpToolsetControl enables it.
         var expected = CoreTools;
         var names = await ListToolNamesAsync("claude-lean");
 
@@ -242,7 +242,7 @@ public class ClaudeLeanModeTests
         Assert.That(classes, Does.Contain("SemanticFindReplaceTools"));
         Assert.That(classes, Does.Contain("NamedArgumentsTools"));
         Assert.That(classes, Does.Contain("TestCategoryTaggingTools"));
-        Assert.That(classes, Does.Contain("SubAgentTools")); // on demand via the modelEval toolset
+        Assert.That(classes, Does.Contain("SubAgentTools")); // its tool is on demand
         Assert.That(classes.Count(name => name == "SubAgentTools"), Is.EqualTo(1), "SubAgentTools must appear exactly once in the claude-lean resolution");
         // ChangeSignature (core) is declared on AdvancedRefactoringTools; the per-tool allow-list hides its other tools.
         Assert.That(classes, Does.Contain("AdvancedRefactoringTools"));

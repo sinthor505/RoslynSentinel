@@ -49,7 +49,7 @@ public static class ToolClassRegistry
     /// <summary>
     /// The MCP tool names the <see cref="ClaudeLeanMode"/> mode exposes: the proposal's Core set minus
     /// FindReferencesTool and LocateSymbolTool (reachable via Search mode: references and mode: symbol, which saves
-    /// their schema tokens) plus McpToolsetControlTool, which switches the on-demand toolsets (<see cref="ToolsetCatalog"/>) at runtime. SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective and GetDiagnostics are core tools too.
+    /// their schema tokens) plus McpToolsetControlTool, which switches the other tools on and off at runtime. SemanticFindReplace, InspectSymbol, MoveMember, UsingDirective and GetDiagnostics are core tools too.
     /// McpServerStatusTool is declared by ServerStatusTools, which is registered outside the class
     /// registry, and passes through the same allow-list.
     /// </summary>
@@ -60,14 +60,14 @@ public static class ToolClassRegistry
             "Build", "RunTest", "Git", "ReplaceSnippet", "ReplaceRange", "Member",
             "RenameSymbol", "ChangeSignature", "CreateFile", "DeleteFile", "MoveFile", "WriteFile",
             "UndoChange", "McpServerControl", "McpServerStatus", "ExternalFileDrift", "SemanticFindReplace", "InspectSymbol", "MoveMember", "UsingDirective", "GetDiagnostics",
-            ToolsetCatalog.ControlToolName,
+            ToolSurfaceNames.ControlTool,
         ],
         StringComparer.Ordinal);
 
     /// <summary>
-    /// Tool classes that declare at least one <see cref="ClaudeLeanToolNames"/> tool, including SubAgentTools (its SubAgent tool is on demand via the modelEval toolset),
-    /// DeclarationTools, ParameterEditTools and SemanticFindReplaceTools, whose DeclarationTool and ParameterEditTool are on-demand only (the declarations toolset adds them) while SemanticFindReplaceTool is a core tool: the allow-list keeps
-    /// them out of the startup surface and the <c>declarations</c> toolset adds them. Listed here so the class exists in claude-lean and McpServerStatusTool can name its mode.
+    /// Tool classes that declare at least one <see cref="ClaudeLeanToolNames"/> tool, including SubAgentTools (its SubAgent tool is off until McpToolsetControlTool enables it),
+    /// DeclarationTools, ParameterEditTools and SemanticFindReplaceTools, whose DeclarationTool and ParameterEditTool are on-demand only while SemanticFindReplaceTool is a core tool: the allow-list keeps
+    /// them out of the startup surface and McpToolsetControlTool adds them. Listed here so the class exists in claude-lean and McpServerStatusTool can name its mode.
     /// CoreRefactoringTools contributes ChangeSignature and MoveMember to the core set (MoveAllTypesToFiles stays on demand); AdvancedRefactoringTools' tools all stay on demand (the allow-list filters them out).
     /// </summary>
     private static readonly string[] ClaudeLeanToolClasses =

@@ -209,20 +209,18 @@ public class ArchitectureDocFreshnessTests
 
         // Core allow-list tool: plain claude-lean, other class modes untouched.
         Assert.That(build, Does.Contain(ArchitectureDocGenerator.ClaudeLeanCoreLabel));
-        Assert.That(build, Does.Not.Contain(ArchitectureDocGenerator.ClaudeLeanOnDemandLabel));
         Assert.That(build, Does.Contain("Workspace"));
 
-        // Same class as BuildTool, but not on the allow-list and in no toolset: the class is loaded, the tool is hidden.
+        // Same class as BuildTool, but not on the allow-list: the class is loaded, the tool is hidden.
         Assert.That(listAll!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
         Assert.That(listAll, Does.Contain("Workspace"));
 
         // Advanced tool outside the allow-list.
         Assert.That(bridge!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
 
-        // Toolset members: on-demand marker only.
-        Assert.That(parameterEdit, Does.Contain(ArchitectureDocGenerator.ClaudeLeanOnDemandLabel));
-        Assert.That(parameterEdit, Does.Not.Contain(ArchitectureDocGenerator.ClaudeLeanCoreLabel));
-        Assert.That(modifyEnum, Does.Contain(ArchitectureDocGenerator.ClaudeLeanOnDemandLabel));
+        // Tools enabled only on demand carry no claude-lean entry.
+        Assert.That(parameterEdit!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
+        Assert.That(modifyEnum!.Any(mode => mode.StartsWith("claude-lean", StringComparison.Ordinal)), Is.False);
         Assert.That(modifyEnum, Does.Contain("Refactor"));
     }
 

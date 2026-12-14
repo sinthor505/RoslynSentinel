@@ -20,9 +20,6 @@ public static class ArchitectureDocGenerator
     /// <summary>Modes-cell label for a tool on the claude-lean core allow-list.</summary>
     public const string ClaudeLeanCoreLabel = "claude-lean";
 
-    /// <summary>Modes-cell label for a tool in a ToolsetCatalog toolset (hidden until McpToolsetControlTool enables it).</summary>
-    public const string ClaudeLeanOnDemandLabel = "claude-lean (on demand)";
-
     /// <summary>
     /// Generates the tools architecture markdown table by scanning loaded tool assemblies.
     /// </summary>
@@ -183,7 +180,7 @@ public static class ArchitectureDocGenerator
                     
                     // ServerStatusTools is not in ToolClassRegistry (always on, registered explicitly), so it has no class-to-modes entry.
                     var modes = classToModes.TryGetValue(toolType.Name, out var m) 
-                        ? ResolvePerToolModes(toolType.Name, toolName, m) 
+                        ? ResolvePerToolModes(toolName, m) 
                         : toolType == typeof(ServerStatusTools) ? new List<string> { "always on" } : new List<string>();
                     
                     var breakerAttr = method.GetCustomAttribute<UnrecoverableBreakerAttribute>();
@@ -213,11 +210,10 @@ public static class ArchitectureDocGenerator
     /// <summary>
     /// Turns a class's mode list into the per-tool Modes cell. Every mode except claude-lean applies to the
     /// whole class. claude-lean is per tool: "claude-lean" when the tool is on
-    /// <see cref="ToolClassRegistry.ClaudeLeanToolNames"/> (core, always exposed), "claude-lean (on demand)"
-    /// when it belongs to a <see cref="ToolsetCatalog"/> toolset (exposed after McpToolsetControlTool), and no
-    /// claude-lean entry otherwise, because the allow-list hides it even though its class is loaded.
+    /// <see cref="ToolClassRegistry.ClaudeLeanToolNames"/> (core, always exposed), and no claude-lean entry
+    /// otherwise, because the allow-list hides it even though its class is loaded.
     /// </summary>
-    private static List<string> ResolvePerToolModes(string className, string toolName, IEnumerable<string> classModes)
+    private static List<string> ResolvePerToolModes(string toolName, IEnumerable<string> classModes)
     {
         var modes = classModes.ToList();
         var classInClaudeLean = modes.Contains(ToolClassRegistry.ClaudeLeanMode, StringComparer.OrdinalIgnoreCase);
@@ -226,11 +222,6 @@ public static class ArchitectureDocGenerator
         if (classInClaudeLean && ToolClassRegistry.ClaudeLeanToolNames.Contains(toolName))
         {
             modes.Add(ClaudeLeanCoreLabel);
-        }
-        else if (ToolsetCatalog.AllToolNames.Contains(toolName)
-                 && (classInClaudeLean || ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains(className)))
-        {
-            modes.Add(ClaudeLeanOnDemandLabel);
         }
 
         return modes.OrderBy(x => x).ToList();

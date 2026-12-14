@@ -32,6 +32,16 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ToolSetName, ToolsetCatalog and the "claude-lean (on demand)" doc label
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.Common/ToolsetCatalog.cs` (the enum and the static class);
+  `ArchitectureDocGenerator.ClaudeLeanOnDemandLabel`
+- Did: listed the tools of each enum toolset with a summary and parsed toolset names; the label marked those tools in
+  the generated tool table.
+- Why removed: toolsets are JSON files and no code reads the enum (plan_toolset_legacy_deletion, Step 5, D1).
+- Bring back if: never; the toolsets are JSON files.
+- Last commit containing it: 9007815d
+
 ### Enum toolset API (`ToolSetName`-based switching and its runtime layer)
 - Removed: 2026-12-14
 - Was: in `RoslynSentinel.Common`: `ToolsetService.SetEnabled(ToolSetName, bool)`, `ToolsetChange`, `EnabledToolSets`,

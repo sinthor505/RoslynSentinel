@@ -58,7 +58,6 @@ RoslynSentinel.Common/ToolSurface/ToolSurfaceController.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceSnapshot.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupPopulation.cs
 RoslynSentinel.Common/ToolSurface/ToolSurfaceStartupRequest.cs
-RoslynSentinel.Common/ToolsetCatalog.cs
 RoslynSentinel.Common/ToolsetService.cs
 RoslynSentinel.Common/WirePathOptions.cs
 RoslynSentinel.Common/WirePathRewriter.cs
