@@ -301,12 +301,13 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// keys never reach the echo or the argument validator and every other filter can read the context; it never refuses.
     /// ToolCallTranscript sits third, right inside the echo filter and outside telemetry, so it sees the final response and the
     /// corrected IsError of every path (it wraps argument validation, the breakers and ToolError) with the call id already assigned.
-    /// ToolTelemetry sits fourth, right inside the transcript filter, so it wraps every filter that can refuse: argument validation
+    /// ResponseEmit sits fourth, right inside the transcript filter; it writes the transport, halt and stale stamps those stages record.
+    /// ToolTelemetry sits fifth, right inside ResponseEmit, so it wraps every filter that can refuse: argument validation
     /// and the breakers (which refuse without calling next), and ToolError, which copies the body's isError onto
     /// CallToolResult.IsError before the telemetry filter reads it. What each filter does, and how they fit with the result
     /// marshaller: docs/current/references/reference_tool_response_pipeline.md.
     /// The transport stamp filter (see <see cref="StampStages.CreateTransportStampFilter"/>) sits outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so it covers the refusal bodies LoopLatch rebuilds, and appends workspaceVersion,
-    /// isServerBinaryStale and launchWarning to every JSON object body.
+    /// isServerBinaryStale and launchWarning to every JSON object body (written by ResponseEmit).
     /// The error-policy entry (see <see cref="RecordStages.CreateErrorPolicyFilter"/>) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
     // TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
@@ -317,13 +318,15 @@ public static class RoslynSentinelServiceExtensionsBasic
         new("AgentIdentity", RecordStages.CreateAgentIdentityFilter()),
         new("ToolCallEcho", StampStages.CreateToolCallEchoFilter()),
         new("ToolCallTranscript", RecordStages.CreateToolCallTranscriptFilter()),
+        // Fourth: writes what TransportStamp, HaltStamp and WorkspaceStaleStamp recorded, so the transcript and echo see the stamped text.
+        new("ResponseEmit", StampStages.CreateResponseEmitFilter()),
         new("ToolTelemetry", RecordStages.CreateToolTelemetryFilter()),
-        // Fifth, outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
+        // Sixth, outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
         new("TransportStamp", StampStages.CreateTransportStampFilter()),
-        // Sixth and seventh, outside LoopLatch and argument validation, so the halt and stale stamps also cover latch, validation and breaker refusals.
+        // Seventh and eighth, outside LoopLatch and argument validation, so the halt and stale stamps also cover latch, validation and breaker refusals.
         new("HaltStamp", StampStages.CreateHaltStampFilter()),
         new("WorkspaceStaleStamp", StampStages.CreateWorkspaceStaleStampFilter()),
-        // Eighth, outside argument validation, so it sees (and can refuse before) the validation rejections that
+        // Ninth, outside argument validation, so it sees (and can refuse before) the validation rejections that
         // make up the alternating-argument-error loops, and inside telemetry, so a refusal is counted like any error.
         new("LoopLatch", GuardStages.CreateLoopLatchFilter()),
         new("ArgumentValidation", GuardStages.CreateArgumentValidationFilter()),
@@ -339,7 +342,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         };
         if (NearMissRecorder.IsActive)
         {
-            // Directly inside ToolTelemetry (fourth), so AgentIdentity, ToolCallEcho, ToolCallTranscript and ToolTelemetry keep positions 0-3 and every filter that can
+            // Directly inside ToolTelemetry (fifth), so AgentIdentity, ToolCallEcho, ToolCallTranscript, ResponseEmit and ToolTelemetry keep positions 0-4 and every filter that can
             // rebuild a result (LoopLatch refusal, WorkspaceNotLoaded's failure handler) is inside it. Absent when both near-miss options are at their
             // defaults, so the default build is byte-identical to one without this filter.
             stages.Insert(stages.FindIndex(s => s.Name == "ToolTelemetry") + 1, new ResponseStage("NearMissRecord", RecordStages.CreateNearMissRecordFilter()));

@@ -8,9 +8,27 @@ using RoslynSentinel.Common.WorkspaceManagement;
 
 namespace RoslynSentinel.Server.Advanced.Response;
 
-/// <summary>Call-tool filters that stamp values onto a response: echo, transport, halt and stale workspace.</summary>
+/// <summary>Call-tool filters that stamp values onto a response: emit, echo, transport, halt and stale workspace.</summary>
 public static class StampStages
 {
+    /// <summary>
+    /// Creates the emit stage: after the inner filters return, writes what the transport, halt and stale-workspace stages
+    /// recorded on the call's <see cref="ResponseTransport"/> into the response text. The other stages between this one and
+    /// those three see the text without the stamps.
+    /// </summary>
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateResponseEmitFilter()
+    {
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
+            ModelContextProtocol.Protocol.CallToolRequestParams,
+            ModelContextProtocol.Protocol.CallToolResult>(
+            async (context, cancellationToken) =>
+            {
+                var result = await next(context, cancellationToken);
+                ResponseTransport.From(context.Items).Apply(result);
+                return result;
+            });
+    }
+
     internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateHaltStampFilter()
     {
         // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
@@ -73,7 +91,7 @@ public static class StampStages
                         return result;
                     }
 
-                    HaltStamp.Stamp(result, info);
+                    ResponseTransport.From(context.Items).Halt = info;
                 }
                 catch (Exception ex)
                 {
@@ -103,7 +121,9 @@ public static class StampStages
                     var failure = context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>()?.ReloadFailure;
                     if (failure is not null)
                     {
-                        WorkspaceStaleStamp.Stamp(result, WorkspaceStaleText.Reason(failure), WorkspaceStaleText.Recovery);
+                        var transport = ResponseTransport.From(context.Items);
+                        transport.StaleReason = WorkspaceStaleText.Reason(failure);
+                        transport.StaleRecovery = WorkspaceStaleText.Recovery;
                     }
                 }
                 catch (Exception ex)
@@ -116,10 +136,10 @@ public static class StampStages
     }
 
     /// <summary>
-    /// Creates the transport stamp stage (<see cref="TransportStamp"/>): after the inner filters return, appends
-    /// workspaceVersion, isServerBinaryStale and launchWarning to the first text block when its text is a JSON object body.
-    /// Only a stampable body takes the one-shot launch warning. An exception from the stamp is logged and the result is
-    /// returned unstamped; an exception from <c>next</c> propagates unchanged.
+    /// Creates the transport stamp stage (<see cref="TransportStamp"/>): after the inner filters return, records
+    /// workspaceVersion, isServerBinaryStale and launchWarning on the call's <see cref="ResponseTransport"/>, which appends
+    /// them to the first text block when its text is a JSON object body. Only a stampable body takes the one-shot launch
+    /// warning. An exception is logged and the result is returned unstamped; an exception from <c>next</c> propagates unchanged.
     /// </summary>
     internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateTransportStampFilter()
     {
@@ -132,13 +152,11 @@ public static class StampStages
 
                 try
                 {
-                    var block = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().FirstInOrderOrDefault();
-                    if (block is not null && TransportStamp.CanStamp(block.Text))
-                    {
-                        var workspaceVersion = context.Server.Services?.GetService<IWorkspaceManager>()?.WorkspaceVersion;
-                        block.Text = TransportStamp.Append(
-                            block.Text, workspaceVersion, ServerBinaryStaleness.EnvelopeFlag, LaunchBuildMarker.TakeEnvelopeWarning());
-                    }
+                    var transport = ResponseTransport.From(context.Items);
+                    transport.WorkspaceVersion = context.Server.Services?.GetService<IWorkspaceManager>()?.WorkspaceVersion;
+                    transport.IsServerBinaryStale = ServerBinaryStaleness.EnvelopeFlag;
+                    transport.TakeLaunchWarning = LaunchBuildMarker.TakeEnvelopeWarning;
+                    transport.StampServerValues = true;
                 }
                 catch (Exception ex)
                 {

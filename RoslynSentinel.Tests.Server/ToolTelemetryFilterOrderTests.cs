@@ -15,7 +15,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// Pins where the call-transcript and tool-telemetry call-tool filters sit in the pipeline (transcript third, telemetry fourth, both right
+/// Pins where the call-transcript and tool-telemetry call-tool filters sit in the pipeline (transcript third, then the emit stage, telemetry fifth, all
 /// inside the echo filter, so they wrap argument validation, ToolError and the breakers), plus a smoke test of the <see cref="ToolTelemetryRecorder"/> seam.
 /// The full behaviour tests (outcomes, error codes, concurrency, status field) belong in this file too.
 /// </summary>
@@ -23,7 +23,7 @@ namespace RoslynSentinel.Tests.Server;
 public class ToolTelemetryFilterOrderTests
 {
     [Test]
-    public void CallToolFilters_AreRegisteredInTheDeclaredOrder_WithIdentityFirstTranscriptThirdAndTelemetryFourth()
+    public void CallToolFilters_AreRegisteredInTheDeclaredOrder_WithIdentityFirstTranscriptThirdAndTelemetryFifth()
     {
         var services = new ServiceCollection();
         services.AddRoslynSentinelEnginesBasic();
@@ -46,7 +46,8 @@ public class ToolTelemetryFilterOrderTests
         Assert.That(names[0], Is.EqualTo("AgentIdentity"), "The identity filter must stay outermost so its keys never reach the echo or the argument validator.");
         Assert.That(names[1], Is.EqualTo("ToolCallEcho"), "The echo filter must sit outside every filter that can change the response.");
         Assert.That(names[2], Is.EqualTo("ToolCallTranscript"), "The transcript filter must be third so it wraps ToolError, argument validation and the breakers and logs the corrected IsError.");
-        Assert.That(names[3], Is.EqualTo("ToolTelemetry"), "The telemetry filter must be fourth, directly inside the transcript filter, so it wraps ToolError, argument validation and the breakers.");
+        Assert.That(names[3], Is.EqualTo("ResponseEmit"), "The emit stage must be fourth, directly inside the transcript filter, so the transcript and echo see the stamped text.");
+        Assert.That(names[4], Is.EqualTo("ToolTelemetry"), "The telemetry filter must be fifth, directly inside the emit stage, so it wraps ToolError, argument validation and the breakers.");
         Assert.That(names.Skip(names.ToList().IndexOf("TransportStamp") + 1).Take(3), Is.EqualTo(new[] { "HaltStamp", "WorkspaceStaleStamp", "LoopLatch" }), "TransportStamp must sit outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the stamp also covers the refusal bodies LoopLatch rebuilds.");
         Assert.That(names, Does.Contain("ToolError"));
         Assert.That(host.Services.GetService<ToolTelemetry>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolTelemetry singleton.");
@@ -86,7 +87,7 @@ public class ToolTelemetryFilterOrderTests
 
             Assert.That(names, Does.Not.Contain("ErrorPolicy"), "Off mode must register no error-policy filter, so Off is byte-identical to today.");
             Assert.That(registeredCount, Is.EqualTo(1), "The stages are composed into one registered call-tool filter.");
-            Assert.That(names.Count, Is.EqualTo(17), "The stage count without the error-policy stage (the 17 fixed entries in the stage list).");
+            Assert.That(names.Count, Is.EqualTo(18), "The stage count without the error-policy stage (the 18 fixed entries in the stage list).");
         }
         finally
         {
@@ -107,7 +108,7 @@ public class ToolTelemetryFilterOrderTests
             var workspaceNotLoaded = names.IndexOf("WorkspaceNotLoaded");
             Assert.That(workspaceNotLoaded, Is.GreaterThan(0), "WorkspaceNotLoaded must be a registered call-tool filter.");
             Assert.That(names[workspaceNotLoaded - 1], Is.EqualTo("ErrorPolicy"), "The error-policy filter must sit directly outside WorkspaceNotLoaded so it sees thrown and returned errors alike.");
-            Assert.That(names.Count, Is.EqualTo(18), "Pointer mode adds exactly one stage to the 17 of Off mode.");
+            Assert.That(names.Count, Is.EqualTo(19), "Pointer mode adds exactly one stage to the 18 of Off mode.");
             Assert.That(registeredCount, Is.EqualTo(1), "The stages are composed into one registered call-tool filter.");
         }
         finally

@@ -350,11 +350,11 @@ public class LoopLatchTests
     }
 
     [Test]
-    public void FilterRegistration_LoopLatchSitsEighth_OutsideArgumentValidation()
+    public void FilterRegistration_LoopLatchSitsNinth_OutsideArgumentValidation()
     {
         var names = RoslynSentinelServiceExtensionsBasic.CallToolFilterNames;
 
-        Assert.That(names[7], Is.EqualTo("LoopLatch"));
+        Assert.That(names[8], Is.EqualTo("LoopLatch"));
         Assert.That(names.ToList().IndexOf("LoopLatch"), Is.LessThan(names.ToList().IndexOf("ArgumentValidation")));
     }
 

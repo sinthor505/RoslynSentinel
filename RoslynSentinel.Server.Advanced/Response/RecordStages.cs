@@ -141,7 +141,7 @@ public static class RecordStages
     /// Creates the tool-telemetry stage: counts every tool call (and its outcome and duration) on
     /// <see cref="ToolTelemetry"/>. The logic is <see cref="ToolTelemetryRecorder.RecordAsync"/>.
     /// <para>
-    /// Must be registered fourth - immediately inside the transcript filter and before everything else - so it wraps
+    /// Must be registered fifth - immediately inside the emit stage and before every filter that can refuse - so it wraps
     /// argument validation and the breakers (which refuse without calling next) and the ToolError filter, whose
     /// body-isError sync means it reads the corrected <c>CallToolResult.IsError</c> (see
     /// <see cref="RoslynSentinelServiceExtensionsBasic.BuildCallToolFilterRegistrations"/>). Because it records only after <c>next</c> returns, a McpServerStatus
