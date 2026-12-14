@@ -48,7 +48,8 @@ public class ClaudeLeanSchemaBudgetTests
     // Raised 50000 -> 51000 on 2026-11-29 (plan_get_file_outline_nesting_filters_signatures Step 11): GetFileOutline gained the optional containingType and kind parameters and a longer description; measured 50530 (measured + 300 rounded up to 500).
     // Raised by plan_parameter_rename (owner decision D9: measured + 200, an exception to the round-up-to-500
     // convention at :5): measured 51685 (Advanced and Basic) after RenameSymbol gained the snippet-route parameters.
-    private const int AdvancedTotalBudget = 51885;
+    // Raised 51885 -> 52166 (plan_toolset_consumers_and_parameters Step 7, D8: measured + 200): McpServerControl took toolset, tools and additionalTools; measured 51966 (Advanced and Basic).
+    private const int AdvancedTotalBudget = 52166;
     // Basic raised 40000 -> 45000 on 2026-11-10 (core split slice 1): ChangeSignature (~1.9k) and MoveMember (3356) moved from Tools.Advanced to Tools.Basic (CoreRefactoringTools), so the Basic flavor now serves them and measures 44948 chars, the same as Advanced.
     // Raised 48000 -> 48400: the growth is the readOnlyHint annotation added by punchlist #14 (ReadOnly = true on 37 read tools).
     // Raised 48400 -> 48500 (plan_tool_surface_controller A5): McpServerStatus description clause for toolSurface.surfaceVersion.
@@ -56,7 +57,8 @@ public class ClaudeLeanSchemaBudgetTests
     // Raised 49000 -> 49500 on 2026-11-25 with AdvancedTotalBudget (D15, MoveFile Step 13); Basic measures the same 49136.
     // Raised 49500 -> 50000 on 2026-11-25 with AdvancedTotalBudget (D15, MoveFile Step 26); Basic measures the same 49677.
     // Raised 50000 -> 51000 on 2026-11-29 with AdvancedTotalBudget (GetFileOutline Step 11); Basic measures the same 50530.
-    private const int BasicTotalBudget = 51885; // raised with AdvancedTotalBudget on 2026-11-15 (three times) and 2026-11-20 and 2026-11-22 (#10, #11), and by plan_parameter_rename (D9)
+    // Raised 51885 -> 52166 with AdvancedTotalBudget (plan_toolset_consumers_and_parameters Step 7); Basic measures the same 51966.
+    private const int BasicTotalBudget = 52166; // raised with AdvancedTotalBudget on 2026-11-15 (three times) and 2026-11-20 and 2026-11-22 (#10, #11), and by plan_parameter_rename (D9)
     private const int AdvancedMaxToolBudget = 5000;
     private const int BasicMaxToolBudget = 5000;
     // Search per-tool budget.
