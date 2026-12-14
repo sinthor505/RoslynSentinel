@@ -1,4 +1,7 @@
 using System.Linq;
+using System.Reflection;
+
+using ModelContextProtocol.Server;
 
 using RoslynSentinel.Server.Advanced;
 
@@ -39,5 +42,81 @@ public class DeclaredToolCatalogTests
 
         Assert.That(expected, Is.Not.Empty);
         Assert.That(DeclaredToolCatalog.Instance.WildcardClasses, Is.EquivalentTo(expected));
+    }
+
+    [Test]
+    public void EveryToolClassInToolsDlls_IsInTheCatalog()
+    {
+        // Same folder scan as ToolClassTableTests.EveryToolTypeInTheToolsAssemblies_HasARow: a Tools assembly
+        // copied to the output folder must appear in the catalog even when no code names one of its types.
+        var toolsAssemblies = Directory.GetFiles(AppContext.BaseDirectory, "RoslynSentinel.Tools.*.dll")
+            .Select(path => Assembly.Load(AssemblyName.GetAssemblyName(path)))
+            .Where(assembly => assembly.GetName().Name!.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.That(
+            toolsAssemblies.Select(a => a.GetName().Name),
+            Is.SupersetOf(new[] { "RoslynSentinel.Tools.Basic", "RoslynSentinel.Tools.Advanced", "RoslynSentinel.Tools.Experimental" }),
+            "The output folder must hold every Tools assembly Server.Advanced references.");
+
+        var dllToolClasses = toolsAssemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.GetCustomAttribute<McpServerToolTypeAttribute>() is not null)
+            .Select(type => type.FullName!)
+            .ToHashSet(StringComparer.Ordinal);
+        var catalogFullNames = DeclaredToolCatalog.Instance.ToolClassTypes
+            .Select(type => type.FullName!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.That(dllToolClasses, Is.Not.Empty, "No [McpServerToolType] classes were found in the tools assemblies.");
+
+        var missing = dllToolClasses.Where(name => !catalogFullNames.Contains(name)).OrderBy(name => name, StringComparer.Ordinal).ToList();
+        Assert.That(missing, Is.Empty, "Tool classes in the tools assemblies that the catalog lacks: " + string.Join(", ", missing));
+    }
+
+    [Test]
+    public void EveryCatalogClass_IsInAModeOrAlwaysOn()
+    {
+        // A class in no mode and not always on is never selected by "*" or --mode=all.
+        var modeClassNames = ToolClassRegistry.ModeToToolClasses.Values
+            .SelectMany(classes => classes)
+            .ToHashSet(StringComparer.Ordinal);
+        var orphans = DeclaredToolCatalog.Instance.ToolClassTypes
+            .Select(type => type.Name)
+            .Where(name => !modeClassNames.Contains(name) && !ToolClassRegistry.AlwaysOnToolClasses.Contains(name))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.That(orphans, Is.Empty, "Catalog classes in no mode and not always on: " + string.Join(", ", orphans));
+    }
+
+    [Test]
+    public void EveryModeClassName_IsACatalogClass()
+    {
+        var catalogNames = DeclaredToolCatalog.Instance.ToolClassTypes
+            .Select(type => type.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        var referenced = ToolClassRegistry.ModeToToolClasses.Values
+            .SelectMany(classes => classes)
+            .Concat(ToolClassRegistry.AlwaysOnToolClasses)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+        var unknown = referenced.Where(name => !catalogNames.Contains(name)).ToList();
+
+        Assert.That(unknown, Is.Empty, "Mode or always-on class names with no catalog class: " + string.Join(", ", unknown));
+    }
+
+    [Test]
+    public void EveryCatalogClass_DeclaresATool()
+    {
+        const BindingFlags AllMethods = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        var offenders = DeclaredToolCatalog.Instance.ToolClassTypes
+            .Where(type => !type.GetMethods(AllMethods).Any(method => method.GetCustomAttribute<McpServerToolAttribute>() is not null))
+            .Select(type => type.FullName!)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+        Assert.That(offenders, Is.Empty, "Catalog classes with no [McpServerTool] method: " + string.Join(", ", offenders));
     }
 }
