@@ -394,7 +394,10 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
     public IEnumerable<string> GetDiagnostics() => throw new NotImplementedException();
     public List<string> GetExternalFileChanges() => ExternalFileChanges.Distinct(PathComparison.Comparer).ToList();
     public HealthComponents GetHealthComponents() => WorkspaceStatusBuilder.BuildHealthComponents();
-    public bool IsSessionHalted() => false;
+    public bool IsSessionHalted() => SessionHalted;
+
+    /// <summary>Settable stand-in for the real manager's session halt; false by default.</summary>
+    public bool SessionHalted { get; set; }
     public List<SolutionFolderItem> GetSolutionFolderItems() => SolutionFolderItemReader.Read(CurrentSolution, SolutionPath);
 
     // Mirrors PersistentWorkspaceManager.GetSolutionRoot(): CurrentSolution built via

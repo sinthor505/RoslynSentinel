@@ -1,0 +1,2 @@
+isError=true
+{"isError":true,"errorData":{"errorCode":"TargetIneligible","message":"ReadFile is DISABLED until another tool succeeds: it failed the same way 2 times. Read the current code first with GetFileOutline, GetMethodSource or Search, then choose a different approach."},"workspaceVersion":0}

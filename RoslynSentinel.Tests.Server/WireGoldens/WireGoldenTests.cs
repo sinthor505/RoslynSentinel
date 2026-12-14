@@ -44,6 +44,10 @@ public sealed class WireGoldenTests
         "Stale.ReadFile",
         "Stale.SearchHit",
         "Stale.GetMethodSourceMiss",
+        "Stale.ArgValidation",
+        "Stale.latch1",
+        "Stale.latch2",
+        "Stale.latch3",
         "A.ReadFile.whole",
         "A.ReadFile.range",
         "A.ReadFile.miss",
@@ -66,9 +70,14 @@ public sealed class WireGoldenTests
         "A.Thrown.GoldenThrow",
         "A.Thrown.RenderFactProbe",
         "A.GoldenHint",
+        "A.ReadFile.alias",
         "Halt.ReadFileAllowed",
         "Halt.SearchRefused",
         "Halt.ReplaceSnippetRefused",
+        "Halt.ArgValidation",
+        "Halt.latchSearch1",
+        "Halt.latchSearch2",
+        "Halt.latchSearch3",
         "Orient.zeroSearch1",
         "Orient.zeroSearch2",
         "Orient.zeroSearch3",
@@ -84,6 +93,14 @@ public sealed class WireGoldenTests
         "Echo.ReadFile.range",
         "Echo.Thrown.GoldenThrow",
         "Echo.Halt.SearchRefused",
+        "Latch.miss1",
+        "Latch.miss2",
+        "Latch.miss3",
+        "ErrorPolicy.ReadFile.miss",
+        "Both.ReadFile",
+        "Mutation.ReadFile",
+        "ExternalDrift.ReadFile",
+        "Fresh.ReadFile",
     ];
 
     private string? savedMarshaller;
@@ -165,17 +182,25 @@ public sealed class WireGoldenTests
         await using (var stale = await WireGoldenRig.StartAsync(
                          "Stale",
                          SmallFiles,
-                         fake => fake.ReloadFailure = new WorkspaceReloadFailure(
-                             WorkspaceReloadTriggerKind.SolutionFileChange,
-                             "Golden.sln",
-                             new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc),
-                             1,
-                             true,
-                             "probe cause")))
+                         fake => fake.ReloadFailure = StaleReloadFailure()))
         {
             await stale.CallAsync("ReadFile", "ReadFile", new() { ["filePath"] = stale.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
             await stale.CallAsync("SearchHit", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
             await stale.CallAsync("GetMethodSourceMiss", "GetMethodSource", new() { ["filePath"] = stale.DocumentPath("Calculator.cs"), ["methodName"] = "Nope" });
+            await stale.CallAsync("ArgValidation", "ReadFile", new());
+            LoopLatchOptions.Configure(["--loop-latch"]);
+            try
+            {
+                for (int i = 1; i <= 3; i++)
+                {
+                    await stale.CallAsync($"latch{i}", "GetMethodSource", new() { ["filePath"] = stale.DocumentPath("Calculator.cs"), ["methodName"] = "Nope" });
+                }
+            }
+            finally
+            {
+                LoopLatchOptions.Configure([]);
+            }
+
             goldens.AddRange(CollectGoldens(stale));
         }
 
@@ -214,6 +239,7 @@ public sealed class WireGoldenTests
             await a.CallAsync("Thrown.GoldenThrow", "GoldenThrow", new());
             await a.CallAsync("Thrown.RenderFactProbe", "RenderFactProbe", new());
             await a.CallAsync("GoldenHint", "GoldenHint", new());
+            await a.CallAsync("ReadFile.alias", "ReadFile", new() { ["file_path"] = calc });
             goldens.AddRange(CollectGoldens(a));
         }
 
@@ -222,6 +248,20 @@ public sealed class WireGoldenTests
             await h.CallAsync("ReadFileAllowed", "ReadFile", new() { ["filePath"] = h.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
             await h.CallAsync("SearchRefused", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
             await h.CallAsync("ReplaceSnippetRefused", "ReplaceSnippet", new() { ["action"] = "apply", ["filePath"] = h.DocumentPath("Notes.cs"), ["oldContent"] = "public int Count = 1;", ["newContent"] = "public int Count = 2;" });
+            await h.CallAsync("ArgValidation", "ReadFile", new());
+            LoopLatchOptions.Configure(["--loop-latch"]);
+            try
+            {
+                for (int i = 1; i <= 3; i++)
+                {
+                    await h.CallAsync($"latchSearch{i}", "Search", new() { ["mode"] = "text", ["query"] = "Multiply" });
+                }
+            }
+            finally
+            {
+                LoopLatchOptions.Configure([]);
+            }
+
             goldens.AddRange(CollectGoldens(h));
         }
 
@@ -278,7 +318,81 @@ public sealed class WireGoldenTests
             goldens.AddRange(CollectGoldens(eh));
         }
 
+        // Latch on a fresh rig: ReadFile misses until the third call is refused.
+        LoopLatchOptions.Configure(["--loop-latch"]);
+        try
+        {
+            await using var latch = await WireGoldenRig.StartAsync("Latch", SmallFiles);
+            for (int i = 1; i <= 3; i++)
+            {
+                await latch.CallAsync($"miss{i}", "ReadFile", new() { ["filePath"] = latch.DocumentPath("NoSuch.cs") });
+            }
+
+            goldens.AddRange(CollectGoldens(latch));
+        }
+        finally
+        {
+            LoopLatchOptions.Configure([]);
+        }
+
+        // Pointer mode registers its filter at rig start, so the mode is set before StartAsync.
+        ErrorPolicyOptions.Configure(["--error-policy-mode=pointer"]);
+        try
+        {
+            await using (var ep = await WireGoldenRig.StartAsync("ErrorPolicy", SmallFiles))
+            {
+                await ep.CallAsync("ReadFile.miss", "ReadFile", new() { ["filePath"] = ep.DocumentPath("NoSuch.cs") });
+                goldens.AddRange(CollectGoldens(ep));
+            }
+        }
+        finally
+        {
+            ErrorPolicyOptions.Configure([]);
+        }
+
+        await using (var both = await WireGoldenRig.StartAsync("Both", SmallFiles, fake =>
+                         {
+                             fake.ReloadFailure = StaleReloadFailure();
+                             ((IUnrecoverableBreaker)fake).Trip("ReplaceSnippet", "chg-1", "probe diagnostic");
+                         }))
+        {
+            await ReadCalculatorHeadAsync(both, "ReadFile");
+            goldens.AddRange(CollectGoldens(both));
+        }
+
+        await using (var mutation = await WireGoldenRig.StartAsync("Mutation", SmallFiles, fake => fake.RecordBatchOutcome(0, 21, 0, 0)))
+        {
+            await ReadCalculatorHeadAsync(mutation, "ReadFile");
+            goldens.AddRange(CollectGoldens(mutation));
+        }
+
+        await using (var drift = await WireGoldenRig.StartAsync("ExternalDrift", SmallFiles, fake => fake.SessionHalted = true))
+        {
+            await ReadCalculatorHeadAsync(drift, "ReadFile");
+            goldens.AddRange(CollectGoldens(drift));
+        }
+
+        await using (var fresh = await WireGoldenRig.StartAsync("Fresh", SmallFiles, echoOn: true))
+        {
+            Program.isFreshStartup = true;
+            await ReadCalculatorHeadAsync(fresh, "ReadFile");
+            goldens.AddRange(CollectGoldens(fresh));
+        }
+
         return goldens;
+    }
+
+    private static WorkspaceReloadFailure StaleReloadFailure() => new WorkspaceReloadFailure(
+        WorkspaceReloadTriggerKind.SolutionFileChange,
+        "Golden.sln",
+        new DateTime(2026, 12, 6, 0, 0, 0, DateTimeKind.Utc),
+        1,
+        true,
+        "probe cause");
+
+    private static async Task ReadCalculatorHeadAsync(WireGoldenRig rig, string caseName)
+    {
+        await rig.CallAsync(caseName, "ReadFile", new() { ["filePath"] = rig.DocumentPath("Calculator.cs"), ["startLine"] = 1, ["endLine"] = 3 });
     }
 
     private static IEnumerable<(string Name, string Text)> CollectGoldens(WireGoldenRig rig) =>

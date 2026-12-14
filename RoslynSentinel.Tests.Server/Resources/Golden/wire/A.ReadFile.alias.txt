@@ -1,0 +1,4 @@
+isError=null
+{"solutionRoot":"<SOLUTIONDIR>","isError":false,"successData":{"filePath":"Contoso.Core/Calculator.cs","startLine":1,"endLine":17,"totalLines":17,"source":"namespace Contoso.Core;\n\npublic class Calculator\n{\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n    public int Multiply(int a, int b)\n    {\n        return a * b;\n    }\n\n    public string Describe() => \"Calculator\";\n}\n"},"workspaceVersion":1}
+<<BLOCK>>
+Note: 'file_path' is not a parameter of ReadFile; it was treated as 'filePath'. Use 'filePath' in future calls.

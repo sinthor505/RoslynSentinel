@@ -1,0 +1,2 @@
+isError=true
+{"isError":true,"errorData":{"errorCode":"TargetIneligible","message":"Search is DISABLED until another tool succeeds: it failed the same way 2 times. Read the current code first with ReadFile, GetFileOutline or GetMethodSource, then choose a different approach."},"workspaceVersion":0}
