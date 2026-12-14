@@ -41,7 +41,7 @@ namespace RoslynSentinel.Common;
 /// <see cref="McpServerToolCreateOptions.SchemaCreateOptions"/> (confirmed by decompiling
 /// ModelContextProtocol.Core 2.2.0's <c>AIFunctionMcpServerTool</c>), so there is no way to plug this
 /// fix in through the SDK's extension method -> <c>CreateSentinelTool</c> (called by
-/// ToolSurfaceController.BuildStartupTools and the runtime toolset service) supplies that option instead.
+/// the tool registry) supplies that option instead.
 /// </remarks>
 public static class McpToolSchemaPatcher
 {
@@ -132,8 +132,7 @@ public static class McpToolSchemaPatcher
     /// method belongs to the base type, so it is not listed again for each derived type) that <paramref name="allowList"/>
     /// keeps, in reflection order (instance, static; public, then non-public), each with its tool name
     /// (the attribute's <c>Name</c>, else the method name). A null allow list keeps every tool. The one enumeration
-    /// shared by the startup population (<see cref="ToolSurfaceController.BuildStartupTools"/>) and
-    /// <see cref="DiscoverToolMethods"/>.
+    /// shared by the tool registry and <see cref="DiscoverToolMethods"/>.
     /// </summary>
     /// <param name="toolType">The tool class to enumerate.</param>
     /// <param name="allowList">Optional allow list; a tool whose name it rejects is skipped. Null means no filtering.</param>

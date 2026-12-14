@@ -319,9 +319,6 @@ public class McpServerStatusToolListingTests
         var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
         var toolsets = new ToolsetService(
             controller,
-            new ServiceCollection().BuildServiceProvider(),
-            new HashSet<string> { nameof(TestCategoryTaggingTools) },
-            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
             new TestDeclaredToolCatalog());
         foreach (var name in namesInOrder)
         {

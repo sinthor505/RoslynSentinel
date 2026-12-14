@@ -46,9 +46,6 @@ public class McpToolsetControlTests
         var filter = new ToolSurfaceFilter([], []);
         var service = new ToolsetService(
             new ToolSurfaceController(options, registry: registry, filter: filter),
-            new ServiceCollection().BuildServiceProvider(),
-            ToolClassRegistry.ClaudeLeanOnDemandToolClasses,
-            () => ToolAssemblies,
             DeclaredToolCatalog.Instance);
         return (service, collection);
     }

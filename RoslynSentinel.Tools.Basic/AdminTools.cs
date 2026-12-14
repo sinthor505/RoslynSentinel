@@ -764,28 +764,4 @@ public class AdminTools
         var names = enabled.Count == 0 ? "none" : string.Join(", ", enabled);
         return $"Tools enabled beyond the startup surface after restart: {names}.";
     }
-
-    /// <summary>Enum-based form of StopServer's toolset recording; kept for its callers until the tests move to names.</summary>
-    [Obsolete("Use ApplyStopToolsets with tool, class or toolset names")]
-    public static string ApplyStopToolsets(TabToolsetStateStore? store, ToolsetService? toolsetService, bool keepToolsets, IReadOnlyList<ToolSetName> added)
-    {
-        if (store is null)
-        {
-            return keepToolsets && added.Count == 0
-                ? string.Empty
-                : "toolsets/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
-        }
-
-        if (!keepToolsets && added.Count == 0)
-        {
-            store.Clear();
-            return "Toolsets after restart: configured --toolsets.";
-        }
-
-        var baseSets = keepToolsets ? (toolsetService?.EnabledToolSets ?? Array.Empty<ToolSetName>()) : store.ConfiguredToolSets;
-        var merged = baseSets.Concat(added).Distinct().ToList();
-        store.Save(merged);
-        var names = merged.Count == 0 ? "none" : string.Join(", ", merged);
-        return $"Toolsets after restart: {names}.";
-    }
 }

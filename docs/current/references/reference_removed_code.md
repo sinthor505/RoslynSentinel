@@ -32,6 +32,18 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### Enum toolset API (`ToolSetName`-based switching and its runtime layer)
+- Removed: 2026-12-14
+- Was: in `RoslynSentinel.Common`: `ToolsetService.SetEnabled(ToolSetName, bool)`, `ToolsetChange`, `EnabledToolSets`,
+  `EnabledToolSetsChanged`; `ToolSurfaceController.ApplyToolset`, `BuildStartupTools`, `RuntimeToolSets` and the runtime
+  layer; `ToolSurfaceSnapshot.EnabledToolSets`; `TabToolsetStateStore.Save(enum)`, `ConfiguredToolSets`. Also
+  `AdminTools.ApplyStopToolsets(enum)` and `ServerStartupHelpers.ParseToolsets`.
+- Did: switched whole enum toolsets on and off and recorded which set had added each tool.
+- Why removed: no production caller; switching is by name (`ApplyNames`, `ToolsetService.SetEnabled(names)`)
+  (plan_toolset_legacy_deletion, Step 4).
+- Bring back if: never; the toolsets are JSON files.
+- Last commit containing it: 0865a9d2
+
 ### ToolClassTableTests (tests of the tool class tables and their guard)
 - Removed: 2026-12-14
 - Was: `RoslynSentinel.Tests.Server/ToolClassTableTests.cs`

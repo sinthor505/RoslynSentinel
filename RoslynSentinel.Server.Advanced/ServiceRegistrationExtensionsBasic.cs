@@ -434,7 +434,7 @@ public static class RoslynSentinelServiceExtensionsBasic
             // The live filter replaces the construction-time names, so allowed names follow runtime changes.
             return activeToolSurface.WithLiveFilter(surfaceFilter).WithLiveSnapshot(() => controller.Value?.CurrentIfBuilt);
         });
-        // The controller owns the runtime-toolset layer; claude-lean's ToolsetService takes it, so both see one state.
+        // The controller owns the live surface; ToolsetService takes it, so both see one state.
         services.AddSingleton(sp => new ToolSurfaceController(
             sp.GetRequiredService<IOptions<McpServerOptions>>(),
             sp.GetServices<IToolSchemaPatch>(),
@@ -459,9 +459,7 @@ public static class RoslynSentinelServiceExtensionsBasic
         // tools out of the startup surface, so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
         // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
-        // Outside claude-lean (or with ToolsetControlTools excluded) the supported-class set is empty.
         bool toolsetControlActive = false;
-        IReadOnlySet<string> toolsetSupportedClasses = new HashSet<string>(StringComparer.Ordinal);
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
         {
             toolsetControlActive = activeToolClasses.Contains("ToolsetControlTools");
@@ -475,11 +473,6 @@ public static class RoslynSentinelServiceExtensionsBasic
 
             if (toolsetControlActive)
             {
-                // Excluded classes stay unavailable to toolsets too: SubAgent is on demand (modelEval) and the
-                // child server's --exclude-tools=SubAgentTools recursion guard must still hold there.
-                toolsetSupportedClasses = new HashSet<string>(
-                    ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)),
-                    StringComparer.Ordinal);
                 // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;
                 // ApplyStartupToolsets restores from it and subscribes Save to RuntimeNamesChanged.
                 var tabStateDir = ServerInstancePaths.Current.TabStateDir;
@@ -493,8 +486,7 @@ public static class RoslynSentinelServiceExtensionsBasic
             }
         }
 
-        var supportedClasses = toolsetSupportedClasses;
-        services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), sp, supportedClasses, null, DeclaredToolCatalog.Instance));
+        services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), DeclaredToolCatalog.Instance));
 
         // Sees the claude-lean widened set, so this stays after the activeToolClasses rebinding in the claude-lean block above.
         var selectedBasicTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));

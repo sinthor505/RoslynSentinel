@@ -269,7 +269,6 @@ public class ToolSurfaceParameterTests
                     ListedParameters: ["filePath", "fooBatchEdits"],
                     HiddenParameters: hiddenParameters),
             ],
-            EnabledToolSets: [],
             SchemaPatches: []);
 
     // A direct unit call to WrapFlatBatchParameters: the emitted schema comes from a real in-process server hosting the probe

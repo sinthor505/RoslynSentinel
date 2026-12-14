@@ -13,7 +13,7 @@ namespace RoslynSentinel.Common;
 /// <remarks>
 /// The snapshot is rebuilt from the live <c>McpServerOptions.ToolCollection</c>. The controller subscribes once to
 /// the collection's <c>Changed</c> event (on the first <see cref="Refresh"/> that finds a collection) and refreshes
-/// itself whenever the collection changes. A refresh that finds the same fingerprint and enabled toolsets keeps the
+/// itself whenever the collection changes. A refresh that finds the same fingerprint keeps the
 /// existing snapshot, so <see cref="ToolSurfaceSnapshot.Version"/> only moves when the surface really changed.
 /// </remarks>
 public sealed class ToolSurfaceController
@@ -23,19 +23,14 @@ public sealed class ToolSurfaceController
     private readonly ToolRegistry? _registry;
     private readonly ToolSurfaceFilter? _filter;
 
-    // Serializes ApplyToolset calls. Held across the createTool callback and the SDK collection mutation; the
-    // collection's Changed handler (Refresh) runs on the applying thread while this gate is held.
+    // Serializes ApplyNames calls. Held across the registry lookups (which may build a tool) and the SDK collection
+    // mutation; the collection's Changed handler (Refresh) runs on the applying thread while this gate is held.
     private readonly Lock _applyGate = new();
 
     // Guards _current/_built/_subscribed only. Lock order is _applyGate -> _lock, never the reverse (an apply's own
     // Changed handler calls Refresh, which takes _lock while the apply holds _applyGate). _lock is never held
-    // while calling into the SDK collection or ToolsetService. Refresh reads _runtimeLayer without a lock: the
-    // layer is an immutable dictionary replaced wholesale by reference.
+    // while calling into the SDK collection or ToolsetService.
     private readonly Lock _lock = new();
-
-    // The runtime toolsets currently on and the tool instances each apply added. Replaced, never mutated.
-    private volatile IReadOnlyDictionary<ToolSetName, IReadOnlyList<McpServerTool>> _runtimeLayer =
-        new Dictionary<ToolSetName, IReadOnlyList<McpServerTool>>();
 
     // For tools ApplyNames added through a toolset name: tool name to the requested toolset name. A tool added by
     // its own or its class name has no entry. Replaced, never mutated (Refresh reads it without a lock).
@@ -79,29 +74,6 @@ public sealed class ToolSurfaceController
     /// <summary>The parameter-visibility rules this controller applies when it builds a snapshot.</summary>
     public ParameterSurface Parameters { get; }
 
-    /// <summary>Builds the startup tools: requests in order, each request's types in order, each type's own declared [McpServerTool] methods in McpToolSchemaPatcher.ToolMethodsOf order, skipping names allowList rejects. Static: it never resolves a controller.</summary>
-    /// <param name="requests">The startup requests, one per registration method, in tools/list order.</param>
-    /// <param name="allowList">Optional allow list; a tool whose name it rejects is skipped. Null means no filtering.</param>
-    /// <param name="services">Service provider used to construct the tool classes; no controller is resolved from it.</param>
-    /// <returns>The startup tools in tools/list order.</returns>
-    [Obsolete("Use ToolSurfaceFilter")]
-    public static IReadOnlyList<McpServerTool> BuildStartupTools(IEnumerable<ToolSurfaceStartupRequest> requests, ToolAllowList? allowList, IServiceProvider services)
-    {
-        var tools = new List<McpServerTool>();
-        foreach (var request in requests)
-        {
-            foreach (var type in request.ToolTypes)
-            {
-                foreach (var (method, _) in McpToolSchemaPatcher.ToolMethodsOf(type, allowList))
-                {
-                    tools.Add(McpToolSchemaPatcher.CreateSentinelTool(method, type, services));
-                }
-            }
-        }
-
-        return tools;
-    }
-
     /// <summary>
     /// The most recently built snapshot. While no refresh has yet found a tool collection (a host that never
     /// started), each read retries the build with trigger <c>firstRead</c>.
@@ -130,132 +102,6 @@ public sealed class ToolSurfaceController
             var snapshot = _current;
             return snapshot.Version > 0 ? snapshot : null;
         }
-    }
-
-    /// <summary>
-    /// Applies one runtime toolset: enable adds the tools <paramref name="createTool"/> builds for
-    /// <paramref name="toolNames"/>, disable removes exactly the instances this controller added for the set.
-    /// The only writer of runtime tools to the live collection.
-    /// </summary>
-    /// <param name="toolSet">The toolset being switched.</param>
-    /// <param name="enabled">True to enable the set, false to disable it.</param>
-    /// <param name="toolNames">Tool names the set declares for this server flavor.</param>
-    /// <param name="createTool">
-    /// Builds the tool for a name, or returns null when it cannot be built. Not called for a name already present
-    /// in the collection. It runs under the apply gate and must not call back into this controller.
-    /// </param>
-    /// <returns>What the switch did.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="toolSet"/> is not a defined toolset.</exception>
-    /// <exception cref="InvalidOperationException">The server has no tool collection to mutate.</exception>
-    [Obsolete("Use ApplyNames")]
-    public ToolsetChange ApplyToolset(ToolSetName toolSet, bool enabled, IReadOnlyList<string> toolNames,
-        Func<string, McpServerTool?> createTool)
-    {
-        if (!Enum.IsDefined(toolSet))
-        {
-            throw new ArgumentOutOfRangeException(nameof(toolSet), toolSet, $"Unknown toolset. Valid values: {string.Join(", ", Enum.GetNames<ToolSetName>())}.");
-        }
-
-        var collection = _serverOptions.Value.ToolCollection
-            ?? throw new InvalidOperationException("The server exposes no mutable tool collection, so toolsets cannot be switched at runtime.");
-
-        ToolsetChange result;
-        lock (_applyGate)
-        {
-            var layer = _runtimeLayer;
-            bool isOn = layer.ContainsKey(toolSet);
-            var added = new List<string>();
-            var removed = new List<string>();
-            var unavailable = new List<string>();
-
-            if (enabled && !isOn)
-            {
-                var built = new List<McpServerTool>();
-                foreach (var name in toolNames)
-                {
-                    if (collection.TryGetPrimitive(name, out _))
-                    {
-                        unavailable.Add(name);
-                        continue;
-                    }
-
-                    var tool = createTool(name);
-                    if (tool is null)
-                    {
-                        unavailable.Add(name);
-                        continue;
-                    }
-
-                    built.Add(tool);
-                }
-
-                // Built first, added second: a creation failure above leaves the surface and layer untouched.
-                using (collection.DeferChangedEvents())
-                {
-                    var addedTools = new List<McpServerTool>();
-                    foreach (var tool in built)
-                    {
-                        if (collection.TryAdd(tool))
-                        {
-                            added.Add(tool.ProtocolTool.Name);
-                            addedTools.Add(tool);
-                        }
-                        else
-                        {
-                            unavailable.Add(tool.ProtocolTool.Name);
-                        }
-                    }
-
-                    // The layer is replaced before the scope is disposed: disposing raises Changed, and the
-                    // handler's Refresh reads the layer, so it must already be consistent (A2 ordering guarantee).
-                    var next = new Dictionary<ToolSetName, IReadOnlyList<McpServerTool>>(layer)
-                    {
-                        [toolSet] = addedTools,
-                    };
-                    _runtimeLayer = next;
-                }
-            }
-            else if (!enabled && isOn)
-            {
-                using (collection.DeferChangedEvents())
-                {
-                    foreach (var tool in layer[toolSet])
-                    {
-                        if (collection.Remove(tool))
-                        {
-                            removed.Add(tool.ProtocolTool.Name);
-                        }
-                    }
-
-                    // Same ordering as the enable branch: the layer is replaced before the scope is disposed.
-                    var next = new Dictionary<ToolSetName, IReadOnlyList<McpServerTool>>(layer);
-                    next.Remove(toolSet);
-                    _runtimeLayer = next;
-                }
-            }
-
-            var current = _runtimeLayer;
-            result = new ToolsetChange(
-                ToolSet: toolSet,
-                Enabled: current.ContainsKey(toolSet),
-                Changed: enabled != isOn,
-                AddedTools: added,
-                RemovedTools: removed,
-                UnavailableTools: unavailable,
-                EnabledToolSets: current.Keys.OrderBy(s => s).ToArray(),
-                ActiveTools: collection.PrimitiveNames.OrderBy(n => n, StringComparer.Ordinal).ToArray());
-        }
-
-        // A zero-tool apply (every member unavailable) moves no tool, so the collection's Changed never fires and
-        // the snapshot would keep a stale EnabledToolSets and version. A normal apply's Changed handler already
-        // refreshed, so this refresh finds no difference. The _built guard keeps the startup path unchanged: applies
-        // before the hosted service's first Refresh build no snapshot.
-        if (result.Changed && _built)
-        {
-            Refresh("toolsetApplied");
-        }
-
-        return result;
     }
 
     /// <summary>
@@ -354,7 +200,8 @@ public sealed class ToolSurfaceController
                 ActiveTools: collection.PrimitiveNames.OrderBy(n => n, StringComparer.Ordinal).ToArray());
         }
 
-        // Same guard as ApplyToolset: a change that moved no tool never raised Changed, so refresh explicitly.
+        // A change that moved no tool never raised Changed, so refresh explicitly. The _built guard keeps the startup
+        // path unchanged: applies before the hosted service's first Refresh build no snapshot.
         if (result.Changed && _built)
         {
             Refresh("toolsApplied");
@@ -363,14 +210,8 @@ public sealed class ToolSurfaceController
         return result;
     }
 
-    /// <summary>The runtime toolsets currently on, in enum order.</summary>
-    public IReadOnlyList<ToolSetName> RuntimeToolSets => _runtimeLayer.Keys.OrderBy(s => s).ToArray();
-
-    /// <summary>The tool names runtime toolsets currently have on the live surface, ordinal order.</summary>
-    public IReadOnlyCollection<string> RuntimeToolNames => _runtimeLayer.Values
-        .SelectMany(tools => tools.Select(t => t.ProtocolTool.Name))
-        .Concat(FilterRuntimeNames())
-        .Distinct(StringComparer.Ordinal)
+    /// <summary>The tool names enabled at runtime beyond the startup surface, ordinal order.</summary>
+    public IReadOnlyCollection<string> RuntimeToolNames => FilterRuntimeNames()
         .OrderBy(n => n, StringComparer.Ordinal)
         .ToArray();
 
@@ -414,18 +255,7 @@ public sealed class ToolSurfaceController
             };
         }
 
-        // Gather first, outside the controller lock (see _lock). The layer is read once, without a lock.
-        var layer = _runtimeLayer;
-        var layerSetByTool = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (set, layerTools) in layer.OrderBy(kv => kv.Key))
-        {
-            foreach (var layerTool in layerTools)
-            {
-                // TryAdd, not ToDictionary: two sets sharing a tool name must not throw; the first set wins.
-                layerSetByTool.TryAdd(layerTool.ProtocolTool.Name, set.ToString());
-            }
-        }
-
+        // Gather first, outside the controller lock (see _lock).
         var filterRuntimeNames = FilterRuntimeNames().ToHashSet(StringComparer.Ordinal);
         var toolSetByAppliedName = _toolSetByAppliedName;
         var declaringClasses = ActiveToolSurface.DeclaringClassByTool();
@@ -437,11 +267,10 @@ public sealed class ToolSurfaceController
             var schemaElement = tool.ProtocolTool.InputSchema;
             var schemaText = schemaElement.ValueKind == JsonValueKind.Undefined ? string.Empty : schemaElement.GetRawText();
 
-            // A tool that a runtime apply added is RuntimeToolset; its set is the layer's, else the toolset name
-            // ApplyNames was asked for (null when the tool or its class was named).
-            bool inLayer = layerSetByTool.TryGetValue(name, out var layerSet);
-            bool isRuntime = inLayer || filterRuntimeNames.Contains(name);
-            string? toolSetName = inLayer ? layerSet : isRuntime ? toolSetByAppliedName.GetValueOrDefault(name) : null;
+            // A tool that a runtime apply added is RuntimeToolset; its set is the toolset name ApplyNames was asked
+            // for (null when the tool or its class was named).
+            bool isRuntime = filterRuntimeNames.Contains(name);
+            string? toolSetName = isRuntime ? toolSetByAppliedName.GetValueOrDefault(name) : null;
 
             var row = new ToolSurfaceTool(
                 name,
@@ -460,7 +289,6 @@ public sealed class ToolSurfaceController
         var hiddenGroups = Parameters.AttributeHidden(rows);
         var unmatched = Parameters.UnmatchedHideRules(rows);
 
-        var enabledToolSets = layer.Keys.OrderBy(s => s).Select(s => s.ToString()).ToList();
         var fingerprint = ComputeFingerprint(tools);
 
         lock (_lock)
@@ -468,8 +296,7 @@ public sealed class ToolSurfaceController
             _built = true;
             var current = _current;
             if (current.Version > 0
-                && current.Fingerprint == fingerprint
-                && current.EnabledToolSets.SequenceEqual(enabledToolSets))
+                && current.Fingerprint == fingerprint)
             {
                 return current;
             }
@@ -480,7 +307,6 @@ public sealed class ToolSurfaceController
                 trigger,
                 fingerprint,
                 rows,
-                enabledToolSets,
                 _schemaPatchNames,
                 Parameters,
                 hiddenGroups,

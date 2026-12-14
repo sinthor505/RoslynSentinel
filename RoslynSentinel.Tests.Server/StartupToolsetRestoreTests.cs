@@ -113,9 +113,6 @@ public class StartupToolsetRestoreTests
         var options = Options.Create(new McpServerOptions { ToolCollection = collection });
         var service = new ToolsetService(
             new ToolSurfaceController(options, registry: toolRegistry, filter: filter),
-            emptyServices,
-            ToolClassRegistry.ClaudeLeanOnDemandToolClasses,
-            () => ToolAssemblies,
             DeclaredToolCatalog.Instance);
         var store = new TabToolsetStateStore(_dir, null);
 

@@ -458,9 +458,6 @@ public class AdminToolsTests
         var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });
         return new ToolsetService(
             new ToolSurfaceController(options),
-            new ServiceCollection().BuildServiceProvider(),
-            new HashSet<string> { "GitRemoteTools", "DeclarationTools", "ParameterEditTools" },
-            () => new[] { typeof(AdminTools).Assembly },
             new TestDeclaredToolCatalog());
     }
 

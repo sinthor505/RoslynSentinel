@@ -24,7 +24,7 @@ public class CallableToolHintLiveSurfaceTests
     }
 
     private static ToolSurfaceSnapshot SnapshotWith(params ToolSurfaceTool[] rows) =>
-        new(1, DateTime.UtcNow, "test", "fingerprint", rows, [], []);
+        new(1, DateTime.UtcNow, "test", "fingerprint", rows, []);
 
     private static Solution SolutionWithoutTheRequestedFile()
     {

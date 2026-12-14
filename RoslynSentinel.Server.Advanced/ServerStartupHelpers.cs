@@ -135,34 +135,6 @@ public static class ServerStartupHelpers
         ParseNameList(ReadHostSetting(ServerHostSettings.ToolsetsSetting, args)).ToList();
 
     /// <summary>
-    /// Reads the comma-separated <c>--toolsets</c> list: on-demand toolset names to switch on at startup.
-    /// Matching ignores case, hyphens and underscores, so <c>move-extract</c> and <c>project_admin</c> also work.
-    /// Returns the recognised sets (in the order given, without duplicates) and the names that did not match.
-    /// </summary>
-    [Obsolete("Use ParseToolsetNames")]
-    public static (IReadOnlyList<ToolSetName> Sets, IReadOnlyList<string> Unknown) ParseToolsets(string[] args)
-    {
-        var sets = new List<ToolSetName>();
-        var unknown = new List<string>();
-        foreach (var name in ParseNameList(ReadHostSetting(ServerHostSettings.ToolsetsSetting, args)))
-        {
-            if (ToolsetCatalog.TryParseSetName(name, out var set))
-            {
-                if (!sets.Contains(set))
-                {
-                    sets.Add(set);
-                }
-            }
-            else
-            {
-                unknown.Add(name);
-            }
-        }
-
-        return (sets, unknown);
-    }
-
-    /// <summary>
     /// Switches on the <c>--toolsets</c> names (tool, class or toolset names) at startup. Call it after the host is built and
     /// BEFORE the host starts, so the first tools/list already contains the tools. Returns one warning per problem (empty = clean).
     /// When a <see cref="TabToolsetStateStore"/> is registered, the tool names saved by an earlier run replace the

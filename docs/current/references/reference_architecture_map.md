@@ -104,15 +104,15 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
 
 - `ToolSurfaceController` (DI singleton) builds an immutable, versioned `ToolSurfaceSnapshot` from the live
   `McpServerOptions.ToolCollection`: per tool its class, origin (`Startup` or `RuntimeToolset` plus the set),
-  listed and hidden parameters, a schema fingerprint, the enabled toolsets and the ordered patch names. It
-  refreshes at startup (hosted service, above), on every `ToolCollection.Changed`, after a real apply
-  (trigger `toolsetApplied`, so a zero-tool enable still bumps the version), and lazily on first read.
-  The version moves only when the fingerprint or the enabled sets change.
-- Runtime toolsets: `ApplyToolset` adds or removes one set's tools in one deferred-`Changed` scope (one
-  `tools/list_changed` per real toggle) and records them in the runtime layer (`RuntimeToolSets`,
-  `RuntimeToolNames`), which is the exact attribution behind `RuntimeToolset` origin and `exposedBy`
-  (no catalog lookup). `ToolsetService.SetEnabled` (called by `McpToolsetControl`, `--toolsets` and tab-state
-  restore) delegates to it. Lock order is `_applyGate -> _lock`; `Refresh` never takes `_applyGate`.
+  listed and hidden parameters, a schema fingerprint and the ordered patch names. It refreshes at startup
+  (hosted service, above), on every `ToolCollection.Changed`, after a real apply (trigger `toolsApplied`), and
+  lazily on first read. The version moves only when the fingerprint changes.
+- Runtime switching: `ApplyNames` adds or removes the named tools in one deferred-`Changed` scope (one
+  `tools/list_changed` per real call) through the `ToolSurfaceFilter`. A tool enabled beyond the filter's startup
+  set has `RuntimeToolset` origin and is listed in `RuntimeToolNames`; its `ToolSet` is the toolset name the
+  call asked for, if any (the attribution behind `exposedBy`). `ToolsetService.SetEnabled` (called by
+  `McpToolsetControl`, `--toolsets` and tab-state restore) delegates to it. Lock order is `_applyGate -> _lock`;
+  `Refresh` never takes `_applyGate`.
 - `McpServerStatus` reads it (`toolSurface.surfaceVersion/surfaceTrigger/schemaPatches`, per-tool `exposedBy`):
   a tool counts as active only if it is in the live collection, so an allowed tool whose class has no table row
   (startup fails first for a registry class; a class with no registry entry is declared but absent) is reported

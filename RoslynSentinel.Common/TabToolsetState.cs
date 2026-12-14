@@ -41,10 +41,6 @@ public sealed class TabToolsetStateStore
     /// <summary>Session id used to seed the state when the tab's own file does not exist yet.</summary>
     public string? SessionId { get; }
 
-    /// <summary>Toolsets currently configured for the tab.</summary>
-    [Obsolete("Use ConfiguredEnabledTools")]
-    public IReadOnlyList<ToolSetName> ConfiguredToolSets { get; set; } = Array.Empty<ToolSetName>();
-
     /// <summary>Tool names the startup configuration (<c>--toolsets</c>) enables for the tab.</summary>
     public IReadOnlyList<string> ConfiguredEnabledTools { get; set; } = Array.Empty<string>();
 
@@ -128,15 +124,6 @@ public sealed class TabToolsetStateStore
             _logger?.LogWarning(ex, "Could not load persisted tab toolset state from {TabStateDir}", TabStateDir);
             return null;
         }
-    }
-
-    /// <summary>
-    /// Persists the enabled toolsets via a temp file and File.Move(overwrite: true). Never throws.
-    /// </summary>
-    [Obsolete("Use Save(IReadOnlyList<string>, IReadOnlyList<string>)")]
-    public void Save(IReadOnlyList<ToolSetName> enabled)
-    {
-        Save(enabled.Select(s => s.ToString()).ToArray(), Array.Empty<string>());
     }
 
     /// <summary>

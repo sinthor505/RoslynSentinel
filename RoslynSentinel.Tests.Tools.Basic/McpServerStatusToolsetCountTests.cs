@@ -36,9 +36,6 @@ public class McpServerStatusToolsetCountTests
         var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
         var service = new ToolsetService(
             controller,
-            new ServiceCollection().BuildServiceProvider(),
-            new HashSet<string> { nameof(TestCategoryTaggingTools) },
-            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
             new TestDeclaredToolCatalog());
         return (service, collection);
     }
@@ -136,9 +133,6 @@ public class McpServerStatusToolsetCountTests
         var options = Options.Create(new McpServerOptions { ToolCollection = new McpServerPrimitiveCollection<McpServerTool>() });
         var service = new ToolsetService(
             new ToolSurfaceController(options),
-            new ServiceCollection().BuildServiceProvider(),
-            new HashSet<string> { nameof(TestCategoryTaggingTools) },
-            () => new[] { typeof(TestCategoryTaggingTools).Assembly },
             new TestDeclaredToolCatalog());
 
         Assert.That(service.GetRuntimeDelta(), Is.Null);
