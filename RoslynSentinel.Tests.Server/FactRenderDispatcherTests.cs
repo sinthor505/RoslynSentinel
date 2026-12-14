@@ -53,18 +53,6 @@ public class FactRenderDispatcherTests
         }
     }
 
-    private sealed class ProjectDocArgs : IToolCallArgs
-    {
-        public static string ToolName => "ProjectDoc";
-    }
-
-    private static ResponseHint[] CreateCallHints()
-    {
-        var first = CallBuilder.Call<ProjectDocArgs>(CallableContext, "Read the trailers", new CallArg<ProjectDocArgs>("action", "trailers"));
-        var second = CallBuilder.Call<ProjectDocArgs>(CallableContext, "Read the trailers again", new CallArg<ProjectDocArgs>("action", "trailers"));
-        return new[] { first!, second! };
-    }
-
     [Test]
     public void DuplicateRenderer_Throws()
     {
@@ -109,35 +97,5 @@ public class FactRenderDispatcherTests
         Assert.That(
             hints.Select(hint => hint.Text),
             Is.EqualTo(new[] { "first one", "first two", "first three", "second one", "second two", "second three" }));
-    }
-
-    [Test]
-    public void AppendSentences_NoHints_ReturnsMessage()
-    {
-        var result = FactRenderDispatcher.AppendSentences("Base message.", Array.Empty<ResponseHint>());
-
-        Assert.That(result, Is.EqualTo("Base message."));
-    }
-
-    [Test]
-    public void AppendSentences_EmptyMessage_ReturnsJoinedOnly()
-    {
-        var hints = CreateCallHints();
-        var joined = CallBuilder.Format(hints[0]) + " " + CallBuilder.Format(hints[1]);
-
-        var result = FactRenderDispatcher.AppendSentences(string.Empty, hints);
-
-        Assert.That(result, Is.EqualTo(joined));
-    }
-
-    [Test]
-    public void AppendSentences_Message_JoinsWithOneSpace()
-    {
-        var hints = CreateCallHints();
-        var joined = CallBuilder.Format(hints[0]) + " " + CallBuilder.Format(hints[1]);
-
-        var result = FactRenderDispatcher.AppendSentences("Base message.", hints);
-
-        Assert.That(result, Is.EqualTo("Base message. " + joined));
     }
 }

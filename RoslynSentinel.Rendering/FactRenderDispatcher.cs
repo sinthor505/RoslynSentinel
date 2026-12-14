@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Linq;
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 
 namespace RoslynSentinel.Rendering;
@@ -55,18 +56,14 @@ public sealed class FactRenderDispatcher
         return hints;
     }
 
-    /// <summary>Appends the hint sentences to a tool message.</summary>
-    /// <param name="message">The tool's base message.</param>
-    /// <param name="hints">The hints whose sentences are appended.</param>
-    /// <returns>The message with the hint sentences appended.</returns>
-    public static string AppendSentences(string message, IReadOnlyList<ResponseHint> hints)
+    /// <summary>Records the tool and operation of each hint for the tool-guidance collector.</summary>
+    /// <param name="hints">The hints to record.</param>
+    public static void RecordGuidance(IReadOnlyList<ResponseHint> hints)
     {
-        if (hints.Count == 0)
+        // TODO: ToolCallHint.OperationArgument reads "operation" or "mode"; this reads "operation" or "action" - unify the key pair.
+        foreach (var hint in hints)
         {
-            return message;
+            ToolGuidanceCollector.Record(hint.Tool, hint.Arguments?.GetValueOrDefault("operation") ?? hint.Arguments?.GetValueOrDefault("action"));
         }
-
-        var joined = string.Join(" ", hints.Select(CallBuilder.Format));
-        return string.IsNullOrEmpty(message) ? joined : message + " " + joined;
     }
 }

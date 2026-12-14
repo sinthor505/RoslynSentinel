@@ -44,19 +44,9 @@ public sealed class RenderingResultMarshaller : IToolResultMarshaller
             var hints = _dispatcher.Render(hasFacts.Facts, context);
             if (hints.Count > 0)
             {
-                // A failure reported by the payload alone has no error message to extend, so its hints go to `hints`.
-                if (envelope.IsError && envelope.HasErrorData)
-                {
-                    result = envelope.WithErrorMessageRewritten(m => FactRenderDispatcher.AppendSentences(m, hints));
-                }
-                else
-                {
-                    result = envelope.WithAddedHints(hints);
-                    foreach (var hint in hints)
-                    {
-                        ToolGuidanceCollector.Record(hint.Tool, hint.Arguments?.GetValueOrDefault("operation") ?? hint.Arguments?.GetValueOrDefault("action"));
-                    }
-                }
+                // Hints always go to `hints`; the error message is left as the error text.
+                result = envelope.WithAddedHints(hints);
+                FactRenderDispatcher.RecordGuidance(hints);
             }
         }
 

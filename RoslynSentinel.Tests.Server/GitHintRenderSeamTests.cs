@@ -13,7 +13,7 @@ using RoslynSentinel.Tools.Basic;
 namespace RoslynSentinel.Tests.Server;
 
 // End-to-end seam: a real temp git repo, the real GitRemoteTools and the real rendering marshaller. Pins that the Git engine's
-// TargetNotFound fact reaches the wire error text as the next-call sentence. Only this fixture crosses all three layers.
+// TargetNotFound fact reaches the envelope's hints, with the engine message unchanged. Only this fixture crosses all three layers.
 [TestFixture]
 [Category("OutOfProcess")] // starts git processes; excluded from RunTest suite "fast" (the default), run with suite "full"
 public class GitHintRenderSeamTests
@@ -52,7 +52,7 @@ public class GitHintRenderSeamTests
     }
 
     [Test]
-    public async Task MissingTagDelete_FailureMessageCarriesNextCall()
+    public async Task MissingTagDelete_HintsCarryNextCall()
     {
         var result = await _gitRemote.GitRemoteTool(
             reason: "render seam tag delete missing",
@@ -61,22 +61,17 @@ public class GitHintRenderSeamTests
             tagName: "no-such-tag");
 
         var rendered = await RenderedAsync(result);
-        var message = rendered.ErrorData?.Message ?? string.Empty;
-        var expectedCalls = ExpectedCalls();
 
         Assert.That(rendered.IsError, Is.True, "fixture must produce a refusal");
-        Assert.That(expectedCalls, Is.Not.Empty, "the TargetNotFound fact must render at least one next call");
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(message, Does.Contain("Tag 'no-such-tag' does not exist."));
-            foreach (var call in expectedCalls)
-            {
-                Assert.That(Occurrences(message, call), Is.EqualTo(1), $"the call is appended exactly once: {call}");
-            }
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(result.ErrorData?.Message), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Tag 'no-such-tag' does not exist."));
+        Assert.That(rendered.Hints, Is.Not.Null.And.Not.Empty, "the TargetNotFound fact must render at least one next call");
 
-            // Literal on purpose: fails if the renderer stops rendering the check-the-tag-name call.
-            Assert.That(message, Does.Contain("to check the exact tag name, then retry"));
-        }
+        // The first call the TargetNotFound fact renders: list the tags, to check the exact tag name.
+        var check = rendered.Hints![0];
+        Assert.That(check.Tool, Is.EqualTo("GitRemote"));
+        Assert.That(check.Arguments!["operation"], Is.EqualTo("tag"));
+        Assert.That(check.Arguments["action"], Is.EqualTo("list"));
     }
 
     // Routes the refusal through the rendering decorator (the marshaller the server registers in mode on), over a pass-through
@@ -91,15 +86,6 @@ public class GitHintRenderSeamTests
             "GitRemote", null!, refusal, typeof(SentinelCallToolResult<object>), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
         return (SentinelCallToolResult<object>)rendered!;
     }
-
-    // The next-call sentences the TargetNotFound fact renders to, built from the renderer's own output.
-    private static List<string> ExpectedCalls() =>
-        ((IFactRenderer)new GitHintRenderer())
-            .Render(new GitHint(GitHintKey.TargetNotFound), new RenderContext("GitRemote", _ => true))
-            .Select(hint => CallBuilder.Format(hint))
-            .ToList();
-
-    private static int Occurrences(string text, string value) => text.Split(value, StringSplitOptions.None).Length - 1;
 
     private sealed class PassThroughMarshaller : IToolResultMarshaller
     {

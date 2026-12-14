@@ -42,9 +42,6 @@ public sealed class RenderSeamTests
     private static readonly MethodInfo ProjectDocMethod = typeof(DocumentationTools).GetMethod(nameof(DocumentationTools.ProjectDocTool))!;
     private static readonly ThreadSafetyHint MethodFact = new(ThreadSafetyHintKey.MethodHasNoBlockBody, "Order.cs", "Total");
 
-    private static readonly string ThreadSafetySentence = CallBuilder.Format(
-        RenderedHint(new ThreadSafetyHintRenderer(), MethodFact, ProbeToolName));
-
     [Test]
     public async Task ReturnedResult_NextCallHintOnce()
     {
@@ -63,12 +60,19 @@ public sealed class RenderSeamTests
     }
 
     [Test]
-    public async Task ThrownException_SentenceAppendedOnce()
+    public async Task ThrownError_FactsInHints_MessageUnchanged()
     {
         var result = await CallProbeThroughServerAsync();
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(Occurrences(ErrorMessageOf(result), ThreadSafetySentence), Is.EqualTo(1));
+        var envelope = EnvelopeOf(result);
+        Assert.That(envelope["errorData"]!["message"]!.GetValue<string>(), Is.EqualTo(UnrenderedMessage()), "the thrown message is not rewritten");
+        var hints = envelope["hints"]!.AsArray();
+        Assert.That(hints, Has.Count.EqualTo(1));
+        Assert.That(hints[0]!["kind"]!.GetValue<string>(), Is.EqualTo("NextCall"));
+        Assert.That(hints[0]!["tool"]!.GetValue<string>(), Is.EqualTo("GetMethodSource"));
+        Assert.That(hints[0]!["arguments"]!["filePath"]!.GetValue<string>(), Is.EqualTo("Order.cs"));
+        Assert.That(hints[0]!["arguments"]!["methodName"]!.GetValue<string>(), Is.EqualTo("Total"));
     }
 
     [Test]
@@ -88,8 +92,9 @@ public sealed class RenderSeamTests
         var result = await CallProbeThroughServerAsync();
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(ErrorMessageOf(result), Does.Contain(ProbeMessage), "the error itself is still returned");
-        Assert.That(Occurrences(ErrorMessageOf(result), ThreadSafetySentence), Is.EqualTo(0));
+        var envelope = EnvelopeOf(result);
+        Assert.That(envelope["errorData"]!["message"]!.GetValue<string>(), Is.EqualTo(UnrenderedMessage()), "the error itself is still returned, unchanged");
+        Assert.That(envelope["hints"], Is.Null, "no hints in mode off");
     }
 
     [Test]
@@ -101,8 +106,7 @@ public sealed class RenderSeamTests
         var caught = new ToolInvalidArgumentException(ProbeMessage) { Facts = [MethodFact] };
         var error = ToolErrorMapper.ToResultError(caught, null!, ProbeToolName);
 
-        Assert.That(error.Message, Does.Contain(ProbeMessage));
-        Assert.That(Occurrences(error.Message, ThreadSafetySentence), Is.EqualTo(0));
+        Assert.That(error.Message, Is.EqualTo(UnrenderedMessage()), "facts do not change the caught message");
         Assert.That(host.Services.GetService<IToolResultMarshaller>(), Is.Null);
     }
 
@@ -139,6 +143,40 @@ public sealed class RenderSeamTests
     }
 
     [Test]
+    public async Task ReturnedError_FactsInHints_MessageUnchanged()
+    {
+        var failure = new SentinelCallToolResult<object>
+        {
+            IsError = true,
+            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
+        };
+
+        var rendered = await RenderedReturnedAsync(failure);
+
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(ProbeMessage), "the returned message is not rewritten");
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1));
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("GetMethodSource"));
+        Assert.That(rendered.Hints[0].Arguments!["filePath"], Is.EqualTo("Order.cs"));
+        Assert.That(rendered.Hints[0].Arguments!["methodName"], Is.EqualTo("Total"));
+    }
+
+    [Test]
+    public async Task RenderedTool_ReachesGuidanceCollector_ReturnedErrorPath()
+    {
+        using var collector = ToolGuidanceCollector.Open();
+        var failure = new SentinelCallToolResult<object>
+        {
+            IsError = true,
+            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
+        };
+
+        var rendered = await RenderedReturnedAsync(failure);
+
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1));
+        Assert.That(collector.Suggestions.Count(suggestion => suggestion.ToolName == "GetMethodSource"), Is.EqualTo(1), "one collector record per hint");
+    }
+
+    [Test]
     public async Task RenderedTool_ReachesGuidanceCollector_ThrownPath()
     {
         ToolTelemetrySnapshot? snapshot = null;
@@ -155,10 +193,6 @@ public sealed class RenderSeamTests
         var origin = snapshot!.Tools.SingleOrDefault(tool => tool.ToolName == ProbeToolName);
         Assert.That(origin?.GuidanceIssued, Is.EqualTo(1L), "the probe's one suggestion (GetMethodSource) is recorded once by the server's telemetry");
     }
-
-    // The hint a renderer produces for one fact, with every tool callable.
-    private static ResponseHint RenderedHint(IFactRenderer renderer, IEngineHint fact, string toolName) =>
-        renderer.Render(fact, new RenderContext(toolName, _ => true)).Single();
 
     private static SentinelCallToolResult<object> SuccessEnvelope() => new()
     {
@@ -186,10 +220,31 @@ public sealed class RenderSeamTests
         return JsonDocument.Parse((string)marshalled!);
     }
 
-    private static string ErrorMessageOf(CallToolResult result) =>
-        JsonNode.Parse(string.Join(" ", result.Content.OfType<TextContentBlock>().Select(block => block.Text)))!["errorData"]!["message"]!.GetValue<string>();
+    private static JsonNode EnvelopeOf(CallToolResult result) =>
+    JsonNode.Parse(string.Join(" ", result.Content.OfType<TextContentBlock>().Select(block => block.Text)))!;
 
-    private static int Occurrences(string text, string value) => text.Split(value, StringSplitOptions.None).Length - 1;
+    // The message the failure path gives the probe exception when it carries no facts: the engine message that facts must not change.
+    private static string UnrenderedMessage() =>
+        ToolErrorMapper.ToResultError(new ToolInvalidArgumentException(ProbeMessage), null!, ProbeToolName).Message;
+
+    // Routes a returned result through the rendering marshaller over a pass-through inner marshaller, so the typed envelope comes back unserialized.
+    private static async Task<SentinelCallToolResult<object>> RenderedReturnedAsync(SentinelCallToolResult<object> result)
+    {
+        var marshaller = new RenderingResultMarshaller(
+            new PassThroughMarshaller(),
+            new FactRenderDispatcher(new IFactRenderer[] { new DocHintRenderer(), new ThreadSafetyHintRenderer() }),
+            null);
+        var rendered = await marshaller.MarshalAsync(
+            ProbeToolName, null!, result, typeof(SentinelCallToolResult<object>), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
+        return (SentinelCallToolResult<object>)rendered!;
+    }
+
+    private sealed class PassThroughMarshaller : IToolResultMarshaller
+    {
+        public ValueTask<object?> MarshalAsync(
+            string toolName, MethodInfo method, object? result, Type? returnType, JsonSerializerOptions serializerOptions, CancellationToken cancellationToken) =>
+            new(result);
+    }
 
     private static HashSet<string> Modes(params string[] modes) => new(modes, StringComparer.OrdinalIgnoreCase);
 

@@ -325,9 +325,6 @@ public interface IErrorItemsEnvelope
 
     /// <summary>A copy of this result, of the same runtime type, with <paramref name="extra"/> appended to its hints.</summary>
     object WithAddedHints(IReadOnlyList<ResponseHint> extra);
-
-    /// <summary>A copy of this result whose error message is <paramref name="rewrite"/> applied to the current message.</summary>
-    object WithErrorMessageRewritten(Func<string, string> rewrite);
 }
 
 /// <summary>
@@ -510,10 +507,6 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
 
     /// <inheritdoc />
     public object WithAddedHints(IReadOnlyList<ResponseHint> extra) => this with { Hints = [.. Hints ?? [], .. extra] };
-
-    /// <inheritdoc />
-    public object WithErrorMessageRewritten(Func<string, string> rewrite) =>
-        ErrorData is ResultError re ? this with { ErrorData = re with { Message = rewrite(re.Message) } } : this;
 
     /// <summary>The facts of <see cref="SuccessData"/> when it has any, else the facts of <see cref="ErrorData"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

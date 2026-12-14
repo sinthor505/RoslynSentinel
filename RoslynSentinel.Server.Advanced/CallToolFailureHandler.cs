@@ -84,7 +84,8 @@ public static class CallToolFailureHandler
             : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
                 ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
-        error = RenderFacts(error, name, services);
+        var hints = RenderFacts(error, name, services);
+        FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
         // A typed throw such as a snippet no-match skips the result marshaller, so its not-found notes are added here.
         error = error with { OtherData = OtherDataItem.Merge(error.OtherData?.ToList(), NotFoundEvidence.ForCurrentCall(error.ErrorCode)) };
@@ -92,6 +93,7 @@ public static class CallToolFailureHandler
         {
             IsError = true,
             ErrorData = error,
+            Hints = hints.Count == 0 ? null : hints,
         };
 
         return new CallToolResult
@@ -122,30 +124,30 @@ public static class CallToolFailureHandler
         }
     }
 
-    // Appends the sentences for the error's facts; the thrown-exception counterpart of RenderingResultMarshaller. Off mode shows
-    // none (read per call). A render failure keeps the original error: it must never replace it with a second exception.
-    private static ResultError RenderFacts(ResultError error, string toolName, IServiceProvider? services)
+    // Renders the error's facts as envelope hints; the error message stays the error text. Off mode shows none
+    // (read per call). A render failure yields no hints: it must never replace the error with a second exception.
+    private static IReadOnlyList<ResponseHint> RenderFacts(ResultError error, string toolName, IServiceProvider? services)
     {
         if (error.Facts.Count == 0)
         {
-            return error;
+            return [];
         }
 
         try
         {
             if (ResultMarshallerOptions.Mode == ResultMarshallerMode.Off || services?.GetService<FactRenderDispatcher>() is not { } dispatcher)
             {
-                return error;
+                return [];
             }
 
             var surface = services.GetService<ActiveToolSurface>();
             var context = new RenderContext(toolName, surface is null ? _ => true : surface.IsCallable);
-            return error with { Message = FactRenderDispatcher.AppendSentences(error.Message, dispatcher.Render(error.Facts, context)) };
+            return dispatcher.Render(error.Facts, context);
         }
         catch (Exception renderFailure)
         {
             Debug.WriteLine($"Hint rendering failed in CallTool filter: {renderFailure}");
-            return error;
+            return [];
         }
     }
 

@@ -43,14 +43,6 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         return (SentinelCallToolResult<object>)rendered!;
     }
 
-    // The sentence the thread-safety fact for this method renders to, built from the renderer's own output.
-    private static string Sentence(string path, string methodName) => CallBuilder.Format(
-        ((IFactRenderer)new ThreadSafetyHintRenderer()).Render(
-            new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, path, methodName),
-            new RenderContext("ApplyMethodCodeTransform", _ => true)).Single());
-
-    private static int Occurrences(string text, string value) => text.Split(value, StringSplitOptions.None).Length - 1;
-
     private sealed class PassThroughMarshaller : IToolResultMarshaller
     {
         public ValueTask<object?> MarshalAsync(
@@ -63,10 +55,14 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "make_method_thread_safe")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "make_method_thread_safe");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("Method 'Incrment' was not found in"));
-        Assert.That(message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
+        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 
     [Test]
@@ -74,10 +70,14 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "make_method_thread_safe")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "make_method_thread_safe");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("GetFileOutline("));
+        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 
     [Test]
@@ -85,10 +85,14 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "convert_lock_to_semaphore_slim")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Incrment", "convert_lock_to_semaphore_slim");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("Method 'Incrment' was not found in"));
-        Assert.That(message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
+        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 
     [Test]
@@ -96,10 +100,14 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_lock_to_semaphore_slim")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_lock_to_semaphore_slim");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("GetFileOutline("));
+        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 
     [Test]
@@ -107,22 +115,33 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("Method 'Read' in"));
-        Assert.That(message, Does.Contain("has no block body"));
-        Assert.That(message, Does.Contain("GetMethodSource("));
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Read' in"));
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("has no block body"));
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1));
+        var call = rendered.Hints![0];
+        Assert.That(call.Tool, Is.EqualTo("GetMethodSource"));
+        Assert.That(call.Arguments!["filePath"], Is.EqualTo(path));
+        Assert.That(call.Arguments["methodName"], Is.EqualTo("Read"));
     }
 
     [Test]
-    public async Task ConvertLockToSemaphoreSlim_ExpressionBodiedMethod_PinsFullSentence()
+    public async Task ConvertLockToSemaphoreSlim_ExpressionBodiedMethod_CarriesTheBodyCallOnceInHints()
     {
         var path = SetSource("Counter.cs", Counter);
 
-        var message = AssertNotFound(await RenderedAsync(await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim")));
+        var miss = await Tools.ApplyMethodCodeTransform("miss test", path, "Read", "convert_lock_to_semaphore_slim");
+        var engineMessage = AssertNotFound(miss);
+        var rendered = await RenderedAsync(miss);
 
-        Assert.That(message, Does.Contain("holds no lock statement to convert."));
-        Assert.That(message, Does.EndWith(Sentence(path, "Read")));
-        Assert.That(Occurrences(message, Sentence(path, "Read")), Is.EqualTo(1), "the sentence is appended exactly once");
+        Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
+        Assert.That(rendered.ErrorData?.Message, Does.Contain("holds no lock statement to convert."));
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the body fact is carried once, in hints");
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("GetMethodSource"));
+        Assert.That(rendered.Hints[0].Arguments!["methodName"], Is.EqualTo("Read"));
     }
 }
