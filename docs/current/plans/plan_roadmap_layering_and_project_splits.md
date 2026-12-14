@@ -25,7 +25,7 @@ commits are in each phase under "Steps".
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
-| Phase 5: shared text builders, engine areas by tier | open, after Phase 4.2 | M (several plans) |
+| Phase 5: shared text builders, engine areas by tier | open; first plan (shared text builders, [plan](plan_shared_text_builders_typed_facts.md)) APPROVED 2026-12-14, not started | M (several plans) |
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
@@ -96,9 +96,6 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-12-03, render point at the top (owner; Git plan D16, D18, D19, D20).** Hints render in a new project
   `RoslynSentinel.Rendering` between `Tools.*` and `Server.*` (Phase 4.1r, before 4.1c); typed `<Tool>CallArgs` types sit beside their
   tools. Amends the layering proposal (its last Decision entry lists what is superseded).
-- **2026-12-03, identical text is not a goal in itself (owner).** No design is complicated to keep identical wire text. Each phase plan
-  states whether it needs identical text (pins unchanged) or the same information (same error code, diagnosis facts and next steps;
-  wording free; new text pinned; old versus new compared once). Phase 4.1c uses "same information" (Git is not a model-eval subject).
 - **2026-12-04, result envelope (owner).** `SentinelCallToolResult` predates most of the server's current design. Engine/service
   (domain) fields and tool/wire (transport) fields have become mixed: payload DTOs repeat envelope fields and the two can disagree.
   Decide which layer owns each field, then the marshaller branches on `isError` and emits one flat object (no `successData` /
@@ -108,11 +105,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   extraction, the plans that edit `TestInstanceLauncher`); the repo-wide rollout (Phase 5) does not gate it.
 - **2026-12-07, order boundary and phase order (owner, todo review).** Confirms the 2026-11-27 entry above: Phase 5 does not gate the
   Build/RunTest move. After Phase 4.2b comes the Phase 4.3 move, then Phase 4.1e (result envelope) steps 6-7.
-- **2026-12-08, clean design over an exact match, general objective (owner, Phase 4.2 plan-design).** Extends the 2026-12-03 entry
-  above to every phase. A clean, simple design is more important than an exact match to the existing pins that needs awkward or
-  complex plumbing. Surface, wire shape and text changes are acceptable when that is the cost of the exact match. A phase plan
-  that meets such a case flags it (what changes, what the exact-match alternative would cost) and the owner decides case by case;
-  each decision is recorded in that plan's Decision log. "Text-neutral" in a phase's Effect line is the default aim, not a hard constraint.
+- **2026-12-14, wording and wire changes (owner). Replaces the 2026-12-03 "identical text" and 2026-12-08 "clean design"
+  entries.** A clean, simple design beats an exact match to existing pins. The default for every phase is *same information*: same
+  error code, diagnosis facts and next steps, with wording free. The plan pins the new text and shows before and after once, with
+  no per-sentence approval. Anything else a caller would notice (a fact or next step added or dropped, an error code, a wire key
+  or shape, the tool surface) is an owner decision recorded in that plan's Decision log.
 
 ## Execution rules
 
@@ -342,7 +339,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 5 - Shared text builders, then engine areas by tier
 - Doc: several plans, written one at a time after Phase 4.2.
 - Depends on: Phase 3; each plan on the previous one's result.
-- Effect: text-neutral per plan.
+- Effect: same information (Decision, 2026-12-14).
 - Change: first the shared builders (`FileNotFoundMessage`/`RequireDocument`, `DeclarationNotFoundDetail`, `SnippetErrorFormatter`, the
   callable-check channel), then the concentrated files of Appendix A. No file is broken up first: converting about 20 lines in a 6,000-line file
   does not need it. A shared builder that no `Common` code calls moves to `Engines.Core` before it is converted, so its facts are born outside
@@ -419,7 +416,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 ### Phase 6 - Rest of Common
 - Doc: several plans, written after Phase 5 shows which inbound uses are gone.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
-- Effect: text-neutral per plan.
+- Effect: same information (Decision, 2026-12-14).
 - Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
   hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users. Not in this phase:
   `PersistentWorkspaceManager` was moved whole into `Engines.Workspace` ahead of it (plan_move_persistent_workspace_manager_into_own_project);
@@ -445,8 +442,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Splitting the Advanced engines and tools into vertical clusters (`proposal_usage_based_core_split.md`); it is tracked on its own and only ordered
   against Phase 4.2 where it edits `BuildEngine`.
 - Any change to DTO properties or tool schemas, except the result envelope and the Build/RunTest DTOs (Phases 4.1e and 4.2b,
-  owner 2026-12-04). Wire text: see the 2026-12-03 Decision entry (identical text is not a goal in itself);
-  Phase 4.1c changes Git wording under "same information".
+  owner 2026-12-04). Wire text: see the 2026-12-14 Decision entry (same information, wording free).
 - Numeric error codes (`proposal_tool_error_code_taxonomy.md` recommends against them).
 
 ## Risks and open decisions
