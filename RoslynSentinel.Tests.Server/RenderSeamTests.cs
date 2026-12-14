@@ -274,7 +274,7 @@ public class RenderFactProbeTool
 {
     [McpServerTool(Name = "RenderFactProbe")]
     [System.ComponentModel.Description("Test-only probe that always throws a ToolInvalidArgumentException carrying a thread-safety fact.")]
-    public string RenderFactProbe() => throw new ToolInvalidArgumentException("the method has no block body")
+    public static string RenderFactProbe() => throw new ToolInvalidArgumentException("the method has no block body")
     {
         Facts = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, "Order.cs", "Total")],
     };

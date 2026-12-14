@@ -108,7 +108,7 @@ internal sealed class WireGoldenRig : IAsyncDisposable
         services.AddSingleton(new ToolCallEchoSettings(echoOn));
 
         // Test-only tools, registered through the same factory as production tools.
-        foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool) })
+        foreach (Type toolType in new[] { typeof(WireGoldenThrowTool), typeof(WireGoldenHintTool), typeof(RenderFactProbeTool) })
         {
             foreach (MethodInfo method in toolType.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
             {
