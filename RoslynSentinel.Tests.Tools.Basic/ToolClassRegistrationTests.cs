@@ -44,7 +44,7 @@ public class ToolClassRegistrationTests
     [TearDown]
     public void TearDown() => _provider?.Dispose();
 
-    // ServerStatusTools carries [McpServerToolType] but is the always-on row of ToolClassRegistry.BasicToolClassTypes
+    // ServerStatusTools carries [McpServerToolType] but is the always-on class
     // (ToolClassRegistry.AlwaysOnToolClasses). The host registers it, deliberately outside the mode map and
     // AddRoslynSentinelToolClassesBasic, so it is exempt from the registered/resolves checks below.
     private static IReadOnlyList<Type> ToolClasses() =>

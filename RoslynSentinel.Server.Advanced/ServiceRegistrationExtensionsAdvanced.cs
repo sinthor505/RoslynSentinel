@@ -92,30 +92,9 @@ public static class RoslynSentinelServiceExtensionsAdvanced
         services.AddRoslynSentinelToolServicesAdvanced();
         services.AddRoslynSentinelRoslynFeatures();
 
-        var activeToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes,
-            ToolClassRegistry.ModeToToolClasses,
-            resolvedIncludeTools,
-            resolvedExcludeTools);
-
-        // claude-lean: AdvancedRefactoringTools is on demand for all its tools (ChangeSignature and MoveMember are core
-        // in CoreRefactoringTools, ToolClassRegistry.ClaudeLeanToolNames), which McpToolsetControlTool may add later.
-        // ToolSurfaceStartupPopulation applies the enabled-name set (ToolSurfaceFilter) to the startup tools, keeping those
-        // tools out of the startup surface. See the same widening in AddRoslynSentinelToolsBasic.
-        if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode)
-            && ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Contains("AdvancedRefactoringTools")
-            && !resolvedExcludeTools.Contains("AdvancedRefactoringTools"))
-        {
-            activeToolClasses.Add("AdvancedRefactoringTools");
-        }
-
-        // Sees the claude-lean widening above, so it stays after that block.
-        var selectedAdvancedTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
-
         // Every [McpServerToolType] class of the Advanced and Experimental assemblies is registered; the filter carries
         // today's served names (see the Basic registration).
-        var advancedAssemblies = ToolClassRegistry.AdvancedToolClassTypes.Select(t => t.Assembly).Distinct().ToArray();
-        var allAdvancedTypes = DeclaredToolCatalog.Instance.TypesIn(advancedAssemblies).Union(selectedAdvancedTypes).ToList();
+        var allAdvancedTypes = DeclaredToolCatalog.Instance.AdvancedTypes;
         var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
         filterBuilder.AllowedNames = surface.EnabledToolNames;
         filterBuilder.AddSurface(allAdvancedTypes, allAdvancedTypes, null, surface.LockedToolNames);

@@ -42,7 +42,6 @@ RoslynSentinel.Common/SequencePager.cs
 RoslynSentinel.Common/SummarizeListResult.cs
 RoslynSentinel.Common/SupportsBatchingAttribute.cs
 RoslynSentinel.Common/TabToolsetState.cs
-RoslynSentinel.Common/ToolAllowList.cs
 RoslynSentinel.Common/ToolEnums.cs
 RoslynSentinel.Common/ToolErrorDetail.cs
 RoslynSentinel.Common/ToolGraph.cs

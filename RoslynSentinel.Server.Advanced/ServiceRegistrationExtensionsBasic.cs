@@ -154,7 +154,7 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// The status-report and dependency inputs of the shared registration for a resolved surface: claude-lean keeps its mode (its
     /// toolset-service and tab-store registrations key on it); any other surface names its tools' classes as the active classes.
     /// </summary>
-    // TODO: P2 (Step 11): the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
+    // TODO: P4: the claude-lean-only registrations and ActiveToolSurface should read the surface, not a mode name.
     internal static (HashSet<string> ActiveModes, HashSet<string> IncludeTools) LegacyArgsFor(ToolsetResolveResult surface)
     {
         // A legacy mode list is named by joining its modes (--mode=claude-lean,subagenteval), so look for the mode in the list.
@@ -363,16 +363,10 @@ public static class RoslynSentinelServiceExtensionsBasic
 
     private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools, HashSet<string>? excludeTools, ToolsetResolveResult surface)
     {
-        // The input is static, so every host and test host fails the same way, instead of a silently dead tool.
-        var tableProblems = ToolClassRegistry.DescribeToolClassTableProblems(ToolClassRegistry.ModeToToolClasses, ToolClassRegistry.BasicToolClassTypes, ToolClassRegistry.AdvancedToolClassTypes);
-        if (tableProblems.Count > 0)
-        {
-            throw new InvalidOperationException("ToolClassRegistry tables are inconsistent: " + string.Join(" ", tableProblems));
-        }
-
         var resolvedIncludeTools = includeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var resolvedExcludeTools = excludeTools ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var activeToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
+        // The mode/include/exclude class set: what advice and status report.
+        var surfaceToolClasses = ServerStartupHelpers.ResolveActiveToolClasses(
             activeModes,
             ToolClassRegistry.ModeToToolClasses,
             resolvedIncludeTools,
@@ -403,8 +397,6 @@ public static class RoslynSentinelServiceExtensionsBasic
         // (plain AddSingleton, last wins) overrides the default. See Tools.Basic's ToolServiceCollectionExtensionsBasic.
         services.AddRoslynSentinelToolServicesBasic();
 
-        // Captured before the claude-lean rebinding of activeToolClasses below, which must not leak into advice or status.
-        var surfaceToolClasses = activeToolClasses;
         // Advice names only what ActiveToolSurface.IsCallable accepts, so error text never points at a gated-off tool.
         services.AddSingleton(sp => new WriteToolAdviceHelper(sp.GetRequiredService<ActiveToolSurface>().IsCallable));
 
@@ -414,8 +406,8 @@ public static class RoslynSentinelServiceExtensionsBasic
         // restart the server to find out.
         var surfaceModeArg = string.Join(",", activeModes.OrderBy(m => m, StringComparer.OrdinalIgnoreCase));
         var surfaceClassModes = ToolClassRegistry.BuildClassToModes();
-        // The instance is built in the factory from surfaceToolClasses (captured above, before the claude-lean rebinding of
-        // activeToolClasses) and the filter's enabled names, which exist only once both registrations have fed the builder.
+        // The instance is built in the factory from surfaceToolClasses and the filter's enabled names, which exist only once
+        // both registrations have fed the builder.
         // The controller is resolved lazily and read through CurrentIfBuilt, so resolving ActiveToolSurface (14 constructors,
         // the engine closure, three filters) never builds the tool collection. No consumer is edited: they all take the DI instance.
         // Nothing reads ServiceDescriptor.ImplementationInstance, so the factory form breaks no reader.
@@ -447,31 +439,17 @@ public static class RoslynSentinelServiceExtensionsBasic
         // the ToolSurfaceStartupRequest singletons) and the ToolSurfaceFilter from DI, so it is registered once here.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<McpServerOptions>, ToolSurfaceStartupPopulation>());
 
-        // ServerStatusTools is always selected (ToolClassRegistry.AlwaysOnToolClasses), independent of
-        // activeToolClasses/--mode/--include-tools/--exclude-tools: the one tool meant to be reachable whatever
+        // ServerStatusTools is always served (ToolClassRegistry.AlwaysOnToolClasses), independent of
+        // --mode/--include-tools/--exclude-tools: the one tool meant to be reachable whatever
         // the selection, since it exists for the case where the selection itself might be the problem.
-        // Deliberately not a registry class, so never counted or excludable; registered through the BasicToolClassTypes table.
+        // Deliberately not a registry class, so never counted or excludable.
 
-        // claude-lean only: McpToolsetControlTool can add any on-demand tool at runtime, and a tool's class is
-        // constructed by ActivatorUtilities from the container - so the DEPENDENCIES of those classes (the Service
-        // singletons registered by AddRoslynSentinelToolServicesBasic above) must exist even though their tools are not exposed at
-        // startup. The enabled-name set (ToolSurfaceFilter, which ToolSurfaceStartupPopulation applies) already keeps the non-Core
-        // tools out of the startup surface, so widening the set here registers dependencies only. Rebinding (not mutating) keeps the
-        // ActiveToolSurface/WriteToolAdviceHelper sets above - what McpServerStatusTool and advice report - exact.
         // Registered in every mode (Q25): ToolsetControlTools is now constructed in every host, so its ToolsetService must resolve.
-        bool toolsetControlActive = false;
         if (activeModes.Contains(ToolClassRegistry.ClaudeLeanMode))
         {
-            toolsetControlActive = activeToolClasses.Contains("ToolsetControlTools");
-            activeToolClasses = new HashSet<string>(activeToolClasses, StringComparer.OrdinalIgnoreCase);
-            foreach (var onDemandClass in ToolClassRegistry.ClaudeLeanOnDemandToolClasses.Where(c => !resolvedExcludeTools.Contains(c)))
-            {
-                activeToolClasses.Add(onDemandClass);
-            }
-
             services.AddSingleton<IKnownToolClassNames, KnownToolClassNames>();
 
-            if (toolsetControlActive)
+            if (surfaceToolClasses.Contains("ToolsetControlTools"))
             {
                 // Per-tab toolset persistence (toolsets.json in the tab state dir). Only when the tab dir is known;
                 // ApplyStartupToolsets restores from it and subscribes Save to RuntimeNamesChanged.
@@ -488,13 +466,9 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         services.AddSingleton(sp => new ToolsetService(sp.GetRequiredService<ToolSurfaceController>(), DeclaredToolCatalog.Instance));
 
-        // Sees the claude-lean widened set, so this stays after the activeToolClasses rebinding in the claude-lean block above.
-        var selectedBasicTypes = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, activeToolClasses, activeModes.Contains(ToolClassRegistry.ClaudeLeanMode));
-
         // Every [McpServerToolType] class of the Basic assembly is registered (the registry builds every tool once); the filter
-        // below carries today's served names, so a mode still serves exactly the tools it served before. The union keeps a
-        // selected table class that lacks the attribute registered.
-        var allBasicTypes = DeclaredToolCatalog.Instance.TypesIn(typeof(ServerStatusTools).Assembly).Union(selectedBasicTypes).ToList();
+        // below carries today's served names, so a mode still serves exactly the tools it served before.
+        var allBasicTypes = DeclaredToolCatalog.Instance.BasicTypes;
         var filterBuilder = ToolSurfaceFilterBuilder.GetOrAdd(services);
         // The surface names what is served and locked; the builder keeps the tools of the registered types it names.
         filterBuilder.AllowedNames = surface.EnabledToolNames;

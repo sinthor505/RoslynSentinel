@@ -32,6 +32,19 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### Tool class tables, DescribeToolClassTableProblems and ToolAllowList
+- Removed: 2026-12-14
+- Was: `ToolClassRegistry.BasicToolClassTypes`, `AdvancedToolClassTypes` and `DescribeToolClassTableProblems`
+  (`RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`); `RoslynSentinel.Common/ToolAllowList.cs`; the two-argument
+  `McpToolSchemaPatcher.ToolMethodsOf`
+- Did: listed every tool class by hand in tools/list order, threw at startup when the tables and the mode map disagreed,
+  and narrowed the enumerated tools to an allow list.
+- Why removed: `DeclaredToolCatalog.BasicTypes`/`AdvancedTypes` are built from the tool assemblies, the
+  `DeclaredToolCatalogTests` replace the guard, and `ToolSurfaceFilter` narrows the surface
+  (plan_toolset_legacy_deletion, Step 6).
+- Bring back if: never; the catalog is built from the tool assemblies.
+- Last commit containing it: d8420758
+
 ### ToolSetName, ToolsetCatalog and the "claude-lean (on demand)" doc label
 - Removed: 2026-12-14
 - Was: `RoslynSentinel.Common/ToolsetCatalog.cs` (the enum and the static class);

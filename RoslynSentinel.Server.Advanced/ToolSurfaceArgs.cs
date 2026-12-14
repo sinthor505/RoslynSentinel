@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.ToolSurface;
-using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -136,7 +135,6 @@ public static class LegacyModeToolset
         }
 
         var builder = new ToolSurfaceFilterBuilder();
-        var advancedAssemblies = ToolClassRegistry.AdvancedToolClassTypes.Select(t => t.Assembly).Distinct().ToArray();
         foreach (var (modes, lean) in groups)
         {
             // Mirrors the legacy registration: the allow list is claude-lean's names, or every declared tool but the hidden ones.
@@ -162,13 +160,11 @@ public static class LegacyModeToolset
                 }
             }
 
-            var selectedBasic = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.BasicToolClassTypes, basicClasses, lean);
-            var allBasic = declared.TypesIn(typeof(ServerStatusTools).Assembly).Union(selectedBasic).ToList();
-            builder.AddSurface(allBasic, selectedBasic, excludeTools, hideTools);
+            var selectedBasic = ToolClassRegistry.SelectStartupToolTypes(declared.BasicTypes, basicClasses, lean);
+            builder.AddSurface(declared.BasicTypes, selectedBasic, excludeTools, hideTools);
 
-            var selectedAdvanced = ToolClassRegistry.SelectStartupToolTypes(ToolClassRegistry.AdvancedToolClassTypes, advancedClasses, lean);
-            var allAdvanced = declared.TypesIn(advancedAssemblies).Union(selectedAdvanced).ToList();
-            builder.AddSurface(allAdvanced, selectedAdvanced, excludeTools, hideTools);
+            var selectedAdvanced = ToolClassRegistry.SelectStartupToolTypes(declared.AdvancedTypes, advancedClasses, lean);
+            builder.AddSurface(declared.AdvancedTypes, selectedAdvanced, excludeTools, hideTools);
         }
 
         var filter = builder.Build();

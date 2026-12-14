@@ -18,7 +18,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// reference a Server project -- chiefly test projects -- can register and resolve the real tool graph.
 /// Everything here is <c>TryAdd*</c>: a registration the host made earlier or later wins, whichever order the
 /// calls come in. Mode gating (<c>activeToolClasses</c>) and the startup tool population
-/// (ToolSurfaceStartupPopulation, filled from the ToolClassRegistry tables) are host
+/// (ToolSurfaceStartupPopulation, filled from the DeclaredToolCatalog type lists) are host
 /// concepts and stay in the Server project.
 /// </summary>
 public static class ToolServiceCollectionExtensionsBasic
