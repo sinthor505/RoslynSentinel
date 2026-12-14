@@ -308,9 +308,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/McpToolSchemaPatcher.cs | 769 | McpToolSchemaPatcher | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/SchemaOptions.cs | 154 | SchemaOptions, SchemaProfile | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/TabToolsetState.cs | 189 | TabToolsetState, TabToolsetStateStore | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolAllowList.cs | 24 | ToolAllowList | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolsetCatalog.cs | 131 | ToolSetName, ToolsetCatalog | ~ | ToolSurface | TOOL-LAYER |  |
-| RoslynSentinel.Common/ToolsetService.cs | 288 | ToolsetChange, ToolsetService | ~ | ToolSurface | TOOL-LAYER |  |
+| RoslynSentinel.Common/ToolsetService.cs | 288 | ToolsetService | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolSurface/DefaultToolSchemaPatches.cs | 86 | DefaultToolSchemaPatches, ConsumesTagsPatch(i), BatchItemFieldsPatch(i), ReplaceSnippetLimitsPatch(i), HiddenParametersPatch(i) | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolSurface/IToolSchemaPatch.cs | 32 | IToolSchemaPatch | ~ | ToolSurface | TOOL-LAYER |  |
 | RoslynSentinel.Common/ToolSurface/ParameterRules.cs | 101 | ParameterRuleSource, ParameterVisibility, ParameterVisibilityRule, HiddenParameterGroup, ToolParameterSurfaceOptions | ~ | ToolSurface | TOOL-LAYER |  |

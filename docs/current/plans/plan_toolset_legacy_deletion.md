@@ -1,6 +1,6 @@
 # Plan: Delete the tool-surface code that P1 (JSON toolset files) left behind (P2)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-3 done (8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3).
+**Status:** IN PROGRESS 2026-12-14. Steps 1-7 done (8aba540f, 288ca064, 07b1a04f, a86396c1, 5aa3c15f, 24b58cb3, 9007815d, d8420758, dceacfd3).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), plan P2 of four.
 
@@ -231,6 +231,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
   of `.Tests.Harness` green.
 - Defaults: a production reader not named here is a RESCOPE.
 - Lane: `implementer-senior`. Effort: M.
+- Done: 9007815d.
 
 ### Step 5 - Delete `ToolSetName`, `ToolsetCatalog` and the on-demand label
 - Files: `RoslynSentinel.Common/ToolsetCatalog.cs` (delete); `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`;
@@ -255,6 +256,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `Build` 0 errors; `ArchitectureDocFreshnessTests` and the namespace ratchet green.
 - Defaults: `ClaudeLeanOnDemandToolClasses` stays (read by `LegacyModeToolset.Build`, P4).
 - Lane: `implementer-senior`. Effort: S.
+- Done: d8420758.
 
 ### Step 6 - Delete the class tables, `ToolAllowList` and the table guard
 - Files: `RoslynSentinel.Server.Advanced/ToolClassRegistry.cs`, `ServiceRegistrationExtensionsBasic.cs`,
@@ -281,6 +283,7 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Defaults: a local is removed only when `Search` shows no other reader; a registered set that would differ from
   `BasicTypes`/`AdvancedTypes` is a RESCOPE.
 - Lane: `implementer-senior`. Effort: M.
+- Done: dceacfd3.
 
 ### Step 7 - Guidance, docs and TODO
 - Files: `CLAUDE.md` (Architecture: a new `Tools.*` project needs a `<ProjectReference>` from `Server.Advanced`
@@ -298,6 +301,8 @@ Pairs: 2 with 3a; 3b with 3c (or 3d). Steps 4, 5, 6 are serial (shared files).
 - Done when: `scripts/Test-GuidanceHygiene.ps1` passes; `ArchitectureDocFreshnessTests` green.
 - Defaults: no new rule text beyond the listed lines.
 - Lane: main session. Effort: S.
+- Done: the commit that records this line. The TODO.md line and the proposal Status are updated at plan close.
+  `Test-GuidanceHygiene.ps1` findings are all pre-existing.
 
 ### Step 8 - Verification
 - Files: none.

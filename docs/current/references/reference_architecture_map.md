@@ -72,7 +72,9 @@ selects the `StopServer` text), `--log-dir`, and `--working-dir=<path>` (`Common
 
 ### Tool registration: one place
 
-The class: `[McpServerToolType]` with `[McpServerTool(Name = ...)]` methods, in a `Tools.*` project. Nothing else:
+The class: `[McpServerToolType]` with `[McpServerTool(Name = ...)]` methods, in a `Tools.*` project. Nothing else
+(a new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in
+`DeclaredToolCatalog`):
 `DeclaredToolCatalog` (`Server.Advanced`) finds every such class in the `RoslynSentinel.Tools.*` assemblies by
 reflection, `AddRoslynSentinelToolsBasic`/`Advanced` register each as a singleton (so `ValidateOnBuild` checks its
 dependencies) with one `ToolSurfaceStartupRequest` per flavor, and `ToolRegistry` (`Common/ToolSurface/`) builds every
@@ -114,9 +116,8 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
   `McpToolsetControl`, `--toolsets` and tab-state restore) delegates to it. Lock order is `_applyGate -> _lock`;
   `Refresh` never takes `_applyGate`.
 - `McpServerStatus` reads it (`toolSurface.surfaceVersion/surfaceTrigger/schemaPatches`, per-tool `exposedBy`):
-  a tool counts as active only if it is in the live collection, so an allowed tool whose class has no table row
-  (startup fails first for a registry class; a class with no registry entry is declared but absent) is reported
-  as not registered. Before the first snapshot it falls back to the declared-tool rule.
+  a tool counts as active only if it is in the live collection. Before the first snapshot it falls back to the
+  declared-tool rule.
 - Schema patches are `IToolSchemaPatch` implementations (`Name`, `Order`, `Apply`), resolved from DI as an
   ordered collection (Order, then Name). The defaults (`DefaultToolSchemaPatches.All`: ConsumesTags 100,
   BatchItemFields 200, ReplaceSnippetLimits 300, HiddenParameters 400) are registered as instances in
@@ -142,7 +143,7 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
   startup-only rule) and population of the collection by the controller (stage F); see
   [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md).
 - Hand-kept tool lists: facts about tools beyond the method and `[McpServerTool]` live in separate tables, each with its own guard or none:
-  `Common/ToolSurface/Shipped/*.json` (toolsets; `ToolsetCatalog` and `ToolClassRegistry` still feed the legacy path until P2/P4), `ErrorPolicyIntentTable`
+  `Common/ToolSurface/Shipped/*.json` (toolsets; `ToolClassRegistry.ModeToToolClasses` and `ClaudeLean*` still feed the legacy path until P4), `ErrorPolicyIntentTable`
   (lookup or edit), `WriteToolAdviceHelper` (oversize-edit advice), `FailureRouter` (failure -> producing tool via `[Produces]`),
   `SubAgentChildServerLauncher.ExcludedToolClasses`. What each stores, its readers and guards, and what reflection could derive instead:
   [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md).
@@ -309,7 +310,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | Add a tool | The class (registration above); then `McpServerStatus` to confirm it is active |
 | Change which tools a mode exposes | The mode's file in `Common/ToolSurface/Shipped/` (the legacy `--mode` path still reads `ToolClassRegistry.ModeToToolClasses` until P4; keep both equal) |
 | Expose a tool in claude-lean | `Common/ToolSurface/Shipped/claude-lean.json` (always on); otherwise `McpToolsetControl(names)` at runtime |
-| Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` and the toolset catalog fail a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
+| Add or rename a tool: which hand-kept lists to update | [finding_hand_kept_tool_classification_lists.md](../findings/finding_hand_kept_tool_classification_lists.md) (about ten tables; `ErrorPolicyIntentTable` fails a test when missed, `WriteToolAdviceHelper` and the claude-lean lists do not) |
 | Persist a source edit | `ValidateAndApplyService.ValidateAndApplyAsync` (inject the service) -> `ApplyProposedChangesAsync` |
 | Get the line ending for engine-built text | `IEolResolver.ResolveEol(path, preImageText)` / `await workspace.ResolveEolAsync(document, ct)`; never a `"\n"` literal or `DetectDominantEol` on the source |
 | Add request-level behaviour, or change a tool response or its paging | [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md): a filter sees text only, the marshaller sees the typed result |
@@ -331,6 +332,6 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 - `docs/generated/*.md` are produced by `Tests.Server/ArchitectureDocGenerator.cs` and guarded by
   `ArchitectureDocFreshnessTests`. A stale file fails that test; regenerate with `scripts/Generate-ArchitectureMap.ps1`
   (sets `ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1`). Adding a tool class or changing the registry will require it.
-- A registry class without a table row fails startup; a tool class with no registry entry at all is not seen at
-  startup and fails `ToolClassTableTests` (see registration above).
+- A tool class that is in no `ModeToToolClasses` entry and is not always-on fails `DeclaredToolCatalogTests`, as
+  does a `Tools.*` assembly with no anchor type in `DeclaredToolCatalog` (see registration above).
 - Changed server source does not change the running server: check `isServerBinaryStale` / see CLAUDE.md Verification.
