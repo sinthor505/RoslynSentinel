@@ -254,7 +254,7 @@ public sealed record SubAgentEvalResult : IOperationResult
         successData = default;
         try
         {
-            using var document = JsonDocument.Parse(envelopeJson);
+            using var document = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(envelopeJson));
             if (document.RootElement.ValueKind == JsonValueKind.Object
                 && TryGetPropertyIgnoreCase(document.RootElement, WireKeys.SuccessData, out var data)
                 && data.ValueKind == JsonValueKind.Object)

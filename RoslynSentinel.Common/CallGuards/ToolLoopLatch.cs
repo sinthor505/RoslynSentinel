@@ -201,7 +201,7 @@ public sealed class ToolLoopLatch
 
         try
         {
-            using var doc = JsonDocument.Parse(resultJson);
+            using var doc = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(resultJson));
             if (doc.RootElement.ValueKind == JsonValueKind.Object
                 && doc.RootElement.TryGetProperty(WireKeys.ErrorData, out var errorData)
                 && errorData.ValueKind == JsonValueKind.Object

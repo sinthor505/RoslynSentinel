@@ -286,7 +286,7 @@ public sealed class LoopAssistTracker(LoopAssistOptions options)
         {
             try
             {
-                using var doc = JsonDocument.Parse(resultJson);
+                using var doc = JsonDocument.Parse(WireShapeConverter.ToDefaultShape(resultJson));
                 var root = doc.RootElement;
                 if (root.ValueKind == JsonValueKind.Object)
                 {
