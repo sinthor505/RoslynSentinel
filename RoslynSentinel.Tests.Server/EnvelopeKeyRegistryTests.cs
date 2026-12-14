@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Server.Advanced;
 
 namespace RoslynSentinel.Tests.Server;
@@ -58,7 +59,31 @@ public sealed class EnvelopeKeyRegistryTests
     {
         Assert.That(
             JsonNamingPolicy.CamelCase.ConvertName(nameof(ResultError.OtherData)),
-            Is.EqualTo(LargeResultHelper.OtherDataKey));
+            Is.EqualTo(WireKeys.OtherData));
+    }
+
+    [Test]
+    public void WireKeys_EveryValueIsAnEnvelopeOrErrorKey()
+    {
+        var wireValues = typeof(WireKeys)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!)
+            .ToList();
+        Assert.That(wireValues, Is.Not.Empty, "fixture sanity: WireKeys declares string constants");
+
+        // WireKeys.LargeResult is the pointer key the marshaller writes, through WireKeys. It is not an envelope
+        // property, so it is excluded from the envelope key check below.
+        var envelopeValues = wireValues.Where(v => v != WireKeys.LargeResult).ToList();
+
+        var error = new ResultError(ToolErrorCode.NotFound, "m") { OtherData = [new OtherDataItem("s", "m")] };
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(error, SentinelToolFactory.WireSerializerOptions));
+        var topLevelNames = document.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
+
+        var unexplained = envelopeValues
+            .Where(v => !ExpectedKeys.Contains(v) && !topLevelNames.Contains(v))
+            .ToList();
+        Assert.That(unexplained, Is.Empty, "every WireKeys value must be an envelope key or an error key");
     }
 
     // Serialized names of the envelope: [JsonPropertyName] wins, [JsonIgnore] with Condition Always is skipped,

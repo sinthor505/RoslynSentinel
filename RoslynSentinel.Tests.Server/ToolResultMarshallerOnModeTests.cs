@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Tests.Server;
@@ -866,7 +867,7 @@ public class ToolResultMarshallerOnModeTests
 
         var envelope = JsonNode.Parse((string)marshalled!)!.AsObject();
         Assert.That(envelope.ContainsKey("largeResult"), Is.True);
-        Assert.That(envelope[LargeResultHelper.ErrorDataKey]?["message"], Is.Not.Null, "the message survives the cut");
+        Assert.That(envelope[WireKeys.ErrorData]?["message"], Is.Not.Null, "the message survives the cut");
     }
 
     [Test]

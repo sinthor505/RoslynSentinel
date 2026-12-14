@@ -29,22 +29,6 @@ public static class LargeResultHelper
     /// <summary>Characters reserved beneath an offload threshold for page framing.</summary>
     public const int PageSafetyMarginChars = 64;
 
-    /// <summary>JSON key of the error flag in a tool result body.</summary>
-    [Obsolete("Use WireKeys.IsError")]
-    public const string IsErrorKey = WireKeys.IsError;
-
-    /// <summary>JSON key of the success payload in a tool result body.</summary>
-    [Obsolete("Use WireKeys.SuccessData")]
-    public const string SuccessDataKey = WireKeys.SuccessData;
-
-    /// <summary>JSON key of the error payload in a tool result body.</summary>
-    [Obsolete("Use WireKeys.ErrorData")]
-    public const string ErrorDataKey = WireKeys.ErrorData;
-
-    /// <summary>JSON key of the <see cref="OtherDataItem"/> list inside a success or error payload.</summary>
-    [Obsolete("Use WireKeys.OtherData")]
-    public const string OtherDataKey = WireKeys.OtherData;
-
     /// <summary>The default inline budget in characters, from <see cref="InlineBudgetOptions.BudgetChars"/>.</summary>
     public static int DefaultBudgetChars => InlineBudgetOptions.BudgetChars;
 
