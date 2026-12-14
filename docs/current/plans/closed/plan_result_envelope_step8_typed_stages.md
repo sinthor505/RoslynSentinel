@@ -1,18 +1,19 @@
 # Plan: response filters become typed stages (Phase 4.1e step 8, plan 2 of 3)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-4 done (d290f428, a2b6c511, f09f465d, 00cb80f9).
+**Status:** IMPLEMENTED 2026-12-14. All steps done (d290f428, a2b6c511, f09f465d, 00cb80f9, fa35b508, f1d14d7f,
+3ac84e31, 43dfd07d, 18335ac2, beaeaba7); Tests.Server fast 1392 passed, 0 failed, 33 skipped. Step 6 landed in full.
 
-**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
+**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
 
 ## Problem
 
 The call-tool filters are separate SDK registrations in `ServiceRegistrationExtensionsBasic.cs`, and several parse the
 serialized response to learn what the typed envelope already says. Plan 1
-([plan_result_envelope_step8.md](closed/plan_result_envelope_step8.md), landed) put the typed envelope on
+([plan_result_envelope_step8.md](plan_result_envelope_step8.md), landed) put the typed envelope on
 `ToolCallContext.Response`. This plan turns the filters into one ordered stage list behind one host filter, gives the
 parsing stages typed reads, and moves stamping into one emit stage (plan 1 S8-D9;
-[proposal_typed_response_pipeline_wire_writer.md](../proposals/proposal_typed_response_pipeline_wire_writer.md) step 2).
+[proposal_typed_response_pipeline_wire_writer.md](../../proposals/proposal_typed_response_pipeline_wire_writer.md) step 2).
 
 ## Decision
 
@@ -220,6 +221,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 5a - `ResponseRead`; typed reads in ToolError and Orientation
 
+- Done: fa35b50807343e145d746be2da5517d7462cb56e.
 - Files: new `Response/ResponseRead.cs`, `Response/OutcomeStages.cs`, `Response/GuardStages.cs`.
 - Depends on: 4.
 - Effect: text-neutral.
@@ -235,6 +237,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 5b - Typed reads in Telemetry and ErrorPolicy
 
+- Done: f1d14d7f3a1c45449a59ef4dd0dbcdce965208fd.
 - Files: `ToolTelemetryRecorder.cs`, `ErrorPolicyFilter.cs` (both `RoslynSentinel.Server.Advanced`).
 - Depends on: 5a.
 - Effect: text-neutral.
@@ -248,6 +251,8 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 5c - Read tests
 
+- Done: 3ac84e31b97bc6eece3eb6c76a698f5788fb6043 (no typed/text mismatch; the large case is a marshaller-stored
+  `largeResult`, not the filter's offload pointer).
 - Files: new `TS/ResponseReadTests.cs`.
 - Depends on: 5b.
 - Effect: text-neutral.
@@ -263,6 +268,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 6 - Transport and emit stage (may slip to plan 3, Q2)
 
+- Done: 43dfd07d382b70803c85e38bc4f27653bdc69be5 (in full).
 - Files: new `Response/ResponseTransport.cs`; `Response/StampStages.cs`; `SRE` (list);
   `TS/ToolTelemetryFilterOrderTests.cs`; `TS/LoopLatchTests.cs`.
 - Depends on: 4.
@@ -285,6 +291,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 6t - Transport tests
 
+- Done: 18335ac2ea57db1fb765854cc838638dc23fd2cc.
 - Files: new `TS/ResponseTransportTests.cs`.
 - Depends on: 6.
 - Effect: text-neutral.
@@ -295,6 +302,7 @@ Run mode: Batched - eight steps, all but the last two share `ServiceRegistration
 
 ### Step 7 - Slot on the tasks-extension path
 
+- Done: beaeaba79912907fa45056bc2859efaf380199e7 (outcome: slot set; uses `CallToolAsTaskAsync` plus polling).
 - Files: new `TS/TasksResponseSlotTests.cs`.
 - Depends on: 4.
 - Effect: text-neutral.
@@ -368,7 +376,6 @@ One line per change: commit, what differs on the wire, which calls, why it was n
 
 ## Risks and open decisions
 
-- Step 1 triggers have not been run.
 - Unverified, unlikely: a tool that serializes an inner envelope and then returns a non-envelope result would leave a
   wrong slot for Step 5. If one shows up, read text for that tool and leave a `// TODO:`.
-- Step 7: whether the slot flows on the tasks-extension path is unknown until the test runs.
+- Marshaller Off and HTTP are untested (Q9).

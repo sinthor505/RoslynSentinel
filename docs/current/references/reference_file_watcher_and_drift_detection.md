@@ -76,7 +76,7 @@ does NOT touch `_externalChanges`.
   reload empties the list. (A stale code comment in `LoadSolutionAsync` still says only the clear call
   drains the list; the call right below it is what happens.)
 - `GetContentExternalFileChangesAsync` (in-memory vs disk comparison) feeds only the post-call log line
-  in `AddDriftFilter` (`Server.Advanced/ServiceRegistrationExtensionsBasic.cs`).
+  in `OutcomeStages.CreateDriftFilter` (`Server.Advanced/Response/OutcomeStages.cs`).
 
 **5. Per-file write protection (non-latching)**
 Two checks inside `ApplyProposedChangesAsync`, in this order, after the cross-process write lock (section 7) and

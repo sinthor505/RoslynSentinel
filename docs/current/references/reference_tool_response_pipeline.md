@@ -1,6 +1,6 @@
 # Reference: how a tool's return value becomes the response (result marshaller and call-tool filters)
 
-**Status:** CURRENT 2026-12-13. Response slot and error-side `hints` added 2026-12-13 (envelope step 8, plan 1). Wire shape, `otherData`, not-found notes and bare offload pointers updated 2026-12-08 (envelope step 6, plan 2). Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
+**Status:** CURRENT 2026-12-13. One composed call-tool filter, the emit stage and typed reads added 2026-12-13 (envelope step 8, plan 2). Response slot and error-side `hints` added 2026-12-13 (envelope step 8, plan 1). Wire shape, `otherData`, not-found notes and bare offload pointers updated 2026-12-08 (envelope step 6, plan 2). Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
 
 ## Purpose
 
@@ -9,8 +9,9 @@ call-tool filter. Two mechanisms touch a response, and picking the wrong one is 
 
 - **The result marshaller** (`Common/ToolResultMarshaller.cs`) runs once per call with the typed result, inside the
   SDK's tool invocation. It owns serialization, the size budget, offload and paging.
-- **The call-tool filters** (`Server.Advanced/ServiceRegistrationExtensionsBasic.cs`) wrap the invocation and see only
-  the request and the serialized text. They own validation, refusals, exception mapping, stamps and telemetry.
+- **The call-tool stages** (`Server.Advanced/Response/`, ordered in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs`
+  and composed into one SDK call-tool filter) wrap the invocation and see the request and the serialized text; a few also
+  read the typed envelope. They own validation, refusals, exception mapping, stamps and telemetry.
 
 Tools and engines return DTOs. They do not measure, store or page a result, with one exception: tools that read
 existing files from disk page their own content through `ContentBudget` (see "Disk-reading tools" below).
@@ -53,13 +54,15 @@ one; member views and `GetMethodSource` ignore it.
 
 ```
 request
-  -> filters, outermost first (table below); a breaker or the argument validator may refuse here
+  -> one call-tool filter: its stages, outermost first (list below); the loop latch, the argument validator or a
+     breaker may refuse here
   -> SDK AIFunctionMcpServerTool -> the tool method returns a DTO
   -> MarshalResult hook: SentinelToolFactory.MarshalResultAsync -> ToolResultMarshaller.MarshalAsync
   -> a string, which the SDK emits verbatim as the text content
-  -> filters unwind, innermost first: WirePathRelativize, LargeResultOffload (backstop), Drift, exception
-     catch-all, ToolError, WorkspaceStaleStamp, HaltStamp, TransportStamp, ToolTelemetry, ToolCallTranscript (logs
-     only), ToolCallEcho
+  -> stages unwind, innermost first: OrientationBreaker, WirePathRelativize, LargeResultOffload (backstop), Drift,
+     WorkspaceNotLoaded (exception catch-all), ErrorPolicy (optional), ToolError, ArgumentValidation (alias notes),
+     LoopLatch, WorkspaceStaleStamp, HaltStamp, TransportStamp (these three only record), NearMissRecord (optional),
+     ToolTelemetry, ResponseEmit (writes what was recorded), ToolCallTranscript (logs only), ToolCallEcho
 response
 ```
 
@@ -83,7 +86,7 @@ name was built this way.
 ### Marshaller decisions (`ToolResultMarshaller.MarshalAsync`, `FitAndStoreAsync`)
 
 Budget (plan_inline_budget_classes): the budget covers the response body only, in chars of the marshaller's text.
-Echo and stamps are added on top by outer filters and never counted, so a model sees the same body size with them on
+Echo and stamps are added on top by outer stages and never counted, so a model sees the same body size with them on
 or off. `LargeResultHelper` resolves it:
 
 - Class: `ClassFor(method, errorOnly)` returns `InlineBudgetClass.Whole` for an error-only failure (`isError` true and no
@@ -96,7 +99,7 @@ or off. `LargeResultHelper` resolves it:
 - Offload threshold: `OffloadThresholdChars(c)` = budget x `ToleranceFactor` (1.25): 19,200 and 40,960 at the stock
   default. A body within the threshold goes out whole; a body over it is cut to fill its class budget (not the threshold).
 - Per-call slot: the marshaller writes the resolved threshold to `InlineBudgetSignal` (also in mode `passthrough`); the
-  offload filter (item 10) reads it after `next`.
+  `LargeResultOffload` stage reads it after `next`.
 
 In order:
 
@@ -104,13 +107,13 @@ In order:
    envelope's `Facts`: `NextCall` entries into the envelope's `hints`, on success and error alike; `errorData.message`
    keeps only the error text. A thrown error takes the same path in `CallToolFailureHandler.ToFailureResult`.
 1. `WithNotFoundNotes` adds any `NotFoundEvidence` items to a not-found error's `errorData.otherData`, through
-   `IErrorItemsEnvelope.WithAddedErrorItems` (filter 8 below covers the thrown form).
+   `IErrorItemsEnvelope.WithAddedErrorItems` (the `WorkspaceNotLoaded` stage below covers the thrown form).
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
    `SentinelToolFactory.WireSerializerOptions` (camelCase, nulls omitted), not `SharedJsonOptions`. The serialization
    goes through `EnvelopeWire.Serialize` (`Common/Envelope/EnvelopeWire.cs`), as do the failure and refusal bodies
    (`ToFailureResult`, `BreakerFilters.BuildErrorResult`); it keeps the typed envelope on `ToolCallContext.Response`
-   (last write wins; nothing reads the slot yet).
+   (last write wins; see "Response slot and typed reads" below).
 3. Mode not `on`, or text within the class threshold: return the text.
 4. Page already built by `GetLargeResult` (`Paging.AlreadyPaged`) and still over the `Default` threshold: one unit is larger than a page,
    so it goes out unchanged, logged, with `OversizeUnitSignal` raised. Never a second cut or a new `resultId`.
@@ -157,7 +160,7 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 
 `hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
 never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop copies the body's root `hints`
-into its pointer (filter 10), so they stay inline there too.
+into its pointer (the `LargeResultOffload` stage), so they stay inline there too.
 `WirePathRewriter` skips the key `text`, so hint text is not path-relativized: never embed an absolute path in it. The envelope
 has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconnect.
 
@@ -191,37 +194,84 @@ flag the tool set. The payload outranks the flag. A result with neither payload 
 - `OperationResultCodeSweepTests` (Tests.Server): every `IOperationResult` implementer declares its own `Code`, and no
   payload has a serialized `ResultError` member (both with shrinking allowlists).
 
-### Call-tool filters
+### Call-tool filter and stages
 
-First added is outermost (csharp-sdk `McpServerImpl.BuildFilterPipeline` folds from the last filter inward). The order is
-the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (17 fixed filters, including `ConfigurationHalt` last, plus the optional `NearMissRecord` and `ErrorPolicy`; the call transcript, the transport stamp, the loop latch and the error policy are listed as 2a, 3s, 3a and 7a to keep the older item numbers), pinned by
-`ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. In registration order:
+The host registers one SDK call-tool filter, `ResponsePipeline.Compose(stages)`. A stage is a `ResponseStage` (name plus
+the SDK filter delegate); the first stage in the list is the outermost. The list is `BuildCallToolFilterRegistrations` in
+`Server.Advanced/ServiceRegistrationExtensionsBasic.cs` (18 fixed stages, plus the optional `NearMissRecord` and
+`ErrorPolicy`), pinned by `ToolTelemetryFilterOrderTests` via `CallToolFilterNames`. The stage classes are `RecordStages`,
+`StampStages`, `GuardStages` and `OutcomeStages` in `Server.Advanced/Response/`; `LargeResultOffloadFilter` and
+`BreakerFilters` create their own. A filter a test adds after the server's registration lands inside the pipeline.
 
-1. `AddAgentIdentityFilter` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the
+#### Response slot and typed reads
+
+`EnvelopeWire.Serialize` puts the typed envelope on `ToolCallContext.Current.Response` (marshaller, failure handler and
+refusal bodies; in marshaller mode `off` only the last two), also on the tasks-extension path
+(`TasksResponseSlotTests`). `ResponseRead.IsError` and `ResponseRead.ErrorCode` (`Response/ResponseRead.cs`) read the
+failure flag and error code from it, and fall back to the body text when the slot is empty (for the code, also when the
+envelope has none). Readers: `ToolError` and `OrientationBreaker` (flag; the breaker also reads the `ListAll` payload),
+`ToolTelemetry` and `ErrorPolicy` (code). `LoopLatch`, `LargeResultOffload` and `WirePathRelativize` still work on the
+text.
+
+#### Stamps and the emit stage
+
+`TransportStamp`, `HaltStamp` and `WorkspaceStaleStamp` read their state after `next` and only record it on the call's
+`ResponseTransport` (`Response/ResponseTransport.cs`, one per call in `RequestContext.Items`). `ResponseEmit`, just inside
+the transcript, writes it into the first text block: stale, then halt (each inserts at the front, so halt ends up first),
+then the server values at the end. Every stage inside `ResponseEmit` (telemetry, near-miss record, latch and the rest)
+therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` writes its own.
+
+#### Stages, outermost first
+
+1. `AgentIdentity` (`Server.Advanced/AgentIdentityCapture.cs`): strips `_agentId`/`_agentType`/`_sessionId` from the
    arguments, latches the operating mode and sets the ambient `ToolCallContext` (`Common/CallContext/ToolCallContext.cs`), with the
    `filePath` and missing term of the tools in its `MissingTermArgument` map. Outermost so the echo and the argument
    validator never see the keys. Never refuses or throws; on failure the call runs with a null context.
-2. `AddToolCallEchoFilter`: always assigns the call id to `ToolCallContext` (commit trailer, edit effects); stamps call id/tool/args
+2. `ToolCallEcho`: always assigns the call id to `ToolCallContext` (commit trailer, edit effects); stamps call id/tool/args
    onto the first text block (sees final content) only when `ToolCallEchoOptions.Enabled` (off by default; `--echo-tool-args=true`
    or `ROSLYNSENTINEL_ECHO_TOOL_ARGS=true`).
-2a. `AddToolCallTranscriptFilter` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Common/CallContext/ToolCallTranscript.cs`; always on, one DI
+3. `ToolCallTranscript` (`Server.Advanced/ToolCallTranscriptRecorder.cs`, `Common/CallContext/ToolCallTranscript.cs`; always on, one DI
    singleton per host): appends one JSONL line per call (`utc`, `tool`, `callId`, `agentId`, `arguments` as received, `isError`,
-   `response` text as sent, `durationMs`; nulls omitted) to `<scratch root>/call-transcripts/calls-<yyyyMMdd-HHmmss>-<pid>-<guid8>.jsonl`,
+   `response` text with the stamps but without the echo, `durationMs`; nulls omitted) to `<scratch root>/call-transcripts/calls-<yyyyMMdd-HHmmss>-<pid>-<guid8>.jsonl`,
    created on the first call; older files are swept by age and count when the host starts (`RuntimeStateRetention.SweepLogs`). Third
    so it wraps argument validation, the breakers and ToolError (sees the corrected `IsError`) with the call id already assigned.
    Reads the response only to log it and returns the same result object; a write failure is swallowed (reported once via Debug).
-3. `AddToolTelemetryFilter` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Common/Telemetry/ToolTelemetry.cs`): counts every call per
-   tool (success / error / error code / duration) for `McpServerStatus.toolTelemetry`. Fourth on purpose, so it wraps the
-   argument-validation and breaker refusals and sees the `IsError` that the ToolError filter (item 7) copied from the body.
-   Records after `next` returns, so a status call is counted only from the following call on.
-3s. `AddTransportStampFilter` (`Server.Advanced/TransportStamp.cs`): the one owner of `isServerBinaryStale`, `launchWarning`
-   and `workspaceVersion`; the envelope record has no such properties and no tool or service sets them. Appends the non-null
-   values as the last properties of the first text block by string splicing (no parse), `workspaceVersion` always last.
-   Outside the loop latch and argument validation, so refusals and thrown errors carry them too. A body that is not a JSON
+4. `ResponseEmit` (`StampStages`): writes what stages 7-9 recorded (see "Stamps and the emit stage").
+5. `ToolTelemetry` (`Server.Advanced/ToolTelemetryRecorder.cs`, `Common/Telemetry/ToolTelemetry.cs`): counts every call per
+   tool (success / error / error code / duration) for `McpServerStatus.toolTelemetry`. It wraps the
+   argument-validation and breaker refusals and sees the `IsError` that the `ToolError` stage set; the code comes from
+   `ResponseRead.ErrorCode`. Records after `next` returns, so a status call is counted only from the following call on.
+6. `NearMissRecord` (`Server.Advanced/NearMissRecordFilter.cs`, optional, only while `NearMissRecorder.IsActive`): an
+   evaluation aid that writes near-miss records into `result._meta.nearMissSubstitutions`.
+7. `TransportStamp` (`Server.Advanced/TransportStamp.cs`): the one owner of `isServerBinaryStale`, `launchWarning`
+   and `workspaceVersion`; the envelope record has no such properties and no tool or service sets them. `ResponseEmit`
+   appends the non-null values as the last properties of the first text block by string splicing (no parse),
+   `workspaceVersion` always last. Outside the loop latch and argument validation, so refusals and thrown errors carry them
+   too. A body that is not a JSON
    object is left unchanged, and the launch warning is then not consumed. Never fails a call. The payload copies on
    `AppliedChangeSummary`, `ApplyChangesResult`, `QualifyCrefsSummary`, `TestCategoryAppliedSummary` and
    `McpServerStatusResult` are `[JsonIgnore]`, so they do not repeat it inside `successData`.
-3a. `AddLoopLatchFilter` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/CallGuards/ToolLoopLatch.cs`, flag `--loop-latch`, off by
+8. `HaltStamp` (`Server.Advanced/HaltStamp.cs`): while any breaker is tripped or the drift latch is set, the response gets
+   four top-level properties at the front of its first text block: `isSessionHalted`, `sessionHaltKind`,
+   `sessionHaltReason`, `sessionHaltRecovery`, so the model learns the recovery call without a discovery call. The
+   single source of truth is `HaltInfo.From(...)` in `Common/CallGuards/HaltInfo.cs`. Four kinds, first match wins (the others
+   show once it clears): `unrecoverable`, `externalDrift`, `orientation`, `mutation`. The property is named
+   `isSessionHalted` for all four kinds, which overstates it for `orientation` and `mutation` (other tools still
+   run); `sessionHaltKind` and the reason text carry the precision. State is read after `next` returns (so a breaker an
+   inner stage just reset is not stamped). Outside the loop latch and argument validation, so their refusals carry it.
+   Skipped for a call to `ExternalFileDrift` when the active kind is
+   `externalDrift` (its own reply carries the state), and for any body that already contains an `isSessionHalted`
+   key. For `mutation`, the recovery text names `ResetMutationBreaker` only if that tool is live right now: the
+   stage asks the server's tool collection (`IOptions<McpServerOptions>` -> `ToolCollection.TryGetPrimitive`, the
+   same collection `ToolsetService` mutates), which is correct for static modes, claude-lean and tools switched on
+   by `McpToolsetControl`; failure to resolve counts as "not active" (recovery says to stop and report). A body that
+   is not a JSON object (for example a plain-string return) is wrapped as
+   `{"isSessionHalted":...,"message":"<original text>"}`. Any failure is swallowed (a diagnostic aid never breaks a
+   call); nothing is stamped when nothing is tripped.
+9. `WorkspaceStaleStamp` (`Server.Advanced/WorkspaceStaleStamp.cs`): while a workspace reload has failed and not yet
+   succeeded, the response gets `workspaceStale`, `workspaceStaleReason`, `workspaceStaleRecovery` on its first text block
+   (state read after `next`).
+10. `LoopLatch` (`Server.Advanced/LoopLatchFilter.cs`, state `Common/CallGuards/ToolLoopLatch.cs`, flag `--loop-latch`, off by
    default and then a pure pass-through): when the same tool fails the same way twice (same tool + `errorData.errorCode` + first
    diagnostic id for a compile-gate rejection; arguments not part of the key) with no successful call in between, refuses that
    tool's next call WITHOUT running it, for that caller agent id only (no id = one shared `default` key), as a `TargetIneligible`
@@ -229,43 +279,25 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
    latch. Sits outside argument validation, so validation rejections count and the refusal precedes them.
    `McpServerStatus.loopLatch` lists latched tools per agent (only while the flag is on). Harness side: `ModelAgentRunner` records a
    refusal as a `latch` assist and stops with `AgentStopReason.LoopLatchIgnored` after the model calls the refused tool twice more.
-4. `AddArgumentValidationFilter` (`Server.Advanced/ToolArgumentValidator.cs`): repairs parameter-name case,
-   rejects unknown/missing parameters before the SDK binder runs. A rejection is a JSON failure envelope with
-   `errorData.errorCode` `InvalidArgument` (built by `BreakerFilters.BuildErrorResult`, like the breaker refusals).
-5. `AddHaltStampFilter` (`Server.Advanced/HaltStamp.cs`): while any breaker is tripped or the drift latch is set, inserts
-   four top-level properties into the first text block of the response: `isSessionHalted`, `sessionHaltKind`,
-   `sessionHaltReason`, `sessionHaltRecovery`, so the model learns the recovery call without a discovery call. The
-   single source of truth is `HaltInfo.From(...)` in `Common/CallGuards/HaltInfo.cs`. Four kinds, first match wins (the others
-   show once it clears): `unrecoverable`, `externalDrift`, `orientation`, `mutation`. The property is named
-   `isSessionHalted` for all four kinds, which overstates it for `orientation` and `mutation` (other tools still
-   run); `sessionHaltKind` and the reason text carry the precision. State is read after `next` returns (so a breaker an
-   inner filter just reset is not stamped). Skipped for a call to `ExternalFileDrift` when the active kind is
-   `externalDrift` (its own reply carries the state), and for any body that already contains an `isSessionHalted`
-   key. For `mutation`, the recovery text names `ResetMutationBreaker` only if that tool is live right now: the
-   filter asks the server's tool collection (`IOptions<McpServerOptions>` -> `ToolCollection.TryGetPrimitive`, the
-   same collection `ToolsetService` mutates), which is correct for static modes, claude-lean and tools switched on
-   by `McpToolsetControl`; failure to resolve counts as "not active" (recovery says to stop and report). A body that
-   is not a JSON object (for example a plain-string return) is wrapped as
-   `{"isSessionHalted":...,"message":"<original text>"}`. Any failure is swallowed (a diagnostic aid never breaks a
-   call); nothing is stamped when nothing is tripped.
-6. `AddWorkspaceStaleStampFilter`: while a workspace reload has failed and not yet succeeded, stamps `workspaceStale`,
-   `workspaceStaleReason`, `workspaceStaleRecovery` onto the first text block (state read after `next`).
-7. `AddToolErrorFilter` domain-failure sync: response JSON with top-level `isError:true` -> protocol-level
-   `CallToolResult.IsError=true` (same name and polarity).
-7a. `AddErrorPolicyFilter` (`Server.Advanced/ErrorPolicyFilter.cs`, registered only when `ErrorPolicyOptions.Mode` is not `Off`,
+11. `ArgumentValidation` (`Server.Advanced/ToolArgumentValidator.cs`): repairs parameter-name case,
+    rejects unknown/missing parameters before the SDK binder runs. A rejection is a JSON failure envelope with
+    `errorData.errorCode` `InvalidArgument` (built by `BreakerFilters.BuildErrorResult`, like the breaker refusals).
+12. `ToolError` domain-failure sync: a failed envelope (`ResponseRead.IsError`; else response JSON with top-level
+    `isError:true`) -> protocol-level `CallToolResult.IsError=true` (same name and polarity).
+13. `ErrorPolicy` (`Server.Advanced/ErrorPolicyFilter.cs`, registered only when `ErrorPolicyOptions.Mode` is not `Off`,
    directly outside `WorkspaceNotLoaded`): on a not-found error result that `ErrorPolicyClassifier` maps to a key, appends the
    operator's policy pointer (`Pointer` mode) or inline entry (`Inline` mode) as ONE trailing text block; the first block is never
    modified, and nothing is appended when the call's `ToolCallContext` has `HasEditEffectFact` set. It sits outside
-   `LargeResultOffload` (item 10), so the appended block is added after the offload step and is exempt from the offload budget by
+   `LargeResultOffload` (stage 16), so the appended block is added after the offload step and is exempt from the offload budget by
    construction (the body budget never counts it). The mode and policy file are read once at startup, and the first
    tool call logs a warning for each Inline entry over `ErrorPolicyFilter.LongEntryThreshold` (1000) characters. A diagnostic aid:
    any failure leaves the result untouched.
-8. `AddWorkspaceNotLoadedFilter` exception catch-all (`CallToolFailureHandler`): an escaped exception becomes a structured
+14. `WorkspaceNotLoaded` exception catch-all (`CallToolFailureHandler`): an escaped exception becomes a structured
    failure body (`ToolErrorMapper.ToResultError`: `SolutionNotLoadedException` keeps its actionable message, a typed
    `ToolException` keeps its code) with `IsError=true`; a client abort is rethrown. A thrown error never reaches the
    marshaller, so `ToFailureResult` adds the `NotFoundEvidence` items itself.
-9. Post-call drift diagnostic (`AddDriftFilter`, `GetContentExternalFileChangesAsync`, log only).
-10. `AddLargeResultOffloadFilter` (`Server.Advanced/LargeResultOffloadFilter.cs`; the logic is the public static
+15. `Drift`: post-call drift diagnostic (`OutcomeStages.CreateDriftFilter`, `GetContentExternalFileChangesAsync`, log only).
+16. `LargeResultOffload` (`Server.Advanced/LargeResultOffloadFilter.cs`; the logic is the public static
     `InvokeAsync`, unit-tested by `LargeResultOffloadFilterHandlerTests`): the backstop for text the marshaller did not cut
     (exception catch-all and refusal bodies, plain-string returns, marshaller mode off). Threshold: the
     `InlineBudgetSignal` value the marshaller wrote; with none, `OffloadThresholdChars(Default)`, raised to
@@ -286,15 +318,18 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
     call (async-local, opened by this filter) and only raised on those paths, so no other tool's oversize response is
     skipped. There is no tool-name exemption. In mode On a hooked tool's over-threshold text logs "Result marshaller miss" at error level;
     otherwise (mode off, unhooked tool) it logs the "Large tool result" warning.
-11. `AddWirePathRelativizeFilter`: when `WirePathOptions.Enabled`, rewrites solution-root absolute paths in JSON
+17. `WirePathRelativize`: when `WirePathOptions.Enabled`, rewrites solution-root absolute paths in JSON
     text bodies to relative ones (`WirePathRewriter.RewriteJsonText`).
-12. Orientation (automatic) breaker, then the unrecoverable breaker (filters 12 and 13). The latter refuses every tool that is not
+18. `OrientationBreaker` (automatic breaker): while tripped, refuses all but a few orienting tools; a failed call or an
+    empty `ListAll` does not reset it.
+19. `UnrecoverableBreaker`: refuses every tool that is not
     marked `[UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]` on its method
     (`Common/CallGuards/UnrecoverableBreakerAttribute.cs`, resolved by `UnrecoverableBreakerPolicy.IsAllowed` via reflection).
     Absent attribute = refused. Currently 8 names are allowed: `ReadFile`, `ListAll`, `ListSolutionItems`,
     `GetFileOutline`, `GetOperationDetail`, `GetWorkspaceHealth`, `ExternalFileDrift`, `Git`. A tool name declared by
     both a facade (`WorkspaceTools`) and its own class needs the attribute on both. Both refusals are JSON failure
     envelopes: `OrientationRequired` from the orientation breaker, `SessionHalted` from the unrecoverable breaker.
+20. `ConfigurationHalt` (`BreakerFilters`): refuses calls while the startup configuration report is `Halted`.
 
 ### Stored results and detached payloads
 
@@ -322,8 +357,8 @@ the `CallToolFilterRegistrations` table in `Server.Advanced/ServiceRegistrationE
 | --- | --- |
 | Return a result that can be large | Return the whole DTO; add a hint only if the default sequence picks wrongly |
 | Change what a page or pointer says | `SequencePager`, `SequenceMessages`, `ToolResultMarshaller.PageSequenceAsync`, `LargeResultHints` |
-| Decide using the typed result | The marshaller; filters only have text |
-| Add a stamp or other text-level change | A filter (mind the order). Outer additions are on top of the body budget, never counted |
+| Decide using the typed result | The marshaller; in a stage, `ResponseRead` or `ToolCallContext.Current.Response` (keep a text fallback) |
+| Add a stamp or other text-level change | A stage in `BuildCallToolFilterRegistrations` (mind the order); the halt, stale and server stamps go through `ResponseTransport` and `ResponseEmit`. Outer additions are on top of the body budget, never counted |
 | Change the size budget | Per deployment: `--inline-budget-chars`. Per tool: `[InlineBudget]`. Shape: `LargeResultHelper` (`ToleranceFactor`, `WholeFloorChars`); `GetLargeResult` pages use the same accessors |
 | Rule the marshaller out while debugging | Run a test instance with `ROSLYNSENTINEL_RESULT_MARSHALLER=off` |
 | Upgrade the MCP SDK | Re-diff the replicated members against the new tag; `SentinelToolFactoryParityTests` is the guard |
@@ -336,6 +371,7 @@ Tests, one `RunTest` at a time:
 | Factory | `SentinelToolFactoryParityTests` (`Tests.Server`) |
 | Pagers | `SequencePagerTests`, `ResultPagerTests` (`Tests.Server`) |
 | Filters | `LargeResultOffloadFilterTests`, `LargeResultOffloadFilterHandlerTests`, `ToolTelemetryFilterOrderTests`, `ToolCallTranscriptTests` (`Tests.Server`) |
+| Stage pipeline, emit and typed reads | `ResponsePipelineTests`, `ResponseTransportTests`, `ResponseReadTests`, `ResponseSlotTests`, `TasksResponseSlotTests` (`Tests.Server`) |
 | Budget | `LargeResultHelperBudgetTests`, `McpServerStatusWireSizeTests` (`Tests.Server`) |
 | `GetLargeResult` | `SequenceLargeResultPagingTests`, `EnvelopeLargeResultPagingTests`, `GetLargeResultTests`, `LargeResultHintsTests` (`Tests.Tools.Basic`) |
 | Readers of stored results | `SubAgentOffloadedResultTests` (`Tests.Harness`) |
@@ -355,9 +391,9 @@ intended change, rewrite them by running that fixture with `ROSLYNSENTINEL_UPDAT
   marked by `SequenceMessages.MarkFitCut`: `isComplete: false`, and the line range narrowed when a `source` string was cut
   (a member view's `memberStartLine`/`memberEndLine` stay the member's extent; its `returnedStartLine`/
   `returnedEndLine`, present only when the source is cut, are narrowed instead).
-- **Text the marshaller never saw is not fitted.** That covers filter-built bodies and pass-through return kinds. Exception
-  bodies come from filter 8, outside the offload filter, so nothing measures them.
-- **What outer filters add is not measured.** The echo (about 2.3K) and the stamps (a few hundred chars each) run outside
+- **Text the marshaller never saw is not fitted.** That covers stage-built bodies and pass-through return kinds. Exception
+  bodies come from the `WorkspaceNotLoaded` stage, outside the offload stage, so nothing measures them.
+- **What outer stages add is not measured.** The echo (about 2.3K) and the stamps (a few hundred chars each) run outside
   the offload filter and are added on top of the body budget by design. "Result marshaller miss" in the server log
   means a hooked tool's body reached the filter over its threshold: a pager is wrong, or an error message is huge.
 - **`[InlineBudget]` needs the marshaller.** In mode `off` no signal is written, so a tagged tool's non-error result

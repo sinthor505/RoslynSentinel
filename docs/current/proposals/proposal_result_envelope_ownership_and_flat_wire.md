@@ -1,6 +1,6 @@
 # Result envelope: one payload, centrally owned fields, one isError rule, a single data slot at the end
 
-**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) implemented 2026-12-08: [plan_result_envelope_paging_and_counts.md](../plans/closed/plan_result_envelope_paging_and_counts.md). Plan 2 (`statusMessage`, `warningDetails`, `findings`) implemented 2026-12-08: [plan_result_envelope_status_message_warnings_findings.md](../plans/closed/plan_result_envelope_status_message_warnings_findings.md); it replaced D15, D17 and D20 for these fields (item 76). Phase 4.2b (Build and RunTest return one slot) implemented 2026-12-12: [plan_build_runtest_result_dtos.md](../plans/closed/plan_build_runtest_result_dtos.md). Step 7 implemented 2026-12-13: [plan_services_return_dtos.md](../plans/closed/plan_services_return_dtos.md). Step 8 plan 1 (cleanups, `WireKeys`, response slot, D35) implemented 2026-12-13: [plan_result_envelope_step8.md](../plans/closed/plan_result_envelope_step8.md).
+**Status:** APPROVED 2026-12-06; Q72 settled the same day (D60, D61). Field ownership and one `isError` rule, built as small steps that each fix one issue (section 5, D60). The single `data` slot (D44) and [proposal_typed_response_pipeline_wire_writer.md](proposal_typed_response_pipeline_wire_writer.md) (D47) are parked until step 8. Steps 0 and 1 implemented 2026-12-06: [plan_result_envelope_goldens_and_failures_as_success.md](../plans/closed/plan_result_envelope_goldens_and_failures_as_success.md). Steps 2-4 implemented 2026-12-07: [plan_result_envelope_stamp_wrapper_refusals.md](../plans/closed/plan_result_envelope_stamp_wrapper_refusals.md) (row 2 of section 5 was built as one outer call filter; item 75 is settled; the wrapper is in the new `Tools.Core` project). Step 5 implemented 2026-12-07 (RunTest's status included, ahead of Phase 4.2b): [plan_result_envelope_status_rules.md](../plans/closed/plan_result_envelope_status_rules.md). Roadmap Phase 4.1e. Step 6 is split in two; plan 1 (paging and count fields) implemented 2026-12-08: [plan_result_envelope_paging_and_counts.md](../plans/closed/plan_result_envelope_paging_and_counts.md). Plan 2 (`statusMessage`, `warningDetails`, `findings`) implemented 2026-12-08: [plan_result_envelope_status_message_warnings_findings.md](../plans/closed/plan_result_envelope_status_message_warnings_findings.md); it replaced D15, D17 and D20 for these fields (item 76). Phase 4.2b (Build and RunTest return one slot) implemented 2026-12-12: [plan_build_runtest_result_dtos.md](../plans/closed/plan_build_runtest_result_dtos.md). Step 7 implemented 2026-12-13: [plan_services_return_dtos.md](../plans/closed/plan_services_return_dtos.md). Step 8 plan 1 (cleanups, `WireKeys`, response slot, D35) implemented 2026-12-13: [plan_result_envelope_step8.md](../plans/closed/plan_result_envelope_step8.md). Step 8 plan 2 (typed stages: one call-tool filter, serialization stays inside the tool invocation, one emit stage writes the recorded stamps) implemented 2026-12-13: `plan_result_envelope_step8_typed_stages.md`. Plan 3 is open.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md), Phase 4.1e.
 
@@ -15,7 +15,7 @@ Phase 4.1e of the layering roadmap; the steps are those of section 5.
 | Phase 4.1e step 6 plan 1: paging and count fields | done 2026-12-08 | L |
 | Phase 4.1e step 6 plan 2: `statusMessage`, `warningDetails`, `findings` | done 2026-12-08 | L |
 | Phase 4.1e step 7: services return DTOs ([plan](../plans/closed/plan_services_return_dtos.md)) | done 2026-12-13 | L |
-| Phase 4.1e step 8: decide the single `data` slot and typed pipeline | decided 2026-12-13 (response module of pluggable filters; `data` slot becomes a later trial shape); plan 1 done 2026-12-13 ([plan](../plans/closed/plan_result_envelope_step8.md)); plan 2 (typed stages) and plan 3 (JSON-tree phase, shapes, `--wire-shape`, wire reader) open | L |
+| Phase 4.1e step 8: decide the single `data` slot and typed pipeline | decided 2026-12-13 (response module of pluggable filters; `data` slot becomes a later trial shape); plan 1 done 2026-12-13 ([plan](../plans/closed/plan_result_envelope_step8.md)); plan 2 (typed stages; serialization not moved) done 2026-12-13; plan 3 (JSON-tree phase, shapes, `--wire-shape`, wire reader) open | L |
 
 ## Motivation
 
@@ -40,7 +40,7 @@ domain DTO, and the envelope should be agnostic of it.
 
 Goal: decide which layer owns every envelope field, a single rule for `isError`, and the end wire shape (D44: one `data`
 slot; the file name keeps the earlier "flat wire" working title). How the wire is produced (typed stages and one swappable
-writer) is the typed response pipeline proposal (D47). The end shape and that proposal are parked until step 8 (D60). Non-goals:
+writer) is the typed response pipeline proposal (D47). The end shape and that proposal were parked until step 8 (D60); see Progress for what step 8 decided. Non-goals:
 success-versus-error union types; numeric error codes; the Build/RunTest DTO rework itself (Phase 4.2b, which follows the
 rule set here); moving the envelope family out of `Common` (hub sweep, Phase 6); hint rendering (Phase 4.1r, done); Git
 error-code renames (agreed with the 4.1c session). Output of this session: this proposal, APPROVED; the plan(s) are written
@@ -415,7 +415,9 @@ Dated entries; later entries do not override earlier ones unless they say so.
 
 ## Current design
 
-- Built: see "Proposal" (D1-D65); the typed pipeline (D47) and the `data` slot (D44) are parked until step 8 (D60).
+- Built: see "Proposal" (D1-D65). Of the typed pipeline (D47), step 8 built the response slot (plan 1) and the typed
+  stages with an emit stage (plan 2), with no writer class; serialization stays inside the tool invocation. Plan 3 is open
+  and the `data` slot (D44) is a later trial shape.
 - Left out: loop-latch and breaker behaviour changes (D8; D52 changes only the refusal body); `ErrorClass` (D36, moves to
   the latch redesign); success-versus-error unions (D2); pre-existing versus new test failures (D9); the workspace-changed
   flag (D24); named DTOs for list and string payloads (D53).

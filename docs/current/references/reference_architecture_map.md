@@ -149,11 +149,17 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
 
 ### Request pipeline (`WithRequestFilters` in `AddRoslynSentinelToolsBasic`)
 
-Every tool call runs through 16 call-tool filters (plus the optional NearMissRecord and ErrorPolicy) (one is the opt-in `--loop-latch`, `Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/CallContext/ToolCallTranscript.cs`) (`CallToolFilterRegistrations` in
-`Server.Advanced/ServiceRegistrationExtensionsBasic.cs`, first registered is outermost), which see only the request and
-serialized text. Inside them, `ToolResultMarshaller` turns the typed result into the response text at the SDK's
-`MarshalResult` hook, and owns the size budget, offload and paging. The filter list, the marshaller's decisions and
-`GetLargeResult` paging are in [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md).
+Every tool call runs through one SDK call-tool filter, `ResponsePipeline.Compose` over an ordered `ResponseStage` list
+(`BuildCallToolFilterRegistrations` in `Server.Advanced/ServiceRegistrationExtensionsBasic.cs`, first is outermost: 18
+fixed stages plus the optional NearMissRecord and ErrorPolicy; one is the opt-in `--loop-latch`,
+`Common/CallGuards/ToolLoopLatch.cs`; one is the always-on call transcript, `Common/CallContext/ToolCallTranscript.cs`).
+The stage classes are in `Server.Advanced/Response/`. The halt, workspace-stale and transport stamp stages only record on
+`ResponseTransport`; the `ResponseEmit` stage, just inside the transcript, writes them into the text. Stages work on the
+request and serialized text; `ResponseRead` also gives them the failure flag and error code from the typed envelope
+(`ToolCallContext.Response`), with the text as fallback. Inside the stages, `ToolResultMarshaller` turns the typed result
+into the response text at the SDK's `MarshalResult` hook, and owns the size budget, offload and paging. The stage list,
+the marshaller's decisions and `GetLargeResult` paging are in
+[reference_tool_response_pipeline.md](reference_tool_response_pipeline.md).
 
 Hint sentences are rendered at two points only, both above the tools. Returned results (including caught and folded errors, whose facts
 sit on `ResultError.Facts`): `RenderingResultMarshaller` wraps `ToolResultMarshaller`, adds `NextCall` entries to a success envelope's

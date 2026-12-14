@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 8, plan 2: filters as typed stages - resolved (2026-12-13)
+
+Result envelope step 8, plan 2: response filters become typed stages (2026-12-13) - host filter and one stage list, writer outermost, `Enter` fills the context, `Transport`; after plan 1; own plan-design (D59); effort DS - [plan](plans/closed/plan_result_envelope_step8.md) S8-D9, [proposal](proposals/proposal_typed_response_pipeline_wire_writer.md)
+
+Evidence: d290f428, a2b6c511, f09f465d, 00cb80f9, fa35b508, f1d14d7f, 3ac84e31, 43dfd07d, 18335ac2, beaeaba7; Tests.Server fast 1392 passed, 0 failed, 33 skipped; serialization stays inside the tool call (owner Q1), so no outermost writer
+
 ## Result envelope step 8, plan 1 of 3 - resolved (2026-12-13)
 
 Result envelope step 8, plan 1 of 3 (2026-12-13) - wire-neutral envelope cleanups and `WireKeys`, the `ToolCallContext.Response` slot, then D35 (error facts into `hints`); 15 steps; effort M - [plan](plans/plan_result_envelope_step8.md)

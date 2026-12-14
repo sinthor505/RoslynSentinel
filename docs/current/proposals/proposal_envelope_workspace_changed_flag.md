@@ -61,7 +61,7 @@ remain, and prose is a weaker signal than a field with a fixed name.
   `ToolCallContext` (`Common/ToolCallContext.cs`) is already the per-call ambient set by
   `AddAgentIdentityFilter`; the chokepoint marks it when a write commits.
 - **Stamp:** a call-tool filter in the style of `AddHaltStampFilter` and `AddWorkspaceStaleStampFilter`
-  (`docs/current/references/reference_tool_response_pipeline.md`, "Call-tool filters" items 5-6). It inserts
+  (`docs/current/references/reference_tool_response_pipeline.md`, "Call-tool filter and stages" items 8-9). It inserts
   the property into the first text block after `next` returns, and wraps a non-JSON body the way HaltStamp
   does. The position in `CallToolFilterRegistrations` is inside the exception catch-all, so thrown errors
   are stamped too. `ToolTelemetryFilterOrderTests` pins the order.
