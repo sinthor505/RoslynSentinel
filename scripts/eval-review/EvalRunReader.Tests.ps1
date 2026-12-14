@@ -89,6 +89,28 @@ try {
     $passing = ConvertFrom-EvalToolResult -ResultJson '{"isError":false,"successData":{"detail":"detail-x"}}'
     Assert-That ($null -eq $passing.Message) 'PayloadOnly: a successful result has no Message'
 
+    # Single-data wire shape: each shaped sample classifies the same as its default-shape sample.
+    function Get-ResultDigest([string]$Json) {
+        $r = ConvertFrom-EvalToolResult -ResultJson $Json
+        return (@($r.Shape, $r.IsError, $r.ErrorCode, $r.Message, $r.ErrorData.errorCode, $r.ErrorData.message, $r.LargeResultRef) -join '|')
+    }
+    $shapedSamples = @(
+        @('success',
+            '{"isError":false,"successData":{"detail":"detail-x"}}',
+            '{"isError":false,"data":{"detail":"detail-x"}}'),
+        @('returned error',
+            '{"isError":true,"errorData":{"errorCode":"NotFound","message":"missing-x"}}',
+            '{"isError":true,"errorCode":"NotFound","message":"missing-x"}'),
+        @('payload-only failure in a toolCall wrapper',
+            '{"toolCall":{"name":"Build"},"isError":true,"errorCode":"BuildFailed","hints":[{"kind":"caveat","text":"hint-b"}],"successData":{"detail":"detail-x","errorSummary":[{"diagnosticId":"CS1002","messageTemplate":"template-a"}]}}',
+            '{"toolCall":{"name":"Build"},"isError":true,"errorCode":"BuildFailed","hints":[{"kind":"caveat","text":"hint-b"}],"data":{"detail":"detail-x","errorSummary":[{"diagnosticId":"CS1002","messageTemplate":"template-a"}]}}')
+    )
+    foreach ($sample in $shapedSamples) {
+        $expected = Get-ResultDigest $sample[1]
+        $actual = Get-ResultDigest $sample[2]
+        Assert-That ($actual -ceq $expected) "WireShape: shaped $($sample[0]) reads as the default sample (actual '$actual', expected '$expected')"
+    }
+
     # MissingHeader: CommitHash and ErrorPolicyMode removed.
     $missingPath = New-FixtureVariant 'missing-header.transcript.json' {
         param($obj)

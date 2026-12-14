@@ -52,6 +52,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
 if (-not $Path) { $Path = @(Get-RoslynSentinelResultsRoot) }
 
@@ -60,7 +61,7 @@ function Get-ErrorText {
     param([string]$ResultJson)
     if (-not $ResultJson) { return '' }
     try {
-        $r = $ResultJson | ConvertFrom-Json
+        $r = ConvertFrom-WireShape ($ResultJson | ConvertFrom-Json)
         if ($r.errorData -and $r.errorData.message) { return [string]$r.errorData.message }
         return $ResultJson
     }

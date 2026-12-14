@@ -9,6 +9,8 @@
     Dot-source this file; it runs nothing by itself.
 #>
 
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
+
 $BackslashQuote = '\"'
 # Strings of a call that the escape-copy rule scans for backslash-quote lines.
 $EscapeScanFields = @('oldContent', 'newContent', 'content')
@@ -204,7 +206,7 @@ function Update-EscapeCopyTracker {
         $fp = if ($Targets.Count -gt 0) { [string]$Targets[0].filePath } else { '' }
         if ($fp) {
             $src = $null
-            if ($ResultJson) { try { $src = [string](($ResultJson | ConvertFrom-Json).successData.source) } catch { } }
+            if ($ResultJson) { try { $src = [string]((ConvertFrom-WireShape ($ResultJson | ConvertFrom-Json)).successData.source) } catch { } }
             if ($src) { $Tracker.Cache[(Get-PathKey $fp)] = Get-LineSet $src } else { $Tracker.Cache.Remove((Get-PathKey $fp)) }
         }
     }

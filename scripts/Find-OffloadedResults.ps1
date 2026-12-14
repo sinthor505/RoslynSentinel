@@ -39,6 +39,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 $scratch = Get-RoslynSentinelScratchRoot
 if (-not $Root) { $Root = Join-Path $scratch 'ModelTestingResults' }
 if (-not $OutDir) { $OutDir = Join-Path $scratch ('offload-scans\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
@@ -111,14 +112,14 @@ foreach ($f in $files) {
             continue
         }
         $lr = $null; $obj = $null
-        try { $obj = $res | ConvertFrom-Json -Depth 64; $lr = $obj.largeResult } catch { }
+        try { $obj = ConvertFrom-WireShape ($res | ConvertFrom-Json -Depth 64); $lr = $obj.largeResult } catch { }
         $resultId = if ($lr) { [string]$lr.resultId } else { '' }
         $omitted = if ($lr -and $lr.omitted) { ($lr.omitted | ForEach-Object { "$($_.path):$($_.returned)/$($_.total)" }) -join ';' } else { '' }
         # Kind: detached payload (returned 0 of a named detach path), sequence page, Fit cut, backstop pointer.
         $kind =
             if (-not $lr) { 'unparsed' }
             elseif ($lr.resultType -eq 'Raw') { 'backstop' }
-            elseif ($omitted -match 'successData\.(changedFiles|fullResults):0/') { 'detached' }
+            elseif ($omitted -match '(?:successData|data)\.(changedFiles|fullResults):0/') { 'detached' }
             elseif ($null -ne $lr.nextOffset -or $null -ne $lr.returned) { 'sequence' }
             elseif ($omitted) { 'fit' }
             elseif (-not $obj.successData -and -not $obj.errorData) { 'backstop' }

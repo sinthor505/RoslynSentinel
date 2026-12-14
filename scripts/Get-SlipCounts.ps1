@@ -80,6 +80,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
 . (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
 # Per-run site columns (see the header): the nine Get-EvalSiteTally fields and the two rates, all $null without a sidecar.
 function Get-SiteColumns([string]$RunFolder) {
@@ -100,7 +101,7 @@ function Get-SiteColumns([string]$RunFolder) {
 
 function Get-ErrorCode([bool]$IsError, [string]$ResultJson) {
     if (-not $IsError -or -not $ResultJson) { return '' }
-    try { return [string](Get-ResponseErrorCode ($ResultJson | ConvertFrom-Json -ErrorAction Stop)) }
+    try { return [string](Get-ResponseErrorCode (ConvertFrom-WireShape ($ResultJson | ConvertFrom-Json -ErrorAction Stop))) }
     catch { return '' }
 }
 
@@ -129,7 +130,7 @@ function Test-SwallowedKey($callArgs) {
 # otherwise an array, empty when the windows lists are empty (no window reached the similarity floor).
 function Get-TypedWindowScores([string]$ResultJson) {
     if (-not $ResultJson) { return $null }
-    try { $body = $ResultJson | ConvertFrom-Json -ErrorAction Stop } catch { return $null }
+    try { $body = ConvertFrom-WireShape ($ResultJson | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
     $items = @($body.errorData.structuredDetail | Where-Object { $null -ne $_ -and $null -ne $_.PSObject.Properties['closestWindows'] })
     if ($items.Count -eq 0) { return $null }
     $scores = New-Object System.Collections.Generic.List[double]

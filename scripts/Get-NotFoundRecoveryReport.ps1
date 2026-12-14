@@ -72,6 +72,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 # Claude Code transcripts stay the default input; agent-log input replaces them unless -ProjectsRoot is explicit.
 $useTranscripts = $PSBoundParameters.ContainsKey('ProjectsRoot') -or -not ($AgentLogRoot -or $AgentLog)
 if ($useTranscripts) {
@@ -140,7 +141,7 @@ foreach ($f in $files) {
             $block = $obj.message.content | Where-Object { $_.type -eq 'tool_result' } | Select-Object -First 1
             $env = $block.content
             if ($env -isnot [string]) { $env = ($env | ForEach-Object { $_.text }) -join '' }
-            $e = $env | ConvertFrom-Json
+            $e = ConvertFrom-WireShape ($env | ConvertFrom-Json)
         } catch { continue }
         # TODO: requires the toolCall echo, which current transcripts rarely carry, so the report finds no failures
         if (-not $e.toolCall) { continue }
@@ -195,7 +196,7 @@ if ($AgentLogRoot -or $AgentLog) {
         $session = "$($run.TestName)/$($run.RunTimestamp)" + $(if ($run.Phase) { "/$($run.Phase)" } else { '' })
         for ($ci = 0; $ci -lt $calls.Count; $ci++) {
             $c = $calls[$ci]
-            $o = $c.ResultOrError
+            $o = ConvertFrom-WireShape $c.ResultOrError
             if ($null -eq $o) { continue }   # no result line (run killed) - nothing to judge
             $msg = $null
             $code = Get-ResponseErrorCode $o

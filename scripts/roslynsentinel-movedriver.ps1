@@ -11,6 +11,7 @@
 #>
 
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
 # The one definition of the tools a move file may name. Required = argument names checked before anything runs.
 $script:MoveTools = @{
@@ -83,7 +84,7 @@ function Invoke-McpTool($Server, [string]$Tool, [System.Collections.IDictionary]
     if ($message.error) { return [pscustomobject]@{ Ok = $false; Status = $null; ChangeId = $null; Code = "rpc $($message.error.code)"; Message = $message.error.message; Warnings = @(); Raw = ($message | ConvertTo-Json -Depth 40) } }
     $text = @($message.result.content | Where-Object { $_.type -eq 'text' })[0].text
     $data = $null
-    try { $data = $text | ConvertFrom-Json } catch { }
+    try { $data = ConvertFrom-WireShape ($text | ConvertFrom-Json) } catch { }
     $success = $data.successData
     $applied = if ($success.applied) { $success.applied } else { $success }   # ExtractClassWithForwarders nests its result
     $code = if ($data.errorData.errorCode) { $data.errorData.errorCode } else { $data.errorCode }

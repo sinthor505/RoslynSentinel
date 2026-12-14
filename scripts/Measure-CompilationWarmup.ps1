@@ -60,6 +60,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-wireshape.ps1')
 
 if (-not $SolutionPath) { $SolutionPath = Join-Path $repoRoot 'RoslynSentinel.slnx' }
 if (-not $OutDir) {
@@ -160,7 +161,7 @@ function Invoke-Tool([string]$Url, [string]$Name, [hashtable]$ToolArguments) {
     if ($r.Msg -and $r.Msg.result) {
         $isError = [bool]$r.Msg.result.isError
         $first = @($r.Msg.result.content | Where-Object { $_.type -eq 'text' }) | Select-Object -First 1
-        if ($first) { $text = $first.text; try { $data = $text | ConvertFrom-Json } catch { } }
+        if ($first) { $text = $first.text; try { $data = ConvertFrom-WireShape ($text | ConvertFrom-Json) } catch { } }
     }
     elseif ($r.Msg -and $r.Msg.error) { $text = "rpc error: " + ($r.Msg.error | ConvertTo-Json -Compress -Depth 5) }
     else { $text = "no parsable response (HTTP $($r.HttpStatus), $($r.MediaType)): " + $r.Raw.Substring(0, [Math]::Min(300, $r.Raw.Length)) }
