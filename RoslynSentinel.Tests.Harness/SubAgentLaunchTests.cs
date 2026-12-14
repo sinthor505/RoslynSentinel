@@ -5,6 +5,7 @@ using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Advanced.SubAgent;
@@ -197,56 +198,6 @@ public class SubAgentLaunchTests
         }
     }
 
-    // ── Recursion guard ─────────────────────────────────────────────────────────
-
-    private static HashSet<string> ChildToolClasses(params string[] extraArgs)
-    {
-        // An extra --mode replaces the launcher's own (the parser takes the first match, so a plain
-        // append would be ignored and the test would prove nothing).
-        var overridesMode = extraArgs.Any(a => a.StartsWith("--mode=", StringComparison.Ordinal));
-        var args = SubAgentChildServerLauncher
-            .BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000)
-            .Where(a => !(overridesMode && a.StartsWith("--mode=", StringComparison.Ordinal)))
-            .Concat(extraArgs)
-            .ToArray();
-        var allModes = new HashSet<string>(ToolClassRegistry.ModeToToolClasses.Keys, StringComparer.OrdinalIgnoreCase);
-        ServerStartupHelpers.ParseArgs(
-            args, allModes,
-            out _, out var activeModes, out _, out _, out var includeTools, out var excludeTools, out _);
-
-        return ServerStartupHelpers.ResolveActiveToolClasses(
-            activeModes, ToolClassRegistry.ModeToToolClasses, includeTools, excludeTools);
-    }
-
-    [Test]
-    public void ChildServerArguments_ExposeTheClaudeSurface_WithoutEitherSubAgentTool()
-    {
-        var active = ChildToolClasses();
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(active, Does.Contain("WorkspaceTools"), "the dispatched model needs Build/RunTest/LoadSolution");
-            Assert.That(active, Does.Contain("WholeFileWriteTools"));
-            Assert.That(active, Does.Not.Contain("SubAgentTools"));
-            Assert.That(active, Does.Not.Contain("SubAgentEvalTools"));
-        }
-    }
-
-    [TestCase("SubAgentTools")]
-    [TestCase("SubAgentEvalTools")]
-    [TestCase("SubAgentTools,SubAgentEvalTools")]
-    [TestCase("SubAgent,SubAgentEval")]
-    public void ChildServerArguments_ExcludeWinsEvenIfSomethingTriesToIncludeTheTool(string includeValue)
-    {
-        var active = ChildToolClasses("--include-tools=" + includeValue, "--mode=Claude,SubAgent,SubAgentEval");
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(active, Does.Not.Contain("SubAgentTools"));
-            Assert.That(active, Does.Not.Contain("SubAgentEvalTools"));
-        }
-    }
-
     [Test]
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
     public void ChildServerArguments_CarryTheModelAndRunIdentity()
@@ -273,18 +224,66 @@ public class SubAgentLaunchTests
         Assert.That(args, Does.Contain("--wire-shape=default"));
     }
 
+    private static IReadOnlyList<string> ChildServerArguments() =>
+        SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+
+    private static ToolsetResolveResult ResolveChildToolset(IReadOnlyList<string> args)
+    {
+        // Resolve the shipped file named by the emitted --toolset flag, the way ToolsetSurfaceParityTests does.
+        var flag = args.Single(a => a.StartsWith("--toolset=", StringComparison.Ordinal));
+        return ToolsetResolver.Resolve(ToolsetFileLoader.LoadShipped(flag["--toolset=".Length..]), ToolSurfaceSource.Shipped,
+            ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance);
+    }
+
+    private static List<string> SubAgentToolNames() =>
+        DeclaredToolCatalog.Instance.ClassByTool
+            .Where(pair => pair.Value is "SubAgentTools" or "SubAgentEvalTools")
+            .Select(pair => pair.Key)
+            .ToList();
+
     [Test]
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
-    public void ChildServerArguments_HideWriteFile_AndStayClaudeLeanWithSubAgentExcluded()
+    public void ChildServerArguments_UseTheSubAgentChildToolset_AndNoLegacyFlags()
     {
-        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+        var args = ChildServerArguments();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(args, Does.Contain("--hide-tools=WriteFile"), "WriteFile shares a class with DeleteFile, so only a per-tool hide removes it");
-            Assert.That(args, Does.Contain("--mode=Claude-Lean"));
-            Assert.That(args, Does.Contain("--exclude-tools=SubAgentTools,SubAgentEvalTools"));
+            Assert.That(args, Does.Contain("--toolset=" + ToolSurfaceNames.SubAgentChild));
+            Assert.That(args, Has.None.StartsWith("--mode="), "the toolset replaces the legacy mode flag");
+            Assert.That(args, Has.None.StartsWith("--exclude-tools="), "the toolset replaces the legacy exclude flag");
+            Assert.That(args, Has.None.StartsWith("--hide-tools="), "the toolset replaces the legacy hide flag");
         }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
+    public void ChildToolset_ResolvesToTheClaudeLeanSurface_WithoutSubAgentToolsOrWriteFile()
+    {
+        var resolved = ResolveChildToolset(ChildServerArguments());
+        var subAgentTools = SubAgentToolNames();
+
+        using (Assert.EnterMultipleScope())
+        {
+            // Asserted first so the exclusion check cannot pass vacuously on a catalog that lost the SubAgent tools.
+            Assert.That(subAgentTools, Is.Not.Empty);
+            Assert.That(resolved.EnabledToolNames, Does.Contain("Build"));
+            Assert.That(resolved.EnabledToolNames, Does.Contain("RunTest"));
+            Assert.That(resolved.EnabledToolNames, Does.Contain("LoadSolution"));
+            Assert.That(resolved.EnabledToolNames, Does.Not.Contain("WriteFile"));
+            Assert.That(resolved.EnabledToolNames.Intersect(subAgentTools), Is.Empty);
+        }
+    }
+
+    [Test]
+    [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
+    public void ChildToolset_LocksTheSubAgentToolsAndWriteFile()
+    {
+        // Locked names cannot be enabled at runtime, so a client cannot re-add the recursion guard.
+        var resolved = ResolveChildToolset(ChildServerArguments());
+        var excluded = SubAgentToolNames().Append("WriteFile").ToList();
+
+        Assert.That(resolved.LockedToolNames, Is.SupersetOf(excluded));
     }
 
     // ── Reading a child tool result ─────────────────────────────────────────────

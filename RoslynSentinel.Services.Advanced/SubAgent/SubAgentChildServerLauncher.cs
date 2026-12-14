@@ -9,6 +9,7 @@ using ModelContextProtocol.Client;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Git.Worktrees;
 
@@ -26,28 +27,6 @@ namespace RoslynSentinel.Services.Advanced.SubAgent;
 /// </remarks>
 public sealed class SubAgentChildServerLauncher(ILogger logger)
 {
-    /// <summary>
-    /// Tool classes the child server never exposes, on every launch regardless of which tool spawned
-    /// it. This is the recursion guard: a model running inside a sub-agent call cannot see either
-    /// tool, so nesting depth is capped at one by construction rather than checked at runtime.
-    /// </summary>
-    public static readonly IReadOnlyList<string> ExcludedToolClasses = ["SubAgentTools", "SubAgentEvalTools"];
-
-    /// <summary>
-    /// Individual tools the child's Claude-Lean surface hides (passed as <c>--hide-tools</c>). Per tool,
-    /// not per class: WriteFile shares the WholeFileWriteTools class with the core DeleteFile, so
-    /// <c>--exclude-tools</c> cannot hide WriteFile alone. WriteFile is hidden because self-hosted models
-    /// misused whole-file writes (they overwrote files they should have edited); Claude Code keeps it.
-    /// </summary>
-    public static readonly IReadOnlyList<string> HiddenTools = ["WriteFile"];
-
-    /// <summary>
-    /// Mode giving the dispatched model the same tool surface Claude Code itself drives with.
-    /// <c>--mode</c> (not <c>--include-tools</c>) because "Claude-Lean" is a mode name, and
-    /// <c>--include-tools</c> takes tool-class names.
-    /// </summary>
-    public const string ChildToolMode = "Claude-Lean";
-
     private const int MaxBuildDetailChars = 4000;
 
     /// <summary>
@@ -60,15 +39,17 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     /// <summary>Bound on the worktree server's <c>dotnet build</c>; the shared runner's 30 s default is for short git calls only.</summary>
     private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(10);
 
+    // TODO: the four replaceSnippet* parameters of BuildServerArguments are never emitted.
     /// <summary>The command-line arguments the child server is launched with.</summary> 
     public static IReadOnlyList<string> BuildServerArguments(string worktreePath, string model, string logDirectory, string runId, int replaceSnippetMaxOldLines, int replaceSnippetMaxNewLines, int replaceSnippetMaxOldChars, int replaceSnippetMaxNewChars) =>
     [
         "--base-repo-dir=" + worktreePath,
-        "--mode=" + ChildToolMode,
-        // --exclude-tools always wins over --mode, so this holds even if a mode ever lists them.
-        "--exclude-tools=" + string.Join(",", ExcludedToolClasses),
-        // Per-tool hiding: WriteFile is not reachable through --exclude-tools (see HiddenTools).
-        "--hide-tools=" + string.Join(",", HiddenTools),
+        // The child's toolset (shipped file subagent-child, extends claude-lean). Recursion guard: it excludes
+        // SubAgentTools and SubAgentEvalTools, so a model inside a sub-agent call cannot nest. WriteFile is
+        // hidden because self-hosted models misused whole-file writes (they overwrote files they should have
+        // edited); Claude Code keeps it.
+        // TODO: a child built from a pre-toolset ref does not know --toolset.
+        "--toolset=" + ToolSurfaceNames.SubAgentChild,
         // The parent reads the child's responses in the default shape; the flag beats an inherited ROSLYNSENTINEL_WIRE_SHAPE env var.
         "--wire-shape=default",
         // --testing puts ProjectDoc on docs/current/evals/: the worktree is a copy of this very repo, so

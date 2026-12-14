@@ -141,8 +141,8 @@ public static class ToolClassRegistry
             ["Asyncify"] = ["AsyncifyTools"],
             // Dedicated mode: the SubAgent tools spawn a model-driven child server and belong with none of
             // the concerns above. Activate via --mode=SubAgentEval (or --include-tools=SubAgentEvalTools).
-            // Deliberately absent from "Claude": a child server must never expose them (see
-            // SubAgentChildServerLauncher.ExcludedToolClasses).
+            // Deliberately absent from "Claude": a child server must never expose them (the shipped
+            // subagent-child toolset excludes them).
             ["SubAgentEval"] = ["SubAgentEvalTools"],
             ["SubAgent"] = ["SubAgentTools"],
             ["NamedArguments"] = ["NamedArgumentsTools"],

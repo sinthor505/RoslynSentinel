@@ -10,3 +10,5 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-14 14:11 BuildServerArguments takes four replaceSnippet* parameters that it never emits - SubAgentChildServerLauncher.cs BuildServerArguments signature (call sites :150, SubAgentLaunchTests.cs, KnownArgSetsTests.cs:104) - SubAgentChildServerLauncher.cs, TODO above BuildServerArguments
+- 2026-12-14 14:11 a child built from a pre-toolset ref does not know --toolset - SubAgentChildServerLauncher.cs BuildServerArguments "--toolset=" argument - SubAgentChildServerLauncher.cs, TODO at the --toolset argument
