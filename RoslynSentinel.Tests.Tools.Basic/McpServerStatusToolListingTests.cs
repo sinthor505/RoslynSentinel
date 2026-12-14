@@ -347,14 +347,14 @@ public class McpServerStatusToolListingTests
         Assert.That(row.ExposedBy, Is.EqualTo("runtime"));
     }
 
-    private McpServerStatusResult CallRegisteredButDisabled(bool serveControlTool, string toolName)
+    private McpServerStatusResult CallRegisteredButDisabled(bool serveControlTool, string toolName, params string[] lockedNames)
     {
         var options = Options.Create(new McpServerOptions { ToolCollection = CreateCollection() });
         var registry = new ToolRegistry(
             new ServiceCollection().BuildServiceProvider(),
             [new ToolSurfaceStartupRequest([typeof(TestCategoryTaggingTools)])]);
         var startup = serveControlTool ? new[] { ToolSurfaceNames.ControlTool } : Array.Empty<string>();
-        var filter = new ToolSurfaceFilter(startup, Array.Empty<string>());
+        var filter = new ToolSurfaceFilter(startup, lockedNames);
         var controller = new ToolSurfaceController(options, registry: registry, filter: filter);
         var tools = new ServerStatusTools(
             _manager,
@@ -391,6 +391,31 @@ public class McpServerStatusToolListingTests
         Assert.That(row.ActiveForThisMode, Is.False);
         Assert.That(row.EnabledBy, Does.StartWith("registered but not enabled; this server does not serve "));
         Assert.That(row.EnabledBy, Does.Not.Contain("names:"));
+    }
+
+    [Test]
+    [Category("ServerStatusTools")]
+    public void Status_LockedName_OffersNoEnableCall()
+    {
+        var status = CallRegisteredButDisabled(serveControlTool: true, toolName: "TagTestCategories", lockedNames: "TagTestCategories");
+
+        var row = status.AllDeclaredTools.Single(t => t.Name == "TagTestCategories");
+        Assert.That(row.ActiveForThisMode, Is.False);
+        Assert.That(row.EnabledBy, Is.Not.Null.And.Not.Contain(ToolSurfaceNames.ControlTool));
+    }
+
+    [Test]
+    [Category("ServerStatusTools")]
+    public void Status_ToolsetLaunch_ReportsNameAndSource()
+    {
+        var none = new HashSet<string>();
+        var surface = new ActiveToolSurface(string.Empty, none, none, none, none,
+            toolsetName: ToolSurfaceNames.SubAgentChild, source: ToolSurfaceSource.Shipped);
+
+        var status = CallWithSurface(surface, null, null, McpServerStatusToolListing.none);
+
+        Assert.That(status.ToolSurface.Toolset, Is.EqualTo(ToolSurfaceNames.SubAgentChild));
+        Assert.That(status.ToolSurface.Source, Is.EqualTo(ToolSurfaceSource.Shipped));
     }
 
     [Test]

@@ -138,8 +138,7 @@ public class ToolSurfaceParityTests
         yield return Case("claude-lean-exclude-AdminTools", "--mode=claude-lean --exclude-tools=AdminTools");
         yield return Case("mode-Workspace-hide-Git-ReadFile", "--mode=Workspace --hide-tools=Git,ReadFile");
 
-        // SubAgent child: the three argv pieces of SubAgentChildServerLauncher.BuildServerArguments
-        // (SubAgentChildServerLauncher.cs:61-65; ChildToolMode, ExcludedToolClasses and HiddenTools at :27-36).
+        // SubAgent child: pins the legacy flags the sub-agent child used before the subagent-child toolset.
         yield return Case("subagent-child", "--mode=Claude-Lean --exclude-tools=SubAgentTools,SubAgentEvalTools --hide-tools=WriteFile");
 
         // PlanStepRunner: the default include set RunnerOptions.DefaultIncludeTools (RunnerOptions.cs:72, also

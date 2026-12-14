@@ -548,6 +548,22 @@ public static class ConsoleMode
         }
     }
 
+    /// <summary>
+    /// The suffix naming the startup dump files (tool_list_{suffix}.json): the --mode value when set, else the
+    /// toolset name, else "custom"; lower-cased, with commas and spaces turned into underscores.
+    /// </summary>
+    public static string StartupDumpFileName(string? modeArg, string? toolsetName)
+    {
+        var name = !string.IsNullOrWhiteSpace(modeArg) ? modeArg
+            : !string.IsNullOrWhiteSpace(toolsetName) ? toolsetName
+            : "custom";
+
+        return name.ToLowerInvariant()
+                   .Replace(", ", "_")
+                   .Replace(",", "_")
+                   .Replace(" ", "_");
+    }
+
     // ─── Startup dump ──────────────────────────────────────────────────────
 
     /// <summary>
@@ -564,10 +580,7 @@ public static class ConsoleMode
             var outputDir = ServerInstancePaths.Current.WorkingDir;
             Directory.CreateDirectory(outputDir);
 
-            var modeSuffix = "_" + modeArg.ToLowerInvariant()
-                                         .Replace(", ", "_")
-                                         .Replace(",", "_")
-                                         .Replace(" ", "_");
+            var modeSuffix = "_" + StartupDumpFileName(modeArg, services.GetService<ActiveToolSurface>()?.ToolsetName);
 
             var tools = ExtractToolManifest(services);
 

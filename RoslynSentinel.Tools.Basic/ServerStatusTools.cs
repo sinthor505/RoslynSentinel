@@ -206,7 +206,9 @@ public class ServerStatusTools
                 HiddenParameterGroups: useSnapshot && toolListing != McpServerStatusToolListing.none
                     && surfaceSnapshot!.HiddenParameterGroups is { Count: > 0 } hiddenGroups ? hiddenGroups : null,
                 UnmatchedHideRules: useSnapshot && toolListing != McpServerStatusToolListing.none
-                    && surfaceSnapshot!.UnmatchedHideRules is { Count: > 0 } unmatchedRules ? unmatchedRules : null
+                    && surfaceSnapshot!.UnmatchedHideRules is { Count: > 0 } unmatchedRules ? unmatchedRules : null,
+                Toolset: _activeToolSurface.ToolsetName,
+                Source: _activeToolSurface.Source
             ),
             StoppedByScript: new McpServerStatusStoppedByScript(
                 WasFound: _stoppedByScriptMarker.WasFound,
@@ -312,6 +314,12 @@ public class ServerStatusTools
         // A registered tool that the enabled-name filter has off: switched on at runtime by name when the control tool is served.
         if (_registry is not null && _surface?.Filter is { } filter && _registry.IsRegistered(toolName) && !filter.IsEnabled(toolName))
         {
+            // The control tool refuses a locked name, so no enable call is offered for one.
+            if (filter.LockedToolNames.Contains(toolName))
+            {
+                return "registered but not enabled; the toolset excludes this name, so it cannot be enabled at runtime";
+            }
+
             return filter.IsEnabled(ToolSurfaceNames.ControlTool)
                 ? "registered but not enabled; " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{toolName}\"]"), ("enabled", "true")) + " enables it for this server"
                 : "registered but not enabled; this server does not serve " + ToolSurfaceNames.ControlTool + ", so the enabled set is fixed at startup (see " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", toolName)) + ")";
@@ -394,7 +402,10 @@ public sealed record McpServerStatusToolSurface(
     IReadOnlyList<string>? SchemaPatches = null,
     // Parameter provenance (stage D): null unless a tool listing was requested and the snapshot has entries.
     IReadOnlyList<HiddenParameterGroup>? HiddenParameterGroups = null,
-    IReadOnlyList<ParameterVisibilityRule>? UnmatchedHideRules = null);
+    IReadOnlyList<ParameterVisibilityRule>? UnmatchedHideRules = null,
+    // Toolset name and origin of the resolved surface: null when unknown.
+    string? Toolset = null,
+    ToolSurfaceSource? Source = null);
 // Added by AddTopLevelType (expected - used for diagnostics)
 /// <summary>Whether this instance's predecessor was deliberately stopped by
 /// roslynsentinel-vscode-control.ps1's stopallstdio/stopallhttp/stopalltypes actions, as reported by

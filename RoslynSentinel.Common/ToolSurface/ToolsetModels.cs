@@ -10,6 +10,7 @@ public sealed record ToolsetDefinition(string Name, string? Description, IReadOn
     IReadOnlyList<string> Tools, IReadOnlyList<string> Exclude);
 
 /// <summary>Where a resolved tool surface came from.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 public enum ToolSurfaceSource { Shipped, File, Inline, ModeAlias }
 
 /// <summary>The kind of problem found while loading or resolving a toolset.</summary>
