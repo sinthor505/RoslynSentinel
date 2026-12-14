@@ -32,6 +32,17 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### AgentToolAllowLists and FilteringToolHost
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.AgentLoop/AgentToolAllowLists.cs`, `RoslynSentinel.AgentLoop/FilteringToolHost.cs`,
+  `RoslynSentinel.Tests.Harness/FilteringToolHostTests.cs`
+- Did: held the hand-written Lean and PlanStepRunner tool name lists, and wrapped an `IAgentToolHost` so the model
+  was only shown, and could only call, the listed tools.
+- Why removed: eval fixtures and the PlanStepRunner name a shipped toolset and the server narrows the surface; the
+  unavailable-tool loop guard lives in `ModelAgentRunner` (plan_toolset_consumers_and_parameters, Step 12, D2).
+- Bring back if: a model must be limited to fewer tools than its server serves and a toolset cannot express it.
+- Last commit containing it: adcd5f3e7
+
 ### Tool class tables, DescribeToolClassTableProblems and ToolAllowList
 - Removed: 2026-12-14
 - Was: `ToolClassRegistry.BasicToolClassTypes`, `AdvancedToolClassTypes` and `DescribeToolClassTableProblems`

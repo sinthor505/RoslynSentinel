@@ -3,7 +3,6 @@
 // Goldens are read here, never written; a mismatch is fixed in the JSON file under Common/ToolSurface/Shipped.
 using System.Runtime.CompilerServices;
 
-using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 
@@ -74,12 +73,6 @@ public class ToolsetSurfaceParityTests
         var golden = ToolSurfaceGolden.ReadCaseNames(GoldenFolder(), caseName);
 
         AssertSameSet(caseName, golden, Resolve(shippedName).EnabledToolNames);
-    }
-
-    [Test]
-    public void PlanStepRunner_EqualsTheRunnerSurface()
-    {
-        AssertSameSet("planstep-runner", AgentToolAllowLists.PlanStepRunnerSurface, Resolve("planstep-runner").EnabledToolNames);
     }
 
     [Test]

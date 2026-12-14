@@ -151,54 +151,9 @@ public class RunnerToolHostTests
     }
 
     [Test]
-    public async Task UnlistedCall_ReturnsToolNotAvailable_AndRunContinues()
-    {
-        var inner = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
-        var host = new FilteringToolHost(inner, ["Listed"]);
-        var model = new ScriptedModelHandler(
-            ScriptedModelHandler.FunctionCallSse("Hidden", "{}"),
-            ScriptedModelHandler.FunctionCallSse("Listed", "{}"),
-            ScriptedModelHandler.FinalMessageSse("done"));
-        var runner = NewRunner(model, host);
-
-        var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
-            Assert.That(result.Transcript.Turns[0].ToolCalls.Single().IsError, Is.True);
-            Assert.That(model.Requests, Has.Count.EqualTo(3));
-            Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Does.Contain("ToolNotAvailable").And.Contain("Listed"), "the unlisted call's result names the callable tools");
-            Assert.That(inner.LastToolName, Is.EqualTo("Listed"), "the unlisted call never reaches the inner host");
-        }
-    }
-
-    [Test]
-    public async Task ListedCall_IsUnaffectedByTheFilter()
-    {
-        var inner = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
-        var host = new FilteringToolHost(inner, ["Listed"]);
-        var model = new ScriptedModelHandler(
-            ScriptedModelHandler.FunctionCallSse("Listed", "{}"),
-            ScriptedModelHandler.FinalMessageSse("done"));
-        var runner = NewRunner(model, host);
-
-        var result = await runner.RunAsync("system", "user", _runDirectory, TestContext.CurrentContext.CancellationToken);
-
-        using (Assert.EnterMultipleScope())
-        {
-            Assert.That(result.StopReason, Is.EqualTo(AgentStopReason.ModelFinished));
-            Assert.That(ScriptedModelHandler.ToolOutput(model.Requests[1]), Is.EqualTo("{\"ok\":true}"));
-            Assert.That(result.Transcript.Turns[0].ToolCalls.Single().IsError, Is.False);
-            Assert.That(inner.LastToolName, Is.EqualTo("Listed"));
-        }
-    }
-
-    [Test]
     public async Task KeepsCallingUnavailableTools_EndsWithUnknownToolRequested()
     {
-        var inner = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
-        var host = new FilteringToolHost(inner, ["Listed"]);
+        var host = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
         var model = new ScriptedModelHandler(
             ScriptedModelHandler.FunctionCallSse("Hidden1", "{}"),
             ScriptedModelHandler.FunctionCallSse("Hidden2", "{}"),
@@ -221,8 +176,7 @@ public class RunnerToolHostTests
     [Test]
     public async Task ListedCallResetsTheUnavailableCount()
     {
-        var inner = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
-        var host = new FilteringToolHost(inner, ["Listed"]);
+        var host = new FakeToolHost("Listed", new CallToolResult { Content = [new TextContentBlock { Text = "{\"ok\":true}" }] });
         var model = new ScriptedModelHandler(
             ScriptedModelHandler.FunctionCallSse("Hidden1", "{}"),
             ScriptedModelHandler.FunctionCallSse("Hidden2", "{}"),
@@ -424,13 +378,18 @@ public class RunnerToolHostTests
             wallClockCap: wallClockCap ?? TimeSpan.FromMinutes(2),
             logger: new NullLogger<ModelAgentRunner>(),
             loopAssist: LoopAssistOptions.Off,
-            // These tests are about the tool host (blocks, meta, filter), not format: json keeps the first block byte-identical to ResultJson.
+            // These tests are about the tool host (blocks, meta, unavailable tools), not format: json keeps the first block byte-identical to ResultJson.
             toolResultFormat: ToolResultFormat.Json);
     }
 
-    /// <summary>In-memory tool host: lists one tool and returns a fixed raw result, recording the last call it saw.</summary>
+    /// <summary>
+    /// In-memory tool host: lists one tool and returns a fixed raw result for it, recording the last call it saw.
+    /// A call to any other name returns an error result.
+    /// </summary>
     private sealed class FakeToolHost(string toolName, CallToolResult result) : IAgentToolHost
     {
+        private readonly string _listedName = toolName;
+
         public string? LastToolName
         {
             get; private set;
@@ -447,7 +406,7 @@ public class RunnerToolHostTests
             [
                 new AgentToolDefinition
                 {
-                    Name = toolName,
+                    Name = _listedName,
                     Description = "Test tool with a fixed raw result.",
                     ParametersSchema = JsonSerializer.SerializeToElement(new { type = "object", properties = new { } }),
                 },
@@ -462,7 +421,13 @@ public class RunnerToolHostTests
         {
             LastToolName = toolName;
             LastArguments = arguments;
-            return Task.FromResult(result);
+            return Task.FromResult(string.Equals(toolName, _listedName, StringComparison.Ordinal)
+                ? result
+                : new CallToolResult
+                {
+                    IsError = true,
+                    Content = [new TextContentBlock { Text = "{\"error\":\"ToolNotAvailable\"}" }],
+                });
         }
     }
 

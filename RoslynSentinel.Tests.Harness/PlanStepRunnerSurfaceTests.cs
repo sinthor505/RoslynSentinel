@@ -7,13 +7,14 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Utilities.PlanStepRunner;
 
 namespace RoslynSentinel.Tests.Harness;
 
 /// <summary>
 /// The PlanStepRunner's options, how it launches its child server and checks the solution loaded, and that the prompts
-/// the model reads name no tool outside the allow-list (<see cref="AgentToolAllowLists"/>).
+/// the model reads name no tool outside the shipped planstep-runner toolset.
 /// </summary>
 [TestFixture]
 public class PlanStepRunnerSurfaceTests
@@ -137,7 +138,7 @@ public class PlanStepRunnerSurfaceTests
     }
 
     [Test]
-    public void Prompts_NameNoToolOutsideTheAllowList()
+    public void Prompts_NameNoToolOutsideThePlanStepRunnerToolset()
     {
         var prompts = new (string Label, string Text)[]
         {
@@ -164,7 +165,10 @@ public class PlanStepRunnerSurfaceTests
             }
         }
 
-        var surface = new HashSet<string>(AgentToolAllowLists.PlanStepRunnerSurface, StringComparer.Ordinal);
+        var toolset = ToolsetResolver.Resolve(ToolsetFileLoader.LoadShipped(ToolSurfaceNames.PlanStepRunner), ToolSurfaceSource.Shipped,
+            ToolsetFileLoader.TryLoadShipped, DeclaredToolCatalog.Instance);
+        var surface = new HashSet<string>(toolset.EnabledToolNames, StringComparer.Ordinal);
+        Assert.That(surface, Is.Not.Empty);
         var offenders = new List<string>();
         foreach (var (label, text) in prompts)
         {
@@ -177,7 +181,7 @@ public class PlanStepRunnerSurfaceTests
             }
         }
 
-        Assert.That(offenders, Is.Empty, "Prompts name tools outside PlanStepRunnerSurface: " + string.Join(", ", offenders));
+        Assert.That(offenders, Is.Empty, "Prompts name tools outside the planstep-runner toolset: " + string.Join(", ", offenders));
     }
 
     // ConfigureGroup writes the group's static setting state, so this must not run in parallel with other tests.
