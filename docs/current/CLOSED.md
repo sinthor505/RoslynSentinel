@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Result envelope step 8, plan 1 of 3 - resolved (2026-12-13)
+
+Result envelope step 8, plan 1 of 3 (2026-12-13) - wire-neutral envelope cleanups and `WireKeys`, the `ToolCallContext.Response` slot, then D35 (error facts into `hints`); 15 steps; effort M - [plan](plans/plan_result_envelope_step8.md)
+
+Evidence: Implemented a353425c..bacbc804 (plans/closed/plan_result_envelope_step8.md); step tests and fast suites 0 failures
+
 ## Result envelope step 7: services return DTOs - resolved (2026-12-13)
 
 The Basic services return DTOs, envelope step 7 (2026-12-13, approved) - after part 2 of the Services.Advanced move; 594 envelope references in 21 files; effort L - [plan](plans/closed/plan_services_return_dtos.md)

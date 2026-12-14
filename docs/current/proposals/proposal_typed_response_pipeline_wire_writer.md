@@ -4,6 +4,11 @@
 out of the result envelope proposal by its D47, ordered by its D50; readiness review clean (decision log of the result
 envelope proposal). Roadmap Phase 4.1e.
 
+**Step 8 decision, 2026-12-13:** build it in three plans, with no writer class: the envelope keeps its
+`[JsonPropertyName]` attributes and a shape is an ordered list of JSON-tree transforms (S8-D15, S8-D16 of
+[plan_result_envelope_step8.md](../plans/closed/plan_result_envelope_step8.md), which implemented the response slot).
+Where this document says `IWireShapeWriter`, `NestedWriter` or explicit key mapping, that plan wins.
+
 ## Motivation
 
 Changing what reaches the model is expensive because the response is text from early on and every later stage reads or

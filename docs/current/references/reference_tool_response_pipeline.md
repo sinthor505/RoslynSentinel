@@ -1,6 +1,6 @@
 # Reference: how a tool's return value becomes the response (result marshaller and call-tool filters)
 
-**Status:** CURRENT 2026-12-08. Wire shape, `otherData`, not-found notes and bare offload pointers updated 2026-12-08 (envelope step 6, plan 2). Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
+**Status:** CURRENT 2026-12-13. Response slot and error-side `hints` added 2026-12-13 (envelope step 8, plan 1). Wire shape, `otherData`, not-found notes and bare offload pointers updated 2026-12-08 (envelope step 6, plan 2). Paging and count fields updated 2026-12-08 (envelope step 6, plan 1; the unfiltered full-suite run of that plan is pending). Transport stamp and refusal bodies updated 2026-12-07; budget, offload filter and hints sections updated for plan_inline_budget_classes; verified against source on this date; cites symbols, not line numbers (lines drift).
 
 ## Purpose
 
@@ -101,12 +101,16 @@ or off. `LargeResultHelper` resolves it:
 In order:
 
 0. Before this method, `RenderingResultMarshaller` (`RoslynSentinel.Rendering`, the registered `IToolResultMarshaller`) renders the
-   envelope's `Facts`: `NextCall` entries into a success envelope's `hints`, sentences appended to an error message.
+   envelope's `Facts`: `NextCall` entries into the envelope's `hints`, on success and error alike; `errorData.message`
+   keeps only the error text. A thrown error takes the same path in `CallToolFailureHandler.ToFailureResult`.
 1. `WithNotFoundNotes` adds any `NotFoundEvidence` items to a not-found error's `errorData.otherData`, through
    `IErrorItemsEnvelope.WithAddedErrorItems` (filter 8 below covers the thrown form).
 2. `Passthrough`: `null`, `string`, `ContentBlock`, `AIContent`, `CallToolResult` and enumerables of the content types
    are returned unchanged and never cut. Anything else is serialized once with the tool's wire options, by default
-   `SentinelToolFactory.WireSerializerOptions` (camelCase, nulls omitted), not `SharedJsonOptions`.
+   `SentinelToolFactory.WireSerializerOptions` (camelCase, nulls omitted), not `SharedJsonOptions`. The serialization
+   goes through `EnvelopeWire.Serialize` (`Common/Envelope/EnvelopeWire.cs`), as do the failure and refusal bodies
+   (`ToFailureResult`, `BreakerFilters.BuildErrorResult`); it keeps the typed envelope on `ToolCallContext.Response`
+   (last write wins; nothing reads the slot yet).
 3. Mode not `on`, or text within the class threshold: return the text.
 4. Page already built by `GetLargeResult` (`Paging.AlreadyPaged`) and still over the `Default` threshold: one unit is larger than a page,
    so it goes out unchanged, logged, with `OversizeUnitSignal` raised. Never a second cut or a new `resultId`.
@@ -149,7 +153,7 @@ tolerance. An omitted `limit` fills that budget; a given `limit` is an upper bou
 | `[ResultRecords]` | Property on the `SuccessData` type | The default sequence would pick the wrong list. Today: `EnvelopePageResult.Items`, `BuildResult.Errors`, `TextSearchResult.Matches`, the `Types` list in `TypePlacementModels.cs` |
 | `SentinelCallToolResult.Detach(name, list)` / `ToolCallContext.DetachCurrent` | Set on the result or the call context; never serialized | A payload that must be stored, not inline (apply `changedFiles`). Must be an array or string |
 | `[InlineBudget(InlineBudgetClass.Whole)]` | Attribute on the `[McpServerTool]` method (`Common/InlineBudgetAttribute.cs`) | The caller needs the result in one piece (today `McpServerStatus`). Read through the method's `MethodInfo`; not honoured in marshaller mode `off` (no marshaller writes the signal), where only error-only failures get the `Whole` threshold |
-| `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
+| `SentinelCallToolResult.Hints` (`IReadOnlyList<ResponseHint>`: `kind`, `text`) | Set by the tool on the result it returns, or rendered from the envelope's `Facts`; serialized as top-level `hints`, null when empty | Typed advice for the caller, kept apart from `successData`. Kinds: `NextCall`, `DoNotRepeat`, `Caveat`. Set by RenameSymbol and the ReplaceSnippet rename lift (`DoNotRepeat`), and by a symbol zero hit and an options lookup with no table (`Caveat`) |
 
 `hints` rides the envelope inline: the marshaller, `ResultPager`, `SequencePager` and `StripToolPaging` leave it alone, and it is
 never paged or stored on the marshaller path. The `LargeResultOffloadFilter` backstop copies the body's root `hints`

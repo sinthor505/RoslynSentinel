@@ -1,8 +1,8 @@
 # Plan: envelope cleanups, error facts into hints, and the response slot (Phase 4.1e step 8, plan 1 of 3)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-14 done (a353425c..bacbc804), Step 15 (docs) open; plan 1 of 3 for Phase 4.1e step 8.
+**Status:** IMPLEMENTED 2026-12-13. a353425c..bacbc804 plus the closing commit; plan 1 of 3 for Phase 4.1e step 8.
 
-**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
+**Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
 
 ## Problem
@@ -10,10 +10,10 @@ Phase 4.1e step 8.
 Steps 0-7 are implemented. Step 8 decides three parked pieces (D60):
 
 1. Stamp filters that parse the response JSON and insert keys.
-2. The typed response pipeline ([proposal](../proposals/proposal_typed_response_pipeline_wire_writer.md), D47).
+2. The typed response pipeline ([proposal](../../proposals/proposal_typed_response_pipeline_wire_writer.md), D47).
 3. The single `data` slot (D44).
 
-Background: [finding_result_pipeline_accreted_wire_concerns.md](../findings/finding_result_pipeline_accreted_wire_concerns.md).
+Background: [finding_result_pipeline_accreted_wire_concerns.md](../../findings/finding_result_pipeline_accreted_wire_concerns.md).
 
 "It worked" means an APPROVED plan for the pieces worth building, or a recorded decision to drop them with both
 proposals and the TODO line closed.
@@ -536,6 +536,7 @@ the behaviour-changing Steps 12-14.
 - Effort: M
 
 ### Step 15 - Docs and close
+- Done: the closing commit of this plan.
 - Files: `docs/current/references/reference_tool_response_pipeline.md`, `docs/current/references/reference_removed_code.md`,
   `docs/current/proposals/proposal_typed_response_pipeline_wire_writer.md`,
   `docs/current/proposals/proposal_result_envelope_ownership_and_flat_wire.md`

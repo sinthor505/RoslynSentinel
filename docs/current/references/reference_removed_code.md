@@ -32,6 +32,30 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FactRenderDispatcher.AppendSentences and IErrorItemsEnvelope.WithErrorMessageRewritten
+- Removed: 2026-12-13
+- Was: `RoslynSentinel.Rendering/FactRenderDispatcher.cs`, `RoslynSentinel.Common/SentinelCallToolResult.cs`
+- Did: joined rendered next-call sentences onto an error's `message`, and rewrote that message on a finished envelope.
+- Why removed: error facts now render into `hints` (plan_result_envelope_step8, D35).
+- Bring back if: a client that cannot read `hints` needs next calls inside the message text.
+- Last commit containing it: c5dc3db1
+
+### MigrationEnvelope<T>
+- Removed: 2026-12-13
+- Was: `RoslynSentinel.Common/Migration/MigrationEnvelope.cs` (the record only)
+- Did: a typed view of a `SentinelCallToolResult<object>` for the migration scan tests.
+- Why removed: test use only; `SentinelCallToolResult<T>` covers it.
+- Bring back if: never; use `SentinelCallToolResult<T>`.
+- Last commit containing it: a353425c
+
+### SentinelCallToolResult<TSuccess, TError> (two-argument envelope)
+- Removed: 2026-12-13
+- Was: `RoslynSentinel.Common/SentinelCallToolResult.cs`
+- Did: let a tool return an error shape other than `ResultError`.
+- Why removed: no tool returned it (plan_result_envelope_step8, S8-D5).
+- Bring back if: a tool needs an error shape that `ResultError` with `otherData` cannot carry.
+- Last commit containing it: fe8bffcb
+
 ### FullTestMarkerStore and FullSuiteStalenessOptions (full-suite staleness warning)
 - Removed: 2026-12-12
 - Was: `RoslynSentinel.Engines.Basic/FullTestMarkerStore.cs` (also the `FullTestMarker` and `FullSuiteStale` records),
