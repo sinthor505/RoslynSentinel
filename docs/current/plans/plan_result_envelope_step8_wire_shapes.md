@@ -1,6 +1,17 @@
 # Plan: wire shapes, a selectable single-data layout and its client reader (Phase 4.1e step 8, plan 3 of 3)
 
-**Status:** APPROVED 2026-12-14. Twelve steps; default wire bytes unchanged; the single-`data` shape is opt-in.
+**Status:** IN PROGRESS 2026-12-14. Steps 1-4 done (`7abfacf8`, `5d1db68e`, `bb37d855`, `836696de`).
+
+## Wire changes
+
+- Default shape: no bytes change. New setting `--wire-shape` / `ROSLYNSENTINEL_WIRE_SHAPE` (`default`, `single-data`).
+- `single-data`: `successData` is `data`; `errorData` fields move to the top level; `largeResult.omitted[].path` reads
+  `data.x`; every JSON object body is rewritten in compact form.
+- `single-data`, `GetLargeResult` pages: stored envelope and cursor keys move to the top level (path pages give
+  `data.items` or `data.text`); a last page shows `hasMoreData:false` and no `nextOffset`; the stored `otherData` is
+  added after the fetch's own.
+- `single-data` edges: an offload pointer keeps `errorData` nested; outside page flattening an existing top-level key is
+  never overwritten (a body already holding `data` keeps `successData`).
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -150,6 +161,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Defaults: a trigger that does not produce its behaviour in two attempts is dropped with a `// TODO:` and reported;
   Step 4's test then covers that body with a hand-written JSON input.
 - Effort: M
+- Done: `7abfacf8`
 
 ### Step 2 - Shape setting, keys, path mapping, per-call shape
 
@@ -185,6 +197,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Defaults: the server needs no host edit (setting groups are found by reflection); if `--wire-shape` is not recognised
   at startup, stop and report.
 - Effort: M
+- Done: `5d1db68e`
 
 ### Step 3 - The two shapes and the emit call
 
@@ -222,6 +235,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
   are; outside page flattening, a transform never overwrites an existing top-level key: it keeps the existing one and
   says so in the step report.
 - Effort: M
+- Done: `bb37d855`
 
 ### Step 4 - Shape tests
 
@@ -233,6 +247,7 @@ Pairs (disjoint files; one `Build`/`RunTest` at a time): 1 with 2; 3 with 5; 6 w
 - Done when: `SingleDataShapeTests` green.
 - Defaults: assert parsed keys and values, not strings; a mismatch with Step 3's rules is a finding, not a weaker assert.
 - Effort: S
+- Done: `836696de`
 
 ### Step 5 - Data paths in sentences and the inbound path
 
