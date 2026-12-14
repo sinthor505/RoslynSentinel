@@ -4,11 +4,14 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ToolSurface;
+using RoslynSentinel.Tools.Advanced;
+using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Tools.Experimental;
 
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// Describes the tools this server build declares: the RoslynSentinel.Tools.* assemblies it references,
+/// Describes the tools this server build declares: the RoslynSentinel.Tools.* assemblies that declare tool classes (see LoadToolAssemblies),
 /// so test assemblies never appear. Used for toolset wildcard expansion and tool name validation.
 /// DTO-EXEMPT: catalog service class, not a data type
 /// </summary>
@@ -43,13 +46,25 @@ public sealed class DeclaredToolCatalog : IDeclaredToolCatalog
     /// <summary>Every [McpServerToolType] class in the tools assemblies, sorted ordinal by type name.</summary>
     public IReadOnlyList<Type> ToolClassTypes => _toolClassTypes;
 
+    /// <summary>The tool classes in the Basic tools assembly (RoslynSentinel.Tools.Basic).</summary>
+    public IReadOnlyList<Type> BasicTypes => TypesIn(typeof(ServerStatusTools).Assembly);
+
+    /// <summary>The tool classes in every tools assembly other than the Basic one (Advanced and Experimental).</summary>
+    public IReadOnlyList<Type> AdvancedTypes =>
+        _toolClassTypes.Where(type => type.Assembly != typeof(ServerStatusTools).Assembly).ToList();
+
     /// <summary>The subset of <see cref="ToolClassTypes"/> declared in <paramref name="assemblies"/>.</summary>
     public IReadOnlyList<Type> TypesIn(params Assembly[] assemblies) =>
         _toolClassTypes.Where(type => assemblies.Contains(type.Assembly)).ToList();
 
+    // Explicit type anchors, one per tools assembly. The compiler drops an assembly reference that has no
+    // type use, so scanning GetReferencedAssemblies() can miss one. RoslynSentinel.Tools.Core declares no
+    // tool class, so it is not listed.
     private static Assembly[] LoadToolAssemblies() =>
-        typeof(ToolClassRegistry).Assembly.GetReferencedAssemblies()
-            .Where(name => name.Name is not null && name.Name.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal))
-            .Select(name => Assembly.Load(name))
-            .ToArray();
+        new[]
+        {
+            typeof(ServerStatusTools).Assembly,
+            typeof(IntelligenceTools).Assembly,
+            typeof(CodeTransformTools).Assembly,
+        };
 }
