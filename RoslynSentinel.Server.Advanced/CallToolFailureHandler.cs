@@ -153,12 +153,15 @@ public static class CallToolFailureHandler
 
     /// <summary>
     /// Explains an unknown-tool protocol error: the tool is registered but not enabled on the live surface (a server
-    /// restart resets runtime changes), or it is declared but not enabled in this mode, or no tool has that name. A failed
-    /// lookup falls through to the not-declared text, so this never throws.
+    /// restart resets runtime changes), or it is declared but not enabled in this mode, or no tool has that name. The
+    /// error names only tools the live surface can call: McpToolsetControl only when it is served and the tool is not
+    /// locked, McpServerStatus when it is served, otherwise the served tool names in structuredDetail. A missing
+    /// ToolSurfaceFilter keeps the plain text. A failed lookup falls through to the not-declared text, so this never throws.
     /// </summary>
     private static ResultError UnknownToolError(string? toolName, string message, IServiceProvider? services)
     {
         var tool = toolName ?? string.Empty;
+        ToolSurfaceFilter? filter = null;
         try
         {
             if (string.IsNullOrWhiteSpace(tool))
@@ -169,15 +172,25 @@ public static class CallToolFailureHandler
             }
 
             var registry = services?.GetService<ToolRegistry>();
-            var filter = services?.GetService<ToolSurfaceFilter>();
+            filter = services?.GetService<ToolSurfaceFilter>();
             if (registry is not null && filter is not null && registry.Find(tool) is not null && !filter.IsEnabled(tool))
             {
-                var enableText = filter.IsEnabled(ToolSurfaceNames.ControlTool)
-                    ? "Option: " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{tool}\"]")) + " enables it for this server instance, then the call can be retried."
-                    : "Option: " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.";
-                return new ResultError(
-                    ToolErrorCode.TargetIneligible,
-                    $"{tool} is registered on this server but not enabled on its tool surface (the client's tool list can still show a tool from an earlier server instance). {enableText}");
+                var prefix = $"{tool} is registered on this server but not enabled on its tool surface (the client's tool list can still show a tool from an earlier server instance). ";
+                if (filter.IsEnabled(ToolSurfaceNames.ControlTool) && !filter.LockedToolNames.Contains(tool))
+                {
+                    return new ResultError(
+                        ToolErrorCode.TargetIneligible,
+                        prefix + "Option: " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{tool}\"]")) + " enables it for this server instance, then the call can be retried.");
+                }
+
+                if (filter.IsEnabled(ToolSurfaceNames.StatusTool))
+                {
+                    return new ResultError(
+                        ToolErrorCode.TargetIneligible,
+                        prefix + "Option: " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.");
+                }
+
+                return ServedToolsError(ToolErrorCode.TargetIneligible, prefix + ServedListSentence, filter);
             }
 
             var assemblies = AppDomain.CurrentDomain.GetAssemblies()
@@ -185,10 +198,12 @@ public static class CallToolFailureHandler
                 .ToArray();
             if (McpToolSchemaPatcher.DiscoverAllDeclaredTools(assemblies).Any(t => t.ToolName == tool))
             {
-                return new ResultError(
-                    ToolErrorCode.TargetIneligible,
-                    $"{tool} exists but is not enabled in this server's mode. "
-                    + ToolCallHint.Call("McpServerStatus", ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.");
+                var lead = $"{tool} exists but is not enabled in this server's mode. ";
+                return filter is null || filter.IsEnabled(ToolSurfaceNames.StatusTool)
+                    ? new ResultError(
+                        ToolErrorCode.TargetIneligible,
+                        lead + ToolCallHint.Call("McpServerStatus", ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.")
+                    : ServedToolsError(ToolErrorCode.TargetIneligible, lead + ServedListSentence, filter);
             }
         }
         catch (Exception)
@@ -196,9 +211,17 @@ public static class CallToolFailureHandler
             // Lookup failure: fall through to the not-declared text rather than surface a second error.
         }
 
-        return new ResultError(
-            ToolErrorCode.NotFound,
-            $"There is no tool named '{tool}' on this server. Check the tool name; "
-            + ToolCallHint.Call("McpServerStatus", ("toolListing", "all")) + " lists every tool.");
+        var missing = $"There is no tool named '{tool}' on this server. Check the tool name; ";
+        return filter is null || filter.IsEnabled(ToolSurfaceNames.StatusTool)
+            ? new ResultError(
+                ToolErrorCode.NotFound,
+                missing + ToolCallHint.Call("McpServerStatus", ("toolListing", "all")) + " lists every tool.")
+            : ServedToolsError(ToolErrorCode.NotFound, missing + ServedListSentence, filter);
     }
+
+    // Names the served tools in the error's structuredDetail (ordinal order) for a surface with no status or control tool to point at.
+    private const string ServedListSentence = "The tools this surface serves are listed in structuredDetail.";
+
+    private static ResultError ServedToolsError(string errorCode, string text, ToolSurfaceFilter filter) =>
+        new(errorCode, text, StructuredDetail: [new ServedToolsDetail(filter.EnabledToolNames.OrderBy(n => n, StringComparer.Ordinal).ToList())]);
 }

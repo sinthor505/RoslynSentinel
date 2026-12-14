@@ -14,6 +14,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Server.Advanced;
 
@@ -78,6 +79,34 @@ public class CallToolFailureFilterTests
 
         return hostBuilder.Build();
     }
+
+    // Builds a claude-lean host from an explicit surface (not started), so the enabled and locked sets are the test's own.
+    // GitRemote is registered by claude-lean and left out of enabled, as in BuildLeanHost.
+    private static IHost BuildSurfaceHost(IReadOnlySet<string> enabled, IReadOnlySet<string> locked)
+    {
+        var services = new ServiceCollection();
+        services.AddRoslynSentinelEnginesBasic();
+
+        var surface = new ToolsetResolveResult("claude-lean", ToolSurfaceSource.Inline, enabled, locked);
+        var mcpBuilder = services.AddMcpServer();
+        mcpBuilder.AddRoslynSentinelToolsBasic(services, surface);
+
+        services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
+
+        var hostBuilder = Host.CreateApplicationBuilder();
+        foreach (var descriptor in services)
+        {
+            hostBuilder.Services.Add(descriptor);
+        }
+
+        return hostBuilder.Build();
+    }
+
+    private static async Task<CallToolResult> UnknownToolResultAsync(IHost host, string tool) =>
+        await CallToolFailureHandler.InvokeAsync(
+            () => ValueTask.FromException<CallToolResult>(
+                new ModelContextProtocol.McpProtocolException($"Unknown tool: '{tool}'", ModelContextProtocol.McpErrorCode.InvalidParams)),
+            tool, CancellationToken.None, host.Services);
 
     [Test]
     public async Task ToolNotFoundException_WithSnippet_KeepsNotFoundCodeAndStructuredDetail()
@@ -230,6 +259,59 @@ public class CallToolFailureFilterTests
         var errorData = ErrorDataOf(result);
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("no tool named"));
+    }
+
+    [Test]
+    public async Task OffSurface_NoStatusOrControl_ListsServedNames()
+    {
+        using var host = BuildSurfaceHost(
+            new HashSet<string>(StringComparer.Ordinal) { "Workspace", "ReadFile", "GetFileOutline" },
+            new HashSet<string>(StringComparer.Ordinal));
+
+        var result = await UnknownToolResultAsync(host, "GitRemote");
+
+        Assert.That(result.IsError, Is.True);
+        var errorData = ErrorDataOf(result);
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        var served = errorData["structuredDetail"]!.AsArray()[0]!["servedTools"]!.AsArray()
+            .Select(n => n!.GetValue<string>()).ToList();
+        Assert.That(served, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "Workspace" }));
+        var message = errorData["message"]!.GetValue<string>();
+        Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
+        Assert.That(message, Does.Not.Contain(ToolSurfaceNames.StatusTool));
+    }
+
+    [Test]
+    public async Task OffSurface_StatusServed_HasNoList()
+    {
+        using var host = BuildSurfaceHost(
+            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.StatusTool, "ReadFile" },
+            new HashSet<string>(StringComparer.Ordinal));
+
+        var result = await UnknownToolResultAsync(host, "GitRemote");
+
+        Assert.That(result.IsError, Is.True);
+        var errorData = ErrorDataOf(result);
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(errorData["structuredDetail"], Is.Null);
+        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(ToolSurfaceNames.StatusTool));
+    }
+
+    [Test]
+    public async Task OffSurface_LockedName_OffersNoEnableCall()
+    {
+        using var host = BuildSurfaceHost(
+            new HashSet<string>(StringComparer.Ordinal) { ToolSurfaceNames.ControlTool, ToolSurfaceNames.StatusTool },
+            new HashSet<string>(StringComparer.Ordinal) { "GitRemote" });
+
+        var result = await UnknownToolResultAsync(host, "GitRemote");
+
+        Assert.That(result.IsError, Is.True);
+        var errorData = ErrorDataOf(result);
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        var message = errorData["message"]!.GetValue<string>();
+        Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
+        Assert.That(message, Does.Contain(ToolSurfaceNames.StatusTool));
     }
 
     [Test]
