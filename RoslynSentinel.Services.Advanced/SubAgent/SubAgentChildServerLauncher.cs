@@ -69,6 +69,8 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         "--exclude-tools=" + string.Join(",", ExcludedToolClasses),
         // Per-tool hiding: WriteFile is not reachable through --exclude-tools (see HiddenTools).
         "--hide-tools=" + string.Join(",", HiddenTools),
+        // The parent reads the child's responses in the default shape; the flag beats an inherited ROSLYNSENTINEL_WIRE_SHAPE env var.
+        "--wire-shape=default",
         // --testing puts ProjectDoc on docs/current/evals/: the worktree is a copy of this very repo, so
         // runner-specific docs and production docs share basenames (see PlanStepRunner/Program.cs).
         "--testing",

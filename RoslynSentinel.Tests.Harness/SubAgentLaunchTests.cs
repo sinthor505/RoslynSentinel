@@ -265,6 +265,15 @@ public class SubAgentLaunchTests
     }
 
     [Test]
+    [Category("SubAgentChildServerLauncher")]
+    public void ChildServerArguments_PinTheDefaultWireShape()
+    {
+        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+
+        Assert.That(args, Does.Contain("--wire-shape=default"));
+    }
+
+    [Test]
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
     public void ChildServerArguments_HideWriteFile_AndStayClaudeLeanWithSubAgentExcluded()
     {
