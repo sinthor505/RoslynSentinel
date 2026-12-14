@@ -9,20 +9,22 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
 /// <summary>
 /// Covers the lean arm of <see cref="ChainEvalToolSurface"/>, the default (ROSLYNSENTINEL_MODELEVAL_TOOLSET=full opts out).
-/// Uses the string overload of NewHiddenTools so no environment variable is mutated.
+/// Passes the toolset value as an argument so no environment variable is mutated.
 /// </summary>
 [TestFixture]
 public class ChainEvalToolSurfaceLeanTests
 {
-    private static readonly string[] LegacyHiddenNames =
+    private static readonly string[] FullSurfaceExcludedNames =
     [
         "AnalyzerRules", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
         "ListWorkspaceSolutions", "LoadSolution", "CreateProject", "SplitProjectByFolder",
@@ -40,35 +42,34 @@ public class ChainEvalToolSurfaceLeanTests
             .Select(t => t.ToolName)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    [Test]
-    public void Default_UnsetEmptyLeanAndUnknownValues_ReturnTheLeanSurface()
-    {
-        var lean = ChainEvalToolSurface.NewHiddenTools("lean", null);
+    private static ToolsetResolveResult Surface(string? value) =>
+        ModelEvalSurface.Resolve(ChainEvalToolSurface.BaseToolsetName(value));
 
+    [Test]
+    public void Default_UnsetEmptyLeanAndUnknownValues_SelectEvalLean()
+    {
         foreach (var value in new string?[] { null, "", "lean", "bogus" })
         {
-            var hidden = ChainEvalToolSurface.NewHiddenTools(value, null);
-
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(hidden, Is.EquivalentTo(lean), $"value '{value}'");
-                Assert.That(ChainEvalToolSurface.LeanAllowList.Where(n => hidden.Contains(n)), Is.Empty, $"value '{value}' hides allow-listed tools");
-                Assert.That(hidden, Does.Contain("WriteFile"), $"value '{value}'");
+                Assert.That(ChainEvalToolSurface.BaseToolsetName(value), Is.EqualTo(ToolSurfaceNames.EvalLean), $"value '{value}'");
+                Assert.That(ChainEvalToolSurface.IsLeanValue(value), Is.True, $"value '{value}'");
             }
         }
     }
 
     [Test]
-    public void Full_ValuesSelectTheUnchangedFullSurfaceList()
+    public void Full_ValuesSelectEvalFull_WhichLocksTheExcludedNames()
     {
         foreach (var value in new[] { "full", "FULL", " full " })
         {
-            var hidden = ChainEvalToolSurface.NewHiddenTools(value, null);
+            var surface = Surface(value);
 
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(hidden, Is.EquivalentTo(ChainEvalToolSurface.NewFullSurfaceHiddenTools()), $"value '{value}'");
-                Assert.That(hidden, Is.EquivalentTo(LegacyHiddenNames), $"value '{value}'");
+                Assert.That(ChainEvalToolSurface.BaseToolsetName(value), Is.EqualTo(ToolSurfaceNames.EvalFull), $"value '{value}'");
+                Assert.That(surface.LockedToolNames, Is.EquivalentTo(FullSurfaceExcludedNames), $"value '{value}'");
+                Assert.That(surface.EnabledToolNames.Intersect(FullSurfaceExcludedNames), Is.Empty, $"value '{value}'");
             }
         }
     }
@@ -85,37 +86,32 @@ public class ChainEvalToolSurfaceLeanTests
     }
 
     [Test]
-    public void Lean_HidesEveryDiscoveredToolOutsideTheAllowList()
+    public void Resolve_AddsTheAdditionsAndLocksTheExcludes()
     {
-        var allow = new HashSet<string>(ChainEvalToolSurface.LeanAllowList, StringComparer.OrdinalIgnoreCase);
-        var hidden = ChainEvalToolSurface.NewHiddenTools("lean", null);
-
-        var notHidden = DiscoveredToolNames().Where(n => !allow.Contains(n) && !hidden.Contains(n));
-        var wronglyHidden = allow.Where(n => hidden.Contains(n));
-
-        Assert.That(notHidden, Is.Empty, "discovered tools outside the allow-list that are not hidden");
-        Assert.That(wronglyHidden, Is.Empty, "allow-listed tools that are hidden");
-    }
-
-    [Test]
-    public void Lean_ExtraAllowedIsNotHidden()
-    {
-        var withExtra = ChainEvalToolSurface.NewHiddenTools("lean", new[] { "EditSnippets" });
-        var withoutExtra = ChainEvalToolSurface.NewHiddenTools("lean", null);
+        var surface = ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean, ["EditSnippets"], ["ReplaceSnippet"]);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(withExtra, Does.Not.Contain("EditSnippets"));
-            Assert.That(withExtra, Does.Contain("WriteFile"));
-            Assert.That(withExtra, Does.Contain("Git"));
-            Assert.That(withoutExtra, Does.Contain("EditSnippets"));
+            Assert.That(
+                surface.EnabledToolNames,
+                Is.EquivalentTo(ChainEvalToolSurface.LeanAllowList.Except(["ReplaceSnippet"]).Append("EditSnippets")));
+            Assert.That(surface.LockedToolNames, Does.Contain("ReplaceSnippet"));
         }
+    }
+
+    [Test]
+    public void Resolve_UnknownToolName_Throws()
+    {
+        var ex = Assert.Throws<ToolsetValidationException>(
+            () => ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean, ["NoSuchTool"]));
+
+        Assert.That(ex!.Problems.Select(p => (p.Kind, p.Name)), Is.EqualTo(new[] { (ToolsetProblemKind.UnknownName, "NoSuchTool") }));
     }
 
     [Test]
     public async Task Lean_InProcessServerOffersExactlyTheAllowList()
     {
-        var tools = await ListOfferedToolsAsync(ChainEvalToolSurface.NewHiddenTools("lean", null));
+        var tools = await ListOfferedToolsAsync(Surface("lean"));
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var allow = ChainEvalToolSurface.LeanAllowList;
 
@@ -126,19 +122,13 @@ public class ChainEvalToolSurfaceLeanTests
     }
 
     [Test]
-    public async Task EditSnippetsArm_UnderLean_OffersEditSnippetsInsteadOfReplaceSnippet()
+    public async Task EditSnippetsArm_UnderLean_OffersEditSnippetsInsteadOfTheOtherEditTools()
     {
-        // Same shape as the EditSnippets arm in OrderPricingRefactorChainAgentTests.SetUp.
-        var hidden = new HashSet<string>(ChainEvalToolSurface.NewHiddenTools("lean", new[] { "EditSnippets" }), StringComparer.OrdinalIgnoreCase)
-        {
-            "ReplaceSnippet",
-        };
-
-        var tools = await ListOfferedToolsAsync(hidden, "EditSnippetsExperiment");
+        var tools = await ListOfferedToolsAsync(EditArmToolSurface.Resolve(EditArm.EditSnippets, "lean"));
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var expected = ChainEvalToolSurface.LeanAllowList
-            .Where(n => !string.Equals(n, "ReplaceSnippet", StringComparison.OrdinalIgnoreCase))
+            .Except(["ReplaceSnippet", "ReplaceRange"])
             .Append("EditSnippets")
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -148,56 +138,22 @@ public class ChainEvalToolSurfaceLeanTests
     [Test]
     public async Task EditSnippetsArm_OnFullSurface_StillOffersEditSnippets()
     {
-        var hidden = new HashSet<string>(ChainEvalToolSurface.NewHiddenTools(null, new[] { "EditSnippets" }), StringComparer.OrdinalIgnoreCase)
-        {
-            "ReplaceSnippet",
-        };
-
-        var tools = await ListOfferedToolsAsync(hidden, "EditSnippetsExperiment");
+        var tools = await ListOfferedToolsAsync(EditArmToolSurface.Resolve(EditArm.EditSnippets, "full"));
         var names = tools.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(names, Does.Contain("EditSnippets"));
             Assert.That(names, Does.Not.Contain("ReplaceSnippet"));
-        }
-    }
-
-    [Test]
-    [NonParallelizable]
-    public void LegacyFullSurfaceList_IgnoresTheToolsetVariable()
-    {
-        // Legacy whole-file fixtures never call NewHiddenTools, so they stay on the full surface
-        // regardless of this variable; this test pins the list NewFullSurfaceHiddenTools returns.
-        var saved = Environment.GetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar);
-        try
-        {
-            Environment.SetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar, "lean");
-
-            var fullSurface = ChainEvalToolSurface.NewFullSurfaceHiddenTools();
-            var envHidden = ChainEvalToolSurface.NewHiddenTools();
-
-            using (Assert.EnterMultipleScope())
-            {
-                Assert.That(fullSurface, Is.EquivalentTo(LegacyHiddenNames));
-                Assert.That(fullSurface, Has.Count.EqualTo(11));
-                Assert.That(fullSurface, Does.Contain("WriteFile"));
-                Assert.That(envHidden, Does.Contain("WriteFile"));
-                Assert.That(envHidden, Does.Not.Contain("Search"));
-                Assert.That(envHidden, Has.Count.GreaterThan(11));
-            }
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar, saved);
+            Assert.That(names, Does.Not.Contain("ReplaceRange"));
         }
     }
 
     [Test]
     public async Task SchemaSize_LeanIsSmallerThanFull_AndIsLogged()
     {
-        var full = await ListOfferedToolsAsync(ChainEvalToolSurface.NewFullSurfaceHiddenTools());
-        var lean = await ListOfferedToolsAsync(ChainEvalToolSurface.NewHiddenTools("lean", null));
+        var full = await ListOfferedToolsAsync(Surface("full"));
+        var lean = await ListOfferedToolsAsync(Surface("lean"));
         var fullChars = SchemaChars(full);
         var leanChars = SchemaChars(lean);
 
@@ -210,19 +166,8 @@ public class ChainEvalToolSurfaceLeanTests
     private static int SchemaChars(IEnumerable<McpClientTool> tools) =>
         tools.Sum(t => JsonSerializer.Serialize(t.ProtocolTool).Length);
 
-    private static HashSet<string> ModesWith(string? extraMode)
-    {
-        var modes = new HashSet<string>(ChainEvalToolSurface.NewModes(), StringComparer.OrdinalIgnoreCase);
-        if (extraMode is not null)
-        {
-            modes.Add(extraMode);
-        }
-
-        return modes;
-    }
-
-    // Same in-process server wiring as ChainEvalToolSurfaceTests.SetUp, with the hide set supplied by the caller.
-    private static async Task<IList<McpClientTool>> ListOfferedToolsAsync(HashSet<string> hideTools, string? extraMode = null)
+    // Same in-process server wiring as ChainEvalToolSurfaceTests.SetUp, with the surface supplied by the caller.
+    private static async Task<IList<McpClientTool>> ListOfferedToolsAsync(ToolsetResolveResult surface)
     {
         var clientToServer = new Pipe();
         var serverToClient = new Pipe();
@@ -235,10 +180,7 @@ public class ChainEvalToolSurfaceLeanTests
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(
-            services,
-            ModesWith(extraMode),
-            hideTools: hideTools);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, surface);
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();

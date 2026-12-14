@@ -62,7 +62,7 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
     /// the server never sees its writes (a golden checkout). <paramref name="afterLoad"/> runs after the solution is loaded,
     /// through the workspace manager (staged files, a baseline test run), and before the MCP client is created.
     /// <paramref name="configureToolSurface"/> replaces the default tool registration
-    /// (<c>AddRoslynSentinelToolsAdvanced</c> with the <see cref="ChainEvalToolSurface"/> modes and hidden tools) when a run
+    /// (<c>AddRoslynSentinelToolsAdvanced</c> with the <see cref="ChainEvalToolSurface"/> base toolset) when a run
     /// needs another surface or request filters; it is called at the same point in the builder chain.
     /// <paramref name="borrowedFixture"/>, when non-null, is used instead of a new fixture (<paramref name="restorePackages"/>
     /// is then ignored) and is NOT disposed by <see cref="DisposeAsync"/>: the caller owns it and disposes it itself, so
@@ -141,9 +141,10 @@ internal sealed class ModelEvalMcpEnvironment : IAsyncDisposable
 
         if (configureToolSurface is null)
         {
+            var toolsetValue = Environment.GetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar);
+            ChainEvalToolSurface.LogSurface(toolsetValue);
             mcpBuilder.AddRoslynSentinelToolsAdvanced(
-                services, ChainEvalToolSurface.NewModes(),
-                hideTools: ChainEvalToolSurface.NewHiddenTools());
+                services, ModelEvalSurface.Resolve(ChainEvalToolSurface.BaseToolsetName(toolsetValue)));
         }
         else
         {

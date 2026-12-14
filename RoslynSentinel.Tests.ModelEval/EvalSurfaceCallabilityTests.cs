@@ -34,8 +34,7 @@ public class EvalSurfaceCallabilityTests
                 $"Harness default, toolset={toolset}",
                 (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(
                     services,
-                    ChainEvalToolSurface.NewModes(),
-                    hideTools: ChainEvalToolSurface.NewHiddenTools(toolset, null)));
+                    ModelEvalSurface.Resolve(ChainEvalToolSurface.BaseToolsetName(toolset))));
         }
 
         // Each edit arm on the Advanced surface, with the lean toolset.
@@ -45,8 +44,7 @@ public class EvalSurfaceCallabilityTests
                 $"Advanced edit arm {arm}",
                 (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(
                     services,
-                    EditArmToolSurface.NewAdvancedModes(arm),
-                    hideTools: EditArmToolSurface.NewAdvancedHiddenTools(arm, "lean")));
+                    EditArmToolSurface.Resolve(arm, "lean")));
         }
 
         // Each edit arm on the Basic surface.

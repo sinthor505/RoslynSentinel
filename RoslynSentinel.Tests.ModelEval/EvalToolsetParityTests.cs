@@ -35,9 +35,11 @@ public class EvalToolsetParityTests
     }
 
     [Test]
-    public void EvalLean_EqualsTheLeanAllowList()
+    public void EvalLean_EqualsTheHarnessDefaultLeanCase()
     {
-        AssertSameSet("eval-lean", ChainEvalToolSurface.LeanAllowList, Resolve("eval-lean").EnabledToolNames);
+        var golden = ToolSurfaceGolden.ReadCaseNames(GoldenFolder(), "eval-Harness default, toolset=lean");
+
+        AssertSameSet("eval-lean", golden, Resolve("eval-lean").EnabledToolNames);
     }
 
     [Test]

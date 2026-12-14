@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Harness;
 
@@ -57,7 +58,7 @@ public static class EditArmToolSurface
             nameof(value));
     }
 
-    /// <summary>The tool names the arm adds to the hide set. Fresh set per call.</summary>
+    /// <summary>The tool names the arm excludes from its surface. Fresh set per call.</summary>
     public static HashSet<string> ArmHiddenTools(EditArm arm) =>
         arm switch
         {
@@ -67,29 +68,16 @@ public static class EditArmToolSurface
             _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase),
         };
 
-    /// <summary>The Advanced-surface modes for the arm: the chain modes, plus the EditSnippets experiment mode for that arm.</summary>
-    public static HashSet<string> NewAdvancedModes(EditArm arm)
-    {
-        var modes = ChainEvalToolSurface.NewModes();
-        if (arm == EditArm.EditSnippets)
-        {
-            modes.Add(EditSnippetsMode);
-        }
-
-        return modes;
-    }
-
     /// <summary>
-    /// The Advanced-surface hide set for the arm and an explicit toolset value (no environment read, so tests do not
-    /// mutate the environment). Under lean, EditSnippets is not on the allow list, so the EditSnippets arm passes it as
-    /// extraAllowed.
+    /// The Advanced surface for the arm and an explicit toolset value (no environment read, so tests do not mutate the
+    /// environment): the base eval toolset minus <see cref="ArmHiddenTools"/>. Neither base lists EditSnippets, so that
+    /// arm adds it.
     /// </summary>
-    public static HashSet<string> NewAdvancedHiddenTools(EditArm arm, string? toolsetValue)
-    {
-        var hidden = ChainEvalToolSurface.NewHiddenTools(toolsetValue, arm == EditArm.EditSnippets ? ["EditSnippets"] : null);
-        hidden.UnionWith(ArmHiddenTools(arm));
-        return hidden;
-    }
+    public static ToolsetResolveResult Resolve(EditArm arm, string? toolsetValue) =>
+        ModelEvalSurface.Resolve(
+            ChainEvalToolSurface.BaseToolsetName(toolsetValue),
+            arm == EditArm.EditSnippets ? ["EditSnippets"] : null,
+            [.. ArmHiddenTools(arm)]);
 
     /// <summary>
     /// The Advanced tool registration for a <c>configureToolSurface</c> callback: reads <see cref="EnvVar"/> and
@@ -101,10 +89,9 @@ public static class EditArmToolSurface
         var arm = Parse(Environment.GetEnvironmentVariable(EnvVar));
         LogArm(arm);
 
-        // NewHiddenTools(extraAllowed) reads ChainEvalToolSurface.ToolsetEnvVar and logs the "Tool surface:" line.
-        var hidden = ChainEvalToolSurface.NewHiddenTools(arm == EditArm.EditSnippets ? ["EditSnippets"] : null);
-        hidden.UnionWith(ArmHiddenTools(arm));
-        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, NewAdvancedModes(arm), hideTools: hidden);
+        var toolsetValue = Environment.GetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar);
+        ChainEvalToolSurface.LogSurface(toolsetValue);
+        mcpBuilder.AddRoslynSentinelToolsAdvanced(services, Resolve(arm, toolsetValue));
         AddArmTextPatch(services, arm);
     }
 

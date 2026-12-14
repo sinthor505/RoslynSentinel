@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
@@ -86,27 +87,22 @@ public class EditArmToolSurfaceTests
         }
     }
 
-    [Test]
-    public void NewAdvancedModes_AddTheExperimentModeOnlyForEditSnippets()
+    [TestCase("lean")]
+    [TestCase("full")]
+    public void Resolve_IsTheBaseSurfaceMinusTheArmsExcludes_PlusEditSnippetsForThatArm(string toolsetValue)
     {
+        var baseNames = ModelEvalSurface.Resolve(ChainEvalToolSurface.BaseToolsetName(toolsetValue)).EnabledToolNames;
+
         foreach (var arm in Enum.GetValues<EditArm>())
         {
-            var modes = EditArmToolSurface.NewAdvancedModes(arm);
-
-            using (Assert.EnterMultipleScope())
+            var expected = baseNames.Except(EditArmToolSurface.ArmHiddenTools(arm));
+            if (arm == EditArm.EditSnippets)
             {
-                Assert.That(modes, Is.SupersetOf(ChainEvalToolSurface.NewModes()), $"arm {arm}");
-                Assert.That(modes.Contains("EditSnippetsExperiment"), Is.EqualTo(arm == EditArm.EditSnippets), $"arm {arm}");
+                expected = expected.Append("EditSnippets");
             }
-        }
-    }
 
-    [Test]
-    public void Default_AdvancedHiddenToolsEqualTheUnchangedLeanHideSet()
-    {
-        Assert.That(
-            EditArmToolSurface.NewAdvancedHiddenTools(EditArm.Default, "lean"),
-            Is.EquivalentTo(ChainEvalToolSurface.NewHiddenTools("lean", null)));
+            Assert.That(EditArmToolSurface.Resolve(arm, toolsetValue).EnabledToolNames, Is.EquivalentTo(expected), $"arm {arm}");
+        }
     }
 
     [TestCase(EditArm.Default, new[] { "ReplaceSnippet", "ReplaceRange" }, new[] { "EditSnippets" })]
@@ -118,8 +114,7 @@ public class EditArmToolSurfaceTests
         var names = await ListOfferedNamesAsync(
             (mcpBuilder, services) => mcpBuilder.AddRoslynSentinelToolsAdvanced(
                 services,
-                EditArmToolSurface.NewAdvancedModes(arm),
-                hideTools: EditArmToolSurface.NewAdvancedHiddenTools(arm, "lean")));
+                EditArmToolSurface.Resolve(arm, "lean")));
 
         AssertEditTools(names, offeredEdit, absentEdit);
         Assert.That(OtherLeanTools.Where(n => !names.Contains(n)), Is.Empty, "other lean tools that are not offered");

@@ -1,5 +1,4 @@
 using System.IO.Pipelines;
-using System.Reflection;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,28 +8,26 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Extensions.Tasks;
 using ModelContextProtocol.Protocol;
 
-using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Harness;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.ModelEval;
 
 // Both chain tests and the transcript-resume tests use this so the resume environment matches.
-// The lean 18-tool surface is the default; ROSLYNSENTINEL_MODELEVAL_TOOLSET=full opts out to the full surface.
-// The WholeFileWrite tools (DeleteFile, WriteFile, ApplyDiff, ApplyUnifiedDiff) and the git/project tools
-// are hidden because they are useless on a temp fixture and cost schema tokens.
+// The shipped eval-lean toolset is the default; ROSLYNSENTINEL_MODELEVAL_TOOLSET=full opts out to eval-full.
+// Neither serves the git/project tools or WriteFile/ApplyDiff/ApplyUnifiedDiff: they are useless on a temp
+// fixture and cost schema tokens.
 public static class ChainEvalToolSurface
 {
-    // Fresh set per call: the registration call may keep the instance.
-    public static HashSet<string> NewModes() =>
-        new(new[] { "Refactor", "Workspace", "WholeFileWrite" }, StringComparer.OrdinalIgnoreCase);
-
     /// <summary>Environment variable that selects the tool surface: "full" selects the full surface; unset, empty, "lean" or any other value selects lean.</summary>
     public const string ToolsetEnvVar = "ROSLYNSENTINEL_MODELEVAL_TOOLSET";
 
-    /// <summary>The tools the lean ModelEval surface offers, forwarded from AgentToolAllowLists.Lean (the single source). Every other discovered tool is hidden.</summary>
-    public static readonly IReadOnlyList<string> LeanAllowList = AgentToolAllowLists.Lean;
+    /// <summary>The tools the lean ModelEval surface offers: the resolved <c>eval-lean</c> toolset.</summary>
+    public static readonly IReadOnlyList<string> LeanAllowList =
+        [.. ModelEvalSurface.Resolve(ToolSurfaceNames.EvalLean).EnabledToolNames];
 
     /// <summary>True only for "full" (trimmed, case-insensitive). Every other value, including null, selects lean.</summary>
     public static bool IsFullValue(string? value) => value?.Trim().Equals("full", StringComparison.OrdinalIgnoreCase) == true;
@@ -39,81 +36,16 @@ public static class ChainEvalToolSurface
     public static bool IsLeanValue(string? value) =>
         !IsFullValue(value);
 
-    /// <summary>
-    /// The legacy 11-name hide set, independent of the environment. Legacy whole-file fixtures that must
-    /// stay on the full surface use this.
-    /// </summary>
-    public static HashSet<string> NewFullSurfaceHiddenTools() =>
-        new(
-            new[]
-            {
-                "AnalyzerRules", "McpServerStatus", "WriteFile", "ApplyDiff", "ApplyUnifiedDiff", "Git", "GitRemote",
-                "ListWorkspaceSolutions", "LoadSolution", "CreateProject", "SplitProjectByFolder",
-            },
-            StringComparer.OrdinalIgnoreCase);
+    /// <summary>The shipped toolset a <see cref="ToolsetEnvVar"/> value selects: <c>eval-full</c> for "full", else <c>eval-lean</c>.</summary>
+    public static string BaseToolsetName(string? value) =>
+        IsFullValue(value) ? ToolSurfaceNames.EvalFull : ToolSurfaceNames.EvalLean;
 
-    /// <summary>Reads <see cref="ToolsetEnvVar"/> and returns the hide set for that arm.</summary>
-    public static HashSet<string> NewHiddenTools(IEnumerable<string>? extraAllowed = null)
-    {
-        var value = Environment.GetEnvironmentVariable(ToolsetEnvVar);
+    /// <summary>Writes the run log's "Tool surface:" line for a <see cref="ToolsetEnvVar"/> value.</summary>
+    public static void LogSurface(string? value) =>
         TestContext.Out.WriteLine(
             IsFullValue(value)
                 ? "Tool surface: full (opted out with ROSLYNSENTINEL_MODELEVAL_TOOLSET=full)"
                 : $"Tool surface: lean ({LeanAllowList.Count} tools)");
-        return NewHiddenTools(value, extraAllowed);
-    }
-
-    /// <summary>Hide set for an explicit toolset value (no environment read). "full" gives the full surface; any other value gives lean.</summary>
-    public static HashSet<string> NewHiddenTools(string? toolsetValue, IEnumerable<string>? extraAllowed)
-    {
-        if (IsFullValue(toolsetValue))
-        {
-            return NewFullSurfaceHiddenTools();
-        }
-
-        var allowed = new HashSet<string>(LeanAllowList, StringComparer.OrdinalIgnoreCase);
-        if (extraAllowed is not null)
-        {
-            allowed.UnionWith(extraAllowed);
-        }
-
-        LoadToolAssemblies();
-        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var discovered = McpToolSchemaPatcher.DiscoverToolMethods(
-            AppDomain.CurrentDomain.GetAssemblies()
-                .Where(a => a.GetName().Name?.StartsWith("RoslynSentinel", StringComparison.Ordinal) == true));
-        foreach (var (toolName, _, _) in discovered)
-        {
-            if (!allowed.Contains(toolName))
-            {
-                hidden.Add(toolName);
-            }
-        }
-
-        foreach (var legacyName in NewFullSurfaceHiddenTools())
-        {
-            if (!allowed.Contains(legacyName))
-            {
-                hidden.Add(legacyName);
-            }
-        }
-
-        return hidden;
-    }
-
-    // ASSEMBLY TIMING HAZARD: DiscoverToolMethods only sees assemblies that are already loaded, and the hide
-    // list is built before tool registration. An unloaded Tools assembly would be missing from the hide list
-    // and would then register with no hide entry, so every referenced Tools assembly is loaded first.
-    private static void LoadToolAssemblies()
-    {
-        foreach (var reference in typeof(ToolClassRegistry).Assembly.GetReferencedAssemblies())
-        {
-            if (reference.Name?.StartsWith("RoslynSentinel.Tools.", StringComparison.Ordinal) == true)
-            {
-                Assembly.Load(reference);
-            }
-        }
-    }
 }
 
 /// <summary>
@@ -140,10 +72,10 @@ public class ChainEvalToolSurfaceTests
         mcpBuilder.WithTasks(
             new InMemoryMcpTaskStore(),
             o => o.ExecutionModeSelector = TaskEnabledToolsHelper.SelectExecutionMode);
+        var toolsetValue = Environment.GetEnvironmentVariable(ChainEvalToolSurface.ToolsetEnvVar);
         mcpBuilder.AddRoslynSentinelToolsAdvanced(
             services,
-            ChainEvalToolSurface.NewModes(),
-            hideTools: ChainEvalToolSurface.NewHiddenTools());
+            ModelEvalSurface.Resolve(ChainEvalToolSurface.BaseToolsetName(toolsetValue)));
         services.AddWorkspaceRoles(FakeWorkspaceManager.ReadWrite());
 
         var hostBuilder = Host.CreateApplicationBuilder();
