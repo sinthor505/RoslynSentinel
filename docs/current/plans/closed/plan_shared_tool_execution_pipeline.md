@@ -1,6 +1,6 @@
 # Plan: Give the idioms every tool method repeats (apply, result envelope, exception mapping) one owner
 
-**Status:** DRAFT 2026-11-21. Nothing built; counts below were measured against the working tree on this date (another session had uncommitted edits in `AdvancedRefactoringTools.cs`, `CodeTransformTools.cs` and `WorkspaceFileEditService.cs`; re-measure the file you are about to edit). RESHAPE 2026-11-29 (not run as written): per [the layering proposal](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), its shared result builder (D-Q117, built in roadmap Phase 4.1) is this plan's first piece; `FromException` calls the mapper (D-Q51); Step 4 and Step 16 are dropped, the tool-level catches stay.
+**Status:** SUPERSEDED 2026-12-14. Owner closed it at the todo review: other work did most of it; the leftovers (lookup and edit-impact text, move edit effects) are READY entries in TODO.md. Was DRAFT 2026-11-21, nothing built; counts below were measured against the working tree on this date (another session had uncommitted edits in `AdvancedRefactoringTools.cs`, `CodeTransformTools.cs` and `WorkspaceFileEditService.cs`; re-measure the file you are about to edit). RESHAPE 2026-11-29 (not run as written): per [the layering proposal](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md) (APPROVED, Reshape list), its shared result builder (D-Q117, built in roadmap Phase 4.1) is this plan's first piece; `FromException` calls the mapper (D-Q51); Step 4 and Step 16 are dropped, the tool-level catches stay.
 
 ## Problem
 
@@ -309,16 +309,16 @@ Other risks:
 
 ## Related
 
-- [finding_core_change_cost_causes_and_non_split_remedies.md](../findings/finding_core_change_cost_causes_and_non_split_remedies.md) (written in parallel; the review this plan answers)
-- [finding_tool_surface_usage_review.md](../findings/finding_tool_surface_usage_review.md)
-- [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
-- [proposal_dto_ownership_role_lineage.md](../proposals/proposal_dto_ownership_role_lineage.md)
-- [proposal_marshaller_owns_echo_and_stamps.md](../proposals/proposal_marshaller_owns_echo_and_stamps.md)
-- [proposal_result_status_and_code_on_the_wire.md](../proposals/proposal_result_status_and_code_on_the_wire.md)
-- [plan_error_codes_follow_cause.md](closed/plan_error_codes_follow_cause.md)
-- [plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md](closed/plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md)
-- [reference_tool_response_pipeline.md](../references/reference_tool_response_pipeline.md)
-- [reference_architecture_map.md](../references/reference_architecture_map.md)
+- [finding_core_change_cost_causes_and_non_split_remedies.md](../../findings/finding_core_change_cost_causes_and_non_split_remedies.md) (written in parallel; the review this plan answers)
+- [finding_tool_surface_usage_review.md](../../findings/finding_tool_surface_usage_review.md)
+- [proposal_throw_typed_exceptions_not_failure_results.md](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
+- [proposal_dto_ownership_role_lineage.md](../../proposals/proposal_dto_ownership_role_lineage.md)
+- [proposal_marshaller_owns_echo_and_stamps.md](../../proposals/proposal_marshaller_owns_echo_and_stamps.md)
+- [proposal_result_status_and_code_on_the_wire.md](../../proposals/proposal_result_status_and_code_on_the_wire.md)
+- [plan_error_codes_follow_cause.md](plan_error_codes_follow_cause.md)
+- [plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md](plan_wrap_unwrapped_tool_returns_in_sentinel_call_tool_result.md)
+- [reference_tool_response_pipeline.md](../../references/reference_tool_response_pipeline.md)
+- [reference_architecture_map.md](../../references/reference_architecture_map.md)
 
 ## Decisions (todo review 2026-12-12)
 

@@ -243,3 +243,10 @@ Item numbers are those of the review record. Facts are from reading source; noth
 - Kept as built: `x.AsSpan().Length` is not shortened; no using pruning with compile errors or inactive `#if`.
 - A caller's own removal is now noted in not-found answers.
 - Paged member view: add the returned range and rename the member range fields.
+
+## Decisions (todo review 2026-12-14)
+
+- Whole-type `Member(replace)`: support it for classes and records; compare direct members by kind, name and parameter
+  types (record positional parameters and enum values included; this part only for partials); members the new text
+  drops are removed and reported in `OtherData` (owner, over refusing with a `removeMembers` retry). Acceptance: a replace
+  omitting a member applies and names it; one keeping all reports none.

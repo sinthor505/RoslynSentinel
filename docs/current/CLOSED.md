@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Shared tool execution pipeline plan superseded - resolved (2026-12-14)
+
+Shared tool execution pipeline (2026-11-21) - DRAFT plan folding six apply-wrapper copies into one `EditApplier` (partly done: `ValidateAndApplyService` is now a shared entry point and most wrappers moved to `Services.Basic`); unparked 2026-12-12: re-ground its stale paths, then plan-design; effort L - [plan](plans/closed/plan_shared_tool_execution_pipeline.md)
+
+Evidence: owner 2026-12-14: ToolCall.RunAsync, the Ok/Fail factories and ValidateAndApplyService did most of it; the leftovers are two new READY entries; plan moved to plans/closed/plan_shared_tool_execution_pipeline.md
+
+## Replace one constructor parameter with several - resolved (2026-12-14)
+
+Replace one constructor parameter with several (2026-11-29) - NOT DESIGNED; ChangeSignature refuses retype (rename shipped 2026-12-11) and ConstructorParameter is add/remove/view only; the operation also updates ActivatorUtilities-style factory callers; design in a fresh chat; effort L
+
+Evidence: dropped by owner 2026-12-14: existing tools do it as a compile-gated chain: ConstructorParameter(add) for each new parameter (callSiteFixups per site), rewrite the body uses, delete the old field and assignment, then drop the old parameter with ChangeSignature
+
 ## Two deferred run decisions kept as built - resolved (2026-12-14)
 
 (1) The named-arguments and `SemanticFindReplace` tools, and some path-resolution failures, return unexpected exceptions as error envelopes through `ToolCall`, slightly beyond D4 of plan_services_return_dtos (Steps 11-12, 15-16). (2) `ResultErrorMemberAllowlist` in `OperationResultCodeSweepTests` keeps the envelope's own `ErrorData` entry added by plan_result_envelope_step8.

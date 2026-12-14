@@ -181,7 +181,7 @@ Nothing is decided. Ranked by measured leverage:
 1. **Shorten the verification loop** - [plan_shorten_verification_loop.md](../plans/closed/plan_shorten_verification_loop.md).
    A fast suite for the per-batch worktree runs, cuts to the serial tail, the solution-load timeout;
    affected-test selection stays a separate plan.
-2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../plans/plan_shared_tool_execution_pipeline.md).
+2. **One tool pipeline** - [plan_shared_tool_execution_pipeline.md](../plans/closed/plan_shared_tool_execution_pipeline.md).
    One apply entry point with an options record and `recordEffects`, factories for
    `SentinelCallToolResult`, error mapping owned by the server catch-all.
 3. **Central engine helpers** - [plan_central_engine_throw_and_lookup_helpers.md](../plans/plan_central_engine_throw_and_lookup_helpers.md).

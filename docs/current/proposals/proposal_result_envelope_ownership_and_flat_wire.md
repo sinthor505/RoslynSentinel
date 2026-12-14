@@ -838,7 +838,7 @@ D47; Q49 and Q51 void by D44). Implementer defaults and investigation records:
 - Reopens: Phase 4.1r D39/D40 (error facts appended to `message`), by D35, effective at step 6.
 - Background: [closed/proposal_structuredcontent_rollout.md](closed/proposal_structuredcontent_rollout.md) (no
   `outputSchema`; the declared result type does not reach the wire);
-  [plan_shared_tool_execution_pipeline.md](../plans/plan_shared_tool_execution_pipeline.md) (parked).
+  [plan_shared_tool_execution_pipeline.md](../plans/closed/plan_shared_tool_execution_pipeline.md) (parked).
 - Follows: Phase 4.1r ([plan_render_hints_at_top_layer.md](../plans/closed/plan_render_hints_at_top_layer.md)).
   Follows: Phase 4.1c ([plan_git_hints_onto_fact_channel.md](../plans/closed/plan_git_hints_onto_fact_channel.md), implemented).
 - Followed by: Phase 4.2b (Build/RunTest DTOs), step 5 of D50.
