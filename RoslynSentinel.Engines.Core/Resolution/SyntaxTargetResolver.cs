@@ -835,13 +835,22 @@ public static class SyntaxTargetResolver
         }
 
         var survivors = new List<(SyntaxNodeCandidate Candidate, SnippetMatch Match)>();
+        var matchesWithCandidate = 0;
         foreach (var match in result.Matches)
         {
             var position = FirstNonWhitespacePosition(sourceText, match);
-            var owner = PickInnermostContaining(candidates, position);
-            if (owner != null && !survivors.Any(s => ReferenceEquals(s.Candidate, owner)))
+            var touched = TouchedCandidates(candidates, sourceText, match, PickInnermostContaining(candidates, position));
+            if (touched.Count > 0)
             {
-                survivors.Add((owner, match));
+                matchesWithCandidate++;
+            }
+
+            foreach (var candidate in touched)
+            {
+                if (!survivors.Any(s => ReferenceEquals(s.Candidate, candidate)))
+                {
+                    survivors.Add((candidate, match));
+                }
             }
         }
 
@@ -873,12 +882,18 @@ public static class SyntaxTargetResolver
         string? MemberNameAt(int position) =>
             PickInnermostContaining(candidates, position) is { } owner ? $"{owner.Kind} {owner.Name}" : null;
 
-        var outside = result.Matches.Count - survivors.Count;
+        var survivingMatches = survivors.Select(s => s.Match).Distinct().ToList();
+        var outside = result.Matches.Count - matchesWithCandidate;
+        var spanLead = survivingMatches.Count == 1
+            ? $"contextSnippet spans more than one declaration: its match starts in {survivors[0].Candidate.Kind} {survivors[0].Candidate.Name} " +
+              "and continues into " + string.Join(" and ", survivors.Skip(1).Select(s => $"{s.Candidate.Kind} {s.Candidate.Name}")) +
+              ", so it does not select one of them."
+            : null;
         throw ComposeFailure(
             SnippetErrorFormatter.Build(
-                Ambiguity(survivors.Select(s => s.Match).ToList()), sourceText, contextSnippet,
+                Ambiguity(survivingMatches), sourceText, contextSnippet,
                 SnippetLookup.DefaultSnippetLabel, MemberNameAt),
-            lead: null,
+            lead: spanLead,
             scope: outside > 0 ? $"{outside} further match(es) of contextSnippet lie outside the candidate declarations and are not listed." : null,
             hintBuilder(candidates, matchStarts, "ambiguous"), survivorCandidates);
     }
@@ -946,8 +961,16 @@ public static class SyntaxTargetResolver
                     foreach (var match in SnippetLookup.Resolve(text, snippet).Matches)
                     {
                         var position = FirstNonWhitespacePosition(text, match);
-                        var owner = file.Where(i => all[i].Declaration.Node.Span.Contains(position)).Take(1);
+                        var owner = file.Where(i => all[i].Declaration.Node.Span.Contains(position)).Take(1).ToList();
                         owners.AddRange(owner.Where(i => !owners.Contains(i)).ToList());
+                        if (owner.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        var fileCandidates = file.Select(i => all[i].Declaration).ToList();
+                        var touched = TouchedCandidates(fileCandidates, text, match, all[owner[0]].Declaration);
+                        owners.AddRange(file.Where(i => !owners.Contains(i) && touched.Any(t => ReferenceEquals(t.Node, all[i].Declaration.Node))).ToList());
                     }
                 }
 
@@ -1112,6 +1135,42 @@ public static class SyntaxTargetResolver
         }
 
         return position;
+    }
+
+    /// <summary>
+    /// The candidates one match touches, starting with <paramref name="owner"/>, the candidate holding the match's first
+    /// non-blank character. Every other candidate whose span overlaps the match's visible range (that character to the
+    /// match's last non-blank character) is added unless it nests with the owner: nested declarations are not separate
+    /// choices. Returns an empty list when <paramref name="owner"/> is null.
+    /// </summary>
+    private static List<SyntaxNodeCandidate> TouchedCandidates(IReadOnlyList<SyntaxNodeCandidate> candidates, SourceText sourceText, SnippetMatch match, SyntaxNodeCandidate? owner)
+    {
+        var touched = new List<SyntaxNodeCandidate>();
+        if (owner == null)
+        {
+            return touched;
+        }
+
+        touched.Add(owner);
+        var position = FirstNonWhitespacePosition(sourceText, match);
+        var last = Math.Min(sourceText.Length, match.Start + match.Length) - 1;
+        while (last > position && char.IsWhiteSpace(sourceText[last]))
+        {
+            last--;
+        }
+
+        var visible = TextSpan.FromBounds(position, Math.Max(position, last) + 1);
+        foreach (var c in candidates)
+        {
+            if (c.Node.Span.Contains(owner.Node.Span) || owner.Node.Span.Contains(c.Node.Span) || !c.Node.Span.OverlapsWith(visible))
+            {
+                continue;
+            }
+
+            touched.Add(c);
+        }
+
+        return touched;
     }
 
     /// <summary>

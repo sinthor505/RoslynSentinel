@@ -63,6 +63,33 @@ public class OverloadAmbiguityHintTests
         Assert.That(picked!.StartLine, Is.EqualTo(3));
     }
 
+    // Reproduction: a snippet that spans two candidates (previous overload's closing brace plus the next signature) must be refused as ambiguous.
+    // Expected to FAIL against current code: the resolver matches on the first non-blank character only and silently picks Foo(int).
+    [Test]
+    public void SnippetStartingWithThePreviousOverloadsClosingBrace_IsRefusedAsAmbiguous()
+    {
+        var text = SourceText.From(TwoOverloads);
+        var root = CSharpSyntaxTree.ParseText(TwoOverloads).GetRoot();
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, "Foo");
+
+        Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
+            candidates, text, "    }\n\n    public void Foo(string s)", null, null, SyntaxTargetResolver.BuildHintForCandidates));
+    }
+
+    [Test]
+    public void MultiLineSnippetInsideOneOverload_SelectsThatOverload()
+    {
+        var text = SourceText.From(TwoOverloads);
+        var root = CSharpSyntaxTree.ParseText(TwoOverloads).GetRoot();
+        var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, "Foo");
+
+        var picked = SyntaxTargetResolver.ResolveBySnippetOrThrow(
+            candidates, text, "public void Foo(string s)\n    {\n    }", null, null, SyntaxTargetResolver.BuildHintForCandidates);
+
+        Assert.That(picked, Is.Not.Null);
+        Assert.That(picked!.StartLine, Is.EqualTo(7));
+    }
+
     [Test]
     public void Constructors_GetTheSameRows()
     {
