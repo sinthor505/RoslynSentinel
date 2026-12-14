@@ -20,7 +20,7 @@ commits are in each phase under "Steps".
 | --- | --- | --- |
 | Phases 0.1, 2, 3, 4.0, 4.1, 4.1b, 4.1r, 4.1c, 5.1, 5.2 | done | - |
 | Phase 1: nightly full test run | done (task registered; checked 2026-12-08) | S |
-| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 done 2026-12-13 ([plan](closed/plan_services_return_dtos.md), commits c67e6bfb..27554079); step 8 open | L |
+| Phase 4.1e: result envelope ([steps](../proposals/proposal_result_envelope_ownership_and_flat_wire.md)) | in progress; step 6 plans 1 and 2 done 2026-12-08; step 7 done 2026-12-13 ([plan](closed/plan_services_return_dtos.md), commits c67e6bfb..27554079); step 8 decided 2026-12-13, plan 1 of 3 APPROVED ([plan](plan_result_envelope_step8.md)) | L |
 | Phase 4.2: Build/RunTest extraction ([plan](closed/plan_build_runtest_facts_extraction.md)) | done 2026-12-09 (commits 4466a99f..2729ccdf, closing commit 73196609; Closes plan_build_runtest_facts_extraction) | L |
 | Phase 4.2b: Build/RunTest DTOs without the two envelope slots ([plan](closed/plan_build_runtest_result_dtos.md)) | done 2026-12-12 (commits cc33f949..896c6a91; Closes plan_build_runtest_result_dtos); scope widened to saved run files | L |
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
@@ -426,6 +426,11 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `PersistentWorkspaceManager` was moved whole into `Engines.Workspace` ahead of it (plan_move_persistent_workspace_manager_into_own_project);
   taking it apart stays with the composition-facade proposal. Option still to weigh (layering proposal D-Q106): a
   kernel project below `Common` (exception base, `IEngineHint`, result contract), so `Common` dissolves instead of shrinking to a kernel.
+  AgentLoop placement (owner, 2026-12-13, plan_result_envelope_step8 S8-D18; design not started, DS): AgentLoop is a client of the
+  server but `Services.Advanced` references it (SubAgent) and it keeps namespace `RoslynSentinel.Common.AgentLoop`. Direction to
+  design: `Services.Advanced` owns a small runner interface, AgentLoop implements it, `Server.Advanced` composes them; AgentLoop
+  reads responses only through the client wire reader (plan 3 of Phase 4.1e step 8, D49), not through server key constants.
+  The envelope family and `WireKeys` move up with result delivery here.
 - Done when: Common holds the shared kernel only (configuration, result contract, error types, paths, DTOs).
 - Effort: L (several plans)
 

@@ -15,7 +15,7 @@ Phase 4.1e of the layering roadmap; the steps are those of section 5.
 | Phase 4.1e step 6 plan 1: paging and count fields | done 2026-12-08 | L |
 | Phase 4.1e step 6 plan 2: `statusMessage`, `warningDetails`, `findings` | done 2026-12-08 | L |
 | Phase 4.1e step 7: services return DTOs ([plan](../plans/closed/plan_services_return_dtos.md)) | done 2026-12-13 | L |
-| Phase 4.1e step 8: decide the single `data` slot and typed pipeline | open, after Phase 4.1e step 7 | U |
+| Phase 4.1e step 8: decide the single `data` slot and typed pipeline | decided 2026-12-13 (response module of pluggable filters; `data` slot becomes a later trial shape); plan 1 APPROVED ([plan](../plans/plan_result_envelope_step8.md)); plan 2 (typed stages) and plan 3 (JSON-tree phase, shapes, `--wire-shape`, wire reader) not designed | L |
 
 ## Motivation
 
