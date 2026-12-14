@@ -10,6 +10,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Configuration;
@@ -641,7 +642,7 @@ public static class RoslynSentinelServiceExtensionsBasic
 
                 using var doc = System.Text.Json.JsonDocument.Parse(textBlock.Text);
                 if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    doc.RootElement.TryGetProperty("isError", out var errorProp) &&
+                    doc.RootElement.TryGetProperty(WireKeys.IsError, out var errorProp) &&
                     errorProp.ValueKind == System.Text.Json.JsonValueKind.True)
                 {
                     return true;
@@ -767,7 +768,7 @@ public static class RoslynSentinelServiceExtensionsBasic
                 using var doc = System.Text.Json.JsonDocument.Parse(block.Text);
                 var root = doc.RootElement;
                 if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    root.TryGetProperty("successData", out var data) &&
+                    root.TryGetProperty(WireKeys.SuccessData, out var data) &&
                     data.ValueKind == System.Text.Json.JsonValueKind.Object &&
                     data.TryGetProperty(System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(nameof(RoslynSentinel.Services.Basic.Data.SymbolListResult.Symbols)), out var symbols) &&
                     symbols.ValueKind == System.Text.Json.JsonValueKind.Array &&

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common;
 
@@ -40,7 +41,7 @@ public static class SequenceMessages
         bool chunked = IsChunked(full, sequence, page);
         string fileRange = string.Empty;
         // ReadFile reports startLine; GetMethodSource reports the same thing as readScope.returnedFromLine (the line its source begins on).
-        var dataObject = full["successData"] as JsonObject;
+        var dataObject = full[WireKeys.SuccessData] as JsonObject;
         JsonNode? startNode = dataObject?["startLine"] ?? (dataObject?[ReadEnvelope.WireName] as JsonObject)?["returnedFromLine"];
         if (!chunked && page.Returned > 0 && startNode is JsonValue start && start.TryGetValue(out int startLine))
         {
@@ -88,7 +89,7 @@ public static class SequenceMessages
         ArgumentNullException.ThrowIfNull(sequence);
         ArgumentNullException.ThrowIfNull(page);
         bool holdsAll = page.Offset == 0 && page.NextOffset is null;
-        if (holdsAll || page.Page["successData"] is not JsonObject data)
+        if (holdsAll || page.Page[WireKeys.SuccessData] is not JsonObject data)
         {
             return;
         }
@@ -120,14 +121,13 @@ public static class SequenceMessages
     {
         ArgumentNullException.ThrowIfNull(fitted);
         ArgumentNullException.ThrowIfNull(omitted);
-        const string successKey = "successData";
         const string sourceSuffix = ".source";
         foreach (OmittedPart part in omitted)
         {
-            bool underSuccess = part.Path == successKey
-                || part.Path.StartsWith(successKey + ".", StringComparison.Ordinal)
-                || part.Path.StartsWith(successKey + "[", StringComparison.Ordinal);
-            if (!underSuccess || fitted[successKey] is not JsonObject data)
+            bool underSuccess = part.Path == WireKeys.SuccessData
+                || part.Path.StartsWith(WireKeys.SuccessData + ".", StringComparison.Ordinal)
+                || part.Path.StartsWith(WireKeys.SuccessData + "[", StringComparison.Ordinal);
+            if (!underSuccess || fitted[WireKeys.SuccessData] is not JsonObject data)
             {
                 continue;
             }

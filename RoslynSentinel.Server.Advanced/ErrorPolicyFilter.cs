@@ -7,6 +7,7 @@ using ModelContextProtocol.Protocol;
 
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Server.Advanced;
@@ -168,7 +169,7 @@ public static class ErrorPolicyFilter
         {
             using var doc = JsonDocument.Parse(text);
             return doc.RootElement.ValueKind == JsonValueKind.Object
-                && doc.RootElement.TryGetProperty("isError", out var flag)
+                && doc.RootElement.TryGetProperty(WireKeys.IsError, out var flag)
                 && flag.ValueKind == JsonValueKind.True;
         }
         catch (JsonException)

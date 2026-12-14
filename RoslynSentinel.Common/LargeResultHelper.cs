@@ -91,7 +91,7 @@ public static class LargeResultHelper
     }
 
     /// <summary>
-    /// True only for a JSON object whose <see cref="IsErrorKey"/> is JSON <c>true</c> and whose <see cref="SuccessDataKey"/>
+    /// True only for a JSON object whose <see cref="WireKeys.IsError"/> is JSON <c>true</c> and whose <see cref="WireKeys.SuccessData"/>
     /// is absent or JSON null. Anything else, including a non-object, is false.
     /// </summary>
     public static bool IsErrorOnlyBody(JsonNode? root)
@@ -101,12 +101,12 @@ public static class LargeResultHelper
             return false;
         }
 
-        if (obj[IsErrorKey] is not JsonValue flag || !flag.TryGetValue(out bool isError) || !isError)
+        if (obj[WireKeys.IsError] is not JsonValue flag || !flag.TryGetValue(out bool isError) || !isError)
         {
             return false;
         }
 
-        return obj[SuccessDataKey] is null;
+        return obj[WireKeys.SuccessData] is null;
     }
 
     /// <summary>
@@ -114,7 +114,7 @@ public static class LargeResultHelper
     /// <c>itemCount</c> hint: a top-level array counts its elements; an object sums every array found
     /// under it, recursing through nested objects (so an array nested inside a sub-object is counted,
     /// not just direct children). Array elements are never descended into, so an array of records
-    /// that each carry their own inner list still counts one per record. <see cref="OtherDataKey"/> is
+    /// that each carry their own inner list still counts one per record. <see cref="WireKeys.OtherData"/> is
     /// not counted. Returns null when no array is found at all, so the hint is omitted rather than reported as a misleading 0.
     /// </summary>
     public static int? CountResultItems(JsonNode? node)
@@ -124,7 +124,7 @@ public static class LargeResultHelper
             case JsonArray array:
                 return array.Count;
             case JsonObject obj:
-                var counts = obj.Where(kv => kv.Key != OtherDataKey).Select(kv => CountResultItems(kv.Value)).OfType<int>().ToList();
+                var counts = obj.Where(kv => kv.Key != WireKeys.OtherData).Select(kv => CountResultItems(kv.Value)).OfType<int>().ToList();
                 return counts.Count > 0 ? counts.Sum() : null;
             default:
                 return null;

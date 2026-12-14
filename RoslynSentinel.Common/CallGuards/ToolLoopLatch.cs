@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common.CallGuards;
 
@@ -202,9 +203,9 @@ public sealed class ToolLoopLatch
         {
             using var doc = JsonDocument.Parse(resultJson);
             if (doc.RootElement.ValueKind == JsonValueKind.Object
-                && doc.RootElement.TryGetProperty("errorData", out var errorData)
+                && doc.RootElement.TryGetProperty(WireKeys.ErrorData, out var errorData)
                 && errorData.ValueKind == JsonValueKind.Object
-                && errorData.TryGetProperty("errorCode", out var code)
+                && errorData.TryGetProperty(WireKeys.ErrorCode, out var code)
                 && code.ValueKind == JsonValueKind.String
                 && code.GetString() == ToolErrorCode.TargetIneligible
                 && errorData.TryGetProperty("message", out var message)

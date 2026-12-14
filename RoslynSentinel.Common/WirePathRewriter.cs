@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Utilities;
 
 namespace RoslynSentinel.Common;
@@ -45,7 +46,7 @@ public static class WirePathRewriter
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Name of the offload pointer subtree that always stays absolute.</summary>
-    private const string LargeResultKey = "largeResult";
+    private const string LargeResultKey = WireKeys.LargeResult;
 
     /// <summary>Name of the property stamped as the first property of a rewritten response.</summary>
     private const string SolutionRootKey = "solutionRoot";

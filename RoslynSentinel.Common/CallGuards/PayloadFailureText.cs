@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common.CallGuards;
 
@@ -20,7 +21,7 @@ public static class PayloadFailureText
         }
 
         var parts = new List<string>();
-        if (root.TryGetProperty("hints", out var hints) && hints.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty(WireKeys.Hints, out var hints) && hints.ValueKind == JsonValueKind.Array)
         {
             foreach (var hint in hints.EnumerateArray())
             {
@@ -31,7 +32,7 @@ public static class PayloadFailureText
             }
         }
 
-        if (root.TryGetProperty("successData", out var data) && data.ValueKind == JsonValueKind.Object)
+        if (root.TryGetProperty(WireKeys.SuccessData, out var data) && data.ValueKind == JsonValueKind.Object)
         {
             if (ReadString(data, "detail") is { } detail)
             {

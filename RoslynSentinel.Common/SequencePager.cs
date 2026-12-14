@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.Paging;
 
 namespace RoslynSentinel.Common;
@@ -34,8 +35,6 @@ public static class SequencePager
     /// </summary>
     public const int DefaultMaxUnitChars = 4000;
 
-    private const string SuccessKey = "successData";
-
     /// <summary>
     /// Picks the pageable sequence of <paramref name="envelope"/> (Decided 1 and 6), first match wins:
     /// <list type="number">
@@ -43,7 +42,7 @@ public static class SequencePager
     /// resolves to a non-empty array (an empty declared list falls through to the default rule, so a result's other lists
     /// still page).</description></item>
     /// <item><description>The default rule. A bare-array <c>successData</c> is one list; a string <c>successData</c> is its lines.
-    /// For an object, EMPTY arrays and <see cref="LargeResultHelper.OtherDataKey"/> are ignored, then the longest string directly under <c>successData</c> is compared with the
+    /// For an object, EMPTY arrays and <see cref="WireKeys.OtherData"/> are ignored, then the longest string directly under <c>successData</c> is compared with the
     /// combined serialized size of the non-empty arrays: the larger wins (a tie goes to the lists). Lists: every non-empty array
     /// directly under <c>successData</c>, in document order. <see cref="SequenceKind.Lines"/>: that longest string. A diff or
     /// source text that is the tool's main output therefore pages by lines even beside empty or small lists (Decided 9).</description></item>
@@ -72,7 +71,7 @@ public static class SequencePager
             maxUnitChars = DefaultMaxUnitChars;
         }
 
-        if (envelope[SuccessKey] is not { } data)
+        if (envelope[WireKeys.SuccessData] is not { } data)
         {
             return SequenceDescriptor.None;
         }
@@ -86,14 +85,14 @@ public static class SequencePager
         switch (data)
         {
             case JsonArray:
-                return ExpandNestedRows(envelope, new SequenceDescriptor(SequenceKind.Lists, [SuccessKey], PagingOrder.Interleaved, 0), wireOptions, budgetChars);
+                return ExpandNestedRows(envelope, new SequenceDescriptor(SequenceKind.Lists, [WireKeys.SuccessData], PagingOrder.Interleaved, 0), wireOptions, budgetChars);
 
             case JsonObject obj:
                 // Default rule only ([ResultRecords] was handled above): empty arrays are not a sequence (an empty
                 // "attributes": [] must not win over a 20 KB "source"). The larger of the longest string and the combined
                 // serialized size of the non-empty arrays is what is over budget, so it is what pages; a tie goes to the lists.
                 // otherData is a side list, never the paged sequence (ResultPager.Fit can still cut it).
-                var arrays = obj.Where(p => p.Key != LargeResultHelper.OtherDataKey && p.Value is JsonArray { Count: > 0 }).ToList();
+                var arrays = obj.Where(p => p.Key != WireKeys.OtherData && p.Value is JsonArray { Count: > 0 }).ToList();
                 string? longest = null;
                 int longestLength = 0;
                 foreach (KeyValuePair<string, JsonNode?> property in obj)
@@ -110,17 +109,17 @@ public static class SequencePager
                 {
                     return ExpandNestedRows(
                         envelope,
-                        new SequenceDescriptor(SequenceKind.Lists, arrays.Select(p => SuccessKey + "." + p.Key).ToList(), PagingOrder.Interleaved, 0),
+                        new SequenceDescriptor(SequenceKind.Lists, arrays.Select(p => WireKeys.SuccessData + "." + p.Key).ToList(), PagingOrder.Interleaved, 0),
                         wireOptions,
                         budgetChars);
                 }
 
                 return longest is null
                     ? SequenceDescriptor.None
-                    : new SequenceDescriptor(SequenceKind.Lines, [SuccessKey + "." + longest], PagingOrder.Interleaved, maxUnitChars);
+                    : new SequenceDescriptor(SequenceKind.Lines, [WireKeys.SuccessData + "." + longest], PagingOrder.Interleaved, maxUnitChars);
 
             case JsonValue scalar when scalar.TryGetValue(out string? whole) && whole.Length > 0:
-                return new SequenceDescriptor(SequenceKind.Lines, [SuccessKey], PagingOrder.Interleaved, maxUnitChars);
+                return new SequenceDescriptor(SequenceKind.Lines, [WireKeys.SuccessData], PagingOrder.Interleaved, maxUnitChars);
 
             default:
                 return SequenceDescriptor.None;

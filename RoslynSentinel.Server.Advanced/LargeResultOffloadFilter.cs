@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -171,7 +172,7 @@ public static class LargeResultOffloadFilter
                 {
                     if (root is JsonObject rootObject)
                     {
-                        if (rootObject.TryGetPropertyValue(LargeResultHelper.IsErrorKey, out var isErrorNode) &&
+                        if (rootObject.TryGetPropertyValue(WireKeys.IsError, out var isErrorNode) &&
                             isErrorNode != null &&
                             (isErrorNode.GetValueKind() == System.Text.Json.JsonValueKind.True ||
                              isErrorNode.GetValueKind() == System.Text.Json.JsonValueKind.False))
@@ -179,7 +180,7 @@ public static class LargeResultOffloadFilter
                             isError = isErrorNode.GetValue<bool>();
                         }
 
-                        if (rootObject.TryGetPropertyValue(LargeResultHelper.SuccessDataKey, out var successDataNode) && successDataNode != null)
+                        if (rootObject.TryGetPropertyValue(WireKeys.SuccessData, out var successDataNode) && successDataNode != null)
                         {
                             itemCount = LargeResultHelper.CountResultItems(successDataNode);
                         }
@@ -192,15 +193,15 @@ public static class LargeResultOffloadFilter
                             status = ReadString(successObject, "status");
                         }
 
-                        hints = rootObject["hints"] as JsonArray;
+                        hints = rootObject[WireKeys.Hints] as JsonArray;
 
                         // An error-only body keeps its error code and message in the pointer (message capped at the
                         // default budget so the pointer stays small; the full length is reported when it is cut).
                         if (LargeResultHelper.IsErrorOnlyBody(rootObject) &&
-                            rootObject[LargeResultHelper.ErrorDataKey] is JsonObject errorNode)
+                            rootObject[WireKeys.ErrorData] is JsonObject errorNode)
                         {
-                            var errorCode = ReadString(errorNode, "errorCode");
-                            var errorMessage = ReadString(errorNode, "message");
+                            var errorCode = ReadString(errorNode, WireKeys.ErrorCode);
+                            var errorMessage = ReadString(errorNode, WireKeys.Message);
                             if (errorCode != null || errorMessage != null)
                             {
                                 errorMessage ??= string.Empty;

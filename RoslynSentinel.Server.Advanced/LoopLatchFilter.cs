@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallGuards;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -94,14 +95,14 @@ public static class LoopLatchFilter
             var root = doc.RootElement;
             if (root.ValueKind == JsonValueKind.Object)
             {
-                if (root.TryGetProperty("errorData", out var errorData) && errorData.ValueKind == JsonValueKind.Object)
+                if (root.TryGetProperty(WireKeys.ErrorData, out var errorData) && errorData.ValueKind == JsonValueKind.Object)
                 {
-                    var message = errorData.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
+                    var message = errorData.TryGetProperty(WireKeys.Message, out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
                     var detail = errorData.TryGetProperty("structuredDetail", out var d) ? d.GetRawText() : null;
                     return (code, message, detail is null ? message : message + " " + detail);
                 }
 
-                foreach (var name in new[] { "message", "error" })
+                foreach (var name in new[] { WireKeys.Message, "error" })
                 {
                     if (root.TryGetProperty(name, out var top) && top.ValueKind == JsonValueKind.String)
                     {

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using RoslynSentinel.Common.Envelope;
 
 using BulkNode = (string Path, System.Text.Json.Nodes.JsonNode Node, System.Text.Json.Nodes.JsonNode Parent, string? Key, int Index, int Count);
 
@@ -46,9 +47,6 @@ public static class ResultPager
     /// <summary><see cref="OmittedPart.Unit"/> for string lines.</summary>
     public const string UnitLines = "lines";
 
-    private const string SuccessKey = "successData";
-    private const string ErrorKey = LargeResultHelper.ErrorDataKey;
-
     private static readonly ConcurrentDictionary<(Type Type, JsonNamingPolicy? Policy), string?> RecordsPathCache = new();
 
     /// <summary>
@@ -85,7 +83,7 @@ public static class ResultPager
             string wireName = property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name
                 ?? policy?.ConvertName(property.Name)
                 ?? property.Name;
-            return SuccessKey + "." + wireName;
+            return WireKeys.SuccessData + "." + wireName;
         }
 
         return null;
@@ -250,11 +248,11 @@ public static class ResultPager
 
     private static IEnumerable<BulkNode> EnumerateBulk(JsonObject root)
     {
-        foreach (string key in new[] { SuccessKey, ErrorKey })
+        foreach (string key in new[] { WireKeys.SuccessData, WireKeys.ErrorData })
         {
             if (root[key] is { } data)
             {
-                foreach (BulkNode node in Walk(data, key, root, key, -1, isErrorDataRoot: key == ErrorKey))
+                foreach (BulkNode node in Walk(data, key, root, key, -1, isErrorDataRoot: key == WireKeys.ErrorData))
                 {
                     yield return node;
                 }
@@ -289,7 +287,7 @@ public static class ResultPager
                 foreach (KeyValuePair<string, JsonNode?> property in obj.ToList())
                 {
                     if (property.Value is not { } child ||
-                        (isErrorDataRoot && (property.Key == "errorCode" || property.Key == "message")))
+                        (isErrorDataRoot && (property.Key == WireKeys.ErrorCode || property.Key == "message")))
                     {
                         continue;
                     }

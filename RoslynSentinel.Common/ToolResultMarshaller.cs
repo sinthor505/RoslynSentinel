@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 
 using ModelContextProtocol.Protocol;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -154,9 +155,9 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     // Clear detaches the nodes, so the remaining properties are re-added as deep clones in their original order.
     private static string WithPointerFirst(JsonObject fitted, JsonNode pointerNode, JsonSerializerOptions options)
     {
-        var rest = fitted.Where(kv => kv.Key != "largeResult").Select(kv => (kv.Key, Value: kv.Value?.DeepClone())).ToList();
+        var rest = fitted.Where(kv => kv.Key != WireKeys.LargeResult).Select(kv => (kv.Key, Value: kv.Value?.DeepClone())).ToList();
         fitted.Clear();
-        fitted["largeResult"] = pointerNode;
+        fitted[WireKeys.LargeResult] = pointerNode;
         foreach (var (key, value) in rest)
         {
             fitted[key] = value;
@@ -442,7 +443,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
         string toolName, string text, IReadOnlyList<(string Name, object Payload)> detached, JsonSerializerOptions options, CancellationToken cancellationToken)
     {
         const string successPrefix = "successData.";
-        if (JsonNode.Parse(text) is not JsonObject parsed || parsed["successData"] is not JsonObject successData)
+        if (JsonNode.Parse(text) is not JsonObject parsed || parsed[WireKeys.SuccessData] is not JsonObject successData)
         {
             _logger.LogWarning("Tool {ToolName} detached payloads but its result has no successData object to hold them; they are dropped.", toolName);
             return null;
@@ -563,7 +564,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             return composed;
         }
 
-        remainder.Remove("largeResult");
+        remainder.Remove(WireKeys.LargeResult);
         string remainderText = remainder.ToJsonString(options);
         string usual = await FitAndStoreAsync(toolName, result, remainderText, options, budget, thresholdChars, cancellationToken).ConfigureAwait(false);
         if (JsonNode.Parse(usual) is not JsonObject final)
@@ -571,7 +572,7 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
             return usual;
         }
 
-        if (final["largeResult"] is JsonObject existing)
+        if (final[WireKeys.LargeResult] is JsonObject existing)
         {
             existing["message"] = existing["message"] is JsonValue current && current.TryGetValue(out string? previous) && !string.IsNullOrEmpty(previous)
                 ? previous + " " + detachment.Message

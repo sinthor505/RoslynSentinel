@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using ModelContextProtocol.Server;
+using RoslynSentinel.Common.Envelope;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
@@ -437,7 +438,7 @@ public static class ConsoleMode
 
             if (resp["result"] is JsonNode result)
             {
-                if (result["isError"]?.GetValue<bool>() == true)
+                if (result[WireKeys.IsError]?.GetValue<bool>() == true)
                 {
                     Console.WriteLine("  [isError=true]");
                 }

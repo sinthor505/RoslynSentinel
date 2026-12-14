@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Common.Telemetry;
 
@@ -19,16 +20,16 @@ public static class ResponseErrorCode
             return null;
         }
 
-        if (body.TryGetProperty("errorData", out var errorData)
+        if (body.TryGetProperty(WireKeys.ErrorData, out var errorData)
             && errorData.ValueKind == JsonValueKind.Object
-            && errorData.TryGetProperty("errorCode", out var nested)
+            && errorData.TryGetProperty(WireKeys.ErrorCode, out var nested)
             && nested.ValueKind == JsonValueKind.String
             && !string.IsNullOrWhiteSpace(nested.GetString()))
         {
             return nested.GetString()!;
         }
 
-        if (body.TryGetProperty("errorCode", out var top)
+        if (body.TryGetProperty(WireKeys.ErrorCode, out var top)
             && top.ValueKind == JsonValueKind.String
             && !string.IsNullOrWhiteSpace(top.GetString()))
         {
