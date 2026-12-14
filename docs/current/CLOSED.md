@@ -8,6 +8,16 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Pre-toolset refs cannot start a child with `--toolset` - accepted (2026-12-14)
+
+INBOX 2026-12-14 14:11 (`SubAgentChildServerLauncher.cs`) and 15:03 (`RunnerServerLaunch.cs`): a child built from a ref older than the toolset flags does not know `--toolset`.
+Evidence: owner decision Q14 of [plan_toolset_consumers_and_parameters](plans/closed/plan_toolset_consumers_and_parameters.md): no handling, a `// TODO:` marks each spot.
+
+## Test instance `--mode` pass-through and unread `IKnownToolClassNames` - folded into stage G (2026-12-14)
+
+INBOX 2026-12-14 (`TestInstanceModels.cs`, `TestInstanceLauncher.cs`): both wait for JSON toolsets P4.
+Evidence: folded into the TODO.md entry "Tool-surface controller stage G"; code TODOs stay.
+
 ## Shared tool execution pipeline plan superseded - resolved (2026-12-14)
 
 Shared tool execution pipeline (2026-11-21) - DRAFT plan folding six apply-wrapper copies into one `EditApplier` (partly done: `ValidateAndApplyService` is now a shared entry point and most wrappers moved to `Services.Basic`); unparked 2026-12-12: re-ground its stale paths, then plan-design; effort L - [plan](plans/closed/plan_shared_tool_execution_pipeline.md)

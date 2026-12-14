@@ -103,6 +103,10 @@ Committed, not started.
 - [OPEN] TypeConsumers latency (2026-12-14) - 22 s warm after the parallel scan; measure before changing (server GC is a hypothesis); effort S - [finding W5](findings/finding_inbox_triage_2026-12-14.md)
 - [OPEN] Paging and single-data shape edges (2026-12-14) - a dotted dictionary key breaks `GetLargeResult(path)`, an offload pointer keeps `errorData` nested; code TODOs; effort S - [finding W6](findings/finding_inbox_triage_2026-12-14.md)
 - [PARKED] AgentLoop is a layering violation (2026-12-13) - the server depends on the eval harness through SubAgent and the namespace says `Common`; parked 2026-12-14 (owner) for a later design session, unpark when one is started; effort DS - [issue](issues/issue_agentloop_layering.md), [finding W7](findings/finding_inbox_triage_2026-12-14.md)
+- [OPEN] Unused `replaceSnippet*` parameters on the subagent child launcher (2026-12-14) - `SubAgentChildServerLauncher.BuildServerArguments` takes four it never emits; drop them and update the call sites and tests (code TODO); effort S
+- [OPEN] `LaunchTestInstance` does not check the names in `tools` (2026-12-14) - an unknown name makes the child exit at startup and the launch reports only that exit (code TODO in `TestInstanceLauncher.cs`); effort S
+- [OPEN] Error facts are lost when a catch keeps only `ex.Message` or re-wraps (2026-12-14) - follow-up to the shared text builders plan: one typed per-item failure that carries facts, then a guard; effort DS - [finding](findings/finding_per_area_data_carrier_variants.md)
+- [OPEN] Eval fixture tool lists name the wrong tools (2026-12-14) - three read-only `BlockedToolNames` lists miss `ReplaceSnippet`, `Member` and other write tools, `MinimalToolNames` names three tools not served and no general edit tool, and SizeThreshold counts errors of the unserved `ApplyDiff` (code TODOs); effort S
 
 ## P3 Later
 
