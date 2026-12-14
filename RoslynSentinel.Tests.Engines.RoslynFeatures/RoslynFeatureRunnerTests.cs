@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeRefactorings;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
-using NUnit.Framework;
+
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.RoslynFeatures;
 
@@ -186,8 +186,8 @@ public class RoslynFeatureRunnerTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        await Assert.CatchAsync<OperationCanceledException>(
-            () => Runner().RunRefactoringAsync(document, CaretAt(InlineSource, "x = 5"), ProviderKeys.InlineTemporary, NoMatchSelector, cts.Token));
+        await Assert.CatchAsync<OperationCanceledException>(async
+            () => await Runner().RunRefactoringAsync(document, CaretAt(InlineSource, "x = 5"), ProviderKeys.InlineTemporary, NoMatchSelector, cts.Token));
     }
 
     [Test]

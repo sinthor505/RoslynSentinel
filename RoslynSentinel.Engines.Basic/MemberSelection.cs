@@ -1,10 +1,12 @@
 using System.Text;
+
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -34,8 +36,6 @@ namespace RoslynSentinel.Engines.Basic;
 /// </summary>
 public static class MemberSelection
 {
-
-
     // Why a second matcher exists: SignatureOf prints type parameters and NormalizeSignatureEntry keeps parameter names,
     // which MoveMember/ExtractMembers entries and their pinned tests rely on; MatchesSignature accepts loose entries
     // (Run(int x), Run(int)).
@@ -223,7 +223,6 @@ public static class MemberSelection
     // Quotes each name as a string literal and joins them into a bracketed array for a retry hint.
     private static string QuoteArray(IEnumerable<string> names) =>
         "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]";
-
 
     // Available members whose name is similar to a missing entry come first (nearest first); the rest keep their order.
     private static List<string> SimilarFirst(IEnumerable<string> available, IReadOnlyList<string> missing)
