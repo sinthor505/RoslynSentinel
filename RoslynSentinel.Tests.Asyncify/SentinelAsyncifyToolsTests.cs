@@ -7,10 +7,9 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Advanced.Asyncify;
-using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618
 
@@ -332,15 +331,15 @@ public class Svc
 
         var calls = new (string Name, Func<Task> Call)[]
         {
-            ("FlagAsyncMigrationCandidates", () => _asyncifyTools.FlagAsyncMigrationCandidates()),
-            ("BridgeAsyncMethods", () => _asyncifyTools.BridgeAsyncMethodsTool(reason: "test message", targets: [])),
-            ("UpliftCallers", () => _asyncifyTools.UpliftCallersTool(reason: "test message", targets: [])),
-            ("PropagateCancellationToken", () => _asyncifyTools.PropagateCancellationTokenTool(reason: "test message", targets: [])),
-            ("AddCancellationToken", () => _asyncifyTools.AddCancellationTokenTool(reason: "test message", targets: [])),
-            ("ExtractEventHandlers", () => _asyncifyTools.ExtractEventHandlersTool(reason: "test message", targets: [])),
-            ("EventHandlersToAsync", () => _asyncifyTools.EventHandlersToAsyncTool(reason: "test message")),
-            ("Asyncify", () => _asyncifyTools.AsyncifyTool(reason: "test message")),
-            ("AsyncifyLoop", () => _asyncifyTools.AsyncifyLoopTool(reason: "test message")),
+            ("FlagAsyncMigrationCandidates", async () => await _asyncifyTools.FlagAsyncMigrationCandidates()),
+            ("BridgeAsyncMethods", async () => await _asyncifyTools.BridgeAsyncMethodsTool(reason: "test message", targets: [])),
+            ("UpliftCallers", async () => await _asyncifyTools.UpliftCallersTool(reason: "test message", targets: [])),
+            ("PropagateCancellationToken", async () => await _asyncifyTools.PropagateCancellationTokenTool(reason: "test message", targets: [])),
+            ("AddCancellationToken", async () => await _asyncifyTools.AddCancellationTokenTool(reason: "test message", targets: [])),
+            ("ExtractEventHandlers", async () => await _asyncifyTools.ExtractEventHandlersTool(reason: "test message", targets: [])),
+            ("EventHandlersToAsync", async () => await _asyncifyTools.EventHandlersToAsyncTool(reason: "test message")),
+            ("Asyncify", async () => await _asyncifyTools.AsyncifyTool(reason: "test message")),
+            ("AsyncifyLoop", async () => await _asyncifyTools.AsyncifyLoopTool(reason: "test message")),
         };
 
         foreach (var (name, call) in calls)
