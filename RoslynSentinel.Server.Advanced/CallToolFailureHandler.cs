@@ -15,6 +15,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -95,7 +96,7 @@ public static class CallToolFailureHandler
 
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
+            Content = [new TextContentBlock { Text = EnvelopeWire.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
             IsError = true,
         };
     }

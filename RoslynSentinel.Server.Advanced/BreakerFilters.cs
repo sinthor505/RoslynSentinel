@@ -12,6 +12,7 @@ using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json;
+using RoslynSentinel.Common.Envelope;
 
 namespace RoslynSentinel.Server.Advanced;
 
@@ -27,7 +28,7 @@ public static class BreakerFilters
         var envelope = SentinelCallToolResult<object>.Fail(error);
         return new CallToolResult
         {
-            Content = [new TextContentBlock { Text = JsonSerializer.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
+            Content = [new TextContentBlock { Text = EnvelopeWire.Serialize(envelope, SentinelToolFactory.WireSerializerOptions) }],
             IsError = true,
         };
     }
