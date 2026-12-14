@@ -215,8 +215,8 @@ public static class GuardStages
     /// <see cref="ToolArgumentValidator"/> for the full analysis.
     /// </para>
     /// <para>
-    /// Registered before every other call-tool filter, except the agent identity, tool-call echo and telemetry filters (see
-    /// <see cref="StampStages.CreateToolCallEchoFilter"/>), so no other filter does work on a call that cannot succeed.
+    /// Inner to the identity, echo, transcript, emit, telemetry, stamp and loop-latch stages (see
+    /// <c>BuildCallToolFilterRegistrations</c>), so no stage that does work on the call runs for one that cannot succeed.
     /// </para>
     /// </summary>
     internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateArgumentValidationFilter()
