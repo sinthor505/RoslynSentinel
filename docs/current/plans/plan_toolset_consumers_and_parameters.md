@@ -1,6 +1,7 @@
 # Plan: move tool-surface consumers to shipped toolsets and add toolset launch parameters (JSON toolsets P3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-2 done (95e602f1c, cc2f4d08e).
+**Status:** IN PROGRESS 2026-12-14. Steps 1-6 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
+73092fb45, dde0f7819).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), JSON toolsets
 P3 (consumers and toolset parameters).
@@ -267,6 +268,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: the three tests and the existing fixture pass.
 - Defaults: a missing `ToolSurfaceFilter` keeps today's text; lower-risk option on a tie.
 - Effort: S
+- Done: ff50eafa1, dde0f7819
 
 ### Step 4 - Status fields and dump file name (Q9)
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs` (`McpServerStatusToolSurface`, `:383-400`, built at
@@ -284,6 +286,8 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: the three tests pass. If a golden's schema hash moves, the dispatcher re-records it.
 - Defaults: no other status field changes.
 - Effort: S
+- Done: bc6a7486d (`ToolSurfaceSource` in `Common` now serializes as a string; `StartupDumpFileName` returns the
+  name suffix only)
 
 ### Step 5 - Subagent child launches `subagent-child`
 - Files: `RoslynSentinel.Services.Advanced/SubAgent/SubAgentChildServerLauncher.cs` (`BuildServerArguments`, `:64`;
@@ -299,6 +303,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: `SubAgentLaunchTests` passes.
 - Defaults: no handling for a child built from a pre-P1 ref beyond a `// TODO:` (Q14).
 - Effort: S
+- Done: e3d5426c1
 
 ### Step 6 - Warn on a legacy flag beside a new surface flag (Q12)
 - Files: `RoslynSentinel.Server.Advanced/ServerStartupHelpers.cs` (`ApplyStartupToolsets`, about `:146`, whose
@@ -314,6 +319,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: the test passes.
 - Defaults: resolution itself does not change.
 - Effort: S
+- Done: 73092fb45
 
 ### Step 7 - Launch parameters `toolset`, `tools`, `additionalTools` (D7, D9, Q10, Q13, Q24)
 - Files: `Engines.BuildTest/TestInstanceLauncher.cs` (`:63`, `:128`, `:367`, `:575`, `:822`, `:833`),
