@@ -18,7 +18,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// Coverage for the halt-stamping call-tool filter (<c>AddHaltStampFilter</c>): while any breaker is
+/// Coverage for the halt-stamping call-tool filter (<c>CreateHaltStampFilter</c>): while any breaker is
 /// tripped it stamps <c>isSessionHalted</c>, <c>sessionHaltKind</c>, <c>sessionHaltReason</c> and
 /// <c>sessionHaltRecovery</c> onto the response - see
 /// docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3, step 7). Runs against

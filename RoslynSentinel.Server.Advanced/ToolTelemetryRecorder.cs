@@ -7,8 +7,8 @@ using RoslynSentinel.Common.Telemetry;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// The logic of the call-tool telemetry filter (<c>AddToolTelemetryFilter</c> in
-/// <see cref="RoslynSentinelServiceExtensionsBasic"/>), kept out of the filter lambda so tests can drive it without
+/// The logic of the call-tool telemetry filter (<c>CreateToolTelemetryFilter</c> in
+/// <see cref="Response.RecordStages"/>), kept out of the filter lambda so tests can drive it without
 /// building an McpRequestContext. Times the inner call and records it on <see cref="ToolTelemetry"/>.
 /// Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
 /// </summary>

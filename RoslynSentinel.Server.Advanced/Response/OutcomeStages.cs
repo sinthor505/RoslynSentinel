@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Workspace;
@@ -16,18 +18,18 @@ public static class OutcomeStages
     // A SolutionNotLoadedException keeps its actionable "Call LoadSolution" sentence and a typed
     // ToolException keeps its code and payload. A client abort (the request's own token cancelled) is
     // rethrown for the SDK; any other cancellation or timeout becomes a structured Cancelled/TimedOut.
-    // Registered after AddToolErrorFilter and before the drift/offload/wire filters, so those never see an
+    // Listed after the ToolError stage and before the drift/offload/wire stages, so those never see an
     // escaped exception (unchanged from before). See CallToolFailureHandler.
-    internal static void AddWorkspaceNotLoadedFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateWorkspaceNotLoadedFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             (context, cancellationToken) => CallToolFailureHandler.InvokeAsync(
-                () => next(context, cancellationToken), context.Params?.Name, cancellationToken, context.Server.Services)));
+                () => next(context, cancellationToken), context.Params?.Name, cancellationToken, context.Server.Services));
     }
 
-    internal static void AddToolErrorFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateToolErrorFilter()
     {
 
         // Domain-failure -> protocol-error sync: every tool in this codebase (by design, see
@@ -37,7 +39,7 @@ public static class OutcomeStages
         // domain-level failure. Copy the serialized response body's top-level "isError" field onto
         // CallToolResult.IsError (same name and polarity, so no inversion), so a client relying on the
         // protocol-level flag (rather than parsing the JSON body) sees an accurate signal.
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
                 ModelContextProtocol.Protocol.CallToolRequestParams,
                 ModelContextProtocol.Protocol.CallToolResult>(
                 async (context, cancellationToken) =>
@@ -50,7 +52,7 @@ public static class OutcomeStages
                     }
 
                     return result;
-                }));
+                });
     }
 
     // True when a text block of the serialized response is a JSON object with a top-level "isError": true.
@@ -92,14 +94,14 @@ public static class OutcomeStages
         return false;
     }
 
-    internal static void AddDriftFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateDriftFilter()
     {
 
         // Diagnostic drift check: after every tool call, compare each tracked document's
         // in-memory text against the bytes on disk and log any mismatch. This is a content-level
         // check (unlike GetExternalFileChanges, which depends on the FileSystemWatcher and can miss
         // events under overflow), so it also catches drift the watcher never reported.
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -127,16 +129,16 @@ public static class OutcomeStages
                 }
 
                 return result;
-            }));
+            });
     }
 
     // Wire path relativization backstop filter (see docs/current/plans/closed/plan_wire_relative_paths_backstop_filter.md):
     // runs inside (registered after) the offload filter so the offload threshold and stored raw file see the
     // relativized text; never throws. Rewrites absolute paths in tool result JSON text blocks to be relative
     // to the solution root, enabling agents to work with portable relative paths.
-    internal static void AddWirePathRelativizeFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateWirePathRelativizeFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -182,6 +184,6 @@ public static class OutcomeStages
                 }
 
                 return result;
-            }));
+            });
     }
 }

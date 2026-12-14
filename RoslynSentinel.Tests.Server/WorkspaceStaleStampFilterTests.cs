@@ -16,7 +16,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// Coverage for the stale-workspace call-tool filter (<c>AddWorkspaceStaleStampFilter</c>): while a workspace reload
+/// Coverage for the stale-workspace call-tool filter (<c>CreateWorkspaceStaleStampFilter</c>): while a workspace reload
 /// failure is latched it stamps <c>workspaceStale</c>, <c>workspaceStaleReason</c> and <c>workspaceStaleRecovery</c> onto
 /// the response, and stamps nothing otherwise. Modelled on <see cref="HaltStampFilterTests"/> (real in-process
 /// <see cref="McpClient"/>/<see cref="McpServer"/> pair); the failure is latched by setting

@@ -18,7 +18,7 @@ namespace RoslynSentinel.Common.CallContext;
 /// with a smaller cap and never fill the real-session folder.
 /// <para>
 /// Registered as a DI singleton so every host has its own file; the writer is the call-tool filter
-/// <c>AddToolCallTranscriptFilter</c> (Server.Advanced). Best effort by design: <see cref="Record"/> never throws, and a write
+/// <c>CreateToolCallTranscriptFilter</c> (Server.Advanced). Best effort by design: <see cref="Record"/> never throws, and a write
 /// failure is reported once through <see cref="Debug"/> (never stdout, which the stdio transport owns).
 /// </para>
 /// </summary>

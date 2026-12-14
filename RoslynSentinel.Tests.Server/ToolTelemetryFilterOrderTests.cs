@@ -42,7 +42,7 @@ public class ToolTelemetryFilterOrderTests
         var registered = host.Services.GetRequiredService<IOptions<McpServerOptions>>().Value.Filters.Request.CallToolFilters;
         var names = RoslynSentinelServiceExtensionsBasic.CallToolFilterNames;
 
-        Assert.That(registered, Has.Count.EqualTo(names.Count), "Every name in CallToolFilterNames must be one registered call-tool filter, and vice versa.");
+        Assert.That(registered, Has.Count.EqualTo(1), "The stages are composed into one registered call-tool filter.");
         Assert.That(names[0], Is.EqualTo("AgentIdentity"), "The identity filter must stay outermost so its keys never reach the echo or the argument validator.");
         Assert.That(names[1], Is.EqualTo("ToolCallEcho"), "The echo filter must sit outside every filter that can change the response.");
         Assert.That(names[2], Is.EqualTo("ToolCallTranscript"), "The transcript filter must be third so it wraps ToolError, argument validation and the breakers and logs the corrected IsError.");
@@ -53,7 +53,7 @@ public class ToolTelemetryFilterOrderTests
         Assert.That(host.Services.GetService<ToolCallTranscript>(), Is.Not.Null, "AddRoslynSentinelToolsBasic must register the ToolCallTranscript singleton.");
     }
 
-    /// <summary>Builds the host the way the order test does; returns the filter names and the number of registered call-tool filters.</summary>
+    /// <summary>Builds the host the way the order test does; returns the stage names and the number of registered call-tool filters.</summary>
     private static (List<string> Names, int RegisteredCount) BuildCallToolFilters()
     {
         var services = new ServiceCollection();
@@ -85,8 +85,8 @@ public class ToolTelemetryFilterOrderTests
             var (names, registeredCount) = BuildCallToolFilters();
 
             Assert.That(names, Does.Not.Contain("ErrorPolicy"), "Off mode must register no error-policy filter, so Off is byte-identical to today.");
-            Assert.That(registeredCount, Is.EqualTo(names.Count), "Every name in CallToolFilterNames must be one registered call-tool filter, and vice versa.");
-            Assert.That(names.Count, Is.EqualTo(17), "The call-tool filter count without the error-policy filter (the 17 fixed entries in the registration list).");
+            Assert.That(registeredCount, Is.EqualTo(1), "The stages are composed into one registered call-tool filter.");
+            Assert.That(names.Count, Is.EqualTo(17), "The stage count without the error-policy stage (the 17 fixed entries in the stage list).");
         }
         finally
         {
@@ -107,8 +107,8 @@ public class ToolTelemetryFilterOrderTests
             var workspaceNotLoaded = names.IndexOf("WorkspaceNotLoaded");
             Assert.That(workspaceNotLoaded, Is.GreaterThan(0), "WorkspaceNotLoaded must be a registered call-tool filter.");
             Assert.That(names[workspaceNotLoaded - 1], Is.EqualTo("ErrorPolicy"), "The error-policy filter must sit directly outside WorkspaceNotLoaded so it sees thrown and returned errors alike.");
-            Assert.That(names.Count, Is.EqualTo(18), "Pointer mode adds exactly one call-tool filter to the 17 of Off mode.");
-            Assert.That(registeredCount, Is.EqualTo(names.Count), "Every name in CallToolFilterNames must be one registered call-tool filter, and vice versa.");
+            Assert.That(names.Count, Is.EqualTo(18), "Pointer mode adds exactly one stage to the 17 of Off mode.");
+            Assert.That(registeredCount, Is.EqualTo(1), "The stages are composed into one registered call-tool filter.");
         }
         finally
         {

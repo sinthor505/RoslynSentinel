@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Envelope;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// The logic of the loop-latch call-tool filter (<c>AddLoopLatchFilter</c> in <see cref="RoslynSentinelServiceExtensionsBasic"/>),
+/// The logic of the loop-latch call-tool filter (<c>CreateLoopLatchFilter</c> in <see cref="Response.GuardStages"/>),
 /// kept out of the filter lambda so tests can drive it without building an McpRequestContext (same split as
 /// <see cref="ToolTelemetryRecorder"/>). Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
 /// See <see cref="ToolLoopLatch"/> and docs/current/proposals/proposal_loop_latch.md.

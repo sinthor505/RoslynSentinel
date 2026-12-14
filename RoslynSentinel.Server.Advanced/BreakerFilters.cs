@@ -34,9 +34,9 @@ public static class BreakerFilters
     }
 
     // Refuses every tool except McpServerStatus while the startup configuration report is Halted (plan_startup_configuration_registry Q5a).
-    public static void AddConfigurationHaltFilter(IMcpRequestFilterBuilder filters, Func<ConfigurationReport> report)
+    public static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateConfigurationHaltFilter(Func<ConfigurationReport> report)
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -60,10 +60,14 @@ public static class BreakerFilters
                 }
 
                 return await next(context, cancellationToken);
-            }));
+            });
     }
 
-    public static void AddUnrecoverableBreakerFilter(IMcpRequestFilterBuilder filters)
+    /// <summary>Registers <see cref="CreateConfigurationHaltFilter"/> on a builder, for a host that runs only this filter (its tests).</summary>
+    public static void AddConfigurationHaltFilter(IMcpRequestFilterBuilder filters, Func<ConfigurationReport> report) =>
+        filters.AddCallToolFilter(CreateConfigurationHaltFilter(report));
+
+    public static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateUnrecoverableBreakerFilter()
     {
 
         // Unrecoverable breaker: a server-integrity fault (currently a failed operation-blob
@@ -83,7 +87,7 @@ public static class BreakerFilters
         // defect. Anything not in the allow-list is refused, so the safe default is "refused".
         // The allow-list is defined by [UnrecoverableBreaker(Allowed)] attributes on tool methods.
         // These are the tools an operator or agent needs to read the state and stop cleanly.
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -105,6 +109,6 @@ public static class BreakerFilters
                 }
 
                 return await next(context, cancellationToken);
-            }));
+            });
     }
 }

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -9,16 +11,16 @@ namespace RoslynSentinel.Server.Advanced.Response;
 /// <summary>Call-tool filters that stamp values onto a response: echo, transport, halt and stale workspace.</summary>
 public static class StampStages
 {
-    internal static void AddHaltStampFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateHaltStampFilter()
     {
         // Halt stamping: while any breaker is tripped or the external-drift latch is set, stamp
         // isSessionHalted / sessionHaltKind / sessionHaltReason / sessionHaltRecovery onto the first
-        // text block of every response, so recovery needs no discovery call. Registered outside LoopLatch
+        // text block of every response, so recovery needs no discovery call. Listed outside LoopLatch
         // and argument validation, so it sees latch, validation and breaker refusals; still inner to the echo filter, which
         // stamps last. State is read AFTER next
         // returns, so an orientation breaker an inner filter just reset is not stamped.
         // See docs/current/plans/closed/plan_external_file_drift_tool_and_halt_stamping.md (Decision 3).
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -79,17 +81,17 @@ public static class StampStages
                 }
 
                 return result;
-            }));
+            });
     }
 
-    internal static void AddWorkspaceStaleStampFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateWorkspaceStaleStampFilter()
     {
         // Stale-workspace stamping: while a workspace reload has failed and not yet succeeded, stamp
         // workspaceStale / workspaceStaleReason / workspaceStaleRecovery onto the first text block of every
         // response, so a caller sees why source edits are refused. State is read AFTER next returns, so a
         // LoadSolution that just cleared the failure is not stamped. Advanced reuses this registration via
         // AddRoslynSentinelToolsBasic. See docs/current/proposals/closed/proposal_workspace_reload_failure_visibility.md (slice 3).
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -110,18 +112,18 @@ public static class StampStages
                 }
 
                 return result;
-            }));
+            });
     }
 
     /// <summary>
-    /// Registers the transport stamp filter (<see cref="TransportStamp"/>): after the inner filters return, appends
+    /// Creates the transport stamp stage (<see cref="TransportStamp"/>): after the inner filters return, appends
     /// workspaceVersion, isServerBinaryStale and launchWarning to the first text block when its text is a JSON object body.
     /// Only a stampable body takes the one-shot launch warning. An exception from the stamp is logged and the result is
     /// returned unstamped; an exception from <c>next</c> propagates unchanged.
     /// </summary>
-    internal static void AddTransportStampFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateTransportStampFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -144,26 +146,26 @@ public static class StampStages
                 }
 
                 return result;
-            }));
+            });
     }
 
     /// <summary>
-    /// Registers the tool-call echo filter: stamps a <c>toolCall</c> property (call id, tool name,
+    /// Creates the tool-call echo stage: stamps a <c>toolCall</c> property (call id, tool name,
     /// truncated arguments as sent) onto the first text block of every response, so a transcript,
     /// log line or offloaded result can be tied back to the call that produced it. See
     /// <see cref="ToolCallEcho"/> and docs/current/plans/closed/plan_tool_call_echo.md.
     /// The echo is off by default; the call id is assigned either way.
     /// <para>
-    /// Must be registered right inside <see cref="RecordStages.AddAgentIdentityFilter"/>, ahead of every other filter: an earlier filter
+    /// Must be registered right inside <see cref="RecordStages.CreateAgentIdentityFilter"/>, ahead of every other filter: an earlier filter
     /// is further out, so this one post-processes after them and sees the final content of every path (argument-validation rejection, breaker refusals,
     /// the exception catch-all, and the large-result offload stub), none of which carry a tool-level
     /// identifier of their own. The arguments are snapshotted before <c>next</c> runs because the
     /// validation filter repairs parameter-name case in place, and the echo must show what the caller actually sent, apart from the identity keys, which are not the caller's own arguments.
     /// </para>
     /// </summary>
-    internal static void AddToolCallEchoFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateToolCallEchoFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -216,6 +218,6 @@ public static class StampStages
                 }
 
                 return result;
-            }));
+            });
     }
 }

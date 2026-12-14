@@ -17,7 +17,7 @@ public static class NearMissRecorder
     public const string MetaKey = "nearMissSubstitutions";
 
     // The scope object is created by the filter BEFORE it calls next, and the tool body inherits the reference. An AsyncLocal set inside the
-    // child flow would not be visible to the filter after next returns (see AddAgentIdentityFilter), so the filter reads the shared object instead.
+    // child flow would not be visible to the filter after next returns (see CreateAgentIdentityFilter), so the filter reads the shared object instead.
     private static readonly AsyncLocal<CallScope?> Current = new();
 
     /// <summary>True when <see cref="NearMissOptions.AutoCorrect"/> is on or <see cref="NearMissOptions.NameDisplay"/> is <see cref="NearMissNameDisplay.Hide"/>.</summary>

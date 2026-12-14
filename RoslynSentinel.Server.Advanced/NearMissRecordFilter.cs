@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Snippets;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// The logic of the near-miss record call-tool filter (<c>AddNearMissRecordFilter</c> in <see cref="RoslynSentinelServiceExtensionsBasic"/>),
+/// The logic of the near-miss record call-tool filter (<c>CreateNearMissRecordFilter</c> in <see cref="Response.RecordStages"/>),
 /// kept out of the filter lambda so tests can drive it without an McpRequestContext (same split as <see cref="ErrorPolicyFilter"/>).
 /// It opens a <see cref="NearMissRecorder.CallScope"/> before the call and, after it, writes the scope's records into
 /// <c>result._meta.nearMissSubstitutions</c> for a success and an error result alike. The result's content is never touched, so the records stay out of the

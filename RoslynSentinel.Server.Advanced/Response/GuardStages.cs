@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Envelope;
@@ -65,7 +67,7 @@ public static class GuardStages
         return false;
     }
 
-    internal static void AddOrientationBreakerFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateOrientationBreakerFilter()
     {
 
         // Orientation breaker: after OrientationBreakerTripThreshold consecutive zero-match
@@ -74,7 +76,7 @@ public static class GuardStages
         // agents repeatedly retry text search with reworded guesses instead of switching to
         // ListAllTool/GetFileOutlineTool, even though both the system prompt and Search(mode: text)'s own
         // zero-match response already say to do so -> see docs/current/plan-orientation-breaker.md.
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -136,18 +138,18 @@ public static class GuardStages
                 }
 
                 return result;
-            }));
+            });
     }
 
     /// <summary>
-    /// Registers the loop-latch filter: with <c>--loop-latch</c> on, a tool that failed the same way twice with no other tool
+    /// Creates the loop-latch stage: with <c>--loop-latch</c> on, a tool that failed the same way twice with no other tool
     /// succeeding in between is refused (not executed) until another tool succeeds, per caller agent id. Logic and semantics:
     /// <see cref="LoopLatchFilter"/>, <see cref="ToolLoopLatch"/>. The refusal names only callable tools, resolved from
     /// <see cref="ActiveToolSurface"/> as the orientation breaker does. Off: a pure pass-through.
     /// </summary>
-    internal static void AddLoopLatchFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateLoopLatchFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -172,7 +174,7 @@ public static class GuardStages
 
                 return await LoopLatchFilter.InvokeAsync(
                     latch, ToolCallContext.Current?.AgentId, context.Params?.Name, isCallable, () => next(context, cancellationToken));
-            }));
+            });
     }
 
     /// <summary>
@@ -193,7 +195,7 @@ public static class GuardStages
     }
 
     /// <summary>
-    /// Registers the argument pre-flight filter: first silently repairs a case-only parameter
+    /// Creates the argument pre-flight stage: first silently repairs a case-only parameter
     /// name mismatch (e.g. "filepath" -> "filePath"), then rejects a call whose arguments still
     /// cannot succeed as written, before the SDK's binder ever sees either.
     /// <para>
@@ -208,12 +210,12 @@ public static class GuardStages
     /// </para>
     /// <para>
     /// Registered before every other call-tool filter, except the agent identity, tool-call echo and telemetry filters (see
-    /// <see cref="StampStages.AddToolCallEchoFilter"/>), so no other filter does work on a call that cannot succeed.
+    /// <see cref="StampStages.CreateToolCallEchoFilter"/>), so no other filter does work on a call that cannot succeed.
     /// </para>
     /// </summary>
-    internal static void AddArgumentValidationFilter(IMcpRequestFilterBuilder filters)
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateArgumentValidationFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             async (context, cancellationToken) =>
@@ -288,6 +290,6 @@ public static class GuardStages
                 // the domain-failure filter parses as JSON) is left untouched.
                 AppendAliasNotes(result, aliasNotes);
                 return result;
-            }));
+            });
     }
 }

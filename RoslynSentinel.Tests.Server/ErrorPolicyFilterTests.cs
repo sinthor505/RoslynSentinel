@@ -25,7 +25,7 @@ namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
 /// Coverage for the error-policy call-tool filter (<see cref="ErrorPolicyFilter"/>, registered by
-/// <c>AddErrorPolicyFilter</c> when the mode is not Off). Part A drives the filter logic directly; Part B runs the
+/// <c>CreateErrorPolicyFilter</c> when the mode is not Off). Part A drives the filter logic directly; Part B runs the
 /// real filter pipeline in position through an in-process client/server pair with two test-only probe tools.
 /// </summary>
 // ErrorPolicyOptions and ToolCallContext are static process state, so this fixture cannot run in parallel.

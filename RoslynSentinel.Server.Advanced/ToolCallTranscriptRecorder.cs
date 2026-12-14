@@ -9,7 +9,7 @@ using RoslynSentinel.Common.CallContext;
 namespace RoslynSentinel.Server.Advanced;
 
 /// <summary>
-/// The logic of the call-transcript filter (<c>AddToolCallTranscriptFilter</c> in <see cref="RoslynSentinelServiceExtensionsBasic"/>),
+/// The logic of the call-transcript filter (<c>CreateToolCallTranscriptFilter</c> in <see cref="Response.RecordStages"/>),
 /// kept out of the filter lambda so tests can drive it without building an McpRequestContext. Public rather than internal
 /// because Server.Advanced has no InternalsVisibleTo for its tests.
 /// </summary>

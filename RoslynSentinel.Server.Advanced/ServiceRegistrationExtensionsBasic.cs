@@ -128,14 +128,9 @@ public static class RoslynSentinelServiceExtensionsBasic
 
         RegisterRoslynSentinelToolsBasic(services, mcpBuilder, activeModes, includeTools, excludeTools, surface);
 
-        // Add centralized error filters, in CallToolFilterRegistrations order (the first registered is the outermost).
-        mcpBuilder.WithRequestFilters(filters =>
-        {
-            foreach (var (_, add) in BuildCallToolFilterRegistrations())
-            {
-                add(filters);
-            }
-        });
+        // One SDK call-tool filter, composed from the stage list (the first stage is the outermost). The list is built inside this
+        // callback, so the startup options it reads (near-miss, error policy) are read when the host's server options are built.
+        mcpBuilder.WithRequestFilters(filters => filters.AddCallToolFilter(ResponsePipeline.Compose(BuildCallToolFilterRegistrations())));
 
         AddResponseGatedExitMessageFilter(mcpBuilder);
         AddRestoredToolsetListChangedMessageFilter(mcpBuilder);
@@ -300,9 +295,9 @@ public static class RoslynSentinelServiceExtensionsBasic
     }
 
     /// <summary>
-    /// The call-tool filters in registration order, which is their nesting order: the first is the outermost
-    /// (csharp-sdk McpServerImpl.BuildFilterPipeline folds from the last filter inward). Single source for both
-    /// the registration and <see cref="CallToolFilterNames"/>, so a test can pin the order. AgentIdentity sits first so its
+    /// The call-tool stages in list order, which is their nesting order: the first is the outermost
+    /// (<see cref="ResponsePipeline.Compose"/> folds them into the one registered SDK filter). Single source for both
+    /// that filter and <see cref="CallToolFilterNames"/>, so a test can pin the order. AgentIdentity sits first so its
     /// keys never reach the echo or the argument validator and every other filter can read the context; it never refuses.
     /// ToolCallTranscript sits third, right inside the echo filter and outside telemetry, so it sees the final response and the
     /// corrected IsError of every path (it wraps argument validation, the breakers and ToolError) with the call id already assigned.
@@ -310,58 +305,58 @@ public static class RoslynSentinelServiceExtensionsBasic
     /// and the breakers (which refuse without calling next), and ToolError, which copies the body's isError onto
     /// CallToolResult.IsError before the telemetry filter reads it. What each filter does, and how they fit with the result
     /// marshaller: docs/current/references/reference_tool_response_pipeline.md.
-    /// The transport stamp filter (see AddTransportStampFilter) sits outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so it covers the refusal bodies LoopLatch rebuilds, and appends workspaceVersion,
+    /// The transport stamp filter (see <see cref="StampStages.CreateTransportStampFilter"/>) sits outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so it covers the refusal bodies LoopLatch rebuilds, and appends workspaceVersion,
     /// isServerBinaryStale and launchWarning to every JSON object body.
-    /// The error-policy entry (see AddErrorPolicyFilter) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
+    /// The error-policy entry (see <see cref="RecordStages.CreateErrorPolicyFilter"/>) is added only when ErrorPolicyOptions.Mode is not Off, directly outside WorkspaceNotLoaded.
     /// </summary>
     // TODO: generate the filter order into docs/generated from CallToolFilterNames so ArchitectureDocFreshnessTests catches a stale filter list in the reference doc.
-    private static (string Name, Action<IMcpRequestFilterBuilder> Add)[] BuildCallToolFilterRegistrations()
+    private static IReadOnlyList<ResponseStage> BuildCallToolFilterRegistrations()
     {
-        var registrations = new List<(string Name, Action<IMcpRequestFilterBuilder> Add)>
+        var stages = new List<ResponseStage>
         {
-        ("AgentIdentity", RecordStages.AddAgentIdentityFilter),
-        ("ToolCallEcho", StampStages.AddToolCallEchoFilter),
-        ("ToolCallTranscript", RecordStages.AddToolCallTranscriptFilter),
-        ("ToolTelemetry", RecordStages.AddToolTelemetryFilter),
+        new("AgentIdentity", RecordStages.CreateAgentIdentityFilter()),
+        new("ToolCallEcho", StampStages.CreateToolCallEchoFilter()),
+        new("ToolCallTranscript", RecordStages.CreateToolCallTranscriptFilter()),
+        new("ToolTelemetry", RecordStages.CreateToolTelemetryFilter()),
         // Fifth, outside HaltStamp, WorkspaceStaleStamp and LoopLatch, so the transport stamp also covers the refusal bodies LoopLatch rebuilds.
-        ("TransportStamp", StampStages.AddTransportStampFilter),
+        new("TransportStamp", StampStages.CreateTransportStampFilter()),
         // Sixth and seventh, outside LoopLatch and argument validation, so the halt and stale stamps also cover latch, validation and breaker refusals.
-        ("HaltStamp", StampStages.AddHaltStampFilter),
-        ("WorkspaceStaleStamp", StampStages.AddWorkspaceStaleStampFilter),
+        new("HaltStamp", StampStages.CreateHaltStampFilter()),
+        new("WorkspaceStaleStamp", StampStages.CreateWorkspaceStaleStampFilter()),
         // Eighth, outside argument validation, so it sees (and can refuse before) the validation rejections that
         // make up the alternating-argument-error loops, and inside telemetry, so a refusal is counted like any error.
-        ("LoopLatch", GuardStages.AddLoopLatchFilter),
-        ("ArgumentValidation", GuardStages.AddArgumentValidationFilter),
-        ("ToolError", OutcomeStages.AddToolErrorFilter),
-        ("WorkspaceNotLoaded", OutcomeStages.AddWorkspaceNotLoadedFilter),
-        ("Drift", OutcomeStages.AddDriftFilter),
-        ("LargeResultOffload", LargeResultOffloadFilter.AddLargeResultOffloadFilter),
-        ("WirePathRelativize", OutcomeStages.AddWirePathRelativizeFilter),
-        ("OrientationBreaker", GuardStages.AddOrientationBreakerFilter),
-        ("UnrecoverableBreaker", BreakerFilters.AddUnrecoverableBreakerFilter),
+        new("LoopLatch", GuardStages.CreateLoopLatchFilter()),
+        new("ArgumentValidation", GuardStages.CreateArgumentValidationFilter()),
+        new("ToolError", OutcomeStages.CreateToolErrorFilter()),
+        new("WorkspaceNotLoaded", OutcomeStages.CreateWorkspaceNotLoadedFilter()),
+        new("Drift", OutcomeStages.CreateDriftFilter()),
+        new("LargeResultOffload", LargeResultOffloadFilter.CreateLargeResultOffloadFilter()),
+        new("WirePathRelativize", OutcomeStages.CreateWirePathRelativizeFilter()),
+        new("OrientationBreaker", GuardStages.CreateOrientationBreakerFilter()),
+        new("UnrecoverableBreaker", BreakerFilters.CreateUnrecoverableBreakerFilter()),
         // Last in the fixed list, beside the unrecoverable breaker (its precedent); refuses calls while the startup configuration report is Halted.
-        ("ConfigurationHalt", f => BreakerFilters.AddConfigurationHaltFilter(f, () => StartupSettings.LastReport)),
+        new("ConfigurationHalt", BreakerFilters.CreateConfigurationHaltFilter(() => StartupSettings.LastReport)),
         };
         if (NearMissRecorder.IsActive)
         {
             // Directly inside ToolTelemetry (fourth), so AgentIdentity, ToolCallEcho, ToolCallTranscript and ToolTelemetry keep positions 0-3 and every filter that can
             // rebuild a result (LoopLatch refusal, WorkspaceNotLoaded's failure handler) is inside it. Absent when both near-miss options are at their
             // defaults, so the default build is byte-identical to one without this filter.
-            registrations.Insert(registrations.FindIndex(r => r.Name == "ToolTelemetry") + 1, ("NearMissRecord", RecordStages.AddNearMissRecordFilter));
+            stages.Insert(stages.FindIndex(s => s.Name == "ToolTelemetry") + 1, new ResponseStage("NearMissRecord", RecordStages.CreateNearMissRecordFilter()));
         }
 
         if (ErrorPolicyOptions.Mode != ErrorPolicyMode.Off)
         {
             // Sits directly outside WorkspaceNotLoaded so it sees thrown errors (already mapped to text by the filter inside it)
             // and returned errors alike. Absent when the mode is Off, so Off is byte-identical to a build without this feature.
-            registrations.Insert(registrations.FindIndex(r => r.Name == "WorkspaceNotLoaded"), ("ErrorPolicy", RecordStages.AddErrorPolicyFilter));
+            stages.Insert(stages.FindIndex(s => s.Name == "WorkspaceNotLoaded"), new ResponseStage("ErrorPolicy", RecordStages.CreateErrorPolicyFilter()));
         }
 
-        return [.. registrations];
+        return stages;
     }
 
-    /// <summary>Names of the call-tool filters in the order <see cref="AddRoslynSentinelToolsBasic"/> registers them (outermost first), for the current error-policy mode.</summary>
-    public static IReadOnlyList<string> CallToolFilterNames => BuildCallToolFilterRegistrations().Select(r => r.Name).ToArray();
+    /// <summary>Names of the call-tool stages in the order <see cref="AddRoslynSentinelToolsBasic"/> composes them (outermost first), for the current error-policy mode.</summary>
+    public static IReadOnlyList<string> CallToolFilterNames => BuildCallToolFilterRegistrations().Select(s => s.Name).ToArray();
 
     private static void RegisterRoslynSentinelToolsBasic(IServiceCollection services, IMcpServerBuilder mcpBuilder, HashSet<string> activeModes, HashSet<string>? includeTools, HashSet<string>? excludeTools, ToolsetResolveResult surface)
     {

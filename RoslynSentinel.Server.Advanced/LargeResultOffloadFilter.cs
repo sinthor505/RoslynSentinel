@@ -20,10 +20,10 @@ namespace RoslynSentinel.Server.Advanced;
 
 public static class LargeResultOffloadFilter
 {
-    /// <summary>Registers the generic large-result offload backstop; the logic is in <see cref="InvokeAsync"/>.</summary>
-    internal static void AddLargeResultOffloadFilter(IMcpRequestFilterBuilder filters)
+    /// <summary>Creates the generic large-result offload backstop stage; the logic is in <see cref="InvokeAsync"/>.</summary>
+    internal static McpRequestFilter<CallToolRequestParams, CallToolResult> CreateLargeResultOffloadFilter()
     {
-        filters.AddCallToolFilter(next => new ModelContextProtocol.Server.McpRequestHandler<
+        return next => new ModelContextProtocol.Server.McpRequestHandler<
             ModelContextProtocol.Protocol.CallToolRequestParams,
             ModelContextProtocol.Protocol.CallToolResult>(
             (context, cancellationToken) => InvokeAsync(
@@ -31,7 +31,7 @@ public static class LargeResultOffloadFilter
                 () => context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot(),
                 context.Server.Services?.GetService<ILogger<PersistentWorkspaceManager>>(),
                 () => next(context, cancellationToken),
-                cancellationToken)));
+                cancellationToken));
     }
 
     /// <summary>

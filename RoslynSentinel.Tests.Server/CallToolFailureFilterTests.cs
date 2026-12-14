@@ -22,7 +22,7 @@ using RoslynSentinel.Tests.Fakes;
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
-/// Coverage for the central call-tool exception filter (<c>AddWorkspaceNotLoadedFilter</c>): an exception
+/// Coverage for the central call-tool exception filter (<c>CreateWorkspaceNotLoadedFilter</c>): an exception
 /// that escapes a tool becomes a structured failure body (<c>isError</c> + <c>errorData</c>) built by
 /// <see cref="ToolErrorMapper"/> instead of plain text. The mapping lives in
 /// <see cref="CallToolFailureHandler"/>, which the filter delegates to, so most cases drive that handler
