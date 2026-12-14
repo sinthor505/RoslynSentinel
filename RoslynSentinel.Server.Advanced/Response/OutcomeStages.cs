@@ -36,8 +36,9 @@ public static class OutcomeStages
         // docs/current/feedback_agent_friendly_error_messages.md) catches its own exceptions
         // and returns a SentinelCallToolResult<T>/ApplyChangesResult/etc. with IsError=true instead of
         // throwing, so the MCP SDK's own exception-based IsError detection never fires for a
-        // domain-level failure. Copy the serialized response body's top-level "isError" field onto
-        // CallToolResult.IsError (same name and polarity, so no inversion), so a client relying on the
+        // domain-level failure. ResponseRead reads the typed envelope the call recorded (falling back to the
+        // serialized body's top-level "isError" field) and copies it onto CallToolResult.IsError (same polarity,
+        // so no inversion), so a client relying on the
         // protocol-level flag (rather than parsing the JSON body) sees an accurate signal.
         return next => new ModelContextProtocol.Server.McpRequestHandler<
                 ModelContextProtocol.Protocol.CallToolRequestParams,
@@ -46,7 +47,7 @@ public static class OutcomeStages
                 {
                     var result = await next(context, cancellationToken);
 
-                    if (result.IsError != true && BodyReportsError(result))
+                    if (result.IsError != true && ResponseRead.IsError(result))
                     {
                         result.IsError = true;
                     }

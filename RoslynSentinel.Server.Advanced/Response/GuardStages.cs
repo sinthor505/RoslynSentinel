@@ -42,6 +42,12 @@ public static class GuardStages
             return false;
         }
 
+        // Typed read: the envelope recorded for this call carries the ListAll payload itself.
+        if (ToolCallContext.Current?.Response?.UntypedSuccessData is RoslynSentinel.Services.Basic.Data.SymbolListResult list)
+        {
+            return list.Symbols.Count == 0;
+        }
+
         foreach (var block in result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>())
         {
             try
@@ -123,10 +129,10 @@ public static class GuardStages
                             modeArg.ValueKind == System.Text.Json.JsonValueKind.String &&
                             modeArg.GetString() == "text";
 
-                        // A returned failure carries isError only in its body until ToolError (outside this filter) sets
-                        // IsError, so probe the body too: a failed call must not lift the breaker.
+                        // A returned failure is read through ResponseRead (envelope, else body) even before ToolError (outside this
+                        // filter) sets IsError: a failed call must not lift the breaker.
                         // An empty ListAllTool (nothing listed) is not orientation: it must not lift the breaker.
-                        if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !OutcomeStages.BodyReportsError(result) && !IsEmptyListAllResult(toolName, result))
+                        if (!isTextSearch && automaticBreaker.IsTripped() && result.IsError != true && !ResponseRead.IsError(result) && !IsEmptyListAllResult(toolName, result))
                         {
                             automaticBreaker.Reset();
                         }
