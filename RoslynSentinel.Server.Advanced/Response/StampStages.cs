@@ -25,6 +25,16 @@ public static class StampStages
             {
                 var result = await next(context, cancellationToken);
                 ResponseTransport.From(context.Items).Apply(result);
+                try
+                {
+                    // Last, after every stage that reads keys; the default shape does nothing.
+                    WireShape.For(RoslynSentinel.Common.Envelope.WirePaths.Current).Apply(result, context.Params?.Name);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Wire shape failed: {ex}");
+                }
+
                 return result;
             });
     }
