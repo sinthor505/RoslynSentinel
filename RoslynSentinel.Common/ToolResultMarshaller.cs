@@ -607,6 +607,6 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
     internal static object? Passthrough(object? result, JsonSerializerOptions serializerOptions) => result switch
     {
         null or string or ContentBlock or AIContent or CallToolResult or IEnumerable<AIContent> or IEnumerable<ContentBlock> => result,
-        _ => JsonSerializer.Serialize(result, serializerOptions.GetTypeInfo(typeof(object))),
+        _ => EnvelopeWire.Serialize(result, serializerOptions),
     };
 }

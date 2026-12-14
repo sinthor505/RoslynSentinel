@@ -78,6 +78,9 @@ public sealed class ToolCallContext : IDetachedPayloadSource
     /// <summary>Host session id from the request, or null when the host does not supply one.</summary>
     public string? SessionId { get; init; }
 
+    /// <summary>The last envelope serialized for this call, set by EnvelopeWire; read by the response stages of a later plan.</summary>
+    public IErrorItemsEnvelope? Response { get; set; }
+
     /// <summary>The call's filePath argument, for the not-found notes (NotFoundEvidence); null when the tool has none.</summary>
     public string? TargetFilePath { get; init; }
 
