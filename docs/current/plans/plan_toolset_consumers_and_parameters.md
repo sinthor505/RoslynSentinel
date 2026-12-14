@@ -1,6 +1,6 @@
 # Plan: move tool-surface consumers to shipped toolsets and add toolset launch parameters (JSON toolsets P3)
 
-**Status:** APPROVED 2026-12-14. Thirteen steps, designed with the owner and reviewed independently; not started.
+**Status:** IN PROGRESS 2026-12-14. Steps 1-2 done (95e602f1c, cc2f4d08e).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), JSON toolsets
 P3 (consumers and toolset parameters).
@@ -226,6 +226,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: Build.
 - Defaults: existing test constructions keep compiling; no other member changes.
 - Effort: S
+- Done: 95e602f1c
 
 ### Step 2 - Remove `DeleteFile` from `eval-lean` (D16)
 - Files: `RoslynSentinel.Common/ToolSurface/Shipped/eval-lean.json`, `RoslynSentinel.AgentLoop/AgentToolAllowLists.cs`
@@ -245,6 +246,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Defaults: `eval-full`, `claude-lean` and block lists that name `DeleteFile` are not changed. A prompt or assert
   that needs `DeleteFile` is a RESCOPE.
 - Effort: S
+- Done: cc2f4d08e
 
 ### Step 3 - Off-surface error names only served tools (D5, D11, Q15)
 - Files: `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs` (`UnknownToolError`, `:159-203`),
