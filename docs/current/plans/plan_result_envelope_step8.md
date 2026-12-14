@@ -1,6 +1,6 @@
 # Plan: envelope cleanups, error facts into hints, and the response slot (Phase 4.1e step 8, plan 1 of 3)
 
-**Status:** IN PROGRESS 2026-12-13. Steps 1-11 done (a353425c..041a1c39); plan 1 of 3 for Phase 4.1e step 8.
+**Status:** IN PROGRESS 2026-12-13. Steps 1-14 done (a353425c..bacbc804), Step 15 (docs) open; plan 1 of 3 for Phase 4.1e step 8.
 
 **Part of:** [proposal_result_envelope_ownership_and_flat_wire.md](../proposals/proposal_result_envelope_ownership_and_flat_wire.md),
 Phase 4.1e step 8.
@@ -476,6 +476,7 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 12 - D35, returned errors: facts into `hints`; one record helper (S8-D4, S8-D13)
+- Done: bacbc804 (one commit with Steps 13-14).
 - Files: `RoslynSentinel.Rendering/RenderingResultMarshaller.cs`, `RoslynSentinel.Rendering/FactRenderDispatcher.cs`,
   `RoslynSentinel.Common/SentinelCallToolResult.cs`
 - Depends on: Step 1 (same file). Commits with Steps 13-14.
@@ -494,6 +495,8 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 13 - D35, thrown errors: facts into `hints` (S8-D4, S8-D13)
+- Done: bacbc804 (also removed the test helpers `CreateCallHints` and `ProjectDocArgs`, unused after the three tests;
+  `// TODO:` on the guidance key pair in `FactRenderDispatcher.RecordGuidance`).
 - Files: `RoslynSentinel.Server.Advanced/CallToolFailureHandler.cs`, `RoslynSentinel.Rendering/FactRenderDispatcher.cs`,
   `RoslynSentinel.Tests.Server/FactRenderDispatcherTests.cs`
 - Depends on: Steps 9 and 12. Commits with Steps 12 and 14.
@@ -510,6 +513,8 @@ the behaviour-changing Steps 12-14.
 - Effort: S
 
 ### Step 14 - D35 tests and goldens
+- Done: bacbc804. Four of the six `ThreadSafetyEngineMissTests` methods (near-name and no-similar-name misses) carry
+  no thread-safety fact, so they assert no hint and keep their engine-message asserts.
 - Files: `RoslynSentinel.Tests.Server/RenderSeamTests.cs`, `RoslynSentinel.Tests.Server/GitHintRenderSeamTests.cs`,
   `RoslynSentinel.Tests.Server/ThreadSafetyEngineMissTests.cs`, golden `A.Thrown.RenderFactProbe`
 - Depends on: Steps 11, 12, 13. Lane: test-writer.
