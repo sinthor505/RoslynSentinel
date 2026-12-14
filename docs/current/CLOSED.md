@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Hook rule for shell delete of a tracked file - resolved (2026-12-14)
+
+Hook rule for shell delete of a tracked file (2026-12-12) - `enforce-dogfood.ps1` blocks no `rm`/`Remove-Item`/`del` of a tracked file although CLAUDE.md forbids it (`// TODO:` in the hook); effort S
+
+Evidence: d8040c384: enforce-dogfood.ps1 blocks rm/Remove-Item/del of tracked files; enforce-dogfood.Tests.ps1 273 passed. Not caught: piped input, xargs rm, find -delete, [IO.File]::Delete
+
+## Refuse a contextSnippet that touches two candidates - resolved (2026-12-14)
+
+Refuse a `contextSnippet` that touches two candidates (2026-12-14) - a multi-line snippet is matched by its first non-blank character, so one starting with the previous method's closing brace picks the previous overload; reproduce first, then refuse as ambiguous; done when that case is refused with the file unchanged; effort S - `Engines.Core/Resolution/SyntaxTargetResolver.cs:470-494, :838-846`
+
+Evidence: 22590e6f2: every non-nested candidate a match overlaps counts; OverloadAmbiguityHintTests reproduced it red first; Tests.Engines.Basic and Tests.Resolution pass
+
 ## Pre-toolset refs cannot start a child with `--toolset` - accepted (2026-12-14)
 
 INBOX 2026-12-14 14:11 (`SubAgentChildServerLauncher.cs`) and 15:03 (`RunnerServerLaunch.cs`): a child built from a ref older than the toolset flags does not know `--toolset`.

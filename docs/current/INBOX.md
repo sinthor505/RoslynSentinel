@@ -10,3 +10,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-14 18:00 shell delete rule misses piped input (gci | Remove-Item, xargs rm), find -delete, [IO.File]::Delete and Bash `then rm`; edge cases, fix when one bites - .claude/hooks/enforce-dogfood.ps1 Find-TrackedDelete - code TODO there
