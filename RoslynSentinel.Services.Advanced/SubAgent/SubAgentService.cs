@@ -134,5 +134,4 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
             ? [new OtherDataItem("SubAgent", "The model's final message was empty, so Output is empty; see TranscriptPath for what it did.", FindingSeverity.Caution)]
             : [];
     }
-
 }

@@ -25,7 +25,7 @@ public class InstrumentationEngine
     /// <summary>
     /// Wraps a method's body in a try/catch/finally block.
     /// </summary>
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> AddTryCatchToMethodAsync(FilePathWrapper filePath, string methodName, string exceptionType = "Exception", bool addFinally = false, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -63,7 +63,7 @@ public class InstrumentationEngine
     /// <summary>
     /// Wraps all public methods in a class in try/catch blocks.
     /// </summary>
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> AddTryCatchToClassAsync(FilePathWrapper filePath, string className, string exceptionType = "Exception", CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -105,7 +105,7 @@ public class InstrumentationEngine
     /// <summary>
     /// Adds Stopwatch diagnostics (prefix start, postfix stop and log) to a method.
     /// </summary>
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> AddStopwatchDiagnosticsAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

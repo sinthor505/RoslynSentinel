@@ -35,8 +35,8 @@ public class EditAttributionRevalidationTests
     private PersistentWorkspaceManager? _realManager;
 
     // Built on first use, so tests that only need the fake never create the real manager.
-    private PersistentWorkspaceManager _manager => _realManager ??= BuildRealManager();
-    private EditAttributionLedger _ledger => ((IEditAttributionLedgerProvider)_manager).EditAttributions;
+    private PersistentWorkspaceManager Manager => _realManager ??= BuildRealManager();
+    private EditAttributionLedger Ledger => ((IEditAttributionLedgerProvider)Manager).EditAttributions;
 
     private PersistentWorkspaceManager BuildRealManager()
     {
@@ -75,7 +75,7 @@ public class EditAttributionRevalidationTests
 
     private ToolCallContext Context(string? agent, bool gatePassed)
     {
-        var ctx = new ToolCallContext(agent, "implementer", "ReplaceSnippet", "race test", _ledger.CurrentSeq);
+        var ctx = new ToolCallContext(agent, "implementer", "ReplaceSnippet", "race test", Ledger.CurrentSeq);
         if (gatePassed)
         {
             ctx.MarkGatePassed();
@@ -85,18 +85,18 @@ public class EditAttributionRevalidationTests
     }
 
     private ValidationEngine Validation() =>
-        Support.Basic.TestTools.Create<ValidationEngine>(_manager);
+        Support.Basic.TestTools.Create<ValidationEngine>(Manager);
 
     [Test]
     public async Task GatePassedThenForeignWriteBreaksIt_IsRefused()
     {
         var caller = Context("agent-b", true);
         ToolCallContext.Set(Context("agent-a", false));
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
         ToolCallContext.Set(caller);
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.True);
         Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
         Assert.That(result.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
@@ -108,11 +108,11 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", true);
         ToolCallContext.Set(Context("agent-a", false));
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
         ToolCallContext.Set(caller);
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BOk });
         Assert.That(result.IsError, Is.False);
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOk));
     }
@@ -121,7 +121,7 @@ public class EditAttributionRevalidationTests
     public async Task NoForeignWrite_DoesNotRevalidate()
     {
         ToolCallContext.Set(Context("agent-b", true));
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BMissing });
         Assert.That(result.IsError, Is.False);
     }
 
@@ -130,11 +130,11 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", false);
         ToolCallContext.Set(Context("agent-a", false));
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
         ToolCallContext.Set(caller);
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
 
@@ -143,10 +143,10 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", true);
         ToolCallContext.Set(caller);
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
 
@@ -155,11 +155,11 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context(null, true);
         ToolCallContext.Set(Context("agent-a", false));
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
         ToolCallContext.Set(caller);
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
 
@@ -168,11 +168,11 @@ public class EditAttributionRevalidationTests
     {
         var caller = Context("agent-b", true);
         ToolCallContext.Set(Context(null, false));
-        var first = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
+        var first = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_aPath] = ANoM });
         Assert.That(first.IsError, Is.False);
 
         ToolCallContext.Set(caller);
-        var result = await _manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
+        var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.False);
     }
 

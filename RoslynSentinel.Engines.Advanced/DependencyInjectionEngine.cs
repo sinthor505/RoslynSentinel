@@ -249,7 +249,7 @@ public class DependencyInjectionEngine
     /// <summary>
     /// Injects a new dependency into a class constructor and adds the corresponding private field.
     /// </summary>
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> AddDependencyAsync(FilePathWrapper filePath, string className, string dependencyType, string dependencyName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

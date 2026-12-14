@@ -1095,7 +1095,7 @@ public class SignatureEditEngine
         {
             var filtered = methodMatches
                 .Where(m => string.IsNullOrWhiteSpace(containerName) || SyntaxTargetResolver.ContainerMatches(m, containerName))
-                .Where(m => signatureEntry is null || MemberSelection.MatchesSignature(m, signatureEntry))
+                .Where(m => signatureEntry is null || SignatureEntries.MatchesSignature(m, signatureEntry))
                 .ToList();
             if (filtered.Count == 0 && methodMatches.Count > 0)
             {
@@ -1141,7 +1141,7 @@ public class SignatureEditEngine
         var target = $"'{methodName}'"
             + (string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in '{containerName}'")
             + (signatureEntry is null ? string.Empty : $" with signature '{signatureEntry}'");
-        var declared = string.Join("; ", unfilteredMatches.Select(MemberSelection.SignatureEntryOf).OfType<string>());
+        var declared = string.Join("; ", unfilteredMatches.Select(SignatureEntries.SignatureEntryOf).OfType<string>());
         var primaryNote = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName) is not null
             ? " The primary constructor is not selectable by signature (the signatures listed are of declared constructors)."
             : string.Empty;
@@ -1151,8 +1151,8 @@ public class SignatureEditEngine
             : unfilteredMatches.ToList();
         var pool = scoped.Count > 0 ? scoped : unfilteredMatches;
         // The retry offers a signature only when exactly one declaration in the pool carries it, and keeps containerName only when it narrowed the pool (as GetMethodSource does).
-        var uniqueEntry = pool.Select(MemberSelection.SignatureEntryOf).OfType<string>()
-            .FirstInOrderOrDefault(entry => pool.Count(m => MemberSelection.MatchesSignature(m, entry)) == 1);
+        var uniqueEntry = pool.Select(SignatureEntries.SignatureEntryOf).OfType<string>()
+            .FirstInOrderOrDefault(entry => pool.Count(m => SignatureEntries.MatchesSignature(m, entry)) == 1);
         var retryPairs = new List<(string Name, string Value)> { ("filePath", filePath.ToString()) };
         if (hasContainer && scoped.Count > 0)
         {

@@ -12,8 +12,8 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 [TestFixture]
 public class ScanToolsFailureTests
 {
-    private IWorkspaceManager _workspaceManager;
-    private ScanTools _scanTools;
+    private IWorkspaceManager _workspaceManager = null!;
+    private ScanTools _scanTools = null!;
 
     [SetUp]
     public void Setup()

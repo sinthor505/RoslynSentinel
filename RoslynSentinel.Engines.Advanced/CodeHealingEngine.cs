@@ -66,7 +66,7 @@ public class CodeHealingEngine
         }
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> AddRetryPolicyAsync(string f, int sl, int el, int rc, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -146,7 +146,7 @@ public class CodeHealingEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentChangeSet> ModernizeExceptionsAsync(List<ExceptionTarget> targets, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

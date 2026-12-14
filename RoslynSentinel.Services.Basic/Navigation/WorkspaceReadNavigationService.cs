@@ -316,7 +316,7 @@ public class WorkspaceReadNavigationService
     /// </summary>
     internal static ResultError BuildSignatureNotFoundError(IReadOnlyList<BaseMethodDeclarationSyntax> named, string bareName, string signatureEntry, string? containerName, string requestedFilePath)
     {
-        var declared = named.Select(m => MemberSelection.SignatureEntryOf(m)).OfType<string>().ToList();
+        var declared = named.Select(m => SignatureEntries.SignatureEntryOf(m)).OfType<string>().ToList();
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
         var message = $"No overload of '{bareName}' matches '{signatureEntry}' (searched '{requestedFilePath}'{narrowed}).";
         if (declared is [var firstDeclared, ..])
@@ -370,10 +370,10 @@ public class WorkspaceReadNavigationService
 
         // Overloads of one type: a signature retry names the first candidate's signature when no other candidate shares it.
         var firstType = entries[0].Type;
-        var firstEntry = MemberSelection.SignatureEntryOf(entries[0].Method);
+        var firstEntry = SignatureEntries.SignatureEntryOf(entries[0].Method);
         if (firstType is not null && firstEntry is not null
             && entries.All(e => e.Type == firstType)
-            && entries.Count(e => MemberSelection.SignatureEntryOf(e.Method) == firstEntry) == 1)
+            && entries.Count(e => SignatureEntries.SignatureEntryOf(e.Method) == firstEntry) == 1)
         {
             parts.Add($"To retry with that signature, {BuildSignatureRetry(requestedFilePath, firstEntry, containerName)}.");
         }
@@ -388,7 +388,7 @@ public class WorkspaceReadNavigationService
         CancellationToken cancellationToken = default)
     {
         // A signature suffix (Run(int, string)) selects one overload; every later path sees the bare name.
-        var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
+        var signatureEntry = SignatureEntries.TrySplitSignature(methodName, out var bareName);
         methodName = bareName;
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
         // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
@@ -438,7 +438,7 @@ public class WorkspaceReadNavigationService
         var named = matches;
         if (signatureEntry is not null)
         {
-            matches = matches.Where(m => MemberSelection.MatchesSignature(m, signatureEntry)).ToList();
+            matches = matches.Where(m => SignatureEntries.MatchesSignature(m, signatureEntry)).ToList();
         }
 
         var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;

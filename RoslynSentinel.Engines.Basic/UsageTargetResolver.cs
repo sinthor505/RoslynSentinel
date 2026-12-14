@@ -14,7 +14,6 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-
 using static RoslynSentinel.Engines.Basic.SymbolNavigationEngine;
 using RoslynSentinel.Common.Resolution;
 using Microsoft.CodeAnalysis.FindSymbols;

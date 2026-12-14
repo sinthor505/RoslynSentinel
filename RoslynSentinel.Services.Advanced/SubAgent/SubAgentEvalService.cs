@@ -131,5 +131,4 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
             return null;
         }
     }
-
 }

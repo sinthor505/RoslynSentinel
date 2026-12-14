@@ -76,7 +76,7 @@ public class StructuralRefinementEngine
         {
             if (topLevelTypes.Count > 1)
             {
-                var text = root!.SyntaxTree.GetText();
+                var text = root!.SyntaxTree.GetText(cancellationToken);
                 var described = topLevelTypes.Select(t => RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeNode(t, t.Identifier.Text, text)).ToList();
                 var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, filePath.ToString());
                 var names = topLevelTypes.Select(t => t.Identifier.Text).ToList();

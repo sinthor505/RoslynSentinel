@@ -339,7 +339,7 @@ public class StructuralRefactoringEngine
     /// Dispatches a named micro-refactoring against a specific line in a file.
     /// </summary>
     /// <param name = "refactoringId">One of: type-to-var, remove-unused-local, add-braces, remove-braces, extract-constant</param>
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> RunMicroRefactoringAsync(FilePathWrapper filePath, string refactoringId, int line, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -381,7 +381,7 @@ public class StructuralRefactoringEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     private static SyntaxNode ApplyTypeToVar(SyntaxNode root, int line)
     {
         var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line && !n.IsConst && !n.Declaration.Type.IsVar && n.Declaration.Variables.Count == 1 && n.Declaration.Variables[0].Initializer != null);
@@ -394,7 +394,7 @@ public class StructuralRefactoringEngine
         return root.ReplaceNode(target, target.WithDeclaration(target.Declaration.WithType(varType)));
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     private static SyntaxNode ApplyRemoveLocalAtLine(SyntaxNode root, int line)
     {
         var target = root.DescendantNodes().OfType<LocalDeclarationStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
@@ -410,7 +410,7 @@ public class StructuralRefactoringEngine
             .WithTrailingTrivia(body.GetTrailingTrivia())
             .WithAdditionalAnnotations(Formatter.Annotation);
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     private static SyntaxNode ApplyAddBraces(SyntaxNode root, int line)
     {
         // Find an if/while/for at the target line that has a braceless body
@@ -470,7 +470,7 @@ public class StructuralRefactoringEngine
         return root.RemoveNode(member, SyntaxRemoveOptions.KeepUnbalancedDirectives) ?? root;
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     private static SyntaxNode ApplyRemoveBraces(SyntaxNode root, int line)
     {
         // Find an if/while/for at the target line with a single-statement block body
@@ -491,7 +491,7 @@ public class StructuralRefactoringEngine
         return root.ReplaceNode(target, replacement);
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     private static SyntaxNode ApplyExtractConstant(SyntaxNode root, int line)
     {
         var literal = root.DescendantNodes().Where(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line).OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression) || l.IsKind(SyntaxKind.NumericLiteralExpression));
@@ -2343,7 +2343,7 @@ public class StructuralRefactoringEngine
         return result;
     }
 
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentChangeSet> ConvertTupleToClassAsync(FilePathWrapper filePath, string methodName, string newClassName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -2400,7 +2400,7 @@ public class StructuralRefactoringEngine
         };
     }
 
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentChangeSet> ChangePropertyTypeAsync(FilePathWrapper filePath, string className, string propertyName, string newType, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

@@ -624,7 +624,7 @@ public class LogicSimplificationEngine
         }
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertIfToSwitchExpressionAsync(string filePath, string methodName, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -670,7 +670,7 @@ public class LogicSimplificationEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertIfToSwitchStatementAsync(string filePath, string methodName, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -827,7 +827,7 @@ public class LogicSimplificationEngine
         throw new ToolTargetIneligibleException($"Method '{methodName}' is already an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertForEachToForAsync(string filePath, int line, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -909,7 +909,7 @@ public class LogicSimplificationEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertForToForEachAsync(string filePath, int line, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
@@ -954,7 +954,7 @@ public class LogicSimplificationEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertWhileToForAsync(string filePath, int line, CancellationToken cancellationToken = default)
     {
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);

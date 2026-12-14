@@ -35,13 +35,6 @@ namespace RoslynSentinel.Engines.Basic;
 public static class MemberSelection
 {
 
-    /// <inheritdoc cref="SignatureEntries.IsSignatureEntry"/>
-    [Obsolete("Use SignatureEntries.IsSignatureEntry")]
-    public static bool IsSignatureEntry(string entry) => SignatureEntries.IsSignatureEntry(entry);
-
-    /// <inheritdoc cref="SignatureEntries.Normalize"/>
-    [Obsolete("Use SignatureEntries.Normalize")]
-    public static string Normalize(string text) => SignatureEntries.Normalize(text);
 
     // Why a second matcher exists: SignatureOf prints type parameters and NormalizeSignatureEntry keeps parameter names,
     // which MoveMember/ExtractMembers entries and their pinned tests rely on; MatchesSignature accepts loose entries
@@ -231,21 +224,6 @@ public static class MemberSelection
     private static string QuoteArray(IEnumerable<string> names) =>
         "[" + string.Join(", ", names.Select(n => "\"" + n.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"")) + "]";
 
-    /// <inheritdoc cref="SignatureEntries.NameOf"/>
-    [Obsolete("Use SignatureEntries.NameOf")]
-    public static string NameOf(string text) => SignatureEntries.NameOf(text);
-
-    /// <inheritdoc cref="SignatureEntries.MatchesSignature"/>
-    [Obsolete("Use SignatureEntries.MatchesSignature")]
-    public static bool MatchesSignature(BaseMethodDeclarationSyntax declaration, string signatureEntry) => SignatureEntries.MatchesSignature(declaration, signatureEntry);
-
-    /// <inheritdoc cref="SignatureEntries.SignatureEntryOf"/>
-    [Obsolete("Use SignatureEntries.SignatureEntryOf")]
-    public static string? SignatureEntryOf(BaseMethodDeclarationSyntax declaration) => SignatureEntries.SignatureEntryOf(declaration);
-
-    /// <inheritdoc cref="SignatureEntries.TrySplitSignature"/>
-    [Obsolete("Use SignatureEntries.TrySplitSignature")]
-    public static string? TrySplitSignature(string memberName, out string bareName) => SignatureEntries.TrySplitSignature(memberName, out bareName);
 
     // Available members whose name is similar to a missing entry come first (nearest first); the rest keep their order.
     private static List<string> SimilarFirst(IEnumerable<string> available, IReadOnlyList<string> missing)

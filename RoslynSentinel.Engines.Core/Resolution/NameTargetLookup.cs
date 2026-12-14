@@ -88,7 +88,8 @@ public static class NameTargetLookup
         throw new ToolAmbiguousMatchException($"{kind} {SyntaxTargetResolver.AmbiguityMessage(name, matches.Count)}", candidates);
     }
 
-    [System.Obsolete("Use RequireSingle. Keeps the interface-or-implementation pick for callers without a selector.")]
+    // Prefer RequireSingle: this keeps the interface-or-implementation pick for callers without a selector.
+    // Not [Obsolete]: FirstMatchRatchetTests counts the calls.
     public static T? RequireSinglePreferringInterfacePair<T>(System.Collections.Generic.IReadOnlyList<T> matches, string kind, string name, System.Func<string, string>? retryCall = null) where T : Microsoft.CodeAnalysis.SyntaxNode
     {
         return RequireSingleCore(matches, kind, name, retryCall, true)?.Node;

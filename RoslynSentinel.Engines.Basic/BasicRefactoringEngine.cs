@@ -749,7 +749,7 @@ public class BasicRefactoringEngine
         }
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertIndexerToMethodAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -788,7 +788,7 @@ public class BasicRefactoringEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ExtractConstantAsync(FilePathWrapper filePath, string contextSnippet, string constantName, string visibility = "private", string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).

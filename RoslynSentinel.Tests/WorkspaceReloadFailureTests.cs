@@ -10,7 +10,7 @@ public class WorkspaceReloadFailureTests
     private PersistentWorkspaceManager? _lazyManager;
 
     // Built on first use: the Sanitize cases need no manager.
-    private PersistentWorkspaceManager _manager => _lazyManager ??= Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+    private PersistentWorkspaceManager Manager => _lazyManager ??= Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
     [TearDown]
     public void TearDown()
@@ -74,21 +74,21 @@ public class WorkspaceReloadFailureTests
     [Test]
     public void ReloadFailure_IsNullForNewManager()
     {
-        Assert.That(_manager.ReloadFailure, Is.Null);
+        Assert.That(Manager.ReloadFailure, Is.Null);
     }
 
     [Test]
     public void RecordReloadFailure_StoresSanitizedRecord()
     {
         var before = DateTime.UtcNow;
-        _manager.RecordReloadFailure(
+        Manager.RecordReloadFailure(
             WorkspaceReloadTriggerKind.ProjectFileChange,
             @"C:\repo\src\Foo.csproj",
             new InvalidOperationException(@"failed at C:\repo\src\Bar.props"),
             true);
         var after = DateTime.UtcNow;
 
-        var record = _manager.ReloadFailure;
+        var record = Manager.ReloadFailure;
         Assert.That(record, Is.Not.Null);
         Assert.That(record!.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.ProjectFileChange));
         Assert.That(record.TriggerFile, Is.EqualTo("Foo.csproj"));
@@ -102,33 +102,33 @@ public class WorkspaceReloadFailureTests
     [Test]
     public void RecordReloadFailure_SecondCall_IncrementsAttempts()
     {
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("first"), false);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.WatcherError, null, new InvalidOperationException("second"), false);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("first"), false);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.WatcherError, null, new InvalidOperationException("second"), false);
 
-        Assert.That(_manager.ReloadFailure?.Attempts, Is.EqualTo(2));
-        Assert.That(_manager.ReloadFailure?.Cause, Is.EqualTo("InvalidOperationException: second"));
+        Assert.That(Manager.ReloadFailure?.Attempts, Is.EqualTo(2));
+        Assert.That(Manager.ReloadFailure?.Cause, Is.EqualTo("InvalidOperationException: second"));
     }
 
     [Test]
     public void ClearReloadFailure_ResetsToNull()
     {
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("x"), true);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("x"), true);
 
-        _manager.ClearReloadFailure();
+        Manager.ClearReloadFailure();
 
-        Assert.That(_manager.ReloadFailure, Is.Null);
+        Assert.That(Manager.ReloadFailure, Is.Null);
     }
 
     [Test]
     public void RecordReloadFailure_AfterClear_StartsAttemptsAtOne()
     {
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("x"), true);
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("y"), true);
-        _manager.ClearReloadFailure();
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("x"), true);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.ExplicitLoad, null, new InvalidOperationException("y"), true);
+        Manager.ClearReloadFailure();
 
-        _manager.RecordReloadFailure(WorkspaceReloadTriggerKind.StartupLoad, null, new InvalidOperationException("z"), false);
+        Manager.RecordReloadFailure(WorkspaceReloadTriggerKind.StartupLoad, null, new InvalidOperationException("z"), false);
 
-        Assert.That(_manager.ReloadFailure?.Attempts, Is.EqualTo(1));
-        Assert.That(_manager.ReloadFailure?.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
+        Assert.That(Manager.ReloadFailure?.Attempts, Is.EqualTo(1));
+        Assert.That(Manager.ReloadFailure?.Trigger, Is.EqualTo(WorkspaceReloadTriggerKind.StartupLoad));
     }
 }

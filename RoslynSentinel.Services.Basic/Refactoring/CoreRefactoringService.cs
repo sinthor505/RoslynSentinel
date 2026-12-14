@@ -336,7 +336,7 @@ public class CoreRefactoringService
         bool autoStage = true;
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper resolvedFilePath = writeTarget.Path;
-        var signatureEntry = MemberSelection.TrySplitSignature(methodName, out var bareName);
+        var signatureEntry = SignatureEntries.TrySplitSignature(methodName, out var bareName);
         methodName = bareName;
         var specs = new List<SignatureParameterSpec>();
         foreach (var p in parameters)

@@ -97,7 +97,7 @@ public class SyntaxUpgradeEngine
         };
     }
 
-    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.")]
+    [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> UseNameofExpressionAsync(FilePathWrapper filePath, string contextSnippet, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -925,5 +925,4 @@ public class SyntaxUpgradeEngine
             return base.VisitIfStatement(node);
         }
     }
-
 }

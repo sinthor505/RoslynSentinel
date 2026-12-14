@@ -140,7 +140,6 @@ public static class RefactoringToolHelpers
         return new ResultErrorException(new ResultError(result.Code ?? ToolErrorCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 
-
     private static string EndSentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? text : text + ".";
 
     private const int MaxEngineReasonLength = 200;

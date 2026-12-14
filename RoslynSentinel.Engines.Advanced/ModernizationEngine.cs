@@ -182,7 +182,7 @@ public class SyntaxModernizationEngine
         };
     }
 
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> ConvertMethodToExpressionBodyAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -587,7 +587,7 @@ public class SyntaxModernizationEngine
     /// and:      str.Substring(start)         -> str.AsSpan(start).ToString()
     /// Scoped to the named method when methodName is provided; otherwise transforms entire file.
     /// </summary>
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult> UseSpanForParsingAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);

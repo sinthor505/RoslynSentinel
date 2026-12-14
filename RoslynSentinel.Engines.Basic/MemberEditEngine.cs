@@ -1172,7 +1172,6 @@ public class MemberEditEngine
         }
     }
 
-
     internal static bool IsTypeKind(CandidateKind kind) =>
         kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum;
 

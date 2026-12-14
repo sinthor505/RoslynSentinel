@@ -18,8 +18,8 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("int Run(int x) => 0;");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(int x)"), Is.True);
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(int)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(int x)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(int)"), Is.True);
     }
 
     [Test]
@@ -27,7 +27,7 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("int Run(int x) => 0;");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(string)"), Is.False);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(string)"), Is.False);
     }
 
     [Test]
@@ -35,7 +35,7 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("public Svc(int a) { }");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Svc(int)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Svc(int)"), Is.True);
     }
 
     [Test]
@@ -43,8 +43,8 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("void Run<T>(T value) { }");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run<T>(T)"), Is.True);
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(T)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run<T>(T)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(T)"), Is.True);
     }
 
     [Test]
@@ -52,8 +52,8 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("void Run(ref int x) { }");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(ref int)"), Is.True);
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(int x)"), Is.False);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(ref int)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(int x)"), Is.False);
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class MemberSelectionSignatureTests
     {
         var declaration = Declaration("void Run(System.Text.StringBuilder sb) { }");
 
-        Assert.That(MemberSelection.MatchesSignature(declaration, "Run(System.Text.StringBuilder)"), Is.True);
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declaration, "Run(System.Text.StringBuilder)"), Is.True);
     }
 
     [Test]
@@ -80,11 +80,11 @@ public class MemberSelectionSignatureTests
 
         for (var i = 0; i < declarations.Count; i++)
         {
-            var entry = MemberSelection.SignatureEntryOf(declarations[i]);
+            var entry = RoslynSentinel.Engines.Core.Resolution.SignatureEntries.SignatureEntryOf(declarations[i]);
             Assert.That(entry, Is.Not.Null);
             for (var j = 0; j < declarations.Count; j++)
             {
-                Assert.That(MemberSelection.MatchesSignature(declarations[j], entry!), Is.EqualTo(i == j), $"entry {entry} against overload {j}");
+                Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.MatchesSignature(declarations[j], entry!), Is.EqualTo(i == j), $"entry {entry} against overload {j}");
             }
         }
     }
@@ -92,8 +92,8 @@ public class MemberSelectionSignatureTests
     [Test]
     public void NameOf_StripsSignatureAndTypeParameters()
     {
-        Assert.That(MemberSelection.NameOf("Run(int x)"), Is.EqualTo("Run"));
-        Assert.That(MemberSelection.NameOf("Run<T>(T)"), Is.EqualTo("Run"));
-        Assert.That(MemberSelection.NameOf("Run"), Is.EqualTo("Run"));
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.NameOf("Run(int x)"), Is.EqualTo("Run"));
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.NameOf("Run<T>(T)"), Is.EqualTo("Run"));
+        Assert.That(RoslynSentinel.Engines.Core.Resolution.SignatureEntries.NameOf("Run"), Is.EqualTo("Run"));
     }
 }

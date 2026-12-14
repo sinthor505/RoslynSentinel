@@ -3050,7 +3050,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
     /// A tuple of the full updated source string and per-call-site forward/skip lists.
     /// The source is identical to the input when no call sites were rewritten.
     /// </returns>
-    [Obsolete("No production caller. Check how it picks its target before wiring it up.")]
+    [Obsolete("No production caller. Check how it picks its target before wiring it up.", DiagnosticId = "RSDEAD001")]
     public async Task<DocumentEditResult>
         PropagateCancellationTokenInMethodAsync(
             FilePathWrapper filePath,

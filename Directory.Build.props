@@ -17,6 +17,11 @@
     <CreateHardLinksForCopyFilesToOutputDirectoryIfPossible>true</CreateHardLinksForCopyFilesToOutputDirectoryIfPossible>
     <CreateHardLinksForAdditionalFilesIfPossible>true</CreateHardLinksForAdditionalFilesIfPossible>
   </PropertyGroup>
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('RoslynSentinel.Tests'))">
+    <!-- RSDEAD001 is the [Obsolete] id of engine methods with no production caller. Tests still exercise them;
+         a new production caller still gets the warning. -->
+    <NoWarn>$(NoWarn);RSDEAD001</NoWarn>
+  </PropertyGroup>
   <ItemGroup Condition="'$(EnforceIntentSelection)' == 'true'">
     <!-- ElementAt* and System.Linq.ImmutableArrayExtensions forms are not banned (plan_explicit_intent_selection_helpers D6). -->
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
