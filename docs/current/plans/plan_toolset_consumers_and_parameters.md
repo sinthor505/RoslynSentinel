@@ -1,7 +1,7 @@
 # Plan: move tool-surface consumers to shipped toolsets and add toolset launch parameters (JSON toolsets P3)
 
-**Status:** IN PROGRESS 2026-12-14. Steps 1-7 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
-73092fb45, dde0f7819, 76d723178, d02d29d3c).
+**Status:** IN PROGRESS 2026-12-14. Steps 1-10 done (95e602f1c, cc2f4d08e, ff50eafa1, bc6a7486d, e3d5426c1,
+73092fb45, dde0f7819, 76d723178, d02d29d3c, 53f55367c, 1c3527e05, 6abc73c3e).
 
 **Part of:** [proposal_json_toolset_definitions.md](../proposals/proposal_json_toolset_definitions.md), JSON toolsets
 P3 (consumers and toolset parameters).
@@ -382,6 +382,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
   `ConfigurationReferenceFreshnessTests` pass.
 - Defaults: the loop guard in `ModelAgentRunner` is not touched.
 - Effort: M
+- Done: 53f55367c (the runner refuses `--toolset` together with `--tools`)
 
 ### Step 9 - Scripts and launch settings (D1)
 - Files: `scripts/Launch-RoslynSentinelHttpServer.ps1` (`:22-28`, `:51-62`, `:89-90`),
@@ -405,6 +406,7 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
   `--exclude-tools` (comments in the pass-through `mcp-launch` scripts stay).
 - Defaults: no other script behaviour changes.
 - Effort: S
+- Done: 6abc73c3e
 
 ### Step 10 - ModelEval surface helper; lean, full and edit arms (D6, D10, Q16)
 - Files: `Tests.Harness/ModelEvalSurface.cs` (new), `Tests.ModelEval/ChainEvalToolSurface.cs`,
@@ -428,6 +430,8 @@ Every step's `Build` is a full-solution `Build` with 0 errors; that is not repea
 - Done when: those classes and `ChainEvalToolSurfaceTests` pass with unchanged name lists.
 - Defaults: the env var names and values are unchanged.
 - Effort: M
+- Done: 1c3527e05 (under lean only `exclude` and arm-excluded names are locked now; `eval-lean` serves no
+  `McpToolsetControl`)
 
 ### Step 11 - Basic-surface and fake-model fixtures (D10, D12, Q21)
 - Files: `Tests.Harness/ModelEvalToolSurfaces.cs`; `Tests.ModelEval.Live/` `LargeResultPagingAgentTests`,
