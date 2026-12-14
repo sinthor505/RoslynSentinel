@@ -12,3 +12,6 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 ## Untriaged
 - 2026-12-14 14:11 BuildServerArguments takes four replaceSnippet* parameters that it never emits - SubAgentChildServerLauncher.cs BuildServerArguments signature (call sites :150, SubAgentLaunchTests.cs, KnownArgSetsTests.cs:104) - SubAgentChildServerLauncher.cs, TODO above BuildServerArguments
 - 2026-12-14 14:11 a child built from a pre-toolset ref does not know --toolset - SubAgentChildServerLauncher.cs BuildServerArguments "--toolset=" argument - SubAgentChildServerLauncher.cs, TODO at the --toolset argument
+- 2026-12-14 LaunchTestInstance does not check the names in tools; an unknown name makes the child exit at startup and the launch reports that exit - TestInstanceLauncher.cs BuildServerArguments - TestInstanceLauncher.cs, TODO above the surface flag
+- 2026-12-14 a test instance of a parent started with --mode still gets --mode (LegacyMode), to remove with the legacy flags (JSON toolsets P4) - TestInstanceSurface.ForLaunch - TestInstanceModels.cs, TODO in ForLaunch
+- 2026-12-14 IKnownToolClassNames has no reader since the includeTools parameter was removed; kept for JSON toolsets P4 - TestInstanceLauncher._knownToolClasses - TestInstanceLauncher.cs, TODO on the field

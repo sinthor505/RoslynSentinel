@@ -43,6 +43,7 @@ public sealed class TestInstanceLauncher
     private readonly IWorkspaceManager _workspaceManager;
     private readonly BuildEngine _buildEngine;
     private readonly ServerInstancePaths _paths;
+    // TODO: IKnownToolClassNames has no reader since includeTools went; keep it for JSON toolsets P4, then remove.
     private readonly IKnownToolClassNames? _knownToolClasses;
     private readonly ConcurrentDictionary<int, TestInstanceHandle> _instances = new();
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
@@ -60,9 +61,9 @@ public sealed class TestInstanceLauncher
     // ---- launch ----
 
     /// <summary>Validates the loaded solution, builds when <paramref name="build"/> says so, then starts the server.</summary>
-    public async Task<LaunchedTestInstance> LaunchAsync(TestInstanceBuildMode build, string mode, string? includeTools, string? toolsets, CancellationToken cancellationToken)
+    public async Task<LaunchedTestInstance> LaunchAsync(TestInstanceBuildMode build, TestInstanceSurface surface, string? additionalTools, CancellationToken cancellationToken)
     {
-        var selectionProblem = ValidateToolSelection(includeTools, toolsets, _knownToolClasses?.Names);
+        var selectionProblem = ValidateToolSelection(additionalTools);
         if (selectionProblem is not null)
         {
             throw new TestInstanceException(ToolErrorCode.InvalidArgument, selectionProblem);
@@ -90,7 +91,7 @@ public sealed class TestInstanceLauncher
 
         var (sha, dirty) = ReadGitStamp(solutionDirectory);
         var source = new TestInstanceBuildSource(outputDirectory, File.GetLastWriteTimeUtc(serverDll), sha, dirty, rebuild);
-        return await LaunchFromOutputAsync(solutionPath!, outputDirectory, mode, includeTools, source, cancellationToken, toolsets: toolsets);
+        return await LaunchFromOutputAsync(solutionPath!, outputDirectory, surface, source, cancellationToken, additionalTools: additionalTools);
     }
 
     /// <summary>Instance id for a test-instance child: <c>test-{parentPid}-{working dir leaf}</c>. Gives the child its own
@@ -126,10 +127,10 @@ public sealed class TestInstanceLauncher
     /// <summary>Starts the server from an existing build output and waits until it answers <c>initialize</c>.
     /// Public so an end-to-end test can launch from any built output without a loaded workspace.</summary>
     public async Task<LaunchedTestInstance> LaunchFromOutputAsync(
-        string solutionPath, string serverOutputDirectory, string mode, string? includeTools,
+        string solutionPath, string serverOutputDirectory, TestInstanceSurface surface,
         TestInstanceBuildSource buildSource, CancellationToken cancellationToken,
         // trailing and optional so the positional test caller keeps compiling
-        string? toolsets = null)
+        string? additionalTools = null)
     {
         var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
         var workingDirectory = CreateInstanceWorkingDirectory(solutionDirectory);
@@ -153,7 +154,7 @@ public sealed class TestInstanceLauncher
             startInfo.ArgumentList.Add(firstArgument);
         }
 
-        foreach (var argument in BuildServerArguments(mode, includeTools, toolsets, solutionPath, workingDirectory))
+        foreach (var argument in BuildServerArguments(surface, additionalTools, solutionPath, workingDirectory))
         {
             startInfo.ArgumentList.Add(argument);
         }
@@ -208,12 +209,12 @@ public sealed class TestInstanceLauncher
             var url = await WaitForListeningAsync(handle, listening.Task, exited.Task, logPaths, cancellationToken);
             await WaitForInitializeAsync(handle, url, exited.Task, logPaths, cancellationToken);
 
-            handle.Describe(process.Id, url, mode, solutionPath, workingDirectory, exePath, DateTime.UtcNow);
+            handle.Describe(process.Id, url, surface, solutionPath, workingDirectory, exePath, DateTime.UtcNow);
             _instances[process.Id] = handle;
             registered = true;
             EnsureExitHook();
 
-            return new LaunchedTestInstance(url, process.Id, mode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url, process.Id))
+            return new LaunchedTestInstance(url, process.Id, surface.ReportedMode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url, process.Id), surface.ReportedToolset)
             {
                 Facts = [new TestInstanceHint(TestInstanceHintKey.StopWhenDone, process.Id)],
             };
@@ -364,21 +365,24 @@ public sealed class TestInstanceLauncher
             $"No {ServerDllName} or apphost in the build output '{outputDirectory}'.", MissingTargetKinds.BuildOutput);
     }
 
-    internal static IEnumerable<string> BuildServerArguments(string mode, string? includeTools, string? toolsets, string solutionPath, string workingDirectory)
+    internal static IEnumerable<string> BuildServerArguments(TestInstanceSurface surface, string? additionalTools, string solutionPath, string workingDirectory)
     {
         yield return "--transport=http";
         yield return "--port=0";
         yield return "--bind=loopback";
         yield return "--respawn=none";
-        yield return "--mode=" + mode;
-        if (!string.IsNullOrWhiteSpace(includeTools))
+        // TODO: unknown names in a tools list are not checked here; the child halts on them and the launch reports its exit.
+        yield return surface.Kind switch
         {
-            yield return "--include-tools=" + includeTools.Trim();
-        }
+            TestInstanceSurfaceKind.Toolset => "--toolset=" + surface.Value,
+            TestInstanceSurfaceKind.Tools => "--tools=" + surface.Value,
+            TestInstanceSurfaceKind.LegacyMode => "--mode=" + surface.Value,
+            _ => throw new ArgumentOutOfRangeException(nameof(surface), surface.Kind, "No server flag for this surface kind."),
+        };
 
-        if (!string.IsNullOrWhiteSpace(toolsets))
+        if (!string.IsNullOrWhiteSpace(additionalTools))
         {
-            yield return "--toolsets=" + toolsets.Trim();
+            yield return "--toolsets=" + additionalTools.Trim();
         }
 
         yield return "--solution=" + solutionPath;
@@ -569,56 +573,16 @@ public sealed class TestInstanceLauncher
     }
 
     /// <summary>
-    /// Checks the LaunchTestInstance tool selection before any solution work. Returns the message for the first problem,
-    /// or null. A null <paramref name="knownClasses"/> skips the class-name check.
+    /// Checks the LaunchTestInstance additionalTools list before any solution work. Returns the message for the problem,
+    /// or null.
     /// </summary>
-    internal static string? ValidateToolSelection(string? includeTools, string? toolsets, IReadOnlySet<string>? knownClasses)
+    internal static string? ValidateToolSelection(string? additionalTools)
     {
-        static IEnumerable<string> SplitList(string? list) =>
-            (list ?? string.Empty).Split(',').Select(name => name.Trim()).Where(name => name.Length > 0);
-
-        static string Quote(IEnumerable<string> names) => string.Join(", ", names.Select(name => $"'{name}'"));
-
-        if (knownClasses is not null && !string.IsNullOrWhiteSpace(includeTools))
+        // Names are resolved by the child server (Q4), so the launcher only rejects a list with no name in it.
+        if (!string.IsNullOrWhiteSpace(additionalTools)
+            && additionalTools.Split(',').All(string.IsNullOrWhiteSpace))
         {
-            const string prefix = "Sentinel";
-            var known = new HashSet<string>(knownClasses, StringComparer.OrdinalIgnoreCase);
-            bool IsKnown(string name) =>
-                known.Contains(name)
-                || known.Contains(prefix + name)
-                || (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && known.Contains(name[prefix.Length..]));
-
-            var unknown = SplitList(includeTools).Where(name => !IsKnown(name)).ToList();
-            if (unknown.Count > 0)
-            {
-                var sorted = known.OrderBy(name => name, StringComparer.Ordinal).ToList();
-                var closest = unknown
-                    .SelectMany(name => NameCandidates.Rank(name, sorted, candidate => candidate, cap: 2)
-                        .Select(hit => $"'{hit.Item}' (for '{name}')"))
-                    .ToList();
-
-                var message = "includeTools takes tool class names (for example GitTools, WorkspaceTools), not tool names (Git). "
-                    + $"Unknown: {Quote(unknown)}. ";
-                if (closest.Count > 0)
-                {
-                    message += $"Closest known classes: {string.Join(", ", closest)}. ";
-                }
-
-                message += sorted.Count == 0
-                    ? "Known classes: none."
-                    : $"Known classes: {string.Join(", ", sorted.Take(15))}"
-                      + (sorted.Count > 15 ? $", and {sorted.Count - 15} more" : string.Empty) + ".";
-                return message;
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(toolsets))
-        {
-            // Names are resolved by the child server (Q4), so the launcher only rejects a list with no name in it.
-            if (!SplitList(toolsets).Any())
-            {
-                return "toolsets takes comma-separated tool, class or toolset names; the list given has no name in it.";
-            }
+            return "additionalTools takes comma-separated tool, class or toolset names; the list given has no name in it.";
         }
 
         return null;
@@ -807,7 +771,7 @@ public sealed class TestInstanceLauncher
     private sealed class TestInstanceHandle(Process process, OutputCapture stdout, OutputCapture stderr) : IDisposable
     {
         private string _url = string.Empty;
-        private string _mode = string.Empty;
+        private TestInstanceSurface? _surface;
         private string _solutionPath = string.Empty;
         private string _workingDir = string.Empty;
         private string _exePath = string.Empty;
@@ -819,11 +783,11 @@ public sealed class TestInstanceLauncher
         public int Pid { get; private set; }
         public DateTime StartedUtc { get; private set; } = DateTime.UtcNow;
 
-        public void Describe(int pid, string url, string mode, string solutionPath, string workingDir, string exePath, DateTime startedUtc)
+        public void Describe(int pid, string url, TestInstanceSurface surface, string solutionPath, string workingDir, string exePath, DateTime startedUtc)
         {
             Pid = pid;
             _url = url;
-            _mode = mode;
+            _surface = surface;
             _solutionPath = solutionPath;
             _workingDir = workingDir;
             _exePath = exePath;
@@ -831,7 +795,7 @@ public sealed class TestInstanceLauncher
         }
 
         public RunningTestInstance ToRow(bool alive, DateTime now) =>
-            new(Pid, _url, _mode, _solutionPath, _workingDir, StartedUtc, Math.Round((now - StartedUtc).TotalSeconds, 1), _exePath, alive);
+            new(Pid, _url, _surface?.ReportedMode, _solutionPath, _workingDir, StartedUtc, Math.Round((now - StartedUtc).TotalSeconds, 1), _exePath, alive, _surface?.ReportedToolset);
 
         public void Dispose()
         {

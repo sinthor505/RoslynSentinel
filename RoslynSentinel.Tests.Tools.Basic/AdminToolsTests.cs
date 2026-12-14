@@ -11,6 +11,7 @@ using ModelContextProtocol.Server;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tests.Support.Basic;
@@ -273,7 +274,8 @@ public class AdminToolsTests
             WorkingDir: @"C:\repo\.roslynsentinel\test-instances\777",
             BuildSource: new TestInstanceBuildSource(@"C:\repo\.roslynsentinel\build\out", DateTime.UtcNow, "abc1234", false, true),
             LogPaths: new TestInstanceLogPaths(@"C:\repo\out.txt", @"C:\repo\err.txt", @"C:\repo\logs"),
-            HowToCall: new TestInstanceHowToCall("note", "tools/list", "tools/call"));
+            HowToCall: new TestInstanceHowToCall("note", "tools/list", "tools/call"),
+            Toolset: "claude-lean");
 
         var wire = JsonSerializer.Serialize(sample, SentinelToolFactory.WireSerializerOptions);
         var legacy = JsonSerializer.Serialize(sample, AdminTools.TestInstanceJson);
@@ -307,6 +309,76 @@ public class AdminToolsTests
                 }
                 break;
         }
+    }
+
+    // The surfaces passed to the replaced launch; empty when the tool refused before launching.
+    private static List<TestInstanceSurface> CaptureLaunches(AdminTools tools)
+    {
+        var surfaces = new List<TestInstanceSurface>();
+        tools.LaunchOverride = (_, surface, _, _) =>
+        {
+            surfaces.Add(surface);
+            return Task.FromResult(new LaunchedTestInstance(
+                "http://127.0.0.1:51234/mcp",
+                777,
+                surface.ReportedMode,
+                @"C:\repo\RoslynSentinel.slnx",
+                @"C:\repo\wd",
+                new TestInstanceBuildSource(@"C:\repo\out", DateTime.UtcNow, null, null, false),
+                new TestInstanceLogPaths(@"C:\repo\out.txt", @"C:\repo\err.txt", @"C:\repo\logs"),
+                new TestInstanceHowToCall("note", "tools/list", "tools/call"),
+                surface.ReportedToolset));
+        };
+        return surfaces;
+    }
+
+    [Test]
+    public async Task LaunchTestInstance_UnknownToolset_RefusedWithCandidates()
+    {
+        var launches = CaptureLaunches(_tools);
+
+        var result = await _tools.McpServerControlTool(
+            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance, toolset: "claude-lea");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        var detail = (UnknownToolsetDetail)result.ErrorData!.StructuredDetail!.Single();
+        Assert.That(detail.Toolset, Is.EqualTo("claude-lea"));
+        Assert.That(detail.Candidates, Does.Contain(ToolSurfaceNames.ClaudeLean));
+        Assert.That(launches, Is.Empty);
+    }
+
+    [Test]
+    public async Task LaunchTestInstance_ToolsetAndTools_Refused()
+    {
+        var launches = CaptureLaunches(_tools);
+
+        var result = await _tools.McpServerControlTool(
+            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance,
+            toolset: ToolSurfaceNames.ClaudeLean, tools: "ReadFile");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(launches, Is.Empty);
+    }
+
+    [Test]
+    public async Task LaunchTestInstance_DefaultSurface_ReportsToolset()
+    {
+        var none = new HashSet<string>();
+        var parent = new ActiveToolSurface(string.Empty, none, none, none, none,
+            toolsetName: ToolSurfaceNames.PlanStepRunner, source: ToolSurfaceSource.Shipped);
+        var tools = new AdminTools(_workspaceManager, activeToolSurface: parent);
+        var launches = CaptureLaunches(tools);
+
+        var result = await tools.McpServerControlTool(
+            reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance);
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(launches, Is.EqualTo(new[] { new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner) }));
+        var launched = (LaunchedTestInstance)result.SuccessData!;
+        Assert.That(launched.Toolset, Is.EqualTo(ToolSurfaceNames.PlanStepRunner));
+        Assert.That(launched.Mode, Is.Null);
     }
 
     [Test]
@@ -561,7 +633,7 @@ public class AdminToolsTests
             reason: "test message",
             operation: AdminTools.McpServerControlOperation.StopServer,
             confirmServerStop: AdminTools.McpServerStopConfirmation.ConfirmServerStop,
-            toolsets: "FileTools,notASet");
+            additionalTools: "FileTools,notASet");
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
@@ -584,7 +656,7 @@ public class AdminToolsTests
                 reason: "test message",
                 operation: AdminTools.McpServerControlOperation.StopServer,
                 confirmServerStop: null,
-                toolsets: "FileTools");
+                additionalTools: "FileTools");
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConfirmationRequired));

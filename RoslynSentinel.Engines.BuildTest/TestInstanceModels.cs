@@ -1,4 +1,56 @@
+using RoslynSentinel.Common.ToolSurface;
+
 namespace RoslynSentinel.Engines.BuildTest;
+
+/// <summary>Which child server flag chooses a test instance's tool surface.</summary>
+public enum TestInstanceSurfaceKind
+{
+    Toolset,
+    Tools,
+    LegacyMode
+}
+
+/// <summary>The tool surface a test instance is launched with.</summary>
+/// <param name="Kind">The flag the value goes to.</param>
+/// <param name="Value">A shipped toolset name, a comma-separated tool or class list, or a legacy mode string.</param>
+public sealed record TestInstanceSurface(TestInstanceSurfaceKind Kind, string Value)
+{
+    /// <summary>The surface for a launch: the caller's <paramref name="toolset"/> or <paramref name="tools"/>; with neither,
+    /// the parent's shipped toolset, else its legacy mode, else claude-lean.</summary>
+    public static TestInstanceSurface ForLaunch(string? toolset, string? tools, string? parentToolset, ToolSurfaceSource? parentSource, string? parentModeArg)
+    {
+        if (!string.IsNullOrWhiteSpace(toolset))
+        {
+            return new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, toolset.Trim());
+        }
+
+        if (!string.IsNullOrWhiteSpace(tools))
+        {
+            return new TestInstanceSurface(TestInstanceSurfaceKind.Tools, tools.Trim());
+        }
+
+        if (parentSource == ToolSurfaceSource.Shipped && !string.IsNullOrWhiteSpace(parentToolset))
+        {
+            return new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, parentToolset);
+        }
+
+        // TODO: LegacyMode pass-through for a parent started with --mode; remove with the legacy flags (JSON toolsets P4).
+        return string.IsNullOrWhiteSpace(parentModeArg)
+            ? new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean)
+            : new TestInstanceSurface(TestInstanceSurfaceKind.LegacyMode, parentModeArg);
+    }
+
+    /// <summary>The <c>mode</c> a launch result reports; null unless the child got <c>--mode</c>.</summary>
+    public string? ReportedMode => Kind == TestInstanceSurfaceKind.LegacyMode ? Value : null;
+
+    /// <summary>The <c>toolset</c> a launch result reports. A tools list is the child's inline toolset.</summary>
+    public string? ReportedToolset => Kind switch
+    {
+        TestInstanceSurfaceKind.Toolset => Value,
+        TestInstanceSurfaceKind.Tools => ToolSurfaceNames.Inline,
+        _ => null,
+    };
+}
 
 /// <summary>How <c>McpServerControl(LaunchTestInstance)</c> obtains the server binary: Auto reuses the throwaway
 /// build output when it is newer than every server source file and rebuilds otherwise; Always rebuilds; Skip
@@ -35,12 +87,13 @@ public sealed record TestInstanceHowToCall(string Note, string ToolsList, string
 public sealed record LaunchedTestInstance(
     string Url,
     int Pid,
-    string Mode,
+    string? Mode,
     string SolutionPath,
     string WorkingDir,
     TestInstanceBuildSource BuildSource,
     TestInstanceLogPaths LogPaths,
-    TestInstanceHowToCall HowToCall) : RoslynSentinel.Common.EngineHints.IHasFacts
+    TestInstanceHowToCall HowToCall,
+    string? Toolset = null) : RoslynSentinel.Common.EngineHints.IHasFacts
 {
     /// <summary>Facts the launcher reports for the renderer; never serialized (the marshaller reads them off SuccessData).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -52,10 +105,11 @@ public sealed record LaunchedTestInstance(
 public sealed record RunningTestInstance(
     int Pid,
     string Url,
-    string Mode,
+    string? Mode,
     string SolutionPath,
     string WorkingDir,
     DateTime StartedUtc,
     double UptimeSeconds,
     string ExePath,
-    bool IsAlive);
+    bool IsAlive,
+    string? Toolset = null);

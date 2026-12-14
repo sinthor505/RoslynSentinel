@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ChildProcess;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Tools.Basic;
 
@@ -319,7 +320,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.LaunchTestInstance, build: null, mode: null, includeTools: null, pid: null, CancellationToken.None));
+            AdminTools.McpServerControlOperation.LaunchTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
         var error = json.GetProperty("errorData");
@@ -335,7 +336,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var result = await tools.ControlTestInstancesResultAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, mode: null, includeTools: null, pid: 99999991, CancellationToken.None);
+            AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
@@ -349,7 +350,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.StopTestInstance, build: null, mode: null, includeTools: null, pid: null, CancellationToken.None));
+            AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("stopped").GetArrayLength(), Is.EqualTo(0));
         Assert.That(json.GetProperty("note").GetString(), Does.Contain("No test instances"));
@@ -362,7 +363,7 @@ public class TestInstanceLauncherTests
         using var _ = workspace;
 
         var json = Parse(await tools.ControlTestInstancesAsync(
-            AdminTools.McpServerControlOperation.ListTestInstances, build: null, mode: null, includeTools: null, pid: null, CancellationToken.None));
+            AdminTools.McpServerControlOperation.ListTestInstances, build: null, toolset: null, tools: null, pid: null, CancellationToken.None));
 
         Assert.That(json.GetProperty("instances").GetArrayLength(), Is.EqualTo(0));
         Assert.That(json.GetProperty("note").GetString(), Does.Contain("LaunchTestInstance"));
@@ -375,71 +376,63 @@ public class TestInstanceLauncherTests
             Is.SupersetOf(new[] { "LaunchTestInstance", "StopTestInstance", "ListTestInstances" }));
 
         var parameters = typeof(AdminTools).GetMethod(nameof(AdminTools.McpServerControlTool))!.GetParameters().Select(p => p.Name).ToList();
-        Assert.That(parameters, Is.SupersetOf(new[] { "build", "mode", "includeTools", "pid" }));
+        Assert.That(parameters, Is.SupersetOf(new[] { "build", "toolset", "tools", "additionalTools", "pid" }));
+        Assert.That(parameters, Has.None.AnyOf("mode", "includeTools", "toolsets"));
         Assert.That(parameters.Last(), Is.EqualTo("cancellationToken"), "CancellationToken stays last");
     }
 
     [Test]
     public void BuildServerArguments_Toolsets_EmittedOnlyWhenNonBlank()
     {
-        var withToolsets = TestInstanceLauncher.BuildServerArguments("claude-lean", null, "git", "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
+        var lean = new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean);
+        var withToolsets = TestInstanceLauncher.BuildServerArguments(lean, "git", "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
         Assert.That(withToolsets, Does.Contain("--toolsets=git"));
 
         foreach (var blank in new string?[] { null, "", "   " })
         {
-            var args = TestInstanceLauncher.BuildServerArguments("claude-lean", null, blank, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
+            var args = TestInstanceLauncher.BuildServerArguments(lean, blank, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd").ToList();
             Assert.That(args.Any(arg => arg.StartsWith("--toolsets=", StringComparison.Ordinal)), Is.False, $"blank toolsets '{blank}' emits no flag");
         }
     }
 
     [Test]
-    public void ValidateToolSelection_UnknownNames_NameTheProblemAndTheCloseClass()
+    public void BuildServerArguments_ToolsetAndTools()
     {
-        var known = new FakeKnownToolClasses().Names;
+        static List<string> Args(TestInstanceSurfaceKind kind, string value) => TestInstanceLauncher
+            .BuildServerArguments(new TestInstanceSurface(kind, value), null, "C:\\repo\\RoslynSentinel.slnx", "C:\\wd")
+            .Where(arg => arg.StartsWith("--tool", StringComparison.Ordinal) || arg.StartsWith("--mode", StringComparison.Ordinal))
+            .ToList();
 
-        var typo = TestInstanceLauncher.ValidateToolSelection("GitTool", null, known);
-        Assert.That(typo, Does.Contain("'GitTool'").And.Contain("'GitTools'").And.Contain("not tool names"));
+        Assert.That(Args(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner), Is.EqualTo(new[] { "--toolset=planstep-runner" }));
+        Assert.That(Args(TestInstanceSurfaceKind.Tools, "ReadFile,GitTools"), Is.EqualTo(new[] { "--tools=ReadFile,GitTools" }));
+        Assert.That(Args(TestInstanceSurfaceKind.LegacyMode, "all"), Is.EqualTo(new[] { "--mode=all" }));
+    }
 
-        var toolName = TestInstanceLauncher.ValidateToolSelection("Git", null, known);
-        Assert.That(toolName, Does.Contain("'Git'").And.Contain("not tool names (Git)"));
+    [Test]
+    public void Launch_DefaultSurface_FollowsParent()
+    {
+        Assert.That(
+            TestInstanceSurface.ForLaunch(null, null, ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped, null),
+            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.PlanStepRunner)));
+        Assert.That(
+            TestInstanceSurface.ForLaunch(null, null, "all", ToolSurfaceSource.ModeAlias, "all"),
+            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.LegacyMode, "all")));
+        Assert.That(
+            TestInstanceSurface.ForLaunch(null, null, ToolSurfaceNames.Inline, ToolSurfaceSource.Inline, string.Empty),
+            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean)));
+        Assert.That(
+            TestInstanceSurface.ForLaunch(null, "ReadFile", ToolSurfaceNames.PlanStepRunner, ToolSurfaceSource.Shipped, null),
+            Is.EqualTo(new TestInstanceSurface(TestInstanceSurfaceKind.Tools, "ReadFile")));
     }
 
     [Test]
     public void ValidateToolSelection_ToolsetNames_AcceptedAndBlankEntryListRejected()
     {
-        var known = new FakeKnownToolClasses().Names;
-
-        // Toolset entries are tool, class or toolset names; the child server resolves them, so the launcher does not check them.
-        Assert.That(TestInstanceLauncher.ValidateToolSelection(null, "ReadFile,FileTools,claude-lean", known), Is.Null);
-        Assert.That(TestInstanceLauncher.ValidateToolSelection(null, "notASet", known), Is.Null);
-
-        var emptyNames = TestInstanceLauncher.ValidateToolSelection(null, " , ", known);
-        Assert.That(emptyNames, Does.Contain("toolsets").And.Contain("no name in it"));
-    }
-
-    [Test]
-    public void ValidateToolSelection_KnownClassesAndToolsets_Pass()
-    {
-        var known = new FakeKnownToolClasses().Names;
-
-        Assert.That(TestInstanceLauncher.ValidateToolSelection("GitTools", "GitRemoteTools,claude-lean", known), Is.Null);
-        Assert.That(TestInstanceLauncher.ValidateToolSelection("SentinelGitTools", null, known), Is.Null);
-        Assert.That(TestInstanceLauncher.ValidateToolSelection("symbolnavigationtools", null, known), Is.Null);
-        Assert.That(TestInstanceLauncher.ValidateToolSelection("GitTool", null, null), Is.Null, "a null registry skips the class-name check");
-    }
-
-    [Test]
-    public async Task LaunchAsync_UnknownIncludeTools_ThrowsInvalidArgumentBeforeReadingTheSolution()
-    {
-        var workspace = FakeWorkspaceManager.ReadWrite();
-        using var _ = workspace;
-        var launcher = new TestInstanceLauncher(workspace, TestEngines.BuildEngine(workspace), knownToolClasses: new FakeKnownToolClasses());
-
-        var ex = await Assert.ThrowsAsync<TestInstanceException>(async () =>
-            await launcher.LaunchAsync(TestInstanceBuildMode.Auto, "claude-lean", "GitTool", null, CancellationToken.None));
-
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(ex.Message, Does.Contain("'GitTool'").And.Contain("'GitTools'"));
+        // Entries are tool, class or toolset names; the child server resolves them, so the launcher does not check them.
+        Assert.That(TestInstanceLauncher.ValidateToolSelection("ReadFile,FileTools,claude-lean"), Is.Null);
+        Assert.That(TestInstanceLauncher.ValidateToolSelection("notASet"), Is.Null);
+        Assert.That(TestInstanceLauncher.ValidateToolSelection(null), Is.Null);
+        Assert.That(TestInstanceLauncher.ValidateToolSelection(" , "), Is.Not.Null);
     }
 
     // ---- end to end (real server) ----
@@ -467,7 +460,8 @@ public class TestInstanceLauncherTests
         int? pid = null;
         try
         {
-            var launched = await launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, "claude-lean", null, buildSource, CancellationToken.None);
+            var surface = new TestInstanceSurface(TestInstanceSurfaceKind.Toolset, ToolSurfaceNames.ClaudeLean);
+            var launched = await launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, surface, buildSource, CancellationToken.None);
             pid = launched.Pid;
             var stopHint = launched.Facts.OfType<TestInstanceHint>().Single();
             Assert.That(stopHint.Key, Is.EqualTo(TestInstanceHintKey.StopWhenDone));
@@ -596,13 +590,4 @@ public class TestInstanceLauncherTests
             .OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "RoslynSentinel.Server.Advanced.dll")))
             .FirstOrDefault();
     }
-}
-/// <summary>Stands in for the server's registry of tool-class names, so the launcher's class-name checks run without a server.</summary>
-internal sealed class FakeKnownToolClasses : IKnownToolClassNames
-{
-    public IReadOnlySet<string> Names
-    {
-        get;
-    } =
-        new HashSet<string>(new[] { "GitTools", "WorkspaceTools", "SymbolNavigationTools" }, StringComparer.OrdinalIgnoreCase);
 }

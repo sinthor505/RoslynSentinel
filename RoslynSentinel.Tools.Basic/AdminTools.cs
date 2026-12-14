@@ -43,7 +43,7 @@ public class AdminTools
 
     /// <param name="hostOptions">Supplies the effective --respawn value for the StopServer text; null (tests) means Auto.</param>
     /// <param name="testInstances">Owns the test-instance registry; null (tests) builds a private one.</param>
-    /// <param name="activeToolSurface">Supplies this server's --mode string, the default mode of a launched test instance; null means claude-lean.</param>
+    /// <param name="activeToolSurface">Supplies this server's toolset or --mode string, the default surface of a launched test instance; null means claude-lean.</param>
     /// <param name="gatedExit">Exits the process after StopServer's response is written (the outgoing-message filter drives it); null (tests, hosts without the filter) falls back to the blind-timer <see cref="ProcessExitScheduler"/>.</param>
     /// <param name="tabToolsetState">Persists the toolset set a StopServer restart starts with; null (not launched by the MCP launcher) makes toolsets/keepToolsets a no-op with a message.</param>
     /// <param name="toolsetService">Supplies the currently enabled toolsets for StopServer's keepToolsets=true; null means none.</param>
@@ -450,9 +450,9 @@ public class AdminTools
     /// </summary>
     // TODO: retire the string-returning wrapper once the tests assert the envelope (Phase 4.2)
     public async Task<string> ControlTestInstancesAsync(
-        McpServerControlOperation operation, TestInstanceBuildMode? build, string? mode, string? includeTools, int? pid, CancellationToken cancellationToken, string? toolsets = null)
+        McpServerControlOperation operation, TestInstanceBuildMode? build, string? toolset, string? tools, int? pid, CancellationToken cancellationToken, string? additionalTools = null)
     {
-        var result = await ControlTestInstancesResultAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets);
+        var result = await ControlTestInstancesResultAsync(operation, build, toolset, tools, pid, cancellationToken, additionalTools);
         return result.IsError
             ? TestInstanceError(result.ErrorData!)
             : System.Text.Json.JsonSerializer.Serialize(result.SuccessData, TestInstanceJson);
@@ -464,17 +464,21 @@ public class AdminTools
     /// (Facts readable by the marshaller); Stop and List succeed with the parsed JSON projection.
     /// </summary>
     public async Task<SentinelCallToolResult<object>> ControlTestInstancesResultAsync(
-        McpServerControlOperation operation, TestInstanceBuildMode? build, string? mode, string? includeTools, int? pid, CancellationToken cancellationToken, string? toolsets = null)
+        McpServerControlOperation operation, TestInstanceBuildMode? build, string? toolset, string? tools, int? pid, CancellationToken cancellationToken, string? additionalTools = null)
     {
         try
         {
             switch (operation)
             {
                 case McpServerControlOperation.LaunchTestInstance:
-                    var effectiveMode = !string.IsNullOrWhiteSpace(mode)
-                        ? mode.Trim()
-                        : string.IsNullOrWhiteSpace(_activeToolSurface?.ModeArg) ? "claude-lean" : _activeToolSurface!.ModeArg;
-                    var launched = await _testInstances.LaunchAsync(build ?? TestInstanceBuildMode.Auto, effectiveMode, includeTools, toolsets, cancellationToken);
+                    if (LaunchSurfaceRefusal(toolset, tools) is { } refusal)
+                    {
+                        return new SentinelCallToolResult<object> { IsError = true, ErrorData = refusal };
+                    }
+
+                    var surface = TestInstanceSurface.ForLaunch(toolset, tools, _activeToolSurface?.ToolsetName, _activeToolSurface?.Source, _activeToolSurface?.ModeArg);
+                    var launch = LaunchOverride ?? _testInstances.LaunchAsync;
+                    var launched = await launch(build ?? TestInstanceBuildMode.Auto, surface, additionalTools, cancellationToken);
                     return new SentinelCallToolResult<object> { IsError = false, SuccessData = launched };
 
                 case McpServerControlOperation.StopTestInstance:
@@ -510,6 +514,42 @@ public class AdminTools
             // Never leak the raw exception text or a stack trace: name the type only.
             return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details.") };
         }
+    }
+
+    /// <summary>Replaces <see cref="TestInstanceLauncher.LaunchAsync"/> in tests, which would otherwise start a server process.</summary>
+    internal Func<TestInstanceBuildMode, TestInstanceSurface, string?, CancellationToken, Task<LaunchedTestInstance>>? LaunchOverride { get; set; }
+
+    // The refusals a launch makes before the launcher runs: both surface arguments, or a name that is no shipped toolset.
+    private static ResultError? LaunchSurfaceRefusal(string? toolset, string? tools)
+    {
+        if (string.IsNullOrWhiteSpace(toolset))
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(tools))
+        {
+            return new ResultError(ToolErrorCode.InvalidArgument,
+                "Pass 'toolset' or 'tools', not both: 'toolset' names one shipped toolset, 'tools' lists tool or class names. Nothing was launched.");
+        }
+
+        var name = toolset.Trim();
+        if (ToolsetFileLoader.TryLoadShipped(name) is not null)
+        {
+            return null;
+        }
+
+        var shipped = ToolsetFileLoader.ShippedNames;
+        var closest = NameCandidates.Rank(name, shipped, candidate => candidate).Select(hit => hit.Item).ToList();
+        var message = $"'{name}' is not a shipped toolset name. Shipped toolsets: {string.Join(", ", shipped)}. "
+            + "Tool or class names go in 'tools'. Nothing was launched.";
+        if (closest.Count > 0)
+        {
+            message += $" Closest: {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"), ("toolset", closest[0]))}.";
+        }
+
+        return new ResultError(ToolErrorCode.InvalidArgument, message,
+            StructuredDetail: [new UnknownToolsetDetail(name, closest.Count > 0 ? closest : shipped)]);
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions ResultErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
@@ -570,11 +610,12 @@ public class AdminTools
      McpServerControlOperation operation,
      McpServerStopConfirmation? confirmServerStop = null,
      TestInstanceBuildMode? build = null,
-     string? mode = null,
-     [Description("Tool CLASS names (e.g. GitTools), not tool names (Git).")]
-     string? includeTools = null,
+     [Description("LaunchTestInstance: a shipped toolset name. Default: this server's.")]
+     string? toolset = null,
+     [Description("LaunchTestInstance, instead of toolset: comma-separated tool or class names, or *.")]
+     string? tools = null,
      [Description("Comma-separated tool, class or toolset names. LaunchTestInstance: the child's --toolsets. StopServer: added to the restarted server's enabled tools.")]
-     string? toolsets = null,
+     string? additionalTools = null,
      [Description("StopServer: false = restart from the configured --toolsets, not the current ones.")]
      bool keepToolsets = true,
      int? pid = null,
@@ -583,7 +624,7 @@ public class AdminTools
     {
         if (operation is McpServerControlOperation.LaunchTestInstance or McpServerControlOperation.StopTestInstance or McpServerControlOperation.ListTestInstances)
         {
-            return await ControlTestInstancesResultAsync(operation, build, mode, includeTools, pid, cancellationToken, toolsets: toolsets);
+            return await ControlTestInstancesResultAsync(operation, build, toolset, tools, pid, cancellationToken, additionalTools: additionalTools);
         }
 
         // Children are killed before the exit so a stopped server never leaves test instances behind. requestContext is
@@ -593,9 +634,9 @@ public class AdminTools
         // the one answered with this call's own response; if it ever became task-augmented the response would be a task
         // handle for that id and the gate's fallback timer would end the process instead.
         IReadOnlyList<string> added = Array.Empty<string>();
-        if (operation == McpServerControlOperation.StopServer && !string.IsNullOrWhiteSpace(toolsets))
+        if (operation == McpServerControlOperation.StopServer && !string.IsNullOrWhiteSpace(additionalTools))
         {
-            added = toolsets.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
+            added = additionalTools.Split(',').Select(name => name.Trim()).Where(name => name.Length > 0).ToList();
             try
             {
                 // Checked before the stop so an unknown name stops nothing; the saved state holds the resolved tool names.
@@ -709,7 +750,7 @@ public class AdminTools
         {
             if (!keepToolsets || added.Count > 0)
             {
-                return "toolsets/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
+                return "additionalTools/keepToolsets had no effect: this server has no --tab-state-dir (not started by the MCP launcher).";
             }
 
             if (toolsetService?.GetRuntimeDelta() is not { } unsaved || unsaved.Enabled.Count + unsaved.Disabled.Count == 0)
