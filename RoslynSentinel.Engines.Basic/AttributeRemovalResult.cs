@@ -16,4 +16,8 @@ public sealed record AttributeRemovalResult(DocumentEditResult Edit, IReadOnlyLi
     /// <summary><see cref="IOperationResult.Status"/>: the status of <see cref="Edit"/>. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => Edit.Status;
+
+    /// <summary><see cref="IOperationResult.Code"/>: the code of <see cref="Edit"/>. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Code => Edit.Code;
 }
