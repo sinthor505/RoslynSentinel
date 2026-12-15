@@ -632,6 +632,7 @@ public class WorkspaceReadNavigationService
         bool includeTests = true,
         string? containingType = null,
         string? fileGlob = null,
+        bool stopAtMaxItems = false,
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -722,6 +723,12 @@ public class WorkspaceReadNavigationService
                     if (maxItems is null || entries.Count < maxItems.Value)
                     {
                         entries.Add(new SolutionSymbolEntry(filePath, item.Kind, item.Name, item.Container, item.StartLine, item.EndLine, OutlineWalker.NamespaceDocCommentId(itemNode), item.Signature, item.ContextSnippet));
+                        // Intentional deviation (stopAtMaxItems): a caller that only needs "is there a hit" skips counting the rest
+                        // of the solution, so no total and no truncation note is produced.
+                        if (stopAtMaxItems && entries.Count >= maxItems)
+                        {
+                            return new SymbolListResult(entries, Summary: null);
+                        }
                     }
                 }
             }

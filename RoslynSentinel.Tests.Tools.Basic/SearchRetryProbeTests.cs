@@ -196,4 +196,24 @@ public class SearchRetryProbeTests
         var zeroBudget = await new SearchRetryProbe(readNav, symbolNavigation, manager, TimeSpan.Zero).ProbeAsync(request, CancellationToken.None);
         Assert.That(zeroBudget, Is.Empty);
     }
+
+    [Test]
+    [Category("MessageTextSubject")] // retries are only carried as call text in the message
+    public async Task Search_ClassMode_WithMisplacedContextLines_ListsTheSameCallWithoutThemAsAVerifiedRetry()
+    {
+        using var h = await CreateHarnessAsync();
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search primary retry minus misplaced parameter regression",
+            SearchMode.@class,
+            query: "SearchModeProbeImpl",
+            contextLines: 3);
+
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        var message = result.ErrorData!.Message;
+        var start = message.IndexOf(VerifiedRetriesMarker, StringComparison.Ordinal);
+        Assert.That(start, Is.GreaterThanOrEqualTo(0), "the message must list verified retries");
+        Assert.That(message[start..], Does.Match(@"Search\([^)]*mode: class[^)]*\) -> \S+:\d+"),
+            "the same call without contextLines must be listed with its file:line");
+    }
 }

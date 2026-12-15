@@ -20,7 +20,8 @@ public sealed class SearchRetryProbe
 {
     private const int MaxCandidates = 4;
     private const string ProbeReason = "Search failure probe retry";
-    private static readonly TimeSpan DefaultBudget = TimeSpan.FromMilliseconds(1000);
+    // 2000 ms: a miss in a kind candidate still scans the whole solution (failure path only).
+    private static readonly TimeSpan DefaultBudget = TimeSpan.FromMilliseconds(2000);
 
     // Sibling declaration kinds: a type-kind request tries the other type kinds, a member-kind request the other member kinds.
     private static readonly SearchMode[] TypeKinds = [SearchMode.@class, SearchMode.@interface, SearchMode.@struct, SearchMode.record, SearchMode.@enum];
@@ -94,7 +95,13 @@ public sealed class SearchRetryProbe
             return candidates;
         }
 
-        var seen = new HashSet<(SearchMode, string?, string?, string?, string?, string?)> { Key(request) };
+        // Key ignores the misplaced parameters, so seeding it for a misplaced-parameter request would drop candidate (A)
+        // (the same call minus those parameters) as a duplicate; only the zero-match request is known to return nothing.
+        var seen = new HashSet<(SearchMode, string?, string?, string?, string?, string?)>();
+        if (request.MisplacedParameters.Count == 0)
+        {
+            seen.Add(Key(request));
+        }
         void Add(SearchProbeRequest candidate)
         {
             candidate = Normalize(candidate);
@@ -240,7 +247,7 @@ public sealed class SearchRetryProbe
                 case SearchMode.attribute:
                     return null;
                 default:
-                    var listed = await _navigation.ListAll(reason, ToListAllKind(candidate.Mode), candidate.ProjectName, candidate.Query, exactMatch: true, maxItems: 1, includeTests: false, containingType: candidate.ContainerName, fileGlob: candidate.FileGlob, cancellationToken: token);
+                    var listed = await _navigation.ListAll(reason, ToListAllKind(candidate.Mode), candidate.ProjectName, candidate.Query, exactMatch: true, maxItems: 1, includeTests: false, containingType: candidate.ContainerName, fileGlob: candidate.FileGlob, stopAtMaxItems: true, cancellationToken: token);
                     return listed is SymbolListResult { Symbols: [var entry, ..] } ? Format(entry.FilePath.Absolute, entry.StartLine) : null;
             }
         }
