@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Run the PowerShell script and hook tests - resolved (2026-12-15)
+
+Run the PowerShell script and hook tests (2026-12-14) - add `scripts/Invoke-ScriptTests.ps1` over all `*.Tests.ps1` files and give it its own row in the nightly; effort M - [finding W4, Decisions](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: Invoke-ScriptTests.ps1 runs all 35 *.Tests.ps1 (exit 0, 898 s locally; exit 1 on a deliberately failing copy, Invoke-ScriptTests.Tests.ps1); own nightly row (last-script-tests.json, nightly.log, SessionStart line); stale usage-hooks test fixed; commit following 5c70095fb
+
 ## Comment and build-warning hygiene - resolved (2026-12-14)
 
 Comment and build-warning hygiene (2026-12-14) - two stale or misplaced comments, stale line citations in tests, an unbaselined CA2016; effort S - [finding W4](findings/finding_inbox_triage_2026-12-14.md)
