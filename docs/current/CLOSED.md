@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## TypeConsumers latency - resolved (2026-12-15)
+
+TypeConsumers latency (2026-12-14) - 22 s warm after the parallel scan; measure before changing (server GC is a hypothesis); effort S - [finding W5](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: 9def9e869: server GC measured 24.6 s to 8.2 s cold and 25 s to 5.3 s warm (finding W5 closing evidence); ServerGarbageCollection=true in Server.Advanced.csproj
+
 ## Run the PowerShell script and hook tests - resolved (2026-12-15)
 
 Run the PowerShell script and hook tests (2026-12-14) - add `scripts/Invoke-ScriptTests.ps1` over all `*.Tests.ps1` files and give it its own row in the nightly; effort M - [finding W4, Decisions](findings/finding_inbox_triage_2026-12-14.md)
