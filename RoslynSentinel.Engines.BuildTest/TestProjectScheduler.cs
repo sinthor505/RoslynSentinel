@@ -25,5 +25,5 @@ internal static class TestProjectScheduler
 
         // The async wrapper turns a synchronous throw into a faulted task, so the runs already started are still awaited.
         return await Task.WhenAll(items.Select(async item => await runOne(item, cancellationToken)).ToArray());
-    } // TODO: implement (Step 5)
+    }
 }

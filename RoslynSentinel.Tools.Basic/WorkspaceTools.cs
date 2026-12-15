@@ -267,21 +267,21 @@ public class WorkspaceTools
     [Description(ToolParams.RunTestDescription)]
     public Task<SentinelCallToolResult<object>> RunTestTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
-        [Description("solution (default) runs every test project one after another; project runs only the project named in scopeName; file is not supported.")] ToolScope scope = ToolScope.solution,
-        // TODO: the example names a project that does not exist (it is Tests.Engines.Basic); changing it moves tool-surface goldens.
-        [Description("Project name (for example RoslynSentinel.Tests.Basic) when scope=project; not a parameter called projectName.")] string? scopeName = null,
-        [Description("Passed to `dotnet test --filter`. With scope=solution it still builds every test project (about 1.5 minutes); prefer scope=project with scopeName.")] string? filter = null,
+        [Description("solution (default) runs every test project, all at once; project runs only the project named in scopeName; file is not supported.")] ToolScope scope = ToolScope.solution,
+        [Description("Project name when scope=project; not a parameter called projectName.")] string? scopeName = null,
+        [Description("Passed to `dotnet test --filter`. With scope=solution it still builds the whole solution; prefer scope=project with scopeName.")] string? filter = null,
         [Description(ToolParams.RunTestSuite)] TestSuite suite = TestSuite.fast,
         TestResultsFilter resultsType = TestResultsFilter.failed,
         [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxDetails = 50,
-        [Description("Seconds per test project (default 600); a project over it is terminated and the result is marked incomplete.")] int timeoutSeconds = 600,
+        [Description("Seconds for the build and for each test project (default 600); one over it is terminated and the result is marked incomplete.")] int timeoutSeconds = 600,
         [Description("true = failed tests named only, no messages or stacks.")] bool summary = false,
         [Description(ToolParams.UseScratchDir)] bool useScratchDir = false,
         [Description("true = keep failed tests' Output and the stdout/stderr tails. Default false: compact digest.")] bool includeOutput = false,
         [Description("Extra env vars for the test process (name -> value).")] Dictionary<string, string>? environment = null,
         [Description(ToolParams.RepoPath)] string? repoPath = null,
+        [Description("true = run the test projects one at a time. Default false: all at once.")] bool sequential = false,
         CancellationToken cancellationToken = default)
-        => ToolCall.RunAsync("RunTest", _logger, () => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, cancellationToken));
+        => ToolCall.RunAsync("RunTest", _logger, () => _buildTest.RunTest(reason, scope, scopeName, filter, suite, resultsType, maxDetails, timeoutSeconds, summary, useScratchDir, includeOutput, environment, repoPath, sequential, cancellationToken));
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: none of projectName/docCommentId/symbolName/line/column is
     // individually required -> the tool needs exactly one full resolution strategy: (projectName +
     // docCommentId), or symbolName (optionally with contextSnippet/lineBefore/lineAfter), or

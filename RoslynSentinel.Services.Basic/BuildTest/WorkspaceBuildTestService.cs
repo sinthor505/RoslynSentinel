@@ -432,7 +432,7 @@ public class WorkspaceBuildTestService
     public async Task<object> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
         string? scopeName = null, string? filter = null, TestSuite suite = TestSuite.fast, TestResultsFilter resultsType = TestResultsFilter.failed,
         int maxDetails = 50, int timeoutSeconds = 600, bool summary = false, bool useScratchDir = false, bool includeOutput = false,
-        Dictionary<string, string>? environment = null, string? repoPath = null,
+        Dictionary<string, string>? environment = null, string? repoPath = null, bool sequential = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -445,7 +445,7 @@ public class WorkspaceBuildTestService
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);
 
-            var testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, cancellationToken: cancellationToken);
+            var testRunResult = await _testRunEngine.RunAsync(scope, scopeName, filter, resultsType, maxDetails, timeoutSeconds, summary, environment: environment, suite: suite, repoRoot: worktreeRoot, sequential: sequential, cancellationToken: cancellationToken);
 
             testRunResult = testRunResult with { Suite = suite, WorktreeCommit = worktreeRoot is null ? null : RepoWorktrees.ReadHeadCommit(worktreeRoot) };
 
