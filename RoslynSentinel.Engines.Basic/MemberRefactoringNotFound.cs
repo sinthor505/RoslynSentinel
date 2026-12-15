@@ -8,6 +8,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -207,6 +208,36 @@ public static class MemberRefactoringNotFound
     /// </summary>
     public static string BatchMessage(int index, string wanted, string kindLabel, string paramName, IEnumerable<string> declaredNames, string filePath)
         => $"batchEdits[{index}] ({wanted}): " + DeclarationMessage(kindLabel, wanted, $"batchEdits[{index}].{paramName}", declaredNames, filePath);
+
+    /// <summary>The typed-fact twin of <see cref="DeclarationMessage"/>: the text of a file-wide declaration miss with the facts it was built from.</summary>
+    /// <param name="kindLabel">The kind of declaration looked up, for example "method".</param>
+    /// <param name="wanted">The name the caller asked for.</param>
+    /// <param name="paramName">The parameter a retry should set.</param>
+    /// <param name="declaredNames">The names declared in the file.</param>
+    /// <param name="filePath">The file the lookup searched.</param>
+    /// <returns>The message and its facts.</returns>
+    public static DeclarationNotFoundText DeclarationDetail(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath)
+    {
+        var names = Distinct(declaredNames);
+        var text = names.Count == 0
+            ? DeclarationNotFound.DescribeNoneDeclared(kindLabel, filePath)
+            : DeclarationNotFound.Describe(kindLabel, paramName, wanted, names, filePath);
+        return new DeclarationNotFoundText($"{Capitalize(kindLabel)} '{wanted}' was not found in '{filePath}'. {text.Message}", text.Facts);
+    }
+
+    /// <summary>The typed-fact twin of <see cref="BatchMessage"/>: the item index and name, then the declaration miss with its facts.</summary>
+    /// <param name="index">The batch item index.</param>
+    /// <param name="wanted">The name the caller asked for.</param>
+    /// <param name="kindLabel">The kind of declaration looked up, for example "declaration".</param>
+    /// <param name="paramName">The bare retry parameter name, rendered as batchEdits[index].paramName.</param>
+    /// <param name="declaredNames">The names declared in the file.</param>
+    /// <param name="filePath">The file the lookup searched.</param>
+    /// <returns>The message and its facts.</returns>
+    public static DeclarationNotFoundText BatchDetail(int index, string wanted, string kindLabel, string paramName, IEnumerable<string> declaredNames, string filePath)
+    {
+        var detail = DeclarationDetail(kindLabel, wanted, $"batchEdits[{index}].{paramName}", declaredNames, filePath);
+        return new DeclarationNotFoundText($"batchEdits[{index}] ({wanted}): " + detail.Message, detail.Facts);
+    }
 
     /// <summary>
     /// Result message for RemoveModifier when the target does not carry <paramref name="modifier"/>: the modifiers it does carry, with a
