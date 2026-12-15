@@ -356,8 +356,8 @@ public class CoreRefactoringService
             }
         }
 
-        // A kept entry with a name may be a rename: renames run first, on the committed solution, and the planner then works on the renamed one.
-        var target = parameters.Any(p => p.OriginalIndex is not null && !string.IsNullOrWhiteSpace(p.Name))
+        // A kept entry with a name may be a rename, and one with a type may be a retype: either way the target is resolved here, so RefuseTypeChange also covers primary constructors (which have no targetShape below).
+        var target = parameters.Any(p => p.OriginalIndex is not null && (!string.IsNullOrWhiteSpace(p.Name) || !string.IsNullOrWhiteSpace(p.Type)))
             ? await _signatureEditEngine.ResolveChangeSignatureTargetAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, containerName, signatureEntry, cancellationToken)
             : null;
         ParameterRenameStageResult? renameStage = null;
@@ -408,7 +408,6 @@ public class CoreRefactoringService
         }
         else
         {
-            // TODO: a primary constructor has no shape here, so a retyped entry without a name is silently dropped for it.
             // Read before ValidateAndApplyAsync writes: after an apply the committed declaration already has the new parameter list.
             targetShape = await _signatureEditEngine.GetChangeSignatureTargetShapeAsync(resolvedFilePath, methodName, contextSnippet, lineBefore, lineAfter, cancellationToken, containerName: containerName, signatureEntry: signatureEntry);
             // Nothing is written yet: the engine only computed the change set, so a refusal here leaves every file as it was (dry run and apply alike).

@@ -101,6 +101,37 @@ public sealed class ChangeSignatureRenameToolTests
     [Test]
     [Category("AdvancedRefactoringTools")] // sentinel:auto-category
     [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
+    public async Task RetypedUnnamedEntry_OnPrimaryConstructor_IsRefused()
+    {
+        var source = Lines("public record Person(string Name)", "{", "}");
+        using var workspace = InMemoryWorkspace.Create(("Person.cs", source));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int") });
+
+        Assert.That(result.IsError, Is.True);
+        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        Assert.That(workspace.ReadText("Person.cs"), Is.EqualTo(source));
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
+    public async Task UnnamedEntryRestatingCurrentType_OnPrimaryConstructor_Applies()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Person.cs", Lines("public record Person(string Name, int Age)", "{", "}")));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string") });
+
+        Assert.That(result.IsError, Is.False);
+        Assert.That(await CompilationErrorIdsAsync(workspace), Is.Empty);
+        Assert.That(workspace.ReadText("Person.cs"), Is.EqualTo(Lines("public record Person(int Age, string Name)", "{", "}")));
+    }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")] // sentinel:auto-category
+    [Category("ChangeSignatureParameterInput")] // sentinel:auto-category
     public async Task RenameOnly_KeepWrapper_IsRefused()
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
