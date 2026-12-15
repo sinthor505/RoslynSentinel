@@ -409,6 +409,19 @@ Pairs: 2 with 4; 3 with 5; the Step 8 tests with Step 9. The lanes edit, the dis
 - Defaults: the assertions state the ideal class; a limit class changes the assertion and this plan together.
 - Effort: M
 
+Observed 2026-12-14 (`RunTestRerunAdapterProbeTests`, adapter 6.4.0, 5 passed):
+- `FILTER-OK`: every shape's term selected and executed its failures, alone and composed with
+  `(TestCategory!=OutOfProcess)&(...)`, including the method term for a `TestName = "Duplicate"` override.
+- `EXPLICIT-SKIPPED`: no `[Explicit]` test or case ran under any method or class term; no extra category clause needed.
+- `ID-STABLE`: `testId`, `testName` and class name equal across runs.
+- `CRASH-IS-RUNERROR`, not reliably: when the testhost had 5 s to report before `FailFast`, the marker named the
+  crashing test (hung is set, so `RunError`). Without the delay the marker named the test BEFORE the crash and the TRX
+  had no failed row, and a crash in the only test printed no marker ("All tests finished running"). Every crash run
+  printed "The active test run was aborted" and "Test Run Aborted.".
+- Changes for later steps: Specification (a) needs none. Step 8 should still not rerun a project whose full stdout or
+  stderr contains "The active test run was aborted" (the marker is timing-dependent; check the full streams, because a
+  long crash stack can push the line out of the 'tails'). Set that as a flag in `RunOneProjectAsync`.
+
 ### Step 3 - Rerun logic and TRX class names
 - Files: `Engines.Basic/TestRerun.cs`, `TestRunEngine.cs` (`ParseTrx`).
 - Depends on: 1, 2
