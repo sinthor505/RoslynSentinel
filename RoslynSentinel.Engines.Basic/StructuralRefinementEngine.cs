@@ -57,7 +57,8 @@ public class StructuralRefinementEngine
             primaryType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(topLevelTypes.Where(t => t.Identifier.Text == targetTypeName).ToList(), "Type", targetTypeName);
             if (primaryType == null)
             {
-                var message = MemberRefactoringNotFound.DeclarationMessage("top-level type", targetTypeName, nameof(targetTypeName), topLevelTypes.Select(t => t.Identifier.Text), filePath.ToString());
+                var detail = MemberRefactoringNotFound.DeclarationDetail("top-level type", targetTypeName, nameof(targetTypeName), topLevelTypes.Select(t => t.Identifier.Text), filePath.ToString());
+                var message = detail.Message;
                 if (topLevelTypes.Count > 0)
                 {
                     message += $" Top-level types declared in '{filePath}': {string.Join(", ", topLevelTypes.Select(t => t.Identifier.Text))}.";
@@ -69,7 +70,7 @@ public class StructuralRefinementEngine
                     message += $" '{targetTypeName}' is declared in '{filePath}' only as a nested type; this tool syncs the file name with a top-level type.";
                 }
 
-                throw new ToolNotFoundException(message, MissingTargetKinds.Type, targetTypeName);
+                throw new ToolNotFoundException(message, MissingTargetKinds.Type, targetTypeName) { Facts = detail.Facts };
             }
         }
         else

@@ -222,9 +222,10 @@ public class SemanticRefactoringEngine
 
         if (propNode == null)
         {
-            var propertyMessage = MemberRefactoringNotFound.DeclarationMessage("property", propertyName, nameof(propertyName), classNode.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString())
+            var propertyDetail = MemberRefactoringNotFound.DeclarationDetail("property", propertyName, nameof(propertyName), classNode.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString());
+            var propertyMessage = propertyDetail.Message
                                   + $" Only the properties declared directly in class '{className}' were searched.";
-            throw new ToolNotFoundException(propertyMessage, MissingTargetKinds.Property, propertyName);
+            throw new ToolNotFoundException(propertyMessage, MissingTargetKinds.Property, propertyName) { Facts = propertyDetail.Facts };
         }
 
         var getter = SyntaxFactory.MethodDeclaration(propNode.Type, $"Get{propertyName}")
