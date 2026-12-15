@@ -488,13 +488,15 @@ public class GitHunkParserTests
     }
 
     [Test]
-    public void SelectLines_MixedHunkRangeEndsOnFirstAddedLine_TakesRemovedLinesAndOneAddedLine()
+    public void SelectLines_MixedHunkCutTakingMoreRemovedThanAdded_IsUnsupported()
     {
         var diff = GitHunkParser.Parse(FileHeader + MixedTwoThree);
 
-        var patch = GitHunkParser.BuildPatch(diff, GitHunkParser.SelectLines(diff, 1, 3));
+        var selection = GitHunkParser.SelectLines(diff, 1, 3);
 
-        Assert.That(patch, Is.EqualTo(FileHeader + "@@ -3,2 +3,1 @@\n-a\n-b\n+x\n"));
+        Assert.That(selection.WholeHunks, Is.Empty);
+        Assert.That(selection.SubHunks, Is.Empty);
+        Assert.That(selection.Unsupported.Select(h => h.Index), Is.EqualTo(new[] { 1 }));
     }
 
     [Test]

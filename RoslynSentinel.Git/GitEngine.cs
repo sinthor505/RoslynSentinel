@@ -1725,9 +1725,25 @@ public class GitEngine : IGitOperations
                 var (start, end) = HunkSpan(h);
                 return $"Hunk {h.Index} spans lines {SpanText(start, end)} but only partly lies in {SpanText(from, to)}.";
             });
-            var unsupportedIds = string.Join(", ", picked.Unsupported.Select(h => h.Index));
+            var overRemoving = new List<string>();
+            var shapeRefused = new List<GitHunk>();
+            foreach (var u in picked.Unsupported)
+            {
+                if (GitHunkParser.IsOverRemovingCut(u, from, to, out var addedInRange))
+                    overRemoving.Add($"Hunk {u.Index} has {u.OldCount} removed lines but only {addedInRange} of its added lines lie in range.");
+                else
+                    shapeRefused.Add(u);
+            }
+            var causes = new List<string>();
+            if (overRemoving.Count > 0)
+                causes.Add($"{string.Join(' ', overRemoving)} Cutting it there would delete removed lines that no kept added line replaces, so it cannot be cut at that range.");
+            if (shapeRefused.Count > 0)
+            {
+                var shapeIds = string.Join(", ", shapeRefused.Select(u => u.Index));
+                causes.Add($"The body of hunk {shapeIds} is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range.");
+            }
             return new GitHunkRefusal(GitErrorCodes.HunkSelection,
-                $"{string.Join(' ', parts)} The body of hunk {unsupportedIds} is not a run of removed lines followed by a run of added lines (or its cut would join text onto a final line without a newline), so it cannot be cut at that range. " +
+                $"{string.Join(' ', parts)} {string.Join(' ', causes)} " +
                 $"Widen the range to {SpanText(lo, hi)} to take the whole hunk, pass hunkIds, or stage the whole file. {DescribeHunkSpans(diff)} Nothing was staged. {GitMessages.HunkSelectionForm}",
                 null,
                 [new GitHint(GitHintKey.HunkCutUnsupported) { Path = path }]);

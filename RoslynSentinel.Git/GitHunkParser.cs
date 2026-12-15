@@ -126,7 +126,7 @@ internal static class GitHunkParser
     /// Splits the new-file line range [from, to] into whole hunks, sub-hunks and unsupported hunks. A hunk wholly inside
     /// the range is whole (same rule as <see cref="SelectByNewLineRange"/>). A hunk that only overlaps the range is cut
     /// to its in-range '+' lines: a pure insertion keeps just the run; a mixed hunk ('-' lines then '+' lines) takes its
-    /// '-' lines only when the range covers its first '+' line (see SliceHunk). Hunks whose body is not exactly that
+    /// '-' lines only when the range covers its first '+' line and keeps at least as many '+' lines as '-' lines (see SliceHunk). Hunks whose body is not exactly that
     /// shape, or that cannot be cut safely, are returned in <see cref="GitLineSelectionResult.Unsupported"/>.
     /// </summary>
     public static GitLineSelectionResult SelectLines(GitFileDiff diff, int from, int to)
@@ -152,7 +152,7 @@ internal static class GitHunkParser
     //
     // '-' lines have no new-file line number, so the range selects '-' lines by one deterministic rule: the '-' block is taken (deleted
     // in the staged patch) if and only if the range includes the hunk's FIRST '+' line (new line NewStart). That gives two shapes:
-    //  (a) '-' block taken: the sub-hunk keeps all '-' lines and a PREFIX of the '+' lines (a longer cut would be a whole hunk).
+    //  (a) '-' block taken: the sub-hunk keeps all '-' lines and a PREFIX of the '+' lines (a longer cut would be a whole hunk), and only when that prefix is at least as long as the '-' block: a shorter one would delete lines another edit keeps, so it is refused.
     //  (b) '-' block not taken: the '-' lines stay unstaged (they become context) and the kept '+' run becomes a PURE INSERTION placed
     //      after the last old line of the unselected block. Like `git add -p` splitting a hunk: an unselected '-' turns into context.
     private static GitHunk? SliceHunk(GitHunk hunk, int from, int to)
@@ -194,6 +194,9 @@ internal static class GitHunkParser
         var keptCount = lastKept - firstKept + 1;
         var newStart = hunk.NewStart + firstKept;
         var takeMinus = minus.Count > 0 && firstKept == 0;
+        // Shape (a) deletes every '-' line, so it must keep at least as many '+' lines; fewer would delete lines another edit keeps.
+        if (takeMinus && minus.Count > keptCount)
+            return null;
         // Shape (b) inserts after an old line; if that line has no trailing newline (old-side marker), the inserted text would be glued
         // onto it, so that cut is refused rather than staged corrupt.
         if (minus.Count > 0 && !takeMinus && oldMarker != null)
@@ -216,6 +219,20 @@ internal static class GitHunkParser
             sb.Append(text, nm.Start, nm.Length);
 
         return new GitHunk(hunk.Index, oldStart, oldCount, newStart, keptCount, hunk.Header, sb.ToString());
+    }
+
+    /// <summary>
+    /// True when cutting the hunk to [from, to] is the over-removing cut that <see cref="SliceHunk"/> refuses: the range covers
+    /// the hunk's first '+' line (so its '-' block would be taken) but keeps fewer '+' lines than the hunk has '-' lines.
+    /// <paramref name="addedInRange"/> is the number of '+' lines such a cut keeps. Used by GitEngine to name that cause.
+    /// </summary>
+    internal static bool IsOverRemovingCut(GitHunk hunk, int from, int to, out int addedInRange)
+    {
+        addedInRange = 0;
+        if (hunk.OldCount == 0 || from > hunk.NewStart || to < hunk.NewStart)
+            return false;
+        addedInRange = Math.Min(to - hunk.NewStart, hunk.NewCount - 1) + 1;
+        return hunk.OldCount > addedInRange;
     }
 
     // Rewrites only the new-start number of a hunk's first line, so the body stays byte-exact.
