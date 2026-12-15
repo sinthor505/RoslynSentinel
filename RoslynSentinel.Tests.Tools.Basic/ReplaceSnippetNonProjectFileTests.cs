@@ -4,6 +4,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
@@ -30,9 +32,19 @@ public class ReplaceSnippetNonProjectFileTests
         }
     }
 
-    private static async Task<Harness> CreateHarnessAsync(string notesText)
+    private const string CodeText = "namespace Loose;\r\n\r\npublic class Orphan\r\n{\r\n    public int Value => 1;\r\n}\r\n";
+
+    private static void WriteUnderRoot(TestSolutionFixture fixture, string relativePath, string content)
+    {
+        var path = Path.Combine(fixture.SolutionDirectory, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+    }
+
+    private static async Task<Harness> CreateHarnessAsync(string notesText, Action<TestSolutionFixture>? beforeLoad = null)
     {
         var fixture = new TestSolutionFixture();
+        beforeLoad?.Invoke(fixture);
         var manager = TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
         // 120 s load timeout: the 30 s default flakes under full/parallel runs (punchlist F1).
         await manager.LoadSolutionAsync(fixture.SolutionPath, null, TestSolutionFixture.LoadTimeout);
@@ -148,6 +160,74 @@ public class ReplaceSnippetNonProjectFileTests
         {
             outsideDir.Delete(recursive: true);
         }
+    }
+
+    private static bool IsNotCompileCheckedWarning(OtherDataItem item)
+        => item.Source == ValidationEngine.UncheckedFindingSource && item.Severity == FindingSeverity.Warning;
+
+    [Test]
+    public async Task ReplaceSnippet_CsOutsideEveryProject_AppliesAndWarnsNotCompileCheckedAsync()
+    {
+        using var h = await CreateHarnessAsync("notes\n", fixture => WriteUnderRoot(fixture, "loose/Orphan.cs", CodeText));
+        var orphan = Path.Combine(h.Fixture.SolutionDirectory, "loose", "Orphan.cs");
+
+        var validate = await h.Tools.ReplaceSnippetTool(reason: "validate an orphan cs edit", ProposedChangeAction.validate, filePath: orphan, oldContent: "=> 1", newContent: "=> 2");
+        var apply = await h.Tools.ReplaceSnippetTool(reason: "edit an orphan cs file", ProposedChangeAction.apply, filePath: orphan, oldContent: "=> 1", newContent: "=> 2");
+
+        Assert.That(validate.IsError, Is.False, validate.ErrorData?.Message);
+        Assert.That(validate.SuccessData!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(apply.IsError, Is.False, apply.ErrorData?.Message);
+        Assert.That(apply.SuccessData!.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(await File.ReadAllTextAsync(orphan), Does.Contain("=> 2"));
+    }
+
+    [Test]
+    public async Task ReplaceRange_CsOutsideEveryProject_AppliesAndWarnsNotCompileCheckedAsync()
+    {
+        using var h = await CreateHarnessAsync("notes\n", fixture => WriteUnderRoot(fixture, "loose/Orphan.cs", CodeText));
+        var orphan = Path.Combine(h.Fixture.SolutionDirectory, "loose", "Orphan.cs");
+
+        var result = await h.Tools.ReplaceRangeTool(reason: "replace a range in an orphan cs", filePath: orphan, firstLineText: "public int Value => 1;", lastLineText: "public int Value => 1;", newContent: "    public int Value => 2;");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.ReplacementResult!.OtherData!.Count(IsNotCompileCheckedWarning), Is.EqualTo(1));
+        Assert.That(await File.ReadAllTextAsync(orphan), Does.Contain("=> 2"));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_CsRemovedFromCompileInsideProjectFolder_IsRefusedAsync()
+    {
+        using var h = await CreateHarnessAsync("notes\n", fixture =>
+        {
+            var project = Path.Combine(fixture.SolutionDirectory, "ContosoOrders.Core", "ContosoOrders.Core.csproj");
+            File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>", "<ItemGroup><Compile Remove=\"Legacy/**\" /></ItemGroup></Project>"));
+            WriteUnderRoot(fixture, "ContosoOrders.Core/Legacy/Excluded.cs", CodeText);
+        });
+        var excluded = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Core", "Legacy", "Excluded.cs");
+
+        var result = await h.Tools.ReplaceSnippetTool(reason: "edit an excluded cs file", ProposedChangeAction.apply, filePath: excluded, oldContent: "=> 1", newContent: "=> 2");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(await File.ReadAllTextAsync(excluded), Is.EqualTo(CodeText));
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_CsOfProjectThatFailedToLoad_IsRefusedAsStaleAsync()
+    {
+        using var h = await CreateHarnessAsync("notes\n", fixture =>
+        {
+            WriteUnderRoot(fixture, "ContosoOrders.Tests/PartialLoadProbe.cs", CodeText);
+            WriteUnderRoot(fixture, "ContosoOrders.Tests/ContosoOrders.Tests.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n");
+        });
+        var probe = Path.Combine(h.Fixture.SolutionDirectory, "ContosoOrders.Tests", "PartialLoadProbe.cs");
+        Assert.That(h.Manager.ReloadFailure, Is.Not.Null, "precondition: the broken project must record a load failure");
+
+        var result = await h.Tools.ReplaceSnippetTool(reason: "edit a file of a failed project", ProposedChangeAction.apply, filePath: probe, oldContent: "=> 1", newContent: "=> 2");
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WorkspaceStale));
+        Assert.That(await File.ReadAllTextAsync(probe), Is.EqualTo(CodeText));
     }
 
     [Test]

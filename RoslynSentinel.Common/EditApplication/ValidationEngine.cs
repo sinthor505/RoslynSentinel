@@ -315,13 +315,18 @@ public class ValidationEngine
     public const string UncheckedFindingSource = "CompileCheck";
 
     /// <summary>
-    /// The .cs paths among <paramref name="paths"/> that validation skips: <paramref name="solution"/> has no document for them
-    /// and no project directory contains them, so there is no compilation to check them against.
+    /// The .cs and .csx paths among <paramref name="paths"/> that validation skips: <paramref name="solution"/> has no document
+    /// for them and, for .cs, no project directory contains them (.csx is never compiled), so there is no compilation to check them against.
     /// </summary>
     public static IReadOnlyList<FilePathWrapper> FindUncheckedPaths(Solution solution, IEnumerable<FilePathWrapper> paths)
-        => paths.Where(path => string.Equals(Path.GetExtension((string)path), ".cs", StringComparison.OrdinalIgnoreCase)
-                && solution.GetDocumentIdsWithFilePath(path).IsEmpty
-                && SolutionProjectLocator.FindContainingProject(solution, path) == null)
+        => paths.Where(path =>
+            {
+                var extension = Path.GetExtension((string)path);
+                var isScript = string.Equals(extension, ".csx", StringComparison.OrdinalIgnoreCase);
+                return (isScript || string.Equals(extension, ".cs", StringComparison.OrdinalIgnoreCase))
+                    && solution.GetDocumentIdsWithFilePath(path).IsEmpty
+                    && (isScript || SolutionProjectLocator.FindContainingProject(solution, path) == null);
+            })
             .ToList();
 
     /// <summary>

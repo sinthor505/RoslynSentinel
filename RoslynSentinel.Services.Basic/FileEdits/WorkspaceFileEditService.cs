@@ -994,8 +994,9 @@ public class WorkspaceFileEditService
     /// lookup missed with NotFound and the path is an existing plain-text file under the solution root that no project owns
     /// (<see cref="NonProjectFile.Classify"/>, the rule DeleteFile shares), its disk text comes back as <c>NonProjectText</c> and
     /// the caller edits it as plain text: no syntax tree, no member names, no re-indentation, and no compile gate (the write chokepoint's
-    /// validation skips a non-.cs path no project contains). Every other miss (missing file, outside the root, ambiguous bare name, .cs outside
-    /// every project, binary) leaves both null, so <c>Lookup</c> carries the unchanged NotFound or Ambiguous text.
+    /// validation skips a path no project contains and warns for .cs/.csx). A .cs file in a project folder that is not one of its
+    /// documents is refused here with that cause. Every other miss (missing file, outside the root, ambiguous bare name, binary)
+    /// leaves both null, so <c>Lookup</c> carries the unchanged NotFound or Ambiguous text.
     /// </summary>
     private async Task<(Microsoft.CodeAnalysis.Document? Document, SourceText? NonProjectText, DocumentLookupResult Lookup)> ResolveEditTargetAsync(
         FilePathWrapper path, CancellationToken cancellationToken)
@@ -1013,7 +1014,21 @@ public class WorkspaceFileEditService
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        if (NonProjectFile.Classify(solution, _workspaceManager.GetSolutionRoot(), path) != NonProjectFileStatus.EligibleText)
+        var status = NonProjectFile.Classify(solution, _workspaceManager.GetSolutionRoot(), path);
+        if (status == NonProjectFileStatus.ExcludedFromProject)
+        {
+            // A project that failed to load has no documents, so its files land here too: report the load failure then.
+            var reloadFailure = (_workspaceManager as IWorkspaceReloadFailureProvider)?.ReloadFailure;
+            var projectName = SolutionProjectLocator.FindContainingProject(solution, path.Absolute)!.Name;
+            var cause = $"'{DisplayPath(path)}' is in the folder of project '{projectName}' but is not one of its documents";
+            throw new ResultErrorException(reloadFailure is null
+                ? new ResultError(ToolErrorCode.TargetIneligible,
+                    $"{cause} (for example removed by <Compile Remove>). Such a file is not edited as text, because the server would compile it as part of that project. Nothing was written.")
+                : new ResultError(ToolErrorCode.WorkspaceStale,
+                    $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written."));
+        }
+
+        if (status != NonProjectFileStatus.EligibleText)
         {
             return (null, null, lookup);
         }
@@ -1649,7 +1664,9 @@ public class WorkspaceFileEditService
                     var validationResult = await _validationEngine.ValidateChangesAsync(snippetChanges, cancellationToken: cancellationToken);
                     if (!validationResult.IsError)
                     {
-                        return new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null };
+                        // A real apply gets the not-compile-checked warning from the write chokepoint; a validate never reaches it.
+                        List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), snippetChanges.Keys)];
+                        return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
                     }
 
                     // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).
@@ -2234,7 +2251,8 @@ public class WorkspaceFileEditService
             var validationResult = await _validationEngine.ValidateChangesAsync(finalContents, cancellationToken: cancellationToken);
             if (!validationResult.IsError)
             {
-                return new ReplaceSnippetResult(null, validationResult, null) { OtherData = namespaceFindings.Count > 0 ? [.. namespaceFindings] : null };
+                List<OtherDataItem> findings = [.. namespaceFindings, .. ValidationEngine.BuildUncheckedFindings(await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken), finalContents.Keys)];
+                return new ReplaceSnippetResult(null, validationResult, null) { OtherData = findings.Count > 0 ? findings : null };
             }
 
             // A dry run: same impact/redirect/hint body as apply, but no _rejectedEdits record or repeat check and no rename lifting (nothing is written).

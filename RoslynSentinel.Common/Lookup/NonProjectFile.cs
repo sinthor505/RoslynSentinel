@@ -15,13 +15,13 @@ public enum NonProjectFileStatus
     /// <summary>The file exists, no project owns it, but it lies outside the solution root.</summary>
     OutsideSolutionRoot,
 
-    /// <summary>The file exists under the solution root, no project owns it and it is a C# source file (.cs/.csx): editing it needs a syntax tree and the compile gate.</summary>
-    CodeFileOutsideProjects,
+    /// <summary>A .cs file in a loaded project's folder that is not a document of it (for example removed by Compile Remove): the write chokepoint would compile it as part of that project, so it is not edited as text.</summary>
+    ExcludedFromProject,
 
     /// <summary>The file exists under the solution root, no project owns it and its first bytes contain a NUL, so it is not plain text.</summary>
     NotPlainText,
 
-    /// <summary>The file exists under the solution root, no project owns it and it is plain text: the text edit tools may edit it without a compile gate.</summary>
+    /// <summary>The file exists under the solution root, no project owns it and it is plain text (a .cs/.csx file included): the text edit tools may edit it without a compile gate.</summary>
     EligibleText,
 }
 
@@ -30,14 +30,13 @@ public enum NonProjectFileStatus
 /// and DeleteFile so they agree. Sits beside <see cref="DocumentLookup"/>, which answers the project-document half.
 /// The rules: a file exists when File.Exists is true for the validated absolute path (<see cref="ExistsOnDisk"/>); it is
 /// "non-project" when no document of the solution has that path; it is editable as text when it lies under the solution
-/// root, is not a C# source file and is not binary. There is no compile gate for such a file: the write chokepoint's
-/// validation skips a non-.cs path that no project contains.
+/// root, is not binary and is not a .cs file inside a project folder. There is no compile gate for such a file: the write
+/// chokepoint's validation skips a path that no project contains and warns for .cs/.csx (ValidationEngine.BuildUncheckedFindings).
+/// A project that failed to load is not detected here: the write chokepoint refuses every source write while the load failure stands.
 /// </summary>
 public static class NonProjectFile
 {
     private const int BinarySniffBytes = 8000;
-
-    private static readonly string[] CodeExtensions = [".cs", ".csx"];
 
     /// <summary>
     /// True when a file exists at the validated absolute <paramref name="path"/>. It is only the file-exists test used by Classify and by
@@ -68,11 +67,13 @@ public static class NonProjectFile
             return NonProjectFileStatus.OutsideSolutionRoot;
         }
 
-        // TODO: a .cs/.csx file that no project contains cannot be edited as text yet (it needs a syntax tree, member names and the compile gate); decide whether to offer a text-only path for it
-        var extension = Path.GetExtension(path.Absolute);
-        if (CodeExtensions.Any(code => string.Equals(code, extension, PathComparison.Comparison)))
+        // .csx is never a compile item, so only .cs is refused here.
+        // TODO: a .cs excluded from its project's compile cannot be edited as text; it needs the write chokepoint (validation and in-memory fold) to skip it instead of adding it to the project.
+        if (solution is not null
+            && string.Equals(Path.GetExtension(path.Absolute), ".cs", PathComparison.Comparison)
+            && SolutionProjectLocator.FindContainingProject(solution, path.Absolute) is not null)
         {
-            return NonProjectFileStatus.CodeFileOutsideProjects;
+            return NonProjectFileStatus.ExcludedFromProject;
         }
 
         return LooksBinary(path.Absolute) ? NonProjectFileStatus.NotPlainText : NonProjectFileStatus.EligibleText;
