@@ -11,6 +11,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Git;
+using RoslynSentinel.Common.BuildModel;
 
 namespace RoslynSentinel.Engines.BuildTest;
 
@@ -24,7 +25,12 @@ public record TestCaseResult(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ClassName = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ProjectName = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? DetailFile = null
-);
+)
+{
+    /// <summary>The TRX testId that joins a result row to its test definition; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? TestId { get; init; }
+}
 
 public record ProjectTestSummary(
     string ProjectName,
@@ -44,12 +50,13 @@ public record ProjectTestSummary(
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
-    /// <summary>ToolErrorCode.TestRunFailed for TestsFailed; ToolErrorCode.TestRunIncomplete for TimedOut and RunError; null otherwise.</summary>
+    /// <summary>ToolErrorCode.TestRunFailed for TestsFailed; ToolErrorCode.TestRunIncomplete for TimedOut and RunError; ToolErrorCode.BuildFailed for BuildFailed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => Outcome switch
     {
         TestRunOutcome.TestsFailed => ToolErrorCode.TestRunFailed,
         TestRunOutcome.TimedOut or TestRunOutcome.RunError => ToolErrorCode.TestRunIncomplete,
+        TestRunOutcome.BuildFailed => ToolErrorCode.BuildFailed,
         _ => null,
     };
 
@@ -94,24 +101,42 @@ public record TestRunResult(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TestRunFiles? RunFiles { get; init; }
 
+    /// <summary>Tests that failed in the first run and passed when rerun alone; null when none. Omitted from JSON when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<RerunPass>? PassedOnRerun { get; init; }
+
+    /// <summary>How the rerun of failed tests ended; null when nothing failed. Omitted from JSON when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RerunState? RerunState { get; init; }
+
+    /// <summary>Why failed tests were not, or not all, rerun; null otherwise. Omitted from JSON when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? RerunNote { get; init; }
+
+    /// <summary>The errors of a failed build; null unless the outcome is BuildFailed. Omitted from JSON when null.</summary>
+    [ResultRecords]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<DiagnosticInfo>? BuildErrors { get; init; }
+
     /// <summary>True unless the outcome is Passed or NoTestsMatched (a zero-match run stays a non-error, decision 2026-11-11).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Outcome is not (TestRunOutcome.Passed or TestRunOutcome.NoTestsMatched);
 
-    /// <summary>False when the run timed out or errored (no usable result); true for Passed, TestsFailed and NoTestsMatched.</summary>
+    /// <summary>False when the run timed out, errored or failed to build (no usable result); true for Passed, TestsFailed and NoTestsMatched.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool RanToCompletion => Outcome is not (TestRunOutcome.TimedOut or TestRunOutcome.RunError);
+    public bool RanToCompletion => Outcome is not (TestRunOutcome.TimedOut or TestRunOutcome.RunError or TestRunOutcome.BuildFailed);
 
     /// <summary>Failed when IsError; otherwise Success.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
-    /// <summary>ToolErrorCode.TestRunIncomplete for TimedOut and RunError; ToolErrorCode.TestRunFailed for TestsFailed; null otherwise.</summary>
+    /// <summary>ToolErrorCode.TestRunIncomplete for TimedOut and RunError; ToolErrorCode.TestRunFailed for TestsFailed; ToolErrorCode.BuildFailed for BuildFailed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => Outcome switch
     {
         TestRunOutcome.TimedOut or TestRunOutcome.RunError => ToolErrorCode.TestRunIncomplete,
         TestRunOutcome.TestsFailed => ToolErrorCode.TestRunFailed,
+        TestRunOutcome.BuildFailed => ToolErrorCode.BuildFailed,
         _ => null,
     };
 
@@ -135,6 +160,9 @@ public class TestRunEngine
     /// <summary>Adapter message fragment that NUnit's test executor writes when a `--filter` expression is malformed.</summary>
     public const string InvalidFilterSignature = "Incorrect format for TestCaseFilter";
 
+    /// <summary>Failed tests are rerun alone only when the first run has at most this many failures.</summary>
+    public const int MaxFailuresForRerun = 20;
+
     /// <summary>Runs `dotnet test` per test project into this server instance's .roslynsentinel/build/&lt;instance&gt;/
     /// artifacts directory (always; the projects' own bin/obj are not written) while holding the server-wide
     /// <see cref="BuildGate"/> for the whole run. <paramref name="useScratchDir"/> is obsolete and ignored; it stays
@@ -152,6 +180,8 @@ public class TestRunEngine
         IReadOnlyDictionary<string, string>? environment = null,
         TestSuite suite = TestSuite.fast,
         string? repoRoot = null,
+        // TODO: implement (Step 9): `sequential` is accepted but ignored; projects always run one at a time.
+        bool sequential = false,
         CancellationToken cancellationToken = default)
     {
         var start = DateTime.UtcNow;

@@ -884,7 +884,8 @@ public class ResultStatusTests
         Assert.That(summary.Message, Is.EqualTo("boom"));
     }
 
-    // One row per TestRunOutcome value (Passed, TestsFailed, NoTestsMatched, TimedOut, RunError).
+    // One row per TestRunOutcome value (Passed, TestsFailed, NoTestsMatched, TimedOut, RunError, BuildFailed).
+    [TestCase(TestRunOutcome.BuildFailed, true, ToolErrorCode.BuildFailed, ResultStatus.Failed)]
     [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success)]
     [TestCase(TestRunOutcome.TestsFailed, true, ToolErrorCode.TestRunFailed, ResultStatus.Failed)]
     [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success)]
@@ -905,6 +906,7 @@ public class ResultStatusTests
         Assert.That(Enum.GetValues<TestRunOutcome>(), Is.EquivalentTo(new[]
         {
             TestRunOutcome.Passed, TestRunOutcome.TestsFailed, TestRunOutcome.NoTestsMatched, TestRunOutcome.TimedOut, TestRunOutcome.RunError,
+            TestRunOutcome.BuildFailed,
         }), "a new TestRunOutcome value needs a row in the TestRunResult/ProjectTestSummary status tests");
     }
 
@@ -912,7 +914,8 @@ public class ResultStatusTests
         outcome, 0, 5, 5 - failed, failed, 0,
         new List<GroupedCountSummary>(), new List<TestCaseResult>(), null, null, TimeSpan.Zero);
 
-    // One row per TestRunOutcome value; RanToCompletion is false only for TimedOut and RunError.
+    // One row per TestRunOutcome value; RanToCompletion is false only for TimedOut, RunError and BuildFailed.
+    [TestCase(TestRunOutcome.BuildFailed, true, ToolErrorCode.BuildFailed, ResultStatus.Failed, false)]
     [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success, true)]
     [TestCase(TestRunOutcome.TestsFailed, true, ToolErrorCode.TestRunFailed, ResultStatus.Failed, true)]
     [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success, true)]
