@@ -1,4 +1,4 @@
-// Coverage for plan_tool_surface_controller_stage_c.md Step 7: the runtime-toolset layer is owned by ToolSurfaceController.
+// Coverage for plan_tool_surface_controller_stage_c.md Step 7: the active toolset state is owned by ToolSurfaceController.
 // ToolsetService is a facade that writes through the registered controller and reads it back. Same in-process host shape
 // as ToolSurfaceControllerTests (the host is never started); one claude-mode host guards the dependency direction
 // (controller -> ToolsetService would be a cycle).

@@ -217,7 +217,7 @@ public class UndoChangeCreatedAndValidationTests
 
     [Test]
     [Description("A created file that is already gone from disk is not drift: the undo succeeds, names it as already absent and marks the blob undone")]
-    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs:564 UndoChangeResult has only Message; suggest a typed alreadyAbsent count or list on the result
+    // TODO: SIGNAL-GAP: RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.UndoChange builds UndoChangeResult, which has only Message; suggest a typed alreadyAbsent count or list on the result
     public async Task UndoChange_CreatedFileAlreadyAbsent_SucceedsAndReportsAlreadyAbsentAsync()
     {
         using var seeded = SeededContosoOrders.Create();

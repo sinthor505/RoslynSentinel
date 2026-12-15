@@ -63,7 +63,7 @@ public class ToolSurfaceControllerTests
         }
 
         var host = hostBuilder.Build();
-        // The registered controller, not a second instance, so the test sees the live runtime layer.
+        // The registered controller, not a second instance, so the test sees the live toolset state.
         var controller = host.Services.GetRequiredService<ToolSurfaceController>();
         var toolsets = host.Services.GetRequiredService<ToolsetService>();
         return new Harness(host, controller, toolsets);
