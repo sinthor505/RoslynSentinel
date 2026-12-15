@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
@@ -11,6 +12,8 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 // CodeStyleEngine, a different method), so its class and property misses are tested engine-direct: ranked candidates, and the no-similar-name fact.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
+// Subject is the wording of the message: exempt from the long-message-pin ratchet (MessageTextRatchetTests).
+[Category("MessageTextSubject")]
 public sealed class SemanticRefactoringMissAdvancedTests
 {
     // ---- ConvertPropertyToMethodsAsync: no tool hosts it, so engine-direct ----
@@ -48,11 +51,13 @@ public sealed class SemanticRefactoringMissAdvancedTests
 
     [Test]
     [Category("SemanticRefactoringEngine")]
-    public async Task ConvertPropertyToMethods_NoSimilarClass_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task ConvertPropertyToMethods_NoSimilarClass_CarriesTheNoSimilarNameFactAsync()
     {
         var ex = await ConvertMissAsync("Zzzqqq", "UnitPrice");
         Assert.That(ex.Message, Does.Contain("has a similar name to 'Zzzqqq'."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        var hints = ex.Facts.OfType<DeclarationNotFoundHint>().ToList();
+        Assert.That(hints.Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        Assert.That(hints[0].FilePath, Does.EndWith("Pricing.cs"));
         Assert.That(ex.Message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(ex.Message);
     }
@@ -70,11 +75,13 @@ public sealed class SemanticRefactoringMissAdvancedTests
 
     [Test]
     [Category("SemanticRefactoringEngine")]
-    public async Task ConvertPropertyToMethods_NoSimilarProperty_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task ConvertPropertyToMethods_NoSimilarProperty_CarriesTheNoSimilarNameFactAsync()
     {
         var ex = await ConvertMissAsync("OrderPricingCalculator", "Zzzqqq");
         Assert.That(ex.Message, Does.Contain("has a similar name to 'Zzzqqq'."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        var hints = ex.Facts.OfType<DeclarationNotFoundHint>().ToList();
+        Assert.That(hints.Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        Assert.That(hints[0].FilePath, Does.EndWith("Pricing.cs"));
         Assert.That(ex.Message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(ex.Message);
     }

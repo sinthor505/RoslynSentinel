@@ -4,6 +4,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 
 #pragma warning disable CS8618
 
@@ -1620,7 +1621,7 @@ public class Foo { }
         });
 
         Assert.That(ex!.Message, Does.Contain("No enum is declared in '"));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        Assert.That(ex.Facts.OfType<DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)), Is.EqualTo(new[] { (DeclarationNotFoundHintKey.NoneDeclared, "Foo.cs") }));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("NonExistentEnum"));
     }

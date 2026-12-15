@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
@@ -15,6 +16,8 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// </summary>
 [TestFixture]
 [Category("MsToolAugmentEngine")] // sentinel:auto-category
+// Subject is the wording of the message: exempt from the long-message-pin ratchet (MessageTextRatchetTests).
+[Category("MessageTextSubject")]
 public class MsToolAugmentEncapsulateFieldMissTests
 {
     private const string Source = """
@@ -46,20 +49,20 @@ public class MsToolAugmentEncapsulateFieldMissTests
         Assert.That(message, Does.Not.Contain("not found."), "No bare 'not found.' sentence.");
     }
 
-    private async Task<string> RunMissAsync(string fieldName)
+    private async Task<MsAugmentResult> RunMissAsync(string fieldName)
     {
         var result = await _engine.EncapsulateFieldSafeAsync("Entity.cs", fieldName);
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.UpdatedContent, Is.Null, "nothing was generated or written");
-        return result.Error!;
+        return result;
     }
 
     [Test]
     public async Task EncapsulateField_NearFieldName_OffersTheRankedRetryAsync()
     {
-        var message = await RunMissAsync("Totl");
+        var message = (await RunMissAsync("Totl")).Error!;
 
         Assert.That(message, Does.Contain("Field 'Totl' was not found in 'Entity.cs'."));
         Assert.That(message, Does.Contain("Did you mean 'Total'? Retry with fieldName: 'Total'."));
@@ -67,12 +70,15 @@ public class MsToolAugmentEncapsulateFieldMissTests
     }
 
     [Test]
-    public async Task EncapsulateField_NoSimilarFieldName_StatesTheFactAndOffersTheOutlineAsync()
+    public async Task EncapsulateField_NoSimilarFieldName_CarriesTheNoSimilarNameFactAsync()
     {
-        var message = await RunMissAsync("Qzxvbnm");
+        var result = await RunMissAsync("Qzxvbnm");
+        var message = result.Error!;
 
         Assert.That(message, Does.Contain("No field declared in 'Entity.cs' has a similar name to 'Qzxvbnm'."));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        var hints = result.Facts.OfType<DeclarationNotFoundHint>().ToList();
+        Assert.That(hints.Select(h => h.Key), Is.EqualTo(new[] { DeclarationNotFoundHintKey.NoSimilarName }));
+        Assert.That(hints[0].FilePath, Does.EndWith("Entity.cs"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
     }

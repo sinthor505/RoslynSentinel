@@ -8,7 +8,7 @@ using static RoslynSentinel.Tests.Support.NotFoundTextAssert;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Not-found texts of the BasicRefactoringEngine producers that share DeclarationNotFoundDetail, engine-direct.
+// Not-found texts of the BasicRefactoringEngine producers that share DeclarationNotFound, engine-direct.
 // Each test builds its own workspace, so the fixture is safe under ParallelScope.All.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]

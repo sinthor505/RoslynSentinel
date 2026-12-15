@@ -3,7 +3,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -72,6 +74,12 @@ public sealed class MemberRefactoringNotFoundTests
         AssertFactsAndOptionsOnly(message);
     }
 
+    private static void AssertDeclarationFact(IEnumerable<IEngineHint> facts, DeclarationNotFoundHintKey key)
+    {
+        var hints = facts.OfType<DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)).ToList();
+        Assert.That(hints, Is.EqualTo(new[] { (key, FilePath) }));
+    }
+
     [Test]
     public void Class_NearMissName_RanksTheClassAndKeepsKindAndName()
     {
@@ -83,11 +91,11 @@ public sealed class MemberRefactoringNotFoundTests
     }
 
     [Test]
-    public void Class_AlienName_StatesNoSimilarNameAndOffersTheOutline()
+    public void Class_AlienName_StatesNoSimilarNameAndCarriesTheFact()
     {
         var ex = MemberRefactoringNotFound.Class(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -110,7 +118,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Enum("PricingBase", Root, FilePath);
         Assert.That(ex.Message, Does.Contain("'PricingBase' is declared in 'Calc.cs' as a class, not as an enum."));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -123,11 +131,11 @@ public sealed class MemberRefactoringNotFoundTests
     }
 
     [Test]
-    public void Method_AlienName_StatesNoSimilarNameAndOffersTheOutline()
+    public void Method_AlienName_StatesNoSimilarNameAndCarriesTheFact()
     {
         var ex = MemberRefactoringNotFound.Method(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -136,7 +144,7 @@ public sealed class MemberRefactoringNotFoundTests
         var emptyRoot = CSharpSyntaxTree.ParseText("public class Empty { }").GetRoot();
         var ex = MemberRefactoringNotFound.Method("Anything", emptyRoot, FilePath);
         Assert.That(ex.Message, Does.Contain("No method is declared in 'Calc.cs'"));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoneDeclared);
     }
 
     [Test]
@@ -167,7 +175,7 @@ public sealed class MemberRefactoringNotFoundTests
     {
         var ex = MemberRefactoringNotFound.Target(AlienName, Root, FilePath);
         AssertNoCandidate(ex.Message);
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -185,6 +193,7 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.Namespace("Qqq.Zzz", Root, FilePath);
         AssertNoCandidate(ex.Message);
         Assert.That(ex.Message, Does.Contain("Namespaces declared in 'Calc.cs': Shop.Orders, Shop.Billing."));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
@@ -277,22 +286,25 @@ public sealed class MemberRefactoringNotFoundTests
         var ex = MemberRefactoringNotFound.Declaration("interface", AlienName, "interfaceName", ["IPriced"], FilePath, "type");
         AssertNoCandidate(ex.Message);
         Assert.That(ex.MissingTargetKind, Is.EqualTo("type"));
+        AssertDeclarationFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]
-    public void BatchMessage_NearMissName_PrefixesTheIndexAndRendersTheRetryParameterAsBatchEntry()
+    public void BatchDetail_NearMissName_PrefixesTheIndexAndRendersTheRetryParameterAsBatchEntry()
     {
-        var message = MemberRefactoringNotFound.BatchMessage(2, "OrderChekout", "declaration", "targetName", MemberRefactoringNotFound.MemberNames(Root), FilePath);
-        Assert.That(message, Does.StartWith("batchEdits[2] (OrderChekout): "));
-        AssertCandidate(message, "OrderCheckout", "batchEdits[2].targetName");
+        var detail = MemberRefactoringNotFound.BatchDetail(2, "OrderChekout", "declaration", "targetName", MemberRefactoringNotFound.MemberNames(Root), FilePath);
+        Assert.That(detail.Message, Does.StartWith("batchEdits[2] (OrderChekout): "));
+        AssertCandidate(detail.Message, "OrderCheckout", "batchEdits[2].targetName");
+        Assert.That(detail.Facts, Is.Empty, "A near name carries no fact.");
     }
 
     [Test]
-    public void BatchMessage_AlienName_StatesNoSimilarName()
+    public void BatchDetail_AlienName_StatesNoSimilarName()
     {
-        var message = MemberRefactoringNotFound.BatchMessage(0, AlienName, "type", "typeName", MemberRefactoringNotFound.TypeNames(Root), FilePath);
-        Assert.That(message, Does.StartWith($"batchEdits[0] ({AlienName}): "));
-        AssertNoCandidate(message);
+        var detail = MemberRefactoringNotFound.BatchDetail(0, AlienName, "type", "typeName", MemberRefactoringNotFound.TypeNames(Root), FilePath);
+        Assert.That(detail.Message, Does.StartWith($"batchEdits[0] ({AlienName}): "));
+        AssertNoCandidate(detail.Message);
+        AssertDeclarationFact(detail.Facts, DeclarationNotFoundHintKey.NoSimilarName);
     }
 
     [Test]

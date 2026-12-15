@@ -1,0 +1,68 @@
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Core.NotFound;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
+
+// Direct tests of the shared DeclarationNotFound factories (Engines.Core). Each case asserts the exception type, the missing target and the
+// typed facts only: the fact says which situation was reported, so no message wording is pinned here.
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+public sealed class DeclarationNotFoundFactoryTests
+{
+    private const string FilePath = "Calc.cs";
+
+    private const string AlienName = "Zzzqqq";
+
+    private static readonly string[] DeclaredNames = ["CalcDisc", "OrderCheckout"];
+
+    private static void AssertFact(IEnumerable<IEngineHint> facts, DeclarationNotFoundHintKey key)
+    {
+        var hints = facts.OfType<DeclarationNotFoundHint>().Select(h => (h.Key, h.FilePath)).ToList();
+        Assert.That(hints, Is.EqualTo(new[] { (key, FilePath) }));
+    }
+
+    [Test]
+    public void NearNames_NoFact()
+    {
+        var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", "CalcDsc", DeclaredNames, FilePath, "method", "CalcDsc");
+
+        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
+        Assert.That(ex.MissingTargetName, Is.EqualTo("CalcDsc"));
+        Assert.That(ex.Facts, Is.Empty);
+    }
+
+    [Test]
+    public void NoNearName_Fact()
+    {
+        var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", AlienName, DeclaredNames, FilePath, "method", AlienName);
+
+        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
+        Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
+        AssertFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
+    }
+
+    [Test]
+    public void NoneDeclared_Fact()
+    {
+        var ex = DeclarationNotFound.NoneDeclared("Lead.", "method", FilePath, "method", AlienName);
+
+        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
+        Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
+        AssertFact(ex.Facts, DeclarationNotFoundHintKey.NoneDeclared);
+    }
+
+    [Test]
+    public void OutlineOff_NoFact()
+    {
+        var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", AlienName, DeclaredNames, FilePath, "method", AlienName, includeOutlineCall: false);
+
+        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
+        Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
+        Assert.That(ex.Facts, Is.Empty);
+    }
+}
