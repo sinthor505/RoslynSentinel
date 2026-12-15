@@ -9,6 +9,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
@@ -96,7 +97,7 @@ public class CodeStyleEngine
         var prop = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(propMatches, "Property", propertyName);
         if (prop == null)
         {
-            throw new ToolNotFoundException($"Property '{propertyName}' not found. " + RoslynSentinel.Engines.Basic.DeclarationNotFoundDetail.Build("property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(propDecl => propDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Property, propertyName);
+            throw DeclarationNotFound.NotFound($"Property '{propertyName}' not found.", "property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(propDecl => propDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Property, propertyName);
         }
 
         // Only works for properties declared directly inside a class (not an interface or struct)
