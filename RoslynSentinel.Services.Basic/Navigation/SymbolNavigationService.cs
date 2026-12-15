@@ -48,11 +48,18 @@ public class SymbolNavigationService
         string? filePath = null,
         bool exactMatch = true,
         bool includeTests = true,
+        string? fileGlob = null,
         CancellationToken cancellationToken = default)
     {
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
 
         var result = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, includeTests, cancellationToken);
+        if (!string.IsNullOrEmpty(fileGlob))
+        {
+            // A metadata symbol has no FilePath, so a glob drops it.
+            var globRoot = _workspaceManager.GetSolutionRoot();
+            result = result.Where(l => l.FilePath is { } located && SearchGlob.Matches(new FilePathWrapper(located, globRoot), fileGlob)).ToList();
+        }
 
         // Count the test projects that the default search skipped, so the caller can see why a symbol is missing.
         int excluded = 0;
@@ -104,7 +111,7 @@ public class SymbolNavigationService
             // wholeSolution: true only when nothing narrowed the search (project, pinned file, containing type or namespace), so "does not exist in the solution" is a settled fact.
             // Test exclusion does not narrow it when the solution has no test projects or the include-tests retry above also found nothing (plan_error_policy_pointer Step 11g).
             var testsCovered = !testsFiltered || excluded == 0 || testRetryFoundNothing;
-            var wholeSolution = projectName == null && !pinnedToFile && testsCovered && string.IsNullOrEmpty(containingType) && string.IsNullOrEmpty(containingNamespace);
+            var wholeSolution = projectName == null && !pinnedToFile && testsCovered && string.IsNullOrEmpty(containingType) && string.IsNullOrEmpty(containingNamespace) && string.IsNullOrEmpty(fileGlob);
             var message = await SymbolNotFoundDetail.BuildAsync(searchedProjects, symbolName, symbolKind.ToString(), scope, projectName, isCallable: _activeToolSurface is null ? null : _activeToolSurface.IsCallable, nextCall: null, cancellationToken, wholeSolution: wholeSolution,
                 containingType: containingType, containerFilePath: pinnedToFile ? filePathResolved.Absolute : null); // arm I container arguments; ignored while the inventory switch is off
 

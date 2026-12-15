@@ -631,6 +631,7 @@ public class WorkspaceReadNavigationService
         int? maxItems = null,
         bool includeTests = true,
         string? containingType = null,
+        string? fileGlob = null,
         CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -659,6 +660,12 @@ public class WorkspaceReadNavigationService
             foreach (var document in project.Documents)
             {
                 if (string.IsNullOrEmpty(document.FilePath))
+                {
+                    continue;
+                }
+
+                // Glob before symbols are collected, so the KindListingMaxItems cap applies to the filtered set.
+                if (!string.IsNullOrEmpty(fileGlob) && !SearchGlob.Matches(new FilePathWrapper(document.FilePath, solutionRoot), fileGlob))
                 {
                     continue;
                 }
@@ -743,7 +750,7 @@ public class WorkspaceReadNavigationService
 
         if (totalMatches == 0 && !string.IsNullOrEmpty(nameFilter))
         {
-            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match). Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) }));
+            return new SymbolListResult(entries, Summary: null, OtherData: OtherDataItem.Merge(null, new[] { new OtherDataItem(OtherDataItem.Sources.Search, $"No {(kindFilter ?? "declaration")} named '{nameFilter}' found ({(exactMatch ? "exact" : "substring")} match){(string.IsNullOrEmpty(fileGlob) ? string.Empty : $" under fileGlob '{fileGlob}'")}. Use mode: symbol to search every kind at once" + (exactMatch ? ", or pass exactMatch: false for a substring match." : ".") + (hiddenTestHint is null ? string.Empty : " " + hiddenTestHint), FindingSeverity.Info) }));
         }
 
         if (hiddenTestHint is null)
@@ -1493,13 +1500,7 @@ public class WorkspaceReadNavigationService
     // the path relative to the solution root instead -> matching them against Path.GetFileName()
     // would strip the very directory segment the glob is testing for, so a glob like "**/*.cs"
     // could never match anything.
-    private static bool GlobMatchesFileName(FilePathWrapper filePath, string glob)
-    {
-        var normalizedGlob = glob.Replace('\\', '/');
-        var candidate = normalizedGlob.Contains('/') ? filePath.Relative.Replace('\\', '/') : Path.GetFileName(filePath.Absolute);
-        var regexPattern = "^" + GlobToRegex(normalizedGlob) + "$";
-        return Regex.IsMatch(candidate, regexPattern, RegexOptions.IgnoreCase);
-    }
+    private static bool GlobMatchesFileName(FilePathWrapper filePath, string glob) => SearchGlob.Matches(filePath, glob);
 
     // Translates glob syntax to a regex fragment: "**/" matches any depth (including none),
     // a lone "**" matches anything, a single "*"/"?" stay within one path segment so they don't
@@ -1510,146 +1511,11 @@ public class WorkspaceReadNavigationService
     // offending character and index, rather than silently Regex.Escape-ing it into a literal that
     // will never match any real file (see docs/current/blockers/
     // blocking_error_search_fileglob_brace_pattern_silently_matches_nothing.md).
-    private static string GlobToRegex(string glob)
-    {
-        var sb = new StringBuilder();
-        int i = 0;
-        while (i < glob.Length)
-        {
-            if (glob[i] == '*' && i + 1 < glob.Length && glob[i + 1] == '*')
-            {
-                if (i + 2 < glob.Length && glob[i + 2] == '/')
-                {
-                    sb.Append("(?:.*/)?");
-                    i += 3;
-                }
-                else
-                {
-                    sb.Append(".*");
-                    i += 2;
-                }
-            }
-            else if (glob[i] == '*')
-            {
-                sb.Append("[^/]*");
-                i++;
-            }
-            else if (glob[i] == '?')
-            {
-                sb.Append("[^/]");
-                i++;
-            }
-            else if (glob[i] == '{')
-            {
-                int depth = 1;
-                int j = i + 1;
-                while (j < glob.Length && depth > 0)
-                {
-                    if (glob[j] == '{')
-                    {
-                        depth++;
-                    }
-                    else if (glob[j] == '}')
-                    {
-                        depth--;
-                    }
-                    j++;
-                }
-
-                if (depth != 0)
-                {
-                    throw new GlobSyntaxException(
-                        $"fileGlob '{glob}' has an unterminated '{{' starting at index {i}. " +
-                        "Close it with '}', e.g. '{Foo,Bar}'.");
-                }
-
-                var inner = glob[(i + 1)..(j - 1)];
-                var alternatives = SplitTopLevelCommas(inner);
-                if (alternatives.Count < 2)
-                {
-                    throw new GlobSyntaxException(
-                        $"fileGlob '{glob}' has a '{{...}}' group at index {i} with no top-level ',' " +
-                        "separator. Brace alternation needs at least two comma-separated options, e.g. '{Foo,Bar}'.");
-                }
-
-                sb.Append("(?:").Append(string.Join('|', alternatives.Select(GlobToRegex))).Append(')');
-                i = j;
-            }
-            else if (glob[i] == '}')
-            {
-                throw new GlobSyntaxException(
-                    $"fileGlob '{glob}' has an unmatched '}}' at index {i} with no preceding '{{'.");
-            }
-            else if (glob[i] == '[')
-            {
-                int j = glob.IndexOf(']', i + 1);
-                if (j < 0)
-                {
-                    throw new GlobSyntaxException(
-                        $"fileGlob '{glob}' has an unterminated '[' starting at index {i}. " +
-                        "Close it with ']', e.g. '[abc]' or '[!abc]'.");
-                }
-
-                var body = glob[(i + 1)..j];
-                var negate = body.StartsWith('!');
-                if (negate)
-                {
-                    body = body[1..];
-                }
-
-                if (body.Length == 0)
-                {
-                    throw new GlobSyntaxException(
-                        $"fileGlob '{glob}' has an empty '[...]' character class at index {i}. " +
-                        "List at least one character, e.g. '[abc]' or '[!abc]'.");
-                }
-
-                var escapedBody = Regex.Escape(body).Replace("\\-", "-");
-                sb.Append('[').Append(negate ? "^" : "").Append(escapedBody).Append(']');
-                i = j + 1;
-            }
-            else if (glob[i] == ']')
-            {
-                throw new GlobSyntaxException(
-                    $"fileGlob '{glob}' has an unmatched ']' at index {i} with no preceding '['.");
-            }
-            else
-            {
-                sb.Append(Regex.Escape(glob[i].ToString()));
-                i++;
-            }
-        }
-
-        return sb.ToString();
-    }
+    private static string GlobToRegex(string glob) => SearchGlob.GlobToRegex(glob);
 
     // Splits a "{...}" group's inner text on top-level commas only - a comma inside a nested
     // "{...}" (e.g. "{a,{b,c}}") stays part of that nested group instead of splitting the outer one.
-    private static List<string> SplitTopLevelCommas(string inner)
-    {
-        var parts = new List<string>();
-        int depth = 0;
-        int start = 0;
-        for (int k = 0; k < inner.Length; k++)
-        {
-            if (inner[k] == '{')
-            {
-                depth++;
-            }
-            else if (inner[k] == '}')
-            {
-                depth--;
-            }
-            else if (inner[k] == ',' && depth == 0)
-            {
-                parts.Add(inner[start..k]);
-                start = k + 1;
-            }
-        }
-
-        parts.Add(inner[start..]);
-        return parts;
-    }
+    private static List<string> SplitTopLevelCommas(string inner) => SearchGlob.SplitTopLevelCommas(inner);
 
     public async Task<object> GetOperationDetail(
         ToolCallReason reason,

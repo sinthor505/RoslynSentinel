@@ -133,13 +133,13 @@ public class WorkspaceReadNavigationTools
     [Produces(DataTag.FileList)]
     [Produces(DataTag.DocCommentId)]
     [Produces(DataTag.ProjectName)]
-    [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob). symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
+    [Description("Search; mode picks the target. text: regex/literal scan of .cs files (restrict with fileGlob); symbol and declaration-kind modes also accept fileGlob. symbol: declaration lookup by name. references/callers/implementations: usages of a symbol (callers = call sites, implementations = overrides/implementers). attribute: where an attribute is applied. Declaration-kind modes (all, namespace, class, interface, method, property, struct, record, enum, enum member, constructor, field) list up to 30 rows; summary shows truncation - narrow with query or projectName. Zero matches is not an error.")]
     public Task<SentinelCallToolResult<object>> SearchSolutionTool(
     [Description(ToolParams.Reason)] ToolCallReason reason,
     SearchMode mode,
     [Description("text: regex/literal (| alternates). Symbol modes: required name. Declaration-kind modes: optional name filter. references/callers/implementations: Run(int) selects an overload.")]
         string? query = null,
-    [Description("Text mode glob, e.g. 'MyProj/**/*.cs'.")]
+    [Description("Path glob, e.g. 'MyProj/**/*.cs'. Modes text, symbol and declaration-kind (class, method, ...); not references, callers, implementations, attribute.")]
         [ExternalInputRequired(DataTag.SourceFilepath)] string? fileGlob = null,
     [ToolOptionAttribute(ToolOptionTag.ResultLimit)] int maxResults = 200,
     [ExternalInputRequired(DataTag.SymbolKind)] SymbolKindFilter symbolKind = SymbolKindFilter.any,
@@ -195,7 +195,7 @@ public class WorkspaceReadNavigationTools
             case SearchMode.text:
                 return ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken));
             case SearchMode.symbol:
-                return ToolCall.RunAsync("LocateSymbol", _logger, () => _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, cancellationToken: cancellationToken));
+                return ToolCall.RunAsync("LocateSymbol", _logger, () => _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, fileGlob: fileGlob, cancellationToken: cancellationToken));
             case SearchMode.references:
                 return ToolCall.RunAsync("FindReferences", _logger, () => _symbolRelationship.FindReferences(reason, query ?? string.Empty, FindReferencesKind.all, filePath, contextSnippet, lineBefore, lineAfter, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken, symbolKind: symbolKind));
             case SearchMode.callers:
@@ -205,7 +205,7 @@ public class WorkspaceReadNavigationTools
             case SearchMode.attribute:
                 return ToolCall.RunAsync("QuerySymbolRelationships", _logger, () => _symbolRelationship.QuerySymbolRelationships(reason, query ?? string.Empty, FindUsagesSearchKind.attributeUsages, projectName, filePath, includeTests: includeTests, hasAttribute: hasAttribute, cancellationToken: cancellationToken));
             default:
-                return ToolCall.RunAsync("ListAll", _logger, () => _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, cancellationToken: cancellationToken));
+                return ToolCall.RunAsync("ListAll", _logger, () => _service.ListAll(reason, SearchModeToListAllKind(mode), projectName, query, exactMatch, KindListingMaxItems, containingType: containingType, includeTests: includeTests, fileGlob: fileGlob, cancellationToken: cancellationToken));
         }
     }
 
@@ -236,7 +236,7 @@ public class WorkspaceReadNavigationTools
             return await RefuseSearch($"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.");
         }
 
-        var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines);
+        var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines, query);
         if (misplaced is not null)
         {
             return await RefuseSearch(misplaced);
@@ -264,34 +264,46 @@ public class WorkspaceReadNavigationTools
     /// Returns a one-line InvalidArgument message when a parameter that the chosen mode ignores was explicitly supplied
     /// with a non-default value, or null when nothing is misplaced. Null, blank and default values (maxResults 200,
     /// contextLines 0, symbolKind any, exactMatch true) count as "not supplied" because clients send defaults.
+    /// The example is the caller's own call: mode, query and every supplied parameter the mode uses; misplaced ones are left out.
     /// </summary>
-    private static string? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines)
+    private static string? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines, string? query = null)
     {
         var isUsageMode = mode is SearchMode.references or SearchMode.callers or SearchMode.implementations;
         var isDeclarationKind = mode is not (SearchMode.text or SearchMode.symbol or SearchMode.attribute) && !isUsageMode;
         var misplaced = new List<string>();
+        var applicable = new List<(string Name, string Value)>();
 
-        void Check(string name, bool supplied, bool applies, string appliesTo)
+        void Check(string name, string? value, bool supplied, bool applies, string appliesTo)
         {
-            if (supplied && !applies)
+            if (!supplied)
+            {
+                return;
+            }
+
+            if (applies)
+            {
+                applicable.Add((name, value ?? string.Empty));
+            }
+            else
             {
                 misplaced.Add($"{name} ({appliesTo})");
             }
         }
 
-        Check("fileGlob", !string.IsNullOrWhiteSpace(fileGlob), mode == SearchMode.text, "mode text only");
+        // TODO: fileGlob for references/callers/implementations/attribute modes (post-filter would also need the ListSummary byFile counts recomputed)
+        Check("fileGlob", fileGlob, !string.IsNullOrWhiteSpace(fileGlob), mode is SearchMode.text or SearchMode.symbol || isDeclarationKind, "modes text, symbol and declaration-kind only");
         // maxResults is a cap, so ignoring it outside text mode is harmless; an error only costs a weak model a turn.
-        Check("contextLines", contextLines != 0, mode == SearchMode.text, "mode text only");
-        Check("symbolKind", symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
-        Check("containerName", !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
-        Check("containingNamespace", !string.IsNullOrWhiteSpace(containingNamespace), mode == SearchMode.symbol, "mode symbol only");
-        Check("hasAttribute", !string.IsNullOrWhiteSpace(hasAttribute), mode == SearchMode.attribute, "mode attribute only");
-        Check("contextSnippet", !string.IsNullOrWhiteSpace(contextSnippet), isUsageMode, "modes references, callers, implementations only");
-        Check("lineBefore", !string.IsNullOrWhiteSpace(lineBefore), isUsageMode, "modes references, callers, implementations only");
-        Check("lineAfter", !string.IsNullOrWhiteSpace(lineAfter), isUsageMode, "modes references, callers, implementations only");
-        Check("exactMatch", !exactMatch, mode == SearchMode.symbol || isDeclarationKind, "mode symbol and declaration-kind modes only");
-        Check("filePath", !string.IsNullOrWhiteSpace(filePath), mode is SearchMode.symbol or SearchMode.attribute || isUsageMode, "modes symbol, references, callers, implementations, attribute only");
-        Check("projectName", !string.IsNullOrWhiteSpace(projectName), mode is SearchMode.symbol or SearchMode.attribute || isDeclarationKind, "modes symbol, attribute and declaration-kind only");
+        Check("contextLines", contextLines.ToString(), contextLines != 0, mode == SearchMode.text, "mode text only");
+        Check("symbolKind", symbolKind.ToString(), symbolKind != SymbolKindFilter.any, mode == SearchMode.symbol || isUsageMode, "modes symbol, references, callers, implementations only");
+        Check("containerName", containingType, !string.IsNullOrWhiteSpace(containingType), mode == SearchMode.symbol || isUsageMode || isDeclarationKind, "modes symbol, references, callers, implementations and declaration-kind modes only");
+        Check("containingNamespace", containingNamespace, !string.IsNullOrWhiteSpace(containingNamespace), mode == SearchMode.symbol, "mode symbol only");
+        Check("hasAttribute", hasAttribute, !string.IsNullOrWhiteSpace(hasAttribute), mode == SearchMode.attribute, "mode attribute only");
+        Check("contextSnippet", contextSnippet, !string.IsNullOrWhiteSpace(contextSnippet), isUsageMode, "modes references, callers, implementations only");
+        Check("lineBefore", lineBefore, !string.IsNullOrWhiteSpace(lineBefore), isUsageMode, "modes references, callers, implementations only");
+        Check("lineAfter", lineAfter, !string.IsNullOrWhiteSpace(lineAfter), isUsageMode, "modes references, callers, implementations only");
+        Check("exactMatch", "false", !exactMatch, mode == SearchMode.symbol || isDeclarationKind, "mode symbol and declaration-kind modes only");
+        Check("filePath", filePath, !string.IsNullOrWhiteSpace(filePath), mode is SearchMode.symbol or SearchMode.attribute || isUsageMode, "modes symbol, references, callers, implementations, attribute only");
+        Check("projectName", projectName, !string.IsNullOrWhiteSpace(projectName), mode is SearchMode.symbol or SearchMode.attribute || isDeclarationKind, "modes symbol, attribute and declaration-kind only");
 
         if (misplaced.Count == 0)
         {
@@ -299,18 +311,31 @@ public class WorkspaceReadNavigationTools
         }
 
         var fix = string.Empty;
-        if (!string.IsNullOrWhiteSpace(fileGlob) && mode != SearchMode.text)
+        if (!string.IsNullOrWhiteSpace(fileGlob) && (isUsageMode || mode == SearchMode.attribute))
         {
-            fix = " To restrict by path use filePath in the symbol, references, callers, implementations and attribute modes, or projectName in the symbol, attribute and declaration-kind modes.";
+            fix = " To restrict by path use filePath.";
         }
         else if (!string.IsNullOrWhiteSpace(filePath) && mode == SearchMode.text)
         {
             fix = " To restrict text mode by path use fileGlob.";
         }
 
-        var example = mode == SearchMode.text
-            ? RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
-            : RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
+        string example;
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            example = mode == SearchMode.text
+                ? RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "text"), ("query", "TODO"), ("fileGlob", "MyProj/**/*.cs"))
+                : RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", "MyType"));
+        }
+        else
+        {
+            // The schema wire name for SearchMode.enumMember is "enum member"; ToString gives "enumMember".
+            var modeWireName = mode == SearchMode.enumMember ? "enum member" : mode.ToString();
+            var known = new List<(string Name, string Value)> { ("mode", modeWireName), ("query", query) };
+            known.AddRange(applicable);
+            example = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", known.ToArray());
+        }
+
         return $"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.";
     }
 }

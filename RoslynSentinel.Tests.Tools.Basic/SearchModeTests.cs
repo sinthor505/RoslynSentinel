@@ -445,17 +445,18 @@ public class SearchModeTests
     }
 
     [Test]
-    public async Task Search_SymbolMode_WithFileGlob_IsInvalidArgumentError()
+    public async Task Search_ReferencesMode_WithFileGlob_IsInvalidArgumentError()
     {
         using var h = await CreateHarnessAsync();
 
         var result = await h.Tools.SearchSolutionTool(
-            reason: "search symbol fileGlob rejection regression",
-            SearchMode.symbol,
+            reason: "search references fileGlob rejection regression",
+            SearchMode.references,
             query: "SearchModeProbeImpl",
             fileGlob: "**/*.cs");
 
-        Assert.That(result.IsError, Is.True, "A text-only fileGlob passed to mode symbol must be rejected.");
+        // fileGlob applies to text, symbol and declaration-kind modes; usage modes still refuse it (TODO in FindMisplacedSearchParameters).
+        Assert.That(result.IsError, Is.True, "fileGlob passed to mode references must be rejected.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("fileGlob"));
