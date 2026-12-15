@@ -1,6 +1,6 @@
 # Plan: Shared text builders report typed facts; Rendering writes their next steps
 
-**Status:** IN PROGRESS 2026-12-15. Steps 1-19 (groups A and B) done (A: 7a18f40a1, 61fa66995, 7363c272b, c57da18d7, 7a6281ef0, 73d6430af, 959c3d21d; B: see "Group B done"); groups C-D left. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
+**Status:** IN PROGRESS 2026-12-15. Steps 1-40 (groups A, B, C) done (A: 7a18f40a1, 61fa66995, 7363c272b, c57da18d7, 7a6281ef0, 73d6430af, 959c3d21d; B: see "Group B done"; C: 20 8c0c8675b, 21 d53027596, 22 83a312d23, 23 b449a27c8, 24 98d8e9dac, 25 be5261d41, 26 a70c9e7e6 + 7adba0189, 27 4dee25266, 28 9053bd409, 29 d74ce7773, 30 5374917a8, 31 62a922bb5, 32 6891c0831, 33 7544813e0, 34 3a0bd626f, 35 3b6e0ab78, 36 6af955656 + f30b1e85d, 37 5b2f14d5d, 38 489e10555 + 9f1e0c976 + 1cde4f3c2 + 6bb733e59 (baselines b539fe058), 39 5f4a1973b, 40 d64fb489..e6a7362a); group D (Steps 41-42) left. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
 every path, and `RoslynSentinel.Rendering` writes their next steps.
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, first plan (shared text builders).
