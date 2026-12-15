@@ -354,7 +354,6 @@ public class TestRunEngine
         }
         else if (totalCount == 0)
         {
-            // TODO: the zero-match sentence here is repeated per project (ProjectSummaries[].Detail) and again by the zero-match hint.
             overallDetail = !string.IsNullOrEmpty(filter)
                 ? $"0 tests matched filter '{filter}' across {targets.Count} project(s)."
                 : "No test projects found under the resolved scope.";
@@ -736,11 +735,9 @@ public class TestRunEngine
             // Driven end to end by RunTestRejectedFilterEndToEndTests (a generated NUnit project: the NUnit adapter rejects a malformed filter with a TRX of 0 tests and exit 1; xunit reports it as 0 matched).
             var invalidFilterDetail = totalCount == 0 ? InvalidFilterDetail(filter, exitCode, stdoutText, stderrText) : null;
             string? detail = lockDetail ?? invalidFilterDetail;
-            if (detail is null && totalCount == 0)
+            if (detail is null && totalCount == 0 && string.IsNullOrEmpty(filter))
             {
-                detail = !string.IsNullOrEmpty(filter)
-                    ? $"0 tests matched filter '{filter}'."
-                    : "Project produced no test results.";
+                detail = "Project produced no test results.";
             }
 
             var outcome = ClassifyOutcome(exitCode, failedCount, totalCount, hung: hungTestName is not null, timedOut: false, trxExists: true);
