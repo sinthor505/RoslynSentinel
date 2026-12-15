@@ -147,7 +147,8 @@ public class MsToolAugmentEngine
         if (field == null)
         {
             var declaredFields = root.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).Select(v => v.Identifier.Text);
-            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("field", fieldName, nameof(fieldName), declaredFields, filePath.Absolute), ToolErrorCode.NotFound);
+            var detail = MemberRefactoringNotFound.DeclarationDetail("field", fieldName, nameof(fieldName), declaredFields, filePath.Absolute);
+            return MsAugmentResult.Fail(detail.Message, ToolErrorCode.NotFound) with { Facts = detail.Facts };
         }
 
         // ── Compute names ──
@@ -1346,7 +1347,8 @@ public class MsToolAugmentEngine
         if (typeDecl == null)
         {
             // The names offered are every class, struct, interface and record declared in the file (the lookup above matches TypeDeclarationSyntax).
-            return MsAugmentResult.Fail(MemberRefactoringNotFound.DeclarationMessage("type", typeName, nameof(typeName), root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute), ToolErrorCode.NotFound);
+            var detail = MemberRefactoringNotFound.DeclarationDetail("type", typeName, nameof(typeName), root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute);
+            return MsAugmentResult.Fail(detail.Message, ToolErrorCode.NotFound) with { Facts = detail.Facts };
         }
 
         if (typeDecl.Members.OfType<MethodDeclarationSyntax>()
@@ -1571,11 +1573,12 @@ public class MsToolAugmentEngine
             if (candidates.Count == 0)
             {
                 // contextSnippet carries the method name here; bodyNameParameter is the caller's name for it, so it is the retry parameter.
+                var detail = MemberRefactoringNotFound.DeclarationDetail("method", contextSnippet, bodyNameParameter, MemberRefactoringNotFound.MethodNames(root), filePath.Absolute);
                 return MsAugmentResult.Fail(
-                    MemberRefactoringNotFound.DeclarationMessage("method", contextSnippet, bodyNameParameter, MemberRefactoringNotFound.MethodNames(root), filePath.Absolute)
+                    detail.Message
                     + (bodyNameIsSnippet
                         ? " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."
-                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), ToolErrorCode.NotFound);
+                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), ToolErrorCode.NotFound) with { Facts = detail.Facts };
             }
 
             if (candidates.Count > 1)

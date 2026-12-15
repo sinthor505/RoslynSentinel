@@ -315,7 +315,8 @@ public class DeclarationModifierEngine
                     (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: filePath.ToString())?.Node as MemberDeclarationSyntax;
                 if (target == null)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, MemberRefactoringNotFound.BatchMessage(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString())));
+                    var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString());
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = target;
@@ -452,7 +453,8 @@ public class DeclarationModifierEngine
 
                 if (targetNode == null)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, MemberRefactoringNotFound.BatchMessage(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString())));
+                    var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString());
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = targetNode;
@@ -1068,7 +1070,8 @@ public class DeclarationModifierEngine
                     (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode))?.Node as BaseTypeDeclarationSyntax;
                 if (container == null)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.NotFound, MemberRefactoringNotFound.BatchMessage(edit.Index, edit.TypeName, "type", "typeName", MemberRefactoringNotFound.TypeNames(root), filePath.ToString())));
+                    var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TypeName, "type", "typeName", MemberRefactoringNotFound.TypeNames(root), filePath.ToString());
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = container;
