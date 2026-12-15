@@ -7,6 +7,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.LineEndings;
@@ -1623,12 +1624,12 @@ public class WorkspaceFileEditService
                 catch (ToolNotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
                 {
                     // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
-                    throw new ToolNotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
+                    throw new ToolNotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
                 }
                 catch (ToolNotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
                 {
                     // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
-                    throw new ToolNotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates);
+                    throw new ToolNotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
                 }
                 // The indent pass runs on every successful match, exact ones included, apply and validate alike.
                 IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
@@ -2023,6 +2024,8 @@ public class WorkspaceFileEditService
         }
 
         var perEditErrors = new List<string>();
+        // typed facts of the per-edit failures, distinct; no per-item channel, the batch sends one flat list
+        var batchFacts = new List<IEngineHint>();
         // The typed closest-window scores of each item whose oldContent matched nothing (errorData.structuredDetail), so a script need not parse the text.
         var snippetMisses = new List<BatchSnippetMiss>();
         // Batch V R8: one note per edit whose wrong matchLine was ignored, prefixed to the batch summary.
@@ -2170,6 +2173,9 @@ public class WorkspaceFileEditService
                     if (rejectedOriginNote.Length == 0 && toolEx is ToolNotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
                         rejectedOriginNote = " " + rewriteNote;
                     perEditErrors.Add($"batchEdits[{index}] ({filePathResolved}): {toolEx.Message}{rejectedOriginNote}"); failureCodes.Add(toolEx.ErrorCode);
+                    foreach (var fact in toolEx.Facts)
+                        if (!batchFacts.Contains(fact))
+                            batchFacts.Add(fact);
                     if (toolEx is ToolNotFoundException notFound && BatchSnippetMiss.From(index, notFound.Snippet) is { } miss)
                         snippetMisses.Add(miss);
                 }
@@ -2239,7 +2245,7 @@ public class WorkspaceFileEditService
                 ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == ToolErrorCode.Ambiguous || c == ToolErrorCode.NotFound || c == ToolErrorCode.MatchedLooserThanRequested) ? ToolErrorCode.Ambiguous : ToolErrorCode.InvalidArgument)
                 : ToolErrorCode.InvalidArgument;
             throw new ResultErrorException(new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
-                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null));
+                StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null) { Facts = batchFacts });
         }
 
         // Visible to parallel calls' impact analysis until this call ends (see InFlightEditMemory).
