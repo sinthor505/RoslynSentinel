@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3391
+# Total: 3256
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -33,7 +33,7 @@ AsyncOptimizationRegressionTests.cs | 4
 AsyncThreadingToolsTests.cs | 15
 AugmentToolsTests.cs | 11
 BasicRefactoringNameMissTests.cs | 10
-BasicRefactoringNotFoundTests.cs | 7
+BasicRefactoringNotFoundTests.cs | 4
 BatteryEighteenTests.cs | 1
 BatteryFifteenTests.cs | 2
 BatteryFourTests.cs | 2
@@ -74,9 +74,7 @@ ChangeSignatureWrapperTests.cs | 8
 ChildProcessCaptureTests.cs | 5
 CodeGenerationTests.cs | 9
 CodeHealingStyleNormalizeCharacterizationTests.cs | 1
-CodeTransformMissFileClassTests.cs | 12
-CodeTransformMissMethodTypeTests.cs | 7
-CodeTransformToolsOutcomeTests.cs | 22
+CodeTransformToolsOutcomeTests.cs | 21
 CoerceStringToStructuredTests.cs | 6
 CollateralChangeGuardTests.cs | 5
 CompactResultDefaultTests.cs | 9
@@ -101,7 +99,7 @@ DelimitedListParserTests.cs | 1
 DiagnosticMissTests.cs | 13
 DiffEngineTests.cs | 6
 DiscoveryEngineTests.cs | 1
-DiscoveryMissTests.cs | 21
+DiscoveryMissTests.cs | 19
 DocCloseTests.cs | 2
 DocPathGuardTests.cs | 11
 DocTrailerEngineTests.cs | 10
@@ -135,7 +133,6 @@ ErrorVariantRegenerateTests.cs | 1
 ErrorVariantReplayPipelineTests.cs | 5
 EvalContractOptionsTests.cs | 4
 ExternalFileDriftMissTests.cs | 20
-ExtractInterfaceNotFoundTests.cs | 11
 ExtractLocalVariableSnippetMissTests.cs | 9
 ExtractLocalVariableTests.cs | 1
 ExtractMembersOverloadRefusalTests.cs | 5
@@ -218,11 +215,11 @@ MemberNotFoundDetailTests.cs | 24
 MemberNotFoundEvidenceTests.cs | 4
 MemberOutcomeFollowsCauseTests.cs | 3
 MemberRefactoringEngineTests.cs | 1
-MemberRefactoringMissClassEnumTests.cs | 17
-MemberRefactoringMissMethodTypeTests.cs | 13
+MemberRefactoringMissClassEnumTests.cs | 14
+MemberRefactoringMissMethodTypeTests.cs | 11
 MemberRefactoringMissMoveTests.cs | 8
-MemberRefactoringMissTargetTests.cs | 14
-MemberRefactoringTests.cs | 58
+MemberRefactoringMissTargetTests.cs | 13
+MemberRefactoringTests.cs | 57
 MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9
@@ -252,9 +249,6 @@ MoveSetPlannerEligibilityTests.cs | 1
 MoveTypeAndExtractTests.cs | 1
 MoveTypeToFileTests.cs | 2
 MoveTypeToOuterScopeFormatCharacterizationTests.cs | 3
-MsToolAugmentEncapsulateFieldMissTests.cs | 8
-MsToolAugmentExtractMethodMissTests.cs | 10
-MsToolAugmentGenerateToStringMissTests.cs | 13
 MutatingToolRejectionMessageTests.cs | 3
 MutationGraderTests.cs | 1
 NameTargetLookupTests.cs | 1
@@ -335,7 +329,7 @@ SearchModeTests.cs | 26
 SemanticFindReplaceConstructionTests.cs | 9
 SemanticFindReplaceNullForgivingTests.cs | 8
 SemanticFindReplaceToolTests.cs | 4
-SemanticRefactoringMissAdvancedTests.cs | 14
+SemanticRefactoringMissAdvancedTests.cs | 3
 SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 22
 SentinelAccuracyTests.cs | 14
@@ -363,17 +357,15 @@ StaleReadGuardTests.cs | 10
 StaleReadWriteToolsTests.cs | 8
 StartupSettingRegistryTests.cs | 3
 StructuralRefinementEngineTests.cs | 1
-StructuralRefinementMissAdvancedTests.cs | 42
+StructuralRefinementMissAdvancedTests.cs | 37
 StubImplementationTests.cs | 1
 SubAgentLaunchTests.cs | 6
 SubAgentModelRunTests.cs | 12
 SurfaceAwareHintsArgumentValidatorTests.cs | 2
 SymbolNavigationEngineGapTests.cs | 1
-SymbolNavigationMissAdvancedTests.cs | 14
-SymbolNavigationMissTests.cs | 48
+SymbolNavigationMissTests.cs | 42
 SymbolNavigationSurfaceHintTests.cs | 19
 SyncTypeAndFilenameTests.cs | 5
-SyntaxUpgradeEngineMissTests.cs | 14
 TestCategoryApplyProjectsTests.cs | 5
 TestCategoryApplyTests.cs | 2
 TestCategoryTaggingEngineTests.cs | 3
@@ -385,7 +377,6 @@ TestRunEngineLockDetectionTests.cs | 3
 TestRunEngineTrxOutputTests.cs | 2
 TestRunOutcomeTests.cs | 15
 TestRunResultProjectorTests.cs | 3
-ThreadSafetyEngineMissTests.cs | 11
 ThreadSafetyEngineTests.cs | 1
 ToolArgumentCaseNormalizationTests.cs | 6
 ToolCallContextTests.cs | 1
