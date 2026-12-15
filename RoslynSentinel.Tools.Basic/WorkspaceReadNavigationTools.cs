@@ -209,6 +209,9 @@ public class WorkspaceReadNavigationTools
         }
     }
 
+    private Task<SentinelCallToolResult<object>> RefuseSearch(string message) =>
+        ToolCall.RunAsync<object>("Search", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, message)));
+
     private async Task<SentinelCallToolResult<object>> DispatchSearch(
     ToolCallReason reason, SearchMode mode, string? query, string? fileGlob, int maxResults,
     SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName,
@@ -230,21 +233,13 @@ public class WorkspaceReadNavigationTools
                 SearchMode.attribute => "TestFixture",
                 _ => "MyType"
             };
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.")
-            };
+            return await RefuseSearch($"query is required for mode: {mode}. Pass the {what} in query, for example {RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", mode.ToString()), ("query", example))}.");
         }
 
         var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines);
         if (misplaced is not null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, misplaced)
-            };
+            return await RefuseSearch(misplaced);
         }
 
         var searchResult = await DispatchSearchCore(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);

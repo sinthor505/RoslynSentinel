@@ -1,6 +1,10 @@
 using System.ComponentModel;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Core;
@@ -19,9 +23,12 @@ public class ToolsetControlTools
 {
     private readonly ToolsetService _toolsets;
 
-    public ToolsetControlTools(ToolsetService toolsets)
+    private readonly ILogger _logger;
+
+    public ToolsetControlTools(ToolsetService toolsets, ILogger<ToolsetControlTools>? logger = null)
     {
         _toolsets = toolsets;
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
     }
 
     [McpServerTool(Name = ToolSurfaceNames.ControlTool)]
@@ -36,6 +43,11 @@ public class ToolsetControlTools
         _ = reason;
         cancellationToken.ThrowIfCancellationRequested();
 
+        return ToolCall.Run<object>(ToolSurfaceNames.ControlTool, _logger, () => SwitchTools(names, enabled));
+    }
+
+    private object SwitchTools(string[] names, bool enabled)
+    {
         ToolSurfaceChange change;
         try
         {
@@ -49,25 +61,17 @@ public class ToolsetControlTools
                     : $"'{p.Name}'")
                 .ToList();
             var listHint = ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "all"));
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(
-                    ErrorCode: ToolErrorCode.InvalidArgument,
-                    Message: $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed.",
-                    Detail: $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools."),
-            };
+            throw new ResultErrorException(new ResultError(
+                ErrorCode: ToolErrorCode.InvalidArgument,
+                Message: $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed.",
+                Detail: $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools."));
         }
         catch (InvalidOperationException)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(
-                    ErrorCode: ToolErrorCode.ToolsetsUnavailable,
-                    Message: "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter).",
-                    Detail: "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime."),
-            };
+            throw new ResultErrorException(new ResultError(
+                ErrorCode: ToolErrorCode.ToolsetsUnavailable,
+                Message: "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter).",
+                Detail: "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime."));
         }
 
         var state = change.Enabled ? "on" : "off";
@@ -84,10 +88,6 @@ public class ToolsetControlTools
             summary += " A server started by the launcher saves the enabled tools per Claude Code tab and restores them after a restart, a /mcp reconnect or a tab resume; other servers start from --toolsets. A client that does not refresh its tool list after this call needs a /mcp reconnect.";
         }
 
-        return new SentinelCallToolResult<object>
-        {
-            IsError = false,
-            SuccessData = change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl, summary)]),
-        };
+        return change.WithOtherData([new OtherDataItem(OtherDataItem.Sources.McpToolsetControl, summary)]);
     }
 }

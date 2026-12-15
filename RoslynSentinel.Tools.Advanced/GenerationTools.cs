@@ -149,7 +149,7 @@ public class GenerationTools
     {
         var writeTarget = await RoslynSentinel.Engines.Core.Resolution.WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
         FilePathWrapper filePathResolved = writeTarget.Path;
-        try
+        return await ToolCall.RunAsync<object>("GenerateMapping", _logger, async () =>
         {
             ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
             IProgress<ProgressNotificationValue> progress = new Progress<ProgressNotificationValue>(msg => requestParams?.Server?.NotifyProgressAsync(progressToken, new ProgressNotificationValue() { Progress = msg.Progress, Total = msg.Total, Message = msg.Message }, null, cancellationToken));
@@ -160,14 +160,9 @@ public class GenerationTools
             var changes = new DocumentChangeSet { [newFilePath] = result.UpdatedText };
             var apply = await ValidateAndApplyAsync(changes, $"Generate mapping from '{fromType}' to '{toType}'.", "GenerateMapping", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
             if (apply.Error is not null)
-                return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true)) };
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "GenerateMapping failed for '{FromType}' to '{ToType}' in '{FilePathWrapper}'", fromType, toType, filePathResolved);
-            return new SentinelCallToolResult<object>() { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, "GenerateMapping") };
-        }
+                throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(apply.Error);
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true));
+        });
     }
 
     internal static ToolOptionsResult GenerateOptions() => new()

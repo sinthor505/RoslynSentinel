@@ -74,24 +74,33 @@ public class QualityTools
         CancellationToken cancellationToken = default)
     {
         _ = cancellationToken;
-        if (OptionsByTool.TryGetValue(toolName ?? string.Empty, out var factory))
+        var covered = OptionsByTool.TryGetValue(toolName ?? string.Empty, out var factory);
+        var result = ToolCall.Run("DescribeAdvancedToolOptions", _logger, () =>
         {
-            return SentinelCallToolResult<ToolOptionsResult>.Ok(factory());
-        }
+            if (factory is not null)
+            {
+                return factory();
+            }
 
-        string[] coveredTools = [.. OptionsByTool.Keys];
-        return new SentinelCallToolResult<ToolOptionsResult>
-        {
-            IsError = false,
-            SuccessData = new ToolOptionsResult
+            string[] coveredTools = [.. OptionsByTool.Keys];
+            return new ToolOptionsResult
             {
                 HasOptionsTable = false,
                 CoveredTools = coveredTools,
                 Description = $"'{toolName}' is not in the describe_advanced_tool_options covered set. " +
                                "This does not mean the tool is invalid - its parameter schema fully " +
                                $"describes its inputs. Covered tools: {string.Join(", ", coveredTools)}.",
-            },
-            // The hint omits toolName: hint text must not carry caller input that could be an absolute path.
+            };
+        });
+
+        if (covered)
+        {
+            return result;
+        }
+
+        // The hint omits toolName: hint text must not carry caller input that could be an absolute path.
+        return result with
+        {
             Hints =
             [
                 new ResponseHint(

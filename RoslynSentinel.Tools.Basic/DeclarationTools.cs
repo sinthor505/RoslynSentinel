@@ -200,7 +200,7 @@ public class DeclarationTools
     };
 
     // Names every supplied param that belongs to another operation, so a wrong subset fails before delegation.
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>>? RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
+    private Task<SentinelCallToolResult<AppliedChangeSummary>>? RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
     {
         var present = foreign.Where(p => p.Present).Select(p => $"'{p.Name}'").ToList();
         return present.Count == 0
@@ -208,10 +208,7 @@ public class DeclarationTools
             : InvalidArgument($"operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
     }
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> InvalidArgument(string message) =>
-        Task.FromResult(new SentinelCallToolResult<AppliedChangeSummary>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Declaration: {message}"),
-        });
+    private Task<SentinelCallToolResult<AppliedChangeSummary>> InvalidArgument(string message) =>
+        ToolCall.RunAsync<AppliedChangeSummary>("Declaration", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
+            new ResultError(ToolErrorCode.InvalidArgument, $"Declaration: {message}")));
 }

@@ -1,6 +1,19 @@
 # Build the Basic and Advanced tool results through ToolCall instead of by hand
 
-**Status:** APPROVED 2026-12-14. Owner chose the hand conversion at the 2026-12-14 todo review; nothing is built.
+**Status:** IMPLEMENTED 2026-12-14. Converted by hand; two page envelopes in `LargeResultReader` stay hand-built
+(see "Sites that keep the envelope").
+
+## Sites that keep the envelope
+
+Both in `RoslynSentinel.Tools.Basic/LargeResultReader.cs`, the success returns of `GetLargeResult`:
+
+| Method | Why |
+| --- | --- |
+| `PageSequence` (local `Wrap`) | The page sets `HasMoreData` and `Paging`, which `ToolCall` cannot, and the whole envelope is measured to fit the budget. |
+| `PageEnvelope` (local `Build`) | The page sets `HasMoreData`, `NextOffset` and `Paging`, and is measured the same way. |
+
+The errors of `GetLargeResult` are thrown; `ToolCall.RunPagedAsync` (added for this) returns the page envelope
+unchanged and folds a thrown error as `RunAsync` does.
 
 ## Motivation
 
@@ -37,10 +50,11 @@ service forwarders.
 - Build a rewrite tool: 29 sites in 7 files do not justify it.
 - Close as not a gap (the tool layer is allowed to build envelopes): rejected by the owner.
 
-## Open questions
+## Open questions (answered at implementation)
 
-- Whether `LargeResultReader` (it pages its own content) can go through `ToolCall` unchanged. Unverified.
-- `ToolCall.RunAsync` error mapping for these tools was not checked.
+- `LargeResultReader` cannot go through `ToolCall.RunAsync` unchanged: see "Sites that keep the envelope".
+- A thrown `ResultErrorException` goes out as the carried `ResultError`, unlogged. Any other exception is mapped with
+  the tool name as label, the same label the server's catch-all used.
 
 ## Cost / risk
 

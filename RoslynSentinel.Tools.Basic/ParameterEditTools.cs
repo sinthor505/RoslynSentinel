@@ -140,7 +140,7 @@ public class ParameterEditTools
     }
 
     // Names every supplied param that belongs to the other operation, so a wrong subset fails before delegation.
-    private static Task<SentinelCallToolResult<object>>? RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
+    private Task<SentinelCallToolResult<object>>? RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
     {
         var present = foreign.Where(p => p.Present).Select(p => $"'{p.Name}'").ToList();
         return present.Count == 0
@@ -148,10 +148,7 @@ public class ParameterEditTools
             : InvalidArgument($"operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
     }
 
-    private static Task<SentinelCallToolResult<object>> InvalidArgument(string message) =>
-        Task.FromResult(new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"ParameterEdit: {message}"),
-        });
+    private Task<SentinelCallToolResult<object>> InvalidArgument(string message) =>
+        ToolCall.RunAsync<object>("ParameterEdit", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
+            new ResultError(ToolErrorCode.InvalidArgument, $"ParameterEdit: {message}")));
 }

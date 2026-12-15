@@ -1,5 +1,8 @@
 using System.ComponentModel;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
@@ -33,6 +36,7 @@ public class AdminTools
     private readonly ResponseGatedProcessExit? _gatedExit;
     private readonly TabToolsetStateStore? _tabToolsetState;
     private readonly ToolsetService? _toolsetService;
+    private readonly ILogger _logger;
 
     // Property names are the wire contract: camelCase, nulls omitted.
     internal static readonly System.Text.Json.JsonSerializerOptions TestInstanceJson = new(SharedJsonOptions.Default)
@@ -47,8 +51,9 @@ public class AdminTools
     /// <param name="gatedExit">Exits the process after StopServer's response is written (the outgoing-message filter drives it); null (tests, hosts without the filter) falls back to the blind-timer <see cref="ProcessExitScheduler"/>.</param>
     /// <param name="tabToolsetState">Persists the toolset set a StopServer restart starts with; null (not launched by the MCP launcher) makes toolsets/keepToolsets a no-op with a message.</param>
     /// <param name="toolsetService">Supplies the currently enabled toolsets for StopServer's keepToolsets=true; null means none.</param>
-    public AdminTools(IWorkspaceManager workspaceManager, SentinelHostOptions? hostOptions = null, TestInstanceLauncher? testInstances = null, ActiveToolSurface? activeToolSurface = null, ResponseGatedProcessExit? gatedExit = null, TabToolsetStateStore? tabToolsetState = null, ToolsetService? toolsetService = null)
+    public AdminTools(IWorkspaceManager workspaceManager, SentinelHostOptions? hostOptions = null, TestInstanceLauncher? testInstances = null, ActiveToolSurface? activeToolSurface = null, ResponseGatedProcessExit? gatedExit = null, TabToolsetStateStore? tabToolsetState = null, ToolsetService? toolsetService = null, ILogger<AdminTools>? logger = null)
     {
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
         _gatedExit = gatedExit;
         _workspaceManager = workspaceManager;
         _respawn = hostOptions?.Respawn ?? RespawnPolicy.Auto;
@@ -463,8 +468,12 @@ public class AdminTools
     /// the <see cref="ResultError"/> (Facts intact); the launch success carries the typed <see cref="LaunchedTestInstance"/>
     /// (Facts readable by the marshaller); Stop and List succeed with the parsed JSON projection.
     /// </summary>
-    public async Task<SentinelCallToolResult<object>> ControlTestInstancesResultAsync(
+    public Task<SentinelCallToolResult<object>> ControlTestInstancesResultAsync(
         McpServerControlOperation operation, TestInstanceBuildMode? build, string? toolset, string? tools, int? pid, CancellationToken cancellationToken, string? additionalTools = null)
+        => ToolCall.RunAsync("McpServerControl", _logger, () => ControlTestInstancesValueAsync(operation, build, toolset, tools, pid, cancellationToken, additionalTools));
+
+    private async Task<object> ControlTestInstancesValueAsync(
+    McpServerControlOperation operation, TestInstanceBuildMode? build, string? toolset, string? tools, int? pid, CancellationToken cancellationToken, string? additionalTools)
     {
         try
         {
@@ -473,13 +482,12 @@ public class AdminTools
                 case McpServerControlOperation.LaunchTestInstance:
                     if (LaunchSurfaceRefusal(toolset, tools) is { } refusal)
                     {
-                        return new SentinelCallToolResult<object> { IsError = true, ErrorData = refusal };
+                        throw new ResultErrorException(refusal);
                     }
 
                     var surface = TestInstanceSurface.ForLaunch(toolset, tools, _activeToolSurface?.ToolsetName, _activeToolSurface?.Source, _activeToolSurface?.ModeArg);
                     var launch = LaunchOverride ?? _testInstances.LaunchAsync;
-                    var launched = await launch(build ?? TestInstanceBuildMode.Auto, surface, additionalTools, cancellationToken);
-                    return new SentinelCallToolResult<object> { IsError = false, SuccessData = launched };
+                    return await launch(build ?? TestInstanceBuildMode.Auto, surface, additionalTools, cancellationToken);
 
                 case McpServerControlOperation.StopTestInstance:
                     var stopped = _testInstances.Stop(pid);
@@ -498,21 +506,25 @@ public class AdminTools
                     }, TestInstanceJson));
 
                 default:
-                    return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'.") };
+                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'."));
             }
         }
         catch (OperationCanceledException)
         {
             throw;
         }
+        catch (ResultErrorException)
+        {
+            throw;
+        }
         catch (ToolException ex)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}") };
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}"));
         }
         catch (Exception ex)
         {
             // Never leak the raw exception text or a stack trace: name the type only.
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details.") };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details."));
         }
     }
 
@@ -555,11 +567,11 @@ public class AdminTools
     private static readonly System.Text.Json.JsonSerializerOptions ResultErrorJson = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Maps the text <see cref="ControlTestInstancesAsync"/> returns onto the envelope: non-JSON text (the
-    /// unknown-operation message) is InvalidArgument; <c>{ isError: true, errorData }</c> becomes the error;
+    /// Maps the text <see cref="ControlTestInstancesAsync"/> returns onto a tool outcome: non-JSON text (the
+    /// unknown-operation message) is InvalidArgument; <c>{ isError: true, errorData }</c> throws the error;
     /// any other JSON payload is success data, with the payload shape unchanged.
     /// </summary>
-    private static SentinelCallToolResult<object> FromTestInstanceText(string text)
+    private static object FromTestInstanceText(string text)
     {
         System.Text.Json.JsonDocument document;
         try
@@ -568,7 +580,7 @@ public class AdminTools
         }
         catch (System.Text.Json.JsonException)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.InvalidArgument, text) };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, text));
         }
 
         using (document)
@@ -591,14 +603,10 @@ public class AdminTools
                     }
                 }
 
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = error ?? new ResultError(ToolErrorCode.Exception, "McpServerControl returned an error that could not be read. Check the server log for details."),
-                };
+                throw new ResultErrorException(error ?? new ResultError(ToolErrorCode.Exception, "McpServerControl returned an error that could not be read. Check the server log for details."));
             }
 
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = root.Clone() };
+            return root.Clone();
         }
     }
 
@@ -627,6 +635,17 @@ public class AdminTools
             return await ControlTestInstancesResultAsync(operation, build, toolset, tools, pid, cancellationToken, additionalTools: additionalTools);
         }
 
+        return ToolCall.Run("McpServerControl", _logger, () => ControlServerValue(operation, confirmServerStop, additionalTools, keepToolsets, requestContext, cancellationToken));
+    }
+
+    private object ControlServerValue(
+        McpServerControlOperation operation,
+        McpServerStopConfirmation? confirmServerStop,
+        string? additionalTools,
+        bool keepToolsets,
+        RequestContext<CallToolRequestParams>? requestContext,
+        CancellationToken cancellationToken)
+    {
         // Children are killed before the exit so a stopped server never leaves test instances behind. requestContext is
         // the SDK-injected request (excluded from the schema, see SentinelToolFactory.AugmentedServiceTypes); its JSON-RPC id
         // is what the outgoing-message filter waits for. Without it (direct calls in tests) or without the gate, the exit
@@ -647,11 +666,7 @@ public class AdminTools
                 var unknown = ex.Problems
                     .Select(p => p.Candidates.Count > 0 ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})" : $"'{p.Name}'")
                     .ToList();
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."),
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."));
             }
             catch (InvalidOperationException)
             {
@@ -677,11 +692,10 @@ public class AdminTools
 
         if (result.IsError)
         {
-            return new SentinelCallToolResult<object> { IsError = true, ErrorData = result.ErrorData };
+            throw new ResultErrorException(result.ErrorData!);
         }
 
-        var text = stopLine.Length == 0 ? result.SuccessData : $"{result.SuccessData} {stopLine}";
-        return new SentinelCallToolResult<object> { IsError = false, SuccessData = text };
+        return stopLine.Length == 0 ? result.SuccessData! : $"{result.SuccessData} {stopLine}";
     }
 
     /// <summary>

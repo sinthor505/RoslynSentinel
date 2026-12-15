@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Common.Envelope;
+using RoslynSentinel.Tools.Core;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -93,6 +94,7 @@ public class LargeResultReader
                 message += $" Note: this result is paged by sequence unit ({unit}), so offset counts {unit} and path '{WirePaths.ToWire(path.Trim())}' was ignored.";
             }
 
+            // Hand-built envelope: a page sets HasMoreData and Paging, which ToolCall cannot, and is measured whole to fit the budget.
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
@@ -179,22 +181,14 @@ public class LargeResultReader
         string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstInOrderOrDefault() : path.Trim();
         if (effectivePath is null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound,
-                    "The stored result has no array or multi-line string to page. It was stored whole; re-run the tool with narrower arguments.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound,
+                "The stored result has no array or multi-line string to page. It was stored whole; re-run the tool with narrower arguments."));
         }
 
         JsonNode? node = ResultPager.SelectNode(root, effectivePath);
         if (node is null)
         {
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, DescribeMissingPagePath(effectivePath, available, availableText, FetchHint))
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, DescribeMissingPagePath(effectivePath, available, availableText, FetchHint)));
         }
 
         JsonArray? array = node as JsonArray;
@@ -202,12 +196,8 @@ public class LargeResultReader
         if (array is null && text is null)
         {
             var children = node is JsonObject obj ? $" Its properties: {string.Join(", ", obj.Select(p => WirePaths.ToWire(effectivePath + "." + p.Key)))}." : string.Empty;
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.InvalidArgument,
-                    $"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                $"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}."));
         }
 
         List<string>? lines = text is null ? null : ResultPager.SplitLines(text);
@@ -239,6 +229,7 @@ public class LargeResultReader
                     ? null
                     : new List<OtherDataItem> { new OtherDataItem(OtherDataItem.Sources.GetLargeResult, warning, FindingSeverity.Caution) },
             };
+            // Hand-built envelope: a page sets HasMoreData, NextOffset and Paging, which ToolCall cannot, and is measured whole.
             return new SentinelCallToolResult<object>
             {
                 IsError = false,
@@ -353,20 +344,24 @@ public class LargeResultReader
     private const string StoredResultFromOlderServerMessage =
         "This stored result was written by an older server version and cannot be paged; repeat the original call.";
 
-    private static SentinelCallToolResult<object> StoredResultFromOlderServer() =>
-    new()
-    {
-        IsError = true,
-        ErrorData = new ResultError(ToolErrorCode.NotFound, StoredResultFromOlderServerMessage)
-    };
+    private static ResultErrorException StoredResultFromOlderServer() =>
+        new(new ResultError(ToolErrorCode.NotFound, StoredResultFromOlderServerMessage));
 
-    public async Task<SentinelCallToolResult<object>> GetLargeResult(
+    public Task<SentinelCallToolResult<object>> GetLargeResult(
         ToolCallReason reason,
         string resultId,
         int? limitOrNull = null,
         int offset = 0,
         string? path = null,
         CancellationToken cancellationToken = default)
+        => ToolCall.RunPagedAsync("GetLargeResult", _logger, () => ReadStoredPageAsync(resultId, limitOrNull, offset, path, cancellationToken));
+
+    private async Task<SentinelCallToolResult<object>> ReadStoredPageAsync(
+        string resultId,
+        int? limitOrNull,
+        int offset,
+        string? path,
+        CancellationToken cancellationToken)
     {
         // The caller writes paths as its wire shape shows them; everything below works on the stored (internal) form.
         path = path is null ? null : WirePaths.ToInternal(path.Trim());
@@ -389,19 +384,11 @@ public class LargeResultReader
         {
             if (string.IsNullOrEmpty(solutionRoot))
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.SolutionNotLoaded,
-                                               SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded,
+                    SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults."));
             }
 
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId))
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId)));
         }
 
         try
@@ -411,18 +398,14 @@ public class LargeResultReader
 
             if (all.Data == null)
             {
-                return new SentinelCallToolResult<object>
-                {
-                    IsError = true,
-                    ErrorData = new ResultError(ToolErrorCode.Exception, "Result file has no SuccessData payload - it may be corrupt.")
-                };
+                throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, "Result file has no SuccessData payload - it may be corrupt."));
             }
 
             // Only Envelope files are written now. A numeric Type that names no member is the one old file that deserializes without a
             // JsonException (an unknown Type name throws one, handled below).
             if (all.Type != ResultWrapperType.Envelope)
             {
-                return StoredResultFromOlderServer();
+                throw StoredResultFromOlderServer();
             }
 
             // A stored sequence (marshaller sequence pager) is paged by unit; files without one (Fit-path results) keep the path flow.
@@ -442,17 +425,13 @@ public class LargeResultReader
             // An old file whose Type name was deleted (Raw, a typed list wrapper) cannot be deserialized. The exception text names
             // internal types and paths, so it goes to the server log only.
             _logger.LogInformation(ex, "GetLargeResult could not deserialize stored result {ResultId}; treating it as written by an older server", resultId);
-            return StoredResultFromOlderServer();
+            throw StoredResultFromOlderServer();
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "GetLargeResult failed to read stored result {ResultId}", resultId);
-            return new SentinelCallToolResult<object>
-            {
-                IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.Exception,
-                              "Failed to read the stored result file. See the server log for details.")
-            };
+            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
+                "Failed to read the stored result file. See the server log for details."));
         }
     }
 }

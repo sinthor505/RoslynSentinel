@@ -1,5 +1,8 @@
 using System.ComponentModel;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
@@ -38,6 +41,7 @@ public class ServerStatusTools
     private readonly IWorkspaceWarmup? _warmup;
     private readonly IWorkspaceReloadFailureProvider? _reloadFailureProvider;
     private readonly ToolRegistry? _registry;
+    private readonly ILogger _logger;
 
     /// <param name="toolsets">Present only in claude-lean, where McpToolsetControlTool can switch tools on at runtime.</param>
     /// <param name="toolTelemetry">Per-tool call counters; null (tests, hosts without the telemetry filter) omits the toolTelemetry field.</param>
@@ -59,8 +63,10 @@ public class ServerStatusTools
         ToolSurfaceController? surface = null,
         IWorkspaceWarmup? warmup = null,
         IWorkspaceReloadFailureProvider? reloadFailureProvider = null,
-        ToolRegistry? registry = null)
+        ToolRegistry? registry = null,
+        ILogger<ServerStatusTools>? logger = null)
     {
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
         _registry = registry;
         _loopLatch = loopLatch;
         _surface = surface;
@@ -159,10 +165,7 @@ public class ServerStatusTools
 
         var reloadFailure = _reloadFailureProvider?.ReloadFailure;
 
-        return new SentinelCallToolResult<McpServerStatusResult>
-        {
-            IsError = false,
-            SuccessData = new McpServerStatusResult(
+        return ToolCall.Run(ToolName, _logger, () => new McpServerStatusResult(
                 ServerPid: Environment.ProcessId,
                 ServerVersion: ServerBuildInfo.Version,
                 // On-disk DLL mtime, not the loaded assembly's identity: compare against the last source edit.
@@ -260,8 +263,7 @@ public class ServerStatusTools
             Configuration: BuildConfiguration(settings),
             // Background compilation warm-up state; null when no IWorkspaceWarmup was injected.
             CompilationWarmup: _warmup?.Status
-        )
-        };
+        ));
     }
 
     private static McpServerStatusConfiguration BuildConfiguration(McpServerStatusSettingsListing settings)

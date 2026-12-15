@@ -60,6 +60,31 @@ public static class ToolCall
     }
 
     /// <summary>
+    /// For a body that builds its own envelope because it sets the page cursor flags (GetLargeResult): the envelope is
+    /// returned unchanged, and a thrown error is folded as in <see cref="RunAsync{T}"/>.
+    /// </summary>
+    public static async Task<SentinelCallToolResult<T>> RunPagedAsync<T>(string toolName, ILogger logger, Func<Task<SentinelCallToolResult<T>>> call)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (RoslynSentinel.Common.ErrorVocabulary.ResultErrorException ex)
+        {
+            return SentinelCallToolResult<T>.Fail(ex.Error);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Tool} failed", toolName);
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
+        }
+    }
+
+    /// <summary>
     /// Wraps a successful value. A payload that is itself a result envelope throws (the caller must return the
     /// payload instead). Advice from an <see cref="RoslynSentinel.Common.EngineHints.IHasResponseHints"/> payload is
     /// lifted onto the envelope's <c>Hints</c>, kept apart from the payload.
