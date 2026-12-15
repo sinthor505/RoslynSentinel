@@ -111,6 +111,22 @@ try {
     $noShaLine = Get-NightlyStatusLine -Result (New-TestResult 'failed' $fresh $null $null @('Ns.A')) -UtcNow $now
     $expectedNoSha = ($NightlyStatusFormats.Failed -f 'unknown', $dateLine, 1, 'Ns.A', 'none')
     Assert-That ($noShaLine -eq $expectedNoSha) 'status: null sha shows unknown and null ResultsDir shows none'
+
+    # ---------------------------------------------------------------- script tests row
+    Assert-That ($null -eq (Read-LastScriptTests)) 'scripttests: missing file reads as $null'
+    Write-LastScriptTests -Result (New-TestResult 'failed' $fresh $sha 'C:\out' @('scripts\A.Tests.ps1'))
+    $stRead = Read-LastScriptTests
+    Assert-That ($null -ne $stRead -and $stRead.Outcome -eq 'failed' -and @($stRead.FailedTests)[0] -eq 'scripts\A.Tests.ps1') 'scripttests: result round-trips through last-script-tests.json'
+    Assert-That (Test-Path -LiteralPath (Join-Path (Get-NightlyDirectory) 'last-script-tests.json')) 'scripttests: own file name'
+
+    $stFailed = Get-ScriptTestsStatusLine -Result (New-TestResult 'failed' $fresh $sha 'C:\out' @('T1', 'T2', 'T3', 'T4')) -UtcNow $now
+    $expectedStFailed = ($ScriptTestsStatusFormats.Failed -f $dateLine, 4, 'T1, T2, T3 (+1 more)', 'C:\out')
+    Assert-That ($stFailed -eq $expectedStFailed) 'scripttests status: failed gives the FAILED line, list capped at 3'
+    $stInc = Get-ScriptTestsStatusLine -Result (New-TestResult 'incomplete' $fresh $sha $null @('exit 2')) -UtcNow $now
+    Assert-That ($stInc -eq ($ScriptTestsStatusFormats.Incomplete -f $dateLine, 'exit 2', 'none')) 'scripttests status: incomplete gives the INCOMPLETE line'
+    Assert-That ($null -eq (Get-ScriptTestsStatusLine -Result (New-TestResult 'passed' $fresh $sha 'C:\out' @()) -UtcNow $now)) 'scripttests status: passed fresh is silent'
+    Assert-That ((Get-ScriptTestsStatusLine -Result (New-TestResult 'passed' $oldDate $sha 'C:\out' @()) -UtcNow $now) -eq ($ScriptTestsStatusFormats.Missed -f '2026-11-26 09:00', 'passed')) 'scripttests status: passed 27 h old gives the missed line'
+    Assert-That ($null -eq (Get-ScriptTestsStatusLine -Result $null -UtcNow $now)) 'scripttests status: $null result gives no line'
 }
 finally {
     $env:ROSLYNSENTINEL_SCRATCH_ROOT = $savedScratchRoot

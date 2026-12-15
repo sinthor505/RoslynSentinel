@@ -19,6 +19,8 @@ $dir = Join-Path ([IO.Path]::GetTempPath()) ("usage-tests-" + [guid]::NewGuid().
 $env:ROSLYNSENTINEL_USAGE_DIR = $dir
 # Never let the nudge's OAuth refresh reach the real credentials/endpoint: no credentials file = no refresh.
 $env:ROSLYNSENTINEL_USAGE_CREDENTIALS = Join-Path $dir 'no-such-credentials.json'
+# The assertions below assume the 85% nudge tier; the hook's default is 90 (usage-nudge.ps1), so pin it here.
+$env:ROSLYNSENTINEL_USAGE_NUDGE_PCT = '85'
 $listener = $null; $psListener = $null
 try {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -213,9 +215,11 @@ try {
     # 429: Retry-After is honoured as a block (minimum 60 s) and stops further calls
     Reset-Refresh
     $state.status = 429; $state.body = '{}'; $state.retryAfter = 120; $state.count = 0
+    # Fresh clock: $now was taken at the start and the powershell.exe launches before this point take tens of seconds.
+    $before429 = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     [void](Invoke-Hook $nudge $post)
     $until = [long](Get-Content $blockFile -Raw)
-    Assert ($state.count -eq 1 -and $until -ge ($now + 110) -and $until -le ($now + 140)) 'refresh: 429 writes blockedUntil from Retry-After'
+    Assert ($state.count -eq 1 -and $until -ge ($before429 + 110) -and $until -le ($before429 + 140)) 'refresh: 429 writes blockedUntil from Retry-After'
     [void](Invoke-Hook $nudge $post)
     Assert ($state.count -eq 1) 'refresh: blocked window suppresses further calls'
 

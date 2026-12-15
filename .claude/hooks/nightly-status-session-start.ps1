@@ -24,6 +24,13 @@ try {
 
     $line = Get-NightlyStatusLine (Read-LastNightly) ([DateTime]::UtcNow)
     if ($line) { [Console]::Out.WriteLine([string]$line) }
+
+    # Second row: the nightly's script tests (own try, so a bad script-tests file never hides the line above).
+    try {
+        $scriptLine = Get-ScriptTestsStatusLine (Read-LastScriptTests) ([DateTime]::UtcNow)
+        if ($scriptLine) { [Console]::Out.WriteLine([string]$scriptLine) }
+    }
+    catch { }
     exit 0
 }
 catch { exit 0 }

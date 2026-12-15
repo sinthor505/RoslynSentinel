@@ -93,6 +93,20 @@ try {
     Assert-That ((Get-NightlyAction -Sha $shaA -Last (New-LastResult $shaA 'failed')) -eq 'run') 'action: same sha failed runs'
     Assert-That ((Get-NightlyAction -Sha $shaA -Last (New-LastResult $shaA 'incomplete')) -eq 'run') 'action: same sha incomplete runs'
     Assert-That ((Get-NightlyAction -Sha $shaB -Last (New-LastResult $shaA 'passed')) -eq 'run') 'action: other sha passed runs'
+
+    # ---------------------------------------------------------------- Get-ScriptTestsVerdict
+    $o = Get-ScriptTestsVerdict -ExitCode 0 -SummaryPath $null
+    Assert-Outcome $o 'passed' @() 'scripttests: exit 0 is passed'
+
+    $stFailedPath = Write-SampleSummary 'st-failed' '{"total":3,"passed":1,"failed":["scripts\\A.Tests.ps1",".claude\\hooks\\B.Tests.ps1"],"files":[]}'
+    $o = Get-ScriptTestsVerdict -ExitCode 1 -SummaryPath $stFailedPath
+    Assert-Outcome $o 'failed' @('scripts\A.Tests.ps1', '.claude\hooks\B.Tests.ps1') 'scripttests: exit 1 lists the failing files'
+
+    $o = Get-ScriptTestsVerdict -ExitCode 1 -SummaryPath (Join-Path $tempRoot 'nope\summary.json')
+    Assert-Outcome $o 'incomplete' @('summary.json unreadable') 'scripttests: exit 1 without a summary is incomplete'
+
+    $o = Get-ScriptTestsVerdict -ExitCode 7 -SummaryPath $null
+    Assert-Outcome $o 'incomplete' @('exit 7') 'scripttests: other exit code is incomplete'
 }
 finally {
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue

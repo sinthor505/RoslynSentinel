@@ -50,6 +50,16 @@ function ConvertTo-NightlyUtc {
 function Write-LastNightly {
     param([Parameter(Mandatory)][pscustomobject]$Result)
 
+    Write-NightlyResultFile -Result $Result -FileName 'last-nightly.json'
+}
+
+# Shared writer for last-nightly.json and last-script-tests.json (same record shape).
+function Write-NightlyResultFile {
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Result,
+        [Parameter(Mandatory)][string]$FileName
+    )
+
     $dir = Get-NightlyDirectory
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -73,7 +83,7 @@ function Write-LastNightly {
     }
     $json = $record | ConvertTo-Json -Depth 4
 
-    $target = Join-Path $dir 'last-nightly.json'
+    $target = Join-Path $dir $FileName
     $temp = $target + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     [IO.File]::WriteAllText($temp, $json, [Text.UTF8Encoding]::new($false))
     Move-Item -LiteralPath $temp -Destination $target -Force
@@ -82,7 +92,14 @@ function Write-LastNightly {
 # Reads last-nightly.json into the PascalCase result object. $null when the file is missing, not valid JSON or
 # has no parseable date.
 function Read-LastNightly {
-    $path = Join-Path (Get-NightlyDirectory) 'last-nightly.json'
+    return Read-NightlyResultFile -FileName 'last-nightly.json'
+}
+
+# Shared reader for last-nightly.json and last-script-tests.json.
+function Read-NightlyResultFile {
+    param([Parameter(Mandatory)][string]$FileName)
+
+    $path = Join-Path (Get-NightlyDirectory) $FileName
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
 
     try {
@@ -158,6 +175,61 @@ function Get-NightlyStatusLine {
     $hours = ($UtcNow - $Result.Date).TotalHours
     if ($hours -gt $NightlyMissedAfterHours) {
         return ($NightlyStatusFormats.Missed -f $dateText, $Result.Outcome)
+    }
+    return $null
+}
+
+# ---- Script tests row (scripts\Invoke-ScriptTests.ps1, run by the nightly) ----------------------------------------
+# Same record shape and outcome values as the C# nightly; FailedTests holds the failing test script names and
+# ResultsDir the runner's output folder. Own file: <scratch root>\nightly\last-script-tests.json.
+
+$ScriptTestsStatusFormats = @{
+    Failed     = 'Nightly script tests FAILED at {0} UTC: {1} failing: {2}. Output: {3}'
+    Incomplete = 'Nightly script tests INCOMPLETE at {0} UTC: {1}. Output: {2}'
+    Missed     = 'Nightly script tests missed: last result {0} UTC ({1}).'
+}
+
+function Write-LastScriptTests {
+    param([Parameter(Mandatory)][pscustomobject]$Result)
+
+    Write-NightlyResultFile -Result $Result -FileName 'last-script-tests.json'
+}
+
+function Read-LastScriptTests {
+    return Read-NightlyResultFile -FileName 'last-script-tests.json'
+}
+
+# SessionStart status line for the script tests: failed and incomplete always, passed or skipped silent unless older
+# than $NightlyMissedAfterHours. Pure: the clock is -UtcNow.
+function Get-ScriptTestsStatusLine {
+    param(
+        [pscustomobject]$Result,
+        [Parameter(Mandatory)][DateTime]$UtcNow
+    )
+
+    if ($null -eq $Result) { return $null }
+
+    $dateText = $Result.Date.ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)
+    $outputDir = 'none'
+    if ($Result.ResultsDir) { $outputDir = $Result.ResultsDir }
+
+    $tests = @()
+    if ($null -ne $Result.FailedTests) { $tests = @($Result.FailedTests | Where-Object { $_ }) }
+    $capped = 'no detail'
+    if ($tests.Count -gt 0) {
+        $capped = (@($tests | Select-Object -First 3)) -join ', '
+        if ($tests.Count -gt 3) { $capped += ' (+' + ($tests.Count - 3) + ' more)' }
+    }
+
+    if ($Result.Outcome -eq $NightlyOutcomes.Failed) {
+        return ($ScriptTestsStatusFormats.Failed -f $dateText, $tests.Count, $capped, $outputDir)
+    }
+    if ($Result.Outcome -eq $NightlyOutcomes.Incomplete) {
+        return ($ScriptTestsStatusFormats.Incomplete -f $dateText, $capped, $outputDir)
+    }
+
+    if (($UtcNow - $Result.Date).TotalHours -gt $NightlyMissedAfterHours) {
+        return ($ScriptTestsStatusFormats.Missed -f $dateText, $Result.Outcome)
     }
     return $null
 }

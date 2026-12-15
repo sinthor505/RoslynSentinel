@@ -10,6 +10,8 @@
       2. Run scripts\Invoke-WorktreeTests.ps1 -Suite full -NoFailFast in a fresh worktree under -WorktreeRoot.
       3. Turn the child's exit code and summary.json into an outcome (Get-NightlyOutcome).
       4. Write last-nightly.json and append a line to nightly.log (both under <scratch root>\nightly).
+      5. Run scripts\Invoke-ScriptTests.ps1 (every invocation, also after a skip) and record last-script-tests.json
+         plus a 'scripttests | ...' nightly.log line. It never changes the C# result or the exit code.
     A throw at any step writes outcome 'incomplete' with the error message as the only FailedTests entry.
 
     Dot-source this file to load the functions without running the body.
@@ -101,9 +103,38 @@ function Get-NightlyOutcome {
     return [pscustomobject]@{ Outcome = $outcome; FailedTests = [string[]]@($failed) }
 }
 
+# Maps the script-test runner's exit code and summary.json to [pscustomobject]@{ Outcome; FailedTests }.
+# 0 is passed; 1 with a readable summary.json is failed (FailedTests = the failing test scripts); anything else
+# is incomplete.
+function Get-ScriptTestsVerdict {
+    param(
+        $ExitCode,
+        $SummaryPath
+    )
+
+    if ($null -ne $ExitCode -and [int]$ExitCode -eq 0) {
+        return [pscustomobject]@{ Outcome = $NightlyOutcomes.Passed; FailedTests = [string[]]@() }
+    }
+    if ($null -eq $ExitCode -or [int]$ExitCode -ne 1) {
+        return [pscustomobject]@{ Outcome = $NightlyOutcomes.Incomplete; FailedTests = [string[]]@("exit $ExitCode") }
+    }
+    $summary = $null
+    try {
+        if ($null -ne $SummaryPath) { $summary = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($SummaryPath)) }
+    }
+    catch { $summary = $null }
+    if ($null -eq $summary -or $null -eq $summary.failed -or @($summary.failed).Count -eq 0) {
+        return [pscustomobject]@{ Outcome = $NightlyOutcomes.Incomplete; FailedTests = [string[]]@('summary.json unreadable') }
+    }
+    return [pscustomobject]@{ Outcome = $NightlyOutcomes.Failed; FailedTests = [string[]]@(@($summary.failed) | ForEach-Object { [string]$_ }) }
+}
+
 # Appends one line to <scratch root>\nightly\nightly.log (BOM-free UTF-8).
 function Write-NightlyLogLine {
-    param([Parameter(Mandatory)][pscustomobject]$Result)
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Result,
+        [string]$Prefix
+    )
 
     $dir = Get-NightlyDirectory
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
@@ -116,8 +147,49 @@ function Write-NightlyLogLine {
     $failedCount = @($Result.FailedTests).Count
 
     $line = '{0} | {1} | {2} | {3} s | failed {4}' -f $when, $Result.Outcome, $sha8, $Result.Seconds, $failedCount
+    if ($Prefix) { $line = $Prefix + ' | ' + $line }
     [IO.File]::AppendAllText((Join-Path $dir 'nightly.log'), $line + [Environment]::NewLine,
         [Text.UTF8Encoding]::new($false))
+}
+
+# Runs scripts\Invoke-ScriptTests.ps1 and records last-script-tests.json plus a 'scripttests | ...' nightly.log line.
+# Never throws and never touches the C# result: any error is recorded as an incomplete script-tests result.
+function Invoke-NightlyScriptTestsRow {
+    param([string]$Sha)
+
+    $start = [DateTime]::UtcNow
+    $outDir = $null
+    $verdict = $null
+    try {
+        $stamp = $start.ToString('yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture)
+        $outDir = Join-Path (Join-Path (Get-NightlyDirectory) 'script-tests') $stamp
+        $runner = Join-Path $PSScriptRoot 'Invoke-ScriptTests.ps1'
+        $log = Join-Path (Get-NightlyDirectory) "${stamp}-scripttests.log"
+        $err = Join-Path (Get-NightlyDirectory) "${stamp}-scripttests.err.log"
+        $childArgs = '-NoProfile -File "' + $runner + '" -OutputRoot "' + $outDir + '"'
+        $child = Start-Process -FilePath 'pwsh' -ArgumentList $childArgs -PassThru -Wait -NoNewWindow `
+            -RedirectStandardOutput $log -RedirectStandardError $err
+        $verdict = Get-ScriptTestsVerdict -ExitCode $child.ExitCode -SummaryPath (Join-Path $outDir 'summary.json')
+    }
+    catch {
+        $verdict = [pscustomobject]@{
+            Outcome     = $NightlyOutcomes.Incomplete
+            FailedTests = [string[]]@('error: ' + $_.Exception.Message)
+        }
+    }
+    try {
+        $row = [pscustomobject]@{
+            Date        = $start
+            Sha         = $Sha
+            Outcome     = $verdict.Outcome
+            Seconds     = [int][Math]::Round(([DateTime]::UtcNow - $start).TotalSeconds)
+            ResultsDir  = $outDir
+            FailedTests = [string[]]@($verdict.FailedTests)
+        }
+        Write-LastScriptTests -Result $row
+        Write-NightlyLogLine -Result $row -Prefix 'scripttests'
+    }
+    catch { }
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
@@ -159,6 +231,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             }
             Write-LastNightly -Result $skipped
             Write-NightlyLogLine -Result $skipped
+            Invoke-NightlyScriptTestsRow -Sha $sha
             exit 0
         }
 
@@ -192,6 +265,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
         Write-LastNightly -Result $result
         Write-NightlyLogLine -Result $result
+        Invoke-NightlyScriptTestsRow -Sha $sha
         exit 0
     }
     catch {
@@ -209,6 +283,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         }
         Write-LastNightly -Result $failure
         Write-NightlyLogLine -Result $failure
+        Invoke-NightlyScriptTestsRow -Sha $sha
         exit 0
     }
 }
