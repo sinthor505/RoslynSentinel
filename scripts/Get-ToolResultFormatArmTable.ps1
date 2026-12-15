@@ -73,6 +73,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ArgumentErrorCodes = @('InvalidArgument', 'ValidationFailed')
 . (Join-Path $PSScriptRoot 'roslynsentinel-transcriptmetrics.ps1')
+. (Join-Path $PSScriptRoot 'eval-review\EvalRunReader.ps1')
 
 function Get-Median($values) {
     $v = @($values | Where-Object { $null -ne $_ } | Sort-Object)
@@ -88,18 +89,16 @@ function Format-Counts($values) {
     return (($v | Group-Object | Sort-Object @{ Expression = 'Count'; Descending = $true }, Name | ForEach-Object { "$($_.Name):$($_.Count)" }) -join ' ')
 }
 
-# TODO migrate transcript parsing to scripts/eval-review/EvalRunReader.ps1
+# TODO migrate transcript JSON parsing (header and tool calls) to scripts/eval-review/EvalRunReader.ps1 (the outcome file already uses Read-EvalStepOutcome)
 function Read-Run([string]$transcriptPath, [string]$jobFormat, [string]$jobThinking) {
     $dir = Split-Path -Parent $transcriptPath
     $outcome = $null; $stop = $null; $wall = $null
     $outFile = Get-ChildItem -LiteralPath $dir -Filter 'step-*.outcome.txt' -File -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($outFile) {
-        $text = [string](Get-Content -LiteralPath $outFile.FullName -Raw -ErrorAction SilentlyContinue)
-        $outcome = Get-OutcomeToken $text '\boutcome=(\w+)'
-        $stop = Get-OutcomeToken $text '\bstopReason=(\w+)'
-        $w = Get-OutcomeToken $text '\bwallTime=([0-9.:]+)'
-        $ts = [timespan]::Zero
-        if ($w -and [timespan]::TryParse($w, [ref]$ts)) { $wall = $ts.TotalSeconds }
+        $step = Read-EvalStepOutcome -Path $outFile.FullName
+        $outcome = $step.Outcome
+        $stop = $step.StopReason
+        $wall = $step.WallSeconds
     }
 
     try { $t = Get-Content -LiteralPath $transcriptPath -Raw | ConvertFrom-Json }
