@@ -954,7 +954,7 @@ public class StructuralRefactoringEngine
         var nestedType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(declaredTypes.Where(m => TypeName(m) == nestedTypeName).ToList(), "Type", nestedTypeName);
         if (nestedType == null)
         {
-            throw new ToolNotFoundException($"Type '{nestedTypeName}' not found. " + DeclarationNotFoundDetail.Build("type", nameof(nestedTypeName), nestedTypeName, declaredTypes.Select(m => TypeName(m)!), filePath.ToString()), MissingTargetKinds.Type, nestedTypeName);
+            throw DeclarationNotFound.NotFound($"Type '{nestedTypeName}' not found.", "type", nameof(nestedTypeName), nestedTypeName, declaredTypes.Select(m => TypeName(m)!), filePath.ToString(), MissingTargetKinds.Type, nestedTypeName);
         }
 
         // Check if type is actually nested (parent is a type, not namespace/file scope)
@@ -1430,7 +1430,7 @@ public class StructuralRefactoringEngine
         }
         if (methodNode == null)
         {
-            throw new ToolNotFoundException("Method not found. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound("Method not found.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         // Check if method implements an interface
@@ -1818,7 +1818,7 @@ public class StructuralRefactoringEngine
 
         if (target == null)
         {
-            throw new ToolNotFoundException($"Member '{memberName}' not found in '{Path.GetFileName(filePath)}'. " + DeclarationNotFoundDetail.Build("member", nameof(memberName), memberName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text).Concat(root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text)).Concat(root.DescendantNodes().OfType<ConstructorDeclarationSyntax>().Select(c => c.Identifier.Text)), filePath.ToString()), MissingTargetKinds.Member, memberName);
+            throw DeclarationNotFound.NotFound($"Member '{memberName}' not found in '{Path.GetFileName(filePath)}'.", "member", nameof(memberName), memberName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text).Concat(root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text)).Concat(root.DescendantNodes().OfType<ConstructorDeclarationSyntax>().Select(c => c.Identifier.Text)), filePath.ToString(), MissingTargetKinds.Member, memberName);
         }
 
         SyntaxNode newTarget;
@@ -2214,7 +2214,8 @@ public class StructuralRefactoringEngine
             var containerNote = candidates.Count == 0 && !string.IsNullOrWhiteSpace(containerName) && root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName)
                 ? $" It is declared in the file, but not in container '{containerName}'."
                 : string.Empty;
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'." + containerNote + (candidates.Count == 0 ? " " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : string.Empty), MissingTargetKinds.Method, methodName);
+            var detail = candidates.Count == 0 ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : null;
+            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'." + containerNote + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
         }
 
         var method = (MethodDeclarationSyntax)SyntaxTargetResolver.ResolveBySnippetOrThrow(
@@ -2386,7 +2387,7 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName) ?? throw new ToolNotFoundException($"Method '{methodName}' not found in type. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName) ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in type.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
         if (methodNode.ReturnType is not TupleTypeSyntax tupleType)
         {
             throw new ToolTargetIneligibleException("Method does not return a named tuple.");
@@ -2447,11 +2448,11 @@ public class StructuralRefactoringEngine
         var propNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classNode?.Members.OfType<PropertyDeclarationSyntax>().Where(p => p.Identifier.Text == propertyName).ToList() ?? new System.Collections.Generic.List<PropertyDeclarationSyntax>(), "Property", propertyName);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         }
         if (propNode == null)
         {
-            throw new ToolNotFoundException($"Property '{propertyName}' not found in class '{className}'. " + DeclarationNotFoundDetail.Build("property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Property, propertyName);
+            throw DeclarationNotFound.NotFound($"Property '{propertyName}' not found in class '{className}'.", "property", nameof(propertyName), propertyName, root?.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Property, propertyName);
         }
 
         var newPropNode = propNode.WithType(SyntaxFactory.ParseTypeName(newType).WithTrailingTrivia(SyntaxFactory.Space));
