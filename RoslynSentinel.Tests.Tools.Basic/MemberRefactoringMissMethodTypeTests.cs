@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -9,8 +11,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Not-found text of the MemberRefactoringEngine method, type and namespace lookups that moved onto MemberRefactoringNotFound
 // (plan_not_found_error_orientation, Step 5c sweep slice B1). Each producer is driven through the tool that reaches it: a near-miss
-// name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact and the GetFileOutline
-// option, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
+// name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
 // Engine-direct (the lookup miss is asserted at the engine):
 //  - AddRemoveParamsAsync (tool route: MethodSignature/ParameterEdit addParams/removeParams).
 //  - ConvertMethodToPropertyAsync (tool route: ApplyMethodCodeTransform, in Tools.Experimental).
@@ -52,11 +53,10 @@ public sealed class MemberRefactoringMissMethodTypeTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertNoCandidate(string message)
+    private static void AssertNoCandidate(string message, IReadOnlyList<IEngineHint> facts, string filePath)
     {
-        Assert.That(message, Does.Contain("similar name"));
+        DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -94,7 +94,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertNoCandidate(message);
+        AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched: method declarations matching this name"));
     }
 
@@ -122,7 +122,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.add, AlienName, paramName: "extra", paramType: "int");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -148,7 +148,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await SignatureTools(workspace).MethodSignatureTool(reason: "test message", workspace.PathOf(FileName), MethodParameterAction.remove, AlienName, paramName: "tax");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -178,7 +178,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IDisposable", AddRemoveAction.add);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -206,7 +206,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         var result = await tools.ModifyBaseTypeTool(reason: "test message", workspace.PathOf(FileName), AlienName, "IPriced", AddRemoveAction.remove);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -240,7 +240,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertNoCandidate(message);
+        AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Namespaces declared in"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -262,13 +262,12 @@ public sealed class MemberRefactoringMissMethodTypeTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
-    public async Task AddRemoveParams_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFactAndOneOutlineOption()
+    public async Task AddRemoveParams_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
-        AssertNoCandidate(ex!.Message);
+        AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
-        Assert.That(ex.Message.Split("GetFileOutline").Length - 1, Is.EqualTo(1), "The outline option is named once, not duplicated.");
     }
 
     // ---- Engine-direct: ConvertMethodToPropertyAsync method lookup ----
@@ -292,7 +291,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
-        AssertNoCandidate(ex!.Message);
+        AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
     }
 }

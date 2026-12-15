@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -10,8 +12,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 
 // Not-found text of the MemberRefactoringEngine target, attribute, modifier and base-type lookups that moved onto MemberRefactoringNotFound
 // (plan_not_found_error_orientation, Step 5c sweep slice B2). Each producer is driven through the tool that reaches it: a near-miss
-// name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact and the GetFileOutline
-// option, and a refused edit writes nothing. The batch forms name the failing entry as batchEdits[i] in the retry. Facts and options
+// name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact, and a refused edit writes nothing. The batch forms name the failing entry as batchEdits[i] in the retry. Facts and options
 // only: no policy wording, no bare "not found.".
 // Producers covered: ChangeAccessibilityAsync, AddModifierAsync, RemoveModifierAsync, AddAttributeAsync, ReplaceAttributeAsync,
 // RemoveAttributeAsync (target lookup), ReplaceAttributeAsync (attribute lookup), ApplyModifierBatchAsync, ApplyAttributeBatchAsync,
@@ -19,7 +20,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Engine-direct (no tool reaches the site): the near-miss modifier of RemoveModifierAsync. ModifyModifier's modifier parameter is an enum
 // (NonAccessibilityModifier), so a misspelt modifier cannot arrive through the tool.
 // Not covered, by design of the factory: ModifierMessage and BaseTypeMessage pass no file path, so those two result messages carry the
-// no-similar-name fact and the declared names but no GetFileOutline option. RemoveBaseTypeAsync reaches its message only for a type with no
+// no-similar-name fact and the declared names but no file path. RemoveBaseTypeAsync reaches its message only for a type with no
 // base list, so it has no near-miss case.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -63,11 +64,20 @@ public sealed class MemberRefactoringMissTargetTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertNoCandidate(string message)
+    // A null facts argument marks a route that sets no DeclarationNotFoundHint on its error (the fact is not reachable at this layer).
+    private static void AssertNoCandidate(string message, IReadOnlyList<IEngineHint>? facts, string filePath)
     {
-        Assert.That(message, Does.Contain("similar name"));
+        if (facts is null)
+        {
+            // TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.
+            Assert.That(message, Does.Contain("similar name"));
+        }
+        else
+        {
+            DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
+        }
+
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -83,7 +93,7 @@ public sealed class MemberRefactoringMissTargetTests
     }
 
     // Runs one refused call: the result is a NotFound error whose text passes the candidate or no-candidate check, and the file is untouched.
-    private static async Task AssertMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<AppliedChangeSummary>>> call, string? candidate, string paramName)
+    private static async Task AssertMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<AppliedChangeSummary>>> call, string? candidate, string paramName, bool factCarried = true)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
@@ -93,7 +103,7 @@ public sealed class MemberRefactoringMissTargetTests
         var message = result.ErrorData?.Message ?? string.Empty;
         if (candidate is null)
         {
-            AssertNoCandidate(message);
+            AssertNoCandidate(message, factCarried ? result.Facts : null, workspace.PathOf(FileName));
         }
         else
         {
@@ -211,13 +221,15 @@ public sealed class MemberRefactoringMissTargetTests
 
     [Test]
     [Category("RefactoringStructuralTools")]
+    [Category("MessageTextSubject")]
     public Task ModifyAttributeReplace_NoSimilarAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-        AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")"), null, "existingAttribute");
+        AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.replace, newAttribute: "Obsolete(\"x\")"), null, "existingAttribute", factCarried: false);
 
     [Test]
     [Category("RefactoringStructuralTools")]
+    [Category("MessageTextSubject")]
     public Task ModifyAttributeRemove_AbsentAttribute_StatesTheNoCandidateFactAndWritesNothingAsync() =>
-    AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.remove), null, "existingAttribute");
+    AssertMissAsync(w => StructuralTools(w).ModifyAttributeTool(reason: "test message", filePath: w.PathOf(FileName), targetName: "ComputeTotal", existingAttribute: "Serializable", action: AttributeModifyAction.remove), null, "existingAttribute", factCarried: false);
 
     // ---- Batch forms: ApplyModifierBatchAsync, ApplyAttributeBatchAsync, ApplyBaseTypeBatchAsync ----
 

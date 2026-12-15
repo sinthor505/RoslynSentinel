@@ -1,10 +1,11 @@
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Not-found hints for declaration lookups (DeclarationNotFoundDetail). Each refused call must name the nearest
-// declared name, or say the name does not exist in the file, and must write nothing.
+// Not-found hints for declaration lookups (DeclarationNotFound). Each refused call must name the nearest
+// declared name, or carry the no-similar-name fact, and must write nothing.
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 public sealed class BasicRefactoringNotFoundTests
@@ -31,7 +32,7 @@ public sealed class BasicRefactoringNotFoundTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Does.Contain("has a similar name").And.Contain("it does not exist in this file.").And.Contain("GetFileOutline"));
+        DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Calculator.cs"));
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"));
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean").And.Not.Contain("You MUST"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");

@@ -1,3 +1,4 @@
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -145,15 +146,19 @@ public sealed class StructuralRefinementMissAdvancedTests
 
     [Test]
     [Category("StructuralRefinementEngine")]
-    public async Task SyncTypeAndFilename_NoSimilarTypeName_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task SyncTypeAndFilename_NoSimilarTypeName_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(w => SyncAsync(w, Mismatched, "Zzzqqq"), (Mismatched, MismatchedSource));
-        Assert.That(message, Does.Contain("No top-level type declared in"));
-        Assert.That(message, Does.Contain("has a similar name to 'Zzzqqq'."));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        using var workspace = InMemoryWorkspace.Create((Mismatched, MismatchedSource));
+        var before = workspace.ReadText(Mismatched);
+        var r = await Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager).SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq");
+        Assert.That(r.IsError, Is.True);
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var message = r.ErrorData?.Message ?? string.Empty;
+        DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(Mismatched));
         Assert.That(message, Does.Contain("Top-level types declared in"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
+        Assert.That(workspace.ReadText(Mismatched), Is.EqualTo(before), "A refused lookup must not write any file.");
     }
 
     [Test]
@@ -199,13 +204,19 @@ public sealed class StructuralRefinementMissAdvancedTests
 
     [Test]
     [Category("StructuralRefinementEngine")]
-    public async Task DeleteUnusedSymbolByName_NoSimilarSymbol_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task DeleteUnusedSymbolByName_NoSimilarSymbol_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(w => DeleteAsync(w, OrderFile, symbolName: "Zzzqqq"), (OrderFile, OrderSource));
-        Assert.That(message, Does.Contain("has a similar name to 'Zzzqqq'."));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        using var workspace = InMemoryWorkspace.Create((OrderFile, OrderSource));
+        var before = workspace.ReadText(OrderFile);
+        var r = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
+            reason: "test message", workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: "Zzzqqq", contextSnippet: null, line: 0, column: 0);
+        Assert.That(r.IsError, Is.True);
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var message = r.ErrorData?.Message ?? string.Empty;
+        DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(OrderFile));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
+        Assert.That(workspace.ReadText(OrderFile), Is.EqualTo(before), "A refused lookup must not write any file.");
     }
 
     [Test]

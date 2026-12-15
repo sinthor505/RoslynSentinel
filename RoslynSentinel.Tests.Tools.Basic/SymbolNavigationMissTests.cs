@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
@@ -58,7 +60,7 @@ public sealed class SymbolNavigationMissTests
     }
 
     // Runs one refused call and returns its error text; the call must be a NotFound error and the file untouched.
-    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call)
+    private static async Task<(string Message, IReadOnlyList<IEngineHint> Facts, string FilePath)> RunMissWithFactsAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
@@ -66,8 +68,11 @@ public sealed class SymbolNavigationMissTests
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
-        return result.ErrorData?.Message ?? string.Empty;
+        return (result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
     }
+
+    private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<SentinelCallToolResult<object>>> call) =>
+        (await RunMissWithFactsAsync(call)).Message;
 
     // ---- FindReferences(callers): FindCallersAsync ----
 
@@ -84,12 +89,11 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesCallers_FilePinnedNoSimilarName_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task FindReferencesCallers_FilePinnedNoSimilarName_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.callers, filePath: w.PathOf(FileName)));
-        Assert.That(message, Does.Contain("similar name"));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.callers, filePath: w.PathOf(FileName)));
+        DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         Assert.That(message, Does.Contain("not a zero-references result"));
         AssertFactsAndOptionsOnly(message);
     }
@@ -134,13 +138,12 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task FindReferencesImplementations_FilePinnedNoSimilarName_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task FindReferencesImplementations_FilePinnedNoSimilarName_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations, filePath: w.PathOf(FileName)));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations, filePath: w.PathOf(FileName)));
         Assert.That(message, Does.StartWith("FindReferences failed: FindImplementations: "), "The tool's error context precedes the engine text.");
-        Assert.That(message, Does.Contain("similar name"));
+        DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -182,12 +185,11 @@ public sealed class SymbolNavigationMissTests
 
     [Test]
     [Category("SymbolNavigationEngine")]
-    public async Task MemberView_NoSimilarContainer_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task MemberView_NoSimilarContainer_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName));
-        Assert.That(message, Does.Contain("similar name"));
+        var (message, facts, filePath) = await RunMissWithFactsAsync(w =>Support.Basic.TestTools.RefactoringStructuralTools(w.Manager).MemberTool(reason: "test message", w.PathOf(FileName), MemberAction.view, containerName: AlienName));
+        DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         Assert.That(message, Does.Contain("Searched: class, interface, struct, record and enum declarations"));
         AssertFactsAndOptionsOnly(message);
     }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -145,17 +146,18 @@ public sealed class DiscoveryMissTests
 
     [Test]
     [Category("DiscoveryEngine")]
-    public async Task GetBestInsertionPoint_NoSimilarType_StatesTheNoCandidateFactAndOffersTheOutlineAsync()
+    public async Task GetBestInsertionPoint_NoSimilarType_StatesTheNoCandidateFactAsync()
     {
-        var message = await RunMissAsync(async w =>
-        {
-            var r = await RelationshipTools(w).GetBestInsertionPointTool(reason: "test message", w.PathOf(FileName), AlienName, InsertionMemberKind.method);
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
-        });
-        Assert.That(message, Does.Contain("similar name"));
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var before = workspace.ReadText(FileName);
+        var r = await RelationshipTools(workspace).GetBestInsertionPointTool(reason: "test message", workspace.PathOf(FileName), AlienName, InsertionMemberKind.method);
+        Assert.That(r.IsError, Is.True);
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var message = r.ErrorData?.Message ?? string.Empty;
+        DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
     }
 
     // ---- PreviewRenameImpact: PreviewRenameImpactAsync (file lookup) ----

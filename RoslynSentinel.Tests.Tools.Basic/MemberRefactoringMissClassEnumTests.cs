@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -10,7 +12,7 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 // Not-found text of the MemberRefactoringEngine class, enum, constructor-parameter and enum-member lookups that moved onto
 // MemberRefactoringNotFound (plan_not_found_error_orientation, Step 5c sweep slice A). Each producer is driven through the tool that
 // reaches it: a near-miss name gets the ranked "Did you mean" candidate with its retry, an unrelated name gets the no-similar-name fact
-// and the GetFileOutline option, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
+// and the no-similar-name fact, and a refused edit writes nothing. Facts and options only: no policy wording, no bare "not found.".
 // Engine-direct (no tool reaches the site):
 //  - PreviewInstanceMoveCallSitesAsync class lookup: MoveMemberAsync resolves the same class first, so only the engine reaches it.
 //  - RemoveEnumMemberAsync / ReplaceEnumMemberAsync member lookup: the Member tool only calls them for a member name it already found
@@ -71,11 +73,20 @@ public sealed class MemberRefactoringMissClassEnumTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertNoCandidate(string message)
+    // A null facts argument marks a route that sets no DeclarationNotFoundHint on its error (the fact is not reachable at this layer).
+    private static void AssertNoCandidate(string message, IReadOnlyList<IEngineHint>? facts, string filePath)
     {
-        Assert.That(message, Does.Contain("similar name"));
+        if (facts is null)
+        {
+            // TODO: SIGNAL-GAP: these routes set no Facts (DeclarationNotFoundHint); pin the shared sentence's head until they do.
+            Assert.That(message, Does.Contain("similar name"));
+        }
+        else
+        {
+            DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
+        }
+
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -116,7 +127,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, AlienName, "tax", "int");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -144,7 +155,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, AlienName, "rate");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -165,6 +176,7 @@ public sealed class MemberRefactoringMissClassEnumTests
 
     [Test]
     [Category("RefactoringSignatureTools")]
+    [Category("MessageTextSubject")]
     public async Task ConstructorParameterRemove_NoSimilarParameter_StatesTheNoCandidateFactAndWritesNothing()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
@@ -172,7 +184,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", AlienName);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, null, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -221,7 +233,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
-        AssertNoCandidate(message);
+        AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched class, interface, struct, record and enum declarations matching this name"));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
     }
@@ -252,7 +264,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
 
@@ -282,7 +294,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused move must not write the file.");
     }
 
@@ -307,7 +319,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMoveEngine(workspace).PreviewInstanceMoveCallSitesAsync(workspace.PathOf(FileName), AlienName, ["Total"], "Target"));
-        AssertNoCandidate(ex!.Message);
+        AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
     }
 
@@ -329,11 +341,12 @@ public sealed class MemberRefactoringMissClassEnumTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
     public async Task RemoveEnumMember_NoSimilarMember_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName));
-        AssertNoCandidate(ex!.Message);
+        AssertNoCandidate(ex!.Message, null, workspace.PathOf(FileName));
         Assert.That(ex.Message, Does.Contain($"'{AlienName}' is not among them, so it does not exist in enum 'OrderStatus'."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
     }
@@ -353,11 +366,12 @@ public sealed class MemberRefactoringMissClassEnumTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
+    [Category("MessageTextSubject")]
     public async Task ReplaceEnumMember_NoSimilarMember_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName, "Dispatched"));
-        AssertNoCandidate(ex!.Message);
+        AssertNoCandidate(ex!.Message, null, workspace.PathOf(FileName));
         Assert.That(ex.Message, Does.Contain($"'{AlienName}' is not among them, so it does not exist in enum 'OrderStatus'."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
     }
