@@ -105,7 +105,8 @@ public sealed class PreferenceTests
             _engine.SafeDeleteSymbolAsync("Test.cs", "M", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
-        var current = _workspaceManager.CurrentSolution!.Projects.Single().Documents.Single();
+        var solutionAfter = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
+        var current = solutionAfter.Projects.Single().Documents.Single();
         Assert.That((await current.GetTextAsync()).ToString(), Is.EqualTo(InterfaceAndImplementation));
     }
 }

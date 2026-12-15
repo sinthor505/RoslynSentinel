@@ -13,12 +13,6 @@ public interface ISolutionProvider
         get;
         set;
     }
-    /// <summary>The most recently loaded Roslyn solution, or null if none is loaded.</summary>
-    [Obsolete("Ambiguous once staged writes exist -- use IWorkspaceReader.GetSolutionAsync(ReadSource.Committed/.IncludeStaged) instead. See docs/current/design/design_read_chokepoint.md.", error: false)]
-    Solution? CurrentSolution
-    {
-        get;
-    }
     /// <summary>Number of projects in the current solution.</summary>
     int ProjectCount
     {

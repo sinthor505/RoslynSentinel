@@ -84,24 +84,44 @@ public static class RecordStages
             // returns, so the AsyncLocal set here cannot leak out of this call.
             async (context, cancellationToken) =>
             {
+                // Read before Enter, which must stay synchronous so the AsyncLocal it sets flows to the caller.
+                var solution = AgentIdentityCapture.MayReadSolution(context.Params?.Name)
+                    ? await TryReadCommittedSolutionAsync(context.Server.Services, cancellationToken)
+                    : null;
                 AgentIdentityCapture.Enter(
                     context.Params?.Name,
                     context.Params?.Arguments,
                     () => context.Server.Services?.GetService<IEditAttributionLedgerProvider>()?.EditAttributions.CurrentSeq ?? 0,
                     () => context.Server.Services?.GetService<ISolutionProvider>()?.GetSolutionRoot(),
-                    // The edit effect note (EditEffectEvidence) needs the index and the in-memory solution; both are read lazily or only for mapped-term calls.
+                    // The edit effect note (EditEffectEvidence) needs the index and the in-memory solution; both are used only for mapped-term calls.
                     () => context.Server.Services?.GetService<IEditEffectIndexProvider>()?.EditEffects,
-                    // Sync read of the obsolete ISolutionProvider.CurrentSolution on purpose: the capture takes a synchronous Func and an async GetSolutionAsync read would change behaviour.
-                    // TODO: migrate to IWorkspaceReader.GetSolutionAsync(ReadSource.Committed) by making the evidence chain async; see docs/current/TODO.md "Migrate the last production caller off the obsolete ISolutionProvider.CurrentSolution" (plan_pwm_di_role_registration, Step 5a)
-#pragma warning disable CS0618
-                    () => context.Server.Services?.GetService<ISolutionProvider>()?.CurrentSolution,
-#pragma warning restore CS0618
+                    () => solution,
                     // True when the manager reports no recorded reload failure, false when one is recorded, null (unknown) with no manager.
                     () => context.Server.Services?.GetService<IWorkspaceReloadFailureProvider>() is { } provider ? provider.ReloadFailure is null : null,
                     // Null unless a host registered an override; the capture then takes the startup setting.
                     () => context.Server.Services?.GetService<WireShapeSettings>()?.Shape);
                 return await next(context, cancellationToken);
             });
+    }
+
+    // Only when already loaded: the read otherwise waits for a load or throws. A failure costs only part of a not-found note.
+    private static async Task<Microsoft.CodeAnalysis.Solution?> TryReadCommittedSolutionAsync(IServiceProvider? services, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (services?.GetService<ISolutionProvider>()?.SolutionLoadStatus != SolutionLoadStatus.Loaded
+                || services.GetService<IWorkspaceReader>() is not { } reader)
+            {
+                return null;
+            }
+
+            return await reader.GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Solution read for the call context failed: {ex}");
+            return null;
+        }
     }
 
     /// <summary>

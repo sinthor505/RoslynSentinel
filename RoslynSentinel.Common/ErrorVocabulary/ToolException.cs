@@ -41,7 +41,7 @@ public abstract class ToolException : Exception, IOperationError
 }
 
 /// <summary>
-/// No solution is loaded (<see cref="ISolutionProvider.CurrentSolution"/> is null) where
+/// No solution is loaded (<see cref="ISolutionProvider.LoadState"/> says whether one ever was) where
 /// an operation requires one. Maps to <see cref="ToolErrorCode.SolutionNotLoaded"/>.
 /// </summary>
 public sealed class SolutionNotLoadedException : ToolException

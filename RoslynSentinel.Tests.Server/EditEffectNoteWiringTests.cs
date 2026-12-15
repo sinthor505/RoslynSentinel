@@ -312,4 +312,17 @@ public class EditEffectNoteWiringTests
         Assert.That(ToolCallContext.Current!.MissingTerm, Is.EqualTo(expectedTerm));
         Assert.That(ToolCallContext.Current!.QueriedType, Is.EqualTo(expectedType));
     }
+
+    [TestCase("ReadFile", true)]
+    [TestCase("LocateSymbol", true)]
+    [TestCase("GetFileOutline", true)]
+    [TestCase("InspectSymbol", true)]
+    [TestCase("MoveMember", true)]
+    [TestCase("Build", false)]
+    [TestCase("LoadSolution", false)]
+    [TestCase(null, false)]
+    public void MayReadSolution_OnlyForToolsThatCaptureATermOrFile(string? tool, bool expected)
+    {
+        Assert.That(AgentIdentityCapture.MayReadSolution(tool), Is.EqualTo(expected));
+    }
 }

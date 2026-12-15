@@ -58,6 +58,17 @@ public static class AgentIdentityCapture
     };
 
     /// <summary>
+    /// Whether a call to <paramref name="toolName"/> can read the solution passed to <see cref="Enter"/>, so the filter
+    /// awaits a snapshot only for those tools. Public for the same reason as the class.
+    /// </summary>
+    public static bool MayReadSolution(string? toolName) =>
+        toolName is not null
+        && (MissingTermArgument.ContainsKey(toolName)
+            || SymbolTermArgument.ContainsKey(toolName)
+            || FilePathOnlyTools.Contains(toolName) // includes InspectSymbol
+            || toolName == "MoveMember");
+
+    /// <summary>
     /// Removes the identity keys from <paramref name="arguments"/>, latches the operating mode and sets
     /// <see cref="ToolCallContext.Current"/> for this call. Never throws: this runs outside the echo stamp and the
     /// telemetry count, so a failure here would surface unstamped and uncounted. On failure the call runs with a null context.
