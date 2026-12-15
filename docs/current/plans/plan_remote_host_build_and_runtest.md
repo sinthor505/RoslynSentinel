@@ -13,7 +13,11 @@
   (stdio server restricted to the host's `tools`, `--solution` on the mirror, auto-loads).
 - Verified through `ssh -T <host> start-server.cmd` with a stdio MCP probe: `Build` (project RoslynSentinel.Common, cold) Succeeded in
   69 s; `RunTest` (RoslynSentinel.Tests.Resolution, fast) 155/155 passed in 55 s; the server exits 0 when stdin closes. Results carry
-  remote-relative paths (`.roslynsentinel/testruns/...`) and `isServerBinaryStale: true` (not investigated).
+  remote-relative paths (`.roslynsentinel/testruns/...`) and `isServerBinaryStale: true`: explained by `McpServerStatus.binaryStaleness`
+  (commits in the mirrored tree touching server source since the deployed `buildSha`); expected noise, redeploy with `-Deploy` to clear it.
+- Verified from Claude itself (2026-12-15, after `.mcp.json` entry + session restart): `mcp__remote_sinthor2__RunTest` on
+  RoslynSentinel.Tests.Resolution 155/155 passed in 86 s (warm server, fresh sync), `McpServerStatus` solution Loaded, 42 projects.
+  Claude Code accepts `ssh` as a stdio MCP command.
 - Use: register `pwsh scripts\Sync-RemoteHost.ps1 -ShowMcpEntry` output in `.mcp.json` (owner action, restart the session), sync
   before each remote run, then call the remote server's `Build`/`RunTest` (tool prefix `remote_<alias>`). Hooks matching `.*__RunTest`
   apply to those tools (Q5). The probe scripts are in the scratch root `plan_design_remote_host\`.
