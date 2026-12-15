@@ -1,6 +1,6 @@
 # Plan: Run test projects concurrently in RunTest (scope=solution), rerun failures alone, keep the TRX files
 
-**Status:** APPROVED 2026-12-14 (owner: re-ground, approve, run to the end). Q3, Q14, Q21/Q25 and Q28 are answered (see "Decisions (todo review 2026-12-07)"); probes P1-P4 done. Read "Re-grounding (2026-12-14)" first: it wins over Design, Specification and Steps where they differ.
+**Status:** IN PROGRESS 2026-12-14: Steps 1-11 implemented and committed (291ed448a is a separate item; plan commits 101a5604d to ecded3dc5). Open: Step 12 (needs the owner's one-shot `.roslynsentinel/allow-full-run` approval for each of its three solution-wide unfiltered runs) and Step 13 (closes after `ACCEPT`). Approved 2026-12-14 (owner: re-ground, approve, run to the end). Q3, Q14, Q21/Q25 and Q28 are answered (see "Decisions (todo review 2026-12-07)"); probes P1-P4 done. Read "Re-grounding (2026-12-14)" first: it wins over Design, Specification and Steps where they differ.
 
 ## Re-grounding (2026-12-14, HEAD 13136169f)
 
@@ -626,6 +626,13 @@ Observed 2026-12-14 (`RunTestRerunAdapterProbeTests`, adapter 6.4.0, 5 passed):
   - `OVER-LIMIT`: more than 20 first-run failures. Fix them and repeat.
 - Done when: the class is recorded here with the three run folder names.
 - Defaults: raw numbers over averages.
+- Progress 2026-12-14 (smoke only, not the acceptance): server restarted on ecded3dc5; `RunTest(scope: solution,
+  filter: TestCategory=Ratchet, suite: full)` ran all 20 test projects at once: 228 tests, 226 passed, 2 skipped, 0
+  failed, 132 s including the build (second run with the build cached: 47 s). The run folder holds one `<project>.trx` per
+  project, `summary.json` and `results.json`; `scripts/Get-TestRunTimings.ps1 -ResultsRoot <solution>\.roslynsentinel\testruns -Last 1
+  -View Projects` reads it. The `sequential` parameter was not exercised live (the client's tool schema predates the
+  restart; engine path covered by `TestProjectSchedulerTests`). Still to do: the three unfiltered full runs at one commit
+  (owner approves each with `.roslynsentinel/allow-full-run`, idle box), then the class and run folder names here.
 - Effort: M
 
 ### Step 13 - Close

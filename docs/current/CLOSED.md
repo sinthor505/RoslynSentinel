@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Wrong tool text that misleads dog-fooding - resolved (2026-12-14)
+
+Wrong tool text that misleads dog-fooding (2026-12-12) - hook suggests a nonexistent toolset, RunTest names a nonexistent project, docCommentId source unexplained; effort S - [finding W15](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: ecded3dc5 (RunTest scopeName example now solution-neutral); the hook already names the GitRemote toolset via McpToolsetControl(names: [...]); docCommentId descriptions name Search(mode: symbol), issue doc moved to issues/closed
+
+## RunTest repeats the zero-match sentence - resolved (2026-12-14)
+
+RunTest repeats the zero-match sentence (2026-12-12) - it appears in `successData.detail`, in each `projectSummaries[].detail` and in the zero-match hint (`// TODO:` in `TestRunEngine.RunAsync`); effort S - [plan](plans/closed/plan_build_runtest_result_dtos.md) D11
+
+Evidence: 291ed448a; RunTestTests.RunTest_FilterMatchesZeroTests_DetailReportsZeroMatchAsync asserts null per-project detail
+
 ## Gate-busy errors are typed only as a message - resolved (2026-12-14)
 
 Gate-busy errors are typed only as a message (2026-12-12) - own `BuildGateBusy` code and a typed operation enum, deferred from Phase 4.2 (Q23 B); effort S - [finding W16](findings/finding_inbox_triage_2026-12-12.md)

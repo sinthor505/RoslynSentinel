@@ -8,6 +8,10 @@ metadata:
   modified: 2026-09-07T09:34:42.241Z
 ---
 
+**Closed 2026-12-14 (TODO item 87):** every tool that takes `docCommentId` now says to pass it exactly as returned by
+`Search(mode: symbol)` (`ToolParams.DocCommentId`, `RenameSymbolTool`, `NamedArgumentsTool`, `SemanticFindReplaceTool`,
+`DeleteUnusedSymbolTool`); `LocateSymbol` is not the source any more. Stale.
+
 `RenameSymbol`'s tool description doesn't say how to obtain its `docCommentId` parameter (via
 `LocateSymbol` or equivalent). Confirmed as the direct cause of a new failure signature in a
 2026-09-06 model-eval batch investigating sequential-edit habits vs. compiler-check reliance: 2 of 3 runs called
