@@ -52,6 +52,22 @@ public sealed class MoveSetPlannerEligibilityTests
     }
 
     [Test]
+    public async Task Expand_FolderPair_BinAndObjFolders_AreSkippedAndReportedAsOneFact()
+    {
+        var source = Path.Combine(_root, "src");
+        var destination = Path.Combine(_root, "dst");
+        MoveSetFixture.WriteText(Path.Combine(source, "Top.cs"), "class Top {}");
+        MoveSetFixture.WriteBinary(Path.Combine(source, "bin", "Debug", "Out.dll"));
+        MoveSetFixture.WriteText(Path.Combine(source, "Nested", "obj", "cache.txt"), "cache");
+
+        var plan = await MoveSetPlanner.ExpandAndCheckAsync(Request((source, destination)), CancellationToken.None);
+
+        Assert.That(plan.Moves.Select(move => move.Destination.Absolute), Is.EqualTo(new[] { Path.Combine(destination, "Top.cs") }));
+        Assert.That(plan.Facts.Select(fact => fact.Kind), Is.EqualTo(new[] { MoveFactKind.BuildOutputSkipped }));
+        Assert.That(plan.Facts[0].Subject, Is.EqualTo(source));
+    }
+
+    [Test]
     public async Task Expand_FolderPairIntoExistingFolder_SameNameFileRefuses()
     {
         var source = Path.Combine(_root, "src");

@@ -78,6 +78,7 @@ public enum MoveFactKind
     EmptySourceFolderLeft,
     ReloadPending,
     WorkspaceChangedDuringGate,
+    BuildOutputSkipped,
 }
 
 /// <summary>A typed fact found while planning a move set, lifted to a finding for the caller.</summary>

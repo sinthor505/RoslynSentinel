@@ -50,6 +50,35 @@ public sealed class VariableTraceEngineTests
         Assert.That(report.Accesses, Has.Count.EqualTo(2));
     }
 
+    [TestCase("item", 5)]
+    [TestCase("text", 7)]
+    [TestCase("number", 9)]
+    public async Task ForeachPatternAndOutVarDeclarations_AreTraced(string name, int line)
+    {
+        Load(
+            "public class C\n" +
+            "{\n" +
+            "    public void M(object[] items)\n" +
+            "    {\n" +
+            "        foreach (var item in items)\n" +
+            "        {\n" +
+            "            if (item is string text)\n" +
+            "            {\n" +
+            "                if (int.TryParse(text, out var number))\n" +
+            "                {\n" +
+            "                    number++;\n" +
+            "                }\n" +
+            "            }\n" +
+            "        }\n" +
+            "    }\n" +
+            "}\n");
+
+        var report = await _engine.TraceVariableLifetimeAsync(FileName, name, line);
+
+        Assert.That(report.DeclarationLine, Is.EqualTo(line));
+        Assert.That(report.Accesses, Has.Count.EqualTo(2));
+    }
+
     [Test]
     public async Task OffTheDeclarationLine_IsNotFoundWithARowPerDeclaringLine()
     {

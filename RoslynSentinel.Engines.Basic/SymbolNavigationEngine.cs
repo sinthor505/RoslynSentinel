@@ -1986,14 +1986,8 @@ public class SymbolNavigationEngine
         string filePath,
         CancellationToken cancellationToken)
     {
-        // TODO: foreach, pattern and out var variables are not traced; only variable declarators and parameters are collected.
         var all = root.DescendantNodes()
-            .Select(node => (Node: node, Identifier: node switch
-            {
-                VariableDeclaratorSyntax declarator => declarator.Identifier,
-                ParameterSyntax parameter => parameter.Identifier,
-                _ => default,
-            }))
+            .Select(node => (Node: node, Identifier: DeclaredVariableIdentifier(node)))
             .Where(d => d.Identifier.Text == variableName)
             .Select(d => (d.Node, d.Identifier, Line: text.Lines.GetLineFromPosition(d.Identifier.SpanStart).LineNumber + 1))
             .ToList();
@@ -2094,12 +2088,7 @@ public class SymbolNavigationEngine
         var declared = new List<(string Name, int Line)>();
         foreach (var node in scopeNode.DescendantNodesAndSelf())
         {
-            var identifier = node switch
-            {
-                VariableDeclaratorSyntax declarator => declarator.Identifier,
-                ParameterSyntax parameter => parameter.Identifier,
-                _ => default,
-            };
+            var identifier = DeclaredVariableIdentifier(node);
             if (identifier.Text.Length > 0)
             {
                 declared.Add((identifier.Text, identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
@@ -2127,6 +2116,17 @@ public class SymbolNavigationEngine
 
         return string.Join(" ", parts);
     }
+
+    // The name a node declares when it declares a traceable variable: declarator, parameter, foreach variable, or a pattern,
+    // out var or deconstruction designation. Otherwise the default token.
+    private static SyntaxToken DeclaredVariableIdentifier(SyntaxNode node) => node switch
+    {
+        VariableDeclaratorSyntax declarator => declarator.Identifier,
+        ParameterSyntax parameter => parameter.Identifier,
+        ForEachStatementSyntax loop => loop.Identifier,
+        SingleVariableDesignationSyntax designation => designation.Identifier,
+        _ => default,
+    };
 
     private static string DetermineAccessKind(SyntaxNode? node, string varName)
     {

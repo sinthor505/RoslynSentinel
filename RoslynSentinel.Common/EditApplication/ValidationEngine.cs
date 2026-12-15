@@ -197,6 +197,8 @@ public class ValidationEngine
                     continue;
                 }
 
+                // TODO: a new file in a multi-targeted project is added to the first target only, so the other targets are not
+                // validated (BuildUncheckedFindings says so) and a type they need can be refused.
                 var project = SolutionProjectLocator.FindContainingProject(candidateBase, filePath);
                 if (project == null)
                 {
@@ -322,13 +324,47 @@ public class ValidationEngine
                 && SolutionProjectLocator.FindContainingProject(solution, path) == null)
             .ToList();
 
-    /// <summary>One Warning finding per path of <see cref="FindUncheckedPaths"/>; it names the file, never its folders.</summary>
+    /// <summary>
+    /// One Warning finding per path of <see cref="FindUncheckedPaths"/>, then one per new .cs path of a multi-targeted project
+    /// for the targets it did not reach; each names the file, never its folders.
+    /// </summary>
     public static IReadOnlyList<OtherDataItem> BuildUncheckedFindings(Solution solution, IEnumerable<FilePathWrapper> paths)
-        => FindUncheckedPaths(solution, paths)
+    {
+        var all = paths.ToList();
+        var findings = FindUncheckedPaths(solution, all)
             .Select(path => new OtherDataItem(UncheckedFindingSource,
                 $"{Path.GetFileName((string)path)}: no loaded project contains this path; it was not compile-checked.",
                 FindingSeverity.Warning))
             .ToList();
+        foreach (var path in all)
+        {
+            if (FindUncheckedTargets(solution, path) is { Count: > 0 } targets)
+            {
+                findings.Add(new OtherDataItem(UncheckedFindingSource,
+                    $"{Path.GetFileName((string)path)}: not compile-checked for target project(s) {string.Join(", ", targets)}; the loaded workspace holds it for one target only until LoadSolution with forceReload.",
+                    FindingSeverity.Warning));
+            }
+        }
+
+        return findings;
+    }
+
+    // The sibling targets of the project a new .cs file was added to. A new file has no document, or (after the fold) one in
+    // that project only; a file already in another target is not new.
+    private static List<string> FindUncheckedTargets(Solution solution, FilePathWrapper path)
+    {
+        if (!string.Equals(Path.GetExtension((string)path), ".cs", StringComparison.OrdinalIgnoreCase)
+            || SolutionProjectLocator.FindContainingProject(solution, path) is not { FilePath: { } projectFile } owner
+            || solution.GetDocumentIdsWithFilePath(path).Any(id => id.ProjectId != owner.Id))
+        {
+            return [];
+        }
+
+        return solution.Projects
+            .Where(p => p.Id != owner.Id && string.Equals(p.FilePath, projectFile, StringComparison.OrdinalIgnoreCase))
+            .Select(p => p.Name)
+            .ToList();
+    }
 
     private static string DiagnosticKey(Diagnostic d)
     {

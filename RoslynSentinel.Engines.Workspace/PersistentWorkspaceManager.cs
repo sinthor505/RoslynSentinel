@@ -3059,6 +3059,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             }
             else
             {
+                // TODO: a new file in a multi-targeted project is folded into the first target only; the others miss it until reload.
                 var project = SolutionProjectLocator.FindContainingProject(CurrentSolution, filePath);
                 if (project != null)
                 {

@@ -317,7 +317,7 @@ public class WholeFileWriteService
             var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
             if (plan.Moves.Count == 0)
             {
-                throw MoveFileError(ToolErrorCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder, and this folder holds none. Nothing was moved.");
+                throw MoveFileError(ToolErrorCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder (bin/ and obj/ are skipped), and this folder holds none. Nothing was moved.");
             }
 
             if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete)

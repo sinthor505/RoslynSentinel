@@ -25,9 +25,10 @@ public static class MoveSetPlanner
     {
         var expanded = new List<PlannedFileMove>();
         var offenders = new List<MoveOffender>();
+        var expansionFacts = new List<MoveFact>();
         foreach (var pair in request.Pairs)
         {
-            ExpandPair(pair, expanded, offenders);
+            ExpandPair(pair, expanded, offenders, expansionFacts);
         }
 
         if (expanded.Count > MaxFilesPerCall)
@@ -69,11 +70,11 @@ public static class MoveSetPlanner
         }
 
         var sourceFolders = request.Pairs.Where(pair => Directory.Exists(pair.SourcePath)).Select(pair => pair.SourcePath).ToList();
-        return new MoveSetPlanResult(moves, changes, deletePaths, Array.Empty<MoveFact>(), Array.Empty<NeededProjectEdge>(), sourceFolders);
+        return new MoveSetPlanResult(moves, changes, deletePaths, expansionFacts, Array.Empty<NeededProjectEdge>(), sourceFolders);
     }
 
-    /// <summary>Expands one pair: a file pair stays one entry; a folder pair expands to its files with subfolders preserved.</summary>
-    private static void ExpandPair(FileMovePair pair, List<PlannedFileMove> expanded, List<MoveOffender> offenders)
+    /// <summary>Expands one pair: a file pair stays one entry; a folder pair expands to its files with subfolders preserved, bin/ and obj/ left out.</summary>
+    private static void ExpandPair(FileMovePair pair, List<PlannedFileMove> expanded, List<MoveOffender> offenders, List<MoveFact> facts)
     {
         if (!Directory.Exists(pair.SourcePath))
         {
@@ -87,12 +88,29 @@ public static class MoveSetPlanner
             return;
         }
 
+        var skipped = 0;
         foreach (var file in Directory.EnumerateFiles(pair.SourcePath, "*", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
         {
             var relative = Path.GetRelativePath(pair.SourcePath, file);
+            if (IsInBuildOutput(relative))
+            {
+                skipped++;
+                continue;
+            }
+
             expanded.Add(new PlannedFileMove(file, Path.Combine(pair.DestinationPath, relative), null, null, true));
         }
+
+        if (skipped > 0)
+        {
+            facts.Add(new MoveFact(MoveFactKind.BuildOutputSkipped, pair.SourcePath, $"not moved: {skipped} file(s) in bin/ and obj/ folders under '{pair.SourcePath}' are build output and stay in place."));
+        }
     }
+
+    private static bool IsInBuildOutput(string relativeFile) =>
+        Path.GetDirectoryName(relativeFile) is { Length: > 0 } folders
+        && folders.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(folder => folder.Equals("bin", StringComparison.OrdinalIgnoreCase) || folder.Equals("obj", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Path-level reasons for one file pair, in legacy order; also records the destination for the duplicate check.</summary>
     private static MoveOffender? CheckPaths(PlannedFileMove move, Dictionary<string, string> destinationSources)

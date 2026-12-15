@@ -98,6 +98,31 @@ public sealed class SnippetPickTests
         Assert.That(row.ProjectName, Is.Null);
     }
 
+    [Test]
+    public async Task AttributeRows_ConstructorParameterAndMultiVariableField_CarryDeclaredSymbolFacts()
+    {
+        const string source = """
+            namespace Ns;
+
+            public class Calc
+            {
+                [System.Obsolete]
+                public int a, b;
+
+                [System.Obsolete]
+                public Calc([System.Obsolete] int seed) { }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create((FileName, source));
+        var engine = Support.Basic.TestTools.Create<DiscoveryEngine>(workspace.Manager);
+
+        var rows = await engine.FindAttributeUsagesAsync("Obsolete");
+
+        Assert.That(rows.Select(r => r.SymbolId), Is.EqualTo(new[] { "F:Ns.Calc.a", "M:Ns.Calc.#ctor(System.Int32)", null }));
+        Assert.That(rows.Select(r => r.ContainingNamespace), Is.All.EqualTo("Ns"));
+        Assert.That(rows.Select(r => r.ProjectName), Is.All.Not.Null);
+    }
+
     private const string Widget = """
         public class Widget
         {

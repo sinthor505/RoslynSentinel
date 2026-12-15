@@ -698,7 +698,15 @@ public class DiscoveryEngine
                         _ => ("Unknown", parent?.GetType().Name ?? "", "")};
                     // The symbol facts are filled only when exactly one symbol is declared where this row's target is named
                     // (same-named overloads share the name and the file); otherwise they stay null.
-                    // TODO: constructor, parameter and multi-variable field targets never get symbol facts; use the semantic model's declared symbol.
+                    // Targets the name lookup cannot find (constructor, parameter, multi-variable field) are read off the semantic model
+                    // below; a multi-variable field reports the variable the row names (the first).
+                    SyntaxNode? declaredNode = parent switch
+                    {
+                        ConstructorDeclarationSyntax ctor => ctor,
+                        ParameterSyntax param => param,
+                        FieldDeclarationSyntax { Declaration.Variables.Count: > 1 } f => f.Declaration.Variables[0],
+                        _ => null,
+                    };
                     SyntaxToken? nameToken = parent switch
                     {
                         MethodDeclarationSyntax m => m.Identifier,
@@ -719,8 +727,21 @@ public class DiscoveryEngine
                         located = onNameLine.Count == 1 ? onNameLine[0] : null;
                     }
 
+                    var symbolId = located?.DocCommentId;
+                    var containingNamespace = located?.ContainingNamespace;
+                    var owningProject = located?.ProjectName;
+                    if (declaredNode is not null
+                        && await doc.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false) is { } model
+                        && model.GetDeclaredSymbol(declaredNode, cancellationToken) is { } declared)
+                    {
+                        // A parameter has no documentation comment ID, so its row carries namespace and project only.
+                        symbolId = declared.GetDocumentationCommentId();
+                        containingNamespace = declared.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null;
+                        owningProject = doc.Project.Name;
+                    }
+
                     var line = attr.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-                    results.Add(new AttributeUsageSite(bare, attr.ArgumentList?.Arguments.Select(a => a.ToString()).ToArray() ?? Array.Empty<string>(), located?.DocCommentId, kind, targetName, containingType ?? "", located?.ContainingNamespace, located?.ProjectName, docPath, line));
+                    results.Add(new AttributeUsageSite(bare, attr.ArgumentList?.Arguments.Select(a => a.ToString()).ToArray() ?? Array.Empty<string>(), symbolId, kind, targetName, containingType ?? "", containingNamespace, owningProject, docPath, line));
                 }
             }
         }
