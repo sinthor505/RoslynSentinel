@@ -273,6 +273,10 @@ public class CommentingEngine
     /// <summary>Per-member outcome from <see cref="CommentFileAsync"/>.</summary>
     public sealed record MemberCommentOutcome(MemberSite Site, bool Succeeded, string? FailureReason) : IOperationResult
     {
+        /// <summary>Typed facts carried from the failure; not serialized.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
+
         [System.Text.Json.Serialization.JsonIgnore]
         public bool IsError => !Succeeded;
 
@@ -347,7 +351,7 @@ public class CommentingEngine
             }
             catch (ToolException ex)
             {
-                outcomes.Add(new MemberCommentOutcome(site, false, $"AddSummaryComment failed: {ex.Message}"));
+                outcomes.Add(new MemberCommentOutcome(site, false, $"AddSummaryComment failed: {ex.Message}") { Facts = ex.Facts });
                 continue;
             }
 

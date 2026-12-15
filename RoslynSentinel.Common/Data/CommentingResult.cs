@@ -73,4 +73,8 @@ public sealed class CommentingResult : IOperationResult, IOtherDataResult
 
     /// <summary>Forensic operation blob filename (enables UndoChange) -> empty when dryRun (nothing was written).</summary>
     public string BlobName { get; set; } = "";
+
+    /// <summary>Typed facts carried from failed members; a layer above turns them into hints. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> Facts { get; init; } = [];
 }

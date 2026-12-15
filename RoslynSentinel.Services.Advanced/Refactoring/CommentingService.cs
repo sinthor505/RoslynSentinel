@@ -84,6 +84,7 @@ public class CommentingService
         var items = new List<OperationItemRecord>();
         var touchedFiles = new HashSet<FilePathWrapper>();
         var skipped = new List<FailureDetail>();
+        var failedFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>();
 
         // Collapses per-member Skipped detail down to a reason->count dict and per-file activity down
         // to a file count -> neither a specific skip reason's file/method nor which of hundreds of
@@ -279,6 +280,13 @@ public class CommentingService
                 skipped.Add(new FailureDetail { FilePath = outcome.Site.FilePath, MethodName = outcome.Site.MemberName, Reason = outcome.FailureReason ?? "unknown failure", Outcome = ItemRecordOutcome.Failed });
                 touchedFiles.Add(outcome.Site.FilePath);
                 failed++;
+                foreach (var fact in outcome.Facts)
+                {
+                    if (!failedFacts.Contains(fact))
+                    {
+                        failedFacts.Add(fact);
+                    }
+                }
             }
 
             if (finalText == null || succeededSites.Count == 0)
@@ -341,6 +349,7 @@ public class CommentingService
             BreakerOpen = status.Open,
             DryRun = false,
             BlobName = blobName,
+            Facts = failedFacts,
             // Nothing landed although there was work: members failed, or were left out because their project's
             // ContentHash attribute was unresolved (so a model outage reads the same on a first and a later run).
             FailureCode = succeeded == 0 && (failed > 0 || staleMembers.Count < allStaleMembers.Count)
