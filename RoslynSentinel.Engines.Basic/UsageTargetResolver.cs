@@ -207,7 +207,7 @@ internal class UsageTargetResolver
                 {
                     // The snippet locator throws (rather than returning null) when the snippet matches nothing;
                     // keep its detail and append the ready-to-run next call for the declaring file.
-                    throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates);
+                    throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
                 }
 
                 if (symbol == null)
@@ -351,7 +351,7 @@ internal class UsageTargetResolver
                             .Select(c => c.Node)
                             .OfType<MemberDeclarationSyntax>()
                             .ToList();
-                        throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "implementations", document.FilePath ?? filePath, snippetDecls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates);
+                        throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "implementations", document.FilePath ?? filePath, snippetDecls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
                     }
                     if (symbol == null)
                     {

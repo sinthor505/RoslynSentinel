@@ -1115,8 +1115,8 @@ public static class SyntaxTargetResolver
         var message = string.Join("\n", parts);
         return formatted switch
         {
-            ToolAmbiguousMatchException => new ToolAmbiguousMatchException(message, candidates),
-            ToolNotFoundException nf => new ToolNotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, candidates ?? nf.Candidates),
+            ToolAmbiguousMatchException => new ToolAmbiguousMatchException(message, candidates) { Facts = formatted.Facts },
+            ToolNotFoundException nf => new ToolNotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, candidates ?? nf.Candidates) { Facts = formatted.Facts },
             _ => formatted,
         };
     }

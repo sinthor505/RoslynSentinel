@@ -74,7 +74,7 @@ public class SemanticRefactoringEngine
         catch (ToolAmbiguousMatchException ex) when (ex.Candidates is not null)
         {
             // The candidate record has no local kind; DescribeNode labels a declarator a field, so relabel it for the caller.
-            throw new ToolAmbiguousMatchException(ex.Message, ex.Candidates.Select(c => c with { Kind = "local" }).ToList(), ex.Snippet);
+            throw new ToolAmbiguousMatchException(ex.Message, ex.Candidates.Select(c => c with { Kind = "local" }).ToList(), ex.Snippet) { Facts = ex.Facts };
         }
 
         var variable = variableNode is LocalDeclarationStatementSyntax resolvedStatement
