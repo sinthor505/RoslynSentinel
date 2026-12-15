@@ -106,11 +106,11 @@ function ConvertTo-EvalShapeResult($Object) {
     if (Test-EvalProperty $Object 'largeResult') {
         $large = $Object.largeResult
         $ref = if (Test-EvalValue (Get-EvalProperty $large 'filePath')) { $large.filePath } else { Get-EvalProperty $large 'resultId' }
-        return New-EvalToolResult -Shape 'LargeResult' -LargeResultRef $ref
+        return New-EvalToolResult -Shape 'LargeResult' -ErrorCode (Get-ResponseErrorCode $Object) -LargeResultRef $ref
     }
-    # TODO: an offload pointer can carry an error code (errorData or errorCode) and this shape drops it.
+    # An offload pointer can carry an error code (errorData.errorCode or top-level errorCode); keep it, same rule as the Json shape.
     if ((Get-EvalProperty $Object 'offloaded') -eq $true) {
-        return New-EvalToolResult -Shape 'LargeResult' -LargeResultRef (Get-EvalProperty $Object 'resultId')
+        return New-EvalToolResult -Shape 'LargeResult' -ErrorCode (Get-ResponseErrorCode $Object) -LargeResultRef (Get-EvalProperty $Object 'resultId')
     }
 
     $isError = Get-EvalProperty $Object 'isError'

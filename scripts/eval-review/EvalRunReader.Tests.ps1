@@ -77,6 +77,12 @@ try {
     $blank = ConvertFrom-EvalToolResult -ResultJson '{"errorCode":"TopCode","errorData":{"errorCode":" "}}'
     Assert-That ($blank.ErrorCode -eq 'TopCode') 'ErrorCode: a blank nested code falls back to the top-level code'
 
+    # An offload pointer keeps the error code of its errorData (or top-level errorCode).
+    $offNested = ConvertFrom-EvalToolResult -ResultJson '{"offloaded":true,"resultId":"abc123","errorData":{"errorCode":"NestedCode"}}'
+    Assert-That ($offNested.Shape -eq 'LargeResult' -and $offNested.LargeResultRef -eq 'abc123' -and $offNested.ErrorCode -eq 'NestedCode') 'ErrorCode: offload pointer keeps errorData.errorCode'
+    $offTop = ConvertFrom-EvalToolResult -ResultJson '{"offloaded":true,"resultId":"abc123","errorCode":"TopCode"}'
+    Assert-That ($offTop.Shape -eq 'LargeResult' -and $offTop.ErrorCode -eq 'TopCode') 'ErrorCode: offload pointer keeps the top-level errorCode'
+
     # Payload-only failure (isError, no errorData): Message joins hints[] and successData.detail.
     $hinted = ConvertFrom-EvalToolResult -ResultJson '{"isError":true,"errorCode":"BuildFailed","hints":[{"kind":"nextCall","tool":"Build","text":"hint-a"},{"kind":"caveat","text":"hint-b"}],"successData":{"detail":"detail-x"}}'
     Assert-That ($hinted.Message -ceq "Build hint-a`nhint-b`ndetail-x" -and $null -eq $hinted.ErrorData) 'PayloadOnly: Message joins hints (tool and text) and detail'
