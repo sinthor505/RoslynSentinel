@@ -464,6 +464,72 @@ public class SearchModeTests
     }
 
     [Test]
+    public async Task Search_ClassMode_WithMatchingFileGlob_IsNotRejectedAndListsTheClass()
+    {
+        using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImpl", "SearchModeProbeImpl");
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search class fileGlob accepted regression",
+            SearchMode.@class,
+            query: "SearchModeProbeImpl",
+            fileGlob: "**/*.cs");
+
+        Assert.That(result.IsError, Is.Not.True, "fileGlob is a valid filter for declaration-kind modes.");
+        var symbols = ((SymbolListResult)result.SuccessData!).Symbols;
+        Assert.That(symbols.Select(s => s.Name), Does.Contain("SearchModeProbeImpl"));
+    }
+
+    [Test]
+    public async Task Search_ClassMode_WithFileGlobMatchingNoFile_IsNotAnErrorAndListsNothing()
+    {
+        using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.@class, "SearchModeProbeImpl", "SearchModeProbeImpl");
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search class fileGlob matching no file regression",
+            SearchMode.@class,
+            query: "SearchModeProbeImpl",
+            fileGlob: "**/NoSuchFile.cs");
+
+        Assert.That(result.IsError, Is.Not.True, "zero matches is not an error: " + result.ErrorData?.Message);
+        Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty,
+            "the glob excludes the declaring file, so the class must not be listed.");
+    }
+
+    [Test]
+    public async Task Search_SymbolMode_WithMatchingFileGlob_FindsTheDeclaration()
+    {
+        using var h = await CreateHarnessAsync();
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search symbol fileGlob accepted regression",
+            SearchMode.symbol,
+            query: "SearchModeProbeImpl",
+            fileGlob: "**/*.cs");
+
+        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
+        var matches = ((SymbolSearchResult)result.SuccessData!).Matches;
+        Assert.That(matches.Select(m => m.SymbolName), Does.Contain("SearchModeProbeImpl"));
+    }
+
+    [Test]
+    public async Task Search_SymbolMode_WithFileGlobMatchingNoFile_FindsNothing()
+    {
+        using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeImpl", "SearchModeProbeImpl");
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search symbol fileGlob matching no file regression",
+            SearchMode.symbol,
+            query: "SearchModeProbeImpl",
+            fileGlob: "**/NoSuchFile.cs");
+
+        Assert.That(result.IsError, Is.Not.True, "zero matches is not an error: " + result.ErrorData?.Message);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
+    }
+
+    [Test]
     // Deliberate exception to the 101ec745 rule (a mode-irrelevant param is an InvalidArgument):
     // maxResults is only a cap, so ignoring it is harmless, and the rejection cost qwen3.5-9b a turn
     // 4 times in the 2026-11-10 10-chain batch.
