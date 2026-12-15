@@ -236,9 +236,10 @@ internal class UsageTargetResolver
 
                 if (symbol == null)
                 {
+                    var detail = MemberRefactoringNotFound.DeclarationDetail("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
                     throw new ToolNotFoundException(
-                        MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath) +
-                        " The lookup never ran, so this is not a zero-references result. Omitting filePath resolves symbolName by name across the solution.", MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                        detail.Message +
+                        " The lookup never ran, so this is not a zero-references result. Omitting filePath resolves symbolName by name across the solution.", MissingTargetKinds.Symbol, missingTargetName: symbolName) { Facts = detail.Facts };
                 }
             }
         }
@@ -315,6 +316,7 @@ internal class UsageTargetResolver
         // to build an actionable error if every fallback is exhausted, instead of silently returning
         // an empty list that reads identically to a confirmed zero-implementations result.
         string? scopedResolutionFailure = null;
+        IReadOnlyList<IEngineHint> scopedResolutionFacts = [];
         // True when scopedResolutionFailure already carries ranked candidates (or the no-similar-name fact) for the pinned file,
         // so the solution-wide candidate text is not appended a second time.
         var scopedFailureNamesCandidates = false;
@@ -416,7 +418,9 @@ internal class UsageTargetResolver
 
                     if (symbol == null)
                     {
-                        scopedResolutionFailure = MemberRefactoringNotFound.DeclarationMessage("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
+                        var detail = MemberRefactoringNotFound.DeclarationDetail("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
+                        scopedResolutionFailure = detail.Message;
+                        scopedResolutionFacts = detail.Facts;
                         scopedFailureNamesCandidates = true;
                     }
                 }
@@ -478,6 +482,7 @@ internal class UsageTargetResolver
         return new UsageTarget(symbol, solution, scopedResolutionFailure, scopedFailureNamesCandidates)
         {
             Selection = selection,
+            Facts = scopedResolutionFacts,
             ExplicitlySelected = IsExplicitlySelected(query, selection),
         };
     }

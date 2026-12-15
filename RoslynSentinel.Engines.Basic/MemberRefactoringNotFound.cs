@@ -85,7 +85,7 @@ public static class MemberRefactoringNotFound
     /// <paramref name="declaredNames"/> of the file. <paramref name="paramName"/> is the tool parameter a retry sets.
     /// </summary>
     public static ToolNotFoundException Declaration(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null)
-        {
+    {
         var detail = DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath);
         return new ToolNotFoundException(detail.Message, missingTargetKind ?? kindLabel, wanted) { Facts = detail.Facts };
     }

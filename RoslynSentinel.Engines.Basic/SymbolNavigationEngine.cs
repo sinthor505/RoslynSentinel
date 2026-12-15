@@ -2539,10 +2539,12 @@ public class SymbolNavigationEngine
 
         if (containerNode == null || containerNode is not TypeDeclarationSyntax typeDecl)
         {
+            // TODO: the Search call in this lead belongs in a rendered hint (plan_shared_text_builders_typed_facts, advice outside the builders)
+            var detail = MemberRefactoringNotFound.DeclarationDetail("container", containerName, nameof(containerName), MemberRefactoringNotFound.TypeNames(root), filePath.ToString());
             throw new ToolNotFoundException(
-                MemberRefactoringNotFound.DeclarationMessage("container", containerName, nameof(containerName), MemberRefactoringNotFound.TypeNames(root), filePath.ToString()) +
+                detail.Message +
                 " Searched: class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. " +
-                $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName);
+                $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName) { Facts = detail.Facts };
         }
 
         var lines = sourceText.Lines;
