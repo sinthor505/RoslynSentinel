@@ -8,6 +8,24 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Refusal and report accuracy leftovers - resolved (2026-12-14)
+
+Refusal and report accuracy leftovers (2026-12-14) - one-line type replace, split-call comments, replaceInvocation counts, two codes for one refusal, hint operation key, cancellation swallowed; effort M - [finding W3](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: 7a9c714d2 (validated: true at 17 gated sites; previews and the no-apply site left), cba864e6a, 4f34d02b3. replaceInvocation counts: wording now says what was checked, TODOs stay in InvocationReplacer.cs
+
+## Record edit effects for every Advanced edit - resolved (2026-12-14)
+
+Record edit effects for every Advanced edit (2026-12-14) - moves and removals made through the Advanced wrappers are remembered for later not-found errors; done when a not-found after `MoveType` or `ExtractMembers` names the move; effort M - [superseded plan](plans/closed/plan_shared_tool_execution_pipeline.md)
+
+Evidence: 7a9c714d2 (moves and removals; AdvancedEditEffectEmitterTests). Adding-only edits still record no Added effect (code TODO in AdvancedRefactoringService.ValidateAndApplyAsync, INBOX line)
+
+## Lookup and edit-impact text on every rejected edit - resolved (2026-12-14)
+
+Lookup and edit-impact text on every rejected edit (2026-12-14) - `ValidateAndApplyService` supplies it by default (interface in Common, implementation in Engines.Basic) instead of `SemanticFindReplace`, `NamedArguments`, `QualifyCrefs` and `TestCategory` rejecting without it; done when a compile-breaking `SemanticFindReplace` shows both; effort M - [superseded plan](plans/closed/plan_shared_tool_execution_pipeline.md)
+
+Evidence: c8d24c2a8 (IValidationRejectionDescriber default in ValidateAndApplyService); SemanticFindReplaceToolTests; fast suites at 86815c0f3
+
 ## ChangeSignature primary-constructor and placeholder edges - resolved (2026-12-14)
 
 ChangeSignature primary-constructor and placeholder edges (2026-12-12) - a retyped unnamed entry is silently dropped; placeholder names and line numbers can be off after a reused name; effort S - [finding W5](findings/finding_inbox_triage_2026-12-12.md)
