@@ -220,9 +220,12 @@ public class BasicRefactoringEngine
         var newPath = string.IsNullOrEmpty(targetDirectory) ? $"{typeName}.cs" : Path.Combine(targetDirectory, $"{typeName}.cs");
 
         var updatedOrig = RemoveOrphanedRegionDirectives(root!.RemoveNode(typeNode, SyntaxRemoveOptions.KeepNoTrivia)!);
-        var newDoc = await RemoveUnusedUsingsAsync(document.Project.AddDocument($"{typeName}.cs", newRoot), cancellationToken);
-        // The new file and the trimmed original are both fully owned by this tool, so both are formatted whole; both take the
-        // resolved line ending (IWorkspaceMutator.ResolveEol).
+        // Usings are bound with the type already removed from the original: two declarations of a name merge into one symbol and
+        // the second one's primary-constructor parameter list is never bound, so its usings would look unused.
+        var trimmedProject = document.WithSyntaxRoot(updatedOrig).Project;
+        var newDoc = await RemoveUnusedUsingsAsync(trimmedProject.AddDocument($"{typeName}.cs", newRoot), cancellationToken);
+        // The new file is scaffolded by this tool, so it is formatted whole in the resolved line ending (IWorkspaceMutator.ResolveEol).
+        // The original is only trimmed and is never formatted: untouched code keeps its layout.
         var sourceText = await document.GetTextAsync(cancellationToken);
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
         var formattedNewDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(newDoc, eol, sourceText, cancellationToken);
@@ -232,9 +235,7 @@ public class BasicRefactoringEngine
         {
             newContent += eol;
         }
-        var updatedOrigDoc = document.WithSyntaxRoot(updatedOrig);
-        var formattedOrigDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(updatedOrigDoc, eol, sourceText, cancellationToken);
-        var updatedOrigContent = (await formattedOrigDoc.GetTextAsync(cancellationToken)).ToString();
+        var updatedOrigContent = updatedOrig.ToFullString();
         var moveResult = new DocumentChangeSet
         {
             {
@@ -347,6 +348,11 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
         var sourceDirectory = Path.GetDirectoryName(document.FilePath) ?? "";
+        var updatedRoot = RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
+        // All new files join the trimmed original before any usings are bound, so each moved type is declared exactly once.
+        var splitProject = document.WithSyntaxRoot(updatedRoot).Project;
+        var splitDocuments = new List<(string Path, DocumentId Id)>();
+        // TODO: two types of one name and different arity (Foo, Foo<T>) map to the same new path and one overwrites the other
         foreach (var typeNode in typesToMove)
         {
             var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
@@ -364,17 +370,21 @@ public class BasicRefactoringEngine
 
             var typeName = typeNode.Identifier.Text;
             var newPath = string.IsNullOrEmpty(sourceDirectory) ? $"{typeName}.cs" : Path.Combine(sourceDirectory, $"{typeName}.cs");
-            var newDoc = await RemoveUnusedUsingsAsync(document.Project.AddDocument($"{typeName}.cs", newRoot), cancellationToken);
+            var addedDocument = splitProject.AddDocument($"{typeName}.cs", newRoot);
+            splitProject = addedDocument.Project;
+            splitDocuments.Add((newPath, addedDocument.Id));
+        }
+
+        foreach (var (newPath, documentId) in splitDocuments)
+        {
+            var newDoc = await RemoveUnusedUsingsAsync(splitProject.GetDocument(documentId)!, cancellationToken);
             var formattedNewDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(newDoc, eol, sourceText, cancellationToken);
             var newText = (await formattedNewDoc.GetTextAsync(cancellationToken)).ToString();
             // The scaffolded file must end with exactly one EOL, in the resolved line ending (the formatter drops it).
             changes[newPath] = newText.EndsWith('\n') ? newText : newText + eol;
         }
 
-        var updatedRoot = RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
-        var updatedOrigDoc = document.WithSyntaxRoot(updatedRoot);
-        var formattedOrigDoc = await RoslynFormattingHelper.FormatWholeDocumentAsync(updatedOrigDoc, eol, sourceText, cancellationToken);
-        changes[document.FilePath ?? document.Name] = (await formattedOrigDoc.GetTextAsync(cancellationToken)).ToString();
+        changes[document.FilePath ?? document.Name] = updatedRoot.ToFullString();
         return changes;
     }
 
@@ -2035,9 +2045,9 @@ public class BasicRefactoringEngine
         return hunks;
     }
 
-    // Removes the compiler's unused-using diagnostics (CS8019) from a freshly scaffolded split file. The original
-    // document still declares the type, so the new document has a duplicate declaration (CS0101); that does not stop
-    // usings from binding, so only the genuinely unused directives are reported.
+    // Removes the compiler's unused-using diagnostics (CS8019) from a freshly scaffolded split file. The caller passes a
+    // project whose original document no longer declares the type: a duplicate declaration would leave parts of the new
+    // one unbound and report their usings as unused.
     private static async Task<Document> RemoveUnusedUsingsAsync(Document newDoc, CancellationToken cancellationToken)
     {
         var semanticModel = await newDoc.GetSemanticModelAsync(cancellationToken);

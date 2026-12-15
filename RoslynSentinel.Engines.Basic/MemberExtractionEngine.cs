@@ -486,7 +486,8 @@ public class MemberExtractionEngine
         }
     }
 
-    // Companions: non-forwarded methods, properties and constants declared in both classes (same name and signature) and used by another staying member of the source, or not private.
+    // Companions: non-forwarded methods, properties and constants declared in both classes (same name and signature) and used by another staying member of the source, or not private;
+    // and every nested type declared in both (a dead private one is pruned before this).
     // Returns the source document's new root (the companions carry [Obsolete]), or null when there are none. Warning lines are those of the edited source file.
     private static SyntaxNode? MarkDuplicatedCompanions((ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) source, (ClassDeclarationSyntax Declaration, SemanticModel Model, INamedTypeSymbol Symbol) impl, FilePathWrapper filePath, string className, string targetClassName, IReadOnlyList<string> roots, string eol, List<ExtractionWarning> warnings)
     {
@@ -507,7 +508,7 @@ public class MemberExtractionEngine
 
                 // A private duplicate nobody else uses is pruned from the source; a non-private one stays visible to other code, so it is marked either way.
                 var used = referencedBy.Any(r => r.Key != member && r.Value.Contains(symbol));
-                if (used || symbol.DeclaredAccessibility != Accessibility.Private)
+                if (used || symbol.DeclaredAccessibility != Accessibility.Private || symbol is INamedTypeSymbol)
                 {
                     names.Add(symbol.Name);
                     if (used)
@@ -539,6 +540,8 @@ public class MemberExtractionEngine
                 MethodDeclarationSyntax method => [method.Identifier],
                 PropertyDeclarationSyntax property => [property.Identifier],
                 FieldDeclarationSyntax field => field.Declaration.Variables.Where(v => candidates[i].Names.Contains(v.Identifier.ValueText)).Select(v => v.Identifier).ToList(),
+                BaseTypeDeclarationSyntax type => [type.Identifier],
+                DelegateDeclarationSyntax @delegate => [@delegate.Identifier],
                 _ => new List<SyntaxToken>()
             };
             foreach (var identifier in identifiers)
@@ -546,7 +549,7 @@ public class MemberExtractionEngine
                 var line = identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
                 var detail = candidates[i].StillUsed.Contains(identifier.ValueText)
                     ? $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is still used by a staying member of '{className}'; move or remove the staying callers."
-                    : $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and is not private, so other code may use either copy; remove the copy in '{className}' or in '{targetClassName}' once no caller needs both.";
+                    : $"'{identifier.ValueText}' is kept in both '{className}' and '{targetClassName}' and was not removed from the source, so other code may use either copy; remove the copy in '{className}' or in '{targetClassName}' once no caller needs both.";
                 warnings.Add(new ExtractionWarning(ExtractionWarningKind.DuplicatedCompanion, identifier.ValueText, filePath, line, detail));
             }
         }
@@ -558,6 +561,7 @@ public class MemberExtractionEngine
             IMethodSymbol { MethodKind: MethodKind.Ordinary } method => $"{method.Name}`{method.TypeParameters.Length}({string.Join(",", method.Parameters.Select(p => p.RefKind + " " + p.Type.ToDisplayString()))})",
             IFieldSymbol { IsConst: true } field => "const " + field.Name,
             IPropertySymbol { IsIndexer: false } property => "property " + property.Name,
+            INamedTypeSymbol type => $"type {type.Name}`{type.Arity}",
             _ => null
         };
 
@@ -566,6 +570,8 @@ public class MemberExtractionEngine
             MethodDeclarationSyntax method => model.GetDeclaredSymbol(method) is { } symbol ? [symbol] : [],
             PropertyDeclarationSyntax property => model.GetDeclaredSymbol(property) is { } symbol ? [symbol] : [],
             FieldDeclarationSyntax field => field.Declaration.Variables.Select(v => model.GetDeclaredSymbol(v)).OfType<ISymbol>().ToList(),
+            BaseTypeDeclarationSyntax type => model.GetDeclaredSymbol(type) is { } symbol ? [symbol] : [],
+            DelegateDeclarationSyntax @delegate => model.GetDeclaredSymbol(@delegate) is { } symbol ? [symbol] : [],
             _ => []
         };
 

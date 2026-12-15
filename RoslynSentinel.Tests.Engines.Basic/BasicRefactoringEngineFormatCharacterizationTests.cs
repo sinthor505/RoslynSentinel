@@ -204,6 +204,56 @@ public class BasicRefactoringEngineFormatCharacterizationTests
         Assert.That(ValueOfKeyContaining(result, "Moved.cs"), Is.EqualTo(Src(crlf, SplitNewExpected())), "new file");
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SplitTools_LeaveUntouchedSourceLayoutAsIs(bool allTypes)
+    {
+        const string irregular = "        public   int   Odd{get;set;}";
+        SetSource(Src(false, SplitInput().Select(line => line == KeepStray ? irregular : line).ToArray()));
+
+        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        var expected = SplitOrigExpected().Select(line => line == KeepStray ? irregular : line).ToArray();
+        Assert.That(ValueOfKeyContaining(result, "Test.cs"), Is.EqualTo(Src(false, expected)));
+    }
+
+    // The positional parameter list is the only use of both usings; neither may be dropped from the new file.
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task SplitTools_PositionalRecord_KeepsUsingsOfItsParameterList(bool allTypes)
+    {
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj",
+        [
+            ("Test.cs", Src(false,
+            [
+                "using Marks;",
+                "using Kinds;",
+                "",
+                "namespace Demo",
+                "{",
+                "    public class Keep",
+                "    {",
+                "    }",
+                "",
+                "    public record Moved([property: Mark] Kind Value);",
+                "}",
+                "",
+            ])),
+            ("Support.cs", Src(false,
+            [
+                "namespace Marks { public sealed class MarkAttribute : System.Attribute { } }",
+                "namespace Kinds { public enum Kind { A } }",
+                "",
+            ])),
+        ]);
+        _workspaceManager.SetTestSolution(solution);
+
+        var result = allTypes ? await _engine.MoveAllTypesToFilesAsync("Test.cs") : await _engine.MoveTypeToFileAsync("Test.cs", "Moved");
+
+        var newText = ValueOfKeyContaining(result, "Moved.cs");
+        Assert.That(newText, Does.Contain("using Marks;").And.Contain("using Kinds;"));
+    }
+
     [Test]
     public async Task MoveTypeToFile_TargetFolder_PlacesNewFileThere()
     {

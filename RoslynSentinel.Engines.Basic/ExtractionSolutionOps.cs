@@ -585,14 +585,14 @@ internal static class ExtractionSolutionOps
         return symbol is not IFieldSymbol && type.AllInterfaces.SelectMany(i => i.GetMembers()).Any(m => SymbolEqualityComparer.Default.Equals(type.FindImplementationForInterfaceMember(m), symbol));
     }
 
-    // Private fields, constants, ordinary methods and properties without overrides, interface implementations or attributes.
+    // Private fields, constants, ordinary methods, properties and nested types without overrides, interface implementations or attributes.
     private static bool IsPruneCandidate(ISymbol symbol)
     {
-        var kindMatches = symbol is IFieldSymbol or IPropertySymbol || symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary };
+        var kindMatches = symbol is IFieldSymbol or IPropertySymbol or INamedTypeSymbol { DeclaringSyntaxReferences.Length: 1 } || symbol is IMethodSymbol { MethodKind: MethodKind.Ordinary };
         return kindMatches && symbol.DeclaredAccessibility == Accessibility.Private && !symbol.IsOverride && !symbol.IsImplicitlyDeclared && symbol.GetAttributes().IsEmpty && !IsInterfaceImplementation(symbol);
     }
 
-    // Declared symbol and declaration node of each field variable (the declarator), method, property and indexer directly in the class.
+    // Declared symbol and declaration node of each field variable (the declarator), method, property, indexer and nested type directly in the class.
     private static List<(ISymbol Symbol, SyntaxNode Declaration)> CandidateDeclarations(ClassDeclarationSyntax cls, SemanticModel model)
     {
         var result = new List<(ISymbol Symbol, SyntaxNode Declaration)>();
@@ -608,7 +608,7 @@ internal static class ExtractionSolutionOps
                     }
                 }
             }
-            else if (member is MethodDeclarationSyntax or PropertyDeclarationSyntax or IndexerDeclarationSyntax && model.GetDeclaredSymbol(member) is { } memberSymbol)
+            else if (member is MethodDeclarationSyntax or PropertyDeclarationSyntax or IndexerDeclarationSyntax or BaseTypeDeclarationSyntax or DelegateDeclarationSyntax && model.GetDeclaredSymbol(member) is { } memberSymbol)
             {
                 result.Add((memberSymbol, member));
             }

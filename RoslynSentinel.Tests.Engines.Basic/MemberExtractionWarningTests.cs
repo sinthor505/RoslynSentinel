@@ -364,6 +364,47 @@ public class MemberExtractionWarningTests
         Assert.That(warnings[0].Line, Is.EqualTo(expectedLine));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PrivateNestedType_IsPrunedWhenDead_AndReportedWhenStillUsed(bool usedByStayingMember)
+    {
+        var keep = usedByStayingMember ? "public int Keep() => new State().Count;" : "public int Keep() => 2;";
+        var sourceText = $$"""
+            public class S
+            {
+                public int M()
+                {
+                    var state = new State();
+                    state.Count = 1;
+                    return state.Count;
+                }
+
+                {{keep}}
+
+                private sealed class State
+                {
+                    public int Count;
+                }
+            }
+            """;
+        using var workspace = InMemoryWorkspace.Create(("S.cs", sourceText));
+        var ct = CancellationToken.None;
+        var s0 = await workspace.Manager.GetSolutionAsync(ReadSource.Committed, ct);
+        var engine = new MemberExtractionEngine(workspace.Manager);
+        var sourcePath = workspace.PathOf("S.cs");
+
+        var result = await engine.ExtractAsync(new FilePathWrapper(sourcePath), "S", new[] { "M" }, "SImpl", ExtractionErrorPolicy.rejectAll, ct);
+
+        var texts = ChangeTexts(result);
+        var sourceTypes = CSharpSyntaxTree.ParseText(texts[sourcePath]).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == "State").ToList();
+        var companions = result.Warnings.Where(w => w.Kind == ExtractionWarningKind.DuplicatedCompanion).Select(w => w.MemberName).ToList();
+        Assert.That(texts[workspace.PathOf("SImpl.cs")], Does.Contain("class State"), "the extracted class needs its copy");
+        Assert.That(sourceTypes, Has.Count.EqualTo(usedByStayingMember ? 1 : 0));
+        Assert.That(companions, Is.EqualTo(usedByStayingMember ? new[] { "State" } : Array.Empty<string>()));
+        Assert.That(sourceTypes.All(HasObsoleteAttribute), Is.True, "a copy kept in the source is marked");
+        await AssertAppliedCompilesAsync(s0, result, ct);
+    }
+
     private static Dictionary<string, string> ChangeTexts(MemberExtractionResult result)
     {
         var texts = new Dictionary<string, string>();
