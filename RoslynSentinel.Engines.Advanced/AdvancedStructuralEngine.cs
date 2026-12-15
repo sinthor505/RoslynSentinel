@@ -12,6 +12,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
@@ -64,7 +65,7 @@ public class StructuralRefactoringEngine
 
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in {Path.GetFileName(filePath)}.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         throw new ToolTargetIneligibleException($"Class '{className}' is not abstract; only an abstract class can be converted to an interface.");
@@ -116,7 +117,7 @@ public class StructuralRefactoringEngine
 
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in {Path.GetFileName(filePath)}.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         // The class is found; the miss is its missing constructor, so the hint lists the classes here that have one.
@@ -210,7 +211,7 @@ public class StructuralRefactoringEngine
         {
             if (targetClassName != null)
             {
-                throw new ToolNotFoundException($"Class '{targetClassName}' not found in '{Path.GetFileName(targetFilePath)}' as a merge target. " + DeclarationNotFoundDetail.Build("class", nameof(targetClassName), targetClassName, allNames, targetFilePath), MissingTargetKinds.Class, targetClassName);
+                throw DeclarationNotFound.NotFound($"Class '{targetClassName}' not found in '{Path.GetFileName(targetFilePath)}' as a merge target.", "class", nameof(targetClassName), targetClassName, allNames, targetFilePath, MissingTargetKinds.Class, targetClassName);
             }
 
             throw new ToolTargetIneligibleException(excludedSource != null
@@ -256,7 +257,7 @@ public class StructuralRefactoringEngine
         var sourceClass = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         if (sourceClass == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in '{Path.GetFileName(sourceFilePath)}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), sourceFilePath), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{Path.GetFileName(sourceFilePath)}'.", "class", nameof(className), className, sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), sourceFilePath, MissingTargetKinds.Class, className);
         }
 
         // Capture class symbol BEFORE modification so SymbolFinder can resolve all references
@@ -563,7 +564,7 @@ public class StructuralRefactoringEngine
         // If field not found or has no initializer, return error
         if (field == null)
         {
-            throw new ToolNotFoundException($"Field '{fieldName}' not found. " + DeclarationNotFoundDetail.Build("field", nameof(fieldName), fieldName, root?.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(fieldDecl => fieldDecl.Declaration.Variables).Select(variable => variable.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Field, fieldName);
+            throw DeclarationNotFound.NotFound($"Field '{fieldName}' not found.", "field", nameof(fieldName), fieldName, root?.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(fieldDecl => fieldDecl.Declaration.Variables).Select(variable => variable.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Field, fieldName);
         }
 
         RoslynSentinel.Engines.Core.Resolution.MultiVariableFieldGuard.RequireSiblingsKept(field, fieldName, [], filePath.ToString());
@@ -609,7 +610,7 @@ public class StructuralRefactoringEngine
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
         if (method == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in {Path.GetFileName(filePath)}.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         if (semanticModel == null)
@@ -620,7 +621,7 @@ public class StructuralRefactoringEngine
         var parameter = method.ParameterList.Parameters.ExactlyOneOrDefault(p => p.Identifier.Text == parameterName);
         if (parameter == null)
         {
-            throw new ToolNotFoundException($"Parameter '{parameterName}' not found in method '{methodName}'. " + DeclarationNotFoundDetail.Build("parameter", nameof(parameterName), parameterName, method.ParameterList.Parameters.Select(p => p.Identifier.Text), filePath.ToString()), MissingTargetKinds.Parameter, parameterName);
+            throw DeclarationNotFound.NotFound($"Parameter '{parameterName}' not found in method '{methodName}'.", "parameter", nameof(parameterName), parameterName, method.ParameterList.Parameters.Select(p => p.Identifier.Text), filePath.ToString(), MissingTargetKinds.Parameter, parameterName);
         }
 
         // TODO: implement parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument); until then refuse
@@ -636,7 +637,7 @@ public class StructuralRefactoringEngine
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName);
         if (method == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in {Path.GetFileName(filePath)}.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         if (method.ParameterList.Parameters is not [var parameter])
