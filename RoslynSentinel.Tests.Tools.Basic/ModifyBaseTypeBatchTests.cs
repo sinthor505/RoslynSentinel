@@ -823,4 +823,25 @@ public class ModifyBaseTypeBatchTests
             Assert.That(result.Text, Does.Contain("FirstRenamed").And.Contain("SecondRenamed"));
         }
     }
+
+    [Test]
+    public async Task ModifyBaseType_BatchOneEditTargetNotFound_KeepsFacts()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(FixtureRelativePath);
+
+        var result = await tools.ModifyBaseTypeTool(
+            reason: "batch test target not found keeps facts",
+            batchEdits:
+            [
+                new BaseTypeEdit { FilePath = path, TypeName = "BaseTypeBatchTargetA", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
+                // A name with nothing similar in the file (a near name gets Did-you-mean text and no fact).
+                new BaseTypeEdit { FilePath = path, TypeName = "QuuxWidget", BaseTypeName = "IBaseTypeBatchMarker", Action = AddRemoveAction.add },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.True);
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
+    }
 }

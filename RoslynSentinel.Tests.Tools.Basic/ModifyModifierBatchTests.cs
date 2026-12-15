@@ -226,4 +226,26 @@ public class ModifyModifierBatchTests
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent));
         }
     }
+
+    [Test]
+    public async Task ModifyModifier_BatchOneEditTargetNotFound_KeepsFacts()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
+        var tools = BuildTools(workspace.Manager);
+        var path = workspace.PathOf(FixtureRelativePath);
+
+        var result = await tools.ModifyModifierTool(
+            reason: "batch test one edit not found keeps facts",
+            batchEdits:
+            [
+                // Not 'static': an add-static edit is a conversion that claims the file, and the batch would then refuse the
+                // file before the missing target is looked up. A name with nothing similar in the file gives the NoSimilarName fact.
+                new ModifierEdit { FilePath = path, TargetName = "MethodOne", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
+                new ModifierEdit { FilePath = path, TargetName = "QuuxWidget", Modifier = NonAccessibilityModifier.@virtual, Action = AddRemoveAction.add },
+            ],
+            dryRun: false, returnDiff: false, cancellationToken: default);
+
+        Assert.That(result.IsError, Is.True);
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, RoslynSentinel.Engines.Core.NotFound.DeclarationNotFoundHintKey.NoSimilarName, path);
+    }
 }
