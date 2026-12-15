@@ -11,3 +11,5 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-15 19:40 FileNotFoundMessage.Build overloads are superseded by Compose and stay [Obsolete] (~111 CS0618 warnings) until plan Step 41 removes them - RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs Compose - TODO at Compose (covered by plan_shared_text_builders_typed_facts Step 41)
+- 2026-12-15 20:15 MigrationScanSummary.FlagPhase drops the inner BatchResultSummary Facts (record is not an IHasFacts) - RoslynSentinel.Common/Migration/MigrationEnvelope.cs FlagPhase parameter - TODO at FlagPhase (plan_shared_text_builders_typed_facts Step 15)
+- 2026-12-15 20:40 ExtractLocalVariableAsync lead names GetFileOutline outside the shared builders - RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs ExtractLocalVariableAsync - TODO at the ToolCallHint.Call line (plan_shared_text_builders_typed_facts Step 13)
