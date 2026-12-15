@@ -7,6 +7,9 @@
     <Nullable>enable</Nullable>
     <Configurations>Debug;Release;DebugVisualStudio</Configurations>
     <EnforceIntentSelection>true</EnforceIntentSelection>
+    <!-- Server GC: measured 2026-12-15 on the 40-thread box, TypeConsumers on RoslynSentinel.Common warm 25 s -> 5 s,
+         cold 24.6 s -> 8.2 s, peak working set lower (2408 -> 1891 MB); see docs/current/findings/finding_inbox_triage_2026-12-14.md W5. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
 
 	<ItemGroup>

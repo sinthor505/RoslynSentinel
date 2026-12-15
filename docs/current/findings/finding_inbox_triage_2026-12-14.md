@@ -49,6 +49,14 @@ The local-function refusal is also the TODO.md "MoveMember counts calls to a mov
 ## W5 TypeConsumers latency
 
 - 2026-12-12 23:08 TypeConsumers stays slow on a 40-thread box after the parallel scan (77622e45): 22-23 s warm vs 24.5 s before, about 6-7 cores busy; workstation GC is a hypothesis (no System.GC.Server in the server runtimeconfig) - RoslynSentinel.Engines.Basic/TypeConsumersEngine.cs - no code TODO yet (peer file hold in progress)
+- Closing evidence 2026-12-15 (TODO item 103, idle 40-thread box, same Release binary, throwaway HTTP server, TypeConsumers on RoslynSentinel.Common, kinds interface, solution warmup complete before the first call):
+
+  | Arm | Cold (s) | Warm 1 / 2 / 3 (s) | Peak working set (MB) |
+  | --- | --- | --- | --- |
+  | `DOTNET_gcServer=0` (workstation) | 24.6 | 25.3 / 24.8 / 26.1 | 2408 |
+  | `DOTNET_gcServer=1` (server GC) | 8.2 | 5.3 / 5.3 / 5.1 | 1891 |
+
+  The live stdio server measured 24.2 s on its first call (workstation GC), matching arm 0. Server GC is about 5x faster warm, 3x cold, with a lower peak working set. Change: `<ServerGarbageCollection>true</ServerGarbageCollection>` in `RoslynSentinel.Server.Advanced.csproj` (the SDK property is `ServerGarbageCollection`; runtimeconfig now carries `System.GC.Server: true`, verified from a Build). Takes effect after a server restart. Not measured: other tools' latency, and memory with several stdio instances running at once.
 
 ## W6 Paging and single-data shape edges
 
