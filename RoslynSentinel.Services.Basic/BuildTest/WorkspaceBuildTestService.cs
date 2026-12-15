@@ -463,7 +463,12 @@ public class WorkspaceBuildTestService
             }
 
             var runFacts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>(projected.Facts);
-            if (!testRunResult.RanToCompletion)
+            if (testRunResult.Outcome == TestRunOutcome.BuildFailed)
+            {
+                // No test ran because the build failed: the next step is the same as after a failed Build.
+                runFacts.Add(new BuildHint(BuildHintKey.FixBuildErrors));
+            }
+            else if (!testRunResult.RanToCompletion)
             {
                 // A rejected filter is not a compile problem, so it gets its own next call.
                 var key = testRunResult.FilterRejected ? TestRunHintKey.RejectedFilter : TestRunHintKey.IncompleteRun;

@@ -447,31 +447,27 @@ public class RunTestTests
     // Diffs the shared temp dir before/after, so a sibling test's in-flight .trx would read as a
     // leftover: must not overlap the other (parallel) RunTestTool tests in this fixture.
     [Test]
-    [NonParallelizable]
-    public async Task RunTest_TrxTempFile_DeletedAfterCallAsync()
+    public async Task RunTest_RunFolder_KeepsTrxAndSummaryAsync()
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
         var workspaceTools = BuildTools(workspaceManager);
 
-        // Diffs against a "before" snapshot (rather than asserting the directory is empty) so this
-        // test tolerates other RunTestTool calls racing concurrently elsewhere in the suite -> each uses
-        // its own GUID-suffixed filename, so only a leftover from *this* call would show up as new.
-        var before = new HashSet<string>(Directory.EnumerateFiles(Path.GetTempPath(), "roslynsentinel_runtest_*.trx"));
-
         var result = await workspaceTools.RunTestTool(reason: "test message", ToolScope.solution, timeoutSeconds: 120);
 
         Assert.That(!result.IsError, Is.True, result.ErrorData?.Message);
-        var after = Directory.EnumerateFiles(Path.GetTempPath(), "roslynsentinel_runtest_*.trx");
-        var newLeftovers = after.Where(f => !before.Contains(f)).ToList();
-        Assert.That(newLeftovers, Is.Empty, "no new roslynsentinel_runtest_*.trx file should remain after RunTest completes.");
+        var data = (TestRunResult)result.SuccessData!;
+        Assert.That(data.RunFiles, Is.Not.Null);
+        var runDirectory = Path.Combine(workspaceManager.GetSolutionRoot()!, data.RunFiles!.Directory);
+        Assert.That(Path.Combine(runDirectory, "ContosoOrders.Tests.trx"), Does.Exist);
+        Assert.That(Path.Combine(runDirectory, "summary.json"), Does.Exist);
     }
 
     // When a test project does not compile, `dotnet test` produces no TRX. The failing project and the
     // cause must be in the payload (ProjectSummaries and Detail), not only in the envelope, so a caller can see what broke without a GetLargeResultTool round trip.
     [TestCase(false)]
     [TestCase(true)]
-    public async Task RunTest_ProjectFailsToBuild_NamesProjectInProjectSummariesAsync(bool summary)
+    public async Task RunTest_ProjectFailsToBuild_ReportsBuildFailedWithErrorsAsync(bool summary)
     {
         using var fixture = new TestSolutionFixture();
         using var workspaceManager = DiskProjectsWorkspace.ContosoOrders(fixture.SolutionPath);
@@ -483,14 +479,16 @@ public class RunTestTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.BuildFailed));
         var data = (TestRunResult)result.SuccessData!;
-        Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.RunError), "no TRX file is a RunError (a build failure is not distinguishable from a host crash).");
-        Assert.That(data.Detail, Is.EqualTo(TestRunEngine.IncompleteDetailPrefix + "ContosoOrders.Tests"));
-        Assert.That(data.ProjectSummaries, Is.Not.Null.And.Count.EqualTo(1));
-        Assert.That(data.ProjectSummaries![0].ProjectName, Is.EqualTo("ContosoOrders.Tests"));
-        Assert.That(data.ProjectSummaries[0].Outcome, Is.EqualTo(TestRunOutcome.RunError));
-        Assert.That(data.Facts.OfType<TestRunHint>().Select(hint => hint.Key), Is.EqualTo(new[] { TestRunHintKey.IncompleteRun }));
+        Assert.That(data.Outcome, Is.EqualTo(TestRunOutcome.BuildFailed));
+        Assert.That(data.BuildErrors, Is.Not.Null.And.Not.Empty);
+        Assert.That(data.BuildErrors!.Select(error => error.FilePath.ToString()), Has.Some.EndsWith("BrokenTests.cs"));
+        Assert.That(data.Results, Is.Empty);
+        Assert.That(data.TotalCount, Is.Zero);
+        Assert.That(data.RunFiles, Is.Null, "a failed build saves no run files.");
+        Assert.That(data.Facts.OfType<BuildHint>().Select(hint => hint.Key), Is.EqualTo(new[] { BuildHintKey.FixBuildErrors }));
+        Assert.That(data.Facts.OfType<TestRunHint>(), Is.Empty);
     }
 
     // A failed run gets one re-run hint for its first failing test; a passing run gets none.

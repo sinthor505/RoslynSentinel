@@ -163,9 +163,9 @@ public class TestRunEngine
     /// <summary>Failed tests are rerun alone only when the first run has at most this many failures.</summary>
     public const int MaxFailuresForRerun = 20;
 
-    /// <summary>Runs `dotnet test` per test project into this server instance's .roslynsentinel/build/&lt;instance&gt;/
+    /// <summary>Builds once, then runs `dotnet test --no-build` per test project, into this server instance's .roslynsentinel/build/&lt;instance&gt;/
     /// artifacts directory (always; the projects' own bin/obj are not written) while holding the server-wide
-    /// <see cref="BuildGate"/> for the whole run. <paramref name="useScratchDir"/> is obsolete and ignored; it stays
+    /// <see cref="BuildGate"/> for the whole run. A failed build reports BuildFailed, runs no test and saves no run files. <paramref name="useScratchDir"/> is obsolete and ignored; it stays
     /// so existing callers compile. (No [Obsolete] attribute: it would raise CS0618 at every caller for a no-op.)</summary>
     /// <param name="repoRoot">A validated git worktree root (see <see cref="RepoWorktrees.TryResolve"/>) of the loaded solution's repository, or null for the loaded tree. When set, each test project runs from the worktree's copy of its project file (same repository-relative path) and the artifacts directory is the worktree's own .roslynsentinel/build/&lt;instance&gt;/, so the loaded tree's bin/obj and output are untouched. scopeName still names a loaded-solution project.</param>
     public async Task<TestRunResult> RunAsync(
@@ -265,6 +265,9 @@ public class TestRunEngine
             solutionPath = worktreeSolutionPath is not null && File.Exists(worktreeSolutionPath) ? worktreeSolutionPath : null;
         }
 
+        // A multi-targeted project is listed once per framework; `dotnet test` runs all of them, so one run per project file.
+        targets = targets.DistinctBy(t => t.Path, StringComparer.OrdinalIgnoreCase).ToList();
+
         var artifactsSolutionDirectory = Path.GetDirectoryName(string.IsNullOrEmpty(solutionPath) ? targets[0].Path : solutionPath)!;
 
         // The gate is taken once for the whole run (not per project); RunOneProjectAsync never acquires it,
@@ -278,10 +281,18 @@ public class TestRunEngine
         var projectResults = new List<(TestRunResult Result, string ProjectName)>();
         using (gateLease)
         {
+            var buildFailure = await BuildTargetsAsync(scope, solutionPath, targets, artifactsSolutionDirectory, environment, timeoutSeconds, start, cancellationToken);
+            if (buildFailure is not null)
+            {
+                return buildFailure;
+            }
+
             store = await TestRunFileStore.CreateAsync(solutionRoot, start, cancellationToken);
             foreach (var (name, path) in targets)
             {
-                var result = await RunOneProjectAsync(name, path, filter, suite, timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
+                // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
+                var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(path) ? TestSuiteFilter.Compose(filter, suite) : filter;
+                var result = await RunOneProjectAsync(name, path, filter, effectiveFilter, store.ResolveTrxPath(name), timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
                 projectResults.Add((result, name));
             }
         }
@@ -302,14 +313,24 @@ public class TestRunEngine
         var record = new TestRunRecord(store.RunId, start, commit, scope, scopeName, suite, filter);
         var rowsWithDetailFiles = store.AssignDetailFiles(allCaseResults);
         var runFiles = await store.WriteAsync(record, rowsWithDetailFiles, cancellationToken);
-        List<OtherDataItem>? otherData = null;
-        if (runFiles is null)
-        {
-            otherData = [new OtherDataItem(OtherDataItem.Sources.RunTest, $"Run files were not saved: {store.FailureCause}", FindingSeverity.Caution)];
-        }
-        else
+        if (runFiles is not null)
         {
             allCaseResults = rowsWithDetailFiles;
+            var resultsByProject = new Dictionary<string, TestRunResult>(StringComparer.Ordinal);
+            foreach (var (result, name) in projectResults)
+            {
+                resultsByProject[name] = result;
+            }
+
+            await store.WriteSummaryAsync(commit, TestSuiteFilter.Compose(filter, suite) ?? "", suite, parallel: false,
+                (int)(DateTime.UtcNow - start).TotalSeconds, resultsByProject, passedOnRerun: [], rerunState: null, cancellationToken);
+        }
+
+        List<OtherDataItem>? otherData = null;
+        if (store.FailureCause is not null)
+        {
+            var lost = runFiles is null ? "Run files were" : "The run summary was";
+            otherData = [new OtherDataItem(OtherDataItem.Sources.RunTest, $"{lost} not saved: {store.FailureCause}", FindingSeverity.Caution)];
         }
 
         if (!string.IsNullOrWhiteSpace(solutionRoot))
@@ -626,23 +647,130 @@ public class TestRunEngine
         var detail = $"No TRX result file was produced - the run failed before any test adapter reported results. dotnet test exited with code {exitCode}.";
         if (string.IsNullOrWhiteSpace(stdout) && string.IsNullOrWhiteSpace(stderr))
         {
-            detail += " It printed nothing to stdout or stderr. One known cause of a silent exit is an MSBuild worker node handshake failure when the SDK dotnet runs differs from the SDK its MSBuild nodes start from"
-                + " (for example a worktree without global.json, which runs the newest installed SDK). Options: `dotnet --version` in the project directory shows the SDK dotnet selects, and global.json in the repo or worktree decides it;"
-                + " MSBUILDDEBUGCOMM=1 plus MSBUILDDEBUGPATH=<folder> in the environment parameter of this tool writes each node's handshake trace into that folder.";
+            detail += " " + SilentExitDetail;
         }
 
         return detail;
     }
 
-    /// <summary>Runs `dotnet test` against a single project with its own dedicated TRX file, and
-    /// parses the result. Never throws -> timeouts, missing TRX, and process failures are all
+    // Builds once before any test run: the solution file (scope=solution) when there is one, otherwise each target project in turn.
+    // Returns null when everything built; otherwise the whole run's result (BuildFailed, or TimedOut), with no tests.
+    private static async Task<TestRunResult?> BuildTargetsAsync(
+        ToolScope scope,
+        string? solutionPath,
+        List<(string Name, string Path)> targets,
+        string artifactsSolutionDirectory,
+        IReadOnlyDictionary<string, string>? environment,
+        int timeoutSeconds,
+        DateTime start,
+        CancellationToken cancellationToken)
+    {
+        List<string> buildPaths = scope == ToolScope.solution && !string.IsNullOrEmpty(solutionPath) && File.Exists(solutionPath)
+            ? [solutionPath]
+            : targets.Select(t => t.Path).ToList();
+        var targetNames = targets.Select(t => t.Name).ToList();
+
+        // No worker node may outlive the build and hold its output files while the test runs start. Caller values win.
+        var buildEnvironment = new Dictionary<string, string?> { ["MSBUILDDISABLENODEREUSE"] = "1" };
+        if (environment is not null)
+        {
+            foreach (var (key, value) in environment)
+            {
+                if (string.IsNullOrEmpty(key)) { continue; }
+                buildEnvironment[key] = value;
+            }
+        }
+
+        foreach (var buildPath in buildPaths)
+        {
+            BuildResult build;
+            try
+            {
+                build = await BuildEngine.RunDotnetBuildAsync(
+                    buildPath,
+                    Path.GetDirectoryName(buildPath)!,
+                    targetNames,
+                    BuildVerifyLevel.fullBuildThrowaway,
+                    incremental: true,
+                    artifactsSolutionDirectory: artifactsSolutionDirectory,
+                    extraArguments: ["-nodeReuse:false", "--disable-build-servers"],
+                    extraEnvironment: buildEnvironment,
+                    timeout: TimeSpan.FromSeconds(timeoutSeconds),
+                    startUtc: start,
+                    cancellationToken);
+            }
+            catch (ToolTimedOutException ex)
+            {
+                return new TestRunResult(
+                    Outcome: TestRunOutcome.TimedOut,
+                    ExitCode: -1,
+                    TotalCount: 0,
+                    PassedCount: 0,
+                    FailedCount: 0,
+                    SkippedCount: 0,
+                    FailureSummary: [],
+                    Results: [],
+                    StdoutTail: null,
+                    StderrTail: null,
+                    Duration: DateTime.UtcNow - start,
+                    Detail: ex.Message);
+            }
+
+            if (build.Outcome == BuildOutcome.Succeeded)
+            {
+                continue;
+            }
+
+            var detail = $"The build failed with {build.ErrorCount} error(s); no test ran.";
+            if (DetectFileLock(build.StdoutTail ?? "", build.StderrTail ?? "") is { } lockDetail)
+            {
+                detail += " " + lockDetail;
+            }
+            else if (build.ErrorCount == 0)
+            {
+                detail += $" dotnet build exited with code {build.ExitCode}.";
+                if (string.IsNullOrWhiteSpace(build.StdoutTail) && string.IsNullOrWhiteSpace(build.StderrTail))
+                {
+                    detail += " " + SilentExitDetail;
+                }
+            }
+
+            return new TestRunResult(
+                Outcome: TestRunOutcome.BuildFailed,
+                ExitCode: build.ExitCode ?? -1,
+                TotalCount: 0,
+                PassedCount: 0,
+                FailedCount: 0,
+                SkippedCount: 0,
+                FailureSummary: [],
+                Results: [],
+                StdoutTail: build.StdoutTail,
+                StderrTail: build.StderrTail,
+                Duration: DateTime.UtcNow - start,
+                Detail: detail)
+            {
+                BuildErrors = [.. build.Errors],
+            };
+        }
+
+        return null;
+    }
+
+    // What is known about a dotnet child that exits non-zero and prints nothing.
+    private const string SilentExitDetail = "It printed nothing to stdout or stderr. One known cause of a silent exit is an MSBuild worker node handshake failure when the SDK dotnet runs differs from the SDK its MSBuild nodes start from"
+        + " (for example a worktree without global.json, which runs the newest installed SDK). Options: `dotnet --version` in the project directory shows the SDK dotnet selects, and global.json in the repo or worktree decides it;"
+        + " MSBUILDDEBUGCOMM=1 plus MSBUILDDEBUGPATH=<folder> in the environment parameter of this tool writes each node's handshake trace into that folder.";
+
+    /// <summary>Runs `dotnet test --no-build` against a single, already built project with its own dedicated TRX file, and
+    /// parses the result. The TRX stays at <paramref name="keptTrxPath"/>; when that is null it goes to %TEMP% and is deleted. Never throws -> timeouts, missing TRX, and process failures are all
     /// reported via <see cref="TestRunResult.Outcome"/> and <see cref="TestRunResult.Detail"/>
     /// so a single failing project can't take down the aggregate result for the rest.</summary>
     private static async Task<TestRunResult> RunOneProjectAsync(
         string projectName,
         string projectPath,
         string? filter,
-        TestSuite suite,
+        string? effectiveFilter,
+        string? keptTrxPath,
         int timeoutSeconds,
         string artifactsSolutionDirectory,
         IReadOnlyDictionary<string, string>? environment,
@@ -650,14 +778,14 @@ public class TestRunEngine
         CancellationToken cancellationToken)
     {
         var start = DateTime.UtcNow;
-        var trxPath = Path.Combine(Path.GetTempPath(), $"roslynsentinel_runtest_{projectName}_{Guid.NewGuid():n}.trx");
+        var trxPath = keptTrxPath ?? Path.Combine(Path.GetTempPath(), $"roslynsentinel_runtest_{projectName}_{Guid.NewGuid():n}.trx");
 
         const int TailLines = 40;
         static string Tail(string text) => string.Join(Environment.NewLine, text.Split(Environment.NewLine).TakeLast(TailLines));
 
         try
         {
-            var arguments = new List<string> { "test", projectPath, "--nologo", "-v", "quiet", "--logger", $"trx;LogFileName={trxPath}" };
+            var arguments = new List<string> { "test", projectPath, "--no-build", "--nologo", "-v", "quiet", "--logger", $"trx;LogFileName={trxPath}" };
             foreach (var blameArgument in BlameHangArguments(timeoutSeconds))
             {
                 arguments.Add(blameArgument);
@@ -667,6 +795,7 @@ public class TestRunEngine
             // lacks global.json), and the node handshake then fails with no output and no TRX.
             var childEnvironment = new Dictionary<string, string?>();
             MsBuildPins.RemoveInheritedMsBuildPins(childEnvironment);
+            childEnvironment["MSBUILDDISABLENODEREUSE"] = "1";
             // Caller env is applied after the pin removal (so a caller can set one on purpose) and before ArtifactsPath, which still wins.
             if (environment is not null)
             {
@@ -677,9 +806,7 @@ public class TestRunEngine
                 }
             }
             BuildIsolation.ApplyArtifactsPath(arguments, artifactsSolutionDirectory);
-            // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
             // `filter` stays the caller's text, which the zero-match messages below quote.
-            var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(projectPath) ? TestSuiteFilter.Compose(filter, suite) : filter;
             if (!string.IsNullOrEmpty(effectiveFilter))
             {
                 arguments.Add("--filter");
@@ -805,7 +932,7 @@ public class TestRunEngine
         {
             try
             {
-                if (File.Exists(trxPath))
+                if (keptTrxPath is null && File.Exists(trxPath))
                 {
                     File.Delete(trxPath);
                 }
