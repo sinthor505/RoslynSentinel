@@ -25,6 +25,7 @@ public class ErrorPolicyKindRatchetTests
     // 194 -> 189: five refusals that are not lookup misses became ToolTargetIneligibleException or SnippetLookup.ResolveOrThrow (MemberMove, ProjectStructure, SyntaxUpgrade).
     private const int MinimumKindSites = 189;
     private const string FactoryType = "MemberRefactoringNotFound";
+    private const string DeclarationFactoryType = "DeclarationNotFound";
     private const string FactoryFile = "RoslynSentinel.Engines.Basic/MemberRefactoringNotFound.cs";
 
     private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Engines.BuildTest", "RoslynSentinel.Engines.Workspace", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Basic", "RoslynSentinel.Services.Advanced" };
@@ -96,13 +97,14 @@ public class ErrorPolicyKindRatchetTests
         _ => false,
     };
 
-    // Matches MemberRefactoringNotFound.<method>(...) anywhere, and the unqualified <method>(...) inside the factory file itself.
-    private static bool IsFactoryCall(InvocationExpressionSyntax invocation, string method, bool inFactoryFile)
+    // Matches <factoryType>.<method>(...) anywhere, and the unqualified <method>(...) inside the factory file itself. Generalised over the factory type: it now serves
+    // MemberRefactoringNotFound and DeclarationNotFound, so callers pass the receiver name explicitly.
+    private static bool IsFactoryCall(InvocationExpressionSyntax invocation, string factoryType, string method, bool inFactoryFile)
     {
         if (invocation.Expression is MemberAccessExpressionSyntax access)
         {
             return access.Expression is IdentifierNameSyntax receiver
-                && receiver.Identifier.ValueText == FactoryType
+                && receiver.Identifier.ValueText == factoryType
                 && access.Name.Identifier.ValueText == method;
         }
 
@@ -138,7 +140,7 @@ public class ErrorPolicyKindRatchetTests
                 }
                 else if (node is InvocationExpressionSyntax invocation)
                 {
-                    if (IsFactoryCall(invocation, "Declaration", inFactoryFile))
+                    if (IsFactoryCall(invocation, FactoryType, "Declaration", inFactoryFile))
                     {
                         // The sixth parameter (missingTargetKind) wins; otherwise the kindLabel (first) argument is the kind.
                         var kind = KindOf(ArgumentAt(invocation.ArgumentList, 5, "missingTargetKind"));
@@ -149,9 +151,17 @@ public class ErrorPolicyKindRatchetTests
 
                         AddSite(sites, relativePath, invocation, kind);
                     }
-                    else if (IsFactoryCall(invocation, "Unresolved", inFactoryFile))
+                    else if (IsFactoryCall(invocation, FactoryType, "Unresolved", inFactoryFile))
                     {
                         AddSite(sites, relativePath, invocation, KindOf(ArgumentAt(invocation.ArgumentList, 0, "missingTargetKind")));
+                    }
+                    else if (IsFactoryCall(invocation, DeclarationFactoryType, "NotFound", false))
+                    {
+                        AddSite(sites, relativePath, invocation, KindOf(ArgumentAt(invocation.ArgumentList, 6, "missingTargetKind")));
+                    }
+                    else if (IsFactoryCall(invocation, DeclarationFactoryType, "NoneDeclared", false))
+                    {
+                        AddSite(sites, relativePath, invocation, KindOf(ArgumentAt(invocation.ArgumentList, 3, "missingTargetKind")));
                     }
                 }
             }
