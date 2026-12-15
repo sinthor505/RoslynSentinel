@@ -1068,18 +1068,34 @@ public class WholeFileWriteService
     }
 
     // The diff writers' checks on the file's text before and after the hunks (see TypeDeclarationEditGuard).
-    // Throws when the hunks would leave no type; otherwise returns the warnings for the result.
+    // Throws when the hunks would leave no type; otherwise returns the warnings for the result. A removal above
+    // LargeShrinkRejectionThreshold is reported as a Caution: the diff writers apply it, unlike a files-format apply.
     private IReadOnlyList<OtherDataItem> CheckDiffTypeDeclarations(string toolName, FilePathWrapper filePath, string before, string after)
     {
         var path = WorkspaceFileEditService.DisplayPath(filePath);
         var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(path, before, after, batch: false, toolName, _activeToolSurface);
         if (noTypeLeft is not null)
         {
-            // TODO: the diff writers' catch blocks log this expected refusal at Error level, like an unexpected exception.
             throw new ToolTargetIneligibleException(noTypeLeft);
         }
 
-        return TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(path, before, after) is { } movedToGlobal ? [movedToGlobal] : [];
+        var findings = new List<OtherDataItem>();
+        if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(path, before, after) is { } movedToGlobal)
+        {
+            findings.Add(movedToGlobal);
+        }
+
+        var linesRemoved = PercentLinesRemoved(before, after);
+        var activeRemoved = PercentActiveCodeLinesRemoved(filePath, before, after);
+        var removed = Math.Max(linesRemoved, activeRemoved);
+        if (removed > LargeShrinkRejectionThreshold)
+        {
+            // TODO: SIGNAL-GAP: the removed percent is message text only; OtherDataItem has no numeric field.
+            var measured = activeRemoved > linesRemoved ? "active code lines" : "lines";
+            findings.Add(new OtherDataItem(OtherDataItem.Sources.LargeRemoval, $"{path}: this diff removes {removed:P0} of the file's {measured}.", FindingSeverity.Caution));
+        }
+
+        return findings;
     }
 
     // action=validate: ValidateDiffAsync returns diagnostics only, so the hunks are applied in memory here to run the checks apply runs.
@@ -1111,7 +1127,7 @@ public class WholeFileWriteService
     /// catches a caller submitting only a changed fragment as if it were the entire file; the
     /// second catches the same intent expressed by commenting out the whole file instead of
     /// shortening it, which leaves the raw line count unchanged. A large increase in either
-    /// dimension is exempt from both.
+    /// dimension is exempt from both. The diff writers use the same measures and threshold but only report a Caution.
     /// </summary>
     private const double LargeShrinkRejectionThreshold = 0.5;
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: changesetFormat=files requires 'changes' (filePath/unifiedDiff
@@ -1310,7 +1326,6 @@ public class WholeFileWriteService
                     {
                         [targetPath] = newContent
                     };
-                    // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
                     var namespaceFindings = CheckDiffTypeDeclarations("ApplyDiff", filePathResolved, oldText.ToString(), newContent);
                     var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                     if (WriteRefusal.TryMap("ApplyDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
@@ -1337,6 +1352,11 @@ public class WholeFileWriteService
                 catch (ResultErrorException)
                 {
                     throw;
+                }
+                catch (ToolTargetIneligibleException ex)
+                {
+                    _logger.LogInformation("ApplyDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
+                    throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
                 }
                 catch (Exception ex)
                 {
@@ -1412,7 +1432,6 @@ public class WholeFileWriteService
                 {
                     [targetPath] = newContent
                 };
-                // TODO: the diff writers have no shrink guard (only the no-type-left refusal and namespace warning from TypeDeclarationEditGuard).
                 var namespaceFindings = CheckDiffTypeDeclarations("ApplyUnifiedDiff", filePathResolved, oldText.ToString(), newContent);
                 var result = await _workspaceManager.ApplyProposedChangesAsync(diffChanges, validateChanges: validateOnApply, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
                 if (WriteRefusal.TryMap("ApplyUnifiedDiff", result, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
@@ -1439,6 +1458,11 @@ public class WholeFileWriteService
             catch (ResultErrorException)
             {
                 throw;
+            }
+            catch (ToolTargetIneligibleException ex)
+            {
+                _logger.LogInformation("ApplyUnifiedDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
+                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));
             }
             catch (Exception ex)
             {

@@ -729,6 +729,22 @@ public class SemanticFindReplaceConstructionTests
     }
 
     [Test]
+    [Description("An XML doc cref to the source is listed as a skipped site and left unchanged")]
+    public async Task ReplaceInvocation_CrefToSource_IsListedAndNotRewritten()
+    {
+        var callers = CallersFile(
+            "/// <summary>See <see cref=\"Inv.Lib.Old.Add\"/>.</summary>",
+            "public int Positional() => Inv.Lib.Old.Add(1, 2);");
+        await SeedInvocationAsync(callers);
+
+        var data = Data(await RunInvocationAsync(SemanticReplaceMode.apply, OldAdd, NewAdd));
+
+        AssertSkipped(data, "Inv.Lib.Old.Add");
+        Assert.That(data.GetProperty("rewritten").GetInt32(), Is.EqualTo(1));
+        Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers.Replace("=> Inv.Lib.Old.Add(1, 2)", "=> Inv.Lib.New.Add(1, 2)")));
+    }
+
+    [Test]
     [Description("A named argument whose name sits at another position on the target is skipped; the positional call is rewritten")]
     public async Task ReplaceInvocation_TargetParameterNamesDiffer_SkipsNamedCallOnly()
     {

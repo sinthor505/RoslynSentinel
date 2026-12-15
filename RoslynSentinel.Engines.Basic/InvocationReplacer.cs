@@ -22,7 +22,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// Only the callee expression is replaced (for a call in extension syntax whose source and target are both extension methods,
 /// only the called name, so the receiver stays untouched), so nested calls never produce overlapping edits. Each rewritten call is
 /// speculatively bound at its site and must resolve to the target; every other use of the source method (method group,
-/// nameof, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target
+/// nameof, XML doc cref, extension syntax with a target that is not an extension method, mismatched named arguments, calls inside the target
 /// method) is reported as skipped. Other calls inside the target's type are rewritten, marked for recursion review and given a TODO.
 /// </remarks>
 public static class InvocationReplacer
@@ -110,7 +110,7 @@ public static class InvocationReplacer
         var typeDifference = string.Join(" and ", new[] { DescribeConstraintDifference(source, target), returnDifference }.Where(d => d is not null));
         var calls = new List<(SemanticReplaceSite Site, string Use)>();
 
-        // TODO: XML doc crefs to the source are not listed, and recursion through a helper outside the target's type is not detected.
+        // TODO: recursion through a helper outside the target's type is not detected.
         var targetTypeIds = new HashSet<string>(StringComparer.Ordinal);
         for (var container = target.ContainingType; container is not null; container = container.ContainingType)
         {
@@ -159,7 +159,8 @@ public static class InvocationReplacer
                     continue;
                 }
 
-                var names = root.DescendantNodes().OfType<SimpleNameSyntax>()
+                // Trivia is entered so that XML doc crefs to the source are listed (they are never rewritten).
+                var names = root.DescendantNodes(descendIntoTrivia: true).OfType<SimpleNameSyntax>()
                     .Where(n => n.Identifier.ValueText == source.Name)
                     .ToList();
                 if (names.Count == 0)
@@ -193,7 +194,8 @@ public static class InvocationReplacer
                     };
                     var invocation = callee.Parent is InvocationExpressionSyntax parent && parent.Expression == callee ? parent : null;
                     var line = text.Lines.GetLineFromPosition(name.SpanStart).LineNumber + 1;
-                    var before = invocation is null ? callee.ToString() : invocation.ToString();
+                    var cref = name.FirstAncestorOrSelf<XmlCrefAttributeSyntax>()?.Cref;
+                    var before = cref?.ToString() ?? (invocation is null ? callee.ToString() : invocation.ToString());
 
                     string? newCallee = null;
                     var editSpan = callee.Span;
@@ -202,7 +204,11 @@ public static class InvocationReplacer
                     (string? Problem, string Use) classified = default;
                     try
                     {
-                        if (IsInNameOf(name, model, ct))
+                        if (cref is not null)
+                        {
+                            skipReason = "XML doc cref, not a call; it still names the source method";
+                        }
+                        else if (IsInNameOf(name, model, ct))
                         {
                             skipReason = "reference is inside nameof, not a call";
                         }
