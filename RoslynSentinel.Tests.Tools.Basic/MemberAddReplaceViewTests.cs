@@ -156,6 +156,7 @@ public sealed class MemberAddReplaceViewTests
     [TestCase("private int _first, /* why */ _second;")]
     [TestCase("private int _first,\n#if DEBUG\n        _trace,\n#endif\n        _second;")]
     [Category("RefactoringStructuralTools")]
+    [Category("MessageTextSubject")]
     public async Task Member_Remove_OnMultiVariableFieldWithInnerTrivia_OffersNoSplitCallAsync(string declaration)
     {
         var source = $"namespace ContosoOrders.Core;\n\npublic class Counters\n{{\n    {declaration}\n}}\n";

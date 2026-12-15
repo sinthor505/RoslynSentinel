@@ -141,7 +141,7 @@ public sealed class ServiceBareNameTests
     [Test]
     public async Task MoveMember_SameBareNameForSourceAndTarget_ReportsOneFileResolvedFindingAsync()
     {
-        using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource));
+        using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource + "\n\npublic class NewTarget\n{\n}\n"));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
         var result = await tools.MoveMemberTool(reason: "bare name test", "Refactor.cs", "Src", ["Foo"], "NewTarget", "Refactor.cs");
