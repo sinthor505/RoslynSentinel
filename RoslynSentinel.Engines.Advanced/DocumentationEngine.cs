@@ -11,6 +11,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 namespace RoslynSentinel.Engines.Advanced;
 
 public class DocumentationEngine
@@ -108,7 +109,7 @@ public class DocumentationEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException("Class '" + className + "' not found in '" + filePath + "'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound("Class '" + className + "' not found in '" + filePath + "'.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         var originalText = (await document.GetTextAsync(cancellationToken)).ToString();

@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -73,7 +74,7 @@ public class AsyncOptimizationEngine
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var methodMatches = root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName) ?? throw new ToolNotFoundException($"Method '{methodName}' not found in document. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName) ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in document.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
 
         // Safety checks
         var awaitCount = methodNode.DescendantNodes().OfType<AwaitExpressionSyntax>().Count();
@@ -349,7 +350,7 @@ public class AsyncOptimizationEngine
 
         if (classNode == null || methodNode == null)
         {
-            throw new ToolNotFoundException("Class or method not found. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound("Class or method not found.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         var asyncMethodName = methodName + "Async";
@@ -458,8 +459,8 @@ public class AsyncOptimizationEngine
 
         if (classNode == null || methodNode == null)
         {
-            throw new ToolNotFoundException(
-                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound(
+                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         // ── Precondition checks ──────────────────────────────────────────────
@@ -662,7 +663,7 @@ public class AsyncOptimizationEngine
                                                                                        .OfType<MethodDeclarationSyntax>()
                                                                                        .Where(m => m.Identifier.Text == methodName)
                                                                                        .ToList(), callerContainingType), "Method", methodName)
-            ?? throw new ToolNotFoundException($"Method '{methodName}' not found in the bridged document. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, bridgedRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in the bridged document.", "method", nameof(methodName), methodName, bridgedRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         var bridgedClass = bridgeInNewClass.Parent as ClassDeclarationSyntax
             ?? throw new ToolNotFoundException($"Method '{methodName}' is not a direct member of a class.", MissingTargetKinds.Method, methodName);
 
@@ -712,8 +713,8 @@ public class AsyncOptimizationEngine
             .Where(m => m.Identifier.Text == methodName)
             .ToList();
         var methodNode = await ResolveMethodByNameAsync(document, methodMatches, methodName, callerContainingType, cancellationToken)
-            ?? throw new ToolNotFoundException(
-                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            ?? throw DeclarationNotFound.NotFound(
+                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
 
         if (methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword)))
         {
@@ -890,7 +891,7 @@ public class AsyncOptimizationEngine
 
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{asyncMethodName}' not found in document. " + DeclarationNotFoundDetail.Build("method", nameof(asyncMethodName), asyncMethodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, asyncMethodName);
+            throw DeclarationNotFound.NotFound($"Method '{asyncMethodName}' not found in document.", "method", nameof(asyncMethodName), asyncMethodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, asyncMethodName);
         }
 
         var body = (SyntaxNode?)methodNode.Body ?? methodNode.ExpressionBody;
@@ -1122,7 +1123,7 @@ public class AsyncOptimizationEngine
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         var returnTypeStr = methodNode.ReturnType.ToString().Trim();
@@ -1288,7 +1289,7 @@ public class AsyncOptimizationEngine
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName);
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in file. Method names are case-sensitive; use the exact name as declared in source. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in file. Method names are case-sensitive; use the exact name as declared in source.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         // Check if method already has a CancellationToken parameter
@@ -1910,8 +1911,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var methodMatches = root.DescendantNodes()
                              .OfType<MethodDeclarationSyntax>()
                              .Where(m => m.Identifier.Text == methodName).ToList();
-        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName) ?? throw new ToolNotFoundException(
-                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+        var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(NarrowByContainingType(methodMatches, callerContainingType), "Method", methodName) ?? throw DeclarationNotFound.NotFound(
+                $"Method '{methodName}' not found in '{filePath}'. Names are case-sensitive.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         var methodLine = methodNode.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
         // Find any pre-existing MigrationCandidate for the audit trail.
@@ -3076,7 +3077,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in file. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()), MissingTargetKinds.Method, methodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in file.", "method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         }
 
         result.MethodFound = true;
