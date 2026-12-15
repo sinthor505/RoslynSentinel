@@ -179,6 +179,7 @@ internal static class ChangeSignatureHierarchy
     {
         foreach (var argument in use.Ancestors().OfType<ArgumentSyntax>())
         {
+            // TODO: the bound symbol is looked up by identity only, so a removed parameter passed to a linked or retargeted copy from another project counts as a body use and the change is refused (safe side).
             if (argument.Parent is not BaseArgumentListSyntax list
                 || list.Parent is not (InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or ConstructorInitializerSyntax or PrimaryConstructorBaseTypeSyntax)
                 || model.GetSymbolInfo(list.Parent, cancellationToken).Symbol is not IMethodSymbol bound

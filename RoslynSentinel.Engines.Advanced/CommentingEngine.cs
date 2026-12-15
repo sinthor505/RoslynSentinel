@@ -721,8 +721,7 @@ public class CommentingEngine
             .Where(IsTaggableMember)
             .Where(m => m.GetType() == original.GetType() && GetTaggableMemberName(m) == originalName)
             .ToList();
-        // TODO: re-find falls back to the first same-name sibling when the ordinal is out of range (plan_resolver_writing_tools Step 18)
-        return nameOrdinal < sameNameSiblings.Count ? sameNameSiblings[nameOrdinal] : sameNameSiblings.FirstInOrderOrDefault();
+        return nameOrdinal < sameNameSiblings.Count ? sameNameSiblings[nameOrdinal] : null;
     }
 
     // Sibling types can declare identically-named, identically-shaped members (e.g. two records each
@@ -755,8 +754,7 @@ public class CommentingEngine
         // narrowing above identically, so nameOrdinal -> this site's 0-based position among its
         // original same-kind/same-name/same-containing-type siblings -> is the only remaining way to
         // pick the right physical sibling instead of always re-targeting the first one.
-        // TODO: re-find falls back to the first candidate when the ordinal is out of range (plan_resolver_writing_tools Step 18)
-        return nameOrdinal < candidates.Count ? candidates[nameOrdinal] : candidates.FirstInOrderOrDefault();
+        return nameOrdinal < candidates.Count ? candidates[nameOrdinal] : null;
     }
 
     // ── Attribute class injection ────────────────────────────────────────────

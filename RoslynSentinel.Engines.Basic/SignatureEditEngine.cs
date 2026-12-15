@@ -366,7 +366,6 @@ public class SignatureEditEngine
             throw MemberRefactoringNotFound.Class(className, root, filePath.ToString());
         }
 
-        // TODO: RemoveConstructorParameter picks the first constructor declaring the parameter; it does not select by constructor like AddConstructorParameter (plan_resolver_writing_tools Step 18)
         // Overloads may each declare the parameter: never take the first one silently.
         var ctorMatches = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
             .Where(c => c.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
