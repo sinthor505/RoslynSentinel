@@ -54,7 +54,12 @@ public record SwitchConversionAnalysis(
     bool IsSafeToConvert,
     int TotalCases,
     List<SwitchCaseInfo> Cases,
-    string? BlockingReason);
+    string? BlockingReason) : IHasFacts
+{
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 public record UsingsCleanupResult(
     int OriginalCount,
@@ -79,7 +84,12 @@ public record ForeachLinqAnalysis(
     string CollectionVariableName,
     int StatementsBeforeForeach,  // # statements between collection decl and foreach that reference the collection
     string? BlockingReason,
-    string Recommendation);
+    string Recommendation) : IHasFacts
+{
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 /// <summary>
 /// Preview result from <see cref="MsToolAugmentEngine.PreviewAddMissingUsingsAsync"/>.
@@ -282,7 +292,7 @@ public class MsToolAugmentEngine
         }
         catch (ToolException ex)
         {
-            return new SwitchConversionAnalysis(false, 0, [], ex.Message);
+            return new SwitchConversionAnalysis(false, 0, [], ex.Message) { Facts = ex.Facts };
         }
 
         if (sw == null)
@@ -331,7 +341,7 @@ public class MsToolAugmentEngine
         var analysis = await AnalyzeSwitchForPatternConversionAsync(filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         if (!analysis.IsSafeToConvert)
         {
-            return MsAugmentResult.Fail(analysis.BlockingReason ?? "Switch cannot be safely converted.", ToolErrorCode.TargetIneligible);
+            return MsAugmentResult.Fail(analysis.BlockingReason ?? "Switch cannot be safely converted.", ToolErrorCode.TargetIneligible) with { Facts = analysis.Facts };
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -870,7 +880,7 @@ public class MsToolAugmentEngine
         try { snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter); }
         catch (ToolException ex)
         {
-            return new ForeachLinqAnalysis(false, "", 0, ex.Message, "Cannot analyze.");
+            return new ForeachLinqAnalysis(false, "", 0, ex.Message, "Cannot analyze.") { Facts = ex.Facts };
         }
 
         var node = root.FindNode(new TextSpan(snippetMatch.Start, snippetMatch.Length));
