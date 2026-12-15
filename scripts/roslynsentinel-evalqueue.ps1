@@ -200,11 +200,20 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'roslynsentinel-evalhosts.ps1')
 . (Join-Path $PSScriptRoot 'roslynsentinel-evalruns.ps1')
 . (Join-Path $PSScriptRoot 'roslynsentinel-scratch.ps1')
+. (Join-Path $PSScriptRoot 'roslynsentinel-queueguard.ps1')
+
+# Must match $testProject in roslynsentinel-modeleval.ps1: the project a -Test name runs in. Only ScoreTranscript
+# (it calls no model) lives outside the live eval project.
+function Get-EvalTestProject([string]$Test) {
+    if ($Test -eq 'ScoreTranscript') { return 'RoslynSentinel.Tests.Harness' }
+    return 'RoslynSentinel.Tests.ModelEval.Live'
+}
 
 $terminalStates = @('Finished', 'Cancelled', 'TimedOut', 'Crashed', 'TreeChanged', 'BuildFailed', 'Refused')
 $defaultExpectedSeconds = 600
 $hostWaitMinutes = 30
 $hostCheckIntervalSeconds = 30
+$directRunPollSeconds = if ($env:ROSLYNSENTINEL_EVALQUEUE_DIRECT_POLL_SECONDS) { [int]$env:ROSLYNSENTINEL_EVALQUEUE_DIRECT_POLL_SECONDS } else { 5 }
 $pruneAfterDays = 30
 # Variables the model-eval script sets itself, or that name a place and not a behaviour: never part of a job.
 $envNeverCaptured = @('ROSLYNSENTINEL_LLM_BASE_URL', 'ROSLYNSENTINEL_LLM_MODEL', 'ROSLYNSENTINEL_INSTANCES_ROOT', 'ROSLYNSENTINEL_RESULTS_ROOT', 'ROSLYNSENTINEL_SCRATCH_ROOT', 'ROSLYNSENTINEL_REPO_ROOT')
@@ -1077,8 +1086,7 @@ function Invoke-Worker {
         # Same reason as Wait-ForTesthostExit in roslynsentinel-modeleval.ps1: the next job's build must not
         # race this run's testhost.exe releasing its DLLs. That script only waits between its own repeats.
         $buildDir = Get-RoslynSentinelBuildDir -RepoRoot $Job.repoRoot -Suffix $Job.suffix -ScratchRoot (Get-JobScratchRoot $Job)
-        # TODO: a queued -Test ScoreTranscript job runs in Tests.Harness, so this wait and the pre-build target the wrong project (harmless, from source).
-        $testhostPath = Join-Path $buildDir 'bin\RoslynSentinel.Tests.ModelEval.Live\debug\testhost.exe'
+        $testhostPath = Join-Path $buildDir "bin\$(Get-EvalTestProject $Job.test)\debug\testhost.exe"
         $deadline = (Get-Date).AddSeconds(60)
         while ((Get-Date) -lt $deadline) {
             $left = @(Get-CimInstance Win32_Process -Filter "Name='testhost.exe'" -ErrorAction SilentlyContinue |
@@ -1201,7 +1209,8 @@ function Invoke-Worker {
         catch { $failure = "The checkout of commit $($Job.pinnedCommit) is not available: $($_.Exception.Message)" }
 
         if (-not $failure) {
-            $csproj = Join-Path $Job.repoRoot 'RoslynSentinel.Tests.ModelEval.Live\RoslynSentinel.Tests.ModelEval.Live.csproj'
+            $testProject = Get-EvalTestProject $Job.test
+            $csproj = Join-Path $Job.repoRoot "$testProject\$testProject.csproj"
             $artifactsPath = Get-RoslynSentinelBuildDir -RepoRoot $Job.repoRoot -Suffix $Job.suffix -ScratchRoot (Get-JobScratchRoot $Job)
             $command = $null
             if ($PreBuildScript) {
@@ -1347,6 +1356,24 @@ function Invoke-Worker {
                 continue
             }
             $hostDownSince = $null
+
+            # A direct modeleval/test run holds direct.lock for its whole life and shares the host's single slot, so
+            # no job starts while it runs. No cap: log once (and every 10 min), keep waiting, re-pick afterwards.
+            if (Test-EvalDirectRunActive $hostDir) {
+                $directWaitStart = [datetime]::UtcNow
+                $lastDirectLog = $directWaitStart
+                Write-WorkerLog "waiting on a direct run (direct.lock held in $hostDir); no job starts until it ends"
+                while (Test-EvalDirectRunActive $hostDir) {
+                    Write-WorkerState 'WaitingForDirectRun' $null $null
+                    if (([datetime]::UtcNow - $lastDirectLog).TotalMinutes -ge 10) {
+                        Write-WorkerLog "still waiting on a direct run ($([int]([datetime]::UtcNow - $directWaitStart).TotalMinutes) min)"
+                        $lastDirectLog = [datetime]::UtcNow
+                    }
+                    Start-Sleep -Seconds $directRunPollSeconds
+                }
+                Write-WorkerLog 'direct run ended, resuming'
+                continue
+            }
 
             $job = Invoke-WithQueueLock $hostDir {
                 # The queue is re-read here: the first queued job whose endpoint answered in this pass. A job that

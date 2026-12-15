@@ -1,7 +1,57 @@
 # Dot-sourced by roslynsentinel-modeleval.ps1: refuses a direct run while the eval queue is using the same machine.
 # A model server has one slot, so the second source of requests waits in its queue and that wait counts against the
 # run's wall-clock caps.
-# TODO: one-way only - the queue does not see a direct run, so a test already running when a worker starts still shares the host.
+#
+# The reverse direction: a direct run holds <queueRoot>\<machine>\direct.lock open for its whole life
+# (Enter-EvalDirectRun / Exit-EvalDirectRun), and the queue worker waits while Test-EvalDirectRunActive says it is held.
+# Like worker.lock, the OS drops the handle when the process dies, so the probe is "can the file be opened", never
+# "does the file exist": a stale file left by a dead process does not block anything.
+
+function Get-EvalQueueHostDir([string]$Machine) {
+    # Same default as roslynsentinel-evalqueue.ps1 -QueueRoot.
+    $queueRoot = $env:ROSLYNSENTINEL_EVALQUEUE_ROOT
+    if (-not $queueRoot) { $queueRoot = Join-Path $env:LOCALAPPDATA 'RoslynSentinel\evalqueue' }
+    return Join-Path $queueRoot $Machine
+}
+
+function Test-EvalDirectRunActive {
+    # True while a live direct run holds direct.lock in this machine folder. Safe to call without the queue lock.
+    param([Parameter(Mandatory)][string]$HostDir)
+
+    $lockPath = Join-Path $HostDir 'direct.lock'
+    if (-not (Test-Path -LiteralPath $lockPath)) { return $false }
+    try {
+        # Holders open with Write access and share ReadWrite (several direct runs may overlap); asking for Write
+        # access while sharing only Read fails against any holder.
+        $probe = [System.IO.File]::Open($lockPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
+        $probe.Dispose()
+        return $false
+    }
+    catch [System.IO.FileNotFoundException] { return $false }
+    catch [System.IO.IOException] { return $true }
+}
+
+function Enter-EvalDirectRun {
+    # Takes the direct-run marker for this process. Returns the open stream (pass it to Exit-EvalDirectRun), or $null
+    # when none is needed (a queue job, -IgnoreQueue) or the marker cannot be taken (best effort: never blocks a run).
+    param(
+        [Parameter(Mandatory)][string]$Machine,
+        [switch]$IgnoreQueue
+    )
+
+    if ($IgnoreQueue -or $env:ROSLYNSENTINEL_EVALQUEUE_JOB) { return $null }
+    try {
+        $hostDir = Get-EvalQueueHostDir $Machine
+        [void][System.IO.Directory]::CreateDirectory($hostDir)
+        return [System.IO.File]::Open((Join-Path $hostDir 'direct.lock'), [System.IO.FileMode]::OpenOrCreate, [System.IO.FileAccess]::Write, [System.IO.FileShare]::ReadWrite)
+    }
+    catch { return $null }
+}
+
+function Exit-EvalDirectRun {
+    param($Marker)
+    if ($Marker) { $Marker.Dispose() }
+}
 
 function Assert-EvalHostNotQueued {
     param(

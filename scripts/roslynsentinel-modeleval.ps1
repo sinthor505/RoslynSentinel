@@ -463,7 +463,12 @@ if (-not $hostEntry.Known) {
 
 # Checked again before every test and repeat below: the queue can take the host while a long sweep is running.
 . (Join-Path $PSScriptRoot 'roslynsentinel-queueguard.ps1')
+$directRunMarker = $null
 if (@($Test | Where-Object { $_ -ne 'ScoreTranscript' }).Count -gt 0) {
+    # Taken before the check so a worker that starts in between waits for this run; held until exit (released in
+    # the trap on a failure and before the final exit; the OS drops it with the process).
+    $directRunMarker = Enter-EvalDirectRun -Machine $hostEntry.Machine -IgnoreQueue:$IgnoreQueue
+    trap { Exit-EvalDirectRun $directRunMarker; break }
     Assert-EvalHostNotQueued -Machine $hostEntry.Machine -IgnoreQueue:$IgnoreQueue
 }
 
@@ -942,4 +947,5 @@ if ($Test.Count -gt 1) {
     Write-Host "=== All $($Test.Count) queued tests finished (final exit code $finalExitCode) ===" -ForegroundColor Magenta
 }
 
+Exit-EvalDirectRun $directRunMarker
 exit $finalExitCode

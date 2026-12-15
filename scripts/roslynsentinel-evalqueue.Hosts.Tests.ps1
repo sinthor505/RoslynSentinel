@@ -103,6 +103,29 @@ try {
     $stoppedStatus = @(Invoke-Queue 'status') -join "`n"
     Assert-That ($stoppedStatus -notmatch 'worker waiting for host' -and $stoppedStatus -match 'queued\s') 'Worker gone: a queued job no longer claims a waiting worker'
 
+    # --- a direct run holds direct.lock: the worker waits before starting a job, then runs it -------------------------
+    New-Queue
+    . (Join-Path $PSScriptRoot 'roslynsentinel-queueguard.ps1')
+    $null = Write-TestHostTable @((New-HostEntry 'T1' 'T' $serverA.BaseUrl 'llama-server' 'tsfx1' $true))
+    $directJob = @((Submit @{ Test = 'Quick'; HostAddress = 'T1' }).queued)[0]
+    $savedQueueEnv = $env:ROSLYNSENTINEL_EVALQUEUE_ROOT
+    $env:ROSLYNSENTINEL_EVALQUEUE_ROOT = $script:queueRoot
+    $directMarker = Enter-EvalDirectRun -Machine 'T'
+    $env:ROSLYNSENTINEL_EVALQUEUE_ROOT = $savedQueueEnv
+    try {
+        $worker = Start-QueueWorker 'T'
+        $waits = Wait-Until { (Get-WorkerState 'T').state -eq 'WaitingForDirectRun' } 60
+        Assert-That $waits 'Direct run held: the worker state is WaitingForDirectRun'
+        Start-Sleep -Seconds 2
+        Assert-That ((Get-JobById $directJob.id).state -eq 'Queued') 'Direct run held: the job stays Queued, nothing starts'
+        Assert-That ((Get-Content -LiteralPath (Join-Path $script:queueRoot 'T\worker.log') -Raw) -match 'waiting on a direct run') 'Direct run held: the worker log says it waits on a direct run'
+        Exit-EvalDirectRun $directMarker
+        $directMarker = $null
+        $ranAfter = Wait-Until { (Get-JobById $directJob.id).state -eq 'Finished' } 90
+        Assert-That $ranAfter 'Direct run released: the worker starts and finishes the job'
+    }
+    finally { Exit-EvalDirectRun $directMarker; Stop-TestProcess $worker }
+
     # --- a job file from before machine keys (folder stub, no machine/backend) -------------------------------------
     New-Queue
     $null = Write-TestHostTable @((New-HostEntry 'T1' 'T' $serverA.BaseUrl 'llama-server' 'tsfx1' $true))
