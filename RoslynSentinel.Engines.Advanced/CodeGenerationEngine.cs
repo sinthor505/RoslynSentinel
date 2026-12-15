@@ -1061,10 +1061,12 @@ public class CodeGenerationEngine
         else
         {
             var srcText = await document.GetTextAsync(cancellationToken);
-            var pos = SnippetLookup.TryResolve(srcText, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
+            var propertyOk = SnippetLookup.TryResolve(srcText, contextSnippet, lineBefore, lineAfter, out var propertyResult);
+            var pos = propertyOk ? propertyResult.Matches.ExactlyOne().Start : -1;
             if (pos < 0)
             {
-                throw new ToolNotFoundException($"{snippetError}", MissingTargetKinds.Snippet, propertyName);
+                var propertyFormatted = SnippetErrorFormatter.Build(propertyResult, srcText, contextSnippet, "contextSnippet");
+                throw new ToolNotFoundException(propertyFormatted.Message, MissingTargetKinds.Snippet, propertyName) { Facts = propertyFormatted.Facts };
             }
 
             propNode = candidates.AnyOneOrDefault(p => p.Span.Contains(pos));
@@ -1250,10 +1252,13 @@ public class CodeGenerationEngine
         }
 
         var srcText = await document.GetTextAsync(cancellationToken);
-        var pos = SnippetLookup.TryResolve(srcText, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
+        var interpOk = SnippetLookup.TryResolve(srcText, contextSnippet, lineBefore, lineAfter, out var interpResult);
+        SnippetMatch? snippetMatch = interpOk ? interpResult.Matches.ExactlyOne() : null;
+        var pos = snippetMatch?.Start ?? -1;
         if (pos < 0)
         {
-            throw new ToolNotFoundException($"{snippetError}", MissingTargetKinds.Snippet);
+            var interpFormatted = SnippetErrorFormatter.Build(interpResult, srcText, contextSnippet, "contextSnippet");
+            throw new ToolNotFoundException(interpFormatted.Message, MissingTargetKinds.Snippet) { Facts = interpFormatted.Facts };
         }
 
         var invocation = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0))

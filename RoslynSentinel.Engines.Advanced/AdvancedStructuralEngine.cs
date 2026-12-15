@@ -808,10 +808,13 @@ public class StructuralRefactoringEngine
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
-        if (!SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var paramMatch, out var paramSnippetError))
+        if (!SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var paramResult))
         {
-            throw new ToolNotFoundException($"{paramSnippetError}", MissingTargetKinds.Snippet);
+            var paramFormatted = SnippetErrorFormatter.Build(paramResult, sourceText, contextSnippet, "contextSnippet");
+            throw new ToolNotFoundException(paramFormatted.Message, MissingTargetKinds.Snippet) { Facts = paramFormatted.Facts };
         }
+
+        var paramMatch = paramResult.Matches.ExactlyOne();
 
         var expression = RequireWholeExpression(sourceText, root, paramMatch, contextSnippet);
 
