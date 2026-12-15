@@ -373,13 +373,9 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void TypeHierarchyReport_IsSuccess_AndSerializationHasNoStatusFields()
+    public void TypeHierarchyReport_SerializationHasNoStatusFields()
     {
         var report = new TypeHierarchyReport { TypeName = "T" };
-        IOperationResult result = report;
-
-        Assert.That(result.IsError, Is.False);
-        Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(report));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();

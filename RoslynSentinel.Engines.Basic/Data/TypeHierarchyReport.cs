@@ -2,7 +2,8 @@ using RoslynSentinel.Common;
 
 namespace RoslynSentinel.Engines.Basic.Data;
 
-public record TypeHierarchyReport : IOperationResult, IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
+// Not an IOperationResult: GetTypeHierarchyAsync throws on a missing type, so a report is always a success.
+public record TypeHierarchyReport : IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<OtherDataItem>? OtherData
@@ -17,14 +18,6 @@ public record TypeHierarchyReport : IOperationResult, IOtherDataResult, RoslynSe
     }
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
-
-    // Always Success: GetTypeHierarchyAsync throws on a missing type.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public ResultStatus Status => ResultStatus.Success;
-
-    // Declared, not inherited: OperationResultCodeSweepTests requires every implementer outside its allowlist to declare one.
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => null;
 
     public string TypeName { get; init; } = "";
     public string? BaseClass

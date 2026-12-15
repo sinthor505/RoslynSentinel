@@ -1043,9 +1043,9 @@ public class SymbolNavigationEngine
     /// namespace plus every `using` directive local to the file and every `global using` anywhere
     /// in the containing project. Intended for CS0103 triage: a candidate symbol whose namespace is
     /// already in this set cannot be fixed by adding a `using`, so the real problem is a missing
-    /// qualifier, accessibility, or a genuinely different symbol.
+    /// qualifier, accessibility, or a genuinely different symbol. A file declaring several different
+    /// namespaces has no single own namespace, so DeclaredNamespace is null for it.
     /// </summary>
-    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
     public async Task<FileUsingContext?> GetFileUsingContextAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken = default)
     {
@@ -1063,8 +1063,12 @@ public class SymbolNavigationEngine
             return null;
         }
 
-        string? declaredNamespace = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstInOrderOrDefault()?.Name.ToString();
+        var declaredNames = root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>()
+            .Select(n => n.Name.ToString())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        // Never one of several: code in one of them does not see the others unqualified.
+        string? declaredNamespace = declaredNames is [var onlyName] ? onlyName : null;
 
         var namespaces = new HashSet<string>(StringComparer.Ordinal);
 
@@ -1493,7 +1497,9 @@ public class SymbolNavigationEngine
     /// Unlike FindCallersWithTargetAsync, call sites of the whole family are kept even when containingType or
     /// contextSnippet selected one member, because callers of this method ask whether a member is in use.
     /// </summary>
-    // TODO: FindCallersAsync and FindImplementationsForMemberAsync have only test callers; repoint those tests and remove both
+    // Only tests call this and FindImplementationsForMemberAsync. Kept: those BugFixTests cases are the engine-level
+    // coverage of by-name target resolution that the WithTarget members share.
+    // TODO: repoint the BugFixTests cases to the WithTarget members, then remove FindCallersAsync and FindImplementationsForMemberAsync
     public async Task<List<CallerInfo>> FindCallersAsync(
         string? filePath,
         string symbolName,
@@ -2990,17 +2996,6 @@ public class SymbolNavigationEngine
     }
 
     /// <summary>
-    /// Structured form of the candidate hint used in ambiguity errors: up to 10 listed candidates
-    /// (Counted=true), then up to 10 narrowed-away candidates (Counted=false). Fields come from the same
-    /// data DescribeCandidateLocations renders.
-    /// </summary>
-    // TODO: repoint AmbiguousCandidateTopLevelTypeTests to UsageTargetResolver and delete this forwarder
-    public static IReadOnlyList<AmbiguousCandidate> BuildAmbiguousCandidates(
-        List<SemanticSymbolCandidate> candidates,
-        IReadOnlyList<SemanticSymbolCandidate>? excluded = null)
-        => UsageTargetResolver.BuildAmbiguousCandidates(candidates, excluded);
-
-    /// <summary>
     /// Solution-wide counterpart to DescribeNameOnlyCandidates: builds a "Candidates (retry with filePath
     /// + contextSnippet of the one you mean):" block from SemanticSymbolCandidate (ISymbol-backed matches,
     /// not one file's syntax nodes). Input: candidates (solution-wide, as the callers pass them) and
@@ -3104,7 +3099,7 @@ public sealed record SemanticSymbolCandidate(
 /// (null unless the caller opts in with includeSemantic: true, since resolving ISymbols needs a
 /// compiled Compilation).
 /// </summary>
-public sealed record SymbolCandidate(
+public sealed record SymbolMatchSet(
     string Name,
     List<SyntaxNodeCandidate> SyntaxMatches,
     List<SemanticSymbolCandidate>? SemanticMatches);

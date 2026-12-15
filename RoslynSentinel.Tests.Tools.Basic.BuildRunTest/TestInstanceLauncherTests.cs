@@ -276,7 +276,7 @@ public class TestInstanceLauncherTests
     {
         const string url = "http://127.0.0.1:51234/mcp";
 
-        var how = TestInstanceLauncher.BuildHowToCall(url, 777);
+        var how = TestInstanceLauncher.BuildHowToCall(url);
 
         foreach (var snippet in new[] { how.ToolsList, how.ToolsCall })
         {

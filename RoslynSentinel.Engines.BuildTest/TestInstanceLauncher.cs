@@ -214,7 +214,7 @@ public sealed class TestInstanceLauncher
             registered = true;
             EnsureExitHook();
 
-            return new LaunchedTestInstance(url, process.Id, surface.ReportedMode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url, process.Id), surface.ReportedToolset)
+            return new LaunchedTestInstance(url, process.Id, surface.ReportedMode, solutionPath, workingDirectory, buildSource, logPaths, BuildHowToCall(url), surface.ReportedToolset)
             {
                 Facts = [new TestInstanceHint(TestInstanceHintKey.StopWhenDone, process.Id)],
             };
@@ -729,8 +729,7 @@ public sealed class TestInstanceLauncher
     /// Server-Sent Events (the JSON-RPC response is the line starting 'data:'). Session-less requests carry the
     /// 2026-07-28 protocol headers and params._meta, so they are served without a session. The snippets use no double
     /// quotes or backslashes so they survive JSON escaping in the tool result.</summary>
-    // TODO: pid is unused since the stop clause became a StopWhenDone fact; drop it with ChangeSignature (callers: launcher and its tests)
-    public static TestInstanceHowToCall BuildHowToCall(string url, int pid)
+    public static TestInstanceHowToCall BuildHowToCall(string url)
     {
         const string send =
             "$r = Invoke-WebRequest -Uri '<url>' -Method Post -ContentType 'application/json' "

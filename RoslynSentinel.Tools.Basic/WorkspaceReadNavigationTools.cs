@@ -110,7 +110,8 @@ public class WorkspaceReadNavigationTools
         [ToolOptionAttribute(ToolOptionTag.Offset)] int offset = 0,
         CancellationToken cancellationToken = default)
         => ToolCall.RunAsync("GetOperationDetail", _logger, () => _service.GetOperationDetail(reason, changeId, filter, maxItems, offset, cancellationToken));
-    // TODO: not [UnrecoverableBreaker(Allowed)], so a halted session cannot page the offloaded results of ReadFile, Git and the other allowed tools.
+    // Allowed while halted: the other allowed tools can return a resultId that only this tool can page.
+    [UnrecoverableBreaker(UnrecoverableBreakerAccess.Allowed)]
     [McpServerTool(Name = "GetLargeResult", ReadOnly = true)]
     [Produces(DataTag.Report)]
     [Description("Pages a stored large result (the largeResult pointer). offset counts units of its sequence (list records interleaved, or lines); follow nextOffset until hasMoreData is false. path is only for results whose largeResult lists omitted.")]

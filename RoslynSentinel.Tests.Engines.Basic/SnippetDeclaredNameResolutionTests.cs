@@ -60,7 +60,7 @@ public class Pair
     [TestCase("int Count,", "Count")]
     public async Task SnippetStartingWithAType_ResolvesTheDeclaredProperty(string snippet, string expected)
     {
-        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet);
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet, expected, null, null, CancellationToken.None);
 
         Assert.That(symbol, Is.InstanceOf<IPropertySymbol>());
         Assert.That(symbol!.Name, Is.EqualTo(expected));
@@ -70,26 +70,28 @@ public class Pair
     [Test]
     public async Task SnippetThatDeclaresNothing_ResolvesTheReferencedSymbol()
     {
-        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, "outcome.Count;");
+        var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, "outcome.Count;", "outcome", null, null, CancellationToken.None);
 
-        Assert.That(symbol, Is.Not.Null);
+        Assert.That(symbol, Is.InstanceOf<IParameterSymbol>());
         Assert.That(symbol!.Name, Is.EqualTo("outcome"));
     }
 
-    [TestCase("List<Report>? Findings = null,\n    Report? Validation = null", "Findings", "Validation")]
-    [TestCase("private int first, second;", "first", "second")]
-    [TestCase("private int", "first", "second")]
-    public async Task SnippetDeclaringSiblings_IsAmbiguousAndEachCandidateSelectsOne(string snippet, string left, string right)
+    [Test]
+    public async Task SnippetDeclaringTheNameTwice_IsAmbiguousAndEachCandidateSelectsOne()
     {
-        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
-            () => SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet));
+        const string snippet = "List<Report>? Findings = null,\n    Report? Validation = null);\n\npublic record Other(string Findings);";
 
-        Assert.That(ambiguous!.Candidates!.Select(c => c.Signature), Is.EqualTo(new[] { left, right }));
-        foreach (var candidate in ambiguous.Candidates!)
+        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            () => SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet, "Findings", null, null, CancellationToken.None));
+
+        var owners = new List<string>();
+        foreach (var candidate in ambiguous!.Candidates!)
         {
-            var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, candidate.ContextSnippet, candidate.LineBefore);
-            Assert.That(symbol?.Name, Is.EqualTo(candidate.Signature));
+            var symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, candidate.ContextSnippet, "Findings", candidate.LineBefore, null, CancellationToken.None);
+            owners.Add(symbol!.ContainingType.Name);
         }
+
+        Assert.That(owners, Is.EqualTo(new[] { "Outcome", "Other" }));
     }
 
     [Test]

@@ -56,23 +56,4 @@ public record ListSummary(int TotalCount, int FileCount, IReadOnlyList<FileHitCo
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ProjectHitCount>? ByProject { get; init; }
-
-    /// <summary>
-    /// Renders a single human-readable line of counts only, e.g. "12 hits across 5 files.", showing the shape
-    /// of a result (1 big hit vs. many small ones). The per-file paths are deliberately not repeated here: they
-    /// already travel in <see cref="ByFile"/> of the summary.
-    /// </summary>
-    // TODO: ToSummaryMessage has had no production caller since the envelope status message was removed; delete it and its tests.
-    public string ToSummaryMessage(string itemNoun = "hit")
-    {
-        if (TotalCount == 0)
-        {
-            return $"0 {itemNoun}s.";
-        }
-
-        var itemPlural = itemNoun.EndsWith("ch", StringComparison.Ordinal) || itemNoun.EndsWith("sh", StringComparison.Ordinal) || itemNoun.EndsWith("s", StringComparison.Ordinal)
-            ? itemNoun + "es"
-            : itemNoun + "s";
-        return $"{TotalCount} {(TotalCount == 1 ? itemNoun : itemPlural)} across {FileCount} file{(FileCount == 1 ? "" : "s")}.";
-    }
 }

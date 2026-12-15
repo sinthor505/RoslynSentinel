@@ -520,12 +520,12 @@ internal class UsageTargetResolver
     /// match's metadata at once, e.g. a "did you mean" hint or a solution-wide discovery listing --
     /// use LocateSymbolAsync instead; that is a different consumer shape than this method solves.
     /// </summary>
-    public async Task<SymbolCandidate> ResolveCandidatesWithSemanticAsync(SyntaxNode root, SourceText sourceText, string name, bool includeSemantic, CancellationToken cancellationToken = default)
+    public async Task<SymbolMatchSet> ResolveCandidatesWithSemanticAsync(SyntaxNode root, SourceText sourceText, string name, bool includeSemantic, CancellationToken cancellationToken = default)
     {
         var syntaxMatches = SyntaxTargetResolver.ResolveCandidates(root, sourceText, name, cancellationToken);
         if (!includeSemantic)
         {
-            return new SymbolCandidate(name, syntaxMatches, null);
+            return new SymbolMatchSet(name, syntaxMatches, null);
         }
 
         var semanticMatches = new List<SemanticSymbolCandidate>();
@@ -556,7 +556,7 @@ internal class UsageTargetResolver
             }
         }
 
-        return new SymbolCandidate(name, syntaxMatches, semanticMatches);
+        return new SymbolMatchSet(name, syntaxMatches, semanticMatches);
     }
 
     /// <summary>

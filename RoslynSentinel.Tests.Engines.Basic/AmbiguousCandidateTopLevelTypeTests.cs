@@ -37,7 +37,7 @@ public class AmbiguousCandidateTopLevelTypeTests
     {
         var (type, member) = BuildCandidates();
 
-        var candidates = SymbolNavigationEngine.BuildAmbiguousCandidates([type, member]);
+        var candidates = UsageTargetResolver.BuildAmbiguousCandidates([type, member]);
 
         Assert.That(candidates, Has.Count.EqualTo(2));
         var typeCandidate = candidates.Single(c => c.Kind == "class");
@@ -54,7 +54,7 @@ public class AmbiguousCandidateTopLevelTypeTests
     public void StructuredDetail_Rows_OmitTheDescriptiveFieldsOnTheWire()
     {
         var (type, member) = BuildCandidates();
-        var detail = ToolErrorDetail.ToStructuredDetail(SymbolNavigationEngine.BuildAmbiguousCandidates([type, member]))!;
+        var detail = ToolErrorDetail.ToStructuredDetail(UsageTargetResolver.BuildAmbiguousCandidates([type, member]))!;
 
         var json = JsonSerializer.SerializeToElement(detail, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 

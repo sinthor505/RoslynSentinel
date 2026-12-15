@@ -85,7 +85,7 @@ public class WorkspaceTools
             editAttributionLedgerProvider: editAttributionLedgerProvider);
         _fileEdit = new WorkspaceFileEditService(workspaceManager, readNav, logger, validationEngine, symbolNavigationEngine, writeAdvice, activeToolSurface,
             editEffectIndexProvider: editEffectIndexProvider, editAttributionLedgerProvider: editAttributionLedgerProvider);
-        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger, activeToolSurface);
+        _healthMisc = new WorkspaceHealthMiscService(workspaceManager, config, buildEngine, logger);
 
         // Search's mode:symbol/references dispatch targets. Built internally (not taken as ctor
         // params) so the many existing `new WorkspaceTools(...)` call sites across the test suite

@@ -28,9 +28,6 @@ public class WorkspaceHealthMiscService
     private readonly BuildEngine _buildEngine;
     private readonly ILogger _logger;
 
-    // Which tools this server can serve, for the zero-project build hints; null (unit tests, hosts without a surface) = every tool callable.
-    // TODO: _activeToolSurface unused after Phase 4.2
-    private readonly ActiveToolSurface? _activeToolSurface;
 
     public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager)
     {
@@ -58,13 +55,12 @@ public class WorkspaceHealthMiscService
     }
 
     public WorkspaceHealthMiscService(IWorkspaceManager workspaceManager, SentinelConfiguration config,
-        BuildEngine buildEngine, ILogger logger, ActiveToolSurface? activeToolSurface = null)
+        BuildEngine buildEngine, ILogger logger)
     {
         _workspaceManager = workspaceManager;
         _config = config;
         _buildEngine = buildEngine;
         _logger = logger;
-        _activeToolSurface = activeToolSurface;
     }
 
     private List<AnalyzerRuleStatus> UpdateRulesInternal(List<KeyValuePair<string, bool>> updates)

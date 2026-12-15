@@ -168,14 +168,14 @@ public sealed class ToolResultMarshaller : IToolResultMarshaller
 
     // Evidence notes for a not-found error (NotFoundEvidence), added here where the typed result is in hand and before it is serialized.
     // An error thrown instead of returned never reaches the marshaller; CallToolFailureHandler adds the same notes. Never throws.
-    private static object? WithNotFoundNotes(object? result)
+    private object? WithNotFoundNotes(object? result)
     {
         try
         {
             if (result is IErrorItemsEnvelope { IsError: true } envelope
                 && NotFoundEvidence.ForCurrentCall(envelope.Code) is { Count: > 0 } notes)
             {
-                return envelope.WithAddedErrorItems(notes);
+                return envelope.WithAddedErrorItems(notes, _logger);
             }
         }
         catch (Exception ex)

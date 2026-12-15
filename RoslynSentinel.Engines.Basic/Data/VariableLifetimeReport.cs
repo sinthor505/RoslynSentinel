@@ -44,7 +44,5 @@ public record VariableLifetimeReport : IOperationResult
     {
         get; init;
     }
-    // TODO: Warning is never set since the trace refuses several declarations; remove it.
-    public string? Warning { get; init; }
     public List<VariableAccess> Accesses { get; init; } = new();
 }

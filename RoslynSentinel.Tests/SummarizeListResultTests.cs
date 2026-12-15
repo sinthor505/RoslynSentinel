@@ -1,8 +1,7 @@
 namespace RoslynSentinel.Tests;
 
 /// <summary>
-/// The summary message carries counts only: the per-file paths already travel in
-/// <c>summary.byFile</c>.
+/// Per-file counts and truncation of the list summary that travels as <c>summary.byFile</c>.
 /// </summary>
 [TestFixture]
 public class SummarizeListResultTests
@@ -15,34 +14,15 @@ public class SummarizeListResultTests
     ];
 
     [Test]
-    public void ToSummaryMessage_ReportsCountsOnly_NoFilePaths()
-    {
-        var summary = SummarizeListResult.Build(Paths, p => p);
-
-        var message = summary.ToSummaryMessage("match");
-
-        Assert.That(message, Is.EqualTo("6 matches across 3 files."));
-        Assert.That(message, Does.Not.Contain("A.cs"));
-    }
-
-    [Test]
-    public void ToSummaryMessage_TruncatedFileList_StillCountsEveryFile_AndKeepsPathsInByFile()
+    public void Build_TruncatedFileList_StillCountsEveryFile()
     {
         var many = Enumerable.Range(0, 25).Select(i => $@"c:\repo\File{i}.cs").ToList();
         var summary = SummarizeListResult.Build(many, p => p, maxFilesShown: 20);
 
-        Assert.That(summary.ToSummaryMessage("hit"), Is.EqualTo("25 hits across 25 files."));
+        Assert.That(summary.TotalCount, Is.EqualTo(25));
+        Assert.That(summary.FileCount, Is.EqualTo(25));
         Assert.That(summary.ByFile, Has.Count.EqualTo(20));
         Assert.That(summary.TruncatedFileCount, Is.EqualTo(5));
-    }
-
-    [Test]
-    public void ToSummaryMessage_SingularAndPlural_AndZero()
-    {
-        Assert.That(SummarizeListResult.Build(new[] { @"c:\repo\A.cs" }, p => p).ToSummaryMessage("caller"),
-            Is.EqualTo("1 caller across 1 file."));
-        Assert.That(SummarizeListResult.Build(Array.Empty<string>(), p => p).ToSummaryMessage("implementation"),
-            Is.EqualTo("0 implementations."));
     }
 
     [Test]

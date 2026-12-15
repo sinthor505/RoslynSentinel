@@ -468,7 +468,6 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
     /// <inheritdoc />
     public object WithAddedErrorItems(IReadOnlyList<OtherDataItem> items, Microsoft.Extensions.Logging.ILogger? logger = null)
     {
-        // TODO: a caller that passes no logger (WorkspaceReadNavigationTools.DispatchSearch) still drops items silently.
         if (items.Count == 0)
         {
             return this;

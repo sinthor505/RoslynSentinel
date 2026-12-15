@@ -6,11 +6,10 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 
-// Aliased: RoslynSentinel.Engines.Basic declares an unrelated SymbolCandidate (SymbolNavigationEngine.cs) that shadows the Common one.
-using CommonSymbolCandidate = RoslynSentinel.Common.NotFound.SymbolCandidate;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -328,7 +327,7 @@ public static class NearMissDetector
 
     // CS0117/CS1061: binds the receiver of the member access whose Name covers the position and lists the members it exposes.
     // Qualifier is the receiver text plus a dot, so Replacement reads as written (ShippingKinds.Overnight, order.Total).
-    private static (string WrongName, string? ReceiverType, string Qualifier, List<CommonSymbolCandidate> Members)? FindMemberAccessSlip(SemanticModel model, SyntaxNode root, int position, CancellationToken cancellationToken)
+    private static (string WrongName, string? ReceiverType, string Qualifier, List<SymbolCandidate> Members)? FindMemberAccessSlip(SemanticModel model, SyntaxNode root, int position, CancellationToken cancellationToken)
     {
         var access = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<MemberAccessExpressionSyntax>().FirstInOrderOrDefault(a => a.Name.Span.Contains(position));
         if (access is null)
@@ -370,7 +369,7 @@ public static class NearMissDetector
     // CS0103: the unresolved identifier at the position, with every name in scope there (locals, parameters, members of the enclosing
     // and base types, types, and members imported by using static). Namespaces, labels, type parameters and aliases are left out: a
     // bare-name slip is retyped as a value, member or type, and a namespace-shaped name would invite a wrong replacement.
-    private static (string WrongName, string? ReceiverType, string Qualifier, List<CommonSymbolCandidate> Members)? FindBareNameSlip(SemanticModel model, SyntaxNode root, int position)
+    private static (string WrongName, string? ReceiverType, string Qualifier, List<SymbolCandidate> Members)? FindBareNameSlip(SemanticModel model, SyntaxNode root, int position)
     {
         var identifier = root.FindToken(position).Parent?.AncestorsAndSelf().OfType<IdentifierNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span.Contains(position));
         if (identifier is null)
@@ -393,11 +392,11 @@ public static class NearMissDetector
         return (wrongName, null, string.Empty, ToCandidates(model.LookupSymbols(identifier.SpanStart)));
     }
 
-    private static List<CommonSymbolCandidate> ToCandidates(IEnumerable<ISymbol> symbols)
+    private static List<SymbolCandidate> ToCandidates(IEnumerable<ISymbol> symbols)
         => symbols
             .Where(IsCandidateMember)
             .Select(ToCandidate)
-            .OfType<CommonSymbolCandidate>()
+            .OfType<SymbolCandidate>()
             .DistinctBy(c => (c.Name, c.Container, c.Kind))
             .ToList();
 
@@ -446,7 +445,7 @@ public static class NearMissDetector
 
     // Kind uses Search's symbolKind vocabulary; Container is the containing type's simple name, or the namespace for a top-level type.
     // No file, line or docCommentId: the near-miss item carries names only.
-    private static CommonSymbolCandidate? ToCandidate(ISymbol symbol)
+    private static SymbolCandidate? ToCandidate(ISymbol symbol)
     {
         var kind = symbol switch
         {
@@ -466,6 +465,6 @@ public static class NearMissDetector
 
         var container = symbol.ContainingType?.Name
                         ?? (symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null);
-        return new CommonSymbolCandidate(symbol.Name, kind, container, null, null, null, 0);
+        return new SymbolCandidate(symbol.Name, kind, container, null, null, null, 0);
     }
 }

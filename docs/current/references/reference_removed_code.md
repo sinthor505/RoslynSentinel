@@ -32,6 +32,23 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### SnippetSymbolLocator.FindSymbolAtSnippetAsync without expectedName
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs`
+- Did: resolved the symbol a contextSnippet names without knowing its name, refusing a snippet that declares several
+  members.
+- Why removed: no production caller (TODO item 90).
+- Bring back if: a lookup has only a snippet and no symbol name.
+- Last commit containing it: 16262c901
+
+### ListSummary.ToSummaryMessage
+- Removed: 2026-12-14
+- Was: `RoslynSentinel.Common/SummarizeListResult.cs`
+- Did: rendered counts as one line, such as "12 hits across 5 files.".
+- Why removed: no production caller since the envelope status message was removed (TODO item 90).
+- Bring back if: a response needs a counts-only sentence.
+- Last commit containing it: 16262c901
+
 ### AgentToolAllowLists and FilteringToolHost
 - Removed: 2026-12-14
 - Was: `RoslynSentinel.AgentLoop/AgentToolAllowLists.cs`, `RoslynSentinel.AgentLoop/FilteringToolHost.cs`,

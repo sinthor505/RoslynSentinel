@@ -23,57 +23,15 @@ public static class SnippetSymbolLocator
     private const int MaxSnippetContextLines = 20;
 
     /// <summary>
-    /// Gets the ISymbol the contextSnippet names. When the matched span contains the name of a member-level declaration (type,
-    /// delegate, method, constructor, operator, indexer, property, field, event, enum member, or a record positional parameter,
-    /// mapped to its property), that declaration is the result, never a type referenced next to it. A snippet that declares
-    /// nothing (a usage, a local statement) resolves at the snippet start: the node's own declared symbol, otherwise the symbol
-    /// the node references. Returns null when the document has no syntax tree or semantic model, or when nothing at the
-    /// position has a symbol.
+    /// Gets the ISymbol the contextSnippet names, accepting it only when its name matches expectedName (compared on the
+    /// last dotted segment of expectedName; a constructor matches on its containing type's name) and, when containingType
+    /// is given, only when that type declares it. A member-level declaration of that name whose name is in the matched span
+    /// wins (a record positional parameter maps to its property); otherwise the symbol at the snippet start, otherwise (for
+    /// example snippet <c>void Target();</c> resolving to System.Void) the enclosing declaration whose header contains the
+    /// position. Returns null when nothing matches or the document has no syntax tree or semantic model; never returns a
+    /// symbol that differs from what was asked.
     /// </summary>
-    /// <remarks>
-    /// Deliberately does NOT walk up <c>AncestorsAndSelf()</c> looking for the first ancestor with a declared symbol
-    /// (that silently resolves a plain reference such as <c>_x = x;</c> to its enclosing constructor). A declaration nested
-    /// inside another declared in the same span (a type's members, a record's parameters) does not count as a second one.
-    /// </remarks>
     /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed; the message lists the file's closest candidates.</exception>
-    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or declares several sibling members.</exception>
-    // TODO: no production caller since inspection moved to ResolveForInspectionAsync (tests only); move the tests and remove it.
-    public static async Task<ISymbol?> FindSymbolAtSnippetAsync(
-        Document document, string contextSnippet,
-        string? lineBefore = null, string? lineAfter = null,
-        CancellationToken cancellationToken = default)
-    {
-        var root = await document.GetSyntaxRootAsync(cancellationToken);
-        var model = await document.GetSemanticModelAsync(cancellationToken);
-        var text = await document.GetTextAsync(cancellationToken);
-        if (root == null || model == null)
-        {
-            return null;
-        }
-
-        var match = SnippetLookup.ResolveOrThrow(text, contextSnippet, lineBefore, lineAfter);
-        var declared = Outermost(DeclaredInSpan(root, new TextSpan(match.Start, match.Length)));
-        if (declared.Count > 1)
-        {
-            throw SeveralDeclarations(document, text, declared);
-        }
-
-        if (declared is [var onlyDeclared1])
-        {
-            return MapRecordParameterToProperty(model.GetDeclaredSymbol(onlyDeclared1.Node, cancellationToken));
-        }
-
-        return ResolveAtStart(document, root, model, text, match.Start, cancellationToken);
-    }
-
-    /// <summary>
-    /// Resolves the symbol at the contextSnippet like the overload above, but accepts it only when its name matches
-    /// expectedName (compared on the last dotted segment of expectedName; a constructor matches on its containing
-    /// type's name) and, when containingType is given, only when that type declares it. A declaration in the span with that
-    /// name wins; otherwise the symbol at the snippet start, otherwise (for example snippet <c>void Target();</c> resolving to
-    /// System.Void) the enclosing declaration whose header contains the position. Returns null when nothing matches; never
-    /// returns a symbol that differs from what was asked.
-    /// </summary>
     /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or declares several matching members.</exception>
     public static async Task<ISymbol?> FindSymbolAtSnippetAsync(
         Document document, string contextSnippet, string expectedName,
