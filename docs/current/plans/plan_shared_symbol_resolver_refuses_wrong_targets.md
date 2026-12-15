@@ -2,6 +2,8 @@
 
 **Status:** IN PROGRESS 2026-12-11. Parent of five plans: plans 1-5 are implemented (plan 5, Basic write residue, 2026-12-11); success criterion D6 (2) holds with exceptions; owner calls remain on D6 (3) and (4) (see D6 check).
 
+**Measured 2026-12-14:** measured refusal causes and recovery after the resolver plans: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+
 ## Problem
 
 Lookups can act on a target the caller did not name, through first-match picks and silent fallbacks.

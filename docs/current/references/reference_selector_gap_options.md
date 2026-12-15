@@ -4,6 +4,8 @@
 [plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md) and
 [plan_resolver_reads_and_ratchet](../plans/closed/plan_resolver_reads_and_ratchet.md).
 
+**Measured 2026-12-14:** measured refusal frequency, causes and recovery per tool - check before proposing a new selector: [finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+
 ## Purpose
 
 Lookups refuse a target that matches several declarations instead of picking one. A tool with no parameter to

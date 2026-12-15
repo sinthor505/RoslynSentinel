@@ -101,6 +101,8 @@
 
 ## W12 Candidate rows, retry calls and usage search
 
+**Measured 2026-12-14:** echoed row values median 26 chars, max 712; no refusal near the 40,960-char offload threshold ([finding_ambiguous_refusals_in_practice_and_widening_coverage](./finding_ambiguous_refusals_in_practice_and_widening_coverage.md)).
+
 - 2026-12-11 00:10 Usage-search candidate rows carry full-chain containerName and signature selector values that the by-name retry does not honour yet (simple-name containingType compare; no signature in symbolName), so plan_resolver_reads_and_ratchet Step 6 must not ship ahead of Steps 9 and 10 for these rows - RoslynSentinel.Engines.Basic/UsageTargetResolver.cs - code TODO at BuildUsageSelections
 - 2026-12-11 01:00 CandidateCallRenderer maps containerName to containingType for tools that still use the old name; remove after plan_resolver_reads_and_ratchet Step 11 - RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs - code TODO at ContainerParameterFor
 - 2026-12-11 01:00 A rendered retry call repeats every original argument, so a large one (Member newMemberSource) is echoed once per candidate row (up to 10) - plan Step 6 spec "original arguments minus selectors" - RoslynSentinel.Common/Resolution/CandidateCallRenderer.cs - code TODO at SelectingCall

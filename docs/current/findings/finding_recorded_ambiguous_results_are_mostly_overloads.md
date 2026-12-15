@@ -3,6 +3,8 @@
 **Status:** OPEN 2026-12-09. Plan 3 ([plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md)) fixed
 `GetMethodSource`; the `Search` half goes to plan 4.
 
+**Measured 2026-12-14:** transcript-wide follow-up (Claude sessions and evals, 493 refusals, including ReplaceSnippet/ReplaceRange which this finding excludes): [finding_ambiguous_refusals_in_practice_and_widening_coverage](./finding_ambiguous_refusals_in_practice_and_widening_coverage.md).
+
 ## Context
 
 Probe P2 of the resolver plan 3 design (2026-12-09, `explore-tier2` run at HEAD `fd68f006`). Question: of the Ambiguous results

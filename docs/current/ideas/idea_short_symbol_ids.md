@@ -48,4 +48,7 @@ optional params for narrowing", so plan 3 builds narrowing parameters instead. T
 
 [plan_resolver_selector_parameters](../plans/closed/plan_resolver_selector_parameters.md),
 [plan_symbol_handle_impl](../plans/closed/plan_symbol_handle_impl.md),
-[proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md).
+[proposal_universal_symbol_resolver](../proposals/proposal_universal_symbol_resolver.md),
+[finding_ambiguous_refusals_in_practice_and_widening_coverage](../findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+(refusal data: 493 ambiguous refusals, causes, recovery rates) and
+[idea_refusal_retry_tokens](./idea_refusal_retry_tokens.md) (the parked stateful variant).
