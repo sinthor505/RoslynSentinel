@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Typed removed-attribute report for ModifyAttribute - resolved (2026-12-14)
+
+Typed removed-attribute report for `ModifyAttribute` (2026-12-11) - an engine-level `AttributeRemovalResult` with typed rows, sentences built in the service, wire output unchanged (owner 2026-12-14); done when engine tests assert the rows, single and batch remove output is unchanged and the `DeclarationModifierEngine`/`RefactoringStructuralService` TODOs are gone; effort S - [plan](plans/closed/plan_resolver_write_residue.md) Q7, Q33
+
+Evidence: f22a3ce53, 1ec7b51ad; AttributeReplaceRemoveTests, ModifyAttributeRemovalReportTests
+
+## Member(remove) offers the using static route - resolved (2026-12-14)
+
+`Member(operation: remove)` refuses when callers would rebind to a `using static` import (2026-11-23) - the refusal stays and, for static methods, gives the `SemanticFindReplace(replaceInvocation)` call to the shared method followed by the remove (owner 2026-12-14; no trial removal); done when following those two calls removes the local copy and `Build` has 0 errors; effort M
+
+Evidence: 7f1e38865, 73c52d72f; MemberRemoveSetTests
+
+## Member(remove) takes a set of members that reference each other - resolved (2026-12-14)
+
+TOOL-GAP `Member(remove)` refuses a set of members that reference each other (2026-12-08) - doc `cref`s included, so the old members had to be detached by hand after a `CreateFile` copy; allow removing the set together or ignore references from other members being removed; effort S - [plan](plans/closed/plan_resolver_foundation.md) Step 3
+
+Evidence: 7f1e38865, 73c52d72f; optional memberNames; MemberRemoveSetTests
+
+## Member(replace) replaces a whole class or record - resolved (2026-12-14)
+
+`Member(replace)` replaces a whole type (2026-12-12) - support class and record replace, compare direct members by kind, name and parameter types, apply and report dropped members in `OtherData` (owner 2026-12-14); done when a replace that omits a member applies and names it and one that keeps all reports none; effort M - [decisions](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 231bb33f5, e024fdaaf; MemberReplaceTypeTests, MemberReplaceTypeToolTests
+
 ## Move RoslynFormattingHelper and ReplaceNodesResult to Engines.Basic - resolved (2026-12-14)
 
 Move `RoslynFormattingHelper` and `ReplaceNodesResult` to `Engines.Basic` (2026-12-13) - a Phase 6 slice with a new namespace and callers' usings updated (owner 2026-12-14); done when `Build` has 0 errors and no new CS1574, neither file is under `Common/` and the Common namespace ratchet tests pass; effort M - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
