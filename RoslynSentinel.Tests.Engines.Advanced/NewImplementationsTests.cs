@@ -1044,7 +1044,7 @@ public class C
         int line = 5;
         var lines = source.Split('\n');
         int col = lines[line - 1].IndexOf("42") + 1;
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceFieldAsync("C.cs", "var x = 42", "_answer");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceFieldAsync("C.cs", "42", "_answer");
         Assert.That(result.UpdatedText, Does.Contain("_answer"), "New field name must appear in output.");
         Assert.That(result.UpdatedText, Does.Contain("private"), "Extracted field must be private.");
         Assert.That(result.UpdatedText, Does.Contain("private readonly "), "Field must be declared private readonly.");
@@ -1105,7 +1105,7 @@ public class C
         int line = 5;
         var lines = source.Split('\n');
         int col = lines[line - 1].IndexOf("30") + 1;
-        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync("C.cs", "int timeout = 30", "timeoutMs");
+        var result = await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync("C.cs", "30", "timeoutMs");
         Assert.That(result.UpdatedText, Does.Contain("timeoutMs"), "New parameter name must appear.");
         Assert.That(result.UpdatedText, Does.Contain("M("), "Method M signature must be present.");
     }

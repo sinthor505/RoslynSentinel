@@ -70,15 +70,26 @@ public class StructuralRefactoringEngine
         throw new ToolTargetIneligibleException($"Class '{className}' is not abstract; only an abstract class can be converted to an interface.");
     }
 
-    public async Task<DocumentEditResult> ReplaceConstructorWithFactoryAsync(FilePathWrapper filePath, string className, CancellationToken cancellationToken = default)
+    public async Task<DocumentEditResult> ReplaceConstructorWithFactoryAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
-        // TODO: first-match: takes the class's first constructor (static ones included) with no way to select one; should route through the resolver (plan_resolver_writing_tools Step 18)
-        var constructor = classNode?.Members.OfType<ConstructorDeclarationSyntax>().FirstInOrderOrDefault();
+        // A static constructor cannot become a factory. Several instance constructors are ambiguous; contextSnippet picks one.
+        var constructors = classNode?.Members.OfType<ConstructorDeclarationSyntax>().Where(c => !c.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword))).ToList() ?? new System.Collections.Generic.List<ConstructorDeclarationSyntax>();
+        if (contextSnippet != null && constructors.Count > 0)
+        {
+            var position = SnippetLookup.ResolveOrThrow(await document.GetTextAsync(cancellationToken), contextSnippet, lineBefore, lineAfter).Start;
+            constructors = constructors.Where(c => c.FullSpan.Contains(position)).ToList();
+            if (constructors.Count == 0)
+            {
+                throw new ToolNotFoundException($"contextSnippet matched outside every instance constructor of class '{className}'.", MissingTargetKinds.Constructor, className);
+            }
+        }
+
+        var constructor = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(constructors, "Constructor", className);
         if (classNode != null && constructor != null)
         {
             var factoryMethod = SyntaxFactory.MethodDeclaration(SyntaxFactory.ParseTypeName(className), "Create").AddModifiers(SyntaxFactory.Token(SyntaxKind.PublicKeyword), SyntaxFactory.Token(SyntaxKind.StaticKeyword)).WithParameterList(constructor.ParameterList).WithBody(SyntaxFactory.Block(SyntaxFactory.ReturnStatement(SyntaxFactory.ObjectCreationExpression(SyntaxFactory.ParseTypeName(className)).WithArgumentList(SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(constructor.ParameterList.Parameters.Select(p => SyntaxFactory.Argument(SyntaxFactory.IdentifierName(p.Identifier)))))))));
@@ -109,11 +120,11 @@ public class StructuralRefactoringEngine
         }
 
         // The class is found; the miss is its missing constructor, so the hint lists the classes here that have one.
-        var classesWithConstructor = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Members.OfType<ConstructorDeclarationSyntax>().Any()).Select(c => c.Identifier.Text).Distinct().ToList() ?? new System.Collections.Generic.List<string>();
+        var classesWithConstructor = root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Members.OfType<ConstructorDeclarationSyntax>().Any(k => !k.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))).Select(c => c.Identifier.Text).Distinct().ToList() ?? new System.Collections.Generic.List<string>();
         var constructorHint = classesWithConstructor.Count > 0
-            ? $" Classes in '{Path.GetFileName(filePath)}' that declare a constructor: {string.Join(", ", classesWithConstructor)}."
-            : $" No class in '{Path.GetFileName(filePath)}' declares an explicit constructor.";
-        throw new ToolNotFoundException($"Class '{className}' has no constructor to replace with a factory.{constructorHint}", MissingTargetKinds.Constructor, className);
+            ? $" Classes in '{Path.GetFileName(filePath)}' that declare an instance constructor: {string.Join(", ", classesWithConstructor)}."
+            : $" No class in '{Path.GetFileName(filePath)}' declares an explicit instance constructor.";
+        throw new ToolNotFoundException($"Class '{className}' has no instance constructor to replace with a factory.{constructorHint}", MissingTargetKinds.Constructor, className);
     }
 
     // ExtractSuperclass is DELIBERATELY left unimplemented (stubbed): it copies only public properties and never
@@ -679,14 +690,7 @@ public class StructuralRefactoringEngine
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
-        var position = snippetMatch.Start;
-        var token = root.FindToken(position);
-        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
-        if (expression == null)
-        {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
-        }
+        var expression = RequireWholeExpression(sourceText, root, snippetMatch, contextSnippet);
 
         var containingClass = expression.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingClass == null)
@@ -756,6 +760,41 @@ public class StructuralRefactoringEngine
         return true;
     }
 
+    /// <summary>
+    /// The expression whose whole text is the snippet (whitespace collapsed, trailing semicolon ignored) and that starts
+    /// at the match. There is no nearest-enclosing fallback: a snippet that is only part of an expression is refused.
+    /// </summary>
+    private static ExpressionSyntax RequireWholeExpression(Microsoft.CodeAnalysis.Text.SourceText sourceText, SyntaxNode root, SnippetMatch match, string contextSnippet)
+    {
+        var position = match.Start;
+        while (position < sourceText.Length - 1 && char.IsWhiteSpace(sourceText[position]))
+        {
+            position++;
+        }
+
+        static string Collapse(string text) => System.Text.RegularExpressions.Regex.Replace(text.Trim(), @"\s+", " ");
+        var wanted = Collapse(contextSnippet.Trim().TrimEnd(';'));
+        var atPosition = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == position)
+            .Concat(root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>() ?? Enumerable.Empty<ExpressionSyntax>())
+            .Where(e => !(e is TypeSyntax type && SyntaxFacts.IsInTypeOnlyContext(type)))
+            .Distinct()
+            .ToList();
+        var exact = atPosition.Where(e => e.SpanStart == position && Collapse(e.ToString()) == wanted).FirstInOrderOrDefault();
+        if (exact != null)
+        {
+            return exact;
+        }
+
+        if (atPosition.Count == 0)
+        {
+            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, match, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
+        }
+
+        var listing = string.Join(", ", atPosition.Select(e => Collapse(e.ToString())).Distinct().Take(8).Select(s => "'" + (s.Length > 120 ? s.Substring(0, 120) + "..." : s) + "'"));
+        var landedLine = sourceText.Lines.GetLineFromPosition(position).LineNumber + 1;
+        throw new ToolInvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). Whole expressions at that position: {listing}. contextSnippet takes the full text of exactly one expression.");
+    }
+
     public async Task<DocumentEditResult> IntroduceParameterAsync(FilePathWrapper filePath, string contextSnippet, string newParamName, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // NOTE: Single-file only -> call sites in other files are not updated.
@@ -769,19 +808,12 @@ public class StructuralRefactoringEngine
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
-        var position = SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var paramMatch, out var paramSnippetError) ? paramMatch.Start : -1;
-        if (position < 0)
+        if (!SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var paramMatch, out var paramSnippetError))
         {
             throw new ToolNotFoundException($"{paramSnippetError}", MissingTargetKinds.Snippet);
         }
 
-        var token = root.FindToken(position);
-        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        var expression = token.Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
-        if (expression == null)
-        {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, paramMatch!, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
-        }
+        var expression = RequireWholeExpression(sourceText, root, paramMatch, contextSnippet);
 
         var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod == null)
@@ -839,18 +871,7 @@ public class StructuralRefactoringEngine
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
-        var position = snippetMatch.Start;
-        // Primary: find an expression whose span starts at position and whose text matches
-        // the snippet -> handles compound expressions like "a + b".
-        var trimmedSnippet = contextSnippet.Trim();
-        var expression = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == position && e.ToString().Trim() == trimmedSnippet).FirstInOrderOrDefault() // Fallback: walk from the token at the position up to the first expression.
-        // TODO: nearest-enclosing-expression fallback silently extracts a larger expression than a partial snippet named; ExtractLocalVariable now refuses it (resolver_writing_tools D21)
-        ?? root.FindToken(position).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>().FirstInOrderOrDefault();
-        if (expression == null)
-        {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
-        }
-
+        var expression = RequireWholeExpression(sourceText, root, snippetMatch, contextSnippet);
         var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
         if (containingStatement == null)
         {
@@ -918,11 +939,18 @@ public class StructuralRefactoringEngine
             throw new ToolInvalidArgumentException("Failed to get syntax root.");
         }
 
-        // Find the type
-        var nestedType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t.Identifier.Text == nestedTypeName).ToList(), "Type", nestedTypeName);
+        // Find the type: every type kind, enums and delegates included.
+        static string? TypeName(MemberDeclarationSyntax member) => member switch
+        {
+            BaseTypeDeclarationSyntax type => type.Identifier.Text,
+            DelegateDeclarationSyntax @delegate => @delegate.Identifier.Text,
+            _ => null,
+        };
+        var declaredTypes = root.DescendantNodes().OfType<MemberDeclarationSyntax>().Where(m => TypeName(m) != null).ToList();
+        var nestedType = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(declaredTypes.Where(m => TypeName(m) == nestedTypeName).ToList(), "Type", nestedTypeName);
         if (nestedType == null)
         {
-            throw new ToolNotFoundException($"Type '{nestedTypeName}' not found. " + DeclarationNotFoundDetail.Build("type", nameof(nestedTypeName), nestedTypeName, root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.ToString()), MissingTargetKinds.Type, nestedTypeName);
+            throw new ToolNotFoundException($"Type '{nestedTypeName}' not found. " + DeclarationNotFoundDetail.Build("type", nameof(nestedTypeName), nestedTypeName, declaredTypes.Select(m => TypeName(m)!), filePath.ToString()), MissingTargetKinds.Type, nestedTypeName);
         }
 
         // Check if type is actually nested (parent is a type, not namespace/file scope)
@@ -2474,8 +2502,16 @@ public class StructuralRefactoringEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
-        // TODO: first-match: converts the first anonymous object in the file; no selector, so a later one cannot be targeted (plan_resolver_writing_tools Step 18)
-        var anonType = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().FirstInOrderOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
+        // Only outermost anonymous objects count: one nested inside another converts with its outer one.
+        var anonTypes = root?.DescendantNodes().OfType<AnonymousObjectCreationExpressionSyntax>().Where(a => !a.Ancestors().OfType<AnonymousObjectCreationExpressionSyntax>().Any()).ToList() ?? new System.Collections.Generic.List<AnonymousObjectCreationExpressionSyntax>();
+        if (anonTypes.Count > 1)
+        {
+            // TODO: add a selector so one of several anonymous objects can be converted (the tool has none).
+            var lines = string.Join(", ", anonTypes.Select(a => a.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
+            throw new ToolAmbiguousMatchException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); ConvertAnonymousToNamed takes no parameter that selects one, so nothing was changed.");
+        }
+
+        var anonType = anonTypes.FirstInOrderOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 
         // One property per member, typed from the member's initializer (object only when the type cannot be named in a new

@@ -40,7 +40,8 @@ public class AdvancedRefactoringTools
 
     [McpServerTool(Name = "ConvertAnonymousToNamed")]
     [Produces(DataTag.ChangeId)]
-    [Description("Converts the first anonymous object creation in a file into a named class declaration.")]
+   // TODO: description says "first"; a file with several anonymous objects is now refused (change with the goldens).
+   [Description("Converts the first anonymous object creation in a file into a named class declaration.")]
     public Task<SentinelCallToolResult<object>> ConvertAnonymousToNamedTool([Description(ToolParams.Reason)] ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default) => ToolCall.RunAsync("ConvertAnonymousToNamed", _logger, () => _advancedRefactoringService.ConvertAnonymousToNamedTool(reason, filePath, newClassName, dryRun, returnDiff, cancellationToken));
 

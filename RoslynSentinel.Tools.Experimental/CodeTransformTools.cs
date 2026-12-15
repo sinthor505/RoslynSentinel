@@ -1109,7 +1109,7 @@ public class CodeTransformTools
 
                 case "replace_constructor_with_factory":
                     {
-                        var r = await _advancedStructuralEngine.ReplaceConstructorWithFactoryAsync(resolvedFilePath, className, cancellationToken);
+                        var r = await _advancedStructuralEngine.ReplaceConstructorWithFactoryAsync(resolvedFilePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
                         if (EngineResultGuards.GuardEngineResult(r, "replace_constructor_with_factory", $"class '{className}' in '{resolvedFilePath}'", ClassLookupHint, NoOpHandling.Success($"Class '{className}' in '{resolvedFilePath}' is already in the target state; nothing to change.")) is { } outcomeGuard)
                         {
                             return outcomeGuard;
