@@ -10,6 +10,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Engines.Advanced;
 public class ApiGenerationEngine
@@ -32,7 +33,7 @@ public class ApiGenerationEngine
         var controller = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == controllerName).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", controllerName);
         if (controller == null)
         {
-            throw new ToolNotFoundException($"Controller class '{controllerName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(controllerName), controllerName, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, controllerName);
+            throw DeclarationNotFound.NotFound($"Controller class '{controllerName}' not found in '{filePath}'.", "class", nameof(controllerName), controllerName, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, controllerName);
         }
 
         var sb = new System.Text.StringBuilder();
@@ -126,7 +127,7 @@ public class ApiGenerationEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{filePath}'.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         // Helper: check whether a property already carries an attribute (avoids duplicates)

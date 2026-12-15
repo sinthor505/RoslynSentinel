@@ -17,6 +17,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Advanced.Migration;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -2833,7 +2834,7 @@ public class AntiPatternEngine
         var methodNode = SymbolNavigationEngine.ResolveCallGraphMethod(candidates, sourceText, methodName, contextSnippet, lineBefore, lineAfter);
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("method", nameof(methodName), actualMethodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Method, actualMethodName);
+            throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in '{filePath}'.", "method", nameof(methodName), actualMethodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, actualMethodName);
         }
 
         if (semanticModel == null)
@@ -2907,7 +2908,7 @@ public class AntiPatternEngine
 
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in '{filePath}'. " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in '{filePath}'.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         // Gather fields with their types (private instance fields only -> skip const, static, backing fields)
