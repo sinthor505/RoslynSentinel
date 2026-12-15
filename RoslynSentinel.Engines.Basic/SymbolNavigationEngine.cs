@@ -2665,7 +2665,7 @@ public class SymbolNavigationEngine
         catch (ToolAmbiguousMatchException ambiguous) when (preferredTarget == PreferredTarget.constructor && ambiguous.Candidates is not null)
         {
             // A retry drops preferredTarget unless the row asks for it, and an omitted one reads the type, not the constructor.
-            throw new ToolAmbiguousMatchException(ambiguous.Message, ambiguous.Candidates.Select(SelectingTheConstructor).ToList(), ambiguous.Snippet);
+            throw new ToolAmbiguousMatchException(ambiguous.Message, ambiguous.Candidates.Select(SelectingTheConstructor).ToList(), ambiguous.Snippet) { Facts = ambiguous.Facts };
         }
 
         if (resolved == null)

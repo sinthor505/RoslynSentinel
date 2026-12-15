@@ -505,7 +505,7 @@ public class SignatureEditEngine
         {
             // The factory carries the candidates or the outline option; the search scope (declaration kinds and the snippet filter) is appended as a fact.
             var classMiss = MemberRefactoringNotFound.Class(className, root, filePath.ToString());
-            throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className);
+            throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className) { Facts = classMiss.Facts };
         }
 
         var instanceConstructors = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
@@ -584,7 +584,7 @@ public class SignatureEditEngine
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
             var methodMiss = MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
-            throw new ToolNotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName);
+            throw new ToolNotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName) { Facts = methodMiss.Facts };
         }
 
         return methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
