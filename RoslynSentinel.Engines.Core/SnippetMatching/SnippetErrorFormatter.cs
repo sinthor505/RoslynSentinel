@@ -99,6 +99,23 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             }
         }
 
+        // The typed facts a snippet failure carries; Rendering turns them into the tool-call advice.
+        private static IReadOnlyList<RoslynSentinel.Common.EngineHints.IEngineHint> FactsFor(bool editContentNoMatch, bool truncated)
+        {
+            var facts = new List<RoslynSentinel.Common.EngineHints.IEngineHint>();
+            if (editContentNoMatch)
+            {
+                facts.Add(new SnippetHint(SnippetHintKey.EditContentNoMatch));
+            }
+
+            if (truncated)
+            {
+                facts.Add(new SnippetHint(SnippetHintKey.CandidateTruncated));
+            }
+
+            return facts;
+        }
+
         /// <summary>Projects a lookup result onto its wire-safe shape.</summary>
         public static SnippetFailureDetail ToFailureDetail(SnippetMatchResult result)
         {
@@ -161,13 +178,6 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 sb.Append('\n').Append(firstDifference);
             }
 
-            if (label == "oldContent")
-            {
-                sb.Append('\n').Append(
-                    $"Routes that need no text match: {ToolCallHint.Call("Member", ("operation", "replace"))} replaces a whole member from its new source, " +
-                    $"and {ToolCallHint.Call("Member", ("operation", "remove"))} deletes one.");
-            }
-
             sb.Append('\n').Append(DescribeEcho(snippet, label));
 
             if (result.ClosestWindows.Count == 0)
@@ -178,7 +188,10 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                     (literalEscapes is null
                         ? "The text does not appear in the file that was searched."
                         : "Unescaping its literal escape sequences gives text that matches or nearly matches the file."));
-                return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
+                return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
+                {
+                    Facts = FactsFor(label == "oldContent", truncated: false),
+                };
             }
 
             sb.Append('\n').Append(
@@ -188,8 +201,11 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                     $"Window {i + 1} (starts at line {w.StartLine}, score {w.Score.ToString("0.00", CultureInfo.InvariantCulture)}):",
                     Array.Empty<string>(), w.ActualLines))
                 .ToList();
-            ListCandidates(sb, candidates, result.ClosestWindowTotalCount, "window(s)");
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
+            ListCandidates(sb, candidates, result.ClosestWindowTotalCount, "window(s)", out var truncated);
+            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
+            {
+                Facts = FactsFor(label == "oldContent", truncated),
+            };
         }
 
         // ---- MatchedLooserThanRequested ----
@@ -240,8 +256,8 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                     notes, near.ActualLines));
             }
 
-            ListCandidates(sb, candidates, total, "near-match(es)");
-            return new ToolMatchedLooserTierException(sb.ToString());
+            ListCandidates(sb, candidates, total, "near-match(es)", out var truncated);
+            return new ToolMatchedLooserTierException(sb.ToString()) { Facts = FactsFor(false, truncated) };
         }
 
         private static string DescribeDifference(SnippetDifference d)
@@ -316,13 +332,14 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             }
 
             sb.Append('\n').Append("Candidates in file order (the file's own text, with the values that select each):");
-            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)");
+            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolAmbiguousMatchException(sb.ToString(), snippet: SnippetErrorFormatter.ToFailureDetail(result));
+            return new ToolAmbiguousMatchException(sb.ToString(), snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
         private static string AmbiguityAdvice(string label, bool selectorsSupported, bool adjacentLinesSupported, bool anyMember)
         {
+            // TODO: parameter-name advice belongs in Rendering
             var member = anyMember ? " (and withinMember where listed)" : string.Empty;
             if (!adjacentLinesSupported)
             {
@@ -348,9 +365,9 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             AppendTrail(sb, result);
             sb.Append('\n').Append(
                 $"Candidates in file order (the file's own text, with the matchLine/withinMember values that select each):");
-            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)");
+            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
+            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
         private static ToolNotFoundException BuildAdjacentLineMismatch(
@@ -370,9 +387,9 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             AppendTrail(sb, result);
             sb.Append('\n').Append(
                 $"Candidates in file order (the file's own text, with the {(adjacentLinesSupported ? "lineBefore/lineAfter values that select each" : "matchLine value that selects each")}):");
-            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)");
+            var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
+            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
         private static string SuppliedSelectors(SnippetMatchResult result, params string[] names)
@@ -877,13 +894,14 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         /// then a sentence naming how many were omitted. The first candidate is always shown, shortened only if it alone
         /// exceeds the budget. Returns how many candidates were listed.
         /// </summary>
-        private static int ListCandidates(StringBuilder sb, IReadOnlyList<Candidate> candidates, int totalCount, string noun)
+        private static int ListCandidates(StringBuilder sb, IReadOnlyList<Candidate> candidates, int totalCount, string noun, out bool truncated)
         {
+            truncated = false;
             var budget = Math.Max(0, MaxMessageChars - sb.Length - FooterReserveChars);
             var listed = 0;
             foreach (var candidate in candidates)
             {
-                var full = RenderCandidate(candidate, int.MaxValue);
+                var full = RenderCandidate(candidate, int.MaxValue, out _);
                 if (full.Length + 1 <= budget)
                 {
                     sb.Append('\n').Append(full);
@@ -894,7 +912,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
                 if (listed == 0)
                 {
-                    sb.Append('\n').Append(RenderCandidate(candidate, Math.Max(budget, MinFirstCandidateChars)));
+                    sb.Append('\n').Append(RenderCandidate(candidate, Math.Max(budget, MinFirstCandidateChars), out truncated));
                     listed++;
                 }
 
@@ -910,8 +928,9 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             return listed;
         }
 
-        private static string RenderCandidate(Candidate candidate, int maxChars)
+        private static string RenderCandidate(Candidate candidate, int maxChars, out bool truncated)
         {
+            truncated = false;
             var sb = new StringBuilder();
             sb.Append(candidate.Heading);
             foreach (var note in candidate.Notes)
@@ -948,7 +967,8 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             sb.Append('\n').Append(fence);
             if (shown < candidate.Lines.Count)
             {
-                sb.Append('\n').Append($"({candidate.Lines.Count - shown} more line(s) of this candidate not shown; ReadFile returns the rest)");
+                truncated = true;
+                sb.Append('\n').Append($"({candidate.Lines.Count - shown} more line(s) of this candidate not shown)");
             }
 
             return sb.ToString();
