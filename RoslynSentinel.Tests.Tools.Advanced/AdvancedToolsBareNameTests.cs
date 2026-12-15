@@ -32,4 +32,24 @@ public sealed class AdvancedToolsBareNameTests
             Assert.That(summary.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
         }
     }
+
+    [Test]
+    public async Task GenerateMapping_BareFileName_CreatesTheMapperBesideTheRealFileAsync()
+    {
+        const string source = "namespace TestProj;\r\n\r\npublic class Order\r\n{\r\n    public int OrderId { get; set; }\r\n}\r\n\r\npublic class OrderDto\r\n{\r\n    public int OrderId { get; set; }\r\n}\r\n";
+        using var workspace = InMemoryWorkspace.Create(("Sub/Order.cs", source));
+        workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
+        var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
+
+        var result = await tools.GenerateMapping("Order.cs", "Order", "OrderDto");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.ErrorCode.ToString());
+        var summary = (AppliedChangeSummary)result.SuccessData!;
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(workspace.ReadText("Sub/OrderToOrderDtoMapper.cs"), Does.Contain("MapOrderToOrderDto"));
+            Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(workspace.PathOf("OrderToOrderDtoMapper.cs")), Is.Empty);
+            Assert.That(summary.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
+        }
+    }
 }

@@ -8,6 +8,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Common.CallGuards;
 
@@ -63,8 +64,8 @@ public class CommentingService
             throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "projectName is required when scope=project."));
         }
 
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper resolvedFilePath = writeTarget.Path;
 
         if (scope == ToolScope.file && string.IsNullOrEmpty(resolvedFilePath))
         {
@@ -73,7 +74,7 @@ public class CommentingService
 
         _workspaceManager.ThrowIfOpen();
         var result = await RunAsync(scope, projectName, resolvedFilePath, dryRun, maxMembers, maxRuntimeSeconds, cancellationToken);
-        return result;
+        return writeTarget.WithFinding(result);
     }
 
     private async Task<CommentingResult> RunAsync(

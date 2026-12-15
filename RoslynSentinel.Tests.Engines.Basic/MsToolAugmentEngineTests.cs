@@ -56,4 +56,22 @@ public class MsToolAugmentEngineTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.EncapsulateFieldSafeAsync("NonExistent.cs", "MyField"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), "error should be NotFound code");
     }
+
+    [Test]
+    public async Task SortAndDeduplicateUsings_BareFileName_WritesTheRealFileAsync()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Sub/Target.cs", "using System;\r\nusing System;\r\n\r\npublic class Target { }\r\n"));
+        workspace.Manager.SolutionPath = workspace.PathOf("Test.sln");
+        var engine = Support.Basic.TestEngines.MsToolAugmentEngine(workspace.Manager);
+
+        var result = await engine.SortAndDeduplicateUsingsAsync("Target.cs");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result.WrittenToDisk, Is.True, result.ErrorCode);
+            Assert.That(workspace.ReadText("Sub/Target.cs"), Is.EqualTo(result.UpdatedContent));
+            Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(workspace.PathOf("Target.cs")), Is.Empty);
+            Assert.That(result.OtherData, Has.Some.Matches<RoslynSentinel.Common.OtherDataItem>(item => item.Source == RoslynSentinel.Common.OtherDataItem.Sources.FileResolved));
+        }
+    }
 }

@@ -222,4 +222,26 @@ public class StaleReadCommentingTests
             "An unobserved target must be seeded normally on the retry under the quiet policy. Reasons: " + string.Join(" | ", reasons));
         Assert.That(File.ReadAllText(path), Is.Not.EqualTo(external), "The unobserved file must be modified on the retry.");
     }
+
+    [Test, CancelAfter(60000)]
+    public async Task BulkComment_File_BareFileName_CommentsTheRealNestedFileAsync()
+    {
+        var source = Source.Replace("\r\n", "\n");
+        Directory.CreateDirectory(PathOf("Sub"));
+        var path = Path.Combine(_tempDir, "Sub", "OrderService.cs");
+        File.WriteAllText(path, source);
+        _workspaceManager.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject(
+            "TestProj", Path.Combine(_tempDir, "TestProj.csproj"), [("OrderService.cs", source, path)]));
+
+        var result = await _commentingTools.BulkCommentTool(
+            reason: "test message", scope: ToolScope.file, filePath: "OrderService.cs", dryRun: false);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.ToString());
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(File.ReadAllText(path), Is.Not.EqualTo(source), "The real file must be modified.");
+            Assert.That(File.Exists(PathOf("OrderService.cs")), Is.False, "No second file at the solution root.");
+            Assert.That(result.SuccessData!.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
+        }
+    }
 }

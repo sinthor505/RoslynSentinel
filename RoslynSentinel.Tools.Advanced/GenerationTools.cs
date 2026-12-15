@@ -147,8 +147,8 @@ public class GenerationTools
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
+        var writeTarget = await RoslynSentinel.Engines.Core.Resolution.WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        FilePathWrapper filePathResolved = writeTarget.Path;
         try
         {
             ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -161,7 +161,7 @@ public class GenerationTools
             var apply = await ValidateAndApplyAsync(changes, $"Generate mapping from '{fromType}' to '{toType}'.", "GenerateMapping", dryRun, returnDiff, progress.ToEngineProgress(), cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 return new SentinelCallToolResult<object> { IsError = true, ErrorData = apply.Error };
-            return new SentinelCallToolResult<object> { IsError = false, SuccessData = AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true) };
+            return new SentinelCallToolResult<object> { IsError = false, SuccessData = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [newFilePath], $"Generated mapping from '{fromType}' to '{toType}' in new file {Path.GetFileName(newFilePath)}.", validated: true)) };
         }
         catch (Exception ex)
         {

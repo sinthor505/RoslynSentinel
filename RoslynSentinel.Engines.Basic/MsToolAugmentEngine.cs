@@ -13,6 +13,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Basic;
@@ -56,7 +57,11 @@ public record UsingsCleanupResult(
     string UpdatedContent,
     bool WrittenToDisk = false,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Error = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ErrorCode = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ErrorCode = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] List<OtherDataItem>? OtherData = null) : IOtherDataResult
+{
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
+}
 
 // ── New result types for MS bug-fix augmented tools (Tools 6–10) ─────────────
 
@@ -602,6 +607,8 @@ public class MsToolAugmentEngine
     public async Task<UsingsCleanupResult> SortAndDeduplicateUsingsAsync(
         FilePathWrapper filePath, bool writeToFile = true, CancellationToken cancellationToken = default)
     {
+        var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+        filePath = writeTarget.Path;
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var doc = DocumentLookup.RequireDocument(solution, filePath);
         var root = (await doc.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax)!;
@@ -647,16 +654,15 @@ public class MsToolAugmentEngine
         if (writeToFile)
         {
             var apply = await _workspaceManager.ApplyProposedChangesAsync(
-                // TODO: write entry keyed by the wire path; a bare name resolved elsewhere would create a new file, should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-new DocumentChangeSet { [filePath] = updatedContent },
+                new DocumentChangeSet { [filePath] = updatedContent },
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet, cancellationToken: cancellationToken);
             if (apply.IsError)
             {
-                return new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!);
+                return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: false, Error: apply.Summary, ErrorCode: apply.Code!));
             }
         }
 
-        return new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: writeToFile);
+        return writeTarget.WithFinding(new UsingsCleanupResult(originalCount, removedDuplicates, updatedContent, WrittenToDisk: writeToFile));
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────────

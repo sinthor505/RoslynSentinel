@@ -8,8 +8,19 @@ namespace RoslynSentinel.Common.Data;
 /// to finish the scope; because progress is tracked via <c>[ContentHash]</c> attributes on disk,
 /// re-invoking with the same scope resumes for free.
 /// </summary>
-public sealed class CommentingResult : IOperationResult
+public sealed class CommentingResult : IOperationResult, IOtherDataResult
 {
+    /// <summary>Findings about how the call was run (for example a resolved bare file name); null, and so omitted, when there are none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<OtherDataItem>? OtherData { get; private set; }
+
+    public object WithOtherData(IReadOnlyList<OtherDataItem> items)
+    {
+        var copy = (CommentingResult)MemberwiseClone();
+        copy.OtherData = OtherDataItem.Merge(OtherData, items);
+        return copy;
+    }
+
     /// <summary>Set by the tool when the run did none of the work it should have; null for a successful run.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? FailureCode { get; set; }

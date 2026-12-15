@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -63,8 +64,8 @@ public class GenerationService
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
+        FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
         string? fileMiss;
         try
@@ -126,8 +127,8 @@ public class GenerationService
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        // TODO: write entry keyed by the wire path; should use WriteTargetResolver (plan_resolver_writing_tools Step 18)
-        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
+        FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
         string? interpFileMiss;
         try

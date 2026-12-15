@@ -350,7 +350,9 @@ public class CodeTransformTools
 
                 case "sort_and_deduplicate_usings":
                     {
-                        var result17 = await _msToolAugmentEngine.SortAndDeduplicateUsingsAsync(resolvedFilePath, !preview, cancellationToken);
+                        // Resolved from the wire value: resolvedFilePath roots a bare name, which the engine cannot tell from a real path.
+                        var usingsTarget = await RoslynSentinel.Engines.Core.Resolution.WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
+                        var result17 = await _msToolAugmentEngine.SortAndDeduplicateUsingsAsync(usingsTarget.Path, !preview, cancellationToken);
                         if (result17 == null)
                         {
                             return new SentinelCallToolResult<object>()
@@ -368,7 +370,7 @@ public class CodeTransformTools
                         return new SentinelCallToolResult<object>()
                         {
                             IsError = false,
-                            SuccessData = result17
+                            SuccessData = usingsTarget.WithFinding(result17)
                         };
                     }
 
