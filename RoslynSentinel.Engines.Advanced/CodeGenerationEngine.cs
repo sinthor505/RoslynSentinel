@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -227,7 +228,7 @@ public class CodeGenerationEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classNode == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         if (classNode.Members.OfType<ConstructorDeclarationSyntax>().Any())
@@ -534,7 +535,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         var classMatches = root?.DescendantNodes().OfType<ClassDeclarationSyntax>()
             .Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>();
-        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw new ToolNotFoundException($"Class '{className}' not found." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Class, className);
+        var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className) ?? throw DeclarationNotFound.NotFound($"Class '{className}' not found.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
 
         // Determine namespace
         var ns = root?.DescendantNodes()
@@ -641,7 +642,7 @@ public class CodeGenerationEngine
 
         if (typeNode == null)
         {
-            throw new ToolNotFoundException($"Class or record '{className}' not found in {Path.GetFileName(filePath)}. " + DeclarationNotFoundDetail.Build("class or record", nameof(className), className, root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t is ClassDeclarationSyntax or RecordDeclarationSyntax).Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Type, className);
+            throw DeclarationNotFound.NotFound($"Class or record '{className}' not found in {Path.GetFileName(filePath)}.", "class or record", nameof(className), className, root?.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(t => t is ClassDeclarationSyntax or RecordDeclarationSyntax).Select(t => t.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Type, className);
         }
 
         var ns = root?.DescendantNodes()
@@ -908,7 +909,7 @@ public class CodeGenerationEngine
         var classDecl = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(classMatches, "Class", className);
         if (classDecl == null)
         {
-            throw new ToolNotFoundException($"Class '{className}' not found in file." + " " + DeclarationNotFoundDetail.Build("class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString()), MissingTargetKinds.Class, className);
+            throw DeclarationNotFound.NotFound($"Class '{className}' not found in file.", "class", nameof(className), className, root.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(c => c.Identifier.Text), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
         var classSymbol = semanticModel.GetDeclaredSymbol(classDecl, cancellationToken: cancellationToken) as INamedTypeSymbol;
@@ -935,7 +936,7 @@ public class CodeGenerationEngine
         var ifaceSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(ifaceMatches, "Interface", interfaceName);
         if (ifaceSymbol == null)
         {
-            throw new ToolNotFoundException($"Interface '{interfaceName}' is not in the base list of class '{className}'." + " " + DeclarationNotFoundDetail.Build("interface", nameof(interfaceName), interfaceName, classDecl.BaseList?.Types.Select(bt => bt.Type.ToString()) ?? Enumerable.Empty<string>(), filePath.ToString()), MissingTargetKinds.Interface, interfaceName);
+            throw DeclarationNotFound.NotFound($"Interface '{interfaceName}' is not in the base list of class '{className}'.", "interface", nameof(interfaceName), interfaceName, classDecl.BaseList?.Types.Select(bt => bt.Type.ToString()) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Interface, interfaceName);
         }
 
         var unimplemented = ifaceSymbol.GetMembers()
@@ -1074,7 +1075,7 @@ public class CodeGenerationEngine
 
         if (propNode == null)
         {
-            throw new ToolNotFoundException($"Property '{propertyName}' not found." + " " + DeclarationNotFoundDetail.Build("property", nameof(propertyName), propertyName, root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString()), MissingTargetKinds.Property, propertyName);
+            throw DeclarationNotFound.NotFound($"Property '{propertyName}' not found.", "property", nameof(propertyName), propertyName, root.DescendantNodes().OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString(), MissingTargetKinds.Property, propertyName);
         }
 
         SyntaxNode newRoot = direction switch
