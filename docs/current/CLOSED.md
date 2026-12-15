@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Candidate rows, retry calls and usage search - resolved (2026-12-14)
+
+Candidate rows, retry calls and usage search (2026-12-12) - retry calls echo large arguments per row, some valid targets are refused, facts only in message text; measured 2026-12-14: echoed row values median 26 chars (max 712), no refusal near the offload threshold, so a placeholder cap on large echoed values is cheap insurance, not urgent; effort M - [finding W12](findings/finding_inbox_triage_2026-12-12.md), [measurement](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
+
+Evidence: 16262c901: filePath/line off candidate rows on the wire, signature/symbolKind narrow an ambiguous snippet, typed ResolvedTargetDocCommentId, usable project in declaration retries; retry-call argument echo kept (decision). Left as code TODOs: primary-constructor signal gap, GetMethodSource local-function suggestions.
+
+## Positional record properties are not found - resolved (2026-12-14)
+
+Positional record properties are not found (2026-12-12) - Search symbol/property/references return NotFound, so RenameSymbol gets no docCommentId for them; effort M - [finding W11](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 16262c901: Search symbol/property/references already find them (stale, covered by tests); candidate suggestions include them (SymbolNotFoundDetailTests); declared-at is omitted when two declarations match (EditEffectEvidenceTests).
+
+## Explicit-intent migration leftovers - resolved (2026-12-14)
+
+Explicit-intent migration leftovers (2026-12-12) - unconverted H1 candidate picks and guarded indexes; effort S - [finding W10](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: e8ec5bf87: CrefQualifier uses CandidateSymbolPick, the other intentional picks carry plain comments; the SemanticReplaceEngine file-name fallback and the ResourceSafetyEngine Dispose pick were stale. The open-ended review of the remaining picks in docs/known-symbol-picks.txt is dropped (run scoping).
+
+## Transforms and generators with wrong output - resolved (2026-12-14)
+
+Transforms and generators with wrong output (2026-12-12) - convert_expression_body direction, format alignment, `using static` dedupe, uncompilable XML doc, decorator members; effort M - [finding W8](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: e8ec5bf87; TransformOutputTests, TransformRefusalTests, BugFixTests. GenerateDecoratorClass now refuses the unsupported shapes instead of generating them (code TODO in CodeGenerationEngine).
+
 ## Refusal and report accuracy leftovers - resolved (2026-12-14)
 
 Refusal and report accuracy leftovers (2026-12-14) - one-line type replace, split-call comments, replaceInvocation counts, two codes for one refusal, hint operation key, cancellation swallowed; effort M - [finding W3](findings/finding_inbox_triage_2026-12-14.md)
