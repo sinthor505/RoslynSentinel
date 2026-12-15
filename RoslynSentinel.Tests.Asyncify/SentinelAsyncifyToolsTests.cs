@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
@@ -447,6 +448,24 @@ public class Svc
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Attempted, Is.Zero);
         Assert.That(result.SuccessData.BreakerOpen, Is.False);
+    }
+
+    // Route 19: PropagateCancellationTokenCore copies the batch Facts onto the BatchResultSummary that reaches the wire.
+    // The target file is in neither the solution nor on disk, so the dry-run loop records it with its FileNotFoundHint.
+    [Test, CancelAfter(10000)]
+    public async Task PropagateCancellationTokenTool_MissingFile_KeepsFacts()
+    {
+        SetSource("public class C { public void M() {} }", "C.cs");
+
+        var result = await _asyncifyTools.PropagateCancellationTokenTool(
+            reason: "test message",
+            targets: [new BatchTarget { FilePath = Path.Combine(_tempDir, "NoSuchFile.cs") }],
+            dryRun: true);
+
+        // The single target failed, so the envelope is an error; its payload (the summary) still carries the facts.
+        Assert.That(result.SuccessData, Is.Not.Null);
+        Assert.That(result.SuccessData!.Facts.OfType<FileNotFoundHint>().Select(h => h.Key),
+            Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

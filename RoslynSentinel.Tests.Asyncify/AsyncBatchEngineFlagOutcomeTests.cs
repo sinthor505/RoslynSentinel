@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
@@ -408,6 +409,27 @@ public class AsyncBatchEngineFlagOutcomeTests
         {
             File.SetAttributes(path, FileAttributes.Normal);
         }
+    }
+
+    // Route 18: PropagateCancellationTokenBatchAsync, a target file that is in neither the solution nor on disk. The
+    // RequireDocument miss carries its FileNotFoundHint through the catch onto the batch result.
+    [Test, CancelAfter(60000)]
+    public async Task PropagateCtBatch_MissingFile_KeepsFacts()
+    {
+        var source = "public class TripService { public void Run() {} }";
+        SetSource(workspaceText: source, diskText: source);
+
+        var input = new PropagateCtBatchInput
+        {
+            Targets = [new PropagateCtFileTarget { FilePath = Path.Combine(_tempDir, "NoSuchFile.cs") }],
+            FlagFailures = false,
+        };
+
+        var result = await _batchEngine.PropagateCancellationTokenBatchAsync(input);
+
+        Assert.That(result.Failed, Has.Count.EqualTo(1));
+        Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key),
+            Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
     // RunUpliftBatchAsync: the uplifted caller validates in memory, but the write to disk is refused because the

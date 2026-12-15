@@ -2,6 +2,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Advanced;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Services.Advanced.Asyncify;
 
 namespace RoslynSentinel.Tests.Asyncify;
@@ -89,6 +90,19 @@ public class UpliftSkipClassificationTests
     public void Classify_UnrecognizedText_IsFailedUnknown(string reason)
     {
         var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(reason));
+
+        Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.Unknown)));
+    }
+
+    // T9: the declaration-not-found builder text (the near-name form, which carries no next-step sentence) classifies
+    // exactly as the hand-written not-found text does in Classify_NoTypedSignal_ExceptionOriginatedNotFoundText_StaysUnknown.
+    [Test]
+    public void BuilderText_SameReason()
+    {
+        var builderText = DeclarationNotFound.NotFound(
+            "Bridge pre-condition:", "method", "methodName", "Calle", ["Caller"], "C:\\repo\\Caller.cs").Message;
+
+        var result = AsyncifyService.ClassifyUpliftSkipReason(Skip(builderText));
 
         Assert.That(result, Is.EqualTo((ItemOutcome.Failed, FailureReason.Unknown)));
     }
