@@ -1136,8 +1136,11 @@ public class WorkspaceReadNavigationService
     public async Task<object> SearchSolutionText(
         ToolCallReason reason,
         string pattern, string? fileGlob = null, int maxResults = 200, bool includeTests = true, int contextLines = 0,
+        bool recordSideEffects = true,
         CancellationToken cancellationToken = default)
     {
+        // recordSideEffects false (the failure probe, SearchRetryProbe): the call is not the caller's own, so it must not mark files as
+        // observed (stale-read guard) nor move the orientation-breaker zero-match streak (a probe hit would reset it, a probe miss would extend it).
         contextLines = Math.Clamp(contextLines, 0, 10);
         // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
         await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
@@ -1296,7 +1299,11 @@ public class WorkspaceReadNavigationService
                 renderedText = documentText;
                 // Runs once per document among the returned hits only; documents cut by maxResults are never recorded.
                 var wholeText = documentText.ToString();
-                _workspaceManager.RecordObserved(hit.FilePath, wholeText);
+                if (recordSideEffects)
+                {
+                    _workspaceManager.RecordObserved(hit.FilePath, wholeText);
+                }
+
                 renderedLines = wholeText.Split('\n');
                 renderedRoot = await hit.Document.GetSyntaxRootAsync(cancellationToken);
             }
@@ -1386,7 +1393,7 @@ public class WorkspaceReadNavigationService
             {
                 warnings.Add(recoveryHint);
             }
-            var justTripped = _workspaceManager.RecordSearchOutcome(0);
+            var justTripped = recordSideEffects && _workspaceManager.RecordSearchOutcome(0);
             var zeroHitItems = new List<OtherDataItem>();
             if (justTripped)
             {
@@ -1404,7 +1411,10 @@ public class WorkspaceReadNavigationService
             warnings.Add($"{totalMatchCount} matches found, returning the first {returnedMatchCount}. Narrow fileGlob/pattern or increase maxResults to see more.");
         }
 
-        _workspaceManager.RecordSearchOutcome(totalMatchCount);
+        if (recordSideEffects)
+        {
+            _workspaceManager.RecordSearchOutcome(totalMatchCount);
+        }
 
         string? warning = warnings.Count > 0 ? string.Join(" ", warnings) : null;
         var payloadItems = new List<OtherDataItem>();

@@ -54,6 +54,7 @@ public class SymbolNavigationService
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
 
         var result = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, includeTests, cancellationToken);
+        // TODO: the substring-retry hint and hidden-test count below ignore fileGlob, so their counts can include declarations outside the glob.
         if (!string.IsNullOrEmpty(fileGlob))
         {
             // A metadata symbol has no FilePath, so a glob drops it.

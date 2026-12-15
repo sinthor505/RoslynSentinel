@@ -10,3 +10,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-15 18:30 LocateSymbol substring-retry hint and hidden-test count ignore fileGlob, so counts can include declarations outside the glob - RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs LocateSymbol (fileGlob filter) - TODO at that filter

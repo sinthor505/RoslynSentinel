@@ -26,14 +26,18 @@ public class WorkspaceReadNavigationTools
     private readonly SymbolRelationshipService _symbolRelationship;
     private readonly LargeResultReader _largeResultReader;
     private readonly ILogger<WorkspaceReadNavigationTools> _logger;
+    // Null only when a caller constructs this class without a probe: Search then keeps its unprobed messages.
+    private readonly SearchRetryProbe? _probe;
 
     public WorkspaceReadNavigationTools(
         WorkspaceReadNavigationService service,
         SymbolNavigationService symbolNavigation,
         SymbolRelationshipService symbolRelationship,
         LargeResultReader largeResultReader,
-        ILogger<WorkspaceReadNavigationTools>? logger = null)
+        ILogger<WorkspaceReadNavigationTools>? logger = null,
+        SearchRetryProbe? probe = null)
     {
+        _probe = probe;
         _service = service;
         _symbolNavigation = symbolNavigation;
         _symbolRelationship = symbolRelationship;
@@ -193,7 +197,7 @@ public class WorkspaceReadNavigationTools
         switch (mode)
         {
             case SearchMode.text:
-                return ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken));
+                return ToolCall.RunAsync("Search (mode: text)", _logger, () => _service.SearchSolutionText(reason, query ?? string.Empty, fileGlob, maxResults, includeTests, contextLines, cancellationToken: cancellationToken));
             case SearchMode.symbol:
                 return ToolCall.RunAsync("LocateSymbol", _logger, () => _symbolNavigation.LocateSymbol(reason, query ?? string.Empty, symbolKind, containingType, containingNamespace, projectName, filePath, exactMatch, includeTests: includeTests, fileGlob: fileGlob, cancellationToken: cancellationToken));
             case SearchMode.references:
@@ -237,9 +241,15 @@ public class WorkspaceReadNavigationTools
         }
 
         var misplaced = FindMisplacedSearchParameters(mode, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, hasAttribute, contextLines, query);
-        if (misplaced is not null)
+        if (misplaced is { } refusal)
         {
-            return await RefuseSearch(misplaced);
+            var retries = await ProbeAsync(new SearchProbeRequest(mode, query, fileGlob, projectName, containingType, filePath, refusal.Names), cancellationToken);
+            var retryText = retries is null
+                ? string.Empty
+                : retries.Count == 0
+                    ? " No alternative call returned a match."
+                    : " Verified retries (each returned >= 1 match): " + string.Join("; ", retries.Select(retry => $"{retry.Call} -> {retry.FirstHit}")) + ".";
+            return await RefuseSearch(refusal.Message + retryText);
         }
 
         var searchResult = await DispatchSearchCore(reason, mode, query, fileGlob, maxResults, symbolKind, containingType, containingNamespace, projectName, exactMatch, filePath, contextSnippet, lineBefore, lineAfter, includeTests, hasAttribute, contextLines, cancellationToken);
@@ -251,13 +261,62 @@ public class WorkspaceReadNavigationTools
             evidenceQuery = bareName;
         }
 
-        // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
-        if (mode == SearchMode.symbol || searchResult.IsError || searchResult.SuccessData is not { } payload)
+        if (searchResult.IsError || searchResult.SuccessData is not { } payload)
         {
             return searchResult;
         }
 
-        return searchResult with { SuccessData = _service.AddZeroHitEvidence(mode, evidenceQuery, payload) };
+        // LocateSymbol (symbol mode) adds the zero-hit notes itself, so they are not added a second time here.
+        var evidenced = mode == SearchMode.symbol ? payload : _service.AddZeroHitEvidence(mode, evidenceQuery, payload);
+        // Verified retries are added here, not in AddZeroHitEvidence: the probe takes WorkspaceReadNavigationService, so the service cannot hold it.
+        evidenced = await AddProbeNotesAsync(mode, query, fileGlob, projectName, containingType, filePath, evidenced, cancellationToken);
+        return ReferenceEquals(evidenced, payload) ? searchResult : searchResult with { SuccessData = evidenced };
+    }
+
+    // Runs the failure probe; null when there is no probe or it failed (callers then keep the unprobed text). Only the caller's own cancellation propagates.
+    private async Task<IReadOnlyList<VerifiedRetry>?> ProbeAsync(SearchProbeRequest request, CancellationToken cancellationToken)
+    {
+        if (_probe is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _probe.ProbeAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Search retry probe failed; the unprobed result is returned.");
+            return null;
+        }
+    }
+
+    // Zero-match symbol and declaration-kind results get one note per verified retry; text, usage modes and attribute are not probed.
+    private async Task<object> AddProbeNotesAsync(SearchMode mode, string? query, string? fileGlob, string? projectName, string? containingType, string? filePath, object payload, CancellationToken cancellationToken)
+    {
+        var isZeroHit = payload switch
+        {
+            SymbolListResult list => list.Symbols.Count == 0,
+            RoslynSentinel.Engines.Basic.SymbolSearchResult symbols => symbols.Matches.Count == 0,
+            _ => false,
+        };
+        if (!isZeroHit || mode is SearchMode.text or SearchMode.references or SearchMode.callers or SearchMode.implementations or SearchMode.attribute || payload is not IOtherDataResult data)
+        {
+            return payload;
+        }
+
+        var retries = await ProbeAsync(new SearchProbeRequest(mode, query, fileGlob, projectName, containingType, filePath, []), cancellationToken);
+        if (retries is null || retries.Count == 0)
+        {
+            return payload;
+        }
+
+        return data.WithOtherData(retries.Select(retry => new OtherDataItem(OtherDataItem.Sources.Search, $"{retry.Call} returns >= 1 match (e.g. {retry.FirstHit})")).ToList());
     }
 
     /// <summary>
@@ -266,7 +325,7 @@ public class WorkspaceReadNavigationTools
     /// contextLines 0, symbolKind any, exactMatch true) count as "not supplied" because clients send defaults.
     /// The example is the caller's own call: mode, query and every supplied parameter the mode uses; misplaced ones are left out.
     /// </summary>
-    private static string? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines, string? query = null)
+    private static (string Message, IReadOnlyList<string> Names)? FindMisplacedSearchParameters(SearchMode mode, string? fileGlob, int maxResults, SymbolKindFilter symbolKind, string? containingType, string? containingNamespace, string? projectName, bool exactMatch, string? filePath, string? contextSnippet, string? lineBefore, string? lineAfter, string? hasAttribute, int contextLines, string? query = null)
     {
         var isUsageMode = mode is SearchMode.references or SearchMode.callers or SearchMode.implementations;
         var isDeclarationKind = mode is not (SearchMode.text or SearchMode.symbol or SearchMode.attribute) && !isUsageMode;
@@ -336,6 +395,7 @@ public class WorkspaceReadNavigationTools
             example = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", known.ToArray());
         }
 
-        return $"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.";
+        // Names keep the "fileGlob (mode text only)" form: SearchRetryProbe reads the parameter name before the first space.
+        return ($"Search mode {mode} ignores: {string.Join(", ", misplaced)}. Remove it or change mode.{fix} For example {example}.", misplaced);
     }
 }

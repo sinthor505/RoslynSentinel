@@ -224,7 +224,7 @@ public sealed class SearchRetryProbe
                         return null;
                     }
 
-                    var text = await _navigation.SearchSolutionText(reason, candidate.Query, candidate.FileGlob, maxResults: 1, includeTests: false, contextLines: 0, cancellationToken: token);
+                    var text = await _navigation.SearchSolutionText(reason, candidate.Query, candidate.FileGlob, maxResults: 1, includeTests: false, contextLines: 0, recordSideEffects: false, cancellationToken: token);
                     return text is TextSearchResult { Matches: [var textHit, ..] } ? Format(textHit.FilePath.Absolute, textHit.Line) : null;
                 case SearchMode.symbol:
                     if (string.IsNullOrEmpty(candidate.Query))
