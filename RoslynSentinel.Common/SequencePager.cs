@@ -306,16 +306,9 @@ public static class SequencePager
     // Replaces the node a canonical path (as written by ResolveSequence) names; the parent must already exist.
     private static void SetAtPath(JsonObject root, string path, JsonNode? replacement)
     {
-        int dot = path.LastIndexOf('.');
-        if (dot < 0)
+        if (ResultPager.FindParent(root, path, out string leaf) is { } parent)
         {
-            root[path] = replacement;
-            return;
-        }
-
-        if (ResultPager.SelectNode(root, path[..dot]) is JsonObject parent)
-        {
-            parent[path[(dot + 1)..]] = replacement;
+            parent[leaf] = replacement;
         }
     }
 

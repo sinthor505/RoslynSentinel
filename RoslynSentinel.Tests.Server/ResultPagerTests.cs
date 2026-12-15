@@ -403,6 +403,61 @@ public class ResultPagerTests
         Assert.That(original.ToJsonString(Wire), Is.EqualTo(before));
     }
 
+    [Test]
+    public void SelectNode_DottedKey_IsOneStep()
+    {
+        JsonNode root = new JsonObject { ["successData"] = new JsonObject { ["contents"] = new JsonObject { ["File1.cs"] = "body" } } };
+
+        Assert.That(ResultPager.SelectNode(root, "successData.contents.File1.cs")?.GetValue<string>(), Is.EqualTo("body"));
+    }
+
+    [Test]
+    public void SelectNode_DottedKeyFollowedByIndex_ResolvesTheArrayItem()
+    {
+        JsonNode root = new JsonObject { ["successData"] = new JsonObject { ["contents"] = new JsonObject { ["File1.cs"] = new JsonArray("first", "second") } } };
+
+        Assert.That(ResultPager.SelectNode(root, "successData.contents.File1.cs[0]")?.GetValue<string>(), Is.EqualTo("first"));
+    }
+
+    [Test]
+    public void SelectNode_DottedKeyFollowedByProperty_ResolvesTheProperty()
+    {
+        JsonNode root = new JsonObject { ["successData"] = new JsonObject { ["contents"] = new JsonObject { ["File1.cs"] = new JsonObject { ["items"] = 5 } } } };
+
+        Assert.That(ResultPager.SelectNode(root, "successData.contents.File1.cs.items")?.GetValue<int>(), Is.EqualTo(5));
+    }
+
+    [Test]
+    public void SelectNode_DottedKeyThatDoesNotResolveFurther_FallsBackToTheShorterName()
+    {
+        JsonNode root = new JsonObject
+        {
+            ["File1.cs"] = "plain",
+            ["File1"] = new JsonObject { ["cs"] = new JsonObject { ["items"] = 5 } },
+        };
+
+        Assert.That(ResultPager.SelectNode(root, "File1.cs.items")?.GetValue<int>(), Is.EqualTo(5));
+    }
+
+    [Test]
+    public void Fit_OmittedPathThroughADottedKey_IsFoundBySelectNode()
+    {
+        var text = new StringBuilder();
+        for (int i = 0; i < 300; i++)
+        {
+            text.Append("a fairly long line of explanatory text number ").Append(i).Append('\n');
+        }
+
+        JsonObject original = Envelope(new JsonObject { ["contents"] = new JsonObject { ["File1.cs"] = text.ToString(), ["small"] = "keep" } });
+        int budget = Len(original) - 600;
+
+        var (inline, omitted) = ResultPager.Fit(original, budget, Wire, successDataType: null);
+
+        Assert.That(Len(inline), Is.LessThanOrEqualTo(budget));
+        var part = Part(omitted, "successData.contents.File1.cs");
+        Assert.That(ResultPager.SelectNode(original, part.Path)?.GetValue<string>(), Is.EqualTo(text.ToString()), "the omitted path names the original node");
+    }
+
     // ---- hints ----
 
     [Test]

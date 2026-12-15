@@ -157,17 +157,24 @@ public static class ResultPager
 
     /// <summary>
     /// Selects the node an <see cref="OmittedPart.Path"/> names: property names separated by dots and <c>[i]</c> array
-    /// indexes (<c>successData.matches</c>, <c>successData.groups[0].items</c>). Null when any step is missing or of the
+    /// indexes (<c>successData.matches</c>, <c>successData.groups[0].items</c>). A property name may itself hold dots
+    /// (<c>successData.contents.File1.cs</c> when <c>File1.cs</c> is one dictionary key). Null when any step is missing or of the
     /// wrong kind. The empty path selects <paramref name="root"/>. The same syntax <see cref="Fit(JsonNode, int, JsonSerializerOptions, string?)"/> writes.
     /// </summary>
-    // TODO: a dictionary key holding a dot (contents.File1.cs) splits into two steps here, so the omitted[] path GetLargeResult is given back is NotFound
     public static JsonNode? SelectNode(JsonNode root, string path)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(path);
 
-        JsonNode? current = root;
-        int i = 0;
+        return SelectFrom(root, path, 0);
+    }
+
+    // Walks path from index i. A property step's name runs to the next '.' or '[' or the end of the path, but a dictionary
+    // key may hold dots: the longest candidate name that is a property, and whose rest of the path resolves, wins; shorter
+    // candidates are tried in turn when it does not.
+    private static JsonNode? SelectFrom(JsonNode? start, string path, int i)
+    {
+        JsonNode? current = start;
         while (i < path.Length && current is not null)
         {
             if (path[i] == '.')
@@ -191,18 +198,68 @@ public static class ResultPager
             }
             else
             {
-                int end = i;
-                while (end < path.Length && path[end] != '.' && path[end] != '[')
+                if (current is not JsonObject obj)
                 {
-                    end++;
+                    return null;
                 }
 
-                current = current is JsonObject obj && obj.TryGetPropertyValue(path[i..end], out JsonNode? child) ? child : null;
-                i = end;
+                for (int end = path.Length; end > i; end--)
+                {
+                    if (end < path.Length && path[end] != '.' && path[end] != '[')
+                    {
+                        continue;
+                    }
+
+                    if (obj.TryGetPropertyValue(path[i..end], out JsonNode? child) && SelectFrom(child, path, end) is { } found)
+                    {
+                        return found;
+                    }
+                }
+
+                return null;
             }
         }
 
         return current;
+    }
+
+    // Finds the object that holds the property a path names, and that property's name. Each '.' split is tried from the
+    // longest parent prefix down, the whole path as a root property last: the first split whose parent resolves and holds
+    // that name wins. Failing that, the longest resolving parent is returned with the name after its split. Null when no
+    // parent resolves.
+    internal static JsonObject? FindParent(JsonObject root, string path, out string leaf)
+    {
+        JsonObject? fallback = null;
+        string fallbackLeaf = path;
+        for (int dot = path.Length - 1; dot >= -1; dot--)
+        {
+            if (dot >= 0 && path[dot] != '.')
+            {
+                continue;
+            }
+
+            JsonObject? parent = dot < 0 ? root : SelectNode(root, path[..dot]) as JsonObject;
+            if (parent is null)
+            {
+                continue;
+            }
+
+            string name = dot < 0 ? path : path[(dot + 1)..];
+            if (parent.ContainsKey(name))
+            {
+                leaf = name;
+                return parent;
+            }
+
+            if (fallback is null)
+            {
+                fallback = parent;
+                fallbackLeaf = name;
+            }
+        }
+
+        leaf = fallbackLeaf;
+        return fallback;
     }
 
     /// <summary>
@@ -444,20 +501,8 @@ public static class ResultPager
     // Moves a node out whole: arrays and strings keep their shape (empty); any other kind is left untouched.
     internal static void MoveOut(JsonObject root, string path, List<OmittedPart> omitted)
     {
-        string[] segments = path.Split('.');
-        JsonObject current = root;
-        for (int i = 0; i < segments.Length - 1; i++)
-        {
-            if (current[segments[i]] is not JsonObject next)
-            {
-                return;
-            }
-
-            current = next;
-        }
-
-        string leaf = segments[^1];
-        if (current[leaf] is not { } node)
+        JsonObject? parent = FindParent(root, path, out string leaf);
+        if (parent is null || parent[leaf] is not { } node)
         {
             return;
         }
@@ -477,7 +522,7 @@ public static class ResultPager
             case JsonValue value when value.TryGetValue(out string? text):
                 if (text.Length > 0)
                 {
-                    current[leaf] = JsonValue.Create(string.Empty);
+                    parent[leaf] = JsonValue.Create(string.Empty);
                     Upsert(omitted, new OmittedPart(path, 0, CountLines(text), UnitLines, Inferred: false));
                 }
 
