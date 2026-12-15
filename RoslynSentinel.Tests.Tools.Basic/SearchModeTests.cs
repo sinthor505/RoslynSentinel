@@ -3,6 +3,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
+using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tools.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -495,6 +496,47 @@ public class SearchModeTests
         Assert.That(result.IsError, Is.Not.True, "zero matches is not an error: " + result.ErrorData?.Message);
         Assert.That(((SymbolListResult)result.SuccessData!).Symbols, Is.Empty,
             "the glob excludes the declaring file, so the class must not be listed.");
+    }
+
+    // Wording under test: the retry hint's rendered Search call must carry the caller's fileGlob.
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task Search_SymbolMode_ZeroExactMatchWithMatchingFileGlob_OffersExactMatchFalseRetryCarryingTheGlob()
+    {
+        using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeIm", "SearchModeProbeImpl", exactMatch: false);
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search symbol substring hint with matching fileGlob",
+            SearchMode.symbol,
+            query: "SearchModeProbeIm",
+            fileGlob: "**/*.cs");
+
+        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
+        var hintTexts = (result.Hints ?? []).Select(x => x.Text).ToList();
+        Assert.That(hintTexts, Has.Some.Contain("exactMatch=false would match"));
+        Assert.That(hintTexts, Has.Some.Contain(ToolCallHint.Call("Search", ("mode", "symbol"), ("query", "SearchModeProbeIm"), ("exactMatch", "false"), ("fileGlob", "**/*.cs"))));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task Search_SymbolMode_ZeroExactMatchWithNonMatchingFileGlob_OffersNoExactMatchFalseRetry()
+    {
+        using var h = await CreateHarnessAsync();
+        await AssertSearchFindsAsync(h, SearchMode.symbol, "SearchModeProbeIm", "SearchModeProbeImpl", exactMatch: false);
+
+        var result = await h.Tools.SearchSolutionTool(
+            reason: "search symbol substring hint with excluding fileGlob",
+            SearchMode.symbol,
+            query: "SearchModeProbeIm",
+            fileGlob: "**/NoSuchFile.cs");
+
+        Assert.That(result.IsError, Is.Not.True, result.ErrorData?.Message);
+        Assert.That(((SymbolSearchResult)result.SuccessData!).Matches, Is.Empty);
+        var hintTexts = (result.Hints ?? []).Select(x => x.Text).ToList();
+        Assert.That(hintTexts, Has.None.Contain("exactMatch=false would match"),
+            "the substring match lies outside the glob, so no retry may be offered.");
     }
 
     [Test]

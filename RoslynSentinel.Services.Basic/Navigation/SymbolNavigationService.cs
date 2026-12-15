@@ -54,12 +54,12 @@ public class SymbolNavigationService
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
 
         var result = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, includeTests, cancellationToken);
-        // TODO: the substring-retry hint and hidden-test count below ignore fileGlob, so their counts can include declarations outside the glob.
-        if (!string.IsNullOrEmpty(fileGlob))
+        // A metadata symbol has no FilePath, so a glob drops it. Every later count and retry below uses the same filter.
+        var globRoot = string.IsNullOrEmpty(fileGlob) ? null : _workspaceManager.GetSolutionRoot();
+        bool InGlob(SymbolLocation l) => globRoot is null || (l.FilePath is { } located && SearchGlob.Matches(new FilePathWrapper(located, globRoot), fileGlob!));
+        if (globRoot is not null)
         {
-            // A metadata symbol has no FilePath, so a glob drops it.
-            var globRoot = _workspaceManager.GetSolutionRoot();
-            result = result.Where(l => l.FilePath is { } located && SearchGlob.Matches(new FilePathWrapper(located, globRoot), fileGlob)).ToList();
+            result = result.Where(InGlob).ToList();
         }
 
         // Count the test projects that the default search skipped, so the caller can see why a symbol is missing.
@@ -85,7 +85,7 @@ public class SymbolNavigationService
             var testRetryFoundNothing = false;
             if (excluded > 0)
             {
-                var withTests = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, true, cancellationToken);
+                var withTests = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch, true, cancellationToken)).Where(InGlob).ToList();
                 testRetryFoundNothing = withTests.Count == 0;
                 hiddenNote = withTests.Count > 0
                     ? $" {withTests.Count} declaration(s) were found in test project(s) ({string.Join(", ", withTests.GroupBy(l => l.ProjectName).Select(g => $"{g.Key} {g.Count()}"))}), hidden because includeTests is false; pass includeTests: true to see them."
@@ -119,10 +119,10 @@ public class SymbolNavigationService
             // Only for exactMatch=true: a wanted name that is a substring of a declared name gets the retry hint.
             if (exactMatch)
             {
-                var substringMatches = await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken);
+                var substringMatches = (await _symbolNavigationEngine.LocateSymbolAsync(symbolName, symbolKind.ToString(), containingType, containingNamespace, projectName, filePathResolved, exactMatch: false, includeTests, cancellationToken)).Where(InGlob).ToList();
                 if (substringMatches.Count > 0)
                 {
-                    message += $" exactMatch=false would match {substringMatches.Count} declaration(s): {ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName), ("exactMatch", "false"))}.";
+                    message += $" exactMatch=false would match {substringMatches.Count} declaration(s): {(globRoot is null ? ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName), ("exactMatch", "false")) : ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName), ("exactMatch", "false"), ("fileGlob", fileGlob!)))}.";
                 }
             }
 
