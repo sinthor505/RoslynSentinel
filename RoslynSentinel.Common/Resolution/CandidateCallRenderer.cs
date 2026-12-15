@@ -48,7 +48,6 @@ public static class CandidateCallRenderer
         return row with
         {
             Symbol = row.Symbol ?? DescribeSymbol(row),
-            Location = row.Line > 0 ? $"{row.FilePath}:{row.Line}" : row.FilePath,
             Call = call ?? OrientingCall(row, originalArguments),
             Selects = call is null ? false : null,
         };
@@ -123,7 +122,7 @@ public static class CandidateCallRenderer
             return null;
         }
 
-        // TODO: a retry call repeats every original argument, so a large one (newMemberSource) is echoed once per row; decide on a cap.
+        // The retry call echoes every original argument by owner decision: the measured echoed values are small.
         var arguments = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (name, value) in originalArguments ?? new Dictionary<string, JsonElement>())
         {

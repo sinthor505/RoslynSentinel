@@ -85,7 +85,7 @@ public class UsageSearchNoteTests
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var data = (ImplementationsSearchResult)result.SuccessData!;
         Assert.That(data.Implementations, Is.Empty);
-        Assert.That(SearchNotes(data.OtherData), Has.Some.Contains("M:IFoo.M"));
+        Assert.That(data.ResolvedTargetDocCommentId, Is.EqualTo("M:IFoo.M"));
     }
 
     [TestCase(FindReferencesKind.callers)]

@@ -447,4 +447,17 @@ public class EditEffectEvidenceTests
 
         Assert.That(note, Does.Contain("Foo.cs:3"));
     }
+
+    // MessageTextSubject: the declaration location exists only in the note text, which is the output under test.
+    [Test]
+    [Category("MessageTextSubject")]
+    public void Rename_WithTwoMatchingDeclarations_ReportsNoLocation()
+    {
+        var index = IndexOf(Effect(EditEffectKind.Renamed, "N.Foo.Bar", newName: "Baz", newFile: "Foo.cs"));
+        var source = "namespace N\r\n{\r\n    public class Foo { public void Baz() { } }\r\n}\r\nnamespace M\r\n{\r\n    public class Foo { public void Baz() { } }\r\n}\r\n";
+
+        var note = Note(index, "Bar", solution: SolutionWith(source));
+
+        Assert.That(note, Is.Not.Null.And.Not.Contain("Foo.cs:"));
+    }
 }

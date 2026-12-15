@@ -201,7 +201,7 @@ internal class UsageTargetResolver
             {
                 try
                 {
-                    symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
+                    symbol = await FindAtSnippetAsync(query, document, cancellationToken);
                 }
                 catch (ToolNotFoundException ex) when (ex.Snippet is not null)
                 {
@@ -340,7 +340,7 @@ internal class UsageTargetResolver
                 {
                     try
                     {
-                        symbol = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, contextSnippet, symbolName, lineBefore, lineAfter, cancellationToken, containingType);
+                        symbol = await FindAtSnippetAsync(query, document, cancellationToken);
                     }
                     catch (ToolNotFoundException ex) when (ex.Snippet is not null)
                     {
@@ -966,7 +966,6 @@ internal class UsageTargetResolver
         return (target?.Symbol, selection);
     }
 
-    // TODO: a contextSnippet that matches several declarations is refused before the signature or symbolKind can narrow it.
     // The signature and symbolKind selectors. A signature matches only a written method or constructor declaration, so
     // neither a type nor a primary constructor passes it; a static constructor is never selected.
     private static bool PassesSelectors(UsageTargetQuery query, ISymbol symbol)
@@ -1016,6 +1015,7 @@ internal class UsageTargetResolver
             (atSnippet ? " at the supplied contextSnippet" : string.Empty);
         var hasPrimaryConstructor = matches.Any(c => c.Symbol is INamedTypeSymbol type
             && type.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is TypeDeclarationSyntax { ParameterList: not null }));
+        // TODO: the primary-constructor cause is message text only; add a typed field to the not-found detail when a caller needs it.
         var primaryConstructorFact = hasPrimaryConstructor && (query.SignatureEntry != null || query.SymbolKind == SymbolKindFilter.method)
             ? " A primary constructor cannot be selected by signature or symbolKind; the name alone resolves to the type."
             : string.Empty;
@@ -1082,6 +1082,47 @@ internal class UsageTargetResolver
         return new ToolAmbiguousMatchException(message, BuildAmbiguousCandidates(competing, notCounted));
     }
 
+    // The snippet lookup, except that a snippet matching several declarations is narrowed by the signature and symbolKind
+    // selectors before it is refused: the one selected declaration whose name a match covers is the target.
+    private static async Task<ISymbol?> FindAtSnippetAsync(UsageTargetQuery query, Document document, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, query.ContextSnippet!, query.SymbolName, query.LineBefore, query.LineAfter, cancellationToken, query.ContainingType);
+        }
+        catch (ToolAmbiguousMatchException) when (query.SignatureEntry != null || query.SymbolKind != SymbolKindFilter.any)
+        {
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+            var model = await document.GetSemanticModelAsync(cancellationToken);
+            var text = await document.GetTextAsync(cancellationToken);
+            if (root == null || model == null)
+            {
+                throw;
+            }
+
+            var declarations = SyntaxTargetResolver.ResolveCandidates(root, text, query.SymbolName, cancellationToken, includePositionalRecordProperties: true);
+            if (!string.IsNullOrWhiteSpace(query.ContainingType))
+            {
+                declarations = SyntaxTargetResolver.FilterByContainingTypeStrict(declarations, query.ContainingType);
+            }
+
+            var matches = SnippetLookup.Resolve(text, query.ContextSnippet!, query.LineBefore, query.LineAfter).Matches;
+            var selected = DeclaredCandidates(model, declarations.Select(c => c.Node).ToList(), query.SymbolName, cancellationToken)
+                .Select(d => d.Candidate.Symbol)
+                .Where(symbol => PassesSelectors(query, symbol) && symbol.Locations.Any(location => location.SourceTree == root.SyntaxTree
+                    && matches.Any(match => location.SourceSpan.Start >= match.Start && location.SourceSpan.Start < match.Start + match.Length)))
+                .DistinctBy(DeclarationKey)
+                .Take(2)
+                .ToList();
+            if (selected is [var onlySelected])
+            {
+                return onlySelected;
+            }
+
+            throw;
+        }
+    }
+
     // Resolves the snippet in every document that declares a member candidate: several distinct symbols, or a symbol in one
     // document and an ambiguity in another, are refused. A null symbol means the snippet matched nothing anywhere.
     private static async Task<(ISymbol? Symbol, SelectionFact? Selection)> SelectBySnippetAsync(
@@ -1099,7 +1140,7 @@ internal class UsageTargetResolver
 
             try
             {
-                var found = await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, query.ContextSnippet!, query.SymbolName, query.LineBefore, query.LineAfter, cancellationToken, query.ContainingType);
+                var found = await FindAtSnippetAsync(query, document, cancellationToken);
                 if (found != null)
                 {
                     resolved.Add(CandidateOf(found));

@@ -104,6 +104,17 @@ public class UsageSelectorEngineTests
 
     [TestCase(null)]
     [TestCase(FileName)]
+    public async Task Callers_SnippetMatchingBothOverloads_SignatureNarrows(string? filePath)
+    {
+        using var h = Create(Overloads);
+
+        var hits = await h.Engine.FindCallersWithTargetAsync(filePath, "Run", "public void Run(", signatureEntry: Entry("Run(int)"));
+
+        Assert.That(hits.Items.Select(c => c.CallerMethod), Is.EqualTo(new[] { "CallInt" }));
+    }
+
+    [TestCase(null)]
+    [TestCase(FileName)]
     public async Task Callers_SignatureRejectsTheSnippetTarget_ListsRows(string? filePath)
     {
         using var h = Create(Overloads);

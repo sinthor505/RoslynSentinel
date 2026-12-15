@@ -120,7 +120,8 @@ public class CandidateCallRendererTests
 
         Assert.That(counted.TryGetProperty("counted", out _), Is.False);
         Assert.That(uncounted.GetProperty("counted").GetBoolean(), Is.False);
-        foreach (var key in new[] { "signature", JsonNamingPolicy.CamelCase.ConvertName(nameof(AmbiguousCandidate.ContainingType)), "contextSnippet", "lineBefore", "isTopLevel", "containingNamespace" })
+        Assert.That(counted.GetProperty("location").GetString(), Is.EqualTo(FilePath + ":7"));
+        foreach (var key in new[] { "filePath", "line", "signature", JsonNamingPolicy.CamelCase.ConvertName(nameof(AmbiguousCandidate.ContainingType)), "contextSnippet", "lineBefore", "isTopLevel", "containingNamespace" })
         {
             Assert.That(counted.TryGetProperty(key, out _), Is.False, key);
         }

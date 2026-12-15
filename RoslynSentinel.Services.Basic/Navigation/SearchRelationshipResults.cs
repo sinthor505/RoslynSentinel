@@ -16,6 +16,10 @@ public record CallersSearchResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
 
+    /// <summary>Doc-comment id of the resolved target, set only on a zero-result search.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ResolvedTargetDocCommentId { get; init; }
+
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }
 
@@ -27,6 +31,10 @@ public record ImplementationsSearchResult(
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
+
+    /// <summary>Doc-comment id of the resolved target, set only on a zero-result search.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ResolvedTargetDocCommentId { get; init; }
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }
@@ -40,6 +48,10 @@ public record ReferencesSearchResult(
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public SelectionFact? Selection { get; init; }
+
+    /// <summary>Doc-comment id of the resolved target, set only on a zero-result search.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ResolvedTargetDocCommentId { get; init; }
 
     public object WithOtherData(IReadOnlyList<OtherDataItem> items) => this with { OtherData = OtherDataItem.Merge(OtherData, items) };
 }

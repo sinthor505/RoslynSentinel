@@ -327,6 +327,10 @@ public class SymbolRelationshipService
             ? string.Empty
             : $"The resolved target is {symbol.GetDocumentationCommentId() ?? symbol.ToDisplayString()}.";
 
+    // The typed form of ResolvedTargetNote; null when there were hits or the symbol has no doc-comment id.
+    private static string? ZeroResultTargetId(ListSummary summary, UsageTarget target)
+        => summary.TotalCount == 0 ? target.Symbol?.GetDocumentationCommentId() : null;
+
     private static string HiddenFamilyNote<TItem>(UsageSearchHits<TItem> hits, string? containingType, string? contextSnippet)
         => hits.HiddenCount == 0
             ? string.Empty
@@ -354,6 +358,7 @@ public class SymbolRelationshipService
             return new CallersSearchResult(result, summary)
             {
                 Selection = hits.Target.Selection,
+                ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet)),
@@ -369,6 +374,7 @@ public class SymbolRelationshipService
             return new ImplementationsSearchResult(result, summary)
             {
                 Selection = hits.Target.Selection,
+                ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
                 OtherData = Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests), ResolvedTargetNote(summary, hits.Target))
             };
         }
@@ -399,6 +405,7 @@ public class SymbolRelationshipService
             return new ReferencesSearchResult(callers, implementations, summary)
             {
                 Selection = hits.Target.Selection,
+                ResolvedTargetDocCommentId = ZeroResultTargetId(summary, hits.Target),
                 OtherData = OtherDataItem.Merge(
                     Notes(OtherDataItem.Sources.Search, FindingSeverity.Info, DroppedTestHitsNote(droppedProjectNames), ZeroResultScopeNote(summary, symbolName, includeTests),
                         ResolvedTargetNote(summary, hits.Target), HiddenFamilyNote(hits, containingType, contextSnippet),

@@ -84,6 +84,22 @@ public sealed class DocCommentIdResolverTests
     }
 
     [Test]
+    public async Task RequireSingle_ConsumerOfBoth_RetryNamesOnlyProjectsThatSeeOneDeclaration()
+    {
+        var solution = TestSolutionBuilder.CreateSolution(Root, Project("Consumer", ["A", "B"], source: null), Project("A"), Project("B"));
+        var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
+        var named = new List<string>();
+
+        Assert.Throws<ToolAmbiguousMatchException>(() => result.RequireSingle("projectFilter", name =>
+        {
+            named.Add(name);
+            return null;
+        }));
+
+        Assert.That(named, Is.EquivalentTo(new[] { "A", "B" }));
+    }
+
+    [Test]
     public async Task RequireSingle_NoDeclaration_ThrowsNotFound()
     {
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("A", source: null));

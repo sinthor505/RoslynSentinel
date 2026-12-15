@@ -484,31 +484,43 @@ public static class EditEffectEvidence
         }
 
         var finalDisplay = last.Kind == EditEffectKind.Renamed ? Qualify(last.SymbolDisplay, last.NewName) : last.SymbolDisplay;
-        var location = LocateDeclaration(solution, solutionRoot, finalDisplay, last.NewFilePath);
-        return location is null
-            ? $"; no declaration of `{finalDisplay}` was found in the loaded solution"
-            : $", declared at `{location}`";
+        // Several matches (same-named types, overloads, partial declarations) state no location: none of them is known to be the one.
+        return LocateDeclarations(solution, solutionRoot, finalDisplay, last.NewFilePath) switch
+        {
+            [] => $"; no declaration of `{finalDisplay}` was found in the loaded solution",
+            [var onlyLocation] => $", declared at `{onlyLocation}`",
+            _ => string.Empty,
+        };
     }
 
-    // First declaration (type, delegate, method, property, event, field, enum member, namespace) whose name and enclosing type or namespace
-    // match the display name. Walks declarations only, not method bodies. The effect's own file is tried first.
-    // TODO: returns the first declaration whose name and last container segment match, so two same-named types give an arbitrary location
-    private static string? LocateDeclaration(Solution solution, string? solutionRoot, string display, string? hintFile)
+    // Locations of the declarations (type, delegate, method, property, event, field, enum member, namespace) whose name and enclosing type or
+    // namespace match the display name, stopping at the second distinct one: a caller only needs to tell none, one and several apart.
+    // Walks declarations only, not method bodies. When the effect's own file declares a match, only that file counts.
+    private static IReadOnlyList<string> LocateDeclarations(Solution solution, string? solutionRoot, string display, string? hintFile)
     {
         var segments = display.Split('.');
         var name = segments[^1];
         var container = segments.Length >= 2 ? segments[^2] : null;
         var hint = string.IsNullOrEmpty(hintFile) ? null : hintFile.Replace('\\', '/');
+        bool InHintFile(Document d) => hint is not null && d.FilePath is not null && d.FilePath.Replace('\\', '/').EndsWith(hint, StringComparison.OrdinalIgnoreCase);
         // The hint file only orders the scan (a case-insensitive suffix test); no document is picked by path here, so a document without a
         // path is skipped in the loop rather than filtered with a path predicate over .Documents.
         var documents = solution.Projects
             .SelectMany(p => p.Documents)
-            .OrderByDescending(d => hint is not null && d.FilePath is not null && d.FilePath.Replace('\\', '/').EndsWith(hint, StringComparison.OrdinalIgnoreCase));
+            .OrderByDescending(InHintFile);
+        // Distinct: a linked or multi-targeted file is one declaration seen through several documents.
+        var found = new List<string>();
+        var foundInHintFile = false;
         foreach (var document in documents)
         {
             if (document.FilePath is null)
             {
                 continue;
+            }
+
+            if (foundInHintFile && !InHintFile(document))
+            {
+                break;
             }
 
             SyntaxNode? root = null;
@@ -539,11 +551,20 @@ public static class EditEffectEvidence
                 }
 
                 var line = root.SyntaxTree.GetLineSpan(token.Span).StartLinePosition.Line + 1;
-                return $"{EditEffectNames.DisplayPath(document.FilePath!, solutionRoot)}:{line}";
+                var location = $"{EditEffectNames.DisplayPath(document.FilePath!, solutionRoot)}:{line}";
+                if (!found.Contains(location))
+                {
+                    found.Add(location);
+                    foundInHintFile |= InHintFile(document);
+                    if (found.Count > 1)
+                    {
+                        return found;
+                    }
+                }
             }
         }
 
-        return null;
+        return found;
     }
 
     private static SyntaxToken? DeclaredIdentifier(SyntaxNode node)

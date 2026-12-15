@@ -142,8 +142,10 @@ public class CallToolFailureFilterTests
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.Ambiguous));
         var structuredDetail = errorData["structuredDetail"]!.AsArray();
         Assert.That(structuredDetail, Has.Count.EqualTo(2));
-        Assert.That(structuredDetail[0]!["filePath"]!.GetValue<string>(), Is.EqualTo("A.cs"));
-        Assert.That(structuredDetail[1]!["line"]!.GetValue<int>(), Is.EqualTo(20));
+        Assert.That(structuredDetail[0]!["location"]!.GetValue<string>(), Is.EqualTo("A.cs:10"));
+        Assert.That(structuredDetail[1]!["location"]!.GetValue<string>(), Is.EqualTo("B.cs:20"));
+        Assert.That(structuredDetail[0]!.AsObject().ContainsKey("filePath"), Is.False);
+        Assert.That(structuredDetail[0]!.AsObject().ContainsKey("line"), Is.False);
     }
 
     [Test]

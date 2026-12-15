@@ -62,8 +62,10 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
                 ProjectNames = declaration.SeenFromProjects,
             });
 
-            // TODO: retryCall takes one project name, so the example names only the first project of each declaration.
-            var example = declaration.SeenFromProjects is [var first, ..] ? retryCall?.Invoke(first) : null;
+            // The example must select this declaration alone, so it names a project that sees no other one; with none there is no example.
+            var ownProject = declaration.SeenFromProjects.FirstInOrderOrDefault(name =>
+                Declarations.Count(other => other.SeenFromProjects.Contains(name, StringComparer.OrdinalIgnoreCase)) == 1);
+            var example = ownProject is null ? null : retryCall?.Invoke(ownProject);
             if (!string.IsNullOrEmpty(example))
             {
                 examples.Add(example);

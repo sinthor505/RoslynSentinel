@@ -63,6 +63,19 @@ public class SymbolNotFoundDetailTests
     }
 
     [Test]
+    public async Task FindCandidates_MisspeltPositionalRecordProperty_IsOffered()
+    {
+        var projects = Projects(BuildSolution(("Records.cs", "namespace Fixture; public record ScaffoldOutcome(string Diagnostics);")));
+
+        var candidates = await SymbolNotFoundDetail.FindCandidatesAsync(projects, "Diagnostic", "property");
+
+        Assert.That(candidates, Is.Not.Empty);
+        Assert.That(candidates[0].Name, Is.EqualTo("Diagnostics"));
+        Assert.That(candidates[0].Kind, Is.EqualTo("property"));
+        Assert.That(candidates[0].Container, Is.EqualTo("ScaffoldOutcome"));
+    }
+
+    [Test]
     public async Task FindCandidates_PropertyFieldAndEvent_AreOfferedWithTheirKinds()
     {
         // Candidate matching is strict (edit distance only), so each member is one edit from the wanted Widgetq.

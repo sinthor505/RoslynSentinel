@@ -36,7 +36,6 @@ public static class SymbolNotFoundDetail
     /// skipped; the same name, container and kind (overloads, partials) is listed once. Returns at most
     /// <paramref name="cap"/> candidates; empty for a wanted name shorter than 3 characters.
     /// </summary>
-    // TODO: candidate suggestions skip positional record properties (GetSymbolsWithName omits them); SyntaxTargetResolver.WithPositionalRecordProperties is in Engines.Basic, out of reach from Common
     public static async Task<IReadOnlyList<SymbolCandidate>> FindCandidatesAsync(
         IEnumerable<Project> searchedProjects, string wantedName, string symbolKind = "any", int cap = 3, CancellationToken cancellationToken = default)
     {
