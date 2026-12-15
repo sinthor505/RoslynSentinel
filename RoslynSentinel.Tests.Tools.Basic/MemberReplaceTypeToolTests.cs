@@ -19,6 +19,7 @@ public sealed class MemberReplaceTypeToolTests
     [TestCase(ClassSource, "public class Totals\r\n{\r\n    public int Count() => 3;\r\n}", false)]
     [TestCase(RecordSource, "public record Totals\r\n{\r\n    public int Count() => 3;\r\n}", false)]
     [TestCase(ClassSource, "public class Totals\r\n{\r\n    public int Count() => 3;\r\n}", true)]
+    [Category("MessageTextSubject")]
     public async Task Member_Replace_TypeOmittingAMember_ReportsItInOtherDataAsync(string source, string newMemberSource, bool dryRun)
     {
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));

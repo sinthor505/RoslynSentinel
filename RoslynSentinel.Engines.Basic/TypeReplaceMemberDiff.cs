@@ -139,5 +139,20 @@ internal static class TypeReplaceMemberDiff
         return string.Concat(passing) + type;
     }
 
-    private static string TypeText(TypeSyntax type) => type.NormalizeWhitespace().ToString();
+    private static string TypeText(TypeSyntax type)
+    {
+        // Token texts joined so that layout differences compare equal: a space only after a comma and between two words.
+        var text = new System.Text.StringBuilder();
+        foreach (var token in type.DescendantTokens())
+        {
+            if (text.Length > 0 && token.Text.Length > 0 && (text[^1] == ',' || (char.IsLetterOrDigit(text[^1]) && char.IsLetterOrDigit(token.Text[0]))))
+            {
+                text.Append(' ');
+            }
+
+            text.Append(token.Text);
+        }
+
+        return text.ToString();
+    }
 }
