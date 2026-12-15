@@ -9,7 +9,7 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// The file-candidate lookup (<see cref="DocumentLookup.FindFileCandidates"/>) that feeds the "did you mean" text, and the
-/// candidate overload of <see cref="FileNotFoundMessage.Build"/> (builder path). The missing paths used here sit under a
+/// typed-fact builder <see cref="FileNotFoundMessage.Compose"/>. The missing paths used here sit under a
 /// rooted directory that does not exist, so no disk branch fires; the disk branches are covered by the last tests.
 /// </summary>
 [TestFixture]
@@ -120,105 +120,82 @@ public class FileNotFoundCandidatesTests
         Assert.That(candidates, Has.Count.EqualTo(3));
     }
 
-    // ── FileNotFoundMessage.Build candidate overload (builder path) ───────────
+    private static FileNotFoundHintKey[] Keys(FileNotFoundText result) =>
+        result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key).ToArray();
+
+    private static FileNotFoundHint[] Hints(FileNotFoundText result) => result.Facts.Cast<FileNotFoundHint>().ToArray();
 
     [Test]
-    public void Build_BuilderPath_OneCandidate_NamesPathPrefilledReadFileAndDidYouMean()
+    public void Compose_OneCandidate_CandidateFactCarriesThePathAndNamesItInTheMessage()
     {
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate(OrderPricingFixture.FileName, 1, false)];
 
-        var text = FileNotFoundMessage.Build(MissingPath, candidates, 2);
+        var result = FileNotFoundMessage.Compose(MissingPath, candidates, 2);
 
-        Assert.That(text, Does.Contain(OrderPricingFixture.FileName));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ReadFile", ("filePath", OrderPricingFixture.FileName))));
-        Assert.That(text, Does.Contain("Did you mean"));
-        Assert.That(text, Does.Contain("does not exist in this solution"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
-        Assert.That(text, Does.Not.Contain("tell the user"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(OrderPricingFixture.FileName));
+        Assert.That(result.Message, Does.Contain(OrderPricingFixture.FileName));
+        Assert.That(result.Message, Does.Contain(MissingPath));
     }
 
     [Test]
-    public void Build_BuilderPath_NoCandidatesListingCallable_SaysNoSimilarNameAndListsSolutionItems()
+    public void Compose_NoCandidates_NoSimilarNameFactAndNoListingToolName()
     {
-        var text = FileNotFoundMessage.Build(MissingPath, NoCandidates, 3);
+        var result = FileNotFoundMessage.Compose(MissingPath, NoCandidates, 3);
 
-        Assert.That(text, Does.Contain("No file in the solution has a similar name"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all"))));
-        Assert.That(text, Does.Contain("does not exist in this solution"));
-        Assert.That(text, Does.Not.Contain("CreateFile"), "CreateFile is not offered when no file has a similar name");
-        Assert.That(text, Does.Not.Contain("creates a new file"));
-        Assert.That(text, Does.Contain("may since have been renamed or moved"));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("If your task is to create this file"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(Hints(result)[0].Path, Is.Null);
+        Assert.That(result.Message, Does.Contain("searched 3 project(s)"));
+        Assert.That(result.Message, Does.Not.Contain("ListSolutionItems"));
+        Assert.That(result.Message, Does.Not.Contain("CreateFile"), "CreateFile is not offered when no file has a similar name");
     }
 
     [Test]
-    public void Build_BuilderPath_NoCandidatesListingNotCallable_NamesNoListingTool()
+    public void Compose_CandidatePresentWithDeclaringType_CandidateFactAndDeclaringDataInMessage()
     {
-        var text = FileNotFoundMessage.Build(MissingPath, NoCandidates, 3, name => name != "ListSolutionItems");
-
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
-        Assert.That(text, Does.Contain("No file in the solution has a similar name"));
-        Assert.That(text, Does.Contain("may since have been renamed or moved"));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
-    }
-
-    [Test]
-    public void Build_BuilderPath_CandidatePresentReadFileNotCallable_ListsPathWithoutReadFileCall()
-    {
+        IReadOnlyList<DeclaringTypeFile> declaring = [new DeclaringTypeFile("StandardOrderPricingCalculator", OrderPricingFixture.FileName)];
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate(OrderPricingFixture.FileName, 1, false)];
 
-        var text = FileNotFoundMessage.Build(MissingPath, candidates, 2, name => name != "ReadFile");
+        var result = FileNotFoundMessage.Compose(MissingPath, candidates, 2, declaring);
 
-        Assert.That(text, Does.Contain(OrderPricingFixture.FileName));
-        Assert.That(text, Does.Not.Contain("ReadFile"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
+        Assert.That(result.Message, Does.Contain("StandardOrderPricingCalculator"));
+        Assert.That(result.Message, Does.Contain(OrderPricingFixture.FileName));
     }
 
     [Test]
-    public void Build_BuilderPath_DeclaringTypeSentence_IsPresentWithCandidates()
+    public void Compose_NoCandidatesWithDeclaringType_NoSimilarNameFactAndDeclaringDataInMessage()
     {
-        IReadOnlyList<(string TypeName, string FilePath)> declaring = [("StandardOrderPricingCalculator", OrderPricingFixture.FileName)];
-        IReadOnlyList<FileCandidate> candidates = [new FileCandidate(OrderPricingFixture.FileName, 1, false)];
+        IReadOnlyList<DeclaringTypeFile> declaring = [new DeclaringTypeFile("StandardOrderPricingCalculator", OrderPricingFixture.FileName)];
 
-        var text = FileNotFoundMessage.Build(MissingPath, candidates, 2, declaringTypeFiles: declaring);
+        var result = FileNotFoundMessage.Compose(MissingPath, NoCandidates, 3, declaring);
 
-        Assert.That(text, Does.Contain($"Type 'StandardOrderPricingCalculator' is declared in {OrderPricingFixture.FileName}. "));
-        Assert.That(text, Does.Not.Contain("read that file"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(result.Message, Does.Contain("StandardOrderPricingCalculator"));
+        Assert.That(result.Message, Does.Contain(OrderPricingFixture.FileName));
     }
 
     [Test]
-    public void Build_BuilderPath_DeclaringTypeSentence_IsPresentWithoutCandidates()
-    {
-        IReadOnlyList<(string TypeName, string FilePath)> declaring = [("StandardOrderPricingCalculator", OrderPricingFixture.FileName)];
-
-        var text = FileNotFoundMessage.Build(MissingPath, NoCandidates, 3, declaringTypeFiles: declaring);
-
-        Assert.That(text, Does.Contain($"Type 'StandardOrderPricingCalculator' is declared in {OrderPricingFixture.FileName}. "));
-        Assert.That(text, Does.Not.Contain("read that file"));
-        Assert.That(text, Does.Contain("No file in the solution has a similar name"));
-    }
-
-    [Test]
-    public void Build_BuilderPath_ExistingDirectory_StillSaysDirectory()
+    public void Compose_ExistingDirectory_IsDirectoryFact()
     {
         var directory = Path.Combine(_root, "src");
         Directory.CreateDirectory(directory);
 
-        var text = FileNotFoundMessage.Build(directory, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(directory, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("is a directory"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.IsDirectory }));
+        Assert.That(result.Message, Does.Contain(directory));
     }
 
     [Test]
-    public void Build_BuilderPath_ExistingProjectFile_StillSaysProjectFile()
+    public void Compose_ExistingProjectFile_NoFact()
     {
         var project = Path.Combine(_root, "App.csproj");
         File.WriteAllText(project, "<Project />");
 
-        var text = FileNotFoundMessage.Build(project, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(project, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("is a project/solution file"));
+        Assert.That(result.Facts, Is.Empty);
+        Assert.That(result.Message, Does.Contain(project));
     }
 }

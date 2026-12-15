@@ -128,24 +128,27 @@ public class SpeculativeAdviceTests
     }
 
     [Test]
-    public void FileNotFoundMessage_WithCandidates_KeepsTheRetrySentenceAndHedgeVerbatim()
+    public void FileNotFoundMessage_WithCandidates_CandidateFactCarriesThePath()
     {
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate("OrderPricingCalculator.cs", 1, false)];
 
-        var text = FileNotFoundMessage.Build(MissingPath, candidates, 2);
+        var result = FileNotFoundMessage.Compose(MissingPath, candidates, 2);
 
-        Assert.That(text, Does.EndWith("\nRetry with the exact path of the file you meant. If none of these is the file you meant, it does not exist in this solution."));
-        Assert.That(text, Does.Contain("Did you mean one of these?\n  - OrderPricingCalculator.cs"));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Single().Path, Is.EqualTo("OrderPricingCalculator.cs"));
+        Assert.That(result.Message, Does.Contain("OrderPricingCalculator.cs"));
     }
 
     [Test]
-    public void FileNotFoundMessage_WithoutCandidatesAndNoListingTool_EndsWithTheRenamedOrMovedHedgeVerbatim()
+    public void FileNotFoundMessage_WithoutCandidatesAndNoListingTool_NoSimilarNameFact()
     {
         IReadOnlyList<FileCandidate> noCandidates = [];
 
-        var text = FileNotFoundMessage.Build(MissingPath, noCandidates, 3, name => name != "ListSolutionItems");
+        var result = FileNotFoundMessage.Compose(MissingPath, noCandidates, 3);
 
-        Assert.That(text, Does.EndWith("No file in the solution has a similar name. A file read earlier under this name may since have been renamed or moved."));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(result.Message, Does.Contain(MissingPath));
+        Assert.That(result.Message, Does.Not.Contain("ListSolutionItems"));
     }
 
     [Test]
@@ -256,31 +259,36 @@ public class SpeculativeAdviceTests
     }
 
     [Test]
-    public void FileNotFoundMessage_WithoutCandidates_AfterADeleteOfTheFile_ReplacesTheRenamedOrMovedHedgeWithTheFact()
+    public void FileNotFoundMessage_WithoutCandidates_AfterADeleteOfTheFile_KeepsNoSimilarNameFactAndEditEffectInMessage()
     {
         const string target = @"C:\repo\RoslynSentinel.Common\Foo.cs";
         AttachFileLookup(target, "s1", "s1");
         IReadOnlyList<FileCandidate> noCandidates = [];
 
-        var text = FileNotFoundMessage.Build(target, noCandidates, 3, name => name != "ListSolutionItems");
+        var result = FileNotFoundMessage.Compose(target, noCandidates, 3);
 
-        Assert.That(text, Does.Contain("No file in the solution has a similar name. Call `d41f7a02` (`DeleteFile`, this agent, "));
-        Assert.That(text, Does.EndWith(" ago) deleted `RoslynSentinel.Common/Foo.cs`."));
-        Assert.That(text, Does.Not.Contain("may since have been renamed or moved"));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(result.Message, Does.Contain("d41f7a02"));
+        Assert.That(result.Message, Does.Contain("RoslynSentinel.Common/Foo.cs"));
+        // TODO: SIGNAL-GAP: NoSimilarName carries no field saying the hedge was replaced by a recorded delete; the test keeps the text check below.
+        Assert.That(result.Message, Does.Not.Contain("may since have been renamed or moved"));
         Assert.That(ToolCallContext.Current!.HasEditEffectFact, Is.True);
     }
 
     [Test]
-    public void FileNotFoundMessage_WithCandidates_AfterADeleteOfTheFile_ReplacesTheDoesNotExistHedgeWithTheFact()
+    public void FileNotFoundMessage_WithCandidates_AfterADeleteOfTheFile_CandidateFactAndEditEffectInMessage()
     {
         const string target = @"C:\repo\RoslynSentinel.Common\Foo.cs";
         AttachFileLookup(target, "s1", "s1");
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate("OtherFoo.cs", 1, false)];
 
-        var text = FileNotFoundMessage.Build(target, candidates, 2);
+        var result = FileNotFoundMessage.Compose(target, candidates, 2);
 
-        Assert.That(text, Does.Contain("\nRetry with the exact path of the file you meant. Call `d41f7a02` (`DeleteFile`, this agent, "));
-        Assert.That(text, Does.Not.Contain("it does not exist in this solution"));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
+        Assert.That(result.Facts.Cast<FileNotFoundHint>().Single().Path, Is.EqualTo("OtherFoo.cs"));
+        Assert.That(result.Message, Does.Contain("d41f7a02"));
+        // TODO: SIGNAL-GAP: a Candidate fact does not say the "does not exist" hedge was replaced by a recorded delete; the test keeps the text check below.
+        Assert.That(result.Message, Does.Not.Contain("it does not exist in this solution"));
     }
 
     [Test]

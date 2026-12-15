@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
@@ -366,7 +367,7 @@ public class RenameSymbolRenamesFileTests
             Assert.That(message, Does.Contain("was moved to '").And.Contain("StandardCalc.cs' by an earlier RenameSymbol call in this session"));
             Assert.That(message, Does.Contain("(a rename of the type it declares). The file is now at '"));
             Assert.That(message, Does.Not.Contain("Use the new path"));
-            Assert.That(message, Does.Contain("ReadFile"));
+            Assert.That(read.ErrorData!.Facts, Does.Contain(new FileNotFoundHint(FileNotFoundHintKey.MovedByServer, h.PathOf("StandardCalc.cs"))), "the moved-to path travels as a MovedByServer fact");
             Assert.That(message, Does.Not.Contain("find its current path"), "the hedged wording must not appear when the new path is known");
             Assert.That(message, Does.Not.Contain("Did you mean"));
         }

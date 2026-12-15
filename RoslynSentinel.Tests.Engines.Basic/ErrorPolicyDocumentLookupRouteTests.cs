@@ -2,6 +2,7 @@ using System;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
@@ -46,7 +47,7 @@ public class ErrorPolicyDocumentLookupRouteTests
     }
 
     [Test]
-    public void ToResultError_NotFound_TextIsUnchanged()
+    public void ToResultError_NotFound_CarriesTheNoSimilarNameFact()
     {
         var ctx = new ToolCallContext(null, null, "ReadFile", null, 0);
         ToolCallContext.Set(ctx);
@@ -54,6 +55,7 @@ public class ErrorPolicyDocumentLookupRouteTests
 
         var error = result.ToResultError();
 
-        Assert.That(error.Message, Is.EqualTo(result.Describe()));
+        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 }

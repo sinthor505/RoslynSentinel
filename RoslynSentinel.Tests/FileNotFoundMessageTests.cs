@@ -7,9 +7,10 @@ using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Tests;
 
 /// <summary>
-/// One test per branch of <see cref="FileNotFoundMessage.Build"/>: directory, project file, file on disk outside the
+/// One test per branch of <see cref="FileNotFoundMessage.Compose"/>: directory, project file, file on disk outside the
 /// loaded solution (with and without a LoadSolution target above it), loaded same-name candidates, nothing at all
-/// (ListSolutionItems callable or not), and a non-rooted path that skips the disk checks.
+/// (current workspace or not), and a non-rooted path that skips the disk checks. Each test asserts the typed facts
+/// (the next steps) and the diagnosis data (paths, project count), not the sentence wording.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -43,107 +44,108 @@ public class FileNotFoundMessageTests
         return path;
     }
 
+    private static FileNotFoundHintKey[] Keys(FileNotFoundText result) =>
+        result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key).ToArray();
+
+    private static FileNotFoundHint[] Hints(FileNotFoundText result) => result.Facts.Cast<FileNotFoundHint>().ToArray();
+
+    // Composes the no-candidate text with the ambient ToolCallContext carrying the given WorkspaceCurrent (null = no context at all). The slot is
+    // an AsyncLocal that other tests may set, so it is always cleared afterwards.
+    private FileNotFoundText ComposeNoCandidates(bool? workspaceCurrent, IReadOnlyList<DeclaringTypeFile>? declaringTypeFiles = null)
+    {
+        var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
+        try
+        {
+            ToolCallContext.Set(workspaceCurrent is null
+                ? null
+                : new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = _root });
+            return FileNotFoundMessage.Compose(missing, NoCandidates, 3, declaringTypeFiles);
+        }
+        finally
+        {
+            ToolCallContext.Set(null);
+        }
+    }
+
     [Test]
-    public void Build_DirectoryPassed_SaysDirectoryAndOffersListing()
+    public void Compose_DirectoryPassed_IsDirectoryFactOnly()
     {
         var directory = Path.Combine(_root, "src");
         Directory.CreateDirectory(directory);
 
-        var text = FileNotFoundMessage.Build(directory, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(directory, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("is a directory, not a file"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all"))));
-        Assert.That(text, Does.Not.Contain("was not found anywhere"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.IsDirectory }));
+        Assert.That(Hints(result)[0].Path, Is.Null);
+        Assert.That(result.Message, Does.Contain(directory));
     }
 
     [Test]
-    public void Build_DirectoryPassedAndListingNotCallable_NamesNoListingTool()
-    {
-        var directory = Path.Combine(_root, "src");
-        Directory.CreateDirectory(directory);
-
-        var text = FileNotFoundMessage.Build(directory, NoCandidates, 2, name => name == "ReadFile");
-
-        Assert.That(text, Does.Contain("is a directory, not a file"));
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
-    }
-
-    [Test]
-    public void Build_ProjectFilePassed_SaysProjectFileNotSourceDocument()
+    public void Compose_ProjectFilePassed_NoFact()
     {
         var project = MakeFile("App", "App.csproj");
 
-        var text = FileNotFoundMessage.Build(project, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(project, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("is a project/solution file, not a source document"));
-        Assert.That(text, Does.Not.Contain("outside the loaded solution"));
+        Assert.That(result.Facts, Is.Empty);
+        Assert.That(result.Message, Does.Contain(project));
     }
 
     [Test]
-    public void Build_FileOutsideSolutionWithSolutionFileAbove_NamesSolutionAsLoadTarget()
+    public void Compose_FileOutsideSolutionWithSolutionFileAbove_OutsideSolutionFactNamesSolution()
     {
         MakeFile("Sol", "A.csproj"); // a .csproj beside the .slnx must lose to the solution file
         var solution = MakeFile("Sol", "B.slnx");
         var source = MakeFile("Sol", "src", "Thing.cs");
 
-        var text = FileNotFoundMessage.Build(source, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(source, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("exists on disk but is outside the loaded solution"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("LoadSolution", ("solutionPath", solution))));
-        Assert.That(text, Does.Contain("replaces the currently loaded solution"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.OutsideSolution }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(solution));
+        Assert.That(result.Message, Does.Contain(source));
     }
 
     [Test]
-    public void Build_FileOutsideSolutionWithOnlyCsprojAbove_NamesTheProject()
+    public void Compose_FileOutsideSolutionWithOnlyCsprojAbove_OutsideSolutionFactNamesTheProject()
     {
         var project = MakeFile("Proj", "Proj.csproj");
         var source = MakeFile("Proj", "sub", "Thing.cs");
 
-        var text = FileNotFoundMessage.Build(source, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(source, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("outside the loaded solution"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("LoadSolution", ("solutionPath", project))));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.OutsideSolution }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(project));
     }
 
     [Test]
-    public void Build_FileOutsideSolutionWithNothingAbove_StillSaysOutsideTheSolution()
+    public void Compose_FileOutsideSolutionWithNothingAbove_NoDirectoryOrNoMatchFact()
     {
-        // The temp folder has no project above it, but the walk-up may reach real ancestors, so only the common sentence is asserted.
+        // The temp folder has no project above it, but the walk-up may reach real ancestors, so only the set of possible keys is asserted:
+        // no target means no fact at all, a target means OutsideSolution.
         var source = MakeFile("Lonely", "Thing.cs");
 
-        var text = FileNotFoundMessage.Build(source, NoCandidates, 2);
+        var result = FileNotFoundMessage.Compose(source, NoCandidates, 2);
 
-        Assert.That(text, Does.Contain("outside the loaded solution"));
-        Assert.That(text, Does.Not.Contain("was not found anywhere"));
+        Assert.That(Keys(result), Is.SubsetOf(new[] { FileNotFoundHintKey.OutsideSolution }));
+        Assert.That(result.Message, Does.Contain(source));
     }
 
     [Test]
-    public void Build_FileOutsideSolutionAndLoadSolutionNotCallable_OmitsTheLoadCall()
+    public void Compose_FileOutsideSolutionWithSameNameCandidate_OutsideSolutionFactAndCandidatePathInMessage()
     {
-        MakeFile("Sol", "B.sln");
-        var source = MakeFile("Sol", "Thing.cs");
-
-        var text = FileNotFoundMessage.Build(source, NoCandidates, 2, name => name == "ReadFile");
-
-        Assert.That(text, Does.Contain("outside the loaded solution"));
-        Assert.That(text, Does.Not.Contain("LoadSolution"));
-    }
-
-    [Test]
-    public void Build_FileOutsideSolutionWithSameNameCandidate_AppendsTheCandidateList()
-    {
-        MakeFile("Sol", "B.sln");
+        var solution = MakeFile("Sol", "B.sln");
         var source = MakeFile("Sol", "Thing.cs");
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate(@"C:\loaded\src\Thing.cs", 0, true)];
 
-        var text = FileNotFoundMessage.Build(source, candidates, 2);
+        var result = FileNotFoundMessage.Compose(source, candidates, 2);
 
-        Assert.That(text, Does.Contain("outside the loaded solution"));
-        Assert.That(text, Does.Contain(@"  - C:\loaded\src\Thing.cs"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.OutsideSolution }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(solution));
+        Assert.That(result.Message, Does.Contain(@"C:\loaded\src\Thing.cs"));
     }
 
     [Test]
-    public void Build_MissingFileWithCandidates_UsesTheDifferentPathWording()
+    public void Compose_MissingFileWithCandidates_OneCandidateFactPerCandidate()
     {
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         IReadOnlyList<FileCandidate> candidates =
@@ -152,105 +154,57 @@ public class FileNotFoundMessageTests
             new FileCandidate(@"C:\loaded\b\Thing.cs", 0, true),
         ];
 
-        var text = FileNotFoundMessage.Build(missing, candidates, 3);
+        var result = FileNotFoundMessage.Compose(missing, candidates, 3);
 
-        Assert.That(text, Does.Contain($"File '{missing}' was not found in the loaded solution (searched 3 project(s)"));
-        Assert.That(text, Does.Contain("A file with the same name exists at a different path. Did you mean one of these?"));
-        Assert.That(text, Does.Contain("  - " + @"C:\loaded\a\Thing.cs" + " -> " + ToolCallHint.Call("ReadFile", ("filePath", @"C:\loaded\a\Thing.cs"))));
-        Assert.That(text, Does.Contain("  - " + @"C:\loaded\b\Thing.cs" + " -> " + ToolCallHint.Call("ReadFile", ("filePath", @"C:\loaded\b\Thing.cs"))));
-        Assert.That(text, Does.Contain("Retry with the exact path of the file you meant."));
-        Assert.That(text, Does.Contain("it does not exist in this solution."));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate, FileNotFoundHintKey.Candidate }));
+        Assert.That(Hints(result).Select(h => h.Path), Is.EqualTo(new[] { @"C:\loaded\a\Thing.cs", @"C:\loaded\b\Thing.cs" }));
+        Assert.That(result.Message, Does.Contain(missing));
+        Assert.That(result.Message, Does.Contain("searched 3 project(s)"));
+        Assert.That(result.Message, Does.Contain(@"C:\loaded\a\Thing.cs"));
+        Assert.That(result.Message, Does.Contain(@"C:\loaded\b\Thing.cs"));
+        Assert.That(result.Message, Does.Not.Contain("tell the user"));
+        Assert.That(result.Message, Does.Not.Contain("You MUST"));
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesListingCallable_OffersListSolutionItems()
+    public void Compose_MissingFileNoCandidates_NoSimilarNameFactAndNoRetiredListingTool()
     {
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
 
-        var text = FileNotFoundMessage.Build(missing, NoCandidates, 3, name => name == "ListSolutionItems");
+        var result = FileNotFoundMessage.Compose(missing, NoCandidates, 3);
 
-        Assert.That(text, Does.Contain("was not found in the loaded solution (searched 3 project(s) by exact path"));
-        Assert.That(text, Does.Contain("No file in the solution has a similar name"));
-        Assert.That(text, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all")) + " lists every file in the solution."));
-        Assert.That(text, Does.Contain("A file not in that list does not exist in this solution."));
-        Assert.That(text, Does.Contain("may since have been renamed or moved"));
-        Assert.That(text, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text");
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(Hints(result)[0].Path, Is.Null);
+        Assert.That(result.Message, Does.Contain(missing));
+        Assert.That(result.Message, Does.Contain("searched 3 project(s)"));
+        Assert.That(result.Message, Does.Not.Contain("ListSolutionItems"), "the listing call travels as data, never as text");
+        Assert.That(result.Message, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text");
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesListingNotCallable_NamesNoListingTool()
+    public void Compose_CurrentWorkspaceNoCandidates_NoFactAndSearchDataInMessage()
     {
-        var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
+        var result = ComposeNoCandidates(workspaceCurrent: true);
 
-        var text = FileNotFoundMessage.Build(missing, NoCandidates, 3, name => name is "ReadFile" or "GetLargeResult");
-
-        Assert.That(text, Does.Contain("was not found in the loaded solution"));
-        Assert.That(text, Does.Contain("No file in the solution has a similar name"));
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
-        Assert.That(text, Does.Contain("may since have been renamed or moved"));
-        Assert.That(text, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text");
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Not.Contain("You MUST"));
-    }
-
-    // Builds the no-candidate text with the ambient ToolCallContext carrying the given WorkspaceCurrent (null = no context at all). The slot is
-    // an AsyncLocal that other tests may set, so it is always cleared afterwards.
-    private string BuildNoCandidateText(bool? workspaceCurrent, Func<string, bool>? isCallable)
-    {
-        var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
-        try
-        {
-            ToolCallContext.Set(workspaceCurrent is null
-                ? null
-                : new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = workspaceCurrent, SolutionRoot = _root });
-            return FileNotFoundMessage.Build(missing, NoCandidates, 3, isCallable);
-        }
-        finally
-        {
-            ToolCallContext.Set(null);
-        }
+        Assert.That(result.Facts, Is.Empty);
+        Assert.That(result.Message, Does.Contain(Path.Combine("NoSuchDir", "Thing.cs")));
+        Assert.That(result.Message, Does.Contain("3 project(s)"));
+        Assert.That(result.Message, Does.Not.Contain(_root), "the requested path is shown solution-relative");
+        Assert.That(result.Message, Does.Not.Contain("ListSolutionItems"));
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesWorkspaceCurrent_LeadsWithTheWellFormedFactAndKeepsSearchFacts()
+    public void Compose_CurrentWorkspaceNoCandidatesWithDeclaringType_NoFactAndDeclaringDataInMessage()
     {
-        var text = BuildNoCandidateText(workspaceCurrent: true, name => name == "ListSolutionItems");
-        var relative = Path.Combine("NoSuchDir", "Thing.cs");
+        var result = ComposeNoCandidates(workspaceCurrent: true, [new DeclaringTypeFile("Thing", "Core/Other.cs")]);
 
-        Assert.That(text, Does.StartWith($"Your tool call and file path were well-formed, but file `{relative}` does not exist in the solution. "));
-        Assert.That(text, Does.EndWith("Searched 3 project(s) by exact path, bare file name and similar file name; path comparison ignores case, so casing is not the cause; no file in the solution has a similar name."));
-        Assert.That(text, Does.Not.Contain(_root), "the requested path is shown solution-relative");
-        Assert.That(text, Does.Not.Contain("renamed or moved"));
-        Assert.That(text, Does.Not.Contain("ListSolutionItems"));
-        Assert.That(text, Does.Not.Contain("lists every file"));
-        Assert.That(text, Does.Not.Contain("No file with this name or a similar name exists in this solution."));
-        Assert.That(text, Does.Not.Contain("was not found in the loaded solution"));
+        Assert.That(result.Facts, Is.Empty);
+        Assert.That(result.Message, Does.Contain("Thing"));
+        Assert.That(result.Message, Does.Contain("Core/Other.cs"));
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesWorkspaceCurrentWithDeclaringType_PutsTheDeclaringSentenceAfterTheLead()
-    {
-        var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
-        try
-        {
-            ToolCallContext.Set(new ToolCallContext(null, null, "ReadFile", null, 0) { WorkspaceCurrent = true, SolutionRoot = _root });
-            var text = FileNotFoundMessage.Build(missing, NoCandidates, 3, declaringTypeFiles: [("Thing", "Core/Other.cs")]);
-
-            Assert.That(text, Does.StartWith("Your tool call and file path were well-formed, but file `"));
-            Assert.That(text, Does.Contain("does not exist in the solution. Type 'Thing' is declared in Core/Other.cs. Searched 3 project(s)"));
-        }
-        finally
-        {
-            ToolCallContext.Set(null);
-        }
-    }
-
-    [Test]
-    public void Build_MissingFileNoCandidatesWorkspaceCurrentWithRecordedFileDelete_KeepsTheEditEffectFact()
+    public void Compose_CurrentWorkspaceNoCandidatesWithRecordedFileDelete_KeepsTheEditEffectInMessage()
     {
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
         var index = new EditEffectIndex();
@@ -268,12 +222,11 @@ public class FileNotFoundMessageTests
                 WorkspaceCurrent = true,
                 SolutionRoot = _root,
             });
-            var text = FileNotFoundMessage.Build(missing, NoCandidates, 3);
+            var result = FileNotFoundMessage.Compose(missing, NoCandidates, 3);
 
-            Assert.That(text, Does.StartWith("Your tool call and file path were well-formed, but file `"));
-            Assert.That(text, Does.Contain("no file in the solution has a similar name. Call `d41f7a02` (`DeleteFile`, this agent, "));
-            Assert.That(text, Does.EndWith(" ago) deleted `NoSuchDir/Thing.cs`."));
-            Assert.That(text, Does.Not.Contain("renamed or moved"));
+            Assert.That(result.Facts, Is.Empty);
+            Assert.That(result.Message, Does.Contain("d41f7a02"));
+            Assert.That(result.Message, Does.Contain("NoSuchDir/Thing.cs"));
             Assert.That(ToolCallContext.Current!.HasEditEffectFact, Is.True);
         }
         finally
@@ -283,43 +236,37 @@ public class FileNotFoundMessageTests
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesWorkspaceStale_TextEqualsUnknownStateText()
+    public void Compose_NotCurrentWorkspaceNoCandidates_SameMessageAsUnknownState()
     {
-        var stale = BuildNoCandidateText(workspaceCurrent: false, name => name == "ListSolutionItems");
-        var unknown = BuildNoCandidateText(workspaceCurrent: null, name => name == "ListSolutionItems");
+        var stale = ComposeNoCandidates(workspaceCurrent: false);
+        var unknown = ComposeNoCandidates(workspaceCurrent: null);
 
-        Assert.That(stale, Is.EqualTo(unknown));
-        Assert.That(stale, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all")) + " lists every file in the solution."));
-        Assert.That(stale, Does.Contain("A file not in that list does not exist in this solution."));
+        Assert.That(stale.Message, Is.EqualTo(unknown.Message));
+        Assert.That(Keys(stale), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(Keys(unknown), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
     }
 
     [Test]
-    public void Build_MissingFileNoCandidatesListingNotCallable_OnlyTheCurrentWorkspaceTextDiffers()
+    public void Compose_CurrentWorkspaceNoCandidates_FactsDifferFromUnknownStateOnlyInMessage()
     {
-        var current = BuildNoCandidateText(workspaceCurrent: true, name => name is "ReadFile" or "GetLargeResult");
-        var stale = BuildNoCandidateText(workspaceCurrent: false, name => name is "ReadFile" or "GetLargeResult");
-        var unknown = BuildNoCandidateText(workspaceCurrent: null, name => name is "ReadFile" or "GetLargeResult");
+        var current = ComposeNoCandidates(workspaceCurrent: true);
+        var unknown = ComposeNoCandidates(workspaceCurrent: null);
 
-        Assert.That(current, Is.Not.EqualTo(unknown));
-        Assert.That(current, Does.StartWith("Your tool call and file path were well-formed"));
-        Assert.That(unknown, Does.StartWith("File '"));
-        Assert.That(unknown, Does.EndWith("may since have been renamed or moved."));
-        Assert.That(stale, Is.EqualTo(unknown));
-        Assert.That(unknown, Does.Not.Contain("ListSolutionItems"));
-        Assert.That(current, Does.Not.Contain("ListSolutionItems"));
+        Assert.That(current.Message, Is.Not.EqualTo(unknown.Message));
+        Assert.That(current.Facts, Is.Empty);
+        Assert.That(Keys(unknown), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
     }
 
     [Test]
-    public void Build_NonRootedPath_SkipsTheDiskBranches()
+    public void Compose_NonRootedPath_SkipsTheDiskBranches()
     {
-        // "." and ".." exist relative to any working directory; a non-rooted path must not be probed, so they are reported as not found
+        // "." and ".." exist relative to any working directory; a non-rooted path must not be probed, so they get the no-match fact
         // (the process working directory is deliberately left alone: tests run in parallel).
         foreach (var relative in new[] { ".", ".." })
         {
-            var text = FileNotFoundMessage.Build(relative, NoCandidates, 1, _ => true);
+            var result = FileNotFoundMessage.Compose(relative, NoCandidates, 1);
 
-            Assert.That(text, Does.Contain("was not found in the loaded solution"), relative);
-            Assert.That(text, Does.Not.Contain("is a directory"), relative);
+            Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }), relative);
         }
     }
 }

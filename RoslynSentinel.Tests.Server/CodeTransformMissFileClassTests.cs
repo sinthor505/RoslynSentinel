@@ -8,6 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
@@ -79,12 +82,13 @@ public class CodeTransformMissFileClassTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertFileCandidate(string message)
+    private static void AssertFileCandidate(ResultError? error, string candidatePath)
     {
+        var message = error?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
         Assert.That(message, Does.Contain("Did you mean one of these?"));
         Assert.That(message, Does.Contain("Calc.cs"));
-        Assert.That(message, Does.Contain("ReadFile"));
+        Assert.That(error?.Facts, Is.EqualTo(new IEngineHint[] { new FileNotFoundHint(FileNotFoundHintKey.Candidate, candidatePath) }));
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -105,7 +109,7 @@ public class CodeTransformMissFileClassTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertFileCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertFileCandidate(result.ErrorData, path);
     }
 
     [Test]
@@ -129,7 +133,7 @@ public class CodeTransformMissFileClassTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertFileCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertFileCandidate(result.ErrorData, path);
     }
 
     [Test]

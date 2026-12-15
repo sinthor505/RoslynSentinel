@@ -2,7 +2,6 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.ToolVocabulary;
-using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
@@ -12,8 +11,8 @@ namespace RoslynSentinel.Tests.Tools.Basic;
 /// <summary>
 /// Consumer-path proof for plan_not_found_error_orientation Step 3c. Each file-consuming tool, called with a misspelt
 /// file (NEAR: OrderPricingCalculater.cs, one edit from a loaded file) or a file that does not exist (NONE:
-/// ShippingLabelPrinter.cs), must return the new FileNotFoundMessage text: the candidate text with a prefilled ReadFile
-/// call for NEAR, and "No file in the solution has a similar name" with a ListSolutionItems offer for NONE. Every test
+/// ShippingLabelPrinter.cs), must return the FileNotFoundMessage text and its facts: a Candidate fact (the file NEAR meant),
+/// and a NoSimilarName fact for NONE, which Rendering turns into hints. Every test
 /// calls the real tool entry point; none calls the builder directly.
 /// </summary>
 [TestFixture]
@@ -61,22 +60,27 @@ public class FileNotFoundConsumerPathTests
     [TearDown]
     public void TearDown() => _workspaceManager?.Dispose();
 
-    // The NEAR text: the real path of the file the misspelling meant, with a prefilled ReadFile call, and no order to list.
-    private static void AssertCandidateText(string? message)
+    // The NEAR text: one Candidate fact names the file the misspelling meant, and the message still names its path.
+    private static void AssertCandidateText(ResultError error, string code)
     {
+        var message = error.Message;
+        var candidates = error.Facts.OfType<FileNotFoundHint>().Where(hint => hint.Key == FileNotFoundHintKey.Candidate).Select(hint => hint.Path).ToArray();
         Assert.That(message, Does.Contain(OrderPricingFixture.FileName), "the real path of the file the misspelling meant is named");
-        Assert.That(message, Does.Contain(ToolCallHint.Call("ReadFile", ("filePath", OrderPricingFixture.FileName))), "the candidate carries a prefilled ReadFile call");
-        Assert.That(message, Does.Contain("does not exist in this solution"));
+        Assert.That(candidates, Does.Contain(OrderPricingFixture.FileName), "a Candidate fact names the file the misspelling meant");
+        Assert.That(error.ErrorCode, Is.EqualTo(code));
         Assert.That(message, Does.Not.Contain("tell the user"));
         Assert.That(message, Does.Not.Contain("You MUST"));
     }
 
-    // The NONE text: says no similar name exists, offers the listing (not CreateFile), and states the facts about a file that is not in the solution.
-    private static void AssertNoCandidateText(string? message)
+    // The NONE text: a NoSimilarName fact says no similar name exists, the message does not offer to create the file, and no Candidate fact is set.
+    private static void AssertNoCandidateText(ResultError error, string code)
     {
+        var message = error.Message;
+        var candidates = error.Facts.OfType<FileNotFoundHint>().Where(hint => hint.Key == FileNotFoundHintKey.Candidate).Select(hint => hint.Path).ToArray();
         Assert.That(message, Does.Contain("No file in the solution has a similar name"));
-        Assert.That(message, Does.Contain(ToolCallHint.Call("ListSolutionItems", ("kind", "all"))), "the listing is offered as a prefilled call");
-        Assert.That(message, Does.Contain("does not exist in this solution"));
+        Assert.That(error.Facts, Does.Contain(new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName)), "the listing is a NoSimilarName fact");
+        Assert.That(candidates, Is.Empty, "no Candidate fact when nothing is similar");
+        Assert.That(error.ErrorCode, Is.EqualTo(code));
         Assert.That(message, Does.Contain("may since have been renamed or moved"));
         Assert.That(message, Does.Not.Contain("CreateFile"), "the no-candidate text does not offer to create the file");
         Assert.That(message, Does.Not.Contain("tell the user"));
@@ -92,7 +96,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData?.Message);
+        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
     }
 
     [Test]
@@ -101,7 +105,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData?.Message);
+        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
     }
 
     // ReadFile of a missing absolute path in a folder of the solution, with the workspace current (plan_error_policy_pointer Step 11g arm I: the folder list is always on). The symbol switch is forced per async flow to prove it does not matter; the ambient context is cleared in the finally.
@@ -149,7 +153,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData?.Message);
+        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
     }
 
     [Test]
@@ -158,7 +162,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData?.Message);
+        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
     }
 
     // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditService.ReplaceSnippet) ----
@@ -175,7 +179,7 @@ public class FileNotFoundConsumerPathTests
             newContent: "CalcDiscount");
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData?.Message);
+        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 
     [Test]
@@ -189,7 +193,7 @@ public class FileNotFoundConsumerPathTests
             newContent: "Cost");
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData?.Message);
+        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 
     // ---- ReplaceSnippet batch (batchEdits path in WorkspaceFileEditService.ReplaceSnippetBatch) ----
@@ -203,7 +207,7 @@ public class FileNotFoundConsumerPathTests
             batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData?.Message);
+        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 
     [Test]
@@ -215,7 +219,7 @@ public class FileNotFoundConsumerPathTests
             batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData?.Message);
+        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 
     // ---- Member (MemberRefactoringEngine.AddMemberAsync, DocumentLookup.RequireDocument at MemberRefactoringEngine.cs:2434) ----
@@ -231,7 +235,7 @@ public class FileNotFoundConsumerPathTests
             newMemberSource: "public void Noop() { }");
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData?.Message);
+        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 
     [Test]
@@ -245,6 +249,6 @@ public class FileNotFoundConsumerPathTests
             newMemberSource: "public void Noop() { }");
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData?.Message);
+        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
     }
 }

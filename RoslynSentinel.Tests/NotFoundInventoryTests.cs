@@ -53,7 +53,7 @@ public class NotFoundInventoryTests
     private string BuildFileText(string missing, IReadOnlyList<string>? folderFileNames, bool? workspaceCurrent = true)
     {
         SetContext(workspaceCurrent, _root);
-        return FileNotFoundMessage.Build(missing, NoCandidates, 3, folderFileNames: folderFileNames);
+        return FileNotFoundMessage.Compose(missing, NoCandidates, 3, folderFileNames: folderFileNames).Message;
     }
 
     private static string InventoryFolder(params string[] parts) => $"`{Path.Combine(parts)}{Path.DirectorySeparatorChar}`";

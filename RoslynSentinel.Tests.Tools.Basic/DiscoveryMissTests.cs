@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
@@ -43,7 +45,18 @@ public sealed class DiscoveryMissTests
         return new SymbolRelationshipTools(Support.Basic.TestTools.Create<SymbolRelationshipService>(workspace.Manager));
     }
 
-    // Runs one refused call: a NotFound error and the file untouched. Returns the error text.
+    // Runs one refused call: a NotFound error and the file untouched. Returns the error, for its facts and message.
+    private static async Task<ResultError> RunMissErrorAsync(Func<InMemoryWorkspace, Task<ResultError?>> call)
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var before = workspace.ReadText(FileName);
+        var error = await call(workspace);
+        Assert.That(error, Is.Not.Null, "the call must be refused");
+        Assert.That(error!.ErrorCode, Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
+        return error;
+    }
+
     private static async Task<string> RunMissAsync(Func<InMemoryWorkspace, Task<(bool IsError, string? Code, string? Message)>> call)
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
@@ -91,16 +104,16 @@ public sealed class DiscoveryMissTests
     [Category("DiscoveryEngine")]
     public async Task GetBestInsertionPoint_MisspeltFile_OffersTheNearFileAsync()
     {
-        var message = await RunMissAsync(async w =>
+        var error = await RunMissErrorAsync(async w =>
         {
             var r = await RelationshipTools(w).GetBestInsertionPointTool(reason: "test message", w.PathOf("Calcs.cs"), "OrderPricingCalculator", InsertionMemberKind.method);
-            return (r.IsError, r.ErrorData?.ErrorCode.ToString(), r.ErrorData?.Message);
+            return r.ErrorData;
         });
-        Assert.That(message, Does.Contain("was not found in the loaded solution"));
-        Assert.That(message, Does.Contain("Did you mean one of these?"));
-        Assert.That(message, Does.Contain("Calc.cs"));
-        Assert.That(message, Does.Contain("ReadFile"));
-        AssertFactsAndOptionsOnly(message);
+        Assert.That(error.Message, Does.Contain("was not found in the loaded solution"));
+        Assert.That(error.Message, Does.Contain("Did you mean one of these?"));
+        Assert.That(error.Message, Does.Contain("Calc.cs"));
+        Assert.That(error.Facts.OfType<FileNotFoundHint>().Where(hint => hint.Key == FileNotFoundHintKey.Candidate).Select(hint => Path.GetFileName(hint.Path)), Is.EqualTo(new[] { FileName }), "the near file travels as a Candidate fact");
+        AssertFactsAndOptionsOnly(error.Message);
     }
 
     [Test]

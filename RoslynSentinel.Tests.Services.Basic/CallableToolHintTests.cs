@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -11,9 +12,9 @@ using RoslynSentinel.Services.Basic.Navigation;
 namespace RoslynSentinel.Tests.Services.Basic;
 
 /// <summary>
-/// FileNotFound and orientation-breaker text must not tell a model to call a tool the server does not serve to it
-/// (the claude-lean surface hides ListSolutionItems and ListAll). Each builder takes an optional "is this tool callable"
-/// delegate: null keeps the full-surface text, a restricted one drops the tool name, a permissive one keeps it.
+/// Orientation-breaker text must not tell a model to call a tool the server does not serve to it (the claude-lean surface
+/// hides ListSolutionItems and ListAll); its builder takes an optional "is this tool callable" delegate. File-miss text names
+/// no tool any more: its next steps travel as typed facts (FileNotFoundHint), so the callable check is not tested here.
 /// </summary>
 [TestFixture]
 [Category("WorkspaceTools")] // sentinel:auto-category
@@ -75,107 +76,42 @@ public class CallableToolHintTests
         Assert.That(noClasses.IsCallable("ReadFile"), Is.False, "name allowed but no declaring class is active");
     }
 
-    // ---- DocumentLookup.Describe ----
-
     [Test]
-    public void DocumentLookupDescribe_OnlyReadFileAndPagingCallable_NamesNoListingTool()
-    {
-        var text = NotFoundWithoutCandidates().Describe(OnlyReadAndPage);
-
-        AssertNamesNoListingTool(text);
-        Assert.That(text, Does.Not.Contain("You MUST call"));
-        Assert.That(text, Does.Not.Contain("tell the user"));
-        Assert.That(text, Does.Contain("may since have been renamed or moved"));
-    }
-
-    [Test]
-    public void DocumentLookupDescribe_DefaultAndFullSurface_OffersListSolutionItems()
+    public void DocumentLookupDescribeWithFacts_NoCandidates_CarriesTheNoSimilarNameFact()
     {
         var lookup = NotFoundWithoutCandidates();
 
-        var unchanged = lookup.Describe();
-        Assert.That(unchanged, Does.Contain("ListSolutionItems("), "null = every tool callable: the listing is offered");
-        Assert.That(unchanged, Does.Contain(" lists every file in the solution."));
-        Assert.That(unchanged, Does.Not.Contain("You MUST"));
-        Assert.That(unchanged, Does.Not.Contain("tell the user"));
-        Assert.That(unchanged, Does.Contain("does not exist in this solution"));
-        Assert.That(lookup.Describe(Everything), Is.EqualTo(unchanged), "a permissive delegate gives the same text as none");
-        Assert.That(lookup.Message, Is.EqualTo(unchanged), "the Message property keeps the default text");
+        var result = lookup.DescribeWithFacts();
+
+        Assert.That(result.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
+        Assert.That(lookup.Describe(), Is.EqualTo(result.Message), "Describe is the message of DescribeWithFacts");
     }
 
     [Test]
-    public void DocumentLookupToResultError_PassesTheCheckThrough()
+    public void DocumentLookupToResultError_CarriesTheNoSimilarNameFact()
     {
-        var error = NotFoundWithoutCandidates().ToResultError(OnlyReadAndPage);
+        var error = NotFoundWithoutCandidates().ToResultError();
 
         Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNamesNoListingTool(error.Message);
-    }
-
-    // ---- WorkspaceReadNavigationService.BuildFileNotFoundError (GetMethodSource / GetFileOutline) ----
-
-    [Test]
-    public void ReadNavigationFileNotFound_OnlyReadFileAndPagingCallable_NamesNoListingTool()
-    {
-        var error = WorkspaceReadNavigationService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
-
-        Assert.That(error.ErrorCode, Is.EqualTo("FileNotFound"));
-        AssertNamesNoListingTool(error.Message);
-        Assert.That(error.Message, Does.Not.Contain("You MUST call"));
-        Assert.That(error.Message, Does.Not.Contain("tell the user"));
-        Assert.That(error.Message, Does.Contain("may since have been renamed or moved"));
+        Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
     [Test]
-    public void ReadNavigationFileNotFound_DefaultAndListSolutionItemsCallable_OffersListSolutionItems()
+    public void ReadNavigationFileNotFound_NoSimilarName_CarriesTheFact()
     {
-        var solution = SolutionWithoutTheRequestedFile();
+        var error = WorkspaceReadNavigationService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs");
 
-        var unchanged = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
-        Assert.That(unchanged.Message, Does.Contain("ListSolutionItems("));
-        Assert.That(unchanged.Message, Does.Contain(" lists every file in the solution."));
-        Assert.That(unchanged.Message, Does.Not.Contain("You MUST"));
-        Assert.That(unchanged.Message, Does.Not.Contain("tell the user"));
-        Assert.That(unchanged.Message, Does.Contain("does not exist in this solution"));
-
-        Assert.That(unchanged.Message, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text, even with every tool callable");
-        Assert.That(unchanged.Message, Does.Contain("may since have been renamed or moved"));
-
-        var onlyListing = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs", name => name == "ListSolutionItems");
-        Assert.That(onlyListing.Message, Does.Contain("ListSolutionItems("));
-        Assert.That(onlyListing.Message, Does.Not.Contain("CreateFile"), "CreateFile is never offered in the no-candidate text");
-        Assert.That(onlyListing.Message, Does.Contain("may since have been renamed or moved"));
-    }
-
-    // ---- WorkspaceFileEditService.BuildFileNotFoundError (ReadFile) ----
-
-    [Test]
-    public void ReadFileNotFound_OnlyReadFileAndPagingCallable_NamesNoListingTool()
-    {
-        var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs", OnlyReadAndPage);
-
-        Assert.That(error.ErrorCode, Is.EqualTo("FileNotFound"));
-        AssertNamesNoListingTool(error.Message);
-        Assert.That(error.Message, Does.Not.Contain("You MUST call"));
-        Assert.That(error.Message, Does.Not.Contain("tell the user"));
-        Assert.That(error.Message, Does.Contain("may since have been renamed or moved"));
+        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FileNotFound));
+        Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
     [Test]
-    public void ReadFileNotFound_DefaultAndListSolutionItemsCallable_OffersListSolutionItems()
+    public void ReadFileNotFound_NoSimilarName_CarriesTheFact()
     {
-        var solution = SolutionWithoutTheRequestedFile();
+        var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs");
 
-        var unchanged = WorkspaceFileEditService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs");
-        Assert.That(unchanged.Message, Does.Contain("ListSolutionItems("));
-        Assert.That(unchanged.Message, Does.Contain(" lists every file in the solution."));
-        Assert.That(unchanged.Message, Does.Not.Contain("You MUST"));
-        Assert.That(unchanged.Message, Does.Not.Contain("tell the user"));
-        Assert.That(unchanged.Message, Does.Contain("does not exist in this solution"));
-
-        var viaSurface = WorkspaceFileEditService.BuildFileNotFoundError(solution, "C:\\x\\Missing.cs",
-            Surface(null, "WorkspaceTools").IsCallable);
-        Assert.That(viaSurface.Message, Is.EqualTo(unchanged.Message), "a real surface where ListSolutionItems is callable keeps the sentence");
+        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FileNotFound));
+        Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
     // ---- OrientationCircuitBreaker.StateMessage ----

@@ -11,8 +11,8 @@ namespace RoslynSentinel.Tests;
 
 /// <summary>
 /// <see cref="FileMoveMemory"/> (record, chain, case, clear) and the moved-path branch of the candidate overload of
-/// <see cref="FileNotFoundMessage.Build"/> (root-cause fix 4, eval run 20261112-151531-550 T8-T12). The pins at the end hold the text of
-/// every other branch exactly as it was: another session compares that text in an A/B baseline.
+/// <see cref="FileNotFoundMessage.Compose"/> (root-cause fix 4, eval run 20261112-151531-550 T8-T12). The tests at the end pin the
+/// typed facts of the moved-path branch and of the branches it must not change.
 /// </summary>
 [TestFixture]
 // Not parallel: these tests use FileMoveMemory.Shared, which every LoadSolutionAsync in another fixture clears (a record would vanish mid-test).
@@ -189,85 +189,77 @@ public class FileMoveMemoryTests
         Assert.That(result.Describe(), Does.Contain($"was moved to '{newPath}' by an earlier SyncTypeAndFilename call in this session"));
     }
 
-    // ── FileNotFoundMessage.Build, moved-path branch ─────────────────────────
+    private static FileNotFoundHintKey[] Keys(FileNotFoundText result) =>
+        result.Facts.Cast<FileNotFoundHint>().Select(h => h.Key).ToArray();
+
+    private static FileNotFoundHint[] Hints(FileNotFoundText result) => result.Facts.Cast<FileNotFoundHint>().ToArray();
 
     [Test]
-    public void Build_MovedPath_NamesNewPathToolAndReadFileCall()
+    public void Compose_MovedPath_MovedByServerFactCarriesTheNewPath()
     {
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "RenameSymbol");
+        var result = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "RenameSymbol");
 
-        Assert.That(text, Is.EqualTo(
-            $"File '{P("Calc.cs")}' was moved to '{P("StandardCalc.cs")}' by an earlier RenameSymbol call in this session (a rename of the type it declares). The file is now at '{P("StandardCalc.cs")}'.\n" +
-            $"  - {P("StandardCalc.cs")} -> {ToolCallHint.Call("ReadFile", ("filePath", P("StandardCalc.cs")))}"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.MovedByServer }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(P("StandardCalc.cs")));
+        Assert.That(result.Message, Does.Contain(P("Calc.cs")));
+        Assert.That(result.Message, Does.Contain(P("StandardCalc.cs")));
+        Assert.That(result.Message, Does.Contain("RenameSymbol"));
     }
 
     [Test]
-    public void Build_MovedPathReadFileNotCallable_ListsThePathWithoutAReadFileCall()
+    public void Compose_MovedPathByAnotherTool_StillMovedByServerFactAndNamesTheTool()
     {
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, name => name != "ReadFile", movedToPath: P("StandardCalc.cs"), movedByTool: "RenameSymbol");
+        var result = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "SyncTypeAndFilename");
 
-        Assert.That(text, Does.EndWith($"The file is now at '{P("StandardCalc.cs")}'.\n  - {P("StandardCalc.cs")}"));
-        Assert.That(text, Does.Not.Contain("Use the new path"));
-        Assert.That(text, Does.Not.Contain("ReadFile"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.MovedByServer }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(P("StandardCalc.cs")));
+        Assert.That(result.Message, Does.Contain("SyncTypeAndFilename"));
     }
 
     [Test]
-    public void Build_MovedPathByAnotherTool_OmitsTheRenameParenthetical()
-    {
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "SyncTypeAndFilename");
-
-        Assert.That(text, Does.Contain($"by an earlier SyncTypeAndFilename call in this session. The file is now at '{P("StandardCalc.cs")}'."));
-        Assert.That(text, Does.Not.Contain("Use the new path"));
-        Assert.That(text, Does.Not.Contain("a rename of the type it declares"));
-    }
-
-    [Test]
-    public void Build_MovedPath_DropsTheHedgeAndTheDidYouMeanList()
+    public void Compose_MovedPath_DropsCandidateFactsAndTheCandidateListing()
     {
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate(P("Similar.cs"), 1, false)];
 
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), candidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "RenameSymbol");
+        var result = FileNotFoundMessage.Compose(P("Calc.cs"), candidates, 3, movedToPath: P("StandardCalc.cs"), movedByTool: "RenameSymbol");
 
-        Assert.That(text, Does.Not.Contain("Did you mean"));
-        Assert.That(text, Does.Not.Contain("find its current path"));
-        Assert.That(text, Does.Not.Contain("Similar.cs"));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.MovedByServer }));
+        Assert.That(result.Message, Does.Not.Contain("Similar.cs"));
     }
 
     [Test]
-    public void Build_NotMoved_NoCandidates_TextIsUnchanged()
+    public void Compose_NotMovedNoCandidates_NoSimilarNameFact()
     {
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3);
+        var result = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3);
 
-        Assert.That(text, Is.EqualTo(
-            $"File '{P("Calc.cs")}' was not found in the loaded solution (searched 3 project(s) by exact path, bare file name and similar file name; path comparison ignores case, so casing is not the cause). " +
-            "No file in the solution has a similar name. " +
-            "A file read earlier under this name may since have been renamed or moved. " +
-            $"{ToolCallHint.Call("ListSolutionItems", ("kind", "all"))} lists every file in the solution. A file not in that list does not exist in this solution."));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+        Assert.That(result.Message, Does.Contain(P("Calc.cs")));
     }
 
     [Test]
-    public void Build_NotMoved_WithCandidate_TextIsUnchanged()
+    public void Compose_NotMovedWithCandidate_CandidateFactCarriesThePath()
     {
         IReadOnlyList<FileCandidate> candidates = [new FileCandidate(P("Similar.cs"), 1, false)];
 
-        var text = FileNotFoundMessage.Build(P("Calc.cs"), candidates, 2);
+        var result = FileNotFoundMessage.Compose(P("Calc.cs"), candidates, 2);
 
-        Assert.That(text, Is.EqualTo(
-            $"File '{P("Calc.cs")}' was not found in the loaded solution (searched 2 project(s) by exact path, bare file name and similar file name; path comparison ignores case, so casing is not the cause). " +
-            "Did you mean one of these?" +
-            $"\n  - {P("Similar.cs")} -> {ToolCallHint.Call("ReadFile", ("filePath", P("Similar.cs")))}" +
-            "\nRetry with the exact path of the file you meant. If none of these is the file you meant, it does not exist in this solution."));
+        Assert.That(Keys(result), Is.EqualTo(new[] { FileNotFoundHintKey.Candidate }));
+        Assert.That(Hints(result)[0].Path, Is.EqualTo(P("Similar.cs")));
     }
 
     [Test]
-    public void Build_OnlyOneOfMovedPathAndToolGiven_TextIsUnchanged()
+    public void Compose_OnlyOneOfMovedPathAndToolGiven_NoMovedFact()
     {
-        var plain = FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3);
+        var plain = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3);
+        var pathOnly = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs"));
+        var toolOnly = FileNotFoundMessage.Compose(P("Calc.cs"), NoCandidates, 3, movedByTool: "RenameSymbol");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedToPath: P("StandardCalc.cs")), Is.EqualTo(plain));
-            Assert.That(FileNotFoundMessage.Build(P("Calc.cs"), NoCandidates, 3, movedByTool: "RenameSymbol"), Is.EqualTo(plain));
+            Assert.That(Keys(pathOnly), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+            Assert.That(pathOnly.Message, Is.EqualTo(plain.Message));
+            Assert.That(Keys(toolOnly), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
+            Assert.That(toolOnly.Message, Is.EqualTo(plain.Message));
         }
     }
 }
