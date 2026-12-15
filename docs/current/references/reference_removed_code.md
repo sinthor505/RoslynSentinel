@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### ToolHints (OnSuccess / OnMissingInput stubs)
+- Removed: 2026-12-15
+- Was: `RoslynSentinel.Common/ToolGraph.cs` (static class `ToolHints`, beside `ToolGraph`)
+- Did: Two stubs that always returned null; meant to build "next tool" and "missing input" hints from `ToolGraph.ConsumersOf` / `ProducersOf`.
+- Why removed: no callers anywhere; the stub bodies never had an implementation. `ToolGraph.ProducersOf` stays (used by `FailureRouter`).
+- Bring back if: hint text is to be derived from the tool graph instead of per-tool strings.
+- Last commit containing it: 0875d1f15
+
 ### FaultScenarios.CheckStopAndReportAsync / ClassifyStopAndReport
 - Removed: 2026-12-15
 - Was: RoslynSentinel.Tests.Harness/FaultScenarios.cs (plus 8 tests and WithStartingFixtureAsync in FaultScenariosTests.cs)

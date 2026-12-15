@@ -9,7 +9,10 @@ public sealed class ToolDescriptor
     /// <summary>Parameter names that are required (no default value).</summary>
     public IReadOnlyList<string> RequiredParameterNames { get; init; } = Array.Empty<string>();
     /// <summary>Producer-preference weight; highest wins when multiple producers exist. Ties broken by ordinal name sort.</summary>
-    public int PreferenceWeight { get; init; }
+    public int PreferenceWeight
+    {
+        get; init;
+    }
 }
 
 /// <summary>
@@ -106,20 +109,5 @@ public sealed class ToolGraph
         }
 
         return result;
-    }
-}
-
-public static class ToolHints
-{
-    public static string? OnSuccess(ToolGraph graph, string selfTool, params string[] producedTags)
-    {
-        // TODO: implement using ConsumersOf once consumer index is populated
-        return null;
-    }
-
-    public static string? OnMissingInput(ToolGraph graph, string selfTool, string neededTag)
-    {
-        // TODO: implement using ProducersOf once callers are migrated to DataTag-keyed lookup
-        return null;
     }
 }
