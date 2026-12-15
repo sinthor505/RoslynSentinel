@@ -203,7 +203,7 @@ public static class CopyAndObsoleteCallerRewrite
         var movedStarts = new Dictionary<string, HashSet<int>>(PathComparison.Comparer);
         foreach (var (pair, pairSymbols) in symbolsByPair.OrderBy(entry => entry.Key.Old, StringComparer.Ordinal).ThenBy(entry => entry.Key.New, StringComparer.Ordinal))
         {
-            var found = await FindReferenceSitesAsync(solution, pairSymbols, cancellationToken, includeExtensionMethods: true);
+            var found = await FindReferenceSitesAsync(solution, pairSymbols, cancellationToken, typesMoved: true);
             foreach (var (sitePath, sites) in found)
             {
                 if (!sitesByPath.TryGetValue(sitePath, out var perPair))
@@ -532,13 +532,13 @@ public static class CopyAndObsoleteCallerRewrite
     }
 
     // Reference locations grouped by file path; a file shared by several projects keeps one entry per document so the text can be compared.
-    private static async Task<Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>> FindReferenceSitesAsync(Solution solution, List<INamedTypeSymbol> symbols, CancellationToken cancellationToken, bool includeExtensionMethods = false)
+    private static async Task<Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>> FindReferenceSitesAsync(Solution solution, List<INamedTypeSymbol> symbols, CancellationToken cancellationToken, bool typesMoved = false)
     {
         var byPath = new Dictionary<string, List<(Document Document, TextSpan Span, string TypeName)>>(PathComparison.Comparer);
 
         // A call of an extension method of a moved static class does not name the class, so the class reference search misses it; when the class moves (not copied) the
         // caller still needs a using of the new namespace. Such a site is recorded with the method name as its TypeName and is told apart from a type reference by its symbol.
-        if (includeExtensionMethods)
+        if (typesMoved)
         {
             foreach (var method in symbols.Where(type => type.IsStatic).SelectMany(type => type.GetMembers().OfType<IMethodSymbol>()).Where(method => method.IsExtensionMethod))
             {
@@ -569,8 +569,10 @@ public static class CopyAndObsoleteCallerRewrite
             foreach (var group in referenced)
             {
                 // A reference that names the type is reported with the type; one that is an object creation can be reported with the constructor.
-                var isTypeOrConstructor = SymbolEqualityComparer.Default.Equals(group.Definition, symbol)
-                    || (group.Definition is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor && SymbolEqualityComparer.Default.Equals(constructor.ContainingType, symbol));
+                // A moved file that other projects compile as a linked item gives each its own symbol, and it moves there too. A copy leaves the old type in those projects.
+                bool IsSymbol(ISymbol definition) => SymbolEqualityComparer.Default.Equals(definition, symbol) || (typesMoved && IsSameDeclaration(definition, symbol));
+                var isTypeOrConstructor = IsSymbol(group.Definition)
+                    || (group.Definition is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor && IsSymbol(constructor.ContainingType));
                 if (!isTypeOrConstructor)
                 {
                     continue;
@@ -597,6 +599,11 @@ public static class CopyAndObsoleteCallerRewrite
 
         return byPath;
     }
+
+    // True when both symbols are declared by the same text: a declaration at the same file path and span.
+    private static bool IsSameDeclaration(ISymbol first, ISymbol second)
+        => first.DeclaringSyntaxReferences.Any(one => one.SyntaxTree.FilePath.Length > 0 && second.DeclaringSyntaxReferences.Any(other
+            => one.Span == other.Span && PathComparison.Comparer.Equals(one.SyntaxTree.FilePath, other.SyntaxTree.FilePath)));
 
     // One scan of the solution: for each project that has a document declaring "global using <oldNamespace>;", the path of the first such document. A global using only
     // reaches the files of its own project, so a project without an entry does not import the namespace implicitly.

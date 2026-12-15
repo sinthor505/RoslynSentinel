@@ -39,7 +39,7 @@ public static class ChangeNamespaceEngine
 
     /// <summary>
     /// Plans a namespace change for a file or a folder. <paramref name="path"/> is one document of <paramref name="committed"/>, or a folder: every document under it
-    /// (subfolders included, no globs, <c>bin</c> and <c>obj</c> folders left out; a file that declares no top-level type is left out with a fact). Exactly one of
+    /// (subfolders included, no globs, <c>bin</c> and <c>obj</c> folders left out; a file that declares no top-level type, or declares its types only in the global namespace, is left out with a fact; a single named file in the global namespace moves). Exactly one of
     /// <paramref name="newNamespace"/> (one target for every file) and <paramref name="matchFolder"/> (each file gets <see cref="FolderNamespace.Expected"/>) must be given
     /// (<c>InvalidArgument</c> otherwise). Because one call has one target, a matchFolder set whose files expect different namespaces is refused with the targets listed.
     /// The moves are then planned as in <see cref="PlanAsync(ChangeNamespaceRequest, Solution, CancellationToken)"/>; a path that is neither a document nor a folder holding
@@ -63,6 +63,7 @@ public static class ChangeNamespaceEngine
 
         var facts = new List<string>();
         var moves = new List<NamespaceMove>();
+        var globalFiles = new List<string>();
         foreach (var document in documents)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -85,6 +86,13 @@ public static class ChangeNamespaceEngine
                 return CallerRewriteResult.Refused(MultiNamespaceRefusal(filePath, found));
             }
 
+            // The global namespace is usually deliberate (an assembly-wide setup class), so a folder run does not move such a file.
+            if (isFolder && found[0].Length == 0)
+            {
+                globalFiles.Add(filePath.Absolute);
+                continue;
+            }
+
             var target = matchFolder ? FolderNamespace.Expected(document.Project, filePath) : newNamespace!.Trim();
             if (target is null)
             {
@@ -93,6 +101,17 @@ public static class ChangeNamespaceEngine
             }
 
             moves.Add(new NamespaceMove(filePath, found[0], target));
+        }
+
+        if (moves.Count == 0 && globalFiles.Count > 0)
+        {
+            return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+                $"No file under '{path.Absolute}' was changed: {globalFiles.Count} file(s) declare their types in the global namespace, which a folder run leaves there ({Listed(globalFiles)}), and no other file declares a top-level type. Options: name one of those files itself to move it into a namespace.");
+        }
+
+        if (globalFiles.Count > 0)
+        {
+            facts.Add($"{globalFiles.Count} file(s) declare their types in the global namespace and were left there by this folder run: {Listed(globalFiles)}. A call that names one such file moves it.");
         }
 
         if (moves.Count == 0)

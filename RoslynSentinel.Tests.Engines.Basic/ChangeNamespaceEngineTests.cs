@@ -531,4 +531,99 @@ public class ChangeNamespaceEngineTests
         Assert.That(NewTextOf(result, "Models/Sibling.cs"), Does.Contain("using Demo.Other;"));
         Assert.That(await CompileErrorsAfterAsync(solution, result), Is.Empty);
     }
+
+    // Demo declares Foo.cs; project "Linked" compiles the same file through a linked Compile item (no project reference), so it has its own Foo symbol.
+    private static Solution CreateLinkedFileSolution(string fooSource, string linkedCallerSource)
+    {
+        var root = Path.GetDirectoryName(ProjectDirectory)!;
+        return TestSolutionBuilder.CreateSolution(root,
+            new TestProjectSpec("Demo", [], [new TestSourceFile("Foo.cs", fooSource, Abs(FooRelative))]),
+            new TestProjectSpec("Linked", [],
+            [
+                new TestSourceFile("Foo.cs", fooSource, Abs(FooRelative)),
+                new TestSourceFile("User.cs", linkedCallerSource, Abs("LinkedConsumers/User.cs")),
+            ]));
+    }
+
+    // Writes every changed file into every document that has its path and returns the error diagnostics of all projects.
+    private static async Task<string[]> AllProjectErrorsAfterAsync(Solution committed, CallerRewriteResult result)
+    {
+        var applied = committed;
+        foreach (var file in result.Files)
+        {
+            foreach (var id in committed.GetDocumentIdsWithFilePath(file.FilePath.Absolute))
+            {
+                applied = applied.WithDocumentText(id, SourceText.From(file.NewText));
+            }
+        }
+
+        var errors = new List<string>();
+        foreach (var project in applied.Projects)
+        {
+            var compilation = await project.GetCompilationAsync();
+            errors.AddRange(compilation!.GetDiagnostics()
+                .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+                .Select(diagnostic => $"{project.Name}: {diagnostic}"));
+        }
+
+        return errors.ToArray();
+    }
+
+    [Test]
+    public async Task Change_FileLinkedIntoASecondProject_UsingStaticThereIsRewritten()
+    {
+        var foo = Lf("namespace Demo.Models;", "", "public static class Foo { public static int Make() => 1; }");
+        var caller = Lf("using static Demo.Models.Foo;", "", "namespace Linked;", "", "public class User { public int Run() => Make(); }");
+        var solution = CreateLinkedFileSolution(foo, caller);
+        Assert.That(await AllProjectErrorsAfterAsync(solution, new CallerRewriteResult([], [], null)), Is.Empty, "Fixture precondition.");
+
+        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(await AllProjectErrorsAfterAsync(solution, result), Is.Empty);
+        Assert.That(NewTextOf(result, "LinkedConsumers/User.cs"), Does.Contain("using static Demo.Other.Foo;"));
+    }
+
+    [Test]
+    public async Task Change_FileLinkedIntoASecondProject_PlainUsingThereFollows()
+    {
+        var caller = Lf("using Demo.Models;", "", "namespace Linked;", "", "public class User { public Foo F = new Foo(); }");
+        var solution = CreateLinkedFileSolution(FooSource, caller);
+        Assert.That(await AllProjectErrorsAfterAsync(solution, new CallerRewriteResult([], [], null)), Is.Empty, "Fixture precondition.");
+
+        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Other"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(await AllProjectErrorsAfterAsync(solution, result), Is.Empty);
+        Assert.That(NewTextOf(result, "LinkedConsumers/User.cs"), Does.Contain("using Demo.Other;"));
+    }
+
+    [Test]
+    public async Task Change_FolderMatchFolder_FileInTheGlobalNamespaceStaysThere()
+    {
+        // An assembly-wide setup class is in the global namespace on purpose; a folder run must not put it in the folder's namespace.
+        var setUp = ("Setup/AssemblySetUp.cs", Lf("public class AssemblySetUp { }"));
+        var helper = ("Setup/Helper.cs", Lf("namespace Demo.Old;", "", "public class Helper { }"));
+        var solution = CreateSolution(setUp, helper);
+
+        var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Setup")), newNamespace: null, matchFolder: true, solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        AssertOnlyFiles(result, "Setup/Helper.cs");
+        Assert.That(NewTextOf(result, "Setup/Helper.cs"), Does.Contain("namespace Demo.Setup;"));
+    }
+
+    [Test]
+    public async Task Change_FolderNewNamespace_FileInTheGlobalNamespaceStaysThere()
+    {
+        var setUp = ("Setup/AssemblySetUp.cs", Lf("public class AssemblySetUp { }"));
+        var helper = ("Setup/Helper.cs", Lf("namespace Demo.Old;", "", "public class Helper { }"));
+        var solution = CreateSolution(setUp, helper);
+
+        var result = await ChangeNamespaceEngine.PlanAsync(new FilePathWrapper(Abs("Setup")), newNamespace: "Demo.Other", matchFolder: false, solution, CancellationToken.None);
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        AssertOnlyFiles(result, "Setup/Helper.cs");
+        Assert.That(NewTextOf(result, "Setup/Helper.cs"), Does.Contain("namespace Demo.Other;"));
+    }
 }
