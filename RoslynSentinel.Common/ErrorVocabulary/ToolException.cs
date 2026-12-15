@@ -252,31 +252,6 @@ public sealed class ToolPreconditionException : ToolException
 }
 
 /// <summary>
-/// A unified diff's hunk could not be applied -> its declared position and content didn't match
-/// the file even after <see cref="DiffEngine"/>'s re-anchoring search. The remediation (regenerate
-/// the diff against current content) is specific enough to warrant its own code rather than
-/// folding into <see cref="ToolErrorCode.NotFound"/>. Maps to <see cref="ToolErrorCode.DiffApplyFailed"/>.
-/// </summary>
-public sealed class DiffApplyException : ToolException
-{
-    public override string ErrorCode => ToolErrorCode.DiffApplyFailed;
-
-    public DiffApplyException(string message, IReadOnlyList<DiffHunkFailure>? failedHunks = null) : base(message)
-    {
-        FailedHunks = failedHunks;
-    }
-
-    /// <summary>Hunks that could not be applied, for structured retry hints; null when the throw site did not supply them.</summary>
-    public IReadOnlyList<DiffHunkFailure>? FailedHunks
-    {
-        get;
-    }
-
-    /// <summary>Failed hunks as objects; null when there are none.</summary>
-    public override IReadOnlyList<object>? StructuredDetail => FailedHunks is { Count: > 0 } hunks ? hunks.Cast<object>().ToList() : null;
-}
-
-/// <summary>
 /// The requested operation has no real implementation behind it -> the engine method is a
 /// deliberate stub (e.g. always returns an empty change set) rather than something that ran and
 /// found nothing. Distinct from <see cref="ToolNotFoundException"/>: the caller's names may be
@@ -334,35 +309,4 @@ public sealed class MutationBreakerOpenException : ToolException
     public MutationBreakerOpenException(string message) : base(message)
     {
     }
-}
-
-// TODO: area exceptions (BatchEditFailure, DiffApplyException, ToolBatchEditException) take their area namespaces in their area plans (D-Q3)
-/// <summary>One edit of a batch that failed (rejected batch) or had no effect (reported on a successful batch): its position in the batch, the target it named, and the failure.</summary>
-public sealed record BatchEditFailure(int Index, string Target, string ErrorCode, string Message);
-
-/// <summary>
-/// A batch of edits was rejected because one or more of its edits failed. Carries each failed edit in
-/// <see cref="Failures"/>. Maps to the shared failure code when every failed edit has the same one, otherwise
-/// <see cref="ToolErrorCode.InvalidArgument"/>.
-/// </summary>
-public sealed class ToolBatchEditException : ToolException
-{
-    public override string ErrorCode
-        => Failures.Count > 0 && Failures.Select(f => f.ErrorCode).Distinct().Count() == 1
-            ? Failures[0].ErrorCode
-            : ToolErrorCode.InvalidArgument;
-
-    public ToolBatchEditException(string message, IReadOnlyList<BatchEditFailure> failures) : base(message)
-    {
-        Failures = failures;
-    }
-
-    /// <summary>The failed edits, in batch order.</summary>
-    public IReadOnlyList<BatchEditFailure> Failures
-    {
-        get;
-    }
-
-    /// <summary>The failed edits as objects; null when there are none.</summary>
-    public override IReadOnlyList<object>? StructuredDetail => Failures.Count == 0 ? null : Failures.Cast<object>().ToList();
 }

@@ -1,4 +1,3 @@
-using RoslynSentinel.Common.ErrorVocabulary;
 
 namespace RoslynSentinel.Common.Snippets;
 
