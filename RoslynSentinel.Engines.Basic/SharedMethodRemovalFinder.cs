@@ -8,7 +8,6 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
-using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -30,7 +29,7 @@ public static class SharedMethodRemovalFinder
     /// imported method is one that replaceInvocation rewrites every call to, with no reference left to the local method
     /// outside its own declaration afterwards (a doc-comment cref is such a reference: replaceInvocation leaves it).
     /// </summary>
-    public static async Task<SharedMethodRemovalOffer?> FindAsync(Solution solution, FilePathWrapper filePath, TextSpan declarationSpan, string removeCall, CancellationToken cancellationToken = default)
+    public static async Task<(string Symbol, string Factory)?> FindAsync(Solution solution, FilePathWrapper filePath, TextSpan declarationSpan, CancellationToken cancellationToken = default)
     {
         var document = DocumentLookup.FindDocumentOrNull(solution, filePath);
         var root = document is null ? null : await document.GetSyntaxRootAsync(cancellationToken);
@@ -62,8 +61,7 @@ public static class SharedMethodRemovalFinder
         }
 
         string factoryId = verified.ExactlyOne();
-        var replaceCall = ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", sourceId), ("factory", factoryId), ("mode", "apply"));
-        return new SharedMethodRemovalOffer(sourceId, factoryId, replaceCall, removeCall);
+        return (sourceId, factoryId);
     }
 
     // The static methods of the same name on the types a using static directive imports where the method is used.

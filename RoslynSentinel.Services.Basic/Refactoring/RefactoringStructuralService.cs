@@ -953,7 +953,12 @@ public class RefactoringStructuralService
 
         // READCHOKEPOINT-CAST: the same committed solution the caller precheck searched.
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        return await SharedMethodRemovalFinder.FindAsync(solution, filePath, removalNode.Span, ToolCallHint.Call("Member", removeArguments.ToArray()), cancellationToken);
+        var found = await SharedMethodRemovalFinder.FindAsync(solution, filePath, removalNode.Span, cancellationToken);
+        if (found is not { } shared)
+            return null;
+
+        var replaceCall = ToolCallHint.Call("SemanticFindReplace", ("operation", "replaceInvocation"), ("symbol", shared.Symbol), ("factory", shared.Factory), ("mode", "apply"));
+        return new SharedMethodRemovalOffer(shared.Symbol, shared.Factory, replaceCall, ToolCallHint.Call("Member", removeArguments.ToArray()));
     }
 
     // Used by the addMember / addTopLevelType paths of Member (a generated typed property/field is the TypedMember tool).

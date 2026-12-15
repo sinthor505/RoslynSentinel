@@ -1069,7 +1069,7 @@ public class MemberEditEngine
                 var lines = candidates.Select(c => LineOf(c.Node)).OrderBy(l => l).ToList();
                 blockers.AddRange(lines.Select(l => new MemberRemovalBlocker(name, MemberRemovalCause.Ambiguous, documentPath, l)));
                 // TODO: memberNames cannot select one overload; a set holding an overloaded name is refused.
-                facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames cannot select one, a Member(remove) with memberName and contextSnippet can.");
+                facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames cannot select one, a Member(remove) with memberName and contextSnippet can."); // hint-ok: names the single-member route in prose; a ready call would need a snippet per overload
             }
             else if (candidates.Count == 1 && candidates.ExactlyOne().Node is MemberDeclarationSyntax declaration and not (BaseTypeDeclarationSyntax or EnumMemberDeclarationSyntax))
             {
