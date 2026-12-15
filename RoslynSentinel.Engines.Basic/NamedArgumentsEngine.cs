@@ -169,8 +169,8 @@ public sealed class NamedArgumentsEngine
                 var lookup = DocumentLookup.TryGetDocument(solution, wanted);
                 if (lookup.Status == DocumentLookupStatus.NotFound)
                 {
-                    // TODO: isCallable: no ActiveToolSurface is in scope in the engine, so the text names tools unconditionally
-                    return ([], new ResultError(ToolErrorCode.NotFound, lookup.Describe()));
+                        var missText = lookup.DescribeWithFacts();
+                        return ([], new ResultError(ToolErrorCode.NotFound, missText.Message) { Facts = missText.Facts });
                 }
 
                 var found = lookup.GetDocumentOrThrow();

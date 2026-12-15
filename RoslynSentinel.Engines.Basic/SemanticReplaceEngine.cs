@@ -1533,9 +1533,13 @@ public class SemanticReplaceEngine
             var lookup = DocumentLookup.TryGetDocument(solution, filePath);
             if (!lookup.TryGetDocument(out var document))
             {
+                var missText = lookup.DescribeWithFacts();
                 return (sites, new DocumentChangeSet(), new ResultError(
                     ToolErrorCode.TargetIneligible,
-                    $"A reference to the symbol sits in '{filePath}', which is not a document of the loaded solution, so the edit cannot be planned there. {lookup.Describe()}"));
+                    $"A reference to the symbol sits in '{filePath}', which is not a document of the loaded solution, so the edit cannot be planned there. {missText.Message}")
+                {
+                    Facts = missText.Facts
+                });
             }
 
             // Get the original text

@@ -55,15 +55,19 @@ public class InventoryEngine
     }
 
     // The not-found error for a file that is not a document of the solution: the shared file-miss text (ranked candidates, or the
-    // no-similar-name fact with an orientation option) followed by the disk and load facts this tool has always stated.
+    // no-similar-name fact; its next steps travel as typed facts) followed by the disk and load facts this tool has always stated.
     private static ToolNotFoundException FileMiss(DocumentLookupResult lookup, string normalizedPath, Solution solution)
     {
         var existsOnDisk = File.Exists(normalizedPath);
         var projectCount = solution.Projects.Count();
+        var text = lookup.DescribeWithFacts();
         return new ToolNotFoundException(
-            $"{lookup.Describe()} Disk and load facts: existsOnDisk={existsOnDisk}, projectsLoaded={projectCount}. " +
+            $"{text.Message} Disk and load facts: existsOnDisk={existsOnDisk}, projectsLoaded={projectCount}. " +
             "A project that failed to load leaves its files out of the solution.",
-            MissingTargetKinds.Document, normalizedPath);
+            MissingTargetKinds.Document, normalizedPath)
+        {
+            Facts = text.Facts
+        };
     }
 
     public async Task<CodeInventoryReport> GetCodeInventoryAsync2(FilePathWrapper filePath, CancellationToken cancellationToken = default)
