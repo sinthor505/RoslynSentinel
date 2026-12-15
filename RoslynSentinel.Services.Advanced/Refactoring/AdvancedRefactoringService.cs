@@ -50,7 +50,7 @@ public class AdvancedRefactoringService
         _validateAndApply = validateAndApply;
     }
 
-    private async Task<string?> GetFileNotInSolutionError(FilePathWrapper filePath, CancellationToken cancellationToken)
+    private async Task<ResultError?> GetFileNotInSolutionError(FilePathWrapper filePath, CancellationToken cancellationToken)
     {
         Microsoft.CodeAnalysis.Solution solution;
         try
@@ -59,11 +59,17 @@ public class AdvancedRefactoringService
         }
         catch (SolutionNotLoadedException)
         {
-            return $"No solution is loaded, so file '{Path.GetFileName(filePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
+            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
+            return new ResultError(ToolErrorCode.NotFound, $"No solution is loaded, so file '{Path.GetFileName(filePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, filePath);
-        return lookup.IsFound ? null : lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+        if (lookup.IsFound)
+        {
+            return null;
+        }
+        var missText = lookup.DescribeWithFacts();
+        return new ResultError(ToolErrorCode.NotFound, missText.Message) { Facts = missText.Facts };
     }
 
     // TODO: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
@@ -173,7 +179,7 @@ public class AdvancedRefactoringService
         FilePathWrapper resolvedFilePath = writeTarget.Path;
         var fileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
         if (fileErr != null)
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, fileErr));
+            throw new ResultErrorException(fileErr);
         var result = await _advancedStructuralEngine.IntroduceParameterObjectAsync(resolvedFilePath, methodName, newTypeName, parameterNames, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
         // Not wired into MemberChangedContentResult: the generated record's text isn't caller-
         // supplied or separately exposed -> IntroduceParameterObjectAsync only returns the whole-file
@@ -363,7 +369,7 @@ public class AdvancedRefactoringService
                 throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=implement."));
             var implFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
             if (implFileErr != null)
-                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, implFileErr));
+                throw new ResultErrorException(implFileErr);
             var implResult = await _codeGenerationEngine.ImplementInterfaceAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
             if (RefactoringToolHelpers.CheckUpdatedText(implResult, "SyncInterface implement", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.") is { } implSummary)
             {
@@ -385,7 +391,7 @@ public class AdvancedRefactoringService
                 throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=sync."));
             var syncFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
             if (syncFileErr != null)
-                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, syncFileErr));
+                throw new ResultErrorException(syncFileErr);
             var syncResult = await _advancedRefactoringEngine.SyncInterfaceToImplementationAsync(resolvedFilePath, className, interfaceName, cancellationToken: cancellationToken);
             if (RefactoringToolHelpers.CheckUpdatedText(syncResult, "SyncInterface sync", resolvedFilePath, $"Verify the class and interface names (case-sensitive); use {ToolCallHint.Call("Search", ("mode", "symbol"))} to confirm both exist in the solution.") is { } syncSummary)
             {

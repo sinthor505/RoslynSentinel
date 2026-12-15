@@ -67,19 +67,28 @@ public class GenerationService
         // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
         FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
-        string? fileMiss;
+        ResultError? fileMiss;
         try
         {
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            fileMiss = lookup.IsFound ? null : "GenerateHttpClient: " + lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+            if (!lookup.IsFound)
+            {
+                var missText = lookup.DescribeWithFacts();
+                fileMiss = new ResultError(ToolErrorCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts };
+            }
+            else
+            {
+                fileMiss = null;
+            }
         }
         catch (SolutionNotLoadedException)
         {
-            fileMiss = $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
+            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
+            fileMiss = new ResultError(ToolErrorCode.NotFound, $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
         if (fileMiss is not null)
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, fileMiss));
+            throw new ResultErrorException(fileMiss);
 
         var result = await _apiGenerationEngine.GenerateHttpClientForControllerAsync(resolvedFilePath, controllerName, cancellationToken);
         return result;
@@ -130,19 +139,28 @@ public class GenerationService
         // Writes nothing; DocumentEditResult.FilePath states the resolved file (the result has no other-data list).
         FilePathWrapper resolvedFilePath = (await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken)).Path;
 
-        string? interpFileMiss;
+        ResultError? interpFileMiss;
         try
         {
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var lookup = DocumentLookup.TryGetDocument(solution, resolvedFilePath);
-            interpFileMiss = lookup.IsFound ? null : "InterpolateStringSafe: " + lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
+            if (!lookup.IsFound)
+            {
+                var missText = lookup.DescribeWithFacts();
+                interpFileMiss = new ResultError(ToolErrorCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts };
+            }
+            else
+            {
+                interpFileMiss = null;
+            }
         }
         catch (SolutionNotLoadedException)
         {
-            interpFileMiss = $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.";
+            // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
+            interpFileMiss = new ResultError(ToolErrorCode.NotFound, $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
         if (interpFileMiss is not null)
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, interpFileMiss));
+            throw new ResultErrorException(interpFileMiss);
 
         var result = await _codeGenerationEngine.InterpolateStringAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         return result;
