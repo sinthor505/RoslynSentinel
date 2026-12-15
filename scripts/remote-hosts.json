@@ -1,0 +1,13 @@
+{
+  "hosts": [
+    {
+      "alias": "sinthor2",
+      "ssh": "192.168.1.112",
+      "remoteRoot": "C:\\Users\\Andrew\\RoslynSentinelRemote",
+      "solution": "RoslynSentinel.slnx",
+      "tools": ["Build", "RunTest", "LoadSolution", "GetLargeResult", "McpServerStatus"],
+      "default": true,
+      "note": "Windows host 112 (cmd shell, dotnet SDK 10). One-way mirror: Sync-RemoteHost.ps1 overwrites remoteRoot\\tree on every sync, never edit there. The ssh value is a Host entry or address in ~/.ssh/config (key login, BatchMode)."
+    }
+  ]
+}

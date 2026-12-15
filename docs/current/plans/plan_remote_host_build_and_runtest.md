@@ -1,6 +1,25 @@
 # Plan: optional `host` parameter on Build and RunTest that runs on a remote SSH host
 
-**Status:** DRAFT 2026-12-15. plan-design phase 4 (Q6 = B settled; P1 sync and stdio probes done; open: Q1 ordering, Q2 JSON location, Q3 sync method now bundle vs other, Q4 separate repo vs worktree, Q5 hook scope, P2 remote Build/RunTest run, I1).
+**Status:** STAGE 1 IMPLEMENTED 2026-12-15 (scripts only, no server code); later stages are draft ideas, not designed. Stage 1 = `scripts/Sync-RemoteHost.ps1` + `scripts/remote-hosts.json` + a second MCP server on the host over `ssh` stdio. Not closed: stages 2 and 3 below remain.
+
+## Stage 1 as built (owner approved "proceed with stage 1", 2026-12-15)
+
+- `pwsh scripts\Sync-RemoteHost.ps1 [-HostAlias x] [-Deploy] [-ServerBuild dir] [-ShowMcpEntry]`; hosts in `scripts/remote-hosts.json`
+  (alias, ssh target, remoteRoot, solution, tool list, default). The remote tree `<remoteRoot>\tree` is a one-way mirror, never edited.
+- Sync = snapshot commit via a temporary index (committed + uncommitted + untracked, not ignored; unchanged tree reuses the last
+  snapshot), incremental git bundle, scp, remote fetch and `checkout --force --detach`. Measured: first sync + deploy 19 s (38.5 MB),
+  later syncs 6-8 s and ~6 KB.
+- `-Deploy` copies the newest local `builds\*\Advanced` to `<remoteRoot>\server\<name>`, writes `current.txt` and `start-server.cmd`
+  (stdio server restricted to the host's `tools`, `--solution` on the mirror, auto-loads).
+- Verified through `ssh -T <host> start-server.cmd` with a stdio MCP probe: `Build` (project RoslynSentinel.Common, cold) Succeeded in
+  69 s; `RunTest` (RoslynSentinel.Tests.Resolution, fast) 155/155 passed in 55 s; the server exits 0 when stdin closes. Results carry
+  remote-relative paths (`.roslynsentinel/testruns/...`) and `isServerBinaryStale: true` (not investigated).
+- Use: register `pwsh scripts\Sync-RemoteHost.ps1 -ShowMcpEntry` output in `.mcp.json` (owner action, restart the session), sync
+  before each remote run, then call the remote server's `Build`/`RunTest` (tool prefix `remote_<alias>`). Hooks matching `.*__RunTest`
+  apply to those tools (Q5). The probe scripts are in the scratch root `plan_design_remote_host\`.
+- Later stages (ideas): 2 = a `RemoteSync` tool on the local server doing the same steps (or a manifest/hash push tool pair over MCP
+  with base64 file chunks); 3 = a `host` parameter forwarding Build/RunTest through an MCP client over `ssh` stdio. For edits on the
+  host use separate worktrees on branches, never the mirror.
 
 ## Problem
 
