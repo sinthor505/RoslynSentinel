@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Search failures give verified one-call retries; fileGlob in symbol and declaration-kind modes - resolved (2026-12-15)
+
+Search tool errors were one-try-unrecoverable (canned example, text-only fileGlob) - [plan](plans/closed/plan_search_failure_probe_and_fileglob_all_modes.md)
+
+Evidence: ae1847707, 8f88d52ae, a55d51df1: fileGlob filters class/symbol results, the misplaced-parameter error echoes the caller's call and lists verified retries, zero-match notes carry verified retries; SearchRetryProbeTests pass
+
 ## TypeConsumers latency - resolved (2026-12-15)
 
 TypeConsumers latency (2026-12-14) - 22 s warm after the parallel scan; measure before changing (server GC is a hypothesis); effort S - [finding W5](findings/finding_inbox_triage_2026-12-14.md)

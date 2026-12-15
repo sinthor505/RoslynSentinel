@@ -1,6 +1,6 @@
 # Plan: Search failures give verified one-call retries; fileGlob works in symbol and declaration-kind modes
 
-**Status:** IN PROGRESS 2026-12-15. Steps 1-4 built (Step 1 also moved GlobToRegex and SplitTopLevelCommas into SearchGlob); Steps 5-7 open. Owner asked for the plan and direct implementation in the same turn (chat, 2026-12-15).
+**Status:** IMPLEMENTED 2026-12-15 (ae1847707, 8f88d52ae, a55d51df1). Step 1 also moved GlobToRegex and SplitTopLevelCommas into SearchGlob; Step 5 wired the probe in the tool class (not AddZeroHitEvidence, to avoid a service cycle) and added `recordSideEffects` to SearchSolutionText. Open follow-ups: LocateSymbol retry hint ignores the glob (INBOX); retries are message text only (no structured errorData field). Owner asked for the plan and direct implementation in the same turn (chat, 2026-12-15).
 
 ## Problem
 
