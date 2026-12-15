@@ -238,7 +238,7 @@ public static class MoveSetPlanner
     private static bool IsCSharpFile(string path) => string.Equals(Path.GetExtension(path), ".cs", StringComparison.OrdinalIgnoreCase);
 
     // Moved from the tool's DescribeKeptNamespace (RoslynSentinel.Tools.Basic/WholeFileWriteTools.cs:444-462); the tool's copy stays until Step 13.
-    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
+    // Null (no fact) for a file that declares several different namespaces: no one of them is the file's namespace.
     private static (string Declared, string Expected)? KeptNamespace(string text, Project destinationProject, FilePathWrapper destination)
     {
         if (FolderNamespace.Expected(destinationProject, destination) is not { } expected)
@@ -246,10 +246,12 @@ public static class MoveSetPlanner
             return null;
         }
 
-        var declared = CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
+        var names = CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes()
             .OfType<BaseNamespaceDeclarationSyntax>()
-            .FirstInOrderOrDefault()?.Name.ToString();
-        if (declared is null || string.Equals(declared, expected, StringComparison.Ordinal))
+            .Select(n => n.Name.ToString())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (names is not [var declared] || string.Equals(declared, expected, StringComparison.Ordinal))
         {
             return null;
         }

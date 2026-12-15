@@ -123,6 +123,42 @@ public class CompilerErrorLookupHelperTests
         Assert.That(description, Does.Contain("ReplaceBlockFormatted"));
     }
 
+    [Test]
+    public async Task DescribeAsync_Cs0122SeveralSameNamedDeclarations_ReportsEachAccessibility()
+    {
+        var report = await CompileAndGetErrorsAsync(
+            ("Hidden.cs", """
+            namespace TestProj.One;
+
+            public static class Service
+            {
+                private static void Run() { }
+            }
+            """),
+            ("Open.cs", """
+            namespace TestProj.Two;
+
+            public static class Service
+            {
+                public static void Run() { }
+            }
+            """),
+            ("Caller.cs", """
+            namespace TestProj;
+
+            public class Caller
+            {
+                public void Call() => TestProj.One.Service.Run();
+            }
+            """));
+
+        var cs0122 = report.Diagnostics.Single(d => d.Id == "CS0122");
+        var description = await CompilerErrorLookupHelper.DescribeAsync(new DiagnosticReport(true, [cs0122]), _symbolNavigationEngine);
+
+        Assert.That(description, Does.Contain("Hidden.cs").And.Contain("Open.cs"));
+        Assert.That(description, Does.Contain("private").And.Contain("public"));
+    }
+
     private const string PricingInterface = """
         namespace TestProj;
 

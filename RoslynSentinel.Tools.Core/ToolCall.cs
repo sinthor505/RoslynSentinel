@@ -31,7 +31,7 @@ public static class ToolCall
         catch (Exception ex)
         {
             logger.LogError(ex, "{Tool} failed", toolName);
-            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, toolName));
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
         }
     }
 
@@ -55,7 +55,7 @@ public static class ToolCall
         catch (Exception ex)
         {
             logger.LogError(ex, "{Tool} failed", toolName);
-            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, toolName));
+            return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
         }
     }
 
@@ -79,4 +79,11 @@ public static class ToolCall
 
         return result;
     }
+
+    // Search runs other services under their own labels (FindReferences, LocateSymbol); the caller only knows the tool it
+    // called, so an error of a Search call is prefixed "Search". "Search (mode: text)" already says so.
+    private static string ErrorLabel(string toolName) =>
+        RoslynSentinel.Common.CallContext.ToolCallContext.Current?.ToolName == "Search" && !toolName.StartsWith("Search", StringComparison.Ordinal)
+            ? "Search"
+            : toolName;
 }

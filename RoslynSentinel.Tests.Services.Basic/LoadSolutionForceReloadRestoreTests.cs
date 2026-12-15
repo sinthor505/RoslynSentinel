@@ -219,6 +219,34 @@ public class LoadSolutionForceReloadRestoreTests
         Assert.That(finding!.Message, Does.StartWith($"{projectCount} "));
     }
 
+    // The unrestored count is the behaviour under test and Finding has no typed field for it.
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task LoadSolution_RestoreRanButLeftAdvisedProjectsUnrestored_ReportsHowManyRemain()
+    {
+        using var fixture = new TestSolutionFixture();
+        var projectCount = SolutionProjectPaths.Read(fixture.SolutionPath).Count();
+        var restoreCalls = 0;
+        Task<SolutionRestoreResult> FailingRestore(string path, TimeSpan timeout, CancellationToken token)
+        {
+            restoreCalls++;
+            return Task.FromResult(new SolutionRestoreResult(false, true, false, 1, "", TimeSpan.FromSeconds(2)));
+        }
+
+        using var firstManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        await TestCall.Run(() => CreateService(firstManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("first load, restore runs and fails"), fixture.SolutionPath, timeoutSeconds: 120));
+        using var secondManager = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
+        var second = await TestCall.Run(() => CreateService(secondManager, FailingRestore)
+            .LoadSolution(new ToolCallReason("forced reload, restore runs again and fails"), fixture.SolutionPath, forceReload: true, timeoutSeconds: 120));
+
+        Assert.That(second.IsError, Is.False);
+        Assert.That(restoreCalls, Is.EqualTo(2), "forceReload restores again");
+        var finding = ((LoadSolutionResult)second.SuccessData!).OtherData?.SingleOrDefault(f => f.Source == "RestoreState");
+        Assert.That(finding, Is.Not.Null);
+        Assert.That(finding!.Message, Does.StartWith($"{projectCount} "));
+    }
+
     [Test]
     public async Task AmbientDefault_UnderATestAssembly_IsTheNoOpRestore()
     {

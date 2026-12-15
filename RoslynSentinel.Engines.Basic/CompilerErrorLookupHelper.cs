@@ -966,7 +966,14 @@ public static class CompilerErrorLookupHelper
         return editedFilePaths.Any(e => ValidateAndApplyHelper.IsSameFilePath(e, path));
     }
 
-    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
+    // The first three entries, then how many are left out.
+    private static string BoundedList(IEnumerable<string> entries)
+    {
+        var all = entries.ToList();
+        var more = all.Count > 3 ? $" (+{all.Count - 3} more)" : string.Empty;
+        return string.Join(", ", all.Take(3)) + more;
+    }
+
     private static async Task<string> DescribeCs0122Async(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -995,8 +1002,8 @@ public static class CompilerErrorLookupHelper
             candidates = [];
         }
 
-        var symbol = candidates.AnyOneOrDefault();
-        if (symbol == null)
+        var declarations = candidates.DistinctBy(c => (c.FilePath, c.Line)).ToList();
+        if (declarations.Count == 0)
         {
             return $"  '{qualifiedName}' is inaccessible from this call site, but its declaration could not be located to report its current accessibility.";
         }
@@ -1012,10 +1019,14 @@ public static class CompilerErrorLookupHelper
             // Fall through without a caller type name below -> the accessibility guidance still helps.
         }
 
-        var accessibility = symbol.Accessibility.ToLowerInvariant();
+        // Several declarations can match the name (overloads, same-named types): one level is stated only when all share it.
+        var levels = declarations.Select(c => c.Accessibility.ToLowerInvariant()).Distinct().ToList();
+        var current = levels is [var level]
+            ? $"is currently {level}"
+            : $"matches declarations of different accessibility: {BoundedList(declarations.Select(c => $"{c.Accessibility.ToLowerInvariant()} at {c.FilePath}:{c.Line}"))}";
         var calledFrom = callerType != null ? $" from {callerType}" : string.Empty;
-        return $"  '{qualifiedName}' is currently {accessibility}. It must be changed to a level accessible{calledFrom} ({diagnostic.FilePath}:{diagnostic.StartLine}).\n"
-            + $"  Note: accessibility is set per-member, not inherited from the containing type's accessibility - raising {simpleTypeName}'s own accessibility does not change {symbol.SymbolName}'s.\n" + $"  Fix: change {symbol.SymbolName}'s accessibility first with the ChangeAccessibility tool (in a lean tool list, the Declaration tool), then re-apply this edit; do not hand-edit the modifier with ApplyDiff."; // hint-ok: static advice text, tool name without arguments
+        return $"  '{qualifiedName}' {current}. It must be changed to a level accessible{calledFrom} ({diagnostic.FilePath}:{diagnostic.StartLine}).\n"
+            + $"  Note: accessibility is set per-member, not inherited from the containing type's accessibility - raising {simpleTypeName}'s own accessibility does not change {memberName}'s.\n" + $"  Fix: change {memberName}'s accessibility first with the ChangeAccessibility tool (in a lean tool list, the Declaration tool), then re-apply this edit; do not hand-edit the modifier with ApplyDiff."; // hint-ok: static advice text, tool name without arguments
     }
 
     /// <summary>
@@ -1116,7 +1127,6 @@ public static class CompilerErrorLookupHelper
     /// This looks up the colliding symbol by name and, if found at a location other than the
     /// diagnostic's own (wrong) path, names that real file directly.
     /// </summary>
-    // TODO: first-match pick in hint or fact text only (plan_resolver_write_residue Q1)
     private static async Task<string> DescribeDuplicateDefinitionAsync(
         DiagnosticInfo diagnostic,
         SymbolNavigationEngine symbolNavigationEngine,
@@ -1156,11 +1166,12 @@ public static class CompilerErrorLookupHelper
             candidates = [];
         }
 
-        var realLocation = candidates.AnyOneOrDefault(c =>
-            !string.IsNullOrEmpty(c.FilePath) &&
-            !string.Equals(c.FilePath, diagnostic.FilePath.ToString(), StringComparison.OrdinalIgnoreCase));
+        var elsewhere = candidates
+            .Where(c => !string.IsNullOrEmpty(c.FilePath) && !string.Equals(c.FilePath, diagnostic.FilePath.ToString(), StringComparison.OrdinalIgnoreCase))
+            .DistinctBy(c => (c.FilePath, c.Line))
+            .ToList();
 
-        if (realLocation == null)
+        if (elsewhere.Count == 0)
         {
             // Same-file duplicate: an edit re-declared a member the file already has. Name the existing line, preferring a
             // candidate other than the reported one; without this the hint said "could not be found" and the model re-sent
@@ -1168,21 +1179,41 @@ public static class CompilerErrorLookupHelper
             var diagnosticFile = diagnostic.FilePath.ToString();
             var sameFile = candidates
                 .Where(c => !string.IsNullOrEmpty(c.FilePath) && ValidateAndApplyHelper.IsSameFilePath(c.FilePath, diagnosticFile))
-                .FirstInOrderByOrDefault(c => c.Line == diagnostic.StartLine ? 1 : 0);
-            if (sameFile != null)
+                .Select(c => c.Line)
+                .Distinct()
+                .Order()
+                .ToList();
+            // Declarations other than the reported one are the existing ones, when there are any.
+            var existingLines = sameFile.Where(line => line != diagnostic.StartLine).ToList();
+            if (existingLines.Count == 0)
+            {
+                existingLines = sameFile;
+            }
+
+            if (existingLines.Count > 0)
             {
                 // Worded for both an edit that re-declares the member and a rename onto an existing name (RenameSymbolTests).
                 var owner = typeName is null ? "the file" : $"'{typeName}'";
-                return $"  '{memberName}' collides with an existing declaration: {owner} already declares it with these parameter types at line {sameFile.Line} of this file, so this change would declare it twice. " +
+                var declares = existingLines is [var onlyLine]
+                    ? $"already declares it with these parameter types at line {onlyLine}"
+                    : $"already declares that name at lines {BoundedList(existingLines.Select(line => line.ToString()))}";
+                return $"  '{memberName}' collides with an existing declaration: {owner} {declares} of this file, so this change would declare it twice. " +
                     "If the member you wanted is already there, keep it and drop the new one; otherwise use a different name or different parameter types.";
             }
 
             return $"  '{memberName}' collides with an existing declaration, but its real location could not be found - this may be a genuine duplicate rather than a wrong-path new file.";
         }
 
-        return $"  A declaration of '{memberName}' already exists at {realLocation.FilePath}:{realLocation.Line}. " +
-            $"If '{diagnostic.FilePath}' was meant to be that same file, this path is likely wrong - " +
-            $"did you mean to ReadFile/ApplyDiff {realLocation.FilePath} instead of creating a new file here? " +
-            "If this really is meant to be a new, separate declaration, rename it to avoid the collision.";
+        if (elsewhere is [var realLocation])
+        {
+            return $"  A declaration of '{memberName}' already exists at {realLocation.FilePath}:{realLocation.Line}. " +
+                $"If '{diagnostic.FilePath}' was meant to be that same file, this path is likely wrong - " +
+                $"did you mean to ReadFile/ApplyDiff {realLocation.FilePath} instead of creating a new file here? " +
+                "If this really is meant to be a new, separate declaration, rename it to avoid the collision.";
+        }
+
+        return $"  Declarations of '{memberName}' already exist at {BoundedList(elsewhere.Select(c => $"{c.FilePath}:{c.Line}"))}. " +
+            $"If '{diagnostic.FilePath}' was meant to be one of those files, this path is likely wrong; " +
+            "if this really is meant to be a new, separate declaration, rename it to avoid the collision.";
     }
 }

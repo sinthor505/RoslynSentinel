@@ -763,9 +763,9 @@ public class WorkspaceProjectManagementService
         return $" Restored {target} first{because} (dotnet restore, {seconds} s).";
     }
 
-    // For a load whose pre-load restore was skipped: states how many projects remain unrestored. The post-load hint drops
-    // projects already advised about, so without this a repeat load would say nothing about them. Null when none are.
-    // TODO: a restore that did run (forceReload) and left already-advised projects flagged still reports no count.
+    // States how many projects remain unrestored, for a load whose pre-load restore was skipped or that leaves a project
+    // flagged which was already advised about. The post-load hint drops those, so without this the load would say nothing
+    // about them. Null when none are.
     private static IReadOnlyList<OtherDataItem>? BuildStillUnrestoredFindings(IReadOnlyList<string> projectFilePaths)
     {
         var count = AnalyzeRestoreState(projectFilePaths.Distinct(StringComparer.OrdinalIgnoreCase)).Count;
@@ -810,7 +810,10 @@ public class WorkspaceProjectManagementService
                 var reloadNote = isReload
                     ? " In-memory analysis state was discarded and rebuilt from what's on disk now - any edits made by tools since the last load are reflected; anything else is unaffected."
                     : "";
-                return new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (restoreSkipped ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList());
+                // Read before BuildPostLoadHint, which records the flagged states as advised.
+                var reportCount = restoreSkipped || AnalyzeRestoreState(projectFilePaths)
+                    .Any(f => AdvisedRestoreStates.TryGetValue(f.Path, out var advised) && advised == f.State);
+                return new LoadSolutionResult($"Solution {verb}: {solutionPath}.{reloadNote}{restoreNote}{BuildPostLoadHint(solutionRoot, projectFilePaths)}", (reportCount ? BuildStillUnrestoredFindings(projectFilePaths) : null)?.ToList());
             }
             else
             {

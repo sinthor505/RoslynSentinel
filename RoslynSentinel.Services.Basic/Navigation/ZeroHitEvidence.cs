@@ -22,7 +22,12 @@ internal static class ZeroHitEvidence
             return [];
         }
 
-        // TODO: a symbol not-found text can already hold the same edit-effect fact (SpeculativeAdvice.Resolve), so the fact is then in both the hint and this finding.
+        // The not-found hint text already holds the edit-effect fact (SpeculativeAdvice.Resolve), which also replaces the attribution lookup.
+        if (mode == SearchMode.symbol && ToolCallContext.Current?.HasEditEffectFact == true)
+        {
+            return [];
+        }
+
         if (mode == SearchMode.symbol && EditEffectEvidence.ForCurrentCall(ToolErrorCode.NotFound) is { Count: > 0 } effectNotes)
         {
             if (ToolCallContext.Current is { } effectContext)

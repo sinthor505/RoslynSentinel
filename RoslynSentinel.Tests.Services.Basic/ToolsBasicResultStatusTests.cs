@@ -245,6 +245,15 @@ public class ToolsBasicResultStatusTests
     }
 
     [Test]
+    public void TestCategoryAppliedSummary_NothingWrittenWithAFailedProject_NoteDiffersFromTheNoEditsNote()
+    {
+        TestCategoryAppliedSummary clean = MakeSummary(0, false, MakeOutcome("no_changes"));
+        TestCategoryAppliedSummary failed = MakeSummary(1, false, MakeOutcome("no_changes"), MakeOutcome("failed", null, "boom"));
+
+        Assert.That(failed.Note, Is.Not.EqualTo(clean.Note));
+    }
+
+    [Test]
     public void TestCategoryTypes_PublicPropertiesUnchanged_AndNewMembersJsonIgnored()
     {
         string[] outcomeNonComputed = typeof(TestCategoryProjectOutcome)

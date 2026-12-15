@@ -358,4 +358,26 @@ public class ZeroHitSearchHintToolTests
 
         Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Is.Null.Or.Empty);
     }
+
+    [Test]
+    public void SearchSymbol_ZeroHit_WhenTheHintAlreadyHoldsTheEditEffectFact_AddsNoFinding()
+    {
+        var file = FileIn("A.cs");
+        File.WriteAllText(file, Original);
+        using var manager = NewManager(file, Original);
+        var readNav = Support.Basic.TestTools.WorkspaceReadNavigationService(manager);
+
+        var index = new EditEffectIndex();
+        var writer = new ToolCallContext("agent-1", null, "RenameSymbol", "rename", 0) { SessionId = "s1" };
+        writer.AssignToolCallId("a76e9f1c");
+        writer.RecordEffect(EditEffectKind.Renamed, "N.Foo.Bar", "M:N.Foo.Bar", "Bar", "Baz", null, "Foo.cs");
+        writer.CommitPendingEffects(index);
+        // HasEditEffectFact is what SpeculativeAdvice.Resolve sets when the not-found text takes the fact.
+        ToolCallContext.Set(new ToolCallContext("me", null, "Search", null, 0) { SessionId = "s1", MissingTerm = "Bar", EditEffects = index, HasEditEffectFact = true });
+
+        var input = new RoslynSentinel.Services.Basic.Data.SymbolListResult([], null);
+        var result = readNav.AddZeroHitEvidence(SearchMode.symbol, "Bar", input);
+
+        Assert.That(((RoslynSentinel.Services.Basic.Data.SymbolListResult)result).OtherData, Is.Null.Or.Empty);
+    }
 }

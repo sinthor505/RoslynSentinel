@@ -121,6 +121,17 @@ public sealed class MoveSetPlannerFactsTests
         Assert.That(plan.Facts.Any(fact => fact.Kind == MoveFactKind.KeptNamespace), Is.False);
     }
 
+    [Test]
+    public async Task Check_FileDeclaringSeveralNamespaces_NoKeptNamespaceFact()
+    {
+        WriteDemoProject(PlainCsproj);
+        var source = MoveSetFixture.WriteText(Path.Combine(_root, "src", "Two.cs"), "namespace Wrong.Place { class A {} }\nnamespace Other.Place { class B {} }\n");
+
+        var plan = await PlanAsync(Request((source, Path.Combine(DemoRoot, "Sub", "Two.cs"))));
+
+        Assert.That(plan.Facts.Any(fact => fact.Kind == MoveFactKind.KeptNamespace), Is.False);
+    }
+
     /// <summary>Writes the Demo project file under the test root and returns its path.</summary>
     private string WriteDemoProject(string body) => MoveSetFixture.WriteText(DemoProjectPath, body);
 

@@ -113,9 +113,10 @@ public sealed record TestCategoryAppliedSummary(
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Projects.Count(p => !p.IsError), Projects.Count(p => p.IsError));
 
-    // TODO: the nothing-written note does not mention a failed project (partially_applied with no file written)
     public string Note => ChangeIds.Count == 0
-        ? "Nothing was written: the plan had no edits, or every planned attribute already exists. Run with dryRun: true to see the plan."
+        ? Failed > 0 || Projects.Any(p => p.IsError)
+            ? $"Nothing was written: {Projects.Count(p => p.IsError)} of {Projects.Count} test project(s) failed and {Failed} planned edit(s) did not land. See the error and skippedEdits of each entry in projects."
+            : "Nothing was written: the plan had no edits, or every planned attribute already exists. Run with dryRun: true to see the plan."
         : $"Written to disk. Call {ToolCallHint.Call("UndoChange")} once per batch to revert; one batch per test project: {string.Join(", ", ChangeIds)}.";
 }
 
