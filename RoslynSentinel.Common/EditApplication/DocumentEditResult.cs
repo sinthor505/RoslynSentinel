@@ -66,6 +66,10 @@ namespace RoslynSentinel.Common.EditApplication
         [JsonIgnore]
         public string? ExtractedVariableName { get; init; }
 
+        /// <summary>Whole-type Member(replace) only: "kind signature" of each old member the new declaration does not declare; null when none. Not serialized; the tool layer reports them.</summary>
+        [JsonIgnore]
+        public IReadOnlyList<string>? DroppedMembers { get; init; }
+
         public DocumentChangeSet Changes { get; init; } = new DocumentChangeSet();
 
         // DEFERRED (accepted 2026-10-22, finding #22): UpdatedText is excluded from JSON summaries, so generate-style tools do not show the generated text.

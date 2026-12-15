@@ -329,7 +329,9 @@ public class MemberEditEngine
 
     public async Task<DocumentEditResult> ReplaceMemberAsync(FilePathWrapper filePath, string memberName, string newSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, string? containerName = null, CancellationToken cancellationToken = default)
     {
-        var (_, document, root, member, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        // A newMemberSource that declares a class or record targets the type of that name, even beside a same-named constructor.
+        var replacesType = SyntaxFactory.ParseMemberDeclaration(newSource) is ClassDeclarationSyntax or RecordDeclarationSyntax;
+        var (_, document, root, member, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, replacesType, cancellationToken);
 
         // A local function has its own grammar (one local function statement), so it is checked before the member-shaped rules below.
         if (member is LocalFunctionStatementSyntax localFunction)
@@ -366,10 +368,28 @@ public class MemberEditEngine
             throw new ToolInvalidArgumentException($"newMemberSource is invalid: {trailingIssue}");
         }
 
-        // A type declaration written over a non-type target (e.g. a same-named constructor) would produce CS0542; refuse it.
-        if (newMember is BaseTypeDeclarationSyntax && member is not BaseTypeDeclarationSyntax)
+        IReadOnlyList<string> droppedMembers = [];
+        if (newMember is BaseTypeDeclarationSyntax newType)
         {
-            throw new ToolInvalidArgumentException($"newMemberSource declares a type, but Member(replace) replaces members, not types. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}."); // hint-ok: Member(replace) here is prose describing the operation, not a call to make
+            // A type declaration written over a member (no type of that name exists) would not compile; refuse it.
+            if (member is not BaseTypeDeclarationSyntax oldType)
+            {
+                throw new ToolInvalidArgumentException($"newMemberSource declares a type, but '{memberName}' is a member, not a type, so nothing was written. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}.");
+            }
+
+            if (newType.Identifier.ValueText != oldType.Identifier.ValueText)
+            {
+                throw new ToolInvalidArgumentException($"newMemberSource declares '{newType.Identifier.ValueText}' but memberName targets '{oldType.Identifier.ValueText}', and Member(replace) does not rename a type, so nothing was written."); // hint-ok: Member(replace) names the operation in prose
+            }
+
+            if (oldType is not TypeDeclarationSyntax oldDeclaration || newType is not TypeDeclarationSyntax newDeclaration || oldType.Kind() != newType.Kind())
+            {
+                var sourceText = await document.GetTextAsync(cancellationToken);
+                var target = SyntaxTargetResolver.DescribeNode(oldType, oldType.Identifier.ValueText, sourceText);
+                throw new ToolTargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, [target], sourceText));
+            }
+
+            droppedMembers = TypeReplaceMemberDiff.Dropped(oldDeclaration, newDeclaration);
         }
 
         MultiVariableFieldGuard.RequireSiblingsKept(member, memberName, [newMember], filePath.ToString());
@@ -397,6 +417,7 @@ public class MemberEditEngine
             FilePath = filePath,
             Message = $"// Replaced with {MemberSnippetParser.DescribeParsedMember(newMember)}.",
             UpdatedText = replacedText,
+            DroppedMembers = droppedMembers.Count > 0 ? droppedMembers : null,
             Warnings = ReplaceWarnings(shadowedLocalFunctionHint)
         };
     }
@@ -450,7 +471,7 @@ public class MemberEditEngine
     /// contextSnippet/lineBefore/lineAfter), shared by <see cref="ReplaceMemberAsync"/> and <see cref="ReplaceMemberWithAdditionsAsync"/>.
     /// The anchor is resolved against the file as it is now, so it can only ever name an existing member, never one being added.
     /// </summary>
-    private async Task<(Solution Solution, Document Document, SyntaxNode Root, SyntaxNode Member, string? ShadowedLocalFunctionHint)> ResolveReplaceTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, CancellationToken cancellationToken)
+    private async Task<(Solution Solution, Document Document, SyntaxNode Root, SyntaxNode Member, string? ShadowedLocalFunctionHint)> ResolveReplaceTargetAsync(FilePathWrapper filePath, string memberName, string? contextSnippet, string? lineBefore, string? lineAfter, string? containerName, bool preferType, CancellationToken cancellationToken)
     {
         // excludeInterfaceMembers: false -- replace must be able to target an interface's own
         // member declaration (e.g. ISolutionProvider.CurrentSolution), not just implementers.
@@ -477,11 +498,17 @@ public class MemberEditEngine
         var typeMatches = SyntaxTargetResolver.FilterByContainingTypeStrict(allNameCandidates
             .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
             .ToList(), containerName);
-        var combined = memberMatches.Concat(typeMatches).ToList();
+        // For a type replacement the types alone are the candidates, and containerName may name the type itself.
+        var preferredTypes = preferType
+            ? SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates
+                .Where(c => c.Kind is CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum)
+                .ToList(), containerName, preferType: false)
+            : [];
+        var combined = preferredTypes.Count > 0 ? preferredTypes : memberMatches.Concat(typeMatches).ToList();
         // With a contextSnippet the snippet decides between a local function and its same-named member, so nothing is shadowed.
         var shadowedLocalFunctionHint = contextSnippet != null ? null : SyntaxTargetResolver.BuildShadowedLocalFunctionHint(combined, sourceText);
         var kept = SyntaxTargetResolver.PreferMembersOverLocalFunctions(combined, hasContextSnippet: contextSnippet != null);
-        var memberCandidates = memberMatches.Where(kept.Contains).ToList();
+        var memberCandidates = preferredTypes.Count > 0 ? preferredTypes : memberMatches.Where(kept.Contains).ToList();
         var resolved = SyntaxTargetResolver.ResolveBySnippetWithWarning(memberCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
             (candidates, matches, failureMode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(candidates, matches, failureMode, sourceText, document.FilePath ?? string.Empty, "replace", memberName), filePath: document.FilePath ?? string.Empty);
         var member = resolved.Candidate?.Node;
@@ -499,8 +526,8 @@ public class MemberEditEngine
     }
 
     /// <summary>
-    /// Refusal text for Member(replace) when memberName names only type declarations: per declaration its kind, name, lines
-    /// and one ready ReplaceRange call. The block runs from the first doc comment, attribute or declaration line through the
+    /// Refusal text for Member(replace) when the type declaration(s) memberName names cannot be replaced by newMemberSource (it
+    /// does not declare the same kind of class or record): per declaration its kind, name, lines and one ready ReplaceRange call. The block runs from the first doc comment, attribute or declaration line through the
     /// declaration's last line, so replacing it leaves no old doc comment or attribute behind.
     /// </summary>
     private static string TypeReplaceRefusalMessage(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
@@ -508,7 +535,7 @@ public class MemberEditEngine
         // hint-ok: the Member(replace) operation is named in prose in this refusal text; no tool call is built here
         var text = new List<string>
         {
-            $"Member(replace) replaces members, not type declarations. '{memberName}' names only type declarations in '{filePath}', so nothing was written.",
+            $"'{memberName}' names a type declaration in '{filePath}', and Member(replace) replaces a type only when newMemberSource declares a class or record of the same kind (struct, interface and enum declarations are not replaced), so nothing was written.",
         };
         foreach (var type in typeMatches)
         {
@@ -609,7 +636,14 @@ public class MemberEditEngine
             return await ReplaceMemberAsync(filePath, memberName, newSource, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
         }
 
-        var (solution, document, root, resolvedTarget, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, cancellationToken);
+        // A type replacement is one declaration: a source that holds the type beside other declarations is refused.
+        if (MemberSnippetParser.TrySplitMemberDeclarations(newSource) is { } typeSiblings
+            && typeSiblings.Any(d => d is ClassDeclarationSyntax or RecordDeclarationSyntax && SyntaxTargetResolver.GetMemberName(d) == memberName))
+        {
+            throw new ToolInvalidArgumentException($"newMemberSource holds {typeSiblings.Count} declarations, one of them the type '{memberName}'. A type replacement takes exactly that one type declaration, so nothing was written.");
+        }
+
+        var (solution, document, root, resolvedTarget, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferType: false, cancellationToken);
 
         if (resolvedTarget is LocalFunctionStatementSyntax localTarget)
         {

@@ -180,7 +180,7 @@ public enum ToolScope
     }
 
     [Test]
-    public async Task ReplaceMember_TypeNameWithoutConstructor_ThrowsTargetIneligibleAndWritesNothing()
+    public async Task ReplaceMember_ClassTargetWithStructSource_ThrowsTargetIneligibleAndWritesNothing()
     {
         SetSource(@"
 public class Plain
@@ -192,7 +192,7 @@ public class Plain
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
         {
-            await _memberEditEngine.ReplaceMemberAsync("Plain.cs", "Plain", "public class Plain { }");
+            await _memberEditEngine.ReplaceMemberAsync("Plain.cs", "Plain", "public struct Plain { }");
         });
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
@@ -3189,17 +3189,14 @@ public class C
     }
 
     [Test]
-    public async Task ReplaceMember_WholeClassOverSameNamedConstructor_ThrowsInvalidArgument()
+    public async Task ReplaceMember_WholeClassBesideSameNamedConstructor_ReplacesTheClass()
     {
         SetSource("namespace N { public class Foo { public Foo() { } } }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
-        {
-            await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "Foo");
-        });
+        var result = await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public class Foo { }", containerName: "Foo");
 
-        Assert.That(ex!.Message, Does.Contain("declares a type"));
-        Assert.That(ex.Message, Does.Contain("ReplaceSnippet"));
+        Assert.That(result.Outcome, Is.EqualTo(EditOutcome.Modified));
+        Assert.That(result.DroppedMembers, Is.EqualTo(new[] { "constructor Foo()" }));
     }
 
     [Test]

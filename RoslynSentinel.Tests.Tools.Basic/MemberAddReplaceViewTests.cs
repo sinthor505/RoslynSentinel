@@ -77,7 +77,7 @@ public sealed class MemberAddReplaceViewTests
         using var workspace = InMemoryWorkspace.Create(("Totals.cs", string.Join("\n", lines) + "\n"));
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
 
-        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public class OrderTotals { }");
+        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public struct OrderTotals { }");
 
         RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
         var message = refusal.ErrorData!.Message;

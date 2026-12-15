@@ -735,7 +735,10 @@ public class RefactoringStructuralService
             throw new ResultErrorException(apply.Error);
         var replaceAddedClause = AddedMembersClause(result.Message);
         var summary = AppliedChangeSummary.From(apply, [filePathResolved], $"Replaced '{memberName}'{replaceAddedClause} in {Path.GetFileName(filePathResolved)}.");
-        return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, result.Warnings?.Select(w => new OtherDataItem(OtherDataItem.Sources.Member, w, FindingSeverity.Caution)).ToList()) };
+        var replaceNotes = (result.Warnings ?? []).ToList();
+        if (result.DroppedMembers is { Count: > 0 } dropped)
+            replaceNotes.Add($"{(dryRun ? "Would remove" : "Removed")} {dropped.Count} member(s) of '{memberName}' that newMemberSource does not declare: {string.Join("; ", dropped)}.");
+        return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, replaceNotes.Select(n => new OtherDataItem(OtherDataItem.Sources.Member, n, FindingSeverity.Caution)).ToList()) };
     }
 
     /// <summary>Names the members a replace-with-additions added, read from the engine Message ("... ; added X after it."); empty when none were added.</summary>
