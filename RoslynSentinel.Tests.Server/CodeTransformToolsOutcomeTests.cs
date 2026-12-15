@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Core;
@@ -231,7 +232,7 @@ public class Counter
     }
 
     [Test]
-    public async Task GenerateFluentBuilder_ClassNotFound_IsNotFoundErrorNamingGetFileOutline()
+    public async Task GenerateFluentBuilder_ClassNotFound_IsNotFoundErrorWithDeclarationFact()
     {
         var path = SetSource("Counter.cs", CounterWithoutTargetMethod);
 
@@ -240,7 +241,7 @@ public class Counter
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Missing"));
-        Assert.That(result.ErrorData!.Message, Does.Contain("GetFileOutline"));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 
     [Test]

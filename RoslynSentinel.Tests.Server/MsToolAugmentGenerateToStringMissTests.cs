@@ -1,4 +1,5 @@
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Server;
 
@@ -12,6 +13,7 @@ namespace RoslynSentinel.Tests.Server;
 /// </summary>
 [TestFixture]
 [Category("CodeTransformTools")]
+[Category("MessageTextSubject")]
 public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBase
 {
     private const string PricingSource = """
@@ -52,15 +54,16 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
     }
 
     [Test]
-    public async Task GenerateToString_NoSimilarTypeName_StatesTheFactAndOffersTheOutline()
+    public async Task GenerateToString_NoSimilarTypeName_StatesTheFact()
     {
         var path = SetSource("Pricing.cs", PricingSource);
 
-        var message = AssertFailedResult(await Tools.Generate(CodeTransformKind.generate_to_string_safe, "miss test", path, className: "Qzxvbnm"));
+        var result = await Tools.Generate(CodeTransformKind.generate_to_string_safe, "miss test", path, className: "Qzxvbnm");
+        var message = AssertFailedResult(result);
 
         Assert.That(message, Does.Contain("No type declared in"));
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
         AssertFactsAndOptionsOnly(message);
     }
 

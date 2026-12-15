@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
@@ -20,6 +21,7 @@ namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("CodeTransformTools")]
+[Category("MessageTextSubject")]
 public class CodeTransformMissFileClassTests
 {
     private const string AlienName = "Zzzqqq";
@@ -74,11 +76,13 @@ public class CodeTransformMissFileClassTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertClassNoCandidate(string message)
+    private static void AssertClassNoCandidate(ResultError? error, string filePath)
     {
+        var message = error?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        Assert.That(error, Is.Not.Null);
+        DeclarationNotFoundAssert.HasHint(error!.Facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -166,6 +170,6 @@ public class CodeTransformMissFileClassTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertClassNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertClassNoCandidate(result.ErrorData, path);
     }
 }

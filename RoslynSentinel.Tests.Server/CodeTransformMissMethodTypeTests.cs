@@ -8,7 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tools.Experimental;
 using RoslynSentinel.Tests.Fakes;
@@ -17,6 +19,7 @@ namespace RoslynSentinel.Tests.Server;
 
 [TestFixture]
 [Category("CodeTransformTools")]
+[Category("MessageTextSubject")]
 public class CodeTransformMissMethodTypeTests
 {
     private const string AlienName = "Zzzqqq";
@@ -73,11 +76,13 @@ public class CodeTransformMissMethodTypeTests
         AssertFactsAndOptionsOnly(message);
     }
 
-    private static void AssertNoCandidate(string message)
+    private static void AssertNoCandidate(ResultError? error, string filePath)
     {
+        var message = error?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
+        Assert.That(error, Is.Not.Null);
+        DeclarationNotFoundAssert.HasHint(error!.Facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         AssertFactsAndOptionsOnly(message);
     }
 
@@ -102,7 +107,7 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData, path);
     }
 
     // ---- sort_members: SortMembersAsync container lookup (the tool's parameter is className, so the retry hint names it) ----
@@ -126,6 +131,6 @@ public class CodeTransformMissMethodTypeTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        AssertNoCandidate(result.ErrorData?.Message ?? string.Empty);
+        AssertNoCandidate(result.ErrorData, path);
     }
 }

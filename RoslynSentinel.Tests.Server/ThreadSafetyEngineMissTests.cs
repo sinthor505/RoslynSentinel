@@ -4,6 +4,7 @@ using System.Text.Json;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Rendering;
 
 namespace RoslynSentinel.Tests.Server;
@@ -16,6 +17,7 @@ namespace RoslynSentinel.Tests.Server;
 /// </summary>
 [TestFixture]
 [Category("CodeTransformTools")]
+[Category("MessageTextSubject")]
 public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
 {
     private const string Counter = """
@@ -66,7 +68,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     }
 
     [Test]
-    public async Task MakeMethodThreadSafe_NoSimilarMethodName_StatesTheFactAndOffersTheOutline()
+    public async Task MakeMethodThreadSafe_NoSimilarMethodName_StatesTheFact()
     {
         var path = SetSource("Counter.cs", Counter);
 
@@ -76,7 +78,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
 
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(rendered.ErrorData?.Message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(miss.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
         Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 
@@ -96,7 +98,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     }
 
     [Test]
-    public async Task ConvertLockToSemaphoreSlim_NoSimilarMethodName_StatesTheFactAndOffersTheOutline()
+    public async Task ConvertLockToSemaphoreSlim_NoSimilarMethodName_StatesTheFact()
     {
         var path = SetSource("Counter.cs", Counter);
 
@@ -106,7 +108,7 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
 
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(rendered.ErrorData?.Message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(miss.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
         Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
     }
 

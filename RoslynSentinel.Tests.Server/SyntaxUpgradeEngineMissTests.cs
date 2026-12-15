@@ -1,3 +1,5 @@
+using RoslynSentinel.Engines.Core.NotFound;
+
 namespace RoslynSentinel.Tests.Server;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace RoslynSentinel.Tests.Server;
 /// </summary>
 [TestFixture]
 [Category("CodeTransformTools")]
+[Category("MessageTextSubject")]
 public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
 {
     private const string CounterWithSwitch = """
@@ -37,15 +40,16 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
     }
 
     [Test]
-    public async Task ConvertSwitchToExpression_NoSimilarMethodName_StatesTheFactAndOffersTheOutline()
+    public async Task ConvertSwitchToExpression_NoSimilarMethodName_StatesTheFact()
     {
         var path = SetSource("Counter.cs", CounterWithSwitch);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_switch_to_expression"));
+        var result = await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "convert_switch_to_expression");
+        var message = AssertNotFound(result);
 
         Assert.That(message, Does.Contain("No method declared in"));
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 
     [Test]
@@ -71,14 +75,15 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
     }
 
     [Test]
-    public async Task UpgradeToPrimaryConstructor_NoSimilarClassName_StatesTheFactAndOffersTheOutline()
+    public async Task UpgradeToPrimaryConstructor_NoSimilarClassName_StatesTheFact()
     {
         var path = SetSource("Counter.cs", CounterWithSwitch);
 
-        var message = AssertNotFound(await Tools.ApplyClassCodeTransform("miss test", path, "Qzxvbnm", "upgrade_to_primary_constructor"));
+        var result = await Tools.ApplyClassCodeTransform("miss test", path, "Qzxvbnm", "upgrade_to_primary_constructor");
+        var message = AssertNotFound(result);
 
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 
     [Test]
@@ -92,13 +97,14 @@ public class SyntaxUpgradeEngineMissTests : CodeTransformMissFixtureBase
     }
 
     [Test]
-    public async Task UseExceptionExpressions_NoSimilarMethodName_StatesTheFactAndOffersTheOutline()
+    public async Task UseExceptionExpressions_NoSimilarMethodName_StatesTheFact()
     {
         var path = SetSource("Counter.cs", CounterWithSwitch);
 
-        var message = AssertNotFound(await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "use_exception_expressions"));
+        var result = await Tools.ApplyMethodCodeTransform("miss test", path, "Qzxvbnm", "use_exception_expressions");
+        var message = AssertNotFound(result);
 
         Assert.That(message, Does.Contain("has a similar name to 'Qzxvbnm'"));
-        Assert.That(message, Does.Contain("GetFileOutline("));
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
     }
 }
