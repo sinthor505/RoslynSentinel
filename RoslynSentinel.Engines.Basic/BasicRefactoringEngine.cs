@@ -673,7 +673,7 @@ public class BasicRefactoringEngine
             // A symbol without a doc-comment id (parameter, local) has no handle; the token scan would return a same-named neighbour's.
             : symbol.GetDocumentationCommentId() is null
                 ? null
-                : await TryResolveUpdatedHandleAsync(handle, symbol, updated, newName, cancellationToken);
+                : await TryResolveUpdatedHandleAsync(handle, symbol, solution, updated, newName, cancellationToken);
         var residualMentions = await FindResidualMentionsAsync(solution, updated, symbol, residualScanName, isNamespaceRename, cancellationToken);
         return new RenameSymbolResult(oldName, newName, pendingChanges, null, updatedHandle, residualMentions) { Counterparts = counterparts };
     }
@@ -715,7 +715,7 @@ public class BasicRefactoringEngine
         return await ResidualMentionScanner.ScanAsync(updated, _workspaceManager.GetSolutionRoot(), name, isNamespace, dropBoundCodeHits: symbol is IParameterSymbol, cancellationToken);
     }
 
-    private static async Task<SymbolHandle?> TryResolveUpdatedHandleAsync(SymbolHandle handle, ISymbol originalSymbol, Solution updatedSolution, string newName, CancellationToken cancellationToken = default)
+    private static async Task<SymbolHandle?> TryResolveUpdatedHandleAsync(SymbolHandle handle, ISymbol originalSymbol, Solution originalSolution, Solution updatedSolution, string newName, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -725,7 +725,8 @@ public class BasicRefactoringEngine
                 return null;
             }
 
-            var docId = updatedSolution.GetDocumentId(originalLocation.SourceTree!);
+            // Looked up in the original solution: the renamed document has a new tree, which the old tree does not map to.
+            var docId = originalSolution.GetDocumentId(originalLocation.SourceTree!);
             if (docId is null)
             {
                 return null;
@@ -744,30 +745,23 @@ public class BasicRefactoringEngine
                 return null;
             }
 
-            var originalSpanStart = originalLocation.SourceSpan.Start;
-            var candidates = updatedRoot.DescendantTokens().Where(t => t.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.IdentifierToken) && t.Text == newName && Math.Abs(t.SpanStart - originalSpanStart) < 500);
-            foreach (var token in candidates)
+            // A rename adds and removes no declarations, so the renamed one is the same-numbered node of its syntax kind.
+            var originalRoot = await originalLocation.SourceTree!.GetRootAsync(cancellationToken);
+            var originalNode = originalRoot.FindToken(originalLocation.SourceSpan.Start).Parent;
+            if (originalNode is null)
             {
-                var parentNode = token.Parent;
-                if (parentNode is null)
-                {
-                    continue;
-                }
-
-                var declaredSymbol = updatedModel.GetDeclaredSymbol(parentNode, cancellationToken);
-                if (declaredSymbol is null)
-                {
-                    continue;
-                }
-
-                var newDocCommentId = declaredSymbol.GetDocumentationCommentId();
-                if (newDocCommentId is not null)
-                {
-                    return new SymbolHandle(handle.ProjectName, newDocCommentId);
-                }
+                return null;
             }
 
-            return null;
+            var ordinal = originalRoot.DescendantNodes().Where(n => n.RawKind == originalNode.RawKind).TakeWhile(n => n != originalNode).Count();
+            var renamedNode = updatedRoot.DescendantNodes().Where(n => n.RawKind == originalNode.RawKind).Skip(ordinal).FirstInOrderOrDefault();
+            if (renamedNode is null || updatedModel.GetDeclaredSymbol(renamedNode, cancellationToken) is not { } declaredSymbol || declaredSymbol.Name != newName.TrimStart('@'))
+            {
+                return null;
+            }
+
+            var newDocCommentId = declaredSymbol.GetDocumentationCommentId();
+            return newDocCommentId is null ? null : new SymbolHandle(handle.ProjectName, newDocCommentId);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
