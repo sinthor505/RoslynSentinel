@@ -198,6 +198,68 @@ public class SearchRetryProbeTests
     }
 
     [Test]
+    public async Task ProbeAsync_WhileWarmupRuns_WaitsForItToFinishBeforeProbing()
+    {
+        using var h = await CreateHarnessAsync();
+        var manager = h.Solution.Manager;
+        var readNav = TestTools.WorkspaceReadNavigationService(manager);
+        var symbolNavigation = new SymbolNavigationService(
+            TestTools.Create<SymbolNavigationEngine>(manager),
+            TestTools.Create<ImpactAnalyzer>(manager),
+            manager,
+            NullLogger<SymbolNavigationService>.Instance);
+        var request = new SearchProbeRequest(SearchMode.@class, "SearchModeProbeImpl", null, null, null, null, ["contextLines (mode text only)"]);
+        var warmup = new RunningWarmup();
+        var probe = new SearchRetryProbe(readNav, symbolNavigation, manager, TimeSpan.FromSeconds(30), warmup, TimeSpan.FromSeconds(10));
+
+        var pending = probe.ProbeAsync(request, CancellationToken.None);
+        await Task.Delay(400);
+        Assert.That(pending.IsCompleted, Is.False, "the probe must still be waiting while the warmup pass runs");
+
+        warmup.Finish();
+        var retries = await pending;
+        Assert.That(retries, Is.Not.Empty, "once the warmup finished the probe runs and verifies a retry");
+    }
+
+    [Test]
+    public async Task ProbeAsync_WhenWarmupNeverFinishes_StopsWaitingAtTheCap()
+    {
+        using var h = await CreateHarnessAsync();
+        var manager = h.Solution.Manager;
+        var readNav = TestTools.WorkspaceReadNavigationService(manager);
+        var symbolNavigation = new SymbolNavigationService(
+            TestTools.Create<SymbolNavigationEngine>(manager),
+            TestTools.Create<ImpactAnalyzer>(manager),
+            manager,
+            NullLogger<SymbolNavigationService>.Instance);
+        var request = new SearchProbeRequest(SearchMode.@class, "SearchModeProbeImpl", null, null, null, null, ["contextLines (mode text only)"]);
+        var probe = new SearchRetryProbe(readNav, symbolNavigation, manager, TimeSpan.FromSeconds(30), new RunningWarmup(), TimeSpan.FromMilliseconds(300));
+
+        var retries = await probe.ProbeAsync(request, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.That(retries, Is.Not.Empty, "the cap passing is not an error: the probe runs cold and still verifies a retry");
+    }
+
+    // Only Status is read by the probe; the lifecycle methods are never called.
+    private sealed class RunningWarmup : RoslynSentinel.Common.WorkspaceManagement.IWorkspaceWarmup
+    {
+        private volatile RoslynSentinel.Common.WorkspaceManagement.CompilationWarmupState _state = RoslynSentinel.Common.WorkspaceManagement.CompilationWarmupState.RunningModels;
+
+        public void Finish() => _state = RoslynSentinel.Common.WorkspaceManagement.CompilationWarmupState.Completed;
+
+        public RoslynSentinel.Common.WorkspaceManagement.CompilationWarmupSnapshot Status =>
+            new(_state, null, RoslynSentinel.Common.WorkspaceManagement.CompilationWarmupDepth.Models, null, 0, null);
+
+        public void OnSolutionLoaded(Microsoft.CodeAnalysis.Solution solution, int workspaceVersion) { }
+
+        public void OnSolutionReloaded(Microsoft.CodeAnalysis.Solution solution, int workspaceVersion) { }
+
+        public void OnWorkspaceSwapped() { }
+
+        public void OnManagerDisposed() { }
+    }
+
+    [Test]
     [Category("MessageTextSubject")] // retries are only carried as call text in the message
     public async Task Search_ClassMode_WithMisplacedContextLines_ListsTheSameCallWithoutThemAsAVerifiedRetry()
     {
