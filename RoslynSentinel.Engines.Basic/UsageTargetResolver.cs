@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -58,6 +59,9 @@ public sealed record UsageTarget(
 
     /// <summary>True when containingType or a contextSnippet selected the target; false for the family rule.</summary>
     public bool ExplicitlySelected { get; init; }
+
+    /// <summary>Typed facts of the resolution failure, copied onto the exception the caller throws; in-process only, never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 
 /// <summary>The hits of a usage search, the target they are about, and what an explicit selection hid.</summary>

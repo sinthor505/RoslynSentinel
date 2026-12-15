@@ -1760,7 +1760,7 @@ public class SymbolNavigationEngine
                 "FindImplementations: " + (scopedResolutionFailure ??
                     ($"symbolName '{symbolName}' could not be resolved anywhere in the solution" +
                     (contextSnippet != null ? " with the supplied contextSnippet" : "") + ".")) +
-                " The lookup never ran, so this is not a zero-implementations result. " + missDetail, MissingTargetKinds.Symbol, missingTargetName: symbolName);
+                " The lookup never ran, so this is not a zero-implementations result. " + missDetail, MissingTargetKinds.Symbol, missingTargetName: symbolName) { Facts = target.Facts };
         }
 
         // The resolved symbol may still be structurally incapable of having implementations - e.g.
