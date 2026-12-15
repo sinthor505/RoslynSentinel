@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -67,6 +68,10 @@ public record ChangeSignatureResult(DocumentChangeSet Changes, List<SkippedCallS
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
+
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 public record RenameSymbolResult(string OldName, string NewName, DocumentChangeSet PendingChanges, string? Error = null, SymbolHandle? UpdatedHandle = null, List<ResidualMention>? ResidualMentions = null) : IOperationResult
 {
