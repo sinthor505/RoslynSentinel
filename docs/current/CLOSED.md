@@ -8,6 +8,36 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## ChangeSignature primary-constructor and placeholder edges - resolved (2026-12-14)
+
+ChangeSignature primary-constructor and placeholder edges (2026-12-12) - a retyped unnamed entry is silently dropped; placeholder names and line numbers can be off after a reused name; effort S - [finding W5](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: a2c8a2c03 (retyped unnamed primary-constructor entry refused). Rare report-only leftovers stay as code TODOs: ChangeSignatureRenameStage.ApplyAsync (placeholder name in errors), ChangeSignatureRenamedBase (line numbers)
+
+## Snippet fallbacks that widen or misplace the target - resolved (2026-12-14)
+
+Snippet fallbacks that widen or misplace the target (2026-12-12) - Introduce* extracts a larger expression for a partial snippet; rename handles can name the wrong project; effort M - [finding W4](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: b317adea5 (Introduce* refuses a partial snippet), 316f192c4 (reduced extension, handle project), 51662bb6b (updatedHandle was null when a rename changed the declaring file). Left as code TODOs: SnippetSymbolLocator.GetDeclarationSnippetAsync, ChangeSignatureHierarchy.IsInDroppedArgument (safe-side refusal)
+
+## Writing paths that pick the first match by name or position - resolved (2026-12-14)
+
+Writing paths that pick the first match by name or position (2026-12-12) - 13 INBOX lines: constructor, attribute, comment, docCommentId and MoveMember dependency picks can edit or skip the wrong declaration; refuse as ambiguous; effort M - [finding W1](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 5b3e1d0ce (MoveMember dependency picks and split base), b317adea5 (constructor factory, anonymous-to-named), 68e4a7a24 (commenting re-find, stale constructor TODO; RemoveConstructorParameter already refused several matches). Stale: NamedArguments and docCommentId picks refuse across declarations, enum-member probe markers gone, ConvertProperty refuses two name matches. Left as code TODOs (not wrong writes): EditImpactAnalyzer.ResolveOldSymbol, MemberMoveEngine.CompanionDisplayName
+
+## MoveType, MoveMember and ExtractClassWithForwarders write defects - resolved (2026-12-14)
+
+MoveType, MoveMember and ExtractClassWithForwarders write defects (2026-12-14) - unrelated reformatting, missing usings and crefs, a nested enum not found and a dead private-type copy; effort M - [finding W1](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: 5b3e1d0ce (qualified sites, target usings, crefs; static moves, instance-move path unchanged), b317adea5 (nested enum to outer scope), 5efbb2b7d (reformatting, missing usings, dead nested type), 55e9dd2a7 (MoveAllTypesToFiles same-path overwrite found during the batch, now refused); fast suites 0 failures
+
+## MoveMember counts calls to a moved member's own local functions - resolved (2026-12-14)
+
+TOOL-GAP `MoveMember` counts calls to a moved member's own local functions as external call sites (2026-12-08) - measured moving 7 `SyntaxTargetResolver` builders (26 sites, 6 files, 3 projects): `Fit` and `Expand` calls inside `BuildContainerMissDetailCore` gave "5 call site(s) would silently change which method they bind to"; skip local-function calls inside the moved body; effort S - [plan](plans/closed/plan_resolver_foundation.md) Step 3
+
+Evidence: 5b3e1d0ce (local functions identified by signature; real rebinds still refused); MoveMemberCallBindingTests; Tests.Engines.Basic fast 3563/0 at 51662bb6b
+
 ## Typed removed-attribute report for ModifyAttribute - resolved (2026-12-14)
 
 Typed removed-attribute report for `ModifyAttribute` (2026-12-11) - an engine-level `AttributeRemovalResult` with typed rows, sentences built in the service, wire output unchanged (owner 2026-12-14); done when engine tests assert the rows, single and batch remove output is unchanged and the `DeclarationModifierEngine`/`RefactoringStructuralService` TODOs are gone; effort S - [plan](plans/closed/plan_resolver_write_residue.md) Q7, Q33
