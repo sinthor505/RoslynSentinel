@@ -7,6 +7,8 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
 using RoslynSentinel.Common.WorkspaceManagement;
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
 
 namespace RoslynSentinel.Engines.BuildTest;
 
@@ -20,6 +22,7 @@ public sealed record TestRunRecord(string RunId, DateTime StartedUtc, string? Co
 /// Writes one test run into its own folder under <see cref="RuntimeStateRetention.TestRunsDirectory"/>: run.json,
 /// results.json (one row per line, failed rows first), failures/NNN.txt and one console log per project. Saving is
 /// best effort: the first failure is kept in <see cref="FailureCause"/> and only cancellation is thrown.
+/// Project runs may call <see cref="TrxPath"/> and <see cref="WriteConsoleLogAsync"/> concurrently.
 /// DTO-EXEMPT: writer.
 /// </summary>
 public sealed class TestRunFileStore
@@ -28,6 +31,9 @@ public sealed class TestRunFileStore
     private const string ResultsFileName = "results.json";
     private const string FailureFolderName = "failures";
     private const string ConsoleLogExtension = ".console.log";
+    private const string SummaryFileName = "summary.json";
+    private const string RerunFolderName = "rerun";
+    private const string TrxExtension = ".trx";
 
     private static readonly JsonSerializerOptions FileJsonOptions = new(SharedJsonOptions.Compact)
     {
@@ -37,14 +43,15 @@ public sealed class TestRunFileStore
 
     private readonly string? _solutionRoot;
     private readonly string? _runDirectory;
-    private readonly List<string> _consoleLogs = [];
+    private readonly ConcurrentQueue<(string ProjectName, string Path)> _consoleLogs = new();
+    private string? _failureCause;
 
     private TestRunFileStore(string? solutionRoot, string runId)
     {
         RunId = runId;
         if (string.IsNullOrWhiteSpace(solutionRoot))
         {
-            FailureCause = "no solution root is available";
+            _failureCause = "no solution root is available";
             return;
         }
 
@@ -56,7 +63,7 @@ public sealed class TestRunFileStore
     public string RunId { get; }
 
     /// <summary>Path-free cause of the first failed write; null while every write has succeeded.</summary>
-    public string? FailureCause { get; private set; }
+    public string? FailureCause => Volatile.Read(ref _failureCause);
 
     /// <summary>Creates the run folder, and testruns/.gitignore when it is missing.</summary>
     public static async Task<TestRunFileStore> CreateAsync(string? solutionRoot, DateTime startedUtc, CancellationToken cancellationToken = default)
@@ -86,7 +93,7 @@ public sealed class TestRunFileStore
                 .AppendLine("=== stderr ===").AppendLine(stderr)
                 .ToString();
             await WriteFileAsync(path, text, cancellationToken);
-            _consoleLogs.Add(RelativeToRoot(path));
+            _consoleLogs.Enqueue((projectName, RelativeToRoot(path)));
         });
     }
 
@@ -126,10 +133,96 @@ public sealed class TestRunFileStore
             await WriteFileAsync(resultsPath, ResultsText(rows), cancellationToken);
             await WriteFileAsync(Path.Combine(_runDirectory!, RunFileName), JsonSerializer.Serialize(record, FileJsonOptions), cancellationToken);
 
-            files = new TestRunFiles(RelativeToRoot(_runDirectory!), RelativeToRoot(resultsPath), RelativeToRoot(failureDirectory), [.. _consoleLogs]);
+            var consoleLogs = _consoleLogs.OrderBy(log => log.ProjectName).Select(log => log.Path).ToList();
+            files = new TestRunFiles(RelativeToRoot(_runDirectory!), RelativeToRoot(resultsPath), RelativeToRoot(failureDirectory), consoleLogs);
         });
         return files;
     }
+
+    /// <summary>
+    /// The absolute path of the project's TRX file: &lt;project&gt;.trx in the run folder, or in its rerun folder (created
+    /// as needed). Null when the run folder is unavailable, with <see cref="FailureCause"/> set.
+    /// </summary>
+    public string? ResolveTrxPath(string projectName, bool rerun = false)
+    {
+        if (FailureCause is not null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var directory = rerun ? Path.Combine(_runDirectory!, RerunFolderName) : _runDirectory!;
+            System.IO.Directory.CreateDirectory(directory);
+            return Path.Combine(directory, projectName + TrxExtension);
+        }
+        catch (Exception ex)
+        {
+            RecordFailure(ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Writes summary.json in the shape scripts/Get-TestRunTimings.ps1 reads. Writes nothing when
+    /// <see cref="FailureCause"/> is set.
+    /// </summary>
+    /// <param name="effectiveFilter">The filter the run used; empty for none.</param>
+    /// <param name="projects">Each project's result by project name, with any passed-on-rerun rows already applied.</param>
+    public async Task WriteSummaryAsync(
+        string? headCommit,
+        string effectiveFilter,
+        TestSuite suite,
+        bool parallel,
+        int seconds,
+        IReadOnlyDictionary<string, TestRunResult> projects,
+        IReadOnlyList<RerunPass> passedOnRerun,
+        RerunState? rerunState,
+        CancellationToken cancellationToken = default)
+    {
+        await TrySaveAsync(async () =>
+        {
+            var summary = new JsonObject
+            {
+                ["commit"] = headCommit,
+                ["filter"] = effectiveFilter,
+                ["suite"] = suite.ToString(),
+                ["parallel"] = parallel,
+                ["seconds"] = seconds,
+                ["rerunState"] = rerunState?.ToString(),
+                ["projects"] = new JsonArray(projects
+                    .OrderBy(p => p.Key)
+                    .Select(p => (JsonNode?)ProjectSummaryNode(p.Key, p.Value, passedOnRerun))
+                    .ToArray()),
+            };
+            await WriteFileAsync(Path.Combine(_runDirectory!, SummaryFileName), summary.ToJsonString(FileJsonOptions), cancellationToken);
+        });
+    }
+
+    private static JsonObject ProjectSummaryNode(string projectName, TestRunResult result, IReadOnlyList<RerunPass> passedOnRerun) => new()
+    {
+        ["project"] = projectName,
+        ["total"] = result.TotalCount,
+        ["passed"] = result.PassedCount,
+        ["failed"] = result.FailedCount,
+        ["skipped"] = result.SkippedCount,
+        ["failures"] = new JsonArray(result.Results
+        .Where(r => r.Outcome == TestOutcome.Failed)
+        .Select(r => (JsonNode?)TestMessageNode(r.TestName, r.ErrorMessage))
+        .ToArray()),
+        ["passedOnRerun"] = new JsonArray(passedOnRerun
+        .Where(pass => pass.ProjectName == projectName)
+        .Select(pass => (JsonNode?)TestMessageNode(pass.TestName, pass.FirstRunMessage))
+        .ToArray()),
+        ["note"] = result.Detail,
+        ["exitCode"] = result.ExitCode,
+    };
+
+    private static JsonObject TestMessageNode(string testName, string? message) => new()
+    {
+        ["test"] = testName,
+        ["message"] = message?.Split('\n')[0].TrimEnd('\r'),
+    };
 
     private static string ResultsText(IReadOnlyList<TestCaseResult> rows)
     {
@@ -172,9 +265,12 @@ public sealed class TestRunFileStore
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            FailureCause = WorkspaceReloadCause.Sanitize(ex);
+            RecordFailure(ex);
         }
     }
+
+    // Only the first failure is kept, whichever project run reports it.
+    private void RecordFailure(Exception ex) => Interlocked.CompareExchange(ref _failureCause, WorkspaceReloadCause.Sanitize(ex), null);
 
     private Task WriteFileAsync(string path, string content, CancellationToken cancellationToken) =>
         FileIoHelper.WriteAllTextAsync(new FilePathWrapper(path, _solutionRoot, validated: true), content, cancellationToken);
