@@ -11,6 +11,7 @@ namespace RoslynSentinel.Tests;
 /// assertions pin the exact hedge sentences, so a builder that rewords one fails here.
 /// </summary>
 [TestFixture]
+[Category("MessageTextSubject")] // the shared message builder's wording is the subject under test (ratchet exemption)
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class SpeculativeAdviceTests
 {

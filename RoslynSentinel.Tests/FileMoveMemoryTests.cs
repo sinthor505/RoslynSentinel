@@ -17,6 +17,7 @@ namespace RoslynSentinel.Tests;
 [TestFixture]
 // Not parallel: these tests use FileMoveMemory.Shared, which every LoadSolutionAsync in another fixture clears (a record would vanish mid-test).
 [NonParallelizable]
+[Category("MessageTextSubject")] // the shared message builder's wording is the subject under test (ratchet exemption)
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class FileMoveMemoryTests
 {

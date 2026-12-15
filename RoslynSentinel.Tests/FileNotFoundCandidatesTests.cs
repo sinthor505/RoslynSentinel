@@ -14,6 +14,7 @@ namespace RoslynSentinel.Tests;
 /// </summary>
 [TestFixture]
 // Not parallel: the per-test temp root lives in an instance field, which parallel tests would share and delete under each other.
+[Category("MessageTextSubject")] // the shared message builder's wording is the subject under test (ratchet exemption)
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class FileNotFoundCandidatesTests
 {

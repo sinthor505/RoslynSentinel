@@ -13,6 +13,7 @@ namespace RoslynSentinel.Tests;
 /// (the next steps) and the diagnosis data (paths, project count), not the sentence wording.
 /// </summary>
 [TestFixture]
+[Category("MessageTextSubject")] // the shared message builder's wording is the subject under test (ratchet exemption)
 [Category("WorkspaceTools")] // sentinel:auto-category
 public class FileNotFoundMessageTests
 {

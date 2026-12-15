@@ -6,7 +6,7 @@
 # Refresh after lowering checks: set ROSLYNSENTINEL_UPDATE_LONG_MESSAGE_BASELINE=1 and run
 # MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)
-# Total: 3566
+# Total: 3391
 AddMemberCallBindingTests.cs | 25
 AddMemberManyCallBindingTests.cs | 14
 AddMembersAsyncTests.cs | 14
@@ -16,11 +16,11 @@ AdvancedResultStatusTests.cs | 4
 AdvancedStructuralFormatCharacterizationTests.cs | 21
 AdvancedToolsTests.cs | 8
 AgentIdentityFilterTests.cs | 1
-AmbiguousNameTargetCoreToolTests.cs | 6
+AmbiguousNameTargetCoreToolTests.cs | 4
 AmbiguousNameTargetStep9AdvancedTests.cs | 10
 AmbiguousNameTargetStep9Tests.cs | 10
 AmbiguousNameTargetTests.cs | 16
-AmbiguousNameTargetToolTests.cs | 10
+AmbiguousNameTargetToolTests.cs | 8
 ApiGenerationEngineTests.cs | 1
 AppliedChangeSummaryFromTests.cs | 5
 AppliedChangeSummaryTests.cs | 16
@@ -41,7 +41,7 @@ BatteryNineTests.cs | 2
 BatteryNineteenTests.cs | 4
 BatterySixteenTests.cs | 3
 BatteryThirteenTests.cs | 1
-BatteryThirtyFiveTests.cs | 5
+BatteryThirtyFiveTests.cs | 2
 BatteryThirtyOneTests.cs | 7
 BatteryThirtySixTests.cs | 4
 BatteryThirtyTwoTests.cs | 10
@@ -52,31 +52,29 @@ BatteryTwentySixTests.cs | 7
 BatteryTwentyTests.cs | 20
 BatteryTwentyThreeTests.cs | 18
 BatteryTwentyTwoTests.cs | 8
-BugFixTests.cs | 95
+BugFixTests.cs | 93
 BugHuntTests.cs | 1
 BuildDiagnosticsAttributionFindingsTests.cs | 2
 BuildEngineParseTests.cs | 3
-BuildIsolationTests.cs | 10
+BuildIsolationTests.cs | 7
 BuildResultProjectorTests.cs | 3
 BuildUnrestoredProjectFindingTests.cs | 8
 BuildVerificationNotRunTests.cs | 2
 CallBindingCheckTests.cs | 1
 CallToolFailureFilterTests.cs | 9
-CallableToolHintLiveSurfaceTests.cs | 4
-CallableToolHintTests.cs | 21
 ChangeNamespaceToolTests.cs | 1
 ChangeSignatureCallBindingTests.cs | 21
 ChangeSignatureConstructorWrapperTests.cs | 6
-ChangeSignatureDescriptionAndRefusalTests.cs | 9
+ChangeSignatureDescriptionAndRefusalTests.cs | 8
 ChangeSignatureNonConstantDefaultTests.cs | 8
 ChangeSignaturePrimaryConstructorTests.cs | 6
 ChangeSignatureReflectionConstructionTests.cs | 4
 ChangeSignatureRemovedParameterUseTests.cs | 8
-ChangeSignatureWrapperTests.cs | 9
+ChangeSignatureWrapperTests.cs | 8
 ChildProcessCaptureTests.cs | 5
 CodeGenerationTests.cs | 9
 CodeHealingStyleNormalizeCharacterizationTests.cs | 1
-CodeTransformMissFileClassTests.cs | 13
+CodeTransformMissFileClassTests.cs | 12
 CodeTransformMissMethodTypeTests.cs | 7
 CodeTransformToolsOutcomeTests.cs | 22
 CoerceStringToStructuredTests.cs | 6
@@ -103,7 +101,7 @@ DelimitedListParserTests.cs | 1
 DiagnosticMissTests.cs | 13
 DiffEngineTests.cs | 6
 DiscoveryEngineTests.cs | 1
-DiscoveryMissTests.cs | 22
+DiscoveryMissTests.cs | 21
 DocCloseTests.cs | 2
 DocPathGuardTests.cs | 11
 DocTrailerEngineTests.cs | 10
@@ -144,9 +142,8 @@ ExtractMembersOverloadRefusalTests.cs | 5
 FailureMessageNextStepTests.cs | 6
 FakeWorkspaceManagerAccessTests.cs | 2
 FileBareNameAutoResolveTests.cs | 4
-FileNotFoundConsumerPathTests.cs | 15
+FileNotFoundConsumerPathTests.cs | 11
 FileNotFoundDeclaringTypeTests.cs | 7
-FilteringToolHostTests.cs | 3
 FinalRegressionTests.cs | 1
 FindReferencesAmbiguityToolTests.cs | 1
 FiveStarToolTests.cs | 6
@@ -155,8 +152,8 @@ FoldPendingGuardTests.cs | 9
 FormatKitTests.cs | 1
 ForwarderRetargetEngineTests.cs | 1
 GenericContainerNameTests.cs | 53
-GetLargeResultTests.cs | 9
-GetMethodSourceTests.cs | 40
+GetLargeResultTests.cs | 7
+GetMethodSourceTests.cs | 39
 GitCasCommitEnvironmentTests.cs | 1
 GitCasCommitTests.cs | 2
 GitCommitHookRejectionTests.cs | 3
@@ -171,7 +168,7 @@ GitDiffShowToolParityTests.cs | 4
 GitHintInlineGoldenGapTests.cs | 1
 GitHintInlineGoldenWorktreeTests.cs | 2
 GitHintNoteGoldenTests.cs | 6
-GitHintRenderSeamTests.cs | 2
+GitHintRenderSeamTests.cs | 1
 GitHintSinkGoldenTests.cs | 1
 GitHooksLaunchTests.cs | 2
 GitHooksResolutionTests.cs | 1
@@ -193,7 +190,7 @@ ImpactMissAdvancedTests.cs | 22
 ImplementationScenarioGoldenTests.cs | 4
 InventoryMissAdvancedTests.cs | 14
 LargeResultHintsTests.cs | 1
-LargeResultMissTests.cs | 22
+LargeResultMissTests.cs | 18
 LaunchBuildMarkerTests.cs | 15
 LineBlockAlignerTests.cs | 2
 LmStudioAgentClientIncompleteResponseTests.cs | 1
@@ -209,7 +206,6 @@ LocateSymbolNotFoundCandidateTests.cs | 26
 MakeStaticRewritesCallersTests.cs | 8
 MappingEngineTests.cs | 4
 MassiveRefactoringTests.cs | 1
-McpToolsetControlTests.cs | 1
 MemberAddManyGuardTests.cs | 13
 MemberAddManyTests.cs | 3
 MemberAddResultSizeTests.cs | 2
@@ -218,7 +214,7 @@ MemberExtractionWarningTests.cs | 2
 MemberInsertAnchorTests.cs | 27
 MemberLocalFunctionRemoveTests.cs | 4
 MemberLocalFunctionReplaceTests.cs | 2
-MemberNotFoundDetailTests.cs | 27
+MemberNotFoundDetailTests.cs | 24
 MemberNotFoundEvidenceTests.cs | 4
 MemberOutcomeFollowsCauseTests.cs | 3
 MemberRefactoringEngineTests.cs | 1
@@ -226,7 +222,7 @@ MemberRefactoringMissClassEnumTests.cs | 17
 MemberRefactoringMissMethodTypeTests.cs | 13
 MemberRefactoringMissMoveTests.cs | 8
 MemberRefactoringMissTargetTests.cs | 14
-MemberRefactoringTests.cs | 61
+MemberRefactoringTests.cs | 58
 MemberRemoveTests.cs | 18
 MemberReplaceMultiDeclarationTests.cs | 20
 MemberSingleDeclarationTests.cs | 9
@@ -247,7 +243,7 @@ MoveMemberNotFoundTests.cs | 12
 MoveMemberOverloadCallSiteIsolationTests.cs | 1
 MoveMemberOverloadFallbackTests.cs | 16
 MoveMemberOverloadSelectionTests.cs | 5
-MoveMemberRefusalTests.cs | 14
+MoveMemberRefusalTests.cs | 12
 MoveMemberSuccessTests.cs | 6
 MoveMemberToolCollateralRefusalTests.cs | 5
 MoveMemberToolMultiAgentRefusalTests.cs | 1
@@ -290,7 +286,6 @@ ProjectStructureMissTests.cs | 9
 QualifyCrefsProjectMissTests.cs | 10
 QualifyCrefsToolTests.cs | 3
 QualityTests.cs | 1
-ReadFilePagingLoopTests.cs | 1
 ReadFileRecordsObservedTests.cs | 3
 ReadFileTests.cs | 28
 RealProjectPatternTests.cs | 8
@@ -303,9 +298,9 @@ RejectedSnippetEditTests.cs | 19
 RemoveMethodParameterSinglePassTests.cs | 2
 RenameNamespaceTests.cs | 1
 RenameSymbolMissingParameterListTests.cs | 10
-RenameSymbolRenamesFileTests.cs | 7
+RenameSymbolRenamesFileTests.cs | 6
 RenameSymbolTests.cs | 5
-RenderSeamTests.cs | 3
+RenderSeamTests.cs | 2
 ReplaceRangeTests.cs | 40
 ReplaceSnippetBatchTests.cs | 40
 ReplaceSnippetCrossFileRejectionTests.cs | 18
@@ -323,9 +318,7 @@ ResultOverrideTests.cs | 12
 ResultStatusSubAgentEvalTests.cs | 4
 ResultStatusTests.cs | 14
 RewrittenLineMemoryTests.cs | 1
-RunTestIncompleteHintTests.cs | 10
 RunTestMissTests.cs | 8
-RunTestMsBuildPinStripTests.cs | 2
 RunTestRejectedFilterEndToEndTests.cs | 4
 RunTestTests.cs | 4
 ScanDetectorRuleMapTests.cs | 3
@@ -347,7 +340,7 @@ SemanticReplaceEngineTests.cs | 25
 SemanticReplaceUnresolvedIdTests.cs | 22
 SentinelAccuracyTests.cs | 14
 SentinelAsyncifyToolsTests.cs | 3
-SequenceLargeResultPagingTests.cs | 6
+SequenceLargeResultPagingTests.cs | 5
 ServerBinaryStalenessGitTests.cs | 1
 ServerBinaryStalenessTests.cs | 3
 ShippingKindStepGoldenTests.cs | 1
@@ -363,7 +356,6 @@ SolutionPathMissTests.cs | 7
 SolutionPathResolverTests.cs | 5
 SolutionStructureEngineTests.cs | 4
 SolutionWideFunctionalTests.cs | 1
-SpeculativeAdviceTests.cs | 1
 StaleReadAsyncifyTests.cs | 1
 StaleReadBatchEngineTests.cs | 2
 StaleReadEngineToolsTests.cs | 4
@@ -375,7 +367,6 @@ StructuralRefinementMissAdvancedTests.cs | 42
 StubImplementationTests.cs | 1
 SubAgentLaunchTests.cs | 6
 SubAgentModelRunTests.cs | 12
-SummarizeListResultTests.cs | 2
 SurfaceAwareHintsArgumentValidatorTests.cs | 2
 SymbolNavigationEngineGapTests.cs | 1
 SymbolNavigationMissAdvancedTests.cs | 14
@@ -389,12 +380,12 @@ TestCategoryTaggingEngineTests.cs | 3
 TestCategoryTaggingMissTests.cs | 9
 TestCategoryTaggingToolTests.cs | 5
 TestCategoryTextEditorTests.cs | 4
-TestInstanceLauncherTests.cs | 10
+TestInstanceLauncherTests.cs | 8
 TestRunEngineLockDetectionTests.cs | 3
 TestRunEngineTrxOutputTests.cs | 2
 TestRunOutcomeTests.cs | 15
 TestRunResultProjectorTests.cs | 3
-ThreadSafetyEngineMissTests.cs | 13
+ThreadSafetyEngineMissTests.cs | 11
 ThreadSafetyEngineTests.cs | 1
 ToolArgumentCaseNormalizationTests.cs | 6
 ToolCallContextTests.cs | 1
@@ -408,7 +399,6 @@ ToolResultMarshallerOnModeTests.cs | 8
 ToolResultMarshallerPassthroughTests.cs | 2
 ToolReturnShapeRatchetTests.cs | 13
 ToolSchemaComparerTests.cs | 11
-ToolSurfaceControllerApplyTests.cs | 1
 ToolSurfaceGoldenUpdateModeTests.cs | 1
 ToolsAdvancedFileMissTests.cs | 14
 ToolsBasicResultStatusTests.cs | 2
