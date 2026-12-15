@@ -1,6 +1,32 @@
 # Plan: Run test projects concurrently in RunTest (scope=solution), rerun failures alone, keep the TRX files
 
-**Status:** DRAFT 2026-12-07. Steps written 2026-12-07, not yet reviewed by the owner; Q3, Q14, Q21/Q25 and Q28 are answered (see "Decisions (todo review 2026-12-07)"); probes P1-P4 done.
+**Status:** APPROVED 2026-12-14 (owner: re-ground, approve, run to the end). Q3, Q14, Q21/Q25 and Q28 are answered (see "Decisions (todo review 2026-12-07)"); probes P1-P4 done. Read "Re-grounding (2026-12-14)" first: it wins over Design, Specification and Steps where they differ.
+
+## Re-grounding (2026-12-14, HEAD 13136169f)
+
+- Engine files are in `RoslynSentinel.Engines.BuildTest` (not `Engines.Basic`): `TestRunEngine.cs` (`RunAsync` about `:143`,
+  sequential loop about `:261`, `ProjectTestSummary` `:29`, `TestRunResult` `:61`, `RunOneProjectAsync` about `:612`, temp
+  TRX path `:626`, TRX delete in the `finally`, `ParseTrx` about `:806`), `BuildEngine.cs` (`RunFullBuildAsync` about
+  `:208-406`), `TestRunFileStore.cs`, `TestRunResultProjector.cs`, `TestRunOutcome.cs`. Internals are visible to
+  Tests.Engines.Basic, Tests.Tools.Basic and Tests.Tools.Basic.BuildRunTest. Pure engine tests are in
+  `RoslynSentinel.Tests.Engines.Basic`.
+- **D4 and D26 are replaced.** The run folder is `TestRunFileStore`'s `.roslynsentinel/testruns/<runId>/` and the result
+  field is `runFiles`. No `resultsDirectory`, no `TestRunResultsStore.cs`, no "newest 30" (retention is
+  `RuntimeStateRetention.SweepTestRuns`, age and size).
+- **TRX files are kept** (implementer call): `<project>.trx` is written straight into the run folder and not deleted,
+  rerun TRX files into `rerun\`, and `TestRunFileStore` writes `summary.json` in the Step 5 shape, so
+  `scripts/Get-TestRunTimings.ps1 -ResultsRoot <solution>\.roslynsentinel\testruns` reads the runs. When the run folder
+  cannot be created, the TRX goes to `%TEMP%` and is deleted as today.
+- **Step 1** shrinks to: `TestRerun.cs`, `TestProjectScheduler.cs`, `RerunPass`/`RerunState`, `TestCaseResult.TestId`
+  (`[JsonIgnore]`; `ClassName`, `ProjectName` already exist), `TestRunResult` init properties `PassedOnRerun`,
+  `RerunState`, `RerunNote`, `BuildErrors` (omitted from JSON when null), `MaxFailuresForRerun`, `bool sequential` on
+  `RunAsync`. `ParseTrx` already sets `ClassName`; Step 3 adds `TestId`.
+- **Step 5** shrinks to the scheduler plus `summary.json` and TRX paths in `TestRunFileStore`. The store is written from
+  concurrent project runs after Step 9: its console-log list and `FailureCause` must be thread-safe.
+- **Step 6 and 11 holds are released** (tree clean 2026-12-14).
+- **Step 12** needs three solution-wide unfiltered runs, which a session may not start without the owner's one-shot
+  `.roslynsentinel/allow-full-run` approval per run (`enforce-test-scope.ps1`, CLAUDE.md "Verification").
+- Steps 7-13 line numbers in the old text are stale; locate by symbol.
 
 **Superseded in part (2026-12-12):** [plan_build_runtest_result_dtos.md](closed/plan_build_runtest_result_dtos.md), implemented first
 (its D5, D35). This plan's D4 run folder and D26 `resultsDirectory` field are replaced by

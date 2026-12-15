@@ -317,40 +317,78 @@ public class BuildEngine
             }
         }
 
+        return await RunDotnetBuildAsync(
+            buildTargetPath,
+            Path.GetDirectoryName(solutionPath)!,
+            builtProjectNames,
+            usedLevel,
+            incremental: false,
+            artifactsSolutionDirectory: throwaway ? Path.GetDirectoryName(solutionPath)! : null,
+            extraArguments: [],
+            extraEnvironment: null,
+            timeout: TimeSpan.FromMinutes(5),
+            startUtc: start,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs `dotnet build` on <paramref name="buildTargetPath"/> and turns its output into a <see cref="BuildResult"/>.
+    /// Takes no <see cref="BuildGate"/> lease and probes for no competing build: the caller owns both.
+    /// </summary>
+    /// <param name="incremental">False adds --no-incremental.</param>
+    /// <param name="artifactsSolutionDirectory">Non-null sends the output to the throwaway artifacts folder under this directory.</param>
+    /// <param name="extraEnvironment">Applied after the inherited MSBuild pins are removed; a null value removes the variable.</param>
+    /// <param name="startUtc">Start of <see cref="BuildResult.Duration"/>.</param>
+    internal static async Task<BuildResult> RunDotnetBuildAsync(
+        string buildTargetPath, string workingDirectory, List<string> builtProjectNames, BuildVerifyLevel usedLevel,
+        bool incremental, string? artifactsSolutionDirectory, IReadOnlyList<string> extraArguments,
+        IReadOnlyDictionary<string, string?>? extraEnvironment, TimeSpan timeout, DateTime startUtc,
+        CancellationToken cancellationToken)
+    {
         var arguments = new List<string> { "build", buildTargetPath, "--nologo", "-v", "quiet" };
         // Without this, MSBuild's incremental "up-to-date" check can skip recompiling a project
         // entirely if its outputs are newer than its inputs by mtime (e.g. built moments earlier by
         // this same tool, an IDE, or CI) -- and a skipped project emits no diagnostics at all, not
         // zero diagnostics. That silently produced "0 Warning(s)" while DiagnosticsComplete stayed
         // true even though real CS0618/Obsolete warnings existed on disk. fullBuild's whole purpose
-        // is an authoritative from-scratch compile, so always force one.
-        arguments.Add("--no-incremental");
-        var solutionDirectory = Path.GetDirectoryName(solutionPath)!;
-        string? artifactsPath = null;
-        if (throwaway)
+        // is an authoritative from-scratch compile, so a caller passes incremental: true only when a skipped
+        // project's missing diagnostics do not matter.
+        if (!incremental)
         {
-            artifactsPath = BuildIsolation.ApplyArtifactsPath(arguments, solutionDirectory);
+            arguments.Add("--no-incremental");
         }
+
+        string? artifactsPath = null;
+        if (artifactsSolutionDirectory is not null)
+        {
+            artifactsPath = BuildIsolation.ApplyArtifactsPath(arguments, artifactsSolutionDirectory);
+        }
+
+        arguments.AddRange(extraArguments);
 
         // MSBuildLocator.RegisterDefaults() (see PersistentWorkspaceManager) pins this process's
         // environment to a specific MSBuild toolset. Strip the pin from the spawned "dotnet build"
         // child so it resolves its own toolset independently, rather than inheriting ours.
         var environment = new Dictionary<string, string?>();
         MsBuildPins.RemoveInheritedMsBuildPins(environment);
+        foreach (var (name, value) in extraEnvironment ?? new Dictionary<string, string?>())
+        {
+            environment[name] = value;
+        }
 
         // A grandchild (e.g. an MSBuild worker node with /nodeReuse:true) can inherit and hold the redirected
         // stdout/stderr handles open after dotnet itself exited, so waiting for pipe EOF can last until the
         // timeout. ChildProcessCapture waits for process exit, then gives the reads a short drain grace.
         // The request closes the child's stdin, so it never inherits the server's MCP stdio pipe.
         var capture = await ChildProcessCapture.RunAsync(
-            new ChildProcessRequest("dotnet", arguments, TimeSpan.FromMinutes(5), Path.GetDirectoryName(solutionPath), environment),
+            new ChildProcessRequest("dotnet", arguments, timeout, workingDirectory, environment),
             cancellationToken);
         if (capture.TimedOut)
         {
             var exitState = capture.RootExited
                 ? $"the build process had exited, exit code {capture.ExitCode}"
                 : "the build process had not exited";
-            throw new ToolTimedOutException($"The full build timed out after 5 minutes ({exitState}) and the process tree was terminated.");
+            throw new ToolTimedOutException($"The full build timed out after {timeout.TotalMinutes:0.##} minutes ({exitState}) and the process tree was terminated.");
         }
 
         var stdoutText = capture.StdOut;
@@ -373,7 +411,7 @@ public class BuildEngine
 
         if (artifactsPath is not null)
         {
-            var relativePath = Path.GetRelativePath(solutionDirectory, artifactsPath).Replace('\\', '/');
+            var relativePath = Path.GetRelativePath(artifactsSolutionDirectory!, artifactsPath).Replace('\\', '/');
             var note = $"{ThrowawayDetailPrefix}{relativePath}/, not the projects' own bin/ and obj/ folders; the projects' bin/ was not updated (use level=fullBuild for that).";
             // Any problem text stays first so the tool layer can tell a clean throwaway build from a troubled one.
             detail = detail is null ? note : detail + " " + note;
@@ -400,7 +438,7 @@ public class BuildEngine
             WarningSummary: warnings.GroupBySeverity(SummaryTopN),
             StdoutTail: Tail(stdoutText),
             StderrTail: string.IsNullOrWhiteSpace(stderrText) ? null : Tail(stderrText),
-            Duration: DateTime.UtcNow - start,
+            Duration: DateTime.UtcNow - startUtc,
             Detail: detail
         );
     }
