@@ -68,39 +68,13 @@ public class CoreRefactoringService
     // effects are recorded only for a real apply and committed only if the write stands. Facts are gathered before the write, while the committed
     // solution still holds the moved declarations: per moved member its container-qualified display name (the old container) and doc id, and for
     // all of them the target type and the file that declares it after the move.
-    private async Task<Action> RecordMovedEffectAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath, IReadOnlyDictionary<FilePathWrapper, string> changes, CancellationToken cancellationToken)
-    {
-        // READCHOKEPOINT-CAST: the committed solution still holds the moved declarations (read before the apply).
-        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var moved = new List<(string Display, string? DocId, string SimpleName)>(memberNames.Length);
-        foreach (var memberName in memberNames)
-        {
-            moved.Add(await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, className, contextSnippet: null, lineBefore: null, lineAfter: null, cancellationToken));
-        }
-
-        var targetFile = MoveEditEffectFacts.FindTargetFile(changes, targetClassName, targetFilePath, filePath);
-        var newFilePath = targetFile is null ? null : EditEffectNames.DisplayPath(targetFile, _workspaceManager.GetSolutionRoot());
-        return () =>
-        {
-            foreach (var (display, docId, simpleName) in moved)
-            {
-                ToolCallContext.Current?.RecordEffect(EditEffectKind.Moved, display, docId, simpleName, newName: null, newContainer: targetClassName, newFilePath);
-            }
-        };
-    }
+    private Task<Action> RecordMovedEffectAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath, IReadOnlyDictionary<FilePathWrapper, string> changes, CancellationToken cancellationToken) =>
+        EditEffectEmitters.MovedAsync(_workspaceManager, filePath, className, memberNames, targetClassName, MoveEditEffectFacts.FindTargetFile(changes, targetClassName, targetFilePath, filePath), cancellationToken);
 
     // Edit effect emitter for ChangeSignature (see EditEffect), same hook shape as RecordMovedEffectAsync. Resolves the target with the call's own
     // snippets before the write: container-qualified display name, doc id and the declaring file. Recorded as a plain "changed the signature of" fact.
-    private async Task<Action> RecordSignatureChangedEffectAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, bool isConstructor, CancellationToken cancellationToken, string? containerName)
-    {
-        // READCHOKEPOINT-CAST: the committed solution still holds the old signature (read before the apply).
-        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, methodName, containerName: containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-        // A constructor shares its type's name, so DescribeExistingAsync resolves it to the type: its doc id would name the type, not the constructor.
-        var symbolDocId = isConstructor ? null : docId;
-        var path = EditEffectNames.DisplayPath(filePath.Absolute, _workspaceManager.GetSolutionRoot());
-        return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.SignatureChanged, display, symbolDocId, simpleName, newName: null, newContainer: null, path);
-    }
+    private Task<Action> RecordSignatureChangedEffectAsync(FilePathWrapper filePath, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, bool isConstructor, CancellationToken cancellationToken, string? containerName) =>
+        EditEffectEmitters.SignatureChangedAsync(_workspaceManager, filePath, methodName, contextSnippet, lineBefore, lineAfter, isConstructor, cancellationToken, containerName);
 
     /// <summary>Normalized "fullPath:line" key; relative paths resolve against the solution root. Null if the path is unusable.</summary>
     private static string? FixupLineKey(string? filePath, int line, string? solutionRoot)

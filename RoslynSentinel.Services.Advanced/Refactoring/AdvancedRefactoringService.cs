@@ -66,14 +66,14 @@ public class AdvancedRefactoringService
         return lookup.IsFound ? null : lookup.Describe(_activeToolSurface is null ? null : _activeToolSurface.IsCallable);
     }
 
-    // TODO: this wrapper has no recordEffects parameter, so the 23 apply sites in this class record no EditEffects (CoreRefactoringTools.ValidateAndApplyAsync passes one); GenerationTools.ValidateAndApplyAsync has the same gap
+    // TODO: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
     /// <summary>
     /// Validates proposed changes against the current in-memory solution and, unless
     /// <paramref name = "dryRun"/> is set, writes them straight to disk (write-through -> no
     /// intermediate staging step). Rolls back any already-written files if a multi-file change
     /// partially fails, so a change never lands half-applied.
     /// </summary>
-    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, bool createsFiles = false) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), createsFiles: createsFiles);
+    private Task<ApplyOutcome> ValidateAndApplyAsync(Dictionary<FilePathWrapper, string> changes, string description, string operationName, bool dryRun = false, bool returnDiff = false, IProgress<EngineProgress>? progress = default, IReadOnlyCollection<FilePathWrapper>? removePaths = null, CancellationToken cancellationToken = default, IReadOnlyCollection<FilePathWrapper>? deletePaths = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? expectedEdits = null, bool createsFiles = false, Action? recordEffects = null) => _validateAndApply.ValidateAndApplyAsync(_validationEngine, _workspaceManager, _logger, changes, operationName, dryRun, returnDiff, progress, removePaths, cancellationToken: cancellationToken, deletePaths, describeValidationFailure: (report, ct) => CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, ct, editedFilePaths: changes.Keys.Select(k => (string)k).ToList(), isToolActive: _activeToolSurface is null ? null : _activeToolSurface.IsCallable), expectedEdits: expectedEdits, describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface, removePaths, deletePaths), createsFiles: createsFiles, recordEffects: recordEffects);
 
     [Produces(DataTag.ChangeId)]
     public async Task<object> ConvertAnonymousToNamedTool(ToolCallReason reason, [ExternalInputRequired(DataTag.SourceFilepath, required: true)] string filePath, [ExternalInputRequired(DataTag.ClassName, required: true)] string newClassName, [ToolOption(ToolOptionTag.DryRun)] bool dryRun = false, [ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false, // RequestContext<CallToolRequestParams> requestParams = null,
@@ -92,7 +92,7 @@ public class AdvancedRefactoringService
         var apply = await ValidateAndApplyAsync(changes, $"Convert anonymous object to '{newClassName}'.", "ConvertAnonymousToNamed", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
         if (apply.Error is not null)
             throw new ResultErrorException(apply.Error);
-        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Converted anonymous object to named class '{newClassName}' in {Path.GetFileName(resolvedFilePath)}.", validated: true));
     }
 
     [Produces(DataTag.ChangeId)]
@@ -104,10 +104,11 @@ public class AdvancedRefactoringService
         var targetWriteTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, rawTargetFilePath, cancellationToken);
         FilePathWrapper targetFilePath = targetWriteTarget.Path;
         var changes = await _advancedStructuralEngine.InlineClassAsync(sourceFilePath, targetFilePath, className, cancellationToken: cancellationToken, targetClassName: targetClassName);
-        var apply = await ValidateAndApplyAsync(changes, $"Inline class '{className}' into target.", "InlineClass", dryRun, returnDiff, cancellationToken: cancellationToken);
+        var removedEffect = dryRun || changes.Count == 0 ? null : await EditEffectEmitters.RemovedAsync(_workspaceManager, sourceFilePath, className, null, null, null, null, cancellationToken, PreferredTarget.@class);
+        var apply = await ValidateAndApplyAsync(changes, $"Inline class '{className}' into target.", "InlineClass", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: removedEffect);
         if (apply.Error is not null)
             throw new ResultErrorException(apply.Error);
-        return targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: false)));
+        return targetWriteTarget.WithFinding(sourceWriteTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Inlined '{className}' members into target class across {changes.Count} file(s).", validated: true)));
     }
 
     [Produces(DataTag.ChangeId)]
@@ -128,7 +129,7 @@ public class AdvancedRefactoringService
             var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in snippet.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 throw new ResultErrorException(apply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in snippet of {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
         else if (startLine > 0 && endLine > 0)
         {
@@ -140,7 +141,7 @@ public class AdvancedRefactoringService
             var apply = await ValidateAndApplyAsync(changes, $"Invert assignments in lines {startLine}-{endLine}.", "InvertAssignments", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (apply.Error is not null)
                 throw new ResultErrorException(apply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Inverted assignments in lines {startLine}-{endLine} of {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
         else
         {
@@ -190,7 +191,7 @@ public class AdvancedRefactoringService
         var apply = await ValidateAndApplyAsync(changes, $"Introduce parameter object for '{methodName}'.", "IntroduceParameterObject", dryRun, returnDiff, cancellationToken: cancellationToken);
         if (apply.Error is not null)
             throw new ResultErrorException(apply.Error);
-        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: false));
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, changes.Keys.ToList(), IntroduceParameterObjectDescription(methodName, resolvedFilePath, result.Message), validated: true));
     }
 
     [Produces(DataTag.ChangeId)]
@@ -228,7 +229,7 @@ public class AdvancedRefactoringService
             var constApply = await ValidateAndApplyAsync(constChanges, $"Introduce constant '{newName}'.", "Introduce(constant)", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
             if (constApply.Error is not null)
                 throw new ResultErrorException(constApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(constApply, [resolvedFilePath], $"Introduced '{newName}' as a constant in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
         else
         {
@@ -247,7 +248,7 @@ public class AdvancedRefactoringService
         var apply = await ValidateAndApplyAsync(changes, stageDesc, $"Introduce({newType})", dryRun, returnDiff, cancellationToken: cancellationToken); // hint-ok: operation label, not a call to make
         if (apply.Error is not null)
             throw new ResultErrorException(apply.Error);
-        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [resolvedFilePath], $"Introduced '{newName}' as {(newType == IntroduceAsType.localVariable ? "a local variable" : newType)} in {Path.GetFileName(resolvedFilePath)}.", validated: true));
     }
 
     // Not wired into MemberChangedContentResult for any of its three branches (interface/partial/
@@ -300,7 +301,8 @@ public class AdvancedRefactoringService
                     return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Extract interface '{newTypeName}' from '{className}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false));
                 }
 
-                var apply = await ValidateAndApplyAsync(changes, $"Extract interface '{newTypeName}' from '{className}'.", "ExtractMembers_interface", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+                var addedEffect = dryRun || changes.Count == 0 ? null : EditEffectEmitters.Added(_workspaceManager, [(newTypeName, newTypeName, null)], MoveEditEffectFacts.FindTargetFile(changes, newTypeName, null, resolvedFilePath) ?? resolvedFilePath.Absolute);
+                var apply = await ValidateAndApplyAsync(changes, $"Extract interface '{newTypeName}' from '{className}'.", "ExtractMembers_interface", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true, recordEffects: addedEffect);
                 if (apply.Error is not null)
                     throw new ResultErrorException(apply.Error);
                 var summary = AppliedChangeSummary.From(apply, changes.Keys.ToList(), $"Extracted interface '{newTypeName}' from '{className}'.", changedContent: changes, validated: true);
@@ -331,7 +333,8 @@ public class AdvancedRefactoringService
                 return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, partialChanges, cancellationToken), null, partialChanges.Keys.ToList(), $"Extract members to partial for '{className}'.", dryRun: false, diff: null, changedContent: partialChanges.Count == 0 ? null : partialChanges, validated: false));
             }
 
-            var partialApply = await ValidateAndApplyAsync(partialChanges, $"Extract members to partial for '{className}'.", "ExtractMembers_partial", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+            var movedEffect = dryRun || partialChanges.Count == 0 ? null : await EditEffectEmitters.MovedAsync(_workspaceManager, resolvedFilePath, className, memberNames, className, MoveEditEffectFacts.FindTargetFile(partialChanges, className, null, resolvedFilePath), cancellationToken);
+            var partialApply = await ValidateAndApplyAsync(partialChanges, $"Extract members to partial for '{className}'.", "ExtractMembers_partial", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true, recordEffects: movedEffect);
             if (partialApply.Error is not null)
                 throw new ResultErrorException(partialApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(partialApply, partialChanges.Keys.ToList(), $"Extracted members of '{className}' to a new partial file.", changedContent: partialChanges, validated: true));
@@ -373,7 +376,7 @@ public class AdvancedRefactoringService
             var implApply = await ValidateAndApplyAsync(implChanges, $"Implement '{interfaceName}' on '{className}'.", "SyncInterface_implement", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (implApply.Error is not null)
                 throw new ResultErrorException(implApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(implApply, [resolvedFilePath], $"Implemented '{interfaceName}' on '{className}' in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
 
         if (action == SyncInterfaceAction.sync)
@@ -397,7 +400,7 @@ public class AdvancedRefactoringService
             var syncApply = await ValidateAndApplyAsync(syncChanges, $"Sync '{interfaceName}' to '{className}' implementation.", "SyncInterface_sync", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (syncApply.Error is not null)
                 throw new ResultErrorException(syncApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(syncApply, [syncTargetFile], $"Synced '{interfaceName}' to '{className}' implementation in {Path.GetFileName(syncTargetFile)}.", validated: true));
         }
 
         if (action == SyncInterfaceAction.verify)
@@ -421,10 +424,11 @@ public class AdvancedRefactoringService
             try
             {
                 var methodChanges = await _advancedStructuralEngine.InlineMethodAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
-                var methodApply = await ValidateAndApplyAsync(methodChanges, $"Inline method '{targetName}'.", "Inline_method", dryRun, returnDiff, cancellationToken: cancellationToken);
+                var methodEffect = dryRun || methodChanges.Count == 0 ? null : await EditEffectEmitters.RemovedAsync(_workspaceManager, resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+                var methodApply = await ValidateAndApplyAsync(methodChanges, $"Inline method '{targetName}'.", "Inline_method", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: methodEffect);
                 if (methodApply.Error is not null)
                     throw new ResultErrorException(methodApply.Error);
-                return writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: false));
+                return writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: true));
             }
             catch (ResultErrorException)
             {
@@ -449,7 +453,7 @@ public class AdvancedRefactoringService
             var varApply = await ValidateAndApplyAsync(varChanges, $"Inline variable '{targetName}'.", "Inline_variable", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (varApply.Error is not null)
                 throw new ResultErrorException(varApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(varApply, [resolvedFilePath], $"Inlined variable '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
 
         if (kind == InlineKind.field)
@@ -459,10 +463,11 @@ public class AdvancedRefactoringService
             {
                 [resolvedFilePath] = fieldResult.UpdatedText
             };
-            var fieldApply = await ValidateAndApplyAsync(fieldChanges, $"Inline field '{targetName}'.", "Inline_field", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var fieldEffect = dryRun ? null : await EditEffectEmitters.RemovedAsync(_workspaceManager, resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
+            var fieldApply = await ValidateAndApplyAsync(fieldChanges, $"Inline field '{targetName}'.", "Inline_field", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: fieldEffect);
             if (fieldApply.Error is not null)
                 throw new ResultErrorException(fieldApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(fieldApply, [resolvedFilePath], $"Inlined field '{targetName}' into its usages in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
 
         if (kind == InlineKind.parameter)
@@ -477,7 +482,7 @@ public class AdvancedRefactoringService
             var paramApply = await ValidateAndApplyAsync(paramChanges, $"Inline parameter '{targetName}' in '{methodName}'.", "Inline_parameter", dryRun, returnDiff, cancellationToken: cancellationToken);
             if (paramApply.Error is not null)
                 throw new ResultErrorException(paramApply.Error);
-            return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
 
         throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: method, variable, field, parameter."));
@@ -697,7 +702,8 @@ public class AdvancedRefactoringService
                 return writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, changes, cancellationToken), null, changes.Keys.ToList(), $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", dryRun: false, diff: null, changedContent: changes.Count == 0 ? null : changes, validated: false));
             }
 
-            var apply = await ValidateAndApplyAsync(changes, $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", "MoveType_ownFile", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true);
+            var ownFileEffect = dryRun || changes.Count == 0 ? null : await EditEffectEmitters.MovedAsync(_workspaceManager, resolvedFilePath, null, [typeName], null, MoveEditEffectFacts.FindTargetFile(changes, typeName, null, resolvedFilePath), cancellationToken);
+            var apply = await ValidateAndApplyAsync(changes, $"Move type '{typeName}' from '{Path.GetFileName(resolvedFilePath)}'.", "MoveType_ownFile", dryRun, returnDiff, cancellationToken: cancellationToken, createsFiles: true, recordEffects: ownFileEffect);
             if (apply.Error is not null)
                 throw new ResultErrorException(apply.Error);
             var ownFileDescription = changes.Count == 0
@@ -722,7 +728,8 @@ public class AdvancedRefactoringService
             {
                 [resolvedFilePath] = outerResult.UpdatedText
             };
-            var outerApply = await ValidateAndApplyAsync(outerChanges, $"Move type '{typeName}' to outer scope.", "MoveType_outerScope", dryRun, returnDiff, cancellationToken: cancellationToken);
+            var outerEffect = dryRun ? null : await EditEffectEmitters.MovedAsync(_workspaceManager, resolvedFilePath, null, [typeName], EditEffectEmitters.NamespaceOfTopLevelType(outerResult.UpdatedText, typeName), resolvedFilePath.Absolute, cancellationToken);
+            var outerApply = await ValidateAndApplyAsync(outerChanges, $"Move type '{typeName}' to outer scope.", "MoveType_outerScope", dryRun, returnDiff, cancellationToken: cancellationToken, recordEffects: outerEffect);
             if (outerApply.Error is not null)
                 throw new ResultErrorException(outerApply.Error);
             return writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges));

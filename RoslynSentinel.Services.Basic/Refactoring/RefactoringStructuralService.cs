@@ -102,24 +102,11 @@ public class RefactoringStructuralService
 
     // Edit effect emitters (see EditEffect). Each returns the hook ValidateAndApplyHelper runs just before the write chokepoint, so the
     // effect is recorded only for a real apply and committed only if the write stands. Facts are gathered before the write.
-    private Action RecordAddedEffect(IReadOnlyList<(string Display, string SimpleName, string? Container)> added, FilePathWrapper filePath)
-    {
-        var path = EditEffectNames.DisplayPath(filePath.Absolute, _workspaceManager.GetSolutionRoot());
-        return () =>
-        {
-            foreach (var (display, simpleName, container) in added)
-                ToolCallContext.Current?.RecordEffect(EditEffectKind.Added, display, null, simpleName, null, container, path);
-        };
-    }
+    private Action RecordAddedEffect(IReadOnlyList<(string Display, string SimpleName, string? Container)> added, FilePathWrapper filePath) =>
+        EditEffectEmitters.Added(_workspaceManager, added, filePath);
 
-    private async Task<Action> RecordRemovedEffectAsync(FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, PreferredTarget? preferredTarget = null)
-    {
-        // READCHOKEPOINT-CAST: the committed solution still holds the removed declaration (read before the apply).
-        var committed = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var (display, docId, simpleName) = await MemberEditEffectFacts.DescribeExistingAsync(committed, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, preferredTarget);
-        var path = EditEffectNames.DisplayPath(filePath.Absolute, _workspaceManager.GetSolutionRoot());
-        return () => ToolCallContext.Current?.RecordEffect(EditEffectKind.Removed, display, docId, simpleName, null, null, path);
-    }
+    private Task<Action> RecordRemovedEffectAsync(FilePathWrapper filePath, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken, PreferredTarget? preferredTarget = null) =>
+        EditEffectEmitters.RemovedAsync(_workspaceManager, filePath, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken, preferredTarget);
 
     private static string DescribeMemberOutcome(DocumentEditResult updated, string fallbackLabel)
     {
@@ -1538,7 +1525,7 @@ public class RefactoringStructuralService
             // preview as-is.
             if (apply.DryRun)
             {
-                return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false));
+                return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"[DryRun] Would rename '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
             }
 
             // Remember the move so a later read of the old path is told the new one (FileNotFoundMessage).
@@ -1546,7 +1533,7 @@ public class RefactoringStructuralService
 
             // No ChangedContent: this only moves a file to a new name -> the file's content is
             // byte-for-byte unchanged, so there is no new text to show beyond the summary.
-            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: false));
+            return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
         }
         catch (ResultErrorException)
         {

@@ -243,7 +243,7 @@ public class RefactoringExtractionDocsService
         // returns the whole-file UpdatedText, so reconstructing just the new "var x = ..." line
         // here would mean duplicating ExtractLocalVariableAsync's formatting logic. Revisit only
         // if that engine method is changed to return the new declaration text alongside UpdatedText.
-        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{createdName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: false));
+        return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], $"Extracted '{createdName}' as a local variable in {Path.GetFileName(filePathResolved)}.", validated: true));
     }
 
     public async Task<AppliedChangeSummary> ExtractMethod(
