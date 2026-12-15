@@ -410,4 +410,39 @@ public class Solo { }
         Assert.That(ex.Message, Does.Contain("targetFolder"));
         Assert.That(ex.Message, Does.Not.Contain("MoveFile"));
     }
+
+    [Test]
+    public async Task MoveAllTypesToFiles_SameNameDifferentArity_RefusesWithoutWriting()
+    {
+        // Arrange
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("DummyApp", new[] {
+            ("Bundle.cs", @"
+namespace MyApp;
+public class Alpha { }
+public class Foo { }
+public class Foo<T> { }
+")
+        });
+        _workspaceManager.SetTestSolution(solution);
+
+        // Act and Assert: both moved types map to Foo.cs, so the whole operation is refused and no changes are returned
+        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Bundle.cs"));
+    }
+
+    [Test]
+    public async Task MoveAllTypesToFiles_MovedTypeMapsOntoSourceFile_RefusesWithoutWriting()
+    {
+        // Arrange
+        var solution = TestSolutionBuilder.CreateSolutionWithProject("DummyApp", new[] {
+            ("Foo.cs", @"
+namespace MyApp;
+public class Foo { }
+public class Foo<T> { }
+")
+        });
+        _workspaceManager.SetTestSolution(solution);
+
+        // Act and Assert: Foo<T> maps onto the source file Foo.cs, which keeps Foo, so the operation is refused
+        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Foo.cs"));
+    }
 }

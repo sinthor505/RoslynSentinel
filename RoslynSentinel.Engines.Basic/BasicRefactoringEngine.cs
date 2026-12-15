@@ -348,11 +348,27 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
         var sourceDirectory = Path.GetDirectoryName(document.FilePath) ?? "";
+        // Refuse before any change is built: two moved types that map to one file would overwrite each other.
+        var newPathOwners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // The trimmed source file keeps the primary type, so a moved type mapping onto it would be lost.
+            [document.FilePath ?? document.Name] = primaryType.Identifier.Text,
+        };
+        foreach (var typeNode in typesToMove)
+        {
+            var candidatePath = string.IsNullOrEmpty(sourceDirectory) ? $"{typeNode.Identifier.Text}.cs" : Path.Combine(sourceDirectory, $"{typeNode.Identifier.Text}.cs");
+            if (newPathOwners.TryGetValue(candidatePath, out var firstTypeName))
+            {
+                throw new ToolTargetIneligibleException($"Cannot move types: '{firstTypeName}' and '{typeNode.Identifier.Text}' both map to '{candidatePath}'. Nothing was written.");
+            }
+
+            newPathOwners[candidatePath] = typeNode.Identifier.Text;
+        }
+
         var updatedRoot = RemoveOrphanedRegionDirectives(root.RemoveNodes(typesToMove, SyntaxRemoveOptions.KeepNoTrivia)!);
         // All new files join the trimmed original before any usings are bound, so each moved type is declared exactly once.
         var splitProject = document.WithSyntaxRoot(updatedRoot).Project;
         var splitDocuments = new List<(string Path, DocumentId Id)>();
-        // TODO: two types of one name and different arity (Foo, Foo<T>) map to the same new path and one overwrites the other
         foreach (var typeNode in typesToMove)
         {
             var ns = typeNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
