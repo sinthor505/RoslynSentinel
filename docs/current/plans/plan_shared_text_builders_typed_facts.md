@@ -1,6 +1,6 @@
 # Plan: Shared text builders report typed facts; Rendering writes their next steps
 
-**Status:** IN PROGRESS 2026-12-15. Steps 1-6 (group A) done (7a18f40a1, 61fa66995, 7363c272b, c57da18d7, 7a6281ef0, 73d6430af, 959c3d21d); groups B-D left, paused for the weekly usage limit. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
+**Status:** IN PROGRESS 2026-12-15. Steps 1-19 (groups A and B) done (A: 7a18f40a1, 61fa66995, 7363c272b, c57da18d7, 7a6281ef0, 73d6430af, 959c3d21d; B: see "Group B done"); groups C-D left. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
 every path, and `RoslynSentinel.Rendering` writes their next steps.
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, first plan (shared text builders).
@@ -189,6 +189,8 @@ and `BatchDetail` built on `DeclarationNotFound`; no caller changes. Done: `Buil
 ### Group B - carriers (text-neutral: the copied lists are empty until group C)
 
 All depend on 1a. Each: `Build` 0 errors.
+
+**Group B done 2026-12-15:** 7a f4d8d2128; 7b aadbcd7cd; 8 16b51a1e0; 9 1f3c47924 + 67bb6c42b (split: engine half, service half); 10 918577e88; 11 3aedcebb1; 12 ae38cf56d; 13 ecb695a99; 14 0e32ed85e; 15 012413412; 16 e61b68b86; 17 3f2433df6; 18 fe2b3f608; 19 a08f99cbb (19a) + 1d799a0dd (19b). `AsyncBatchEngine` never builds a `BatchResultSummary` (`AsyncifyService` does), so the summary wiring Step 18 names landed in Step 19. Q21 `// TODO:` markers: `AsyncBatchEngine.cs:794`, `AsyncifyService.cs:2996`, `:3038`. Also: `FlagPhase` drops facts (`MigrationEnvelope.cs`), `ExtractLocalVariableAsync` lead still names `GetFileOutline` (both in INBOX).
 
 | Step | Files | Change | Effort |
 |---|---|---|---|
