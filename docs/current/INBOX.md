@@ -11,3 +11,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-15 18:30 LocateSymbol substring-retry hint and hidden-test count ignore fileGlob, so counts can include declarations outside the glob - RoslynSentinel.Services.Basic/Navigation/SymbolNavigationService.cs LocateSymbol (fileGlob filter) - TODO at that filter
+- 2026-12-15 19:40 FileNotFoundMessage.Build overloads are superseded by Compose and stay [Obsolete] (~111 CS0618 warnings) until plan Step 41 removes them - RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs Compose - TODO at Compose (covered by plan_shared_text_builders_typed_facts Step 41)

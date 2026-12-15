@@ -1,6 +1,6 @@
 # Plan: Shared text builders report typed facts; Rendering writes their next steps
 
-**Status:** IN PROGRESS 2026-12-15. Group A (Steps 1-6) running; anchors re-checked. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
+**Status:** IN PROGRESS 2026-12-15. Steps 1-6 (group A) done (7a18f40a1, 61fa66995, 7363c272b, c57da18d7, 7a6281ef0, 73d6430af, 959c3d21d); groups B-D left, paused for the weekly usage limit. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
 every path, and `RoslynSentinel.Rendering` writes their next steps.
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, first plan (shared text builders).
@@ -164,16 +164,16 @@ Near names: same sentence, no fact. No near name: "No {kindLabel} declared in '{
 unless `includeOutlineCall` is false. None declared: "No {kindLabel} is declared in '{filePath}'.", fact `NoneDeclared`. 1b: the
 scan's `IsFactoryCall` (near :105) hard-codes the `FactoryType` constant (:27); generalise it so it also counts
 `DeclarationNotFound.NotFound` (kind = argument 6, `missingTargetKind`) and `NoneDeclared` (argument 3); floor 189 unchanged.
-Done: `Build` 0 errors.
+Done: `Build` 0 errors. - Done: 7a18f40a1 (1a), 7a6281ef0 (1b)
 
 **Step 2 - CallArgs.** [S] Depends: none. `Tools.Basic/ReadFileCallArgs.cs`, `GetFileOutlineCallArgs.cs`,
-`MemberCallArgs.cs` (new). Argument names `filePath`, `filePath`, `operation`; string or enum inputs only. Done: `Build` 0 errors.
+`MemberCallArgs.cs` (new). Argument names `filePath`, `filePath`, `operation`; string or enum inputs only. Done: `Build` 0 errors. - Done: 61fa66995 (`MemberAction` is in `RoslynSentinel.Common`, `Common/ToolEnums.cs`)
 
 **Step 3 - Renderers.** [S] Depends: 1a, 2. Three new files in `Rendering/`, per the table; a hint whose tool is not callable is
-omitted. Done: `Build` 0 errors; dispatcher runs `FactRendererCoverageTests`, `CallArgsCatalogTests`.
+omitted. Done: `Build` 0 errors; dispatcher runs `FactRendererCoverageTests`, `CallArgsCatalogTests`. - Done: c57da18d7 (both green)
 
 **Step 4 - Renderer tests (T1).** [S] `test-writer`. Depends: 3. Three new fixtures in `Tests.Server`. Effect: tests only.
-Done: they pass.
+Done: they pass. - Done: 959c3d21d (21 tests; gap: the `Member` replace/remove pair cannot be tested for per-tool callability, `RenderContext` checks by tool name only)
 
 **Step 5 - `Compose` beside `Build`.** [S] Depends: 1a. `Common/NotFound/FileNotFoundMessage.cs`,
 `Common/Lookup/DocumentLookup.cs`. `Compose` has the parameters of the `Build` overload at :67-73 minus `isCallable`, with
@@ -181,10 +181,10 @@ Done: they pass.
 wrote a call (project/solution-file and current-workspace no-candidates branches have none); candidate lines are "  - {path}".
 Add `DocumentLookupResult.DescribeWithFacts()` (empty facts for the ambiguous text), converting tuples with
 `DeclaringTypeFile.From` (created in Step 1a). Mark the `FileCandidate` overload of `Build` `[Obsolete]` (the string-list one
-already is). Done: `Build` 0 errors.
+already is). Done: `Build` 0 errors. - Done: 73d6430af
 
 **Step 6 - Wrapper detail members.** [S] Depends: 1a. `Engines.Basic/MemberRefactoringNotFound.cs`: add `DeclarationDetail`
-and `BatchDetail` built on `DeclarationNotFound`; no caller changes. Done: `Build` 0 errors.
+and `BatchDetail` built on `DeclarationNotFound`; no caller changes. Done: `Build` 0 errors. - Done: 7363c272b
 
 ### Group B - carriers (text-neutral: the copied lists are empty until group C)
 
