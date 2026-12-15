@@ -129,10 +129,10 @@ public class AdvancedResultStatusTests
         var type = typeof(CommentingEngine.MemberCommentOutcome);
         string[] nonComputed = type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
             .Select(p => p.Name)
-            .Where(n => n is not ("IsError" or "Status" or "Code" or "Message"))
+            .Where(n => n is not ("IsError" or "Status" or "Code" or "Message" or "Facts"))
             .ToArray();
         Assert.That(nonComputed, Is.EquivalentTo(new[] { "Site", "Succeeded", "FailureReason" }));
-        foreach (string computed in new[] { "IsError", "Status", "Code", "Message" })
+        foreach (string computed in new[] { "IsError", "Status", "Code", "Message", "Facts" })
         {
             Assert.That(type.GetProperty(computed)!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, computed);
         }
@@ -178,10 +178,10 @@ public class AdvancedResultStatusTests
         var type = typeof(UpliftBatchMultiMethodResult);
         string[] nonComputed = type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
             .Select(p => p.Name)
-            .Where(n => n is not ("IsError" or "Status" or "Code" or "Message"))
+            .Where(n => n is not ("IsError" or "Status" or "Code" or "Message" or "Facts"))
             .ToArray();
         Assert.That(nonComputed, Is.EquivalentTo(new[] { "BridgedMethodName", "ProjectName", "Result", "Error" }));
-        foreach (string computed in new[] { "IsError", "Status", "Code", "Message" })
+        foreach (string computed in new[] { "IsError", "Status", "Code", "Message", "Facts" })
         {
             Assert.That(type.GetProperty(computed)!.GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonIgnoreAttribute), false), Is.Not.Empty, computed);
         }
