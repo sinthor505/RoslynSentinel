@@ -138,7 +138,7 @@ public sealed class StackOverflowEngine
                 if (containingSymbol != null)
                 {
                     var info = model!.GetSymbolInfo(call);
-                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
+                    // First candidate on purpose: a null for candidates on different types would skip the check below.
                     var calledSymbol = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol != null && !SymbolEqualityComparer.Default.Equals(
                             calledSymbol.OriginalDefinition, containingSymbol.OriginalDefinition))
@@ -567,7 +567,7 @@ public sealed class StackOverflowEngine
                 if (containingSymbol != null)
                 {
                     var info = model.GetSymbolInfo(call);
-                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
+                    // First candidate on purpose: a null for candidates on different types would skip the check below.
                     var calledSymbol = (info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol != null && !SymbolEqualityComparer.Default.Equals(
                             calledSymbol.OriginalDefinition, containingSymbol.OriginalDefinition))
@@ -849,7 +849,7 @@ public sealed class StackOverflowEngine
                     }
 
                     var callInfo = model.GetSymbolInfo(call);
-                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
+                    // First candidate on purpose: a null for candidates on different types would skip the check below.
                     var calledSymbol =
                         (callInfo.Symbol ?? callInfo.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                     if (calledSymbol == null)
@@ -937,7 +937,7 @@ public sealed class StackOverflowEngine
                                 .Any(inv2 =>
                                 {
                                     var i2 = model.GetSymbolInfo(inv2);
-                                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would skip the check below and change results; the sweep renames the bare call
+                                    // First candidate on purpose: a null for candidates on different types would miss the cycle.
                                     var s2 = (i2.Symbol ?? i2.CandidateSymbols.FirstOrDefault()) as IMethodSymbol;
                                     return s2 != null && SymbolEqualityComparer.Default.Equals(
                                         s2.OriginalDefinition, containingSymbol.OriginalDefinition);

@@ -3158,7 +3158,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
             {
                 var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                 var sym = si.Symbol as IMethodSymbol
-                    // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
+                    // Only the return type is read, so the first method candidate is enough.
                     ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
                 if (sym != null)
                 {
@@ -3421,8 +3421,8 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 {
                     var si = semanticModel.GetSymbolInfo(inv, cancellationToken);
                     var sym = si.Symbol as IMethodSymbol
-                        // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it has no OfType<IMethodSymbol> filter and returns null on mixed containing types, which changes which candidate is read
-                    ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
+                        // Only the return type is read, so the first method candidate is enough.
+                        ?? si.CandidateSymbols.OfType<IMethodSymbol>().FirstInOrderOrDefault();
                     if (sym != null)
                     {
                         var retType = sym.ReturnType.ToDisplayString();

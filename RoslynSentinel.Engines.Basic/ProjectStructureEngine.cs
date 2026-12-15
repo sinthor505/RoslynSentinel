@@ -1354,7 +1354,7 @@ public class SolutionStructureEngine
                 else
                 {
                     // Multiple namespace declarations -> report as a warning, use first for path check.
-                    // TODO: GUARDED-INDEX kept as nsDecls[0]; a list pattern needs the if-chain restructured with an unreachable final else (plan_explicit_intent_selection_migration).
+                    // nsDecls[0] is deliberate: this branch has several declarations and checks the first.
                     declaredNs = nsDecls[0] switch
                     {
                         NamespaceDeclarationSyntax ns => ns.Name.ToString().Trim(),

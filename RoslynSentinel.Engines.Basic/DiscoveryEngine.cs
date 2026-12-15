@@ -593,6 +593,19 @@ public class DiscoveryEngine
             }
 
             symbol = foundSymbol ?? throw new ToolNotFoundException($"Symbol '{symbolName}' not found at the provided location.", MissingTargetKinds.Symbol, symbolName);
+
+            // The text at the location can resolve to a different symbol (a longer name, a qualifier). A constructor
+            // answers to its type's name, an attribute usage to the name without the "Attribute" suffix, and an
+            // explicit interface implementation (IFoo.Bar) to its last segment.
+            var actualName = symbol is IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } constructor
+                ? constructor.ContainingType.Name
+                : symbol.Name;
+            var requestedName = symbolName.TrimStart('@');
+            if (actualName != requestedName && actualName != requestedName + "Attribute" && !actualName.EndsWith("." + requestedName, StringComparison.Ordinal))
+            {
+                throw new ToolNotFoundException($"Symbol '{symbolName}' not found at the provided location; the location resolves to '{actualName}'.", MissingTargetKinds.Symbol, symbolName);
+            }
+
             resolvedSymbolName = symbolName;
         }
 

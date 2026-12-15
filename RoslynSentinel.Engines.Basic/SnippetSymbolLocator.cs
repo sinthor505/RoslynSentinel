@@ -450,7 +450,7 @@ public static class SnippetSymbolLocator
                 return null;
             }
 
-            // TODO: GUARDED-INDEX kept as Variables[0]; a list pattern would change the Count == 0 path from throwing to returning null (plan_explicit_intent_selection_migration).
+            // A field declaration always has a variable; the first one stands for the declaration.
             node = field.Declaration.Variables[0];
         }
 

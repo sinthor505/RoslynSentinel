@@ -1519,7 +1519,7 @@ public class StructuralRefactoringEngine
                     throw new ToolTargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
                 }
 
-                // TODO: not rewritten to a list pattern: editable[0] is guarded only by the earlier Count > 1 throw plus the implemented.Count > 0 branch, so a pattern would need an extra unreachable throw
+                // Exactly one editable entry here: more than one threw above, and this branch implements at least one.
                 if (editable[0].Declaration.ParameterList.Parameters.Count != allParams.Count)
                 {
                     throw new ToolTargetIneligibleException($"'{methodName}' implements {Describe([editable[0].Member])}, but that declaration has a different parameter count, so the parameters cannot be mapped by position. Nothing was changed.");
@@ -1818,8 +1818,13 @@ public class StructuralRefactoringEngine
         }
 
         SyntaxNode newTarget;
-        // TODO: the tool documents direction "ToExpression" but this compares "ToExpressionBody", so the documented value converts to a block
-        if (direction == "ToExpressionBody")
+        bool toExpression = direction switch
+        {
+            "ToExpression" or "ToExpressionBody" => true,
+            "ToBlock" or "ToBlockBody" => false,
+            _ => throw new ToolInvalidArgumentException($"Unknown direction '{direction}' for convert_expression_body. Valid values: \"ToExpression\", \"ToBlock\"."),
+        };
+        if (toExpression)
         {
             if (target is MethodDeclarationSyntax meth && meth.Body != null)
             {

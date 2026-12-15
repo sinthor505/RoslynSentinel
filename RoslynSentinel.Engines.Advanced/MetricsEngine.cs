@@ -180,7 +180,7 @@ public class MetricsEngine
                         foreach (var id in body.DescendantNodes().OfType<IdentifierNameSyntax>())
                         {
                             var si = semanticModel.GetSymbolInfo(id, cancellationToken);
-                            // TODO: not rewritten to CandidateSymbolPick.FromSymbolInfo: it returns null for candidates of different containing types, which would drop a field usage; the sweep renames the bare call
+                            // First candidate on purpose: a null for candidates on different types would drop a field usage.
                             var sym = si.Symbol ?? si.CandidateSymbols.FirstOrDefault();
                             if (sym is IFieldSymbol fs && fieldDisplayMap.TryGetValue(fs, out var dn))
                             {
@@ -286,7 +286,7 @@ public class MetricsEngine
                     }
                     else
                     {
-                        // TODO: not rewritten to a list pattern: methodNames[0] is guarded only by the else branch of component.Count >= 2 (components are non-empty), so a pattern would need an extra unreachable throw
+                        // Exactly one method: components are non-empty and two or more took the branch above.
                         var onlyMethod = methodNames[0];
                         var fieldsPart = compFields.Count > 0
                             ? $"uses [{string.Join(", ", compFields)}] exclusively - move with the field(s)"

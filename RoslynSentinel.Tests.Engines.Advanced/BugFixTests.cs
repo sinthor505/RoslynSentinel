@@ -489,9 +489,9 @@ public class Calculator
         var result = await _refactoringEngine.UpdateXmlDocsFromSignatureAsync("Calculator.cs", "Add");
         Assert.That(result, Is.Not.Null, "Should return updated content");
         // Should generate documentation
-        Assert.That(result.UpdatedText, Does.Contain("/// <summary>") | Does.Contain("<summary>"), "Should generate summary documentation");
-        Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"a\"") | Does.Contain("<param name=\"a\""), "Should generate param documentation for parameter a");
-        Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"b\"") | Does.Contain("<param name=\"b\""), "Should generate param documentation for parameter b");
+        Assert.That(result.UpdatedText, Does.Contain("/// <summary>"), "Should generate summary documentation");
+        Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"a\""), "Should generate param documentation for parameter a");
+        Assert.That(result.UpdatedText, Does.Contain("/// <param name=\"b\""), "Should generate param documentation for parameter b");
     }
 
     // ── Bug 61: SyncTypeAndFilenameTool -> Picks Primary Type, Uses Staging ──────────────

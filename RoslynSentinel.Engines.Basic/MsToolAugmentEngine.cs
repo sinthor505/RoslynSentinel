@@ -532,20 +532,29 @@ public class MsToolAugmentEngine
                 string idxStr = colonIdx >= 0 ? spec.Substring(0, colonIdx) : spec;
                 string? fmtSpec = colonIdx >= 0 ? spec.Substring(colonIdx) : null;
 
-                // TODO: an alignment item ({0,5}) fails this parse and is copied as text, so the result formats the constant 0
+                // A format item is index[,alignment][:format].
+                var commaIdx = idxStr.IndexOf(',');
+                InterpolationAlignmentClauseSyntax? alignment = null;
+                if (commaIdx >= 0 && int.TryParse(idxStr.Substring(commaIdx + 1), out int width))
+                {
+                    alignment = SyntaxFactory.InterpolationAlignmentClause(
+                        SyntaxFactory.Token(SyntaxKind.CommaToken),
+                        SyntaxFactory.ParseExpression(width.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                    idxStr = idxStr.Substring(0, commaIdx);
+                }
+
                 if (int.TryParse(idxStr, out int argIdx) && argIdx < formatArgs.Count)
                 {
                     var argExpr = formatArgs[argIdx];
-                    var formatted = fmtSpec != null
-                        ? SyntaxFactory.Interpolation(argExpr, null,
-                            SyntaxFactory.InterpolationFormatClause(
-                                SyntaxFactory.Token(SyntaxKind.ColonToken),
-                                SyntaxFactory.Token(
-                                    SyntaxTriviaList.Empty, SyntaxKind.InterpolatedStringTextToken,
-                                    fmtSpec.TrimStart(':'), fmtSpec.TrimStart(':'),
-                                    SyntaxTriviaList.Empty)))
-                        : SyntaxFactory.Interpolation(argExpr);
-                    contents.Add(formatted);
+                    var formatClause = fmtSpec != null
+                        ? SyntaxFactory.InterpolationFormatClause(
+                            SyntaxFactory.Token(SyntaxKind.ColonToken),
+                            SyntaxFactory.Token(
+                                SyntaxTriviaList.Empty, SyntaxKind.InterpolatedStringTextToken,
+                                fmtSpec.TrimStart(':'), fmtSpec.TrimStart(':'),
+                                SyntaxTriviaList.Empty))
+                        : null;
+                    contents.Add(SyntaxFactory.Interpolation(argExpr, alignment, formatClause));
                 }
                 else
                 {
@@ -599,11 +608,15 @@ public class MsToolAugmentEngine
         var original = root.Usings;
         int originalCount = original.Count;
 
-        // Deduplicate: preserve first occurrence keyed on normalized name
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        // TODO: keyed on the name only, so `using static X` or `using A = X` is dropped as a duplicate of `using X`
+        // Deduplicate: preserve first occurrence. `using X`, `using static X`, `using A = X` and the global forms
+        // bring different things into scope, so the form is part of the key.
+        var seen = new HashSet<(bool Global, bool Static, string? Alias, string Target)>();
         var deduped = original
-            .Where(u => seen.Add(u.Name?.ToString() ?? u.ToString()))
+            .Where(u => seen.Add((
+                u.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword),
+                u.StaticKeyword.IsKind(SyntaxKind.StaticKeyword),
+                u.Alias?.Name.Identifier.ValueText,
+                u.NamespaceOrType.ToString())))
             .ToList();
 
         int removedDuplicates = originalCount - deduped.Count;
@@ -1555,7 +1568,7 @@ new DocumentChangeSet { [filePath] = updatedContent },
                         : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), ToolErrorCode.Ambiguous);
             }
 
-            // TODO: GUARDED-INDEX kept as candidates[0]; a list pattern needs the two earlier returns merged into one guard (plan_explicit_intent_selection_migration).
+            // Exactly one candidate here: the empty and the several-match cases returned above.
             var sourceMethod = candidates[0];
             if (sourceMethod.Body == null)
             {

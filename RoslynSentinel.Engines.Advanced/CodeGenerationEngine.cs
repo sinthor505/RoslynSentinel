@@ -768,6 +768,40 @@ public class CodeGenerationEngine
         // The generated names come from the symbol: the argument may be dotted or arity-qualified.
         interfaceName = interfaceSymbol.Name;
 
+        // TODO: events, inherited interface members, ref/out/in/params, indexers and generic constraints are refused, not generated
+        var methods = interfaceSymbol.GetMembers().OfType<IMethodSymbol>().Where(m => m.MethodKind == MethodKind.Ordinary).ToList();
+        var unsupported = new List<string>();
+        if (interfaceSymbol.GetMembers().OfType<IEventSymbol>().Any())
+        {
+            unsupported.Add("events");
+        }
+
+        if (interfaceSymbol.AllInterfaces.Any(i => i.GetMembers().Length > 0))
+        {
+            unsupported.Add("inherited interface members");
+        }
+
+        if (methods.Any(m => m.ReturnsByRef || m.ReturnsByRefReadonly || m.Parameters.Any(p => p.RefKind != RefKind.None || p.IsParams)))
+        {
+            unsupported.Add("ref/out/in/params");
+        }
+
+        if (interfaceSymbol.GetMembers().OfType<IPropertySymbol>().Any(p => p.IsIndexer))
+        {
+            unsupported.Add("indexers");
+        }
+
+        if (interfaceSymbol.IsGenericType || methods.SelectMany(m => m.TypeParameters).Any(t => t.HasReferenceTypeConstraint || t.HasValueTypeConstraint
+            || t.HasUnmanagedTypeConstraint || t.HasNotNullConstraint || t.HasConstructorConstraint || t.ConstraintTypes.Length > 0))
+        {
+            unsupported.Add("generic interfaces or generic constraints");
+        }
+
+        if (unsupported.Count > 0)
+        {
+            throw new ToolTargetIneligibleException($"Cannot generate a decorator for '{interfaceName}': unsupported shape ({string.Join(", ", unsupported)}).");
+        }
+
         var ns = interfaceSymbol.ContainingNamespace?.IsGlobalNamespace == true
             ? null : interfaceSymbol.ContainingNamespace?.ToDisplayString();
 
@@ -800,7 +834,6 @@ public class CodeGenerationEngine
         sb.AppendLine("    }");
         sb.AppendLine();
 
-        // TODO: decorator drops events, inherited interface members, ref/out/params modifiers and generic constraints
         foreach (var member in interfaceSymbol.GetMembers().Where(m => !m.IsImplicitlyDeclared))
         {
             if (member is IMethodSymbol method && method.MethodKind == MethodKind.Ordinary)

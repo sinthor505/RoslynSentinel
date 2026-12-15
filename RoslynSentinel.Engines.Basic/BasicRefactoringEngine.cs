@@ -336,7 +336,7 @@ public class BasicRefactoringEngine
         }
 
         var fileBaseName = Path.GetFileNameWithoutExtension(document.FilePath ?? document.Name);
-        // TODO: allTypes[0] is guarded by the earlier allTypes.Count <= 1 return; a list pattern would need a new throw message, left as an index (plan_explicit_intent_selection_migration)
+        // allTypes[0] is safe: the allTypes.Count <= 1 return above leaves at least two.
         var primaryType = allTypes.FirstInOrderOrDefault(t => t.Identifier.Text == fileBaseName) ?? allTypes[0];
         var typesToMove = allTypes.Where(t => t != primaryType).ToList();
         if (typesToMove.Count == 0)
@@ -1882,33 +1882,26 @@ public class BasicRefactoringEngine
         }
 
         var currentParams = method.ParameterList.Parameters.Select(p => p.Identifier.Text).ToList();
+        var leading = method.GetLeadingTrivia();
+        var indent = leading.Count > 0 && leading[leading.Count - 1].IsKind(SyntaxKind.WhitespaceTrivia) ? leading[leading.Count - 1].ToString() : "";
+        var eol = root.ToFullString().Contains("\r\n") ? "\r\n" : "\n";
+        string ParamTag(string name) => $"<param name=\"{name.TrimStart('@')}\">The {name.TrimStart('@')} parameter.</param>";
+
         // Find the XML doc comment trivia preceding the method
-        var xmlTrivia = method.GetLeadingTrivia().FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
+        var xmlTrivia = leading.FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
         // If no XML doc exists, generate one
         if (xmlTrivia == default)
         {
-            // Generate new XML doc
-            var lines = new List<XmlNodeSyntax>();
-            // Add <summary> tag
-            lines.Add(SyntaxFactory.XmlElement(SyntaxFactory.XmlElementStartTag(SyntaxFactory.XmlName("summary")), SyntaxFactory.SingletonList<XmlNodeSyntax>(SyntaxFactory.XmlText("Description of " + methodName)), SyntaxFactory.XmlElementEndTag(SyntaxFactory.XmlName("summary"))));
-            // Add <param> tags
-            foreach (var param in currentParams)
-            {
-                lines.Add(SyntaxFactory.XmlElement(SyntaxFactory.XmlElementStartTag(SyntaxFactory.XmlName("param")).AddAttributes(SyntaxFactory.XmlNameAttribute(param)), SyntaxFactory.SingletonList<XmlNodeSyntax>(SyntaxFactory.XmlText($"The {param} parameter.")), SyntaxFactory.XmlElementEndTag(SyntaxFactory.XmlName("param"))));
-            }
-
-            // Create the documentation comment
-            // TODO: the nodes carry no `///` exterior trivia, so the generated doc is bare XML that should not compile
-            var newXmlDoc = SyntaxFactory.DocumentationCommentTrivia(SyntaxKind.MultiLineDocumentationCommentTrivia, SyntaxFactory.List(lines.Cast<XmlNodeSyntax>()));
-            var newTrivia = SyntaxFactory.Trivia(newXmlDoc);
-            var newLeadingTrivia = method.GetLeadingTrivia().Insert(0, newTrivia);
-            var newMethod = method.WithLeadingTrivia(newLeadingTrivia);
-            var newRoot = root.ReplaceNode(method, newMethod);
+            var docLines = new List<string> { $"/// <summary>Description of {methodName.TrimStart('@')}</summary>" };
+            docLines.AddRange(currentParams.Select(p => "/// " + ParamTag(p)));
+            // The first line follows the method's existing indentation; the method itself needs it again after the comment.
+            var docComment = SyntaxFactory.ParseLeadingTrivia(string.Join(eol + indent, docLines) + eol + indent);
+            var newMethod = method.WithLeadingTrivia(leading.AddRange(docComment));
             return new DocumentEditResult
             {
                 Outcome = EditOutcome.Modified,
                 FilePath = filePath,
-                UpdatedText = newRoot.ToFullString()
+                UpdatedText = root.ReplaceNode(method, newMethod).ToFullString()
             };
         }
 
@@ -1941,24 +1934,35 @@ public class BasicRefactoringEngine
             };
         }
 
-        // Build updated XML doc content
-        var updatedContent = xmlDoc.Content.ToList();
-        // Remove stale param tags
-        foreach (var staleTag in toRemove)
+        // TODO: adding params to a /** */ doc comment is not implemented
+        if (toAdd.Count > 0 && xmlTrivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
         {
-            updatedContent.Remove(staleTag);
+            throw new ToolTargetIneligibleException($"'{methodName}' has a /** */ doc comment; adding param tags is only supported for /// doc comments.");
         }
 
-        // Add missing param tags
-        foreach (var paramName in toAdd)
+        // The comment is edited as text so that every line keeps its /// prefix.
+        var docText = xmlTrivia.ToFullString();
+        var docStart = xmlTrivia.FullSpan.Start;
+        foreach (var staleTag in toRemove.OrderByDescending(t => t.SpanStart))
         {
-            var newTag = SyntaxFactory.XmlElement(SyntaxFactory.XmlElementStartTag(SyntaxFactory.XmlName("param")).AddAttributes(SyntaxFactory.XmlNameAttribute(paramName)), SyntaxFactory.SingletonList<XmlNodeSyntax>(SyntaxFactory.XmlText($"The {paramName} parameter.")), SyntaxFactory.XmlElementEndTag(SyntaxFactory.XmlName("param")));
-            updatedContent.Add(newTag);
+            var start = staleTag.SpanStart - docStart;
+            var end = staleTag.Span.End - docStart;
+            var lineStart = docText.LastIndexOf('\n', start) + 1;
+            var nextNewLine = docText.IndexOf('\n', end);
+            var lineEnd = nextNewLine < 0 ? docText.Length : nextNewLine + 1;
+            // Drop whole lines when the tag is all they hold; otherwise only the tag.
+            if (docText[lineStart..start].Trim(' ', '\t', '/', '*').Length == 0 && docText[end..lineEnd].Trim().Length == 0)
+            {
+                (start, end) = (lineStart, lineEnd);
+            }
+
+            docText = docText.Remove(start, end - start);
         }
 
-        var updatedXmlDoc = xmlDoc.WithContent(SyntaxFactory.List(updatedContent));
-        var updatedTrivia = SyntaxFactory.Trivia(updatedXmlDoc);
-        var updatedLeadingTrivia = method.GetLeadingTrivia().Replace(xmlTrivia, updatedTrivia);
+        // The indentation before the first line is separate trivia, so a line that became first must not bring its own.
+        docText = docText.TrimStart(' ', '\t') + string.Concat(toAdd.Select(p => (docText.Length > 0 ? indent : "") + "/// " + ParamTag(p) + eol));
+
+        var updatedLeadingTrivia = leading.ReplaceRange(xmlTrivia, SyntaxFactory.ParseLeadingTrivia(docText));
         var updatedMethod = method.WithLeadingTrivia(updatedLeadingTrivia);
         var updatedRoot = root.ReplaceNode(method, updatedMethod);
         return new DocumentEditResult
