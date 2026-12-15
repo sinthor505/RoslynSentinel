@@ -30,29 +30,16 @@ List every direct caller of the instance method `ValidateAndApplyService.Validat
 '@
             GoldRegex       = '\.ValidateAndApplyAsync\s*\('
             GoldExcludePath = '(^|/)ValidateAndApplyService\.cs$'
-            # Surveyed 2026-12-07: 32 call lines in these 24 files; setup warns if the regex gold differs.
+            # Surveyed 2026-12-14 at HEAD: 40 call lines in these 28 files (drifts with HEAD; pin -Commit); setup warns if the regex gold differs.
             GoldHint        = @(
-                'AdvancedRefactoringTools.cs', 'CoreRefactoringService.cs', 'CreateFileDeleteFileTests.cs', 'EditAttributionFindingsSurfaceTests.cs',
-                'EditAttributionRevalidationTests.cs', 'EditImpactGateWiringTests.cs', 'GenerationTools.cs', 'MoveFileCopyAndObsolete.cs',
-                'MoveFileCopyAndObsoleteTests.cs', 'MoveMemberCallBindingTests.cs', 'MoveMemberCarriesUsingsTests.cs', 'MoveMemberCollateralTripwireGuardFiresTests.cs',
-                'MoveMemberCollateralTripwireRouteTests.cs', 'NamedArgumentsService.cs', 'QualifyCrefsService.cs', 'RefactoringExtractionDocsService.cs',
-                'RefactoringSignatureService.cs', 'RefactoringStructuralService.cs', 'SemanticFindReplaceService.cs', 'TestCategoryApplyEngine.cs',
+                'AdvancedRefactoringService.cs', 'CodeTransformTools.cs', 'CoreRefactoringService.cs', 'CreateFileDeleteFileTests.cs', 
+                'EditAttributionFindingsSurfaceTests.cs', 'EditAttributionRevalidationTests.cs', 'EditImpactGateWiringTests.cs', 'GenerationTools.cs', 
+                'MoveFileCopyAndObsolete.cs', 'MoveFileCopyAndObsoleteTests.cs', 'MoveMemberCallBindingTests.cs', 'MoveMemberCarriesUsingsTests.cs', 
+                'MoveMemberCollateralTripwireGuardFiresTests.cs', 'MoveMemberCollateralTripwireRouteTests.cs', 'NamedArgumentsService.cs', 'QualifyCrefsService.cs', 
+                'RefactoringExtractionDocsService.cs', 'RefactoringSignatureService.cs', 'RefactoringStructuralService.cs', 'RoslynFeatureWriteEndToEndTests.cs', 
+                'SemanticFindReplaceService.cs', 'SemanticFindReplaceToolTests.cs', 'TestCategoryApplyEngine.cs', 'ValidateAndApplyGuardTests.cs', 
                 'ValidateAndApplyServiceTests.cs', 'WholeFileWriteService.cs', 'WorkspaceReloadTrackingTests.cs', 'WriteChokepointGuardrailTests.cs')
             IgnoreLeaves    = @('ValidateAndApplyService.cs')
-        }
-        # TODO: M2 targets the removed GitImpl.cs (0 matches), and N1's baseline of 188 now measures 335.
-        @{
-            Id       = 'M2'
-            Category = 'Modify members'
-            Kind     = 'edit'
-            Prompt   = @'
-In `GitImpl.cs` (Tools.Basic), the catch blocks return error results whose text interpolates the raw exception message (`{ex.Message}`). Remove the exception text from every such error: keep the existing `Git <operation> failed` wording, end it with a period (for example `Git status failed.`), and leave every other property of the result unchanged. Do not change any other file.
-'@
-            AllowedChangedPath = 'GitImpl\.cs$'
-            Checks = @(
-                @{ Name = 'no {ex.Message} left in GitImpl';  Target = 'Content'; PathRegex = 'GitImpl\.cs$'; Pattern = '\{ex\.Message\}'; Op = 'eq'; Expected = 0;  Baseline = 15 }
-                @{ Name = 'Git <op> failed. wording present'; Target = 'Content'; PathRegex = 'GitImpl\.cs$'; Pattern = 'Git \w+ failed\.'; Op = 'ge'; Expected = 15; Baseline = 0 }
-            )
         }
         @{
             Id       = 'N1'
@@ -63,8 +50,8 @@ Rename the class `SyntaxTargetResolver` (Engines.Basic) to `SnippetTargetResolve
 '@
             TestFilter = 'GenericContainerNameTests'
             Checks = @(
-                @{ Name = 'old name gone from code';  Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bSyntaxTargetResolver\b'; Op = 'eq'; Expected = 0; Baseline = 188 }
-                @{ Name = 'new name used';            Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bSnippetTargetResolver\b'; Op = 'ge'; Expected = 188; Baseline = 0 }
+                @{ Name = 'old name gone from code';  Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bSyntaxTargetResolver\b'; Op = 'eq'; Expected = 0; Baseline = 434 }
+                @{ Name = 'new name used';            Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bSnippetTargetResolver\b'; Op = 'ge'; Expected = 434; Baseline = 0 }
                 @{ Name = 'old file gone';            Target = 'Path'; Pattern = '(^|/)SyntaxTargetResolver\.cs$'; Op = 'eq'; Expected = 0; Baseline = 1 }
                 @{ Name = 'new file present';         Target = 'Path'; Pattern = '(^|/)SnippetTargetResolver\.cs$'; Op = 'eq'; Expected = 1; Baseline = 0 }
             )
@@ -79,10 +66,10 @@ Rename the instance method `ValidateAndApplyService.ValidateAndApplyAsync` (in t
             TestFilter = 'WriteChokepointGuardrailTests'
             Checks = @(
                 # The lookbehind skips comment lines: a semantic rename need not touch prose.
-                @{ Name = 'no qualified call to old name'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?m)(?<!^[ \t]*//.*)\.ValidateAndApplyAsync\s*\('; Op = 'eq'; Expected = 0; Baseline = 32 }
-                @{ Name = 'new name used (decl + callers)'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bApplyValidatedChangesAsync\b'; Op = 'ge'; Expected = 33; Baseline = 0 }
-                # Unqualified uses: 60 at baseline, 1 of which is the service declaration that must move.
-                @{ Name = 'same-named wrappers survive';    Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?<![.\w])ValidateAndApplyAsync\s*\('; Op = 'ge'; Expected = 59; Baseline = 60 }
+                @{ Name = 'no qualified call to old name'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?m)(?<!^[ \t]*//.*)\.ValidateAndApplyAsync\s*\('; Op = 'eq'; Expected = 0; Baseline = 40 }
+                @{ Name = 'new name used (decl + callers)'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = '\bApplyValidatedChangesAsync\b'; Op = 'ge'; Expected = 41; Baseline = 0 }
+                # Unqualified uses: 61 at baseline, 1 of which is the service declaration that must move.
+                @{ Name = 'same-named wrappers survive';    Target = 'Content'; PathRegex = '\.cs$'; Pattern = '(?<![.\w])ValidateAndApplyAsync\s*\('; Op = 'ge'; Expected = 60; Baseline = 61 }
             )
         }
         @{
@@ -95,7 +82,7 @@ Add an optional parameter `bool logChanges = false` to the instance method `Vali
             TestFilter = 'WriteChokepointGuardrailTests'
             Checks = @(
                 @{ Name = 'parameter declared once';   Target = 'Content'; PathRegex = 'ValidateAndApplyService\.cs$'; Pattern = 'bool\s+logChanges\s*=\s*false'; Op = 'eq'; Expected = 1; Baseline = 0 }
-                @{ Name = 'callers pass logChanges: true'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = 'logChanges:\s*true'; Op = 'ge'; Expected = 32; Baseline = 0 }
+                @{ Name = 'callers pass logChanges: true'; Target = 'Content'; PathRegex = '\.cs$'; Pattern = 'logChanges:\s*true'; Op = 'ge'; Expected = 40; Baseline = 0 }
             )
         }
     )
