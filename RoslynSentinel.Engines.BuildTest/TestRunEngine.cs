@@ -878,7 +878,10 @@ public class TestRunEngine
                 ErrorStackTrace: stackTrace,
                 Output: testOutput,
                 ClassName: testId is null ? null : classNames.GetValueOrDefault(testId)
-            ));
+            )
+            {
+                TestId = testId,
+            });
         }
 
         return results;
