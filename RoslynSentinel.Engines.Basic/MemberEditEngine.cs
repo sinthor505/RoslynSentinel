@@ -527,7 +527,7 @@ public class MemberEditEngine
 
     /// <summary>
     /// Refusal text for Member(replace) when the type declaration(s) memberName names cannot be replaced by newMemberSource (it
-    /// does not declare the same kind of class or record): per declaration its kind, name, lines and one ready ReplaceRange call. The block runs from the first doc comment, attribute or declaration line through the
+    /// does not declare the same kind of class or record): per declaration its kind, name, lines and one ready ReplaceRange call (ReplaceSnippet for a one-line declaration). The block runs from the first doc comment, attribute or declaration line through the
     /// declaration's last line, so replacing it leaves no old doc comment or attribute behind.
     /// </summary>
     private static string TypeReplaceRefusalMessage(string filePath, string memberName, IReadOnlyList<SyntaxNodeCandidate> typeMatches, SourceText sourceText)
@@ -544,8 +544,8 @@ public class MemberEditEngine
             text.Add($"- {kind} {type.Name}, lines {firstLine + 1}-{lastLine + 1}:");
             if (firstLine == lastLine)
             {
-                // TODO: a one-line declaration has no ReplaceRange anchor (both anchors would be the same line); offer a ReplaceSnippet call instead.
-                text.Add("  starts and ends on one line, which ReplaceRange cannot select by its first and last line text, so no call is offered.");
+                // ReplaceRange cannot anchor one line (both anchors would be the same), so the declaration's own text is the snippet.
+                text.Add("  " + ToolCallHint.Call("ReplaceSnippet", ("action", "apply"), ("filePath", filePath), ("oldContent", type.Node.ToString()), ("newContent", "<replacement source for the declaration>"), ("matchLine", (firstLine + 1).ToString())));
                 continue;
             }
 

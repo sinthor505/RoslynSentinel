@@ -133,7 +133,7 @@ public sealed class MemberRemoveSetTests
 
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
         Assert.That(offer.Symbol, Is.EqualTo("M:TestProj.Consumer.Twice(System.Int32)"));
         Assert.That(offer.Factory, Is.EqualTo("M:TestProj.Shared.Twice(System.Int32)"));
@@ -166,7 +166,7 @@ public sealed class MemberRemoveSetTests
 
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         Assert.That(refused.ErrorData!.StructuredDetail, Is.Null);
     }
 }

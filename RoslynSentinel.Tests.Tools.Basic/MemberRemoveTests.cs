@@ -264,7 +264,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An overridden member's implementation must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), "Default refusal must come from the tool-level precheck, which refuses with InvalidArgument.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "Default refusal must come from the tool-level precheck, which refuses with InvalidArgument.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public virtual string Greet()"));
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet", skipPrecheck: true);
@@ -323,7 +323,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An implemented interface member must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), "The refusal must come from the tool-level precheck.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "The refusal must come from the tool-level precheck.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("string Greet();"));
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet", skipPrecheck: true);

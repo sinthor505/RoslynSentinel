@@ -604,7 +604,8 @@ public class CoreRefactoringService
     private static AppliedChangeSummary WithMoveFindings(AppliedChangeSummary summary, WriteTargetPath source, WriteTargetPath? target)
     {
         var withSource = source.WithFinding(summary);
-        return target is null ? withSource : target.WithFinding(withSource);
+        // One bare name given for both resolves to one file, whose finding is reported once.
+        return target is null || target.Finding?.Message == source.Finding?.Message ? withSource : target.WithFinding(withSource);
     }
 
     public async Task<AppliedChangeSummary> MoveMemberTool(ToolCallReason reason, string sourceFilePath, string sourceClassName, string[] memberNames, string targetClassName, string? targetFilePath = null, // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.

@@ -444,7 +444,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -464,7 +464,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "_a", containerName: "Counter");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -510,7 +510,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "Changed", containerName: "Notifier");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 }

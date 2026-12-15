@@ -152,6 +152,23 @@ public sealed class MemberAddReplaceViewTests
         }
     }
 
+    [TestCase("private int _first, // why\n        _second;")]
+    [TestCase("private int _first, /* why */ _second;")]
+    [TestCase("private int _first,\n#if DEBUG\n        _trace,\n#endif\n        _second;")]
+    [Category("RefactoringStructuralTools")]
+    public async Task Member_Remove_OnMultiVariableFieldWithInnerTrivia_OffersNoSplitCallAsync(string declaration)
+    {
+        var source = $"namespace ContosoOrders.Core;\n\npublic class Counters\n{{\n    {declaration}\n}}\n";
+        using var workspace = InMemoryWorkspace.Create(("Counters.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first");
+
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        Assert.That(refusal.ErrorData!.Message, Does.Not.Contain("ReplaceSnippet("), "a split call would drop the comment or directive");
+        Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(source));
+    }
+
     [TestCase("private int _first = 10;")]
     [TestCase("private int _first = 10;\nprivate int _other = 3;")]
     [Category("RefactoringStructuralTools")] // sentinel:auto-category

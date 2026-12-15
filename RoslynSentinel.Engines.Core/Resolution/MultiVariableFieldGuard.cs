@@ -40,10 +40,33 @@ public static class MultiVariableFieldGuard
         }
 
         var (oldContent, newContent, line) = BuildSplit(field);
+        var fact = $"'{targetName}' shares one declaration with {string.Join(", ", lost.Select(name => $"'{name}'"))} at line {line} of '{filePath}', and this edit would also remove those, so nothing was written. ";
+        if (HasTriviaTheSplitDrops(field))
+        {
+            throw new ToolTargetIneligibleException(
+                fact + "No split call is offered: the declaration holds comments or preprocessor directives that splitting it would drop.");
+        }
+
         var call = ToolCallHint.Call("ReplaceSnippet", ("action", "apply"), ("filePath", filePath), ("oldContent", oldContent), ("newContent", newContent), ("matchLine", line.ToString()));
         throw new ToolTargetIneligibleException(
-            $"'{targetName}' shares one declaration with {string.Join(", ", lost.Select(name => $"'{name}'"))} at line {line} of '{filePath}', and this edit would also remove those, so nothing was written. " +
-            $"This call splits it into one declaration per name; repeat the refused call afterwards:\n{call}");
+            fact + $"This call splits it into one declaration per name; repeat the refused call afterwards:\n{call}");
+    }
+
+    /// <summary>
+    /// True when a comment or directive sits inside the declaration but outside its attribute lists and variables, the parts
+    /// <see cref="BuildSplit"/> copies verbatim.
+    /// </summary>
+    private static bool HasTriviaTheSplitDrops(BaseFieldDeclarationSyntax field)
+    {
+        var copied = field.AttributeLists.Select(list => list.Span)
+            .Concat(field.Declaration.Variables.Select(v => v.Span))
+            .ToList();
+        return field.DescendantTrivia()
+            .Where(t => field.Span.Contains(t.Span) && !copied.Any(span => span.Contains(t.Span)))
+            .Any(t => t.IsDirective
+                || t.IsKind(SyntaxKind.SingleLineCommentTrivia)
+                || t.IsKind(SyntaxKind.MultiLineCommentTrivia)
+                || t.IsKind(SyntaxKind.DisabledTextTrivia));
     }
 
     /// <summary>
@@ -70,7 +93,6 @@ public static class MultiVariableFieldGuard
         }
 
         head.Add(field.Declaration.Type.ToString());
-        // TODO: comments and directives between the variables of the declaration are not carried into the split text.
         var declarations = field.Declaration.Variables
             .Select(v => string.Join("\n", headLines.Append($"{string.Join(" ", head)} {v};")));
 

@@ -2,6 +2,8 @@ using System.Collections.Frozen;
 using System.Linq;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
+using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Rendering;
 
@@ -60,10 +62,12 @@ public sealed class FactRenderDispatcher
     /// <param name="hints">The hints to record.</param>
     public static void RecordGuidance(IReadOnlyList<ResponseHint> hints)
     {
-        // TODO: ToolCallHint.OperationArgument reads "operation" or "mode"; this reads "operation" or "action" - unify the key pair.
         foreach (var hint in hints)
         {
-            ToolGuidanceCollector.Record(hint.Tool, hint.Arguments?.GetValueOrDefault("operation") ?? hint.Arguments?.GetValueOrDefault("action"));
+            var operation = ToolCallHint.OperationArgumentNames
+                .Select(name => hint.Arguments?.GetValueOrDefault(name))
+                .FirstInOrderOrDefault(value => !string.IsNullOrWhiteSpace(value));
+            ToolGuidanceCollector.Record(hint.Tool, operation);
         }
     }
 }

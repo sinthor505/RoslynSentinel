@@ -49,6 +49,32 @@ public sealed class MemberReplaceTypeToolTests
         Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("=> 4"));
     }
 
+    [Test]
+    public async Task Member_Replace_OneLineStruct_ReadyReplaceSnippetCallReplacesItAsync()
+    {
+        const string source = "namespace ContosoOrders.Core;\r\n\r\npublic struct Totals { }\r\n";
+        using var workspace = InMemoryWorkspace.Create(("Totals.cs", source));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }");
+
+        ErrorAssert.Is(refusal.ErrorData, ToolErrorCode.TargetIneligible);
+        Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));
+        var call = System.Text.RegularExpressions.Regex.Match(refusal.ErrorData!.Message, @"oldContent:\s*\x22([^\x22]*)\x22.*matchLine:\s*(\d+)");
+        Assert.That(call.Success, Is.True, "the refusal carries a ReplaceSnippet call with oldContent and matchLine");
+
+        var replaced = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ReplaceSnippetTool(
+            reason: "run the ready ReplaceSnippet call from the refusal",
+            action: ProposedChangeAction.apply,
+            filePath: workspace.PathOf("Totals.cs"),
+            oldContent: call.Groups[1].Value,
+            newContent: "public struct Totals { public int Count; }",
+            matchLine: int.Parse(call.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.That(replaced.IsError, Is.False, replaced.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Totals.cs"), Does.Contain("public struct Totals { public int Count; }"));
+    }
+
     private static List<OtherDataItem> MemberNotes(object? successData)
     {
         Assert.That(successData, Is.InstanceOf<AppliedChangeSummary>());

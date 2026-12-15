@@ -187,7 +187,10 @@ public static class ToolCallHint
     /// <summary>Same as <see cref="Validate(ToolSignatureCatalog, string, (string Name, string Value)[])"/> using <see cref="Current"/>.</summary>
     public static IReadOnlyList<string> Validate(string toolName, params (string Name, string Value)[] known) => Validate(Current, toolName, known);
 
-    // The "operation" argument, else "mode", of a hint call; null when the hint supplies neither.
+    /// <summary>The argument names that hold a call's sub-operation, in the order they are preferred.</summary>
+    public static IReadOnlyList<string> OperationArgumentNames { get; } = ["operation", "mode", "action"];
+
+    // The first of OperationArgumentNames a hint call supplies; null when it supplies none.
     private static string? OperationArgument((string Name, string Value)[]? known)
     {
         if (known is null)
@@ -195,7 +198,7 @@ public static class ToolCallHint
             return null;
         }
 
-        foreach (var wanted in new[] { "operation", "mode" })
+        foreach (var wanted in OperationArgumentNames)
         {
             foreach (var pair in known)
             {

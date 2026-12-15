@@ -137,4 +137,16 @@ public sealed class ServiceBareNameTests
             Assert.That(summary.OtherData, Has.Some.Matches<OtherDataItem>(item => item.Source == OtherDataItem.Sources.FileResolved));
         }
     }
+
+    [Test]
+    public async Task MoveMember_SameBareNameForSourceAndTarget_ReportsOneFileResolvedFindingAsync()
+    {
+        using var workspace = CreateWorkspace(("Sub/Refactor.cs", StaticSource));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.MoveMemberTool(reason: "bare name test", "Refactor.cs", "Src", ["Foo"], "NewTarget", "Refactor.cs");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.OtherData!.Count(item => item.Source == OtherDataItem.Sources.FileResolved), Is.EqualTo(1));
+    }
 }

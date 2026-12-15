@@ -217,10 +217,9 @@ public class RefactoringSignatureService
             return writeTarget is null ? unchanged : writeTarget.WithFinding(unchanged);
         }
 
-        // TODO: a rename to a different name that produces no file changes is coded Exception; classify the cause
         if (result.PendingChanges.Count == 0)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
+            throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible,
                 $"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'."));
         }
 
@@ -451,8 +450,7 @@ public class RefactoringSignatureService
                 $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
             return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
         }
-        // TODO: this catch also turns cancellation into an error result; rethrow OperationCanceledException as ToolCall does.
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "RenameSymbol failed to resolve '{SymbolName}' in '{FilePath}'", symbolName, filePath);
             return (null, default, ToolErrorMapper.ToResultError(ex, _workspaceManager, "RenameSymbol"));

@@ -872,7 +872,8 @@ public static class InvocationReplacer
         }
 
         var message = $"SemanticFindReplace replaceInvocation: factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. "
-            + $"Calls that would compile and keep their meaning: {Group(true)}. Calls that would not: {Group(false)}. "
+            + $"Calls proven to compile and keep their meaning: {Group(true)}. Calls not proven: {Group(false)}. "
+            + "Only discarded results and uses with a declared type are checked against a different return type, and a constraint that names a type parameter is not checked, so a call not proven may still compile. "
             + "Pass a static method whose return type and constraints match, or rewrite the calls by hand.";
         var rows = ordered.Where(c => c.Site.UnsupportedReason is null).Take(MaxRows)
             .Concat(ordered.Where(c => c.Site.UnsupportedReason is not null).Take(MaxRows))
