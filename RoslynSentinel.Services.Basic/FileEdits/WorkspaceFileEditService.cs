@@ -691,13 +691,15 @@ public class WorkspaceFileEditService
         return EolUtilities.NormalizeEol(withoutBom, "\n");
     }
 
+    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
     /// <summary>FileNotFound for ReadFile. <paramref name="isCallable"/> says whether a tool name can be called on this
     /// server (null = every tool can); ListSolutionItems is named only when it can.</summary>
     internal static ResultError BuildFileNotFoundError(Microsoft.CodeAnalysis.Solution solution, string normalizedPath, Func<string, bool>? isCallable = null)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
-        return new(ToolErrorCode.FileNotFound, FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
+        var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
+        return new ResultError(ToolErrorCode.FileNotFound, text.Message) { Facts = text.Facts };
     }
 
     private async Task<object> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
@@ -2117,7 +2119,15 @@ public class WorkspaceFileEditService
             var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
             if (document is null && nonProjectText is null)
             {
-                perEditErrors.Add(lookup.Describe());
+                var missText = lookup.DescribeWithFacts();
+                perEditErrors.Add(missText.Message);
+                foreach (var fact in missText.Facts)
+                {
+                    if (!batchFacts.Contains(fact))
+                    {
+                        batchFacts.Add(fact);
+                    }
+                }
                 failureCodes.Add(lookup.Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound);
                 continue;
             }
