@@ -81,7 +81,7 @@ public sealed class SubAgentService(IWorkspaceManager workspaceManager, ILogger 
         try
         {
             await using var child = await new SubAgentChildServerLauncher(logger)
-                .LaunchAsync(solutionPath, runId, "HEAD", model, disposeWorktree, replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000, cancellationToken);
+                .LaunchAsync(solutionPath, runId, "HEAD", model, disposeWorktree, cancellationToken);
             logDirectory = child.LogDirectory;
 
             var run = await SubAgentModelRun.RunAsync(

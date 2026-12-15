@@ -39,9 +39,8 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     /// <summary>Bound on the worktree server's <c>dotnet build</c>; the shared runner's 30 s default is for short git calls only.</summary>
     private static readonly TimeSpan BuildTimeout = TimeSpan.FromMinutes(10);
 
-    // TODO: the four replaceSnippet* parameters of BuildServerArguments are never emitted.
     /// <summary>The command-line arguments the child server is launched with.</summary> 
-    public static IReadOnlyList<string> BuildServerArguments(string worktreePath, string model, string logDirectory, string runId, int replaceSnippetMaxOldLines, int replaceSnippetMaxNewLines, int replaceSnippetMaxOldChars, int replaceSnippetMaxNewChars) =>
+    public static IReadOnlyList<string> BuildServerArguments(string worktreePath, string model, string logDirectory, string runId) =>
     [
         "--base-repo-dir=" + worktreePath,
         // The child's toolset (shipped file subagent-child, extends claude-lean). Recursion guard: it excludes
@@ -67,7 +66,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
     /// <param name="model">LM Studio model name the dispatched model runs as.</param>
     /// <exception cref="SubAgentLaunchException">Any launch step failed; everything created so far has been cleaned up.</exception>
     public async Task<SubAgentChildServer> LaunchAsync(
-        string solutionPath, string runId, string baseRef, string model, bool disposeWorktree, int replaceSnippetMaxOldLines, int replaceSnippetMaxNewLines, int replaceSnippetMaxOldChars, int replaceSnippetMaxNewChars, CancellationToken cancellationToken)
+        string solutionPath, string runId, string baseRef, string model, bool disposeWorktree, CancellationToken cancellationToken)
     {
         var solutionDirectory = Path.GetDirectoryName(solutionPath)
             ?? throw new SubAgentLaunchException(ToolErrorCode.InvalidArgument, "The loaded solution path has no directory.");
@@ -128,7 +127,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
             {
                 Name = "RoslynSentinel.Server.Advanced",
                 Command = serverExe,
-                Arguments = BuildServerArguments(worktreePath, model, logDirectory, runId, replaceSnippetMaxOldLines, replaceSnippetMaxNewLines, replaceSnippetMaxOldChars, replaceSnippetMaxNewChars).ToList(),
+                Arguments = BuildServerArguments(worktreePath, model, logDirectory, runId).ToList(),
                 WorkingDirectory = worktreePath,
             });
 

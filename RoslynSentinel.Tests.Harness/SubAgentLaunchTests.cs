@@ -202,7 +202,7 @@ public class SubAgentLaunchTests
     [Category("SubAgentChildServerLauncher")] // sentinel:auto-category
     public void ChildServerArguments_CarryTheModelAndRunIdentity()
     {
-        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1");
 
         using (Assert.EnterMultipleScope())
         {
@@ -219,13 +219,13 @@ public class SubAgentLaunchTests
     [Category("SubAgentChildServerLauncher")]
     public void ChildServerArguments_PinTheDefaultWireShape()
     {
-        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+        var args = SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1");
 
         Assert.That(args, Does.Contain("--wire-shape=default"));
     }
 
     private static IReadOnlyList<string> ChildServerArguments() =>
-        SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", replaceSnippetMaxOldLines: 200, replaceSnippetMaxNewLines: 200, replaceSnippetMaxOldChars: 4000, replaceSnippetMaxNewChars: 4000);
+        SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1");
 
     private static ToolsetResolveResult ResolveChildToolset(IReadOnlyList<string> args)
     {

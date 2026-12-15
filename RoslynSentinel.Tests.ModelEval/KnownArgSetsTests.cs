@@ -111,7 +111,7 @@ public class KnownArgSetsTests
 
         yield return new TestCaseData(
             "SubAgentChildServerLauncher.BuildServerArguments",
-            SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1", 200, 200, 6000, 6000).ToArray())
+            SubAgentChildServerLauncher.BuildServerArguments(@"C:\wt", "some-model", @"C:\logs", "run-1").ToArray())
             .SetName("ShippedArgSet_SubAgentChildServerArguments_HasNoProblems");
 
         foreach (var mode in Enum.GetValues<ErrorPolicyMode>())
@@ -167,7 +167,9 @@ public class KnownArgSetsTests
     public void ModelEvalScopes_DiscoverWithoutDuplicates_CleanEnvHasNoProblems()
     {
         // Replays the call in ModelEvalAssemblySetUp (ModelEval.Live assembly) with a clean environment.
-        // TODO: discovers from the Tests.ModelEval assembly; the set-up discovers from ModelEval.Live, which also reaches ErrorVariants
+        // Discovers from the Tests.ModelEval assembly: ModelEval.Live references this project (so it cannot be referenced back)
+        // and its extra reference, ModelEval.ErrorVariants, references only AgentLoop and Common, which this assembly already
+        // reaches; neither Live nor ErrorVariants declares a [StartupSettingGroup], so the discovered set is the same.
         IReadOnlyList<StartupSetting> settings = [];
         try
         {
