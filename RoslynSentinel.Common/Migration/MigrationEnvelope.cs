@@ -68,5 +68,6 @@ public record MigrationScanSummary(
     /// Populated when <c>autoFlag=true</c> -> the result of the internal flag phase that ran
     /// before the scan. Null when <c>autoFlag=false</c>.
     /// </summary>
+    // TODO: FlagPhase drops the inner BatchResultSummary's Facts (this record is not an IHasFacts); carry them when the scan result reports facts (plan_shared_text_builders_typed_facts Step 15).
     BatchResultSummary? FlagPhase = null
 );

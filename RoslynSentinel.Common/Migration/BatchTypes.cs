@@ -1,5 +1,6 @@
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.OperationLedger;
 
 namespace RoslynSentinel.Common.Migration;
@@ -71,6 +72,9 @@ public record BatchResultSummary : IOperationResult
 {
     public string ChangeId { get; init; } = string.Empty;
     public string BlobName { get; init; } = "";
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
     public int Succeeded
     {
         get; init;
@@ -192,6 +196,10 @@ public record AsyncifyLoopResult : IOperationResult
     }
     /// <summary>One entry per completed iteration, in order.</summary>
     public List<BatchResultSummary> Iterations { get; init; } = new();
+
+    /// <summary>The iterations' facts, gathered, distinct.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => Iterations.SelectMany(iteration => iteration.Facts).Distinct().ToList();
 
     /// <summary>True when every attempted item failed (see <see cref="Status"/>); a partial or empty run is not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -422,6 +430,10 @@ public class BridgeAsyncMethodsResult : IOperationResult
     /// </summary>
     public List<UpliftTarget> SuggestedUpliftTargets { get; init; } = new();
 
+    /// <summary>The summary's facts, forwarded.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => Summary.Facts;
+
     /// <summary>True when every attempted method failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Status.IsErrorStatus();
@@ -453,6 +465,10 @@ public class UpliftCallersResult : IOperationResult
     /// <c>MethodNames</c> is null (process whole file).
     /// </summary>
     public List<BatchTarget> SuggestedPropagateTargets { get; init; } = new();
+
+    /// <summary>The summary's facts, forwarded.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => Summary.Facts;
 
     /// <summary>True when every attempted caller uplift failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
