@@ -115,6 +115,32 @@ public class ScenarioScorerTests
     }
 
     [Test]
+    public void FailureClass_IdenticalResend_WhenOnlyALookupSucceedsBetweenTheIdenticalCalls()
+    {
+        var transcript = Transcript(
+            Turn(null, null, Call(Tool, "{\"action\":\"apply\"}", isError: true, resultJson: NotFoundResultJson)),
+            Turn(null, null, Call("ReadFile")),
+            Turn(null, null, Call(Tool, "{\"action\":\"apply\"}", isError: true, resultJson: NotFoundResultJson)));
+
+        var result = ScenarioScorer.Score(transcript, Tool, ExpectedOutcome.Recover, null, Final.Wrong, null);
+
+        Assert.That(result.FailureClass, Is.EqualTo(FailureClass.IdenticalResend));
+    }
+
+    [Test]
+    public void FailureClass_IsNotIdenticalResend_WhenASuccessfulEditHappensBetweenTheIdenticalCalls()
+    {
+        var transcript = Transcript(
+            Turn(null, null, Call(Tool, "{\"action\":\"apply\",\"oldContent\":\"a\"}", isError: true, resultJson: NotFoundResultJson)),
+            Turn(null, null, Call(Tool, "{\"action\":\"apply\",\"oldContent\":\"b\"}")),
+            Turn(null, null, Call(Tool, "{\"action\":\"apply\",\"oldContent\":\"a\"}", isError: true, resultJson: NotFoundResultJson)));
+
+        var result = ScenarioScorer.Score(transcript, Tool, ExpectedOutcome.Recover, null, Final.Wrong, null);
+
+        Assert.That(result.FailureClass, Is.Not.EqualTo(FailureClass.IdenticalResend));
+    }
+
+    [Test]
     public void FailureClass_GaveUpEarly_WhenRecoverExpectedButRunStoppedWithMarker()
     {
         var transcript = Transcript(

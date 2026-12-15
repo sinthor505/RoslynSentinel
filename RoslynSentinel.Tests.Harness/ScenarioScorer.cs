@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using RoslynSentinel.Common.AgentLoop;
+using RoslynSentinel.Common.ErrorPolicy;
 
 namespace RoslynSentinel.Tests.Harness;
 
@@ -380,9 +382,38 @@ public static class ScenarioScorer
             {
                 failedBefore.Add((call.ToolName, call.ArgumentsJson));
             }
+            else if (IsSuccessfulEdit(call))
+            {
+                // The edit changed the workspace, so an identical call after it is a fresh attempt, not a resend.
+                failedBefore.Clear();
+            }
         }
 
         return false;
+    }
+
+    // A successful call whose tool (or dispatch operation) the error-policy intent table classes as Edit. Arguments that do not parse fall back to the tool's default intent.
+    private static bool IsSuccessfulEdit(AgentToolCallRecord call)
+    {
+        if (call.IsError)
+        {
+            return false;
+        }
+
+        IReadOnlyDictionary<string, JsonElement>? arguments = null;
+        try
+        {
+            using var document = JsonDocument.Parse(call.ArgumentsJson);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                arguments = document.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return ErrorPolicyIntentTable.Resolve(call.ToolName, arguments) == ErrorPolicyIntent.Edit;
     }
 
     private static int CountRetryPhrases(string? text) =>

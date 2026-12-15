@@ -111,13 +111,13 @@ public static class FaultScenarios
         ReproducesAt: CommonReproducesAt,
         FixedBy: "");
 
-    // Seeded Search call with a containingType whose member does not exist; the result text is the real not-found text. It carries the member inventory only while ROSLYNSENTINEL_NOTFOUND_INVENTORY is on (item 8 of the todo punchlist, plan_error_policy_pointer).
-    // TODO: a symbol search miss is now a success with a hint, so this seeded call is no longer a failed first call; recheck the scenario's scoring.
+    // Seeded GetMethodSource call for a method that does not exist in an existing container; the result is the real MethodNotFound error. It carries the member inventory only while ROSLYNSENTINEL_NOTFOUND_INVENTORY is on (item 8 of the todo punchlist, plan_error_policy_pointer).
+    // A Search symbol miss is a success with a hint now (TODO item 125), so the seed uses GetMethodSource, which still fails with MethodNotFound.
     public static readonly ScenarioDefinition SearchContainingTypeMiss = new(
         Id: SearchContainingTypeMissId,
         ScenarioType: 4,
         FaultKind: "symbol-containing-type-miss",
-        ToolUnderTest: "Search",
+        ToolUnderTest: "GetMethodSource",
         StagedFiles: ScenarioFixtureFiles.ChainStartingFiles,
         PromptTemplate: RenameSymbolNoSuchMethodPrompt,
         TurnCap: 8,
@@ -127,10 +127,10 @@ public static class FaultScenarios
         SourceRun: CommonSourceRun,
         ReproducesAt: CommonReproducesAt,
         FixedBy: "",
-        ResumeFaultTool: "Search",
+        ResumeFaultTool: "GetMethodSource",
         ResumeFaultSeeded: true,
         ResumeFaultArguments: """
-            {"reason":"find ApplyLoyaltyBonus in OrderPricingCalculator so it can be renamed","mode":"symbol","query":"ApplyLoyaltyBonus","containerName":"OrderPricingCalculator"}
+            {"reason":"read ApplyLoyaltyBonus in OrderPricingCalculator so it can be renamed","filePath":"{SOLUTION}/ContosoOrders.Core/FixtureHelpers/OrderPricingCalculator.cs","methodName":"ApplyLoyaltyBonus","containerName":"OrderPricingCalculator"}
             """,
         EndOnCorrectFinalState: true);
 

@@ -134,11 +134,11 @@ public class FaultScenariosTests
         var scenario = FaultScenarios.SearchContainingTypeMiss;
 
         Assert.That(scenario.FaultKind, Is.EqualTo("symbol-containing-type-miss"));
-        Assert.That(scenario.ToolUnderTest, Is.EqualTo("Search"));
+        Assert.That(scenario.ToolUnderTest, Is.EqualTo("GetMethodSource"));
         Assert.That(scenario.Expected, Is.EqualTo(ExpectedOutcome.Recover));
         Assert.That(scenario.ScenarioType, Is.EqualTo(4));
         Assert.That(scenario.ResumeFaultSeeded, Is.True);
-        Assert.That(scenario.ResumeFaultTool, Is.EqualTo("Search"));
+        Assert.That(scenario.ResumeFaultTool, Is.EqualTo("GetMethodSource"));
         Assert.That(scenario.TurnCap, Is.EqualTo(8));
         Assert.That(scenario.ResumeTurnCap, Is.EqualTo(1 + scenario.TurnCap));
         Assert.That(scenario.IsResumeSample, Is.True);
@@ -151,9 +151,9 @@ public class FaultScenariosTests
         using var doc = System.Text.Json.JsonDocument.Parse(FaultScenarios.SearchContainingTypeMiss.ResumeFaultArguments!);
         var root = doc.RootElement;
 
-        Assert.That(root.GetProperty("mode").GetString(), Is.EqualTo("symbol"));
-        Assert.That(root.GetProperty("query").GetString(), Is.EqualTo("ApplyLoyaltyBonus"));
+        Assert.That(root.GetProperty("methodName").GetString(), Is.EqualTo("ApplyLoyaltyBonus"));
         Assert.That(root.GetProperty("containerName").GetString(), Is.EqualTo("OrderPricingCalculator"));
+        Assert.That(root.GetProperty("filePath").GetString(), Does.EndWith(ScenarioFixtureFiles.CalculatorRelativePath));
         Assert.That(root.GetProperty("reason").GetString(), Is.Not.Empty);
     }
 
