@@ -22,6 +22,9 @@ public sealed class SearchRetryProbe
     private const string ProbeReason = "Search failure probe retry";
     // 2000 ms: a miss in a kind candidate still scans the whole solution (failure path only).
     private static readonly TimeSpan DefaultBudget = TimeSpan.FromMilliseconds(2000);
+    // Upper bound on waiting for the compilation warmup pass (measured 33 s on this 42-project solution): a cold workspace
+    // makes every candidate miss the budget, but the caller must not wait on a refusal indefinitely.
+    private static readonly TimeSpan DefaultWarmupWait = TimeSpan.FromSeconds(15);
 
     // Sibling declaration kinds: a type-kind request tries the other type kinds, a member-kind request the other member kinds.
     private static readonly SearchMode[] TypeKinds = [SearchMode.@class, SearchMode.@interface, SearchMode.@struct, SearchMode.record, SearchMode.@enum];
@@ -32,19 +35,24 @@ public sealed class SearchRetryProbe
     private readonly SymbolNavigationService _symbolNavigation;
     private readonly IWorkspaceManager _workspaceManager;
     private readonly TimeSpan _budget;
+    private readonly IWorkspaceWarmup? _warmup;
+    private readonly TimeSpan _warmupWait;
 
-    public SearchRetryProbe(WorkspaceReadNavigationService navigation, SymbolNavigationService symbolNavigation, IWorkspaceManager workspaceManager)
-        : this(navigation, symbolNavigation, workspaceManager, DefaultBudget)
+    // warmup is null when built outside the container (WorkspaceTools): the probe then never waits.
+    public SearchRetryProbe(WorkspaceReadNavigationService navigation, SymbolNavigationService symbolNavigation, IWorkspaceManager workspaceManager, IWorkspaceWarmup? warmup = null)
+        : this(navigation, symbolNavigation, workspaceManager, DefaultBudget, warmup)
     {
     }
 
-    // The budget overload exists so tests can pass TimeSpan.Zero.
-    internal SearchRetryProbe(WorkspaceReadNavigationService navigation, SymbolNavigationService symbolNavigation, IWorkspaceManager workspaceManager, TimeSpan budget)
+    // The budget and warmupWait parameters exist so tests can pass TimeSpan.Zero or a short wait.
+    internal SearchRetryProbe(WorkspaceReadNavigationService navigation, SymbolNavigationService symbolNavigation, IWorkspaceManager workspaceManager, TimeSpan budget, IWorkspaceWarmup? warmup = null, TimeSpan? warmupWait = null)
     {
         _navigation = navigation;
         _symbolNavigation = symbolNavigation;
         _workspaceManager = workspaceManager;
         _budget = budget;
+        _warmup = warmup;
+        _warmupWait = warmupWait ?? DefaultWarmupWait;
     }
 
     public async Task<IReadOnlyList<VerifiedRetry>> ProbeAsync(SearchProbeRequest request, CancellationToken ct)
@@ -56,6 +64,8 @@ public sealed class SearchRetryProbe
             return [];
         }
 
+        // The budget starts only after the warmup wait, so a cold workspace does not eat it.
+        await WaitForWarmupAsync(ct);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linked.CancelAfter(_budget);
         if (linked.IsCancellationRequested)
@@ -85,6 +95,30 @@ public sealed class SearchRetryProbe
         }
 
         return verified;
+    }
+
+    // Polls the warmup status (IWorkspaceWarmup has no awaitable) until the pass is no longer running or the wait cap passes.
+    private async Task WaitForWarmupAsync(CancellationToken ct)
+    {
+        if (_warmup is null)
+        {
+            return;
+        }
+
+        using var cap = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cap.CancelAfter(_warmupWait);
+        try
+        {
+            while (_warmup.Status.State is CompilationWarmupState.RunningCompilations or CompilationWarmupState.RunningModels)
+            {
+                await Task.Delay(100, cap.Token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The cap passing is not an error (the probe runs cold); the caller's own cancellation is.
+            ct.ThrowIfCancellationRequested();
+        }
     }
 
     private static List<SearchProbeRequest> BuildCandidates(SearchProbeRequest request)
