@@ -11,6 +11,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
@@ -228,7 +229,7 @@ public class MappingEngine
         var newRoot = root!.ReplaceNodes(nodes, (oldNode, newNode) =>
             SwapAssignmentOperands(oldNode, newNode, annotation));
 
-        var formattedDoc = await RoslynSentinel.Common.EditApplication.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        var formattedDoc = await RoslynSentinel.Engines.Basic.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
@@ -287,7 +288,7 @@ public class MappingEngine
         var newRoot = root.ReplaceNodes(nodes, (oldNode, newNode) =>
             SwapAssignmentOperands(oldNode, newNode, annotation));
 
-        var formattedDoc = await RoslynSentinel.Common.EditApplication.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        var formattedDoc = await RoslynSentinel.Engines.Basic.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,

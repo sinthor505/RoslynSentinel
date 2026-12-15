@@ -11,3 +11,4 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 
 ## Untriaged
 - 2026-12-14 18:00 shell delete rule misses piped input (gci | Remove-Item, xargs rm), find -delete, [IO.File]::Delete and Bash `then rm`; edge cases, fix when one bites - .claude/hooks/enforce-dogfood.ps1 Find-TrackedDelete - code TODO there
+- 2026-12-14 19:00 MoveFile namespaceHandling update adds a redundant `using <new namespace>;` to files already declared in that namespace - change 3f92785f: 13 Engines.Basic files - code TODO at RoslynSentinel.Engines.Basic/ChangeNamespaceEngine.cs PlanMovesAsync

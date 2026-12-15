@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
-using RoslynSentinel.Common.EditApplication;
 
-namespace RoslynSentinel.Common.Data;
+namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>
 /// Result of <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync"/>. A replacement whose old node could not

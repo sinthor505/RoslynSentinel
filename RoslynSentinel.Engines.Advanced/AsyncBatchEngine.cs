@@ -16,6 +16,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Migration;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Engines.Advanced;

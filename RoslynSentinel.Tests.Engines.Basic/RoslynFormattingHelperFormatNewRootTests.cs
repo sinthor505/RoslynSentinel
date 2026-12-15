@@ -2,8 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Engines.Basic;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

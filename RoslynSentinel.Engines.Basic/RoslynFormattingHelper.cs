@@ -3,10 +3,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.Extensions.Logging;
-using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.LineEndings;
 
-namespace RoslynSentinel.Common.EditApplication;
+namespace RoslynSentinel.Engines.Basic;
 
 public static class RoslynFormattingHelper
 {

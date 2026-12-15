@@ -5,8 +5,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Engines.Basic;
 using static RoslynSentinel.Tests.Support.Sources;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

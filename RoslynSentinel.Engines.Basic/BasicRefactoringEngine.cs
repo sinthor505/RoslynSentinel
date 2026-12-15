@@ -1225,7 +1225,7 @@ public class BasicRefactoringEngine
         }
 
         var newRoot = root.AddUsings(newUsing.WithAdditionalAnnotations(Formatter.Annotation));
-        var formattedDoc = await RoslynSentinel.Common.EditApplication.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
+        var formattedDoc = await RoslynSentinel.Engines.Basic.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
         if (simplifyExisting)
         {
             // Semantic-safe shortening of now-redundant fully-qualified names. Names resolving into the added

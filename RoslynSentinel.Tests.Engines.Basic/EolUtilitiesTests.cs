@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
-using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

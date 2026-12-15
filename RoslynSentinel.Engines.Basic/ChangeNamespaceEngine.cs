@@ -146,6 +146,7 @@ public static class ChangeNamespaceEngine
             return CallerRewriteResult.Refused(partialRefusal);
         }
 
+        // TODO: the caller rewrite adds "using <new namespace>;" to files already declared in that namespace (redundant self-using).
         var result = await CopyAndObsoleteCallerRewrite.RewriteAsync(committed, moves, cancellationToken: cancellationToken);
         if (result.IsRefusal)
         {

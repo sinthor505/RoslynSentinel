@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
 
-using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Engines.Advanced;
 
