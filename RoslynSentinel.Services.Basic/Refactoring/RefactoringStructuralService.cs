@@ -10,6 +10,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
@@ -169,9 +170,9 @@ public class RefactoringStructuralService
 
     /// <summary>
     /// Records one engine rejection: each failed edit of a <see cref="ToolBatchEditException"/> becomes its own message and
-    /// its own code (so BatchErrorCode's count check still holds); any other exception becomes one message and one code.
+    /// its own code (so BatchErrorCode's count check still holds); any other exception becomes one message and one code; their facts are gathered into engineFacts, distinct.
     /// </summary>
-    private static void AddEngineFailures(List<string> perEditErrors, List<string> engineErrorCodes, ToolException ex)
+    private static void AddEngineFailures(List<string> perEditErrors, List<string> engineErrorCodes, ToolException ex, List<IEngineHint> engineFacts)
     {
         if (ex is ToolBatchEditException batch && batch.Failures.Count > 0)
         {
@@ -179,12 +180,26 @@ public class RefactoringStructuralService
             {
                 perEditErrors.Add(failure.Message);
                 engineErrorCodes.Add(failure.ErrorCode);
+                foreach (var fact in failure.Facts)
+                {
+                    if (!engineFacts.Contains(fact))
+                    {
+                        engineFacts.Add(fact);
+                    }
+                }
             }
             return;
         }
 
         perEditErrors.Add(ex.Message);
         engineErrorCodes.Add(ex.ErrorCode);
+        foreach (var fact in ex.Facts)
+        {
+            if (!engineFacts.Contains(fact))
+            {
+                engineFacts.Add(fact);
+            }
+        }
     }
 
     /// <summary>
@@ -245,6 +260,7 @@ public class RefactoringStructuralService
         var finalContents = new DocumentChangeSet();
         var touchedFiles = new List<FilePathWrapper>();
         var engineErrorCodes = new List<string>();
+        var engineFacts = new List<IEngineHint>();
         var handledByStaticConversion = new HashSet<int>();
         var staticNotes = new List<string>();
 
@@ -314,7 +330,7 @@ public class RefactoringStructuralService
             }
             catch (ToolException ex)
             {
-                AddEngineFailures(perEditErrors, engineErrorCodes, ex);
+                AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
             }
             finalContents[filePathResolved] = updated.UpdatedText;
@@ -323,7 +339,7 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyModifier batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)));
+            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyModifier batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} modifier edit(s) across {touchedFiles.Count} file(s).", "ModifyModifier", dryRun, returnDiff, cancellationToken: cancellationToken);
@@ -432,6 +448,7 @@ public class RefactoringStructuralService
         var touchedFiles = new List<FilePathWrapper>();
         var appliedIndexes = new HashSet<int>();
         var engineErrorCodes = new List<string>();
+        var engineFacts = new List<IEngineHint>();
         var removedReportLines = new List<string>();
         foreach (var fileGroup in editsByFile)
         {
@@ -459,7 +476,7 @@ public class RefactoringStructuralService
             }
             catch (ToolException ex)
             {
-                AddEngineFailures(perEditErrors, engineErrorCodes, ex);
+                AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
             }
             var updated = removal.Edit;
@@ -487,7 +504,7 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyAttribute batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)));
+            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyAttribute batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
         }
 
         var noEffect = Enumerable.Range(0, edits.Count)
@@ -560,6 +577,7 @@ public class RefactoringStructuralService
         var finalContents = new DocumentChangeSet();
         var touchedFiles = new List<FilePathWrapper>();
         var engineErrorCodes = new List<string>();
+        var engineFacts = new List<IEngineHint>();
         foreach (var fileGroup in editsByFile)
         {
             var filePathResolved = fileGroup.Key;
@@ -585,7 +603,7 @@ public class RefactoringStructuralService
             }
             catch (ToolException ex)
             {
-                AddEngineFailures(perEditErrors, engineErrorCodes, ex);
+                AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
             }
             finalContents[filePathResolved] = updated.UpdatedText;
@@ -594,7 +612,7 @@ public class RefactoringStructuralService
 
         if (perEditErrors.Count > 0)
         {
-            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyBaseType batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)));
+            throw new ResultErrorException(new ResultError(BatchErrorCode(engineErrorCodes, perEditErrors.Count), BatchFailureMessage.Compose("ModifyBaseType batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors)) { Facts = engineFacts });
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {edits.Count} base type edit(s) across {touchedFiles.Count} file(s).", "ModifyBaseType", dryRun, returnDiff, cancellationToken: cancellationToken);
