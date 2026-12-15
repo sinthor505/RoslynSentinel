@@ -170,7 +170,9 @@ public class TestRunEngine
     /// <summary>Fragment of the line `dotnet test` prints when the test host crashed or was killed during the run.</summary>
     public const string TestRunAbortedSignature = "test run was aborted";
 
-    /// <summary>Builds once, then runs `dotnet test --no-build` per test project, into this server instance's .roslynsentinel/build/&lt;instance&gt;/
+    /// <summary>Builds once, then runs `dotnet test --no-build` per test project (all projects at once, or one at a time when
+    /// <paramref name="sequential"/> is true; per-project results stay in project-name order and failed tests are rerun one project
+    /// at a time), into this server instance's .roslynsentinel/build/&lt;instance&gt;/
     /// artifacts directory (always; the projects' own bin/obj are not written) while holding the server-wide
     /// <see cref="BuildGate"/> for the whole run. A failed build reports BuildFailed, runs no test and saves no run files. <paramref name="useScratchDir"/> is obsolete and ignored; it stays
     /// so existing callers compile. (No [Obsolete] attribute: it would raise CS0618 at every caller for a no-op.)</summary>
@@ -187,7 +189,6 @@ public class TestRunEngine
         IReadOnlyDictionary<string, string>? environment = null,
         TestSuite suite = TestSuite.fast,
         string? repoRoot = null,
-        // TODO: implement (Step 9): `sequential` is accepted but ignored; projects always run one at a time.
         bool sequential = false,
         CancellationToken cancellationToken = default)
     {
@@ -298,13 +299,27 @@ public class TestRunEngine
             }
 
             store = await TestRunFileStore.CreateAsync(solutionRoot, start, cancellationToken);
-            foreach (var (name, path) in targets)
-            {
-                // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
-                var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(path) ? TestSuiteFilter.Compose(filter, suite) : filter;
-                var result = await RunOneProjectAsync(name, path, filter, effectiveFilter, store.ResolveTrxPath(name), name, timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
-                projectResults.Add((result, name));
-            }
+            // The concurrent runs share only the store (safe for this) and read-only inputs; arguments and child environment are built per run.
+            projectResults.AddRange(await TestProjectScheduler.RunAllAsync(
+                targets,
+                sequential,
+                async (target, token) =>
+                {
+                    var (name, path) = target;
+                    try
+                    {
+                        // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
+                        var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(path) ? TestSuiteFilter.Compose(filter, suite) : filter;
+                        var result = await RunOneProjectAsync(name, path, filter, effectiveFilter, store.ResolveTrxPath(name), name, timeoutSeconds, artifactsSolutionDirectory, environment, store, token);
+                        return (Result: result, ProjectName: name);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // One project's failure (dotnet did not start, malformed TRX) must not discard the other projects' results.
+                        return (Result: ProjectRunError(ex), ProjectName: name);
+                    }
+                },
+                cancellationToken));
 
             // Still under the lease: the rerun uses the binaries the build above wrote.
             (rerunState, rerunNote) = await RerunFailedTestsAsync(projectResults, targets, filter, suite, timeoutSeconds, artifactsSolutionDirectory, environment, store, passedOnRerun, cancellationToken);
@@ -335,7 +350,7 @@ public class TestRunEngine
                 resultsByProject[name] = result;
             }
 
-            await store.WriteSummaryAsync(commit, TestSuiteFilter.Compose(filter, suite) ?? "", suite, parallel: false,
+            await store.WriteSummaryAsync(commit, TestSuiteFilter.Compose(filter, suite) ?? "", suite, parallel: !sequential && targets.Count > 1,
                 (int)(DateTime.UtcNow - start).TotalSeconds, resultsByProject, passedOnRerun, rerunState, cancellationToken);
         }
 
@@ -447,6 +462,21 @@ public class TestRunEngine
             RerunNote = rerunNote,
         };
     }
+
+    // The result of a project whose run threw: RunError, no tests, the exception's type and sanitized message.
+    private static TestRunResult ProjectRunError(Exception ex) => new(
+        Outcome: TestRunOutcome.RunError,
+        ExitCode: -1,
+        TotalCount: 0,
+        PassedCount: 0,
+        FailedCount: 0,
+        SkippedCount: 0,
+        FailureSummary: [],
+        Results: [],
+        StdoutTail: null,
+        StderrTail: null,
+        Duration: TimeSpan.Zero,
+        Detail: WorkspaceReloadCause.Sanitize(ex));
 
     /// <summary>The opening words of an incomplete run's <see cref="TestRunResult.Detail"/>; the project names follow.</summary>
     public const string IncompleteDetailPrefix = "Did not complete: ";
