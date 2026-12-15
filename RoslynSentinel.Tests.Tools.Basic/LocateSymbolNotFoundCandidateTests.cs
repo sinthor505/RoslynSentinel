@@ -283,7 +283,9 @@ public class LocateSymbolNotFoundCandidateTests
             var hint = GuidanceOf(result);
             Assert.That(hint, Does.Not.Contain(root).IgnoreCase);
             Assert.That(hint, Does.Not.Contain(root.Replace("\\", "\\\\")).IgnoreCase, "paths inside a rendered tool call have doubled backslashes");
-            Assert.That(((SymbolSearchResult)result.SuccessData!).OtherData!.Count(f => f.Source == EditEffectEvidence.FindingSource), Is.EqualTo(1));
+            // Stated exactly once: the hint holds the effect (identified by its tool call id), so no finding repeats it. OtherData is null when there is no finding.
+            Assert.That(hint.Split("a76e9f1c"), Has.Length.EqualTo(2));
+            Assert.That(((SymbolSearchResult)result.SuccessData!).OtherData?.Where(f => f.Source == EditEffectEvidence.FindingSource), Is.Null.Or.Empty);
         }
         finally
         {
