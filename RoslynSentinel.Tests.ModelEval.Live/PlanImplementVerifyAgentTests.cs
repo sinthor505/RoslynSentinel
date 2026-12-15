@@ -173,12 +173,8 @@ public class PlanImplementVerifyAgentTests
     // the read-only ones. The per-phase BlockedToolNames filter (ConfigurePhaseToolSurface) is what enforces read-only.
 
     // Editing tools refused in the plan and verify phases, matching PlanOnlyAgentTests.BlockedToolNames.
-    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
-    private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
-    {
-        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
-        "WriteFile", "DeleteFile",
-    };
+    // Every eval-lean write tool (EvalToolNameLists, drift-tested).
+    private static readonly HashSet<string> BlockedToolNames = new(EvalToolNameLists.ReadOnlyBlockedToolNames, StringComparer.Ordinal);
 
     // The exact set of tools actually called across 20 real PlanImplementVerify transcripts
     // against this fixture (58 ReadFileTool, 21 ApplyDiffTool, 18 Search, 15 BuildTool, 4
@@ -192,13 +188,9 @@ public class PlanImplementVerifyAgentTests
     // "Search" was "SearchSolutionTextTool" until commit d99fc78a (2026-09-27, unified Search
     // tool migration). If this set stops matching the live tool list, check for a similar
     // tool rename before assuming the fixture itself is stale.
-    // TODO: MinimalToolNames predates eval-lean: it has no ReplaceSnippet or Member, and names ApplyDiff, LoadSolution and ListWorkspaceSolutions, which the surface does not serve.
-    private static readonly HashSet<string> MinimalToolNames = new(StringComparer.Ordinal)
-    {
-        "ReadFile", "ApplyDiff", "Search", "Build", "LoadSolution",
-        "ListWorkspaceSolutions", "ListAll", "ChangeAccessibility", "UsingDirective",
-        "ModifyModifier", "ListSolutionItems",
-    };
+    // Updated for eval-lean: ApplyDiff became ReplaceSnippet and Member; LoadSolution and ListWorkspaceSolutions are not served.
+    // Names only served tools (EvalToolNameLists, drift-tested).
+    private static readonly HashSet<string> MinimalToolNames = new(EvalToolNameLists.PlanImplementVerifyMinimalToolNames, StringComparer.Ordinal);
 
     private RoslynSentinel.Tests.TestSolutionFixture _fixture = null!;
     private string _runDirectory = null!;

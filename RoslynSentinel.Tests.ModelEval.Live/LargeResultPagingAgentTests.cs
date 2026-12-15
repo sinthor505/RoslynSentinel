@@ -48,13 +48,8 @@ public class LargeResultPagingAgentTests
         The file `{0}/FixtureHelpers/TierRates.cs` has 300 rate methods. Read it with ReadFile (the whole file, no line range) and tell me the exact name of the method that applies the Platinum annual-contract rate, and the decimal rate it uses. Do not edit anything. Answer with the method name and the rate.
         """;
 
-    // Same mutating-tool block list as PlanOnlyAgentTests.
-    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
-    private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
-    {
-        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
-        "WriteFile", "DeleteFile",
-    };
+    // Same mutating-tool block list as PlanOnlyAgentTests: every eval-lean write tool (EvalToolNameLists, drift-tested).
+    private static readonly HashSet<string> BlockedToolNames = new(EvalToolNameLists.ReadOnlyBlockedToolNames, StringComparer.Ordinal);
 
     // Same template, but the objective is the ReadFile tool itself: the model must read through the whole file by
     // following nextStartLine. Efficiency is explicitly irrelevant.

@@ -298,10 +298,10 @@ public class SizeThresholdAgentTests
                 try
                 {
                     result = await RunOnceAsync(promptVariant, TestContext.CurrentContext.CancellationToken);
-                    // TODO: this metric counts errors of ApplyDiff, which the Basic surface does not serve, so it is always 0.
+                    // The CSV column keeps its applyDiffErrorCount name; it now counts failed calls of the edit tools the Basic surface serves.
                     applyDiffErrorCount = result.Transcript.Turns
                         .SelectMany(t => t.ToolCalls)
-                        .Count(tc => tc.ToolName == "ApplyDiff" && tc.IsError);
+                        .Count(tc => EvalToolNameLists.SizeThresholdEditToolNames.Contains(tc.ToolName) && tc.IsError);
 
                     if (result.Converged)
                     {

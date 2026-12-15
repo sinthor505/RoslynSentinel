@@ -67,12 +67,8 @@ public class PlanOnlyAgentTests
 
     // Tool names blocked for this fixture. Matches WholeFileRewriteAgentTests's fixture (BlockConverter/
     // BlockEditHelpers/Shape.cs) so the same investigation surface is available read-only.
-    // TODO: this read-only block list misses ReplaceSnippet, Member and eval-lean's other write tools (ReplaceRange, RenameSymbol, ChangeSignature, CreateFile, UsingDirective, UndoChange).
-    private static readonly HashSet<string> BlockedToolNames = new(StringComparer.Ordinal)
-    {
-        "ApplyDiff", "ApplyUnifiedDiff", "ChangeAccessibility", "ModifyModifier",
-        "WriteFile", "DeleteFile",
-    };
+    // Every eval-lean write tool (EvalToolNameLists, drift-tested).
+    private static readonly HashSet<string> BlockedToolNames = new(EvalToolNameLists.ReadOnlyBlockedToolNames, StringComparer.Ordinal);
 
     private ModelEvalMcpEnvironment? _environment;
 
