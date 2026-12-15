@@ -344,4 +344,17 @@ public class TestRunResultProjectorTests
 
         Assert.That(json, Has.Length.LessThan(LargeResultHelper.OffloadThresholdChars(InlineBudgetClass.Default)));
     }
+
+    [Test]
+    public void Project_PassedOnRerun_FirstRunMessageIsCutTo150()
+    {
+        var result = BuildResult(Array.Empty<TestCaseResult>(), totalCount: 1) with
+        {
+            PassedOnRerun = [new RerunPass("Some.Tests", "Ns.Cls.Flaky", new string('x', 500))],
+        };
+
+        var projected = TestRunResultProjector.Project(result, TestResultsFilter.failed, includeOutput: false);
+
+        Assert.That(projected.PassedOnRerun![0].FirstRunMessage, Has.Length.EqualTo(150));
+    }
 }

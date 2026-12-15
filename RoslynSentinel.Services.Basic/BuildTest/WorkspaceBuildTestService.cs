@@ -147,7 +147,9 @@ public class WorkspaceBuildTestService
             return null;
         }
 
-        return ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", $"FullyQualifiedName~{firstFailed.TestName}"));
+        // Test arguments make an invalid filter, so a row with no class name is cut at the first '('.
+        var term = TestRerun.Term(firstFailed) ?? $"FullyQualifiedName~{firstFailed.TestName.Split('(')[0]}";
+        return ToolCallHint.Next("RunTest", "to re-run only the first failing test.", ("filter", term));
     }
 
     // Transitive project-dependency names per project, so the projector can tell root-cause projects from

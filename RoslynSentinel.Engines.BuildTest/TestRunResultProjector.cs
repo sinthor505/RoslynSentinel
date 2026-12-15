@@ -57,6 +57,9 @@ public static class TestRunResultProjector
             StderrTail = keepStreams ? result.StderrTail : null,
             FailureSummary = result.FailureSummary.Take(MaxFailureGroups).ToList(),
             OmittedResultCount = Math.Max(0, matchingCount - result.Results.Count),
+            PassedOnRerun = result.PassedOnRerun?
+                .Select(pass => pass with { FirstRunMessage = Truncate(pass.FirstRunMessage, MaxTrailingMessageLength) })
+                .ToList(),
         };
     }
 

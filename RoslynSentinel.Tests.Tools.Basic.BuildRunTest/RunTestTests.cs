@@ -511,6 +511,22 @@ public class RunTestTests
         Assert.That(WorkspaceBuildTestService.FirstFailureRerunHint(passed), Is.Null);
     }
 
+    [TestCase("Ns.Cls", "Ns.Cls.Method(\"a b\")", "FullyQualifiedName~Ns.Cls.Method")]
+    [TestCase("Ns.Cls", "Method(1,null)", "FullyQualifiedName~Ns.Cls.Method")]
+    [TestCase(null, "Ns.Cls.Method(1)", "FullyQualifiedName~Ns.Cls.Method")]
+    public void FirstFailureRerunHint_TestWithArguments_FilterHasNoArguments(string? className, string testName, string expectedFilter)
+    {
+        var row = new TestCaseResult(testName, TestOutcome.Failed, TimeSpan.Zero, "boom", null) { ClassName = className };
+        var failed = new TestRunResult(
+            Outcome: TestRunOutcome.TestsFailed, ExitCode: 1, TotalCount: 1, PassedCount: 0, FailedCount: 1, SkippedCount: 0,
+            FailureSummary: [], Results: [row], StdoutTail: null, StderrTail: null, Duration: TimeSpan.Zero);
+
+        var hint = WorkspaceBuildTestService.FirstFailureRerunHint(failed);
+
+        Assert.That(hint, Does.Contain(expectedFilter));
+        Assert.That(hint, Does.Not.Contain("Method("));
+    }
+
     [Test]
     public async Task RunTest_EnvironmentParameter_ReachesTestProcessAsync()
     {
