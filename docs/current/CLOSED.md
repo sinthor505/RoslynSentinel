@@ -8,6 +8,42 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Comment and build-warning hygiene - resolved (2026-12-14)
+
+Comment and build-warning hygiene (2026-12-14) - two stale or misplaced comments, stale line citations in tests, an unbaselined CA2016; effort S - [finding W4](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: 7db5c7c5a: comment moved, line citations replaced by member names, runtime-layer wording fixed; CA2016 stale: Build warnings (71) hold no CA2016
+
+## ScenarioScorer fails any identical repeat of a failed call - resolved (2026-12-14)
+
+ScenarioScorer fails any identical repeat of a failed call (2026-12-07) - `HasIdenticalResend` fails a test, fix, rerun cycle because a red RunTest is isError (ScenarioScorer.cs:369-390; latent, no such scenario today); effort S
+
+Evidence: 5f3b1b5d4: a successful edit (ErrorPolicyIntentTable Edit intent) clears earlier failures in HasIdenticalResend; two ScenarioScorerTests
+
+## FaultScenarios.SearchContainingTypeMiss no longer injects a fault - resolved (2026-12-14)
+
+FaultScenarios.SearchContainingTypeMiss no longer injects a fault (2026-12-07) - its seeded Search symbol miss is now a success with a hint (ab3e4a7f; FaultScenarios.cs:113-134; never run live); effort S - [plan](plans/closed/plan_result_envelope_status_rules.md)
+
+Evidence: 5f3b1b5d4: scenario now seeds a GetMethodSource missing-method call; FaultScenariosTests pin tool and arguments
+
+## Eval fixture tool lists name the wrong tools - resolved (2026-12-14)
+
+Eval fixture tool lists name the wrong tools (2026-12-14) - three read-only `BlockedToolNames` lists miss `ReplaceSnippet`, `Member` and other write tools, `MinimalToolNames` names three tools not served and no general edit tool, and SizeThreshold counts errors of the unserved `ApplyDiff` (code TODOs); effort S
+
+Evidence: da5a194cb: shared EvalToolNameLists in Tests.ModelEval, four Live fixtures use it, EvalToolNameListsDriftTests (non-live, checks against eval-lean)
+
+## Unused replaceSnippet parameters on the subagent child launcher - resolved (2026-12-14)
+
+Unused `replaceSnippet*` parameters on the subagent child launcher (2026-12-14) - `SubAgentChildServerLauncher.BuildServerArguments` takes four it never emits; drop them and update the call sites and tests (code TODO); effort S
+
+Evidence: 633db4d59: four parameters dropped from BuildServerArguments and LaunchAsync, call sites and SubAgentLaunchTests updated; Build clean
+
+## LaunchTestInstance does not check the names in tools - resolved (2026-12-14)
+
+`LaunchTestInstance` does not check the names in `tools` (2026-12-14) - an unknown name makes the child exit at startup and the launch reports only that exit (code TODO in `TestInstanceLauncher.cs`); effort S
+
+Evidence: f0e8d3482: LaunchFromOutputAsync detects the child startup problem line (PostConfigure) for tools/additionalTools, throws TestInstanceException InvalidArgument and kills the child; unit tests IsStartupProblemLine/DescribeStartupProblems plus explicit E2E TestInstanceLauncher_EndToEnd_UnknownToolName_LaunchFailsAndStopsChild (passed by name)
+
 ## Wrong tool text that misleads dog-fooding - resolved (2026-12-14)
 
 Wrong tool text that misleads dog-fooding (2026-12-12) - hook suggests a nonexistent toolset, RunTest names a nonexistent project, docCommentId source unexplained; effort S - [finding W15](findings/finding_inbox_triage_2026-12-12.md)
