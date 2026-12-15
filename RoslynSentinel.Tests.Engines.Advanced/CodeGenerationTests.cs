@@ -920,4 +920,26 @@ public class SomeClass { }", "SomeClass.cs");
         Assert.That(ex!.Message, Does.Contain("no string.Format call is there"));
         Assert.That(ex.Message, Does.Contain("ReturnStatement"));
     }
+
+    [Test]
+    public async Task InterpolateStringSafe_SnippetNoMatch_KeepsFacts()
+    {
+        // Sixty long lines: the closest window alone exceeds the message budget, so the candidate is shortened and the
+        // typed facts carry CandidateTruncated (same trick as SnippetFactTests.TruncatedCandidate_Fact).
+        var padding = new string('x', 200);
+        var longLines = Enumerable.Range(0, 60).Select(i => $"        var value{i} = Compute(\"{padding}\");").ToArray();
+        var fileLines = (string[])longLines.Clone();
+        fileLines[30] = "        var value30 = Compute(\"changed in the file\");";
+        var snippetLines = (string[])longLines.Clone();
+        snippetLines[10] = "        var value10 = Compute(\"changed in the snippet\");";
+        var source = "public class Foo\n{\n    public void M()\n    {\n" + string.Join("\n", fileLines) + "\n    }\n}";
+        SetSource(source);
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        {
+            await _codeGenerationEngine.InterpolateStringAsync("Test.cs", string.Join("\n", snippetLines));
+        });
+        Assert.That(ex!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
+            Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.CandidateTruncated));
+    }
 }

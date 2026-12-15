@@ -1087,6 +1087,28 @@ public class C
         Assert.That(ex.Message, Does.Contain("ReturnStatement"), "Should name the innermost node at the snippet");
     }
 
+    [Test]
+    [Category("StructuralRefactoringEngine")]
+    public async Task IntroduceParameter_SnippetNoMatch_KeepsFacts()
+    {
+        // Sixty long lines: the closest window alone exceeds the message budget, so the candidate is shortened and the
+        // typed facts carry CandidateTruncated (same trick as SnippetFactTests.TruncatedCandidate_Fact).
+        var padding = new string('x', 200);
+        var longLines = Enumerable.Range(0, 60).Select(i => $"        var value{i} = Compute(\"{padding}\");").ToArray();
+        var fileLines = (string[])longLines.Clone();
+        fileLines[30] = "        var value30 = Compute(\"changed in the file\");";
+        var snippetLines = (string[])longLines.Clone();
+        snippetLines[10] = "        var value10 = Compute(\"changed in the snippet\");";
+        var source = "public class C\n{\n    public void M()\n    {\n" + string.Join("\n", fileLines) + "\n    }\n}";
+        SetSource(source, "C.cs");
+
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () =>
+            await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager)
+                .IntroduceParameterAsync("C.cs", string.Join("\n", snippetLines), "_p"));
+        Assert.That(ex!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
+            Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.CandidateTruncated));
+    }
+
     // ══════════════════════════════════════════════════════════════
     // GranularRefactoringEngine.IntroduceParameterAsync
     // ══════════════════════════════════════════════════════════════
