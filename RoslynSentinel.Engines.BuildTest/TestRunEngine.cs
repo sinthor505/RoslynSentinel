@@ -97,6 +97,10 @@ public record TestRunResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public bool FilterRejected { get; init; }
 
+    /// <summary>True when `dotnet test` reported that the test run was aborted, so the TRX may be partial; never serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool TestHostAborted { get; init; }
+
     /// <summary>The files this run was saved to; null when they were not written. Omitted from JSON when null.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TestRunFiles? RunFiles { get; init; }
@@ -162,6 +166,9 @@ public class TestRunEngine
 
     /// <summary>Failed tests are rerun alone only when the first run has at most this many failures.</summary>
     public const int MaxFailuresForRerun = 20;
+
+    /// <summary>Fragment of the line `dotnet test` prints when the test host crashed or was killed during the run.</summary>
+    public const string TestRunAbortedSignature = "test run was aborted";
 
     /// <summary>Builds once, then runs `dotnet test --no-build` per test project, into this server instance's .roslynsentinel/build/&lt;instance&gt;/
     /// artifacts directory (always; the projects' own bin/obj are not written) while holding the server-wide
@@ -279,6 +286,9 @@ public class TestRunEngine
         var solutionRoot = _workspaceManager.GetSolutionRoot();
         TestRunFileStore store;
         var projectResults = new List<(TestRunResult Result, string ProjectName)>();
+        var passedOnRerun = new List<RerunPass>();
+        RerunState? rerunState = null;
+        string? rerunNote = null;
         using (gateLease)
         {
             var buildFailure = await BuildTargetsAsync(scope, solutionPath, targets, artifactsSolutionDirectory, environment, timeoutSeconds, start, cancellationToken);
@@ -292,9 +302,12 @@ public class TestRunEngine
             {
                 // The fast suite adds the OutOfProcess exclusion only for NUnit projects: another adapter (xunit) rejects the TestCategory property.
                 var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(path) ? TestSuiteFilter.Compose(filter, suite) : filter;
-                var result = await RunOneProjectAsync(name, path, filter, effectiveFilter, store.ResolveTrxPath(name), timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
+                var result = await RunOneProjectAsync(name, path, filter, effectiveFilter, store.ResolveTrxPath(name), name, timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
                 projectResults.Add((result, name));
             }
+
+            // Still under the lease: the rerun uses the binaries the build above wrote.
+            (rerunState, rerunNote) = await RerunFailedTestsAsync(projectResults, targets, filter, suite, timeoutSeconds, artifactsSolutionDirectory, environment, store, passedOnRerun, cancellationToken);
         }
 
         var totalCount = projectResults.Sum(p => p.Result.TotalCount);
@@ -323,7 +336,7 @@ public class TestRunEngine
             }
 
             await store.WriteSummaryAsync(commit, TestSuiteFilter.Compose(filter, suite) ?? "", suite, parallel: false,
-                (int)(DateTime.UtcNow - start).TotalSeconds, resultsByProject, passedOnRerun: [], rerunState: null, cancellationToken);
+                (int)(DateTime.UtcNow - start).TotalSeconds, resultsByProject, passedOnRerun, rerunState, cancellationToken);
         }
 
         List<OtherDataItem>? otherData = null;
@@ -429,6 +442,9 @@ public class TestRunEngine
         {
             FilterRejected = projectResults.Any(p => p.Result.FilterRejected),
             RunFiles = runFiles,
+            PassedOnRerun = passedOnRerun.Count > 0 ? passedOnRerun : null,
+            RerunState = rerunState,
+            RerunNote = rerunNote,
         };
     }
 
@@ -761,6 +777,82 @@ public class TestRunEngine
         + " (for example a worktree without global.json, which runs the newest installed SDK). Options: `dotnet --version` in the project directory shows the SDK dotnet selects, and global.json in the repo or worktree decides it;"
         + " MSBUILDDEBUGCOMM=1 plus MSBUILDDEBUGPATH=<folder> in the environment parameter of this tool writes each node's handshake trace into that folder.";
 
+    // Reruns each project's failed tests alone and replaces that project's entry in projectResults with the merged result.
+    // Every case that keeps a first-run failure unverified is named in the note; only cancellation is thrown.
+    private static async Task<(RerunState? State, string? Note)> RerunFailedTestsAsync(
+        List<(TestRunResult Result, string ProjectName)> projectResults,
+        List<(string Name, string Path)> targets,
+        string? filter,
+        TestSuite suite,
+        int timeoutSeconds,
+        string artifactsSolutionDirectory,
+        IReadOnlyDictionary<string, string>? environment,
+        TestRunFileStore store,
+        List<RerunPass> passedOnRerun,
+        CancellationToken cancellationToken)
+    {
+        var failedCount = projectResults.Sum(p => p.Result.FailedCount);
+        if (failedCount == 0)
+        {
+            return (null, null);
+        }
+
+        if (failedCount > MaxFailuresForRerun)
+        {
+            return (RerunState.OverLimit, $"Failed tests were not rerun: {failedCount} tests failed, more than the limit of {MaxFailuresForRerun}.");
+        }
+
+        var notes = new List<string>();
+        for (var i = 0; i < projectResults.Count; i++)
+        {
+            var (first, name) = projectResults[i];
+            if (first.FailedCount == 0)
+            {
+                continue;
+            }
+
+            if (first.Outcome != TestRunOutcome.TestsFailed || first.TestHostAborted)
+            {
+                notes.Add($"{name}: not rerun, its first run did not complete.");
+                continue;
+            }
+
+            try
+            {
+                // Target names are unique: one run per project file, listed by project name.
+                var path = targets.FirstInOrder(t => t.Name == name).Path;
+                var effectiveFilter = TestProjectDetector.UsesNUnitAdapter(path) ? TestSuiteFilter.Compose(filter, suite) : filter;
+                var rerunFilter = TestRerun.ComposeFilter(first.Results.Where(r => r.Outcome == TestOutcome.Failed), effectiveFilter);
+                if (rerunFilter is null)
+                {
+                    notes.Add($"{name}: not rerun, no filter selects its failed tests.");
+                    continue;
+                }
+
+                // Its own TRX and console log: the first run's files stay as evidence.
+                var rerun = await RunOneProjectAsync(name, path, rerunFilter, rerunFilter, store.ResolveTrxPath(name, rerun: true), name + ".rerun", timeoutSeconds, artifactsSolutionDirectory, environment, store, cancellationToken);
+                if (!rerun.RanToCompletion || rerun.TestHostAborted)
+                {
+                    notes.Add($"{name}: the rerun did not complete.");
+                    continue;
+                }
+
+                var merged = TestRerun.Apply(name, first, rerun.Results, passedOnRerun, out var unmatchedFailures);
+                projectResults[i] = (merged, name);
+                if (unmatchedFailures > 0)
+                {
+                    notes.Add($"{name}: {unmatchedFailures} failed test(s) were not run by the rerun.");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                notes.Add($"{name}: the rerun failed: {WorkspaceReloadCause.Sanitize(ex)}");
+            }
+        }
+
+        return notes.Count == 0 ? (RerunState.Completed, null) : (RerunState.Incomplete, string.Join(" ", notes));
+    }
+
     /// <summary>Runs `dotnet test --no-build` against a single, already built project with its own dedicated TRX file, and
     /// parses the result. The TRX stays at <paramref name="keptTrxPath"/>; when that is null it goes to %TEMP% and is deleted. Never throws -> timeouts, missing TRX, and process failures are all
     /// reported via <see cref="TestRunResult.Outcome"/> and <see cref="TestRunResult.Detail"/>
@@ -771,6 +863,7 @@ public class TestRunEngine
         string? filter,
         string? effectiveFilter,
         string? keptTrxPath,
+        string consoleLogName,
         int timeoutSeconds,
         string artifactsSolutionDirectory,
         IReadOnlyDictionary<string, string>? environment,
@@ -820,7 +913,7 @@ public class TestRunEngine
                 new ChildProcessRequest("dotnet", arguments, TimeSpan.FromSeconds(timeoutSeconds), Path.GetDirectoryName(projectPath), childEnvironment),
                 cancellationToken);
             // Written here so that every exit path below has the full streams on disk.
-            await store.WriteConsoleLogAsync(projectName, capture.StdOut, capture.StdErr, cancellationToken);
+            await store.WriteConsoleLogAsync(consoleLogName, capture.StdOut, capture.StdErr, cancellationToken);
             // Null only when the root never exited (timeout); the timeout branch below returns before this value is read.
             var exitCode = capture.ExitCode ?? -1;
 
@@ -926,6 +1019,8 @@ public class TestRunEngine
             )
             {
                 FilterRejected = invalidFilterDetail is not null && (hungDetail ?? detail) == invalidFilterDetail,
+                // The full streams: a long crash stack pushes this line out of the tails.
+                TestHostAborted = stdoutText.Contains(TestRunAbortedSignature, StringComparison.Ordinal) || stderrText.Contains(TestRunAbortedSignature, StringComparison.Ordinal),
             };
         }
         finally
@@ -946,7 +1041,7 @@ public class TestRunEngine
 
     /// <summary>Derives a grouping key from a test failure message: uses the message's own
     /// first line as the signature, capped to keep it short.</summary>
-    private static string Signature(string? errorMessage)
+    internal static string Signature(string? errorMessage)
     {
         if (string.IsNullOrWhiteSpace(errorMessage))
         {

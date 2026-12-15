@@ -111,7 +111,7 @@ public static class TestRerun
             : tearDowns.Count > 0 ? TestRunOutcome.RunError
             : TestRunOutcome.Passed;
         var testGroups = remaining
-            .GroupBy(r => Signature(r.ErrorMessage))
+            .GroupBy(r => TestRunEngine.Signature(r.ErrorMessage))
             .Select(g => new GroupedCountSummary(Signature: g.Key, Count: g.Count(), ExampleRef: g.FirstInOrder().TestName))
             .OrderByDescending(g => g.Count)
             .ToList();
@@ -139,16 +139,4 @@ public static class TestRerun
     }
 
     private static string FirstLine(string text) => text.Split('\n', 2)[0].TrimEnd('\r');
-
-    // TODO: mirrors the private TestRunEngine.Signature; make that one internal and use it here.
-    private static string Signature(string? errorMessage)
-    {
-        if (string.IsNullOrWhiteSpace(errorMessage))
-        {
-            return "(no message)";
-        }
-
-        var firstLine = FirstLine(errorMessage);
-        return firstLine.Length > 120 ? firstLine[..120] : firstLine;
-    }
 }
