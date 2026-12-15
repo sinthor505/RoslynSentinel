@@ -75,6 +75,7 @@ public sealed record DocumentLookupResult(
     /// Returns the document, or throws <see cref="ToolNotFoundException"/> /
     /// <see cref="ToolAmbiguousMatchException"/> carrying <see cref="Describe"/> as its message.
     /// </summary>
+    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
     public Document GetDocumentOrThrow(Func<string, bool>? isCallable = null)
     {
         if (TryGetDocument(out var document))
@@ -82,36 +83,29 @@ public sealed record DocumentLookupResult(
             return document;
         }
 
+        var text = DescribeWithFacts();
         if (Status == DocumentLookupStatus.Ambiguous)
         {
-            throw new ToolAmbiguousMatchException(Describe(isCallable));
+            throw new ToolAmbiguousMatchException(text.Message) { Facts = text.Facts };
         }
 
-        throw new ToolNotFoundException(Describe(isCallable), MissingTargetKinds.Document, RequestedPath);
+        throw new ToolNotFoundException(text.Message, MissingTargetKinds.Document, RequestedPath) { Facts = text.Facts };
     }
 
     /// <summary>
     /// Agent-facing explanation of a failed lookup: names the closest real paths (not found) or the
-    /// candidates (ambiguous), and says casing is not the cause. Empty string when found.
-    /// <paramref name="isCallable"/> says whether a tool name can be called on this server (null = every tool can,
-    /// the text of a full surface); the "no match at all" text names ListSolutionItems only when it is callable.
+    /// candidates (ambiguous), and says casing is not the cause. Empty string when found. Text only; the
+    /// facts behind the next steps come from <see cref="DescribeWithFacts"/>. <paramref name="isCallable"/> is ignored.
     /// </summary>
-    public string Describe(Func<string, bool>? isCallable = null)
+    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
+    public string Describe(Func<string, bool>? isCallable = null) => DescribeWithFacts().Message;
+
+    /// <summary>The ambiguous-match text: names the candidate paths and asks for the full path. It names no tool, so it carries no facts.</summary>
+    private string AmbiguousText()
     {
-        if (Status == DocumentLookupStatus.Found)
-        {
-            return string.Empty;
-        }
-
         var list = string.Join("\n", CandidatePaths.Select(c => $"  - {c}"));
-        if (Status == DocumentLookupStatus.Ambiguous)
-        {
-            return $"'{RequestedPath}' matches {CandidatePaths.Count} different files in the solution, so a bare file name is ambiguous. " +
-                   "Pass the full path of the one you meant as filePath:\n" + list;
-        }
-
-        // The shared builder also probes the disk (directory / project file / file outside the solution) before falling back to the lookup wording.
-        return FileNotFoundMessage.Build(RequestedPath, FileCandidates ?? CandidatePaths.Select(p => new FileCandidate(p, 0, true)).ToList(), SearchedProjectCount, isCallable, DeclaringTypeFiles, MovedTo?.NewPath, MovedTo?.ToolName, FolderFileNames);
+        return $"'{RequestedPath}' matches {CandidatePaths.Count} different files in the solution, so a bare file name is ambiguous. " +
+               "Pass the full path of the one you meant as filePath:\n" + list;
     }
 
     /// <summary>
@@ -128,7 +122,7 @@ public sealed record DocumentLookupResult(
 
         if (Status == DocumentLookupStatus.Ambiguous)
         {
-            return new FileNotFoundText(Describe(), []);
+            return new FileNotFoundText(AmbiguousText(), []);
         }
 
         return FileNotFoundMessage.Compose(RequestedPath, FileCandidates ?? CandidatePaths.Select(p => new FileCandidate(p, 0, true)).ToList(), SearchedProjectCount, DeclaringTypeFile.From(DeclaringTypeFiles), MovedTo?.NewPath, MovedTo?.ToolName, FolderFileNames);
@@ -139,6 +133,7 @@ public sealed record DocumentLookupResult(
     /// <see cref="ToolErrorCode.Ambiguous"/>, with <see cref="Describe"/> as the message. Only call
     /// when <see cref="IsFound"/> is false.
     /// </summary>
+    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
     public ResultError ToResultError(Func<string, bool>? isCallable = null)
     {
         // error-policy side channel (plan_error_policy_pointer Step 12); text-neutral
@@ -147,7 +142,8 @@ public sealed record DocumentLookupResult(
             ToolCallContext.Current?.RecordMissingTarget("file");
         }
 
-        return new(Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound, Describe(isCallable));
+        var text = DescribeWithFacts();
+        return new(Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound, text.Message) { Facts = text.Facts };
     }
 }
 

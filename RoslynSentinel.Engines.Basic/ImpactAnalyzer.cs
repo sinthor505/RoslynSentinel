@@ -40,6 +40,7 @@ public class ImpactAnalyzer
             var documentLookup = DocumentLookup.TryGetDocument(solution, filePath);
             if (!documentLookup.TryGetDocument(out var document))
             {
+                // TODO: ImpactReport has no Facts member, so the file-miss facts (next steps) are dropped here; carry them when the report gets a Facts member (plan_shared_text_builders_typed_facts Step 25, advice outside the builders).
                 return new ImpactReport("", "", [], 0, 0, Error: documentLookup.Describe(), ErrorCode: documentLookup.Code);
             }
 
