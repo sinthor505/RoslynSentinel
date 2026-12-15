@@ -98,4 +98,55 @@ public class FactRenderDispatcherTests
             hints.Select(hint => hint.Text),
             Is.EqualTo(new[] { "first one", "first two", "first three", "second one", "second two", "second three" }));
     }
+
+    // Builds a NextCall hint for Search carrying the given arguments (the shape ToolCallHint emits).
+    private static ResponseHint NextSearchHint(params (string Name, string Value)[] arguments)
+    {
+        return new ResponseHint(ResponseHintKind.NextCall, "purpose")
+        {
+            Tool = "Search",
+            Arguments = arguments.ToDictionary(argument => argument.Name, argument => argument.Value),
+        };
+    }
+
+    // Runs RecordGuidance under its own collector and returns what it recorded. The collector is AsyncLocal, so this
+    // test does not share state with parallel tests and needs no NonParallelizable marker.
+    private static (string ToolName, string? Operation)[] RecordedBy(params ResponseHint[] hints)
+    {
+        using var collector = ToolGuidanceCollector.Open();
+        FactRenderDispatcher.RecordGuidance(hints);
+        return collector.Suggestions.ToArray();
+    }
+
+    [Test]
+    public void RecordGuidance_OnlyModeSupplied_RecordsModeAsTheOperation()
+    {
+        var recorded = RecordedBy(NextSearchHint(("mode", "symbol")));
+
+        Assert.That(recorded, Is.EqualTo(new[] { ("Search", "symbol") }));
+    }
+
+    [Test]
+    public void RecordGuidance_OnlyActionSupplied_RecordsActionAsTheOperation()
+    {
+        var recorded = RecordedBy(NextSearchHint(("action", "trailers")));
+
+        Assert.That(recorded, Is.EqualTo(new[] { ("Search", "trailers") }));
+    }
+
+    [Test]
+    public void RecordGuidance_OperationAndActionSupplied_OperationWins()
+    {
+        var recorded = RecordedBy(NextSearchHint(("operation", "read"), ("action", "trailers")));
+
+        Assert.That(recorded, Is.EqualTo(new[] { ("Search", "read") }));
+    }
+
+    [Test]
+    public void RecordGuidance_BlankOperationAndNonBlankAction_RecordsAction()
+    {
+        var recorded = RecordedBy(NextSearchHint(("operation", "   "), ("action", "trailers")));
+
+        Assert.That(recorded, Is.EqualTo(new[] { ("Search", "trailers") }));
+    }
 }

@@ -119,9 +119,22 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         get; set;
     }
 
+    /// <summary>
+    /// Invoked on every solution read (GetCurrentSolutionAsync, which GetSolutionAsync and the document reads go through), on the
+    /// calling thread and after the cancellation check, so a test can throw from one specific read (e.g. OperationCanceledException
+    /// from inside a service's own try block) without pre-cancelling the token, which would fail the first read in the call chain
+    /// instead. The callback inspects the stack (Environment.StackTrace) to pick its read, so it does not depend on the read count.
+    /// Null (default) means no hook. Used by RenameSymbolMissingParameterListTests (snippet-route cancellation).
+    /// </summary>
+    public Action? OnSolutionRead
+    {
+        get; set;
+    }
+
     public Task<Solution> GetCurrentSolutionAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        OnSolutionRead?.Invoke();
         return Task.FromResult(CurrentSolution
             ?? throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(LoadState)));
     }

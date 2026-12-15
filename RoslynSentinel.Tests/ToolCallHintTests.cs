@@ -266,4 +266,11 @@ public class ToolCallHintTests
             KeyValuePair.Create("Toggle", toggle.RootElement.Clone()),
         });
     }
+
+    [Test]
+    public void OperationArgumentNames_AreOperationModeAndActionInThatOrder()
+    {
+        // Commit cba864e6a: guidance records the first supplied name, so the order is the precedence rule.
+        Assert.That(ToolCallHint.OperationArgumentNames, Is.EqualTo(new[] { "operation", "mode", "action" }));
+    }
 }

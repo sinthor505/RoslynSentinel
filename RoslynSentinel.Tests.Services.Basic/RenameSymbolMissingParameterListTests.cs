@@ -137,4 +137,86 @@ public class RenameSymbolMissingParameterListTests
         Assert.That(result.ErrorData.Message, Does.Contain("is not a documentation-comment ID"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("no longer resolves"));
     }
+
+    [Test]
+    public async Task RenameSymbol_SnippetRouteCancelled_PropagatesOperationCanceledNotAnErrorResultAsync()
+    {
+        // Commit cba864e6a: ResolveRenameTargetBySnippetAsync rethrows cancellation instead of folding it into an error result.
+        // A cancelled error result would surface as ResultErrorException, which CatchAsync<OperationCanceledException> does not catch.
+        // The token is NOT pre-cancelled: WriteTargetResolver reads the solution first and would throw before the snippet route's
+        // try is entered. Instead the fake throws OperationCanceledException from the snippet route's own solution read.
+        var dir = NewTempDir();
+        try
+        {
+            var file = Path.Combine(dir, "Calc.cs");
+            File.WriteAllText(file, Source);
+            using var manager = NewManager(file);
+            var service = TestTools.RefactoringSignatureService(manager);
+            var thrownInSnippetRoute = false;
+            manager.OnSolutionRead = () =>
+            {
+                if (Environment.StackTrace.Contains(SnippetRouteMethodName, StringComparison.Ordinal))
+                {
+                    thrownInSnippetRoute = true;
+                    throw new OperationCanceledException();
+                }
+            };
+
+            var caught = await Assert.CatchAsync<OperationCanceledException>(async () => await RenameBySnippetAsync(service, file));
+
+            Assert.That(caught, Is.Not.Null);
+            Assert.That(thrownInSnippetRoute, Is.True, "the cancellation must originate inside the snippet route, not earlier");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    private const string SnippetRouteMethodName = "ResolveRenameTargetBySnippetAsync";
+
+    private static Task<object> RenameBySnippetAsync(RoslynSentinel.Services.Basic.Refactoring.RefactoringSignatureService service, string file)
+        => service.RenameSymbol(
+            reason: "test message",
+            projectName: ProjectName,
+            docCommentId: null,
+            newName: "CalculateDiscountedTotal",
+            dryRun: true,
+            filePath: file,
+            contextSnippet: "public decimal CalcDisc(decimal amount, decimal rate)",
+            symbolName: "CalcDisc");
+
+    [Test]
+    public async Task RenameSymbol_SnippetRoute_WithoutHook_SucceedsAsDryRunAsync()
+    {
+        // Guards the setup of the cancellation test below: the same call must reach and pass the snippet route.
+        var dir = NewTempDir();
+        try
+        {
+            var file = Path.Combine(dir, "Calc.cs");
+            File.WriteAllText(file, Source);
+            using var manager = NewManager(file);
+            var service = TestTools.RefactoringSignatureService(manager);
+
+            var result = await TestCall.Run(() => RenameBySnippetAsync(service, file));
+
+            Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+            Assert.That(JsonSerializer.Serialize(result.SuccessData), Does.Contain("CalculateDiscountedTotal"));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task RenameSymbol_RenameProducesNoFileChanges_IsTargetIneligibleAsync()
+    {
+        // Commit cba864e6a: a rename whose PendingChanges is empty is refused as TargetIneligible (it was a plain Exception).
+        // Metadata symbols have no source declaration to rewrite, so the renamer yields no changes for them.
+        var result = await RenameAsync("T:System.String", "Text");
+
+        Assert.That(result.IsError, Is.True, "a rename that writes nothing must not succeed");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), result.ErrorData.Message);
+    }
 }
