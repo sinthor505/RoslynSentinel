@@ -481,9 +481,36 @@ public class TestInstanceLauncherTests
             Assert.That(unknownPid.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
 
             // tools/list over HTTP with both Accept values; the reply is a Server-Sent Events body.
+            // A new session only starts with an initialize request: send it first, then reuse the session id it returns.
             using var http = new HttpClient();
+            using var initRequest = new HttpRequestMessage(HttpMethod.Post, launched.Url);
+            initRequest.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+            initRequest.Content = new StringContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"x\",\"version\":\"0\"}}}", System.Text.Encoding.UTF8, new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
+            using var initResponse = await http.SendAsync(initRequest);
+            Assert.That((int)initResponse.StatusCode, Is.EqualTo(200), await initResponse.Content.ReadAsStringAsync());
+            var sessionId = initResponse.Headers.TryGetValues("Mcp-Session-Id", out var sessionValues) ? sessionValues.FirstOrDefault() : null;
+
+            using var initialized = new HttpRequestMessage(HttpMethod.Post, launched.Url);
+            initialized.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+            initialized.Headers.TryAddWithoutValidation("MCP-Protocol-Version", "2025-06-18");
+            if (sessionId is not null)
+            {
+                initialized.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            }
+
+            initialized.Content = new StringContent("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", System.Text.Encoding.UTF8, new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
+            using var initializedResponse = await http.SendAsync(initialized);
+            Assert.That((int)initializedResponse.StatusCode, Is.InRange(200, 202));
+
+            // tools/list over HTTP with both Accept values; the reply is a Server-Sent Events body.
             using var request = new HttpRequestMessage(HttpMethod.Post, launched.Url);
             request.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream");
+            request.Headers.TryAddWithoutValidation("MCP-Protocol-Version", "2025-06-18");
+            if (sessionId is not null)
+            {
+                request.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
+            }
+
             request.Content = new StringContent("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}", System.Text.Encoding.UTF8, new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
             using var response = await http.SendAsync(request);
             var body = await response.Content.ReadAsStringAsync();
@@ -518,6 +545,65 @@ public class TestInstanceLauncherTests
                 Assert.Fail($"test instance {leaked} outlived the test");
             }
         }
+    }
+
+    /// <summary>An unknown name in <c>tools</c> starts a child that serves only McpServerStatus; the launch must fail with
+    /// InvalidArgument, track nothing and leave no process running.</summary>
+    [Test]
+    [Explicit("Starts the real server process (~10-30 s); run by name: TestInstanceLauncher_EndToEnd")]
+    public async Task TestInstanceLauncher_EndToEnd_UnknownToolName_LaunchFailsAndStopsChild()
+    {
+        var repoRoot = FindRepoRoot();
+        var outputDirectory = FindBuiltServerOutput(repoRoot);
+        if (outputDirectory is null)
+        {
+            Assert.Ignore("No built RoslynSentinel.Server.Advanced output found under .roslynsentinel/build; run Build first.");
+            return;
+        }
+
+        var solutionPath = Path.Combine(repoRoot, "RoslynSentinel.slnx");
+        var workspace = FakeWorkspaceManager.ReadWrite();
+        var launcher = new TestInstanceLauncher(workspace, TestEngines.BuildEngine(workspace));
+        var buildSource = new TestInstanceBuildSource(outputDirectory, File.GetLastWriteTimeUtc(Path.Combine(outputDirectory, "RoslynSentinel.Server.Advanced.dll")), null, null, false);
+        try
+        {
+            var surface = new TestInstanceSurface(TestInstanceSurfaceKind.Tools, "ReadFile,NoSuchToolXyz");
+            var ex = await Assert.ThrowsAsync<TestInstanceException>(
+                () => launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, surface, buildSource, CancellationToken.None));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(launcher.List(), Is.Empty, "a failed launch registers no instance");
+        }
+        finally
+        {
+            launcher.KillAll();
+            workspace.Dispose();
+        }
+    }
+
+    // ---- startup problem detection (pure) ----
+
+    [Test]
+    public void DescribeStartupProblems_NoLines_IsNull()
+    {
+        Assert.That(TestInstanceLauncher.DescribeStartupProblems([]), Is.Null);
+    }
+
+    [Test]
+    public void IsStartupProblemLine_PostConfigureLine_IsDetectedAndOthersAreNot()
+    {
+        Assert.That(TestInstanceLauncher.IsStartupProblemLine("Tools (--tools, ENV): PostConfigure, raw 'NoSuchToolXyz', candidates ReadFile"), Is.True);
+        Assert.That(TestInstanceLauncher.IsStartupProblemLine("listening: http://127.0.0.1:5000/mcp"), Is.False);
+        Assert.That(TestInstanceLauncher.IsStartupProblemLine(null), Is.False);
+    }
+
+    [Test]
+    public void DescribeStartupProblems_Lines_AreReportedOnceEach()
+    {
+        var text = TestInstanceLauncher.DescribeStartupProblems(["a: PostConfigure", "a: PostConfigure", "b: PostConfigure"]);
+
+        Assert.That(text, Is.Not.Null);
+        Assert.That(text!.Split("a: PostConfigure").Length, Is.EqualTo(2));
+        Assert.That(text, Does.Contain("b: PostConfigure"));
     }
 
     private static bool IsProcessGone(int pid)

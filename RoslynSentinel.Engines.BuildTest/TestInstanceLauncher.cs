@@ -169,15 +169,28 @@ public sealed class TestInstanceLauncher
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         var listening = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var startupProblems = new ConcurrentQueue<string>();
         process.OutputDataReceived += (_, e) =>
         {
             stdout.Add(e.Data);
+            if (IsStartupProblemLine(e.Data))
+            {
+                startupProblems.Enqueue(e.Data!.Trim());
+            }
+
             if (e.Data is { } line && line.TrimStart().StartsWith(ListeningPrefix, StringComparison.Ordinal))
             {
                 listening.TrySetResult(line.TrimStart()[ListeningPrefix.Length..].Trim());
             }
         };
-        process.ErrorDataReceived += (_, e) => stderr.Add(e.Data);
+        process.ErrorDataReceived += (_, e) =>
+        {
+            stderr.Add(e.Data);
+            if (IsStartupProblemLine(e.Data))
+            {
+                startupProblems.Enqueue(e.Data!.Trim());
+            }
+        };
         process.Exited += (_, _) => exited.TrySetResult(true);
 
         // CopyServerOutput returns the SOURCE folder when the source is missing; only the copy under the instance folder is ever deleted.
@@ -209,6 +222,20 @@ public sealed class TestInstanceLauncher
             var url = await WaitForListeningAsync(handle, listening.Task, exited.Task, logPaths, cancellationToken);
             await WaitForInitializeAsync(handle, url, exited.Task, logPaths, cancellationToken);
 
+            // An unknown name in a tools list does not stop the child: it serves McpServerStatus only and prints the
+            // problem (a PostConfigure line) before it listens. Fail the launch instead of returning a useless instance.
+            if (surface.Kind == TestInstanceSurfaceKind.Tools || !string.IsNullOrWhiteSpace(additionalTools))
+            {
+                // The output events are delivered asynchronously; give the last lines a moment to arrive.
+                await Task.Delay(StartupProblemSettle, cancellationToken);
+                var problem = DescribeStartupProblems(startupProblems);
+                if (problem is not null)
+                {
+                    throw new TestInstanceException(ToolErrorCode.InvalidArgument,
+                        $"The test server started but rejected the tool selection and serves only McpServerStatus; it was stopped. {problem} {DescribeLogs(handle, logPaths)}");
+                }
+            }
+
             handle.Describe(process.Id, url, surface, solutionPath, workingDirectory, exePath, DateTime.UtcNow);
             _instances[process.Id] = handle;
             registered = true;
@@ -226,6 +253,21 @@ public sealed class TestInstanceLauncher
                 KillHandle(handle);
             }
         }
+    }
+
+    private const string StartupProblemMarker = ": PostConfigure";
+    private static readonly TimeSpan StartupProblemSettle = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>True for a startup configuration problem line as <c>StartupSettings.DescribeProblems</c> prints it
+    /// (an unknown tool or toolset name is a PostConfigure problem).</summary>
+    internal static bool IsStartupProblemLine(string? line) =>
+        line is not null && line.Contains(StartupProblemMarker, StringComparison.Ordinal);
+
+    /// <summary>The problem lines joined into one sentence, or null when there are none.</summary>
+    internal static string? DescribeStartupProblems(IEnumerable<string> problemLines)
+    {
+        var lines = problemLines.Distinct(StringComparer.Ordinal).ToList();
+        return lines.Count == 0 ? null : "Startup problem(s): " + string.Join(" | ", lines);
     }
 
     private async Task<string> WaitForListeningAsync(
@@ -371,7 +413,6 @@ public sealed class TestInstanceLauncher
         yield return "--port=0";
         yield return "--bind=loopback";
         yield return "--respawn=none";
-        // TODO: unknown names in a tools list are not checked here; the child halts on them and the launch reports its exit.
         yield return surface.Kind switch
         {
             TestInstanceSurfaceKind.Toolset => "--toolset=" + surface.Value,
