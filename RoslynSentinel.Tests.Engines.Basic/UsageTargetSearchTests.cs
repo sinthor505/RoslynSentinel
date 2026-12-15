@@ -5,6 +5,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Tests.Fakes;
 
@@ -299,6 +300,16 @@ public class UsageTargetSearchTests
             Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
             Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
         }
+    }
+
+    [Test]
+    public async Task UnresolvedTarget_KeepsFacts()
+    {
+        using var h = Create(("A.cs", UnrelatedSource));
+
+        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync("A.cs", "Missing"));
+
+        Assert.That(ex!.Facts.OfType<DeclarationNotFoundHint>().Select(f => f.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }
 
     [Test]

@@ -6,6 +6,8 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
+using RoslynSentinel.Engines.Core.SnippetMatching;
 
 #pragma warning disable CS8618
 using RoslynSentinel.Tests.Fakes;
@@ -200,6 +202,17 @@ public class Config
             "Should return Fail when the type does not exist");
         Assert.That(result.Error, Does.Contain("NonExistentType"),
             "ErrorData message should identify the missing type");
+    }
+
+    [Test]
+    public async Task GenerateToStringSafe_TypeNotFound_KeepsFacts()
+    {
+        SetSource("public class Foo { public int X { get; set; } }", "Foo.cs");
+
+        var result = await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType");
+
+        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }
 
     [Test]
@@ -1003,6 +1016,24 @@ public class C
 
         Assert.That(analysis.BlockingReason, Does.Contain("no foreach statement is there"));
         Assert.That(analysis.BlockingReason, Does.Contain("LocalDeclarationStatement"));
+    }
+
+    [Test]
+    public async Task AnalyzeForeachForLinqConversion_SnippetNoMatch_KeepsFacts()
+    {
+        // Sixty long lines: the closest window alone exceeds the message budget, so the candidate is shortened (CandidateTruncated).
+        var padding = new string('x', 200);
+        var longLines = Enumerable.Range(0, 60).Select(i => $"        var value{i} = Compute(\"{padding}\");").ToArray();
+        var fileLines = (string[])longLines.Clone();
+        fileLines[30] = "        var value30 = Compute(\"changed in the file\");";
+        var snippetLines = (string[])longLines.Clone();
+        snippetLines[10] = "        var value10 = Compute(\"changed in the snippet\");";
+        var source = "public class C\n{\n    public void M()\n    {\n" + string.Join("\n", fileLines) + "\n    }\n}\n";
+        SetSource(source, "C.cs");
+
+        var analysis = await _engine.AnalyzeForeachForLinqConversionAsync("C.cs", string.Join("\n", snippetLines), null, null);
+
+        Assert.That(analysis.Facts.OfType<SnippetHint>().Select(h => h.Key), Does.Contain(SnippetHintKey.CandidateTruncated));
     }
 
     [Test]
