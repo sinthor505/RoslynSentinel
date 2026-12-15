@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
@@ -30,6 +31,10 @@ public record MsAugmentResult([property: System.Text.Json.Serialization.JsonIgno
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
+
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 
     /// <summary>
     /// Builds a failed result. The error code is required so every failure is classified:

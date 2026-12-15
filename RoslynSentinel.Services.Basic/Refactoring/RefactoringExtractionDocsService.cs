@@ -283,7 +283,7 @@ public class RefactoringExtractionDocsService
         {
             throw new ResultErrorException(result is null
                 ? new ResultError(ToolErrorCode.InvalidArgument, argumentError!)
-                : new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, $"ExtractMethod: {result.Error}"));
+                : new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, $"ExtractMethod: {result.Error}") { Facts = result.Facts });
         }
 
         if (!autoStage)

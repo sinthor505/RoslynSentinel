@@ -1479,7 +1479,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>()
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, result.Error ?? "generate_to_string_safe failed.")
+                                ErrorData = new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, result.Error ?? "generate_to_string_safe failed.") { Facts = result.Facts }
                             };
                         }
                         return new SentinelCallToolResult<object>()
