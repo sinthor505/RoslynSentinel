@@ -144,9 +144,9 @@ public class AttributeAddMultiListTests
     {
         SetSource(BareRunSource);
 
-        var result = await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        var result = (await _declarationModifierEngine.ApplyAttributeBatchAsync(
             "Api.cs",
-            [new(0, "Run", "[Obsolete][Conditional(\"X\")]", AttributeModifyAction.add, null, null, null, null)]);
+            [new(0, "Run", "[Obsolete][Conditional(\"X\")]", AttributeModifyAction.add, null, null, null, null)])).Edit;
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete", "Conditional" }));
         var lines = TrimmedLines(result.UpdatedText);
@@ -160,9 +160,9 @@ public class AttributeAddMultiListTests
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        var result = (await _declarationModifierEngine.ApplyAttributeBatchAsync(
             "Api.cs",
-            [new(0, "Run", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
+            [new(0, "Run", "Obsolete", AttributeModifyAction.add, null, null, null, null)])).Edit;
 
         Assert.That(RunAttributeNames(result.UpdatedText), Is.EqualTo(new[] { "Obsolete" }));
         Assert.That(result.AppliedEditIndexes, Is.Empty, "A skipped duplicate is not reported as applied.");

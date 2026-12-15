@@ -367,7 +367,26 @@ public class RefactoringStructuralService
         return string.IsNullOrWhiteSpace(existingAttribute) ? attribute : existingAttribute;
     }
 
-    /// <summary>One Info <see cref="OtherDataItem"/> per engine report line (the wording stays defined by the engine formatter); null when there are none.</summary>
+    /// <summary>
+    /// The one wording definition of the attribute-removal report: one line per (target, attribute name) group. A group of
+    /// one reads as a single attribute (name, source text); a group of several as multiple same-named attributes (name,
+    /// count, each removed attribute's source text). Call it per file: equal target names in two files are two groups.
+    /// </summary>
+    private static List<string> FormatRemovedAttributeReport(IEnumerable<RemovedAttribute> removed)
+    {
+        var lines = new List<string>();
+        foreach (var group in removed.GroupBy(r => (r.TargetName, r.AttributeName)))
+        {
+            var sources = group.Select(r => $"`{r.Source}`").ToList();
+            lines.Add(sources.Count == 1
+                ? $"Removed single attribute '{group.Key.AttributeName}' from '{group.Key.TargetName}': {sources[0]}."
+                : $"Removed multiple same-named attributes '{group.Key.AttributeName}' from '{group.Key.TargetName}': {sources.Count} attributes: {string.Join(", ", sources)}.");
+        }
+
+        return lines;
+    }
+
+    /// <summary>One Info <see cref="OtherDataItem"/> per report line; null when there are none.</summary>
     private static List<OtherDataItem>? AttributeReportItems(IReadOnlyList<string>? lines)
         => lines is { Count: > 0 }
             ? lines.Select(line => new OtherDataItem(OtherDataItem.Sources.ModifyAttribute, line, FindingSeverity.Info)).ToList()
@@ -445,16 +464,17 @@ public class RefactoringStructuralService
                 pair.edit.LineBefore,
                 pair.edit.LineAfter)).ToList();
 
-            DocumentEditResult updated;
+            AttributeRemovalResult removal;
             try
             {
-                updated = await _declarationModifierEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
+                removal = await _declarationModifierEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
             catch (ToolException ex)
             {
                 AddEngineFailures(perEditErrors, engineErrorCodes, ex);
                 continue;
             }
+            var updated = removal.Edit;
             // Never trust the number of batchEdits submitted: only the engine knows which ones changed text.
             if (updated.AppliedEditIndexes is null)
             {
@@ -474,8 +494,7 @@ public class RefactoringStructuralService
 
             finalContents[filePathResolved] = updated.UpdatedText;
             touchedFiles.Add(filePathResolved);
-            if (updated.Warnings is { Count: > 0 })
-                removedReportLines.AddRange(updated.Warnings);
+            removedReportLines.AddRange(FormatRemovedAttributeReport(removal.Removed));
         }
 
         if (perEditErrors.Count > 0)
@@ -502,7 +521,6 @@ public class RefactoringStructuralService
             ? $"Applied {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s)."
             : $"Applied {appliedIndexes.Count} of {edits.Count} attribute edit(s) across {touchedFiles.Count} file(s); no effect: {string.Join(", ", noEffect)}.";
         var summary = WithFileFindings(AppliedChangeSummary.From(apply, touchedFiles, description), targets);
-        // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
         summary = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, AttributeReportItems(removedReportLines)) };
         if (noEffect.Count > 0)
         {
@@ -1275,6 +1293,7 @@ public class RefactoringStructuralService
         }
 
         DocumentEditResult updated;
+        IReadOnlyList<RemovedAttribute> removed = [];
         if (action == AttributeModifyAction.add)
         {
             updated = await _declarationModifierEngine.AddAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
@@ -1285,7 +1304,9 @@ public class RefactoringStructuralService
         }
         else if (action == AttributeModifyAction.remove)
         {
-            updated = await _declarationModifierEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            var removal = await _declarationModifierEngine.RemoveAttributeAsync(filePathResolved, targetName, existingAttribute, contextSnippet, lineBefore, lineAfter, cancellationToken: cancellationToken);
+            updated = removal.Edit;
+            removed = removal.Removed;
         }
         else
         {
@@ -1297,9 +1318,8 @@ public class RefactoringStructuralService
                 ? new DocumentChangeSet()
                 : new DocumentChangeSet { [filePathResolved] = updated.UpdatedText };
             var noStageSummary = writeTarget.WithFinding(AppliedChangeSummary.From(await ValidateAndApplyHelper.ComputeLineChangesAsync(_workspaceManager, noStageChanges, cancellationToken), null, noStageChanges.Keys.ToList(), $"{action} attribute '{existingAttribute}' on '{targetName}'.", dryRun: false, diff: null, changedContent: noStageChanges.Count == 0 ? null : noStageChanges, validated: false));
-            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
             if (action == AttributeModifyAction.remove)
-                noStageSummary = noStageSummary with { OtherData = OtherDataItem.Merge(noStageSummary.OtherData, AttributeReportItems(updated.Warnings)) };
+                noStageSummary = noStageSummary with { OtherData = OtherDataItem.Merge(noStageSummary.OtherData, AttributeReportItems(FormatRemovedAttributeReport(removed))) };
             return noStageSummary;
         }
 
@@ -1309,9 +1329,8 @@ public class RefactoringStructuralService
             throw new ResultErrorException(apply.Error);
         var description = $"{(action == AttributeModifyAction.add ? "Added" : action == AttributeModifyAction.replace ? "Replaced" : "Removed")} '{existingAttribute}' attribute on '{targetName}' in {Path.GetFileName(filePathResolved)}.";
         var summary = writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved], description, changedContent: changes));
-        // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
         if (action == AttributeModifyAction.remove)
-            summary = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, AttributeReportItems(updated.Warnings)) };
+            summary = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, AttributeReportItems(FormatRemovedAttributeReport(removed))) };
 
         return summary;
     }

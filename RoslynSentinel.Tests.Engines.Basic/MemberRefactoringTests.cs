@@ -1996,7 +1996,7 @@ public class Foo
 }
 ", "Foo.cs");
 
-        var result = await _declarationModifierEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete");
+        var result = (await _declarationModifierEngine.RemoveAttributeAsync("Foo.cs", "DoIt", "Obsolete")).Edit;
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[Obsolete("), "Attribute should be removed from method.");
         Assert.That(result.UpdatedText, Does.Contain("[Obsolete]"), "Class attribute should remain.");
@@ -2058,7 +2058,7 @@ public class Baz
 }
 ", "Baz.cs");
 
-        var result = await _declarationModifierEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete");
+        var result = (await _declarationModifierEngine.RemoveAttributeAsync("Baz.cs", "Run", "Obsolete")).Edit;
 
         Assert.That(result.UpdatedText, Does.Not.Contain("[ObsoleteAttribute]"));
         Assert.That(result.UpdatedText, Does.Contain("public void Run()"));

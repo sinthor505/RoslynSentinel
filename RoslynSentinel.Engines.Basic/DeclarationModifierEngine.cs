@@ -418,7 +418,7 @@ public class DeclarationModifierEngine
     /// resolve every edit's target against ONE original root, reject same-node collisions, fold all
     /// replacements into one <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync"/> call.
     /// </summary>
-    public async Task<DocumentEditResult> ApplyAttributeBatchAsync(FilePathWrapper filePath, IReadOnlyList<AttributeBatchItem> edits, CancellationToken cancellationToken = default)
+    public async Task<AttributeRemovalResult> ApplyAttributeBatchAsync(FilePathWrapper filePath, IReadOnlyList<AttributeBatchItem> edits, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -492,7 +492,7 @@ public class DeclarationModifierEngine
         var eol = _workspaceManager.ResolveEol(filePath.ToString(), sourceText.ToString());
         var textEdits = new List<AttributeTextEditBuilder.TextEdit>();
         var appliedIndexes = new List<int>();
-        var removedAttributes = new List<(string TargetName, AttributeSyntax Attribute)>();
+        var removedAttributes = new List<RemovedAttribute>();
         foreach (var edit in edits)
         {
             var targetNode = resolvedTargets[edit.Index];
@@ -571,7 +571,7 @@ public class DeclarationModifierEngine
                 {
                     textEdits.AddRange(removeEdits);
                     appliedIndexes.Add(edit.Index);
-                    removedAttributes.AddRange(removing.Select(a => (edit.TargetName, a)));
+                    removedAttributes.AddRange(removing.Select(a => DescribeRemoved(edit.TargetName, a)));
                 }
             }
         }
@@ -589,15 +589,15 @@ public class DeclarationModifierEngine
             throw new ToolBatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
         }
 
-        return new DocumentEditResult
-        {
-            Outcome = EditOutcome.Modified,
-            FilePath = filePath,
-            UpdatedText = updatedText,
-            AppliedEditIndexes = appliedIndexes,
-            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
-            Warnings = FormatRemovedAttributeReport(removedAttributes)
-        };
+        return new AttributeRemovalResult(
+            new DocumentEditResult
+            {
+                Outcome = EditOutcome.Modified,
+                FilePath = filePath,
+                UpdatedText = updatedText,
+                AppliedEditIndexes = appliedIndexes
+            },
+            removedAttributes);
     }
 
     public async Task<DocumentEditResult> AddModifierAsync(FilePathWrapper filePath, string targetName, string modifier, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
@@ -805,24 +805,9 @@ public class DeclarationModifierEngine
             candidates);
     }
 
-    /// <summary>
-    /// The one wording definition of the attribute-removal report: one line per (target, attribute name) group. A group of
-    /// one reads as a single attribute (name, source text); a group of several as multiple same-named attributes (name,
-    /// count, each removed attribute's source text).
-    /// </summary>
-    private static List<string> FormatRemovedAttributeReport(IEnumerable<(string TargetName, AttributeSyntax Attribute)> removed)
-    {
-        var lines = new List<string>();
-        foreach (var group in removed.GroupBy(r => (r.TargetName, Name: AttributeTextEditBuilder.GetAttributeName(r.Attribute))))
-        {
-            var sources = group.Select(r => $"`{r.Attribute}`").ToList();
-            lines.Add(sources.Count == 1
-                ? $"Removed single attribute '{group.Key.Name}' from '{group.Key.TargetName}': {sources[0]}."
-                : $"Removed multiple same-named attributes '{group.Key.Name}' from '{group.Key.TargetName}': {sources.Count} attributes: {string.Join(", ", sources)}.");
-        }
-
-        return lines;
-    }
+    /// <summary>The report row for one attribute removed from <paramref name="targetName"/> (shared by the single and batch routes).</summary>
+    private static RemovedAttribute DescribeRemoved(string targetName, AttributeSyntax attribute)
+        => new(targetName, AttributeTextEditBuilder.GetAttributeName(attribute), attribute.ToString());
 
     public async Task<DocumentEditResult> ReplaceAttributeAsync(FilePathWrapper filePath, string targetName, string oldAttributeName, string newAttributeSource, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
@@ -892,7 +877,7 @@ public class DeclarationModifierEngine
         };
     }
 
-    public async Task<DocumentEditResult> RemoveAttributeAsync(FilePathWrapper filePath, string targetName, string attributeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
+    public async Task<AttributeRemovalResult> RemoveAttributeAsync(FilePathWrapper filePath, string targetName, string attributeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -936,14 +921,13 @@ public class DeclarationModifierEngine
 
         var newAttrLists = memberTarget.AttributeLists.Select(al => al.WithAttributes(SyntaxFactory.SeparatedList(al.Attributes.Where(a => !removed.Contains(a))))).Where(al => al.Attributes.Count > 0).ToList();
         var newMember = memberTarget.WithAttributeLists(SyntaxFactory.List(newAttrLists));
-        return new DocumentEditResult
+        var removalEdit = new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,
             FilePath = filePath,
-            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, memberTarget, newMember, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken),
-            // TODO: typed removed-attribute report (TODO.md "Typed removed-attribute report for ModifyAttribute")
-            Warnings = FormatRemovedAttributeReport(removed.Select(a => (targetName, a)))
+            UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root, memberTarget, newMember, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
         };
+        return new AttributeRemovalResult(removalEdit, removed.Select(a => DescribeRemoved(targetName, a)).ToList());
     }
 
     public async Task<DocumentEditResult> AddBaseTypeAsync(FilePathWrapper filePath, string typeName, string baseTypeName, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)

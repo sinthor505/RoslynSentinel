@@ -16,9 +16,9 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 /// (ReplaceAttributeAsync / RemoveAttributeAsync) and on the batch route (ApplyAttributeBatchAsync), so parity is checked.
 /// Replace writes every attribute of newAttribute in the replaced one's place (Q6). Replace and remove read
 /// existingAttribute as attribute text: brackets and the Attribute suffix are accepted, argument text narrows the match
-/// (Q8, Q25). Remove keeps removing every same-named attribute unless argument text narrows it (Q7). The removal report
-/// rides in DocumentEditResult.Warnings, one line per group (Q7, Q33). Assertions use codes, attribute names, counts and
-/// resulting attribute order, never message text.
+/// (Q8, Q25). Remove keeps removing every same-named attribute unless argument text narrows it (Q7). Both routes return
+/// one typed RemovedAttribute row per removed attribute; the service words the report. Assertions use codes, attribute
+/// names, rows and resulting attribute order, never message text.
 /// </summary>
 [TestFixture]
 [Category("MemberRefactoringEngine")] // sentinel:auto-category
@@ -121,23 +121,26 @@ public class AttributeReplaceRemoveTests
     private static List<string> AllAttributeNames(string text) =>
         CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().OfType<AttributeSyntax>().Select(a => a.Name.ToString()).ToList();
 
-    private static int WarningCount(DocumentEditResult result) => result.Warnings?.Count ?? 0;
 
     private async Task<DocumentEditResult> ReplaceSingleAsync(string existing, string newAttribute) =>
         await _declarationModifierEngine.ReplaceAttributeAsync("Api.cs", "Run", existing, newAttribute);
 
     private async Task<DocumentEditResult> ReplaceBatchAsync(string existing, string newAttribute) =>
-        await _declarationModifierEngine.ApplyAttributeBatchAsync(
+        (await _declarationModifierEngine.ApplyAttributeBatchAsync(
             "Api.cs",
-            [new(0, "Run", existing, AttributeModifyAction.replace, newAttribute, null, null, null)]);
+            [new(0, "Run", existing, AttributeModifyAction.replace, newAttribute, null, null, null)])).Edit;
 
-    private async Task<DocumentEditResult> RemoveSingleAsync(string attribute) =>
+    private async Task<AttributeRemovalResult> RemovalSingleAsync(string attribute) =>
         await _declarationModifierEngine.RemoveAttributeAsync("Api.cs", "Run", attribute);
 
-    private async Task<DocumentEditResult> RemoveBatchAsync(string attribute) =>
+    private async Task<AttributeRemovalResult> RemovalBatchAsync(string attribute) =>
         await _declarationModifierEngine.ApplyAttributeBatchAsync(
             "Api.cs",
             [new(0, "Run", attribute, AttributeModifyAction.remove, null, null, null, null)]);
+
+    private async Task<DocumentEditResult> RemoveSingleAsync(string attribute) => (await RemovalSingleAsync(attribute)).Edit;
+
+    private async Task<DocumentEditResult> RemoveBatchAsync(string attribute) => (await RemovalBatchAsync(attribute)).Edit;
 
     // ---- Replace: several attributes in newAttribute (Q6) ----
 
@@ -377,55 +380,58 @@ public class AttributeReplaceRemoveTests
         Assert.That(RunAttributeTexts(result.UpdatedText), Is.EqualTo(new[] { "Obsolete(\"a\")" }));
     }
 
-    // ---- Remove: removal report in Warnings (Q7, Q33); counts only ----
+    // ---- Remove: typed removed-attribute rows, one per removed attribute ----
 
-    // RED before Step 8: Warnings is null today; one removed attribute gives one report line.
     [Test]
-    public async Task RemoveAttribute_SingleRoute_OneAttribute_ReportsOneLine()
+    public async Task RemoveAttribute_SingleRoute_OneAttribute_ReturnsOneRow()
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await RemoveSingleAsync("Obsolete");
+        var result = await RemovalSingleAsync("Obsolete");
 
-        Assert.That(WarningCount(result), Is.EqualTo(1));
+        Assert.That(result.Removed, Is.EqualTo(new[] { new RemovedAttribute("Run", "Obsolete", "Obsolete") }));
     }
 
-    // RED before Step 8: two same-named attributes give one report line (one line per name).
     [Test]
-    public async Task RemoveAttribute_SingleRoute_TwoSameNamed_ReportsOneLine()
+    public async Task RemoveAttribute_SingleRoute_TwoSameNamed_ReturnsOneRowEach()
     {
         SetSource(DuplicateRunSource);
 
-        var result = await RemoveSingleAsync("Obsolete");
+        var result = await RemovalSingleAsync("Obsolete");
 
-        Assert.That(WarningCount(result), Is.EqualTo(1));
+        Assert.That(result.Removed, Is.EqualTo(new[]
+        {
+            new RemovedAttribute("Run", "Obsolete", "Obsolete(\"a\")"),
+            new RemovedAttribute("Run", "Obsolete", "Obsolete(\"b\")"),
+        }));
     }
 
-    // RED before Step 8: the batch route reports removals too, with the same counts as the single route.
     [Test]
-    public async Task RemoveAttribute_BatchRoute_OneAttribute_ReportsOneLine()
+    public async Task RemoveAttribute_BatchRoute_OneAttribute_ReturnsOneRow()
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await RemoveBatchAsync("Obsolete");
+        var result = await RemovalBatchAsync("Obsolete");
 
-        Assert.That(WarningCount(result), Is.EqualTo(1));
+        Assert.That(result.Removed, Is.EqualTo(new[] { new RemovedAttribute("Run", "Obsolete", "Obsolete") }));
     }
 
-    // RED before Step 8: two same-named attributes give one batch report line (one line per name).
     [Test]
-    public async Task RemoveAttribute_BatchRoute_TwoSameNamed_ReportsOneLine()
+    public async Task RemoveAttribute_BatchRoute_TwoSameNamed_ReturnsOneRowEach()
     {
         SetSource(DuplicateRunSource);
 
-        var result = await RemoveBatchAsync("Obsolete");
+        var result = await RemovalBatchAsync("Obsolete");
 
-        Assert.That(WarningCount(result), Is.EqualTo(1));
+        Assert.That(result.Removed, Is.EqualTo(new[]
+        {
+            new RemovedAttribute("Run", "Obsolete", "Obsolete(\"a\")"),
+            new RemovedAttribute("Run", "Obsolete", "Obsolete(\"b\")"),
+        }));
     }
 
-    // RED before Step 8: two removals of two different names in one batch give two report lines.
     [Test]
-    public async Task ApplyAttributeBatch_RemoveTwoNames_ReportsTwoLines()
+    public async Task ApplyAttributeBatch_RemoveTwoNames_ReturnsRowPerTarget()
     {
         SetSource(TwoTargetSource);
 
@@ -436,8 +442,12 @@ public class AttributeReplaceRemoveTests
                 new(1, "Walk", "Serializable", AttributeModifyAction.remove, null, null, null, null),
             ]);
 
-        Assert.That(AllAttributeNames(result.UpdatedText), Is.Empty);
-        Assert.That(WarningCount(result), Is.EqualTo(2));
+        Assert.That(AllAttributeNames(result.Edit.UpdatedText), Is.Empty);
+        Assert.That(result.Removed, Is.EqualTo(new[]
+        {
+            new RemovedAttribute("Run", "Obsolete", "Obsolete"),
+            new RemovedAttribute("Walk", "Serializable", "Serializable"),
+        }));
     }
 
     // GREEN: no match on the single route is the not-found failure, so there is no result to report on.
@@ -451,16 +461,16 @@ public class AttributeReplaceRemoveTests
         ErrorAssert.Is(ex, ToolErrorCode.NotFound);
     }
 
-    // GREEN guard: a batch remove that matches nothing reports nothing and applies nothing.
+    // GREEN guard: a batch remove that matches nothing returns no rows and applies nothing.
     // NOT-SURE: today the batch remove with no match returns without a failure (no NotFound); whether it should throw is a design question.
     [Test]
     public async Task ApplyAttributeBatch_RemoveNoMatch_ReportsNothing()
     {
         SetSource(ObsoleteRunSource);
 
-        var result = await RemoveBatchAsync("Serializable");
+        var result = await RemovalBatchAsync("Serializable");
 
-        Assert.That(WarningCount(result), Is.EqualTo(0));
-        Assert.That(result.AppliedEditIndexes, Is.Empty);
+        Assert.That(result.Removed, Is.Empty);
+        Assert.That(result.Edit.AppliedEditIndexes, Is.Empty);
     }
 }
