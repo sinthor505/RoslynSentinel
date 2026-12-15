@@ -541,4 +541,58 @@ public sealed class RenameSymbolSnippetRouteTests
         var fromRoot = Path.GetDirectoryName(from.PathOf("Api.cs"))!;
         return to.PathOf(Path.GetRelativePath(fromRoot, path));
     }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task ExtensionDeclarationAndReducedCallInSnippet_RenamesOneSymbol()
+    {
+        const string extSource =
+            "namespace TestProj;\n\n" +
+            "public static class Ext { public static string Twice(this string s) => s + s; public static string Use() => \"x\".Twice(); }\n";
+        const string extRenamed =
+            "namespace TestProj;\n\n" +
+            "public static class Ext { public static string Double(this string s) => s + s; public static string Use() => \"x\".Double(); }\n";
+        using var workspace = InMemoryWorkspace.Create(("Ext.cs", Crlf(extSource)));
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Double",
+            filePath: workspace.PathOf("Ext.cs"),
+            contextSnippet: "public static class Ext { public static string Twice(this string s) => s + s; public static string Use() => \"x\".Twice(); }",
+            symbolName: "Twice");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(workspace.ReadText("Ext.cs"), Is.EqualTo(Crlf(extRenamed)));
+    }
+
+    [Test]
+    [Category("RefactoringSignatureTools")]
+    public async Task SnippetAtUseInAnotherProject_UpdatedHandleNamesTheDeclaringProject()
+    {
+        const string libSource =
+            "namespace Upstream;\n\n" +
+            "public static class Lib\n{\n" +
+            "    public static string Show(string value) => \"[\" + value + \"]\";\n" +
+            "}\n";
+        const string useSource =
+            "using Upstream;\n\nnamespace Downstream;\n\n" +
+            "public static class Use\n{\n" +
+            "    public static string Go() => Lib.Show(value: \"x\");\n" +
+            "}\n";
+        using var workspace = InMemoryWorkspace.CreateTwoProject(
+            "Upstream", new[] { ("Lib.cs", Crlf(libSource)) },
+            "Downstream", new[] { ("Use.cs", Crlf(useSource)) });
+        var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
+
+        var result = await tools.RenameSymbolTool(
+            reason: "test message",
+            newName: "Display",
+            filePath: workspace.PathOf("Downstream/Use.cs"),
+            contextSnippet: "public static string Go() => Lib.Show(value: \"x\");",
+            symbolName: "Show");
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(ViewOf(result).UpdatedHandle?.ProjectName, Is.EqualTo("Upstream"));
+    }
 }

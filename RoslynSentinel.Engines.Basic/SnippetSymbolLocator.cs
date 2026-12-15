@@ -258,10 +258,10 @@ public static class SnippetSymbolLocator
                 continue;
             }
 
-            // TODO: a name bound through a reduced extension method call is not mapped back to the static declaration, so
-            // it counts as a second symbol when the declaration is in the same snippet (not run, from reading).
             var symbol = MapRecordParameterToProperty(model.GetDeclaredSymbol(parent, cancellationToken)
                 ?? model.GetSymbolInfo(parent, cancellationToken).Symbol);
+            // A name bound through a reduced extension method call (x.Ext()) is the same symbol as the static declaration.
+            symbol = (symbol as IMethodSymbol)?.ReducedFrom ?? symbol;
             if (symbol != null && symbol.Locations.Any(l => l.IsInSource) && seen.Add(symbol.OriginalDefinition))
             {
                 symbols.Add(symbol.OriginalDefinition);

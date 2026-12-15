@@ -437,8 +437,9 @@ public class RefactoringSignatureService
                 return (null, default, ToolErrorDetail.ToResultError(new ToolNotFoundException(message, MissingTargetKinds.Symbol, symbolName), "RenameSymbol"));
             }
 
-            // TODO: a snippet at a use of a symbol declared in another project yields an updatedHandle naming the snippet's project, not the declaring one
-            return (symbol, new SymbolHandle(document.Project.Name, symbol.GetDocumentationCommentId() ?? string.Empty), null);
+            // The handle names the project that declares the symbol, which differs from the snippet's project when it is used across projects.
+            var declaringProjectName = solution.GetProject(symbol.ContainingAssembly, cancellationToken)?.Name ?? document.Project.Name;
+            return (symbol, new SymbolHandle(declaringProjectName, symbol.GetDocumentationCommentId() ?? string.Empty), null);
         }
         catch (ToolAmbiguousMatchException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
         {
