@@ -132,7 +132,6 @@ new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_Opening
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "ResolveFromWire", "System.String", "ResolveFromWire"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "WaitForLoadAsync", "System.TimeSpan, System.Threading.CancellationToken", "WaitForLoadAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_BaseRepoDirectory", "", "get_BaseRepoDirectory"),
-        new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_CurrentSolution", "", "get_CurrentSolution"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_LoadState", "", "get_LoadState"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_ProjectCount", "", "get_ProjectCount"),
         new("RoslynSentinel.Common.WorkspaceManagement.ISolutionProvider", "get_SolutionLoadStatus", "", "get_SolutionLoadStatus"),
