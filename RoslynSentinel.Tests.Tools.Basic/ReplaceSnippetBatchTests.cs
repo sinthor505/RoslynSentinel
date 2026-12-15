@@ -648,4 +648,54 @@ public class ReplaceSnippetBatchTests
             Assert.That(message, Does.Not.Contain("outside every edited span"));
         }
     }
+
+    [Test]
+    public async Task ReplaceSnippet_BatchOneEditNotFound_KeepsFacts()
+    {
+        using var workspace = CreateWorkspace();
+        var tools = BuildTools(workspace.Manager);
+
+        var fileA = workspace.PathOf(LineRelativePath);
+        var originalContentA = workspace.ReadText(LineRelativePath);
+        var anchorA = FirstLine(originalContentA);
+
+        var result = await tools.ReplaceSnippetTool(
+            reason: "test batch snippet miss keeps facts",
+            ProposedChangeAction.apply,
+            batchEdits:
+            [
+                new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // should-not-land" },
+                new SnippetEdit { FilePath = fileA, OldContent = "this text does not exist anywhere in the file", NewContent = "irrelevant" },
+            ]);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(hint => hint.Key),
+            Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.EditContentNoMatch));
+        Assert.That(workspace.ReadText(LineRelativePath), Is.EqualTo(originalContentA), "a refused batch must not write");
+    }
+
+    [Test]
+    public async Task ReplaceSnippet_BatchItemFileMissing_KeepsFacts()
+    {
+        using var workspace = CreateWorkspace();
+        var tools = BuildTools(workspace.Manager);
+
+        var fileA = workspace.PathOf(LineRelativePath);
+        var originalContentA = workspace.ReadText(LineRelativePath);
+        var anchorA = FirstLine(originalContentA);
+
+        var result = await tools.ReplaceSnippetTool(
+            reason: "test batch missing file keeps facts",
+            ProposedChangeAction.apply,
+            batchEdits:
+            [
+                new SnippetEdit { FilePath = fileA, OldContent = anchorA, NewContent = anchorA + " // should-not-land" },
+                new SnippetEdit { FilePath = workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), OldContent = "x", NewContent = "y" },
+            ]);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),
+            Does.Contain(RoslynSentinel.Common.NotFound.FileNotFoundHintKey.NoSimilarName));
+        Assert.That(workspace.ReadText(LineRelativePath), Is.EqualTo(originalContentA), "a refused batch must not write");
+    }
 }

@@ -37,4 +37,15 @@ public sealed class BasicRefactoringNotFoundTests
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean").And.Not.Contain("You MUST"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");
     }
+
+    [Test]
+    [Category("AdvancedRefactoringTools")]
+    public async Task ChangeSignature_NoSimilarMethodName_KeepsFacts()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+        var result = await tools.ChangeSignatureTool(reason: "test facts on the error", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
+        Assert.That(result.IsError, Is.True);
+        DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Calculator.cs"));
+    }
 }

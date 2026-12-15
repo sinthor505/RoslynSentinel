@@ -133,4 +133,27 @@ public class NamedArgumentsMissTests
         Assert.That(message, Does.Contain("GetFileOutline"), "the container Pricing resolves to one file, so that file's outline is the orientation call");
         AssertFactsAndOptionsOnly(message);
     }
+
+    [Test]
+    public async Task FileScope_NoSimilarFile_KeepsFacts()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, Source));
+        var tools = new NamedArgumentsTools(
+            new NamedArgumentsEngine(workspace.Manager),
+            Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
+            workspace.Manager,
+            NullLogger<NamedArgumentsTools>.Instance,
+            new ValidateAndApplyService(null));
+        var before = workspace.ReadText(FixtureRelativePath);
+
+        var result = await tools.NamedArgumentsTool(
+            new ToolCallReason("testing a lookup miss facts"),
+            NamedArgumentsScope.file, scopeName: workspace.PathOf("ContosoOrders.Core/Zzzqqq.cs"), targetSymbol: null, minParameters: null,
+            literalArgumentsOnly: false, SemanticReplaceMode.apply);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Common.NotFound.FileNotFoundHint>().Select(hint => hint.Key),
+            Does.Contain(RoslynSentinel.Common.NotFound.FileNotFoundHintKey.NoSimilarName));
+        Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A refused lookup must not write the file.");
+    }
 }
