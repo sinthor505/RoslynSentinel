@@ -18,7 +18,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// <see cref="ToolNotFoundException"/> to throw (or, for a site that returns a result message or a <see cref="BatchEditFailure"/>,
 /// the message text). The text states facts and offers prefilled options only: ranked "Did you mean 'X'? Retry with param: 'X'."
 /// hints, or the no-similar-name fact plus a prefilled GetFileOutline(filePath) call. Ranking is <see cref="NameCandidates.Rank{T}"/>
-/// (through <see cref="DeclarationNotFoundDetail"/> for a file-wide lookup); nothing here ranks names itself. Each exception keeps the
+/// (through <see cref="DeclarationNotFound"/> for a file-wide lookup); nothing here ranks names itself. Each exception keeps the
 /// missing-target kind and name the engine always passed, so the error code and catch blocks are unchanged.
 /// A call site is one line: <c>throw MemberRefactoringNotFound.Method(methodName, root, filePath);</c>
 /// </summary>
@@ -85,7 +85,10 @@ public static class MemberRefactoringNotFound
     /// <paramref name="declaredNames"/> of the file. <paramref name="paramName"/> is the tool parameter a retry sets.
     /// </summary>
     public static ToolNotFoundException Declaration(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null)
-        => new(DeclarationMessage(kindLabel, wanted, paramName, declaredNames, filePath), missingTargetKind ?? kindLabel, wanted);
+        {
+        var detail = DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath);
+        return new ToolNotFoundException(detail.Message, missingTargetKind ?? kindLabel, wanted) { Facts = detail.Facts };
+    }
 
     /// <summary>
     /// Class lookup miss (kind "class"): ConstructorParameter class lookups, GetConstructorParameters, MoveMember and
@@ -94,17 +97,19 @@ public static class MemberRefactoringNotFound
     /// </summary>
     public static ToolNotFoundException Class(string className, SyntaxNode? root, string filePath, string paramName = "className")
     {
-        var message = DeclarationMessage("class", className, paramName, ClassNames(root), filePath);
+        var detail = DeclarationDetail("class", className, paramName, ClassNames(root), filePath);
+        var message = detail.Message;
         var otherKind = OtherKindFact(root, className, filePath, n => n is ClassDeclarationSyntax, "a class");
-        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Class, className);
+        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Class, className) { Facts = detail.Facts };
     }
 
     /// <summary>Enum lookup miss (kind "enum"): ModifyEnum. States when the name is declared as another kind of type.</summary>
     public static ToolNotFoundException Enum(string enumName, SyntaxNode? root, string filePath, string paramName = "enumName")
     {
-        var message = DeclarationMessage("enum", enumName, paramName, EnumNames(root), filePath);
+        var detail = DeclarationDetail("enum", enumName, paramName, EnumNames(root), filePath);
+        var message = detail.Message;
         var otherKind = OtherKindFact(root, enumName, filePath, n => n is EnumDeclarationSyntax, "an enum");
-        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Enum, enumName);
+        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Enum, enumName) { Facts = detail.Facts };
     }
 
     /// <summary>Method lookup miss (kind "method"): MethodSignature add/remove/view, AddRemoveParams, ConvertMethodToProperty, MakeMethodStatic.</summary>
@@ -126,13 +131,14 @@ public static class MemberRefactoringNotFound
     public static ToolNotFoundException Namespace(string namespaceName, SyntaxNode? root, string filePath, string paramName = "namespaceName")
     {
         var names = NamespaceNames(root);
-        var message = DeclarationMessage("namespace", namespaceName, paramName, names, filePath);
+        var detail = DeclarationDetail("namespace", namespaceName, paramName, names, filePath);
+        var message = detail.Message;
         if (names.Count > 0)
         {
             message += $" Namespaces declared in '{filePath}': {JoinNames(names)}.";
         }
 
-        return new ToolNotFoundException(message, MissingTargetKinds.Namespace, namespaceName);
+        return new ToolNotFoundException(message, MissingTargetKinds.Namespace, namespaceName) { Facts = detail.Facts };
     }
 
     // ---- Exception factories: lookups inside one declaration ----
@@ -190,24 +196,18 @@ public static class MemberRefactoringNotFound
 
     // ---- Message factories: sites that build a BatchEditFailure or a result message instead of throwing ----
 
-    /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>).</summary>
+    /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>). Obsolete: use <see cref="DeclarationDetail"/>, which gives the same text with its facts.</summary>
+    [Obsolete("Use DeclarationDetail")]
     public static string DeclarationMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath)
-    {
-        var names = Distinct(declaredNames);
-        var detail = names.Count == 0
-            ? DeclarationNotFoundDetail.BuildNoneDeclared(kindLabel, filePath)
-            : DeclarationNotFoundDetail.Build(kindLabel, paramName, wanted, names, filePath);
-        return $"{Capitalize(kindLabel)} '{wanted}' was not found in '{filePath}'. {detail}";
-    }
+        => DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath).Message;
 
     /// <summary>
     /// The message of a <see cref="BatchEditFailure"/> for a target that did not resolve: the item index and name, then the declaration miss
-    /// with the retry parameter rendered as <c>batchEdits[i].paramName</c>. Sites: ApplyModifierBatch / ApplyAttributeBatch (use
-    /// <c>kindLabel: "declaration"</c>, names <see cref="MemberNames"/>, <c>paramName: "targetName"</c>) and ApplyBaseTypeBatch
-    /// (<c>kindLabel: "type"</c>, names <see cref="TypeNames"/>, <c>paramName: "typeName"</c>).
+    /// with the retry parameter rendered as <c>batchEdits[i].paramName</c>. Obsolete: use <see cref="BatchDetail"/>, which gives the same text with its facts.
     /// </summary>
+    [Obsolete("Use BatchDetail")]
     public static string BatchMessage(int index, string wanted, string kindLabel, string paramName, IEnumerable<string> declaredNames, string filePath)
-        => $"batchEdits[{index}] ({wanted}): " + DeclarationMessage(kindLabel, wanted, $"batchEdits[{index}].{paramName}", declaredNames, filePath);
+        => BatchDetail(index, wanted, kindLabel, paramName, declaredNames, filePath).Message;
 
     /// <summary>The typed-fact twin of <see cref="DeclarationMessage"/>: the text of a file-wide declaration miss with the facts it was built from.</summary>
     /// <param name="kindLabel">The kind of declaration looked up, for example "method".</param>
