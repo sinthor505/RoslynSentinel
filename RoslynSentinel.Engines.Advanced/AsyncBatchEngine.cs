@@ -10,6 +10,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
@@ -87,7 +88,12 @@ public record UpliftSkippedInfo(
     string? AttemptedSource = null,
     string? CallerType = null,
     [property: System.Text.Json.Serialization.JsonIgnore] FailureReason? Classification = null
-);
+)
+{
+    /// <summary>Typed facts copied from the exception behind this skip; empty when the skip did not come from one. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
 /// <summary>
 /// Aggregate result of a <c>run_uplift_batch</c> call.
@@ -121,6 +127,10 @@ public record UpliftBatchResult(
     /// <summary>True when nothing was uplifted, something was skipped, and the run did not end as no_callers or dry_run.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Skipped.Count > 0 && Uplifted.Count == 0 && StopReason != "no_callers" && StopReason != "dry_run";
+
+    /// <summary>The distinct facts gathered from the skipped callers; empty when none carry any. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => Skipped.SelectMany(s => s.Facts).Distinct().ToList();
 
     /// <summary>Failed when IsError; otherwise Success.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -194,12 +204,20 @@ public class UpliftBatchMultiMethodResult : IOperationResult
     {
         get; set;
     }
+
+    /// <summary>Typed facts copied from the exception that failed this method; empty when none. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; set; } = [];
 }
 
 /// <summary>Aggregate result of <c>run_uplift_batch_multi</c>.</summary>
 public class UpliftBatchMultiResult : IOperationResult
 {
     public List<UpliftBatchMultiMethodResult> PerMethod { get; set; } = new();
+
+    /// <summary>The distinct facts gathered from the failed methods and from each method's skipped callers; empty when none. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => PerMethod.SelectMany(m => m.Facts.Concat(m.Result.Facts)).Distinct().ToList();
 
     /// <summary>True when every method failed (see <see cref="Status"/>).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -384,6 +402,10 @@ public class PropagateCtFileFailure
     public string Reason { get; set; } = "";
     public List<DiagnosticInfo> Diagnostics { get; set; } = new();
     public List<string> FlaggedMethods { get; set; } = new();
+
+    /// <summary>Typed facts copied from the exception behind this failure; empty when none. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; set; } = [];
 }
 
 /// <summary>Aggregate result of <c>propagate_cancellation_token_batch</c>.</summary>
@@ -407,6 +429,10 @@ public class PropagateCtBatchResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => ResultStatusExtensions.FailureCountMessage(Applied.Count, Failed.Count);
     public List<PropagateCtFileFailure> Failed { get; set; } = new();
+
+    /// <summary>The distinct facts gathered from the failed files; empty when none carry any. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts => Failed.SelectMany(f => f.Facts).Distinct().ToList();
     public int TotalForwarded
     {
         get; set;
@@ -754,7 +780,10 @@ public class AsyncBatchEngine
                 {
                     skipped.Add(new BridgeSkippedInfo(
                         candidate.FilePath, candidate.MethodName,
-                        $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>()));
+                        $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>())
+                    {
+                        Facts = FactsOf(ex),
+                    });
                 }
                 continue;
             }
@@ -762,6 +791,7 @@ public class AsyncBatchEngine
             {
                 // Other pre-condition failure (abstract, already async, event handler, etc.)
                 // Flag NeedsManualReview so this method is excluded from future bridge batches.
+                // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
                 _logger.LogWarning(
                     "ConvertToAsyncBridge pre-condition failed for {Method}: {Message}",
                     candidate.MethodName, ex.Message);
@@ -788,7 +818,10 @@ public class AsyncBatchEngine
                 }
                 skipped.Add(new BridgeSkippedInfo(
                     candidate.FilePath, candidate.MethodName,
-                    $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Pre-condition: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
                 continue;
             }
             // TODO: cancellation: logs an error and persists a NeedsManualReview flag for a candidate that never failed on cancellation; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a
@@ -820,7 +853,10 @@ public class AsyncBatchEngine
                 }
                 skipped.Add(new BridgeSkippedInfo(
                     candidate.FilePath, candidate.MethodName,
-                    $"Unexpected error: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Unexpected error: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
                 continue;
             }
 
@@ -870,7 +906,10 @@ public class AsyncBatchEngine
                         "Bridge skipped for '{Method}': {Message}", candidate.MethodName, ambiguousAsync.Message);
                     skipped.Add(new BridgeSkippedInfo(
                         candidate.FilePath, candidate.MethodName,
-                        AmbiguousCallerReason(ambiguousAsync), new List<DiagnosticInfo>()));
+                        AmbiguousCallerReason(ambiguousAsync), new List<DiagnosticInfo>())
+                    {
+                        Facts = ambiguousAsync.Facts,
+                    });
                     continue;
                 }
                 catch (Exception rewriteEx) when (rewriteEx is not OperationCanceledException)
@@ -1361,6 +1400,9 @@ public class AsyncBatchEngine
         return new UpliftBatchResult(uplifted, skipped, remaining, stopReason);
     }
 
+    /// <summary>The typed facts an exception carries (a <see cref="ToolException"/> does); empty for any other exception.</summary>
+    private static IReadOnlyList<IEngineHint> FactsOf(Exception ex) => (ex as IHasFacts)?.Facts ?? [];
+
     /// <summary>
     /// Per-item skip reason for a same-named method the batch cannot tell apart: the lookup's candidate list (file:line each)
     /// without its tool-parameter hint, which does not apply to a batch that matches callers by name.
@@ -1472,7 +1514,10 @@ public class AsyncBatchEngine
         catch (ToolAmbiguousMatchException ambiguousCaller)
         {
             return (null, null, new UpliftSkippedInfo(
-                callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousCaller), new List<DiagnosticInfo>()));
+                callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousCaller), new List<DiagnosticInfo>())
+            {
+                Facts = ambiguousCaller.Facts,
+            });
         }
 
         // Non-method contexts (constructor, accessor, lambda) cannot be automatically uplifted.
@@ -1531,7 +1576,10 @@ public class AsyncBatchEngine
             catch (ToolAmbiguousMatchException ambiguousOverload)
             {
                 return (null, null, new UpliftSkippedInfo(
-                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousOverload), new List<DiagnosticInfo>()));
+                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousOverload), new List<DiagnosticInfo>())
+                {
+                    Facts = ambiguousOverload.Facts,
+                });
             }
 
             var asyncCtParam = asyncOverloadNode?.ParameterList.Parameters
@@ -1572,7 +1620,10 @@ public class AsyncBatchEngine
                         callerMethodName, inPlaceEx.Message);
                     return (null, null, new UpliftSkippedInfo(
                         callerFilePath, callerMethodName,
-                        $"Event handler in-place: {inPlaceEx.Message}", new List<DiagnosticInfo>()));
+                        $"Event handler in-place: {inPlaceEx.Message}", new List<DiagnosticInfo>())
+                    {
+                        Facts = FactsOf(inPlaceEx),
+                    });
                 }
             }
             catch (Exception ex) when (ex is InvalidOperationException or ToolException)
@@ -1582,14 +1633,20 @@ public class AsyncBatchEngine
                     callerMethodName, ex.Message);
                 return (null, null, new UpliftSkippedInfo(
                     callerFilePath, callerMethodName,
-                    $"Bridge pre-condition: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Bridge pre-condition: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogError(ex, "Unexpected error bridging caller {Method}", callerMethodName);
                 return (null, null, new UpliftSkippedInfo(
                     callerFilePath, callerMethodName,
-                    $"Unexpected bridge error: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Unexpected bridge error: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
             }
         }
 
@@ -1623,7 +1680,10 @@ public class AsyncBatchEngine
                 _logger.LogWarning(
                     "Semantic body rewrite skipped for {Method}: {Message}", rewriteTarget, ambiguousTarget.Message);
                 return (null, null, new UpliftSkippedInfo(
-                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousTarget), new List<DiagnosticInfo>()));
+                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousTarget), new List<DiagnosticInfo>())
+                {
+                    Facts = ambiguousTarget.Facts,
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1631,7 +1691,10 @@ public class AsyncBatchEngine
                     "Semantic body rewrite failed for {Method}: {Message}", rewriteTarget, ex.Message);
                 return (null, null, new UpliftSkippedInfo(
                     callerFilePath, callerMethodName,
-                    $"Semantic body rewrite failed: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Semantic body rewrite failed: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
             }
         }
         else
@@ -1661,7 +1724,10 @@ public class AsyncBatchEngine
                 _logger.LogWarning(
                     "Body rewrite skipped for {Method}: {Message}", rewriteTarget, ambiguousTarget.Message);
                 return (null, null, new UpliftSkippedInfo(
-                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousTarget), new List<DiagnosticInfo>()));
+                    callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousTarget), new List<DiagnosticInfo>())
+                {
+                    Facts = ambiguousTarget.Facts,
+                });
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1669,7 +1735,10 @@ public class AsyncBatchEngine
                     "Body rewrite failed for {Method}: {Message}", rewriteTarget, ex.Message);
                 return (null, null, new UpliftSkippedInfo(
                     callerFilePath, callerMethodName,
-                    $"Body rewrite failed: {ex.Message}", new List<DiagnosticInfo>()));
+                    $"Body rewrite failed: {ex.Message}", new List<DiagnosticInfo>())
+                {
+                    Facts = FactsOf(ex),
+                });
             }
         }
 
@@ -2011,7 +2080,8 @@ public class AsyncBatchEngine
                     batchResult.Failed.Add(new PropagateCtFileFailure
                     {
                         FilePath = target.FilePath,
-                        Reason = ex.Message
+                        Reason = ex.Message,
+                        Facts = FactsOf(ex)
                     });
                 }
                 processed++;
@@ -2051,7 +2121,8 @@ public class AsyncBatchEngine
                 batchResult.Failed.Add(new PropagateCtFileFailure
                 {
                     FilePath = target.FilePath,
-                    Reason = ex.Message
+                    Reason = ex.Message,
+                    Facts = FactsOf(ex)
                 });
                 filesProcessed++;
                 continue;
@@ -2225,6 +2296,7 @@ public class AsyncBatchEngine
                 _logger.LogWarning(ex,
                     "RunUpliftBatchMulti: error processing '{Method}'", target.BridgedMethodName);
                 methodResult.Error = ex.Message;
+                methodResult.Facts = FactsOf(ex);
             }
 
             result.PerMethod.Add(methodResult);

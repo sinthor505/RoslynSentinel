@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Engines.Advanced.Migration;
@@ -17,5 +18,10 @@ public record BridgeSkippedInfo(
     string Reason,
     List<DiagnosticInfo> Diagnostics,
     string? AttemptedSource = null
-);
+)
+{
+    /// <summary>Typed facts copied from the exception behind this skip; empty when the skip did not come from one. Not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
+}
 
