@@ -152,20 +152,29 @@ public static class MoveMemberUsings
             .ThenBy(d => d.ToString().Trim(), StringComparer.Ordinal)
             .Select(d => d.ToString().Trim())
             .ToList();
-        var block = string.Join(eol, lines);
+        return BuildUsingsInsertion(targetRoot, targetText, lines, eol);
+    }
 
-        if (targetRoot.Usings.Count > 0)
+    /// <summary>
+    /// The zero-length insertion that adds <paramref name = "usingLines"/> to a file: after its last using, or above the first
+    /// declaration (or its doc comment) with a blank line when it has none.
+    /// </summary>
+    public static TextChange BuildUsingsInsertion(CompilationUnitSyntax root, SourceText text, IReadOnlyList<string> usingLines, string eol)
+    {
+        var block = string.Join(eol, usingLines);
+
+        if (root.Usings.Count > 0)
         {
-            var position = targetRoot.Usings[^1].FullSpan.End;
-            var prefix = position > 0 && targetText[position - 1] != '\n' ? eol : string.Empty;
+            var position = root.Usings[^1].FullSpan.End;
+            var prefix = position > 0 && text[position - 1] != '\n' ? eol : string.Empty;
             return new TextChange(new TextSpan(position, 0), prefix + block + eol);
         }
 
         // No usings yet: go above the first declaration's doc comment (or the declaration itself), below any header comment.
-        var firstToken = targetRoot.GetFirstToken();
+        var firstToken = root.GetFirstToken();
         var docComment = firstToken.LeadingTrivia.FirstInOrderOrDefault(t => t.IsKind(SyntaxKind.SingleLineDocumentationCommentTrivia) || t.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia));
         var anchor = docComment.IsKind(SyntaxKind.None) ? firstToken.SpanStart : docComment.SpanStart;
-        var lineStart = targetText.Lines.GetLineFromPosition(anchor).Start;
+        var lineStart = text.Lines.GetLineFromPosition(anchor).Start;
         return new TextChange(new TextSpan(lineStart, 0), block + eol + eol);
     }
 

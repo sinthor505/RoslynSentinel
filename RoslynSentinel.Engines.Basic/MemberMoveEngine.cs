@@ -725,48 +725,48 @@ public class MemberMoveEngine
                     continue;
                 }
 
-                var symbolInfo = semanticModel.GetSymbolInfo(identifier);
-                // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
-                // TODO: CandidateSymbolPick.FromSymbolInfo returns null for candidates in different containing types, which would silently skip a dependency here; decide the refusal first.
-                var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
-                // A name shared with a moved overload stays in siblingsByName when another overload stays behind, so the symbol itself decides.
-                // Only real members count: a parameter, local or local function that shares a sibling's name also has ContainingType == classSymbol.
-                if (resolved == null || !SymbolEqualityComparer.Default.Equals(resolved.ContainingSymbol, classSymbol) || movedSymbols.Contains(resolved.OriginalDefinition))
+                // An ambiguous name counts every candidate: over-including a dependency is safe, skipping one is not.
+                foreach (var resolved in BoundOrCandidateSymbols(semanticModel.GetSymbolInfo(identifier)))
                 {
-                    continue;
-                }
-
-                if (resolved is IFieldSymbol mappedField && fieldMap != null && fieldMap.ContainsKey(mappedField.Name))
-                {
-                    // Mapped by fieldMap (validated in ValidateFieldMap): satisfied via the same mechanism as a same-name target field.
-                    alreadySatisfiedFields.Add(mappedField.Name);
-                    continue;
-                }
-
-                if (resolved is IFieldSymbol sourceField && targetClassSymbol != null)
-                {
-                    var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol.GetMembers(sourceField.Name).OfType<IFieldSymbol>(), "Field", sourceField.Name);
-                    if (targetField != null)
+                    // A name shared with a moved overload stays in siblingsByName when another overload stays behind, so the symbol itself decides.
+                    // Only real members count: a parameter, local or local function that shares a sibling's name also has ContainingType == classSymbol.
+                    if (!SymbolEqualityComparer.Default.Equals(resolved.ContainingSymbol, classSymbol) || movedSymbols.Contains(resolved.OriginalDefinition))
                     {
-                        bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
-                        bool implicitlyConvertible = !sameType && semanticModel.Compilation.ClassifyConversion(sourceField.Type, targetField.Type).IsImplicit;
-                        if (sameType || implicitlyConvertible)
-                        {
-                            alreadySatisfiedFields.Add(sourceField.Name);
-                        }
-                        else
-                        {
-                            incompatibleFieldName = sourceField.Name;
-                            incompatibleSourceType = sourceField.Type;
-                            incompatibleTargetType = targetField.Type;
-                        }
-
                         continue;
                     }
-                }
 
-                missingDependencies.Add(identifier.Identifier.Text);
-                missingSymbols.Add(resolved.OriginalDefinition);
+                    if (resolved is IFieldSymbol mappedField && fieldMap != null && fieldMap.ContainsKey(mappedField.Name))
+                    {
+                        // Mapped by fieldMap (validated in ValidateFieldMap): satisfied via the same mechanism as a same-name target field.
+                        alreadySatisfiedFields.Add(mappedField.Name);
+                        continue;
+                    }
+
+                    if (resolved is IFieldSymbol sourceField && targetClassSymbol != null)
+                    {
+                        var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol.GetMembers(sourceField.Name).OfType<IFieldSymbol>(), "Field", sourceField.Name);
+                        if (targetField != null)
+                        {
+                            bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
+                            bool implicitlyConvertible = !sameType && semanticModel.Compilation.ClassifyConversion(sourceField.Type, targetField.Type).IsImplicit;
+                            if (sameType || implicitlyConvertible)
+                            {
+                                alreadySatisfiedFields.Add(sourceField.Name);
+                            }
+                            else
+                            {
+                                incompatibleFieldName = sourceField.Name;
+                                incompatibleSourceType = sourceField.Type;
+                                incompatibleTargetType = targetField.Type;
+                            }
+
+                            continue;
+                        }
+                    }
+
+                    missingDependencies.Add(identifier.Identifier.Text);
+                    missingSymbols.Add(resolved.OriginalDefinition);
+                }
             }
         }
 
@@ -813,17 +813,16 @@ public class MemberMoveEngine
             var model = syntaxReference.SyntaxTree == semanticModel.SyntaxTree ? semanticModel : semanticModel.Compilation.GetSemanticModel(syntaxReference.SyntaxTree);
             foreach (var identifier in syntax.DescendantNodes().OfType<SimpleNameSyntax>())
             {
-                var symbolInfo = model.GetSymbolInfo(identifier);
-                // TODO: first-match on CandidateSymbols picks an arbitrary ambiguous candidate; needs the ambiguity routed to a refusal.
-                // TODO: CandidateSymbolPick.FromSymbolInfo returns null for candidates in different containing types, which would drop a referenced symbol here; decide the refusal first.
-                var resolved = symbolInfo.Symbol ?? symbolInfo.CandidateSymbols.FirstOrDefault();
-                if (resolved != null)
+                foreach (var resolved in BoundOrCandidateSymbols(model.GetSymbolInfo(identifier)))
                 {
                     yield return resolved.OriginalDefinition;
                 }
             }
         }
     }
+
+    /// <summary>The bound symbol, or every candidate when the name is ambiguous.</summary>
+    private static IEnumerable<ISymbol> BoundOrCandidateSymbols(SymbolInfo info) => info.Symbol != null ? [info.Symbol] : info.CandidateSymbols;
 
     /// <summary>
     /// Expands the direct missing dependencies to the transitive closure of private/internal siblings of the source class
@@ -1045,7 +1044,14 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unresolved(MissingTargetKinds.Class, baseType.Name, $"Base class '{baseType.Name}' is declared in an external assembly, so it has no source in the loaded solution to move members into.", filePath.ToString());
         }
 
-        // A partial base split across files: the part in targetFilePath when given, else the first declaring part's file.
+        // A partial base split across files: the part in targetFilePath, else refused (one candidate row per part).
+        // TODO: MoveMember could pick a split base part itself (e.g. the one declaring the members the moved code uses) instead of refusing.
+        if (!targetFilePath.HasValue)
+        {
+            var parts = baseType.OriginalDefinition.DeclaringSyntaxReferences.Select(r => r.GetSyntax(cancellationToken)).ToList();
+            RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(parts, "Class", baseType.Name);
+        }
+
         string? baseFile = null;
         foreach (var reference in baseType.DeclaringSyntaxReferences)
         {
@@ -1123,12 +1129,14 @@ public class MemberMoveEngine
     /// Collects one minimal reference edit (qualifier replaced or inserted, see MoveMemberTextEdits.BuildReferenceEdit)
     /// per SymbolFinder reference location of the moved static members, grouped by document, with spans in each
     /// document's ORIGINAL text. Bare-name insertions inside the moved members themselves are skipped: those members
-    /// move together, so their bare names still resolve at the destination.
+    /// move together, so their bare names still resolve at the destination. A site outside them keeps a namespace-qualified
+    /// name when it had one, and its document gets a using for the target's namespace when the target is not visible there.
     /// </summary>
-    private static async Task<Dictionary<DocumentId, List<TextChange>>> CollectStaticMoveReferenceEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IEnumerable<ISymbol> memberSymbols, string qualifierName, CancellationToken cancellationToken)
+    private static async Task<Dictionary<DocumentId, List<TextChange>>> CollectStaticMoveSiteEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IEnumerable<ISymbol> memberSymbols, string qualifierName, string? targetNamespace, string targetQualifiedName, DocumentId? targetDocumentId, IEolResolver eolResolver, CancellationToken cancellationToken)
     {
         var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
         var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
+        var needUsing = new HashSet<DocumentId>();
         await foreach (var (location, documentRoot) in InstanceMoveCrefEdits.EnumerateReferenceLocationsAsync(solution, memberSymbols, cancellationToken))
         {
             if (location.IsCandidateLocation)
@@ -1156,13 +1164,71 @@ public class MemberMoveEngine
                 editsByDocument[document.Id] = documentEdits;
             }
 
-            if (!documentEdits.Any(e => e.Span == edit.Value.Span))
+            if (documentEdits.Any(e => e.Span == edit.Value.Span))
             {
-                documentEdits.Add(edit.Value);
+                continue;
             }
+
+            var siteEdit = edit.Value;
+            var model = insideMovedMember ? null : await document.GetSemanticModelAsync(cancellationToken);
+            if (model != null)
+            {
+                // The target's own file can get the moved code's usings at the same position, so it takes the full name instead.
+                var canAddUsing = document.Id == sourceDocumentId || document.Id != targetDocumentId;
+                var (adjusted, needsUsing) = MoveMemberSiteQualification.ForSite(model, documentRoot, siteEdit, qualifierName, targetNamespace, targetQualifiedName, canAddUsing);
+                siteEdit = adjusted;
+                if (needsUsing)
+                {
+                    needUsing.Add(document.Id);
+                }
+            }
+
+            documentEdits.Add(siteEdit);
+        }
+
+        foreach (var documentId in needUsing)
+        {
+            var document = solution.GetDocument(documentId)!;
+            if (await document.GetSyntaxRootAsync(cancellationToken) is not CompilationUnitSyntax root)
+            {
+                continue;
+            }
+
+            var text = await document.GetTextAsync(cancellationToken);
+            var eol = eolResolver.ResolveEol(document.FilePath ?? string.Empty, text.ToString());
+            editsByDocument[documentId].Add(MoveMemberUsings.BuildUsingsInsertion(root, text, [$"using {targetNamespace};"], eol));
         }
 
         return editsByDocument;
+    }
+
+    /// <summary>
+    /// Qualifies the crefs in the moved members' doc comments that name members staying in the source class, so they still
+    /// resolve from the target. The source type is written in full when the target sits in another namespace.
+    /// </summary>
+    private static async Task<IReadOnlyList<TextChange>> CollectStayingCrefEditsAsync(Document sourceDocument, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string? targetNamespace, CancellationToken cancellationToken)
+    {
+        if (!InstanceMoveCrefQualifyEdits.HasBareCrefInMovedDocs(membersToMove))
+        {
+            return Array.Empty<TextChange>();
+        }
+
+        var model = await sourceDocument.GetSemanticModelAsync(cancellationToken);
+        if (model?.GetDeclaredSymbol(classNode, cancellationToken) is not INamedTypeSymbol sourceType)
+        {
+            return Array.Empty<TextChange>();
+        }
+
+        var movedSymbols = MovedSymbolsOf(membersToMove, model, cancellationToken).ToList();
+        var edits = (await InstanceMoveCrefQualifyEdits.CollectMovedDocQualifyEditsAsync(sourceDocument, sourceType, movedSymbols, membersToMove, cancellationToken)).Edits;
+        var sourceNamespace = sourceType.ContainingNamespace.IsGlobalNamespace ? null : sourceType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+        if (sourceNamespace == targetNamespace)
+        {
+            return edits;
+        }
+
+        var fullPrefix = sourceType.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat).Replace('<', '{').Replace('>', '}') + ".";
+        return edits.Select(e => new TextChange(e.Span, fullPrefix)).ToList();
     }
 
     /// <summary>
@@ -1215,6 +1281,10 @@ public class MemberMoveEngine
         var sourceText = await sourceDocument.GetTextAsync(cancellationToken);
         var targetText = sameFile ? sourceText : await targetDocument.GetTextAsync(cancellationToken);
 
+        var targetType = (await targetDocument.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(targetClassNode, cancellationToken) as INamedTypeSymbol;
+        var targetNamespace = targetType == null || targetType.ContainingNamespace.IsGlobalNamespace ? null : targetType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+        var targetQualifiedName = targetType?.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) ?? targetClassName;
+
         Dictionary<DocumentId, List<TextChange>> editsByDocument;
         if (convertToStatic is { Count: > 0 })
         {
@@ -1225,7 +1295,18 @@ public class MemberMoveEngine
         }
         else
         {
-            editsByDocument = await CollectStaticMoveReferenceEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, targetClassName, cancellationToken);
+            editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, targetClassName, targetNamespace, targetQualifiedName, targetDocument.Id, eolResolver, cancellationToken);
+        }
+
+        var crefEdits = await CollectStayingCrefEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, cancellationToken);
+        if (crefEdits.Count > 0)
+        {
+            if (!editsByDocument.TryGetValue(sourceDocument.Id, out var withCrefs))
+            {
+                editsByDocument[sourceDocument.Id] = withCrefs = new List<TextChange>();
+            }
+
+            withCrefs.AddRange(crefEdits);
         }
 
         // Source document: cut the moved members out; reference edits that fall inside them travel with them.
@@ -1309,8 +1390,13 @@ public class MemberMoveEngine
         var sourceText = await sourceDocument.GetTextAsync(cancellationToken);
         var eol = eolResolver.ResolveEol(sourceDocument.FilePath ?? string.Empty, sourceText.ToString());
 
-        var editsByDocument = await CollectStaticMoveReferenceEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, newClassName, cancellationToken);
+        // The new class goes into the source class's namespace.
+        var declaredNamespace = string.Join(".", classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()));
+        var targetNamespace = declaredNamespace.Length == 0 ? null : declaredNamespace;
+        var targetQualifiedName = targetNamespace == null ? newClassName : $"{targetNamespace}.{newClassName}";
+        var editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, newClassName, targetNamespace, targetQualifiedName, null, eolResolver, cancellationToken);
         var movedBodyEdits = editsByDocument.TryGetValue(sourceDocument.Id, out var existingSourceEdits) ? existingSourceEdits : new List<TextChange>();
+        movedBodyEdits.AddRange(await CollectStayingCrefEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, cancellationToken));
         if (oldMember != MoveMemberOldMember.remove)
         {
             // Keep modes leave callers untouched: only the edits inside the moved bodies survive, and no other document is touched.

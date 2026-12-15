@@ -80,6 +80,21 @@ public class MoveMemberPartialTargetTests
     }
 
     [Test]
+    public async Task BaseTypePartialAcrossFiles_NoTargetFilePath_IsAmbiguous()
+    {
+        var baseA = Lines("public partial class Base", "{", "}");
+        var baseB = Lines("public partial class Base", "{", "}");
+        var sourceText = Lines("public class Derived : Base", "{", "    public int Move() => 1;", "}");
+        using var workspace = InMemoryWorkspace.Create(("BaseA.cs", baseA), ("BaseB.cs", baseB), ("Source.cs", sourceText));
+        var engine = CreateEngine(workspace);
+
+        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            async () => await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Derived", new[] { "Move" }, "Base", null, CancellationToken.None));
+
+        Assert.That(ex!.Candidates, Has.Count.EqualTo(2), "One candidate row per declaring part");
+    }
+
+    [Test]
     public async Task SourceMemberInOtherPart_MovesWithThatPartAsSource()
     {
         var sourceText = Lines("public partial class Source", "{", "    public int Get() => 1;", "}", "", "public class Target", "{", "}");

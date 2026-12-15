@@ -228,6 +228,44 @@ public class MoveMemberCallBindingTests
     }
 
     [Test]
+    public async Task LocalFunctionCallsInMovedBody_AreNotRebinds_AppliesCleanlyAsync()
+    {
+        // The target lacks the source's using, so the move adds one and every invocation in the changed files is compared.
+        var files = new (string Name, string Content)[]
+        {
+        ("Source.cs", Lines("using System.Text.RegularExpressions;", "", "namespace Example;", "", "public static class Source", "{",
+            "    public static bool Match(string input)", "    {", "        return Callable(input);",
+            "        static bool Callable(string s) => Regex.IsMatch(s, \"a\");", "    }", "}")),
+        ("Target.cs", Lines("namespace Example;", "", "public static class Target", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Match" }, "Target", "Target.cs");
+
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("return Callable(input);"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task AmbiguousNameCoveringAStayingOverload_IsAnUnmovedDependency_RefusedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+        ("Source.cs", Lines("namespace Example;", "", "public static class Source", "{",
+            "    private static void Helper(int x) { }", "    private static void Helper(string x) { }",
+            "    public static string Use() => nameof(Helper);", "}")),
+        ("Target.cs", Lines("namespace Example;", "", "public static class Target", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Helper(int)", "Use" }, "Target", "Target.cs"));
+
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
     public async Task KeepDelegator_StillRefusesRebindingOfExistingCall_NamingBothBindingsAsync()
     {
         var files = new (string Name, string Content)[]

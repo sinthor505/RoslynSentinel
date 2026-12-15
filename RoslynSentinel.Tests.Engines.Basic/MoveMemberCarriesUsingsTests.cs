@@ -196,6 +196,67 @@ public class MoveMemberCarriesUsingsTests
         await AssertAppliesCleanlyAsync(workspace, validation, files, result);
     }
 
+    [Test]
+    public async Task StaticMethodToOtherNamespace_CallersAndStayingCode_GetTheTargetUsingAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public static class A", "{",
+                "    public static int Helper() => 1;", "", "    public static int Stays() => Helper();", "}")),
+            ("Target.cs", Lines("namespace Other;", "", "public static class B", "{", "}")),
+            ("Caller.cs", Lines("using Example;", "", "namespace Elsewhere;", "", "public static class Caller", "{",
+                "    public static int Run() => A.Helper();", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "A", new[] { "Helper" }, "B", workspace.PathOf("Target.cs"), CancellationToken.None);
+
+        Assert.That(CountOf(TextOf(result, "Source.cs"), "using Other;"), Is.EqualTo(1));
+        Assert.That(CountOf(TextOf(result, "Caller.cs"), "using Other;"), Is.EqualTo(1));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task StaticMethodToOtherNamespace_FullyQualifiedCallSite_StaysFullyQualifiedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public static class A", "{", "    public static int Helper() => 1;", "}")),
+            ("Target.cs", Lines("namespace Other;", "", "public static class B", "{", "}")),
+            ("Caller.cs", Lines("namespace Elsewhere;", "", "public static class Caller", "{",
+                "    public static int Run() => Example.A.Helper();", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "A", new[] { "Helper" }, "B", workspace.PathOf("Target.cs"), CancellationToken.None);
+
+        var caller = TextOf(result, "Caller.cs");
+        Assert.That(caller, Does.Contain("=> Other.B.Helper();"));
+        Assert.That(CountOf(caller, "using "), Is.EqualTo(0));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task StaticMethodToOtherNamespace_CrefToStayingMember_IsQualifiedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public static class A", "{",
+                "    /// <summary>See <see cref=\"Stays\"/>.</summary>", "    public static int Helper() => 1;", "",
+                "    public static int Stays() => 2;", "}")),
+            ("Target.cs", Lines("namespace Other;", "", "public static class B", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "A", new[] { "Helper" }, "B", workspace.PathOf("Target.cs"), CancellationToken.None);
+
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("cref=\"Example.A.Stays\""));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
     /// <summary>Replays the recorded edits on the originals, then runs the real apply through the compile gate and collateral guard.</summary>
     private static async Task AssertAppliesCleanlyAsync(InMemoryWorkspace workspace, ValidationEngine validation, (string Name, string Content)[] originals, MoveMemberResult result)
     {
