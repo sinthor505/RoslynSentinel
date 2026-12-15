@@ -230,6 +230,13 @@ Refuse a `contextSnippet` that touches two candidates (2026-12-14) - a multi-lin
 
 Evidence: 22590e6f2: every non-nested candidate a match overlaps counts; OverloadAmbiguityHintTests reproduced it red first; Tests.Engines.Basic and Tests.Resolution pass
 
+## INBOX lines folded or fixed during the 2026-12-14 punchlist (2026-12-15)
+
+- INBOX 21:24 `CallableToolHintTests.IsCallable_UsesTheMcpServerStatusRule_...` failed when run alone: fixed in batch 11 (`Tools.Basic` is now loaded by the test); passes alone.
+- Exception facts dropped on the bare-string route (`ToolErrorMapper.ToErrorMessage`, TODO.md, 2026-12-02): no fact producer reaches it, nothing testable; folded into the TODO.md entry "Error facts are lost when a catch keeps only `ex.Message`".
+- The remaining 24 INBOX lines of 2026-12-14/15 became six TODO.md entries (rare-case refusals, Added `EditEffect`, `MoveType`/namespace usings, `Member(remove)` interface tool gap, stale tool and test text, `FailFast` as hang, `additionalTools` startup check) and additions to the `otherData` pruning review.
+Evidence: TODO.md entries by those titles; commit of this triage.
+
 ## Pre-toolset refs cannot start a child with `--toolset` - accepted (2026-12-14)
 
 INBOX 2026-12-14 14:11 (`SubAgentChildServerLauncher.cs`) and 15:03 (`RunnerServerLaunch.cs`): a child built from a ref older than the toolset flags does not know `--toolset`.
