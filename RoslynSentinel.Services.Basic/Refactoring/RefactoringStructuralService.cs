@@ -618,6 +618,7 @@ public class RefactoringStructuralService
         bool dryRun = false,
         bool returnDiff = false,
         PreferredTarget? preferredTarget = null,
+        string[]? memberNames = null,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
@@ -631,11 +632,24 @@ public class RefactoringStructuralService
         if ((insertAfterMemberName != null || insertBeforeMemberName != null) && operation != MemberAction.addMember)
             throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Member: insertAfterMemberName/insertBeforeMemberName apply only to operation 'addMember', not '{operation}'{(operation == MemberAction.addTopLevelType ? " (the type is always appended)" : string.Empty)}. Nothing was written; omit them for '{operation}'."));
 
+        memberNames = memberNames?.Where(n => !string.IsNullOrWhiteSpace(n)).ToArray() is { Length: > 0 } named ? named : null;
+        if (memberNames != null && operation != MemberAction.remove)
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Member: memberNames applies only to operation 'remove', not '{operation}'. Nothing was written."));
+
         if (operation == MemberAction.view)
             return WithFileFinding(await MemberViewAsync(filePathResolved, containerName, memberName, contextSnippet, lineBefore, lineAfter, preferredTarget, cancellationToken), writeTarget);
 
         if (operation == MemberAction.replace)
             return WithFileFinding(await MemberReplaceAsync(filePathResolved, containerName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, requestParams, cancellationToken), writeTarget);
+
+        if (operation == MemberAction.remove && memberNames != null)
+        {
+            if (!string.IsNullOrEmpty(memberName))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Member: pass memberName (one member) or memberNames (several) to operation 'remove', not both. Nothing was written."));
+            if (preferredTarget != null || !string.IsNullOrEmpty(contextSnippet) || !string.IsNullOrEmpty(lineBefore) || !string.IsNullOrEmpty(lineAfter))
+                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Member: contextSnippet, lineBefore, lineAfter and preferredTarget select one declaration and are not accepted with memberNames; containerName applies to every name. Nothing was written."));
+            return WithFileFinding(await MemberRemoveSetAsync(filePathResolved, containerName, memberNames, skipPrecheck, dryRun, returnDiff, cancellationToken), writeTarget);
+        }
 
         if (operation == MemberAction.remove)
             return WithFileFinding(await MemberRemoveAsync(filePathResolved, containerName, memberName, skipPrecheck, contextSnippet, lineBefore, lineAfter, dryRun, returnDiff, preferredTarget, cancellationToken), writeTarget);
@@ -777,7 +791,7 @@ public class RefactoringStructuralService
     CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(memberName))
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Member: memberName is required for operation 'remove'."));
+            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Member: operation 'remove' needs memberName (one member) or memberNames (several members of this file)."));
 
         // Resolves the target first so a wrong container or an ambiguity is reported before the caller precheck below.
         var removalNode = await _memberEditEngine.RequireRemovalTargetAsync(filePathResolved, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferredTarget, cancellationToken);
@@ -802,11 +816,18 @@ public class RefactoringStructuralService
                 var parts = new List<string>();
                 if (callers.Count > 0) parts.Add($"{callers.Count} caller(s)");
                 if (implementations.Count > 0) parts.Add($"{implementations.Count} implementation(s)");
+                var offer = implementations.Count == 0
+                    ? await FindSharedMethodOfferAsync(filePathResolved, removalNode, memberName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken)
+                    : null;
+                var offerText = offer is null
+                    ? string.Empty
+                    : $" One using static method takes these calls: {offer.Factory}. This call points the callers at it: {offer.ReplaceCall} ; this call then removes the local copy: {offer.RemoveCall}";
                 throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
                     $"Member: '{memberName}' has {string.Join(" and ", parts)} - refusing to remove. " +
                     "skipPrecheck: true skips only this caller/implementation precheck; the engine still refuses a member with usages in the solution (semantic references, doc-comment crefs included). Resolve the callers/implementations first, or pass skipPrecheck: true to reach the engine check. " +
                     $"Callers: {SerializeCapped(callers)}. " +
-                    $"Implementations: {SerializeCapped(implementations)}."));
+                    $"Implementations: {SerializeCapped(implementations)}." + offerText,
+                    StructuredDetail: offer is null ? null : [offer]));
             }
         }
 
@@ -864,6 +885,57 @@ public class RefactoringStructuralService
             }
         }
         return AppliedChangeSummary.From(apply, [filePathResolved], removeMessage, workspaceVersion: _workspaceManager.WorkspaceVersion);
+    }
+
+    // Member(remove, memberNames): the engine resolves and checks the whole set, then the file is written once.
+    private async Task<object> MemberRemoveSetAsync(
+    FilePathWrapper filePathResolved,
+    string? containerName,
+    string[] memberNames,
+    bool skipPrecheck,
+    bool dryRun,
+    bool returnDiff,
+    CancellationToken cancellationToken)
+    {
+        var names = memberNames.Distinct(StringComparer.Ordinal).ToList();
+        var result = await _memberEditEngine.RemoveMemberSetAsync(
+            filePathResolved, names, containerName,
+            skipPrecheck ? null : span => _symbolNavigationEngine.FindImplementationsOfDeclarationAsync(filePathResolved, span, cancellationToken),
+            cancellationToken);
+
+        var effects = new List<Action>();
+        if (!dryRun)
+        {
+            foreach (var name in names)
+                effects.Add(await RecordRemovedEffectAsync(filePathResolved, name, containerName, null, null, null, cancellationToken));
+        }
+
+        var listed = string.Join(", ", names.Select(n => $"'{n}'"));
+        var changes = new DocumentChangeSet { [filePathResolved] = result.UpdatedText };
+        var apply = await ValidateAndApplyAsync(changes, $"Remove members {listed}.", "Member", dryRun, returnDiff, cancellationToken: cancellationToken,
+            recordEffects: effects.Count == 0 ? null : () => effects.ForEach(effect => effect()));
+        if (apply.Error is not null)
+            throw new ResultErrorException(apply.Error);
+        return AppliedChangeSummary.From(apply, [filePathResolved], $"Removed {listed} from {Path.GetFileName(filePathResolved)}.", workspaceVersion: _workspaceManager.WorkspaceVersion);
+    }
+
+    // The route offered when a static method's callers can be moved to a using static method; null when there is none,
+    // or SemanticFindReplace is not callable here.
+    private async Task<SharedMethodRemovalOffer?> FindSharedMethodOfferAsync(FilePathWrapper filePath, Microsoft.CodeAnalysis.SyntaxNode removalNode, string memberName, string? containerName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
+    {
+        if (_activeToolSurface is not null && !_activeToolSurface.IsCallable("SemanticFindReplace"))
+            return null;
+
+        var removeArguments = new List<(string Name, string Value)> { ("operation", "remove"), ("filePath", filePath.ToString()), ("memberName", memberName) };
+        foreach (var (name, value) in new[] { ("containerName", containerName), ("contextSnippet", contextSnippet), ("lineBefore", lineBefore), ("lineAfter", lineAfter) })
+        {
+            if (!string.IsNullOrEmpty(value))
+                removeArguments.Add((name, value));
+        }
+
+        // READCHOKEPOINT-CAST: the same committed solution the caller precheck searched.
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        return await SharedMethodRemovalFinder.FindAsync(solution, filePath, removalNode.Span, ToolCallHint.Call("Member", removeArguments.ToArray()), cancellationToken);
     }
 
     // Used by the addMember / addTopLevelType paths of Member (a generated typed property/field is the TypedMember tool).

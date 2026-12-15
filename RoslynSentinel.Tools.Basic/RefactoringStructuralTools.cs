@@ -41,7 +41,7 @@ public class RefactoringStructuralTools
         //[Description("addMember: adds raw member source into an existing container (requires containerName + newMemberSource). addTopLevelType: adds a brand-new top-level type declaration - no container (requires newMemberSource as the full type source; optional namespaceName). remove: deletes a member - by default checks for callers/implementations first (see skipPrecheck); for a zero-usages-only contract use DeleteUnusedSymbolTool instead. replace: replaces a member's full source, including for small in-member batchEdits. view: lists a container's direct members (name, kind, signature, line range) to find the exact memberName/contextSnippet to pass to remove or replace.")]
         //[Description("Add, remove, replace, or view a raw source member, a typed property/field, or a brand-new top-level type. Also views constructors.")]
         // hint-ok: const [Description] text cannot call ToolCallHint; names the continuation call for a cut member read
-        [Description("Required params per operation. addMember: containerName+newMemberSource (optional insertAfterMemberName or insertBeforeMemberName). addTopLevelType: newMemberSource (optional namespaceName). remove: memberName. replace: memberName+newMemberSource (extra members after the first are added after it). view: containerName (lists its members) or memberName (returns that member's source; a type name returns the whole type's source). A long member stops at a whole line and returns nextStartLine; continue with ReadFile(startLine: nextStartLine, endLine: member.memberEndLine).")]
+        [Description("Required params per operation. addMember: containerName+newMemberSource (optional insertAfterMemberName or insertBeforeMemberName). addTopLevelType: newMemberSource (optional namespaceName). remove: memberName or memberNames (exactly one). replace: memberName+newMemberSource (extra members after the first are added after it). view: containerName (lists its members) or memberName (returns that member's source; a type name returns the whole type's source). A long member stops at a whole line and returns nextStartLine; continue with ReadFile(startLine: nextStartLine, endLine: member.memberEndLine).")]
         [Consumes(DataTag.Action, required: true)] MemberAction operation,
         [Description(ToolParams.ContainerName)]
         [Consumes(DataTag.SymbolName, required: false)] string? containerName = null,
@@ -49,7 +49,7 @@ public class RefactoringStructuralTools
         [ExternalInputRequired(DataTag.SymbolName, required: false)] string? namespaceName = null,
         [Description("The member to target. For overloads, combine with contextSnippet/lineBefore/lineAfter. A local function matches when no member has that name.")]
         [Consumes(DataTag.SymbolName, required: false)] string? memberName = null,
-        [Description("For replace the member (plus optional extras, added after it); for addMember one or more, each with signature and body (a doc comment in it replaces the old one on replace, and with none the old doc comment is kept); for addTopLevelType, the full type declaration.")]
+        [Description("For replace the member (plus optional extras, added after it); for addMember one or more, each with signature and body (a doc comment in it replaces the old one on replace, and with none the old doc comment is kept); for addTopLevelType, the full type declaration. replace also takes a whole class or record; members it drops are removed and reported.")]
         [Consumes(DataTag.SourceCode, required: false)] string? newMemberSource = null,
         // No [Description] on the two anchor names by design (owner ruling): the names say they are member names, not line numbers.
         [ExternalInputRequired(DataTag.SymbolName, required: false)] string? insertAfterMemberName = null,
@@ -63,11 +63,13 @@ public class RefactoringStructuralTools
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
+        [Description("remove: several members of this file in one edit; uses between them are ignored.")]
+        [Consumes(DataTag.SymbolName, required: false)] string[]? memberNames = null,
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default) =>
         ToolCall.RunAsync("Member", _logger, () => _service.Member(reason, filePath, operation, containerName, namespaceName, memberName, newMemberSource, insertAfterMemberName, insertBeforeMemberName,
             skipPrecheck, contextSnippet, lineBefore, lineAfter, autoStage: true, dryRun, returnDiff,
-            preferredTarget, requestParams, cancellationToken));
+            preferredTarget, memberNames, requestParams, cancellationToken));
 
     [McpServerTool(Name = "ModifyEnum")]
     [Produces(DataTag.ChangeId)]

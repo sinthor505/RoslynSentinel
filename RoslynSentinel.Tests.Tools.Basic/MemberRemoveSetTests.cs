@@ -1,0 +1,172 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Tests.Support;
+using static RoslynSentinel.Tests.Support.Sources;
+using RoslynSentinel.Tools.Basic;
+
+namespace RoslynSentinel.Tests.Tools.Basic;
+
+[TestFixture]
+[Parallelizable(ParallelScope.All)]
+[Category("RefactoringStructuralTools")]
+public sealed class MemberRemoveSetTests
+{
+    private const string FileName = "Helper.cs";
+
+    private static readonly string MutualSource = Crlf("""
+        namespace TestProj;
+
+        public class Helper
+        {
+            /// <summary>See <see cref="Pong"/>.</summary>
+            public void Ping(int n) { if (n > 0) Pong(n - 1); }
+
+            /// <summary>See <see cref="Ping"/>.</summary>
+            public void Pong(int n) { if (n > 0) Ping(n - 1); }
+
+            public void Keep() { }
+        }
+        """);
+
+    private static async Task AssertCompilesAsync(InMemoryWorkspace workspace)
+    {
+        foreach (var project in workspace.Manager.CurrentSolution!.Projects)
+        {
+            var compilation = await project.GetCompilationAsync();
+            Assert.That(compilation!.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task RemoveSet_MutualReferencesAndCrefs_RemovesBoth()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]);
+
+        Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
+        var text = workspace.ReadText(FileName);
+        Assert.That(text, Does.Not.Contain("Ping"));
+        Assert.That(text, Does.Not.Contain("Pong"));
+        Assert.That(text, Does.Contain("public void Keep()"));
+        await AssertCompilesAsync(workspace);
+    }
+
+    [Test]
+    public async Task RemoveSet_UsedFromOutsideTheSet_RefusesAndWritesNothing()
+    {
+        var source = MutualSource.Replace("public void Keep() { }", "public void Keep() { Ping(1); }", StringComparison.Ordinal);
+        using var workspace = InMemoryWorkspace.Create((FileName, source));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
+        Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Ping:Referenced" }));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task RemoveSet_UnknownName_RefusesAndWritesNothing()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong", "Missing"]);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
+        Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Missing:NotFound" }));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
+    }
+
+    [Test]
+    public async Task RemoveSet_WithMemberNameToo_IsInvalidArgument()
+    {
+        using var workspace = InMemoryWorkspace.Create((FileName, MutualSource));
+        var before = workspace.ReadText(FileName);
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, memberName: "Keep", memberNames: ["Ping"]);
+
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
+    }
+
+    private static string SharedSource(string parameterType) => Crlf($$"""
+        namespace TestProj;
+
+        public static class Shared
+        {
+            public static int Twice({{parameterType}} x) => (int)x * 2;
+        }
+        """);
+
+    private static string ConsumerSource(string header, string useDoc = "Uses the helper.") => Crlf($$"""
+        {{header}}
+        namespace TestProj;
+
+        public class Consumer
+        {
+            /// <summary>{{useDoc}}</summary>
+            public int Use() => Twice(2);
+
+            private static int Twice(int x) => x * 2;
+        }
+        """);
+
+    [Test]
+    public async Task RemoveStaticWithUsingStaticTwin_FollowingBothOfferedCalls_RemovesTheCopyAndCompiles()
+    {
+        using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource("int")), ("Consumer.cs", ConsumerSource("using static TestProj.Shared;")));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
+        Assert.That(offer.Symbol, Is.EqualTo("M:TestProj.Consumer.Twice(System.Int32)"));
+        Assert.That(offer.Factory, Is.EqualTo("M:TestProj.Shared.Twice(System.Int32)"));
+
+        var semantic = new SemanticFindReplaceTools(
+            new SemanticReplaceEngine(workspace.Manager),
+            Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
+            workspace.Manager,
+            NullLogger<SemanticFindReplaceTools>.Instance,
+            new ValidateAndApplyService(null));
+        var redirected = await semantic.SemanticFindReplaceTool(new ToolCallReason("following the offered call"), SemanticReplaceOperation.replaceInvocation,
+            offer.Symbol, SemanticReplaceMode.apply, factory: offer.Factory);
+        Assert.That(redirected.IsError, Is.False, $"error: {redirected.ErrorData?.Message}");
+
+        var removed = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+
+        Assert.That(removed.IsError, Is.False, $"error: {removed.ErrorData?.Message}");
+        Assert.That(workspace.ReadText("Consumer.cs"), Does.Not.Contain("private static int Twice"));
+        await AssertCompilesAsync(workspace);
+    }
+
+    // No using static import; a shared method with another signature; a doc cref that replaceInvocation would leave.
+    [TestCase("", "int", "Uses the helper.")]
+    [TestCase("using static TestProj.Shared;", "long", "Uses the helper.")]
+    [TestCase("using static TestProj.Shared;", "int", "Uses <see cref=\"Twice(int)\"/>.")]
+    public async Task RemoveStaticWithCallers_NoWorkingRoute_OffersNothing(string header, string parameterType, string useDoc)
+    {
+        using var workspace = InMemoryWorkspace.Create(("Shared.cs", SharedSource(parameterType)), ("Consumer.cs", ConsumerSource(header, useDoc)));
+        var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
+
+        var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
+
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(refused.ErrorData!.StructuredDetail, Is.Null);
+    }
+}

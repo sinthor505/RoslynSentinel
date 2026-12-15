@@ -1034,6 +1034,168 @@ public class MemberEditEngine
         };
     }
 
+    /// <summary>
+    /// Member(remove, memberNames): removes several class-level members of one file in one edit. References between members
+    /// of the set, doc-comment crefs included, do not count as usages. Every name resolves before anything is removed; a
+    /// name that does not resolve to exactly one removable member, or a member used from outside the set, refuses the whole
+    /// call with <see cref="MemberRemovalBlocker"/> rows in StructuredDetail.
+    /// </summary>
+    /// <param name="findImplementations">The implementations of the declaration at a span of this file; null skips that check.</param>
+    public async Task<DocumentEditResult> RemoveMemberSetAsync(FilePathWrapper filePath, IReadOnlyList<string> memberNames, string? containerName, Func<TextSpan, Task<List<ImplementationInfo>>>? findImplementations = null, CancellationToken cancellationToken = default)
+    {
+        // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
+        var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
+        var document = DocumentLookup.RequireDocument(solution, filePath);
+        var root = await document.GetSyntaxRootAsync(cancellationToken);
+        var sourceText = await document.GetTextAsync(cancellationToken);
+        var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
+        if (root == null || sourceText == null || semanticModel == null)
+        {
+            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the members. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}.");
+        }
+
+        var documentPath = document.FilePath ?? string.Empty;
+        var targets = new Dictionary<MemberDeclarationSyntax, string>();
+        var requested = new HashSet<string>(memberNames, StringComparer.Ordinal);
+        var blockers = new List<MemberRemovalBlocker>();
+        var facts = new List<string>();
+        var inContainer = string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in container '{containerName}'";
+        foreach (var name in memberNames.Distinct(StringComparer.Ordinal))
+        {
+            var allNameCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, name, cancellationToken, includeLocalFunctions: true);
+            var (candidates, _) = BuildRemovalCandidates(allNameCandidates, containerName, sourceText, preferredTarget: null);
+            if (candidates.Count > 1)
+            {
+                var lines = candidates.Select(c => LineOf(c.Node)).OrderBy(l => l).ToList();
+                blockers.AddRange(lines.Select(l => new MemberRemovalBlocker(name, MemberRemovalCause.Ambiguous, documentPath, l)));
+                // TODO: memberNames cannot select one overload; a set holding an overloaded name is refused.
+                facts.Add($"'{name}' matches {candidates.Count} declarations (lines {string.Join(", ", lines)}); memberNames cannot select one, a Member(remove) with memberName and contextSnippet can.");
+            }
+            else if (candidates.Count == 1 && candidates.ExactlyOne().Node is MemberDeclarationSyntax declaration and not (BaseTypeDeclarationSyntax or EnumMemberDeclarationSyntax))
+            {
+                targets.TryAdd(declaration, name);
+            }
+            else if (SyntaxTargetResolver.FilterByContainerKeepingNamedType(allNameCandidates, containerName, preferType: false).Count > 0)
+            {
+                // TODO: types, enum members and local functions are not removable as part of a set.
+                blockers.Add(new MemberRemovalBlocker(name, MemberRemovalCause.UnsupportedShape, documentPath));
+                facts.Add($"'{name}' is a type, enum member or local function; memberNames removes class-level members only.");
+            }
+            else
+            {
+                blockers.Add(new MemberRemovalBlocker(name, MemberRemovalCause.NotFound));
+                facts.Add($"'{name}' is not declared{inContainer} in this file.");
+            }
+        }
+
+        ThrowIfBlocked();
+
+        foreach (var (declaration, name) in targets)
+        {
+            // A multi-variable field goes only when the set names every one of its variables.
+            if (declaration is BaseFieldDeclarationSyntax field && field.Declaration.Variables.Any(v => !requested.Contains(v.Identifier.Text)))
+            {
+                MultiVariableFieldGuard.RequireSiblingsKept(declaration, name, [], filePath.ToString());
+            }
+        }
+
+        foreach (var (declaration, name) in targets)
+        {
+            IEnumerable<SyntaxNode> declaringNodes = declaration is BaseFieldDeclarationSyntax fieldMember ? fieldMember.Declaration.Variables : [declaration];
+            var outside = new SortedSet<(string Path, int Line)>();
+            foreach (var symbol in declaringNodes.Select(node => semanticModel.GetDeclaredSymbol(node, cancellationToken)).OfType<ISymbol>())
+            {
+                var references = await SymbolFinder.FindReferencesAsync(symbol, solution, cancellationToken);
+                // FullSpan, not Span: a removed member's doc comment goes with it, so a cref there is inside the set too.
+                foreach (var location in references.SelectMany(r => r.Locations).Select(l => l.Location))
+                {
+                    if (location.SourceTree == root.SyntaxTree && targets.Keys.Any(t => t.FullSpan.Contains(location.SourceSpan)))
+                    {
+                        continue;
+                    }
+
+                    outside.Add((location.SourceTree?.FilePath ?? string.Empty, location.GetLineSpan().StartLinePosition.Line + 1));
+                }
+            }
+
+            if (outside.Count > 0)
+            {
+                AddUses(name, MemberRemovalCause.Referenced, outside.ToList());
+            }
+        }
+
+        if (findImplementations != null)
+        {
+            var removedLines = targets.Keys.Select(t => t.GetLocation().GetLineSpan()).ToList();
+            foreach (var (declaration, name) in targets)
+            {
+                var implementations = await findImplementations(declaration.Span);
+                var outside = implementations
+                    .Where(i => !(string.Equals(i.FilePath, documentPath, StringComparison.OrdinalIgnoreCase)
+                        && removedLines.Any(s => i.Line >= s.StartLinePosition.Line + 1 && i.Line <= s.EndLinePosition.Line + 1)))
+                    .Select(i => (Path: i.FilePath ?? string.Empty, Line: i.Line ?? 0))
+                    .ToList();
+                if (outside.Count > 0)
+                {
+                    AddUses(name, MemberRemovalCause.Implemented, outside);
+                }
+            }
+        }
+
+        ThrowIfBlocked();
+
+        // One removal at a time, last declaration first: the pre-order index of every earlier member stays valid.
+        var eol = await _workspaceManager.ResolveEolAsync(document, cancellationToken);
+        var members = root.DescendantNodes().OfType<MemberDeclarationSyntax>().ToList();
+        var ordinals = targets.Keys.Select(t => members.IndexOf(t)).OrderByDescending(i => i).ToList();
+        var current = document;
+        var currentRoot = root;
+        var text = sourceText.ToString();
+        foreach (var ordinal in ordinals)
+        {
+            var node = currentRoot.DescendantNodes().OfType<MemberDeclarationSyntax>().ToList()[ordinal];
+            text = await RoslynFormattingHelper.RemoveNodePreservingTriviaAsync(current, currentRoot, node, eol, cancellationToken: cancellationToken);
+            current = current.WithText(SourceText.From(text, sourceText.Encoding));
+            currentRoot = await current.GetSyntaxRootAsync(cancellationToken)
+                ?? throw new InvalidOperationException($"No syntax root for '{filePath}' after a removal.");
+        }
+
+        return new DocumentEditResult
+        {
+            Outcome = EditOutcome.Modified,
+            FilePath = filePath,
+            Message = "// Members removed.",
+            UpdatedText = text
+        };
+
+        int LineOf(SyntaxNode node) => sourceText.Lines.GetLineFromPosition(node.SpanStart).LineNumber + 1;
+
+        void AddUses(string name, MemberRemovalCause cause, IReadOnlyList<(string Path, int Line)> uses)
+        {
+            const int maxRows = 10;
+            blockers.AddRange(uses.Take(maxRows).Select(u => new MemberRemovalBlocker(name, cause, u.Path, u.Line)));
+            var listed = string.Join(", ", uses.Take(maxRows).Select(u => $"{Path.GetFileName(u.Path)}:{u.Line}"));
+            var more = uses.Count > maxRows ? $" and {uses.Count - maxRows} more" : string.Empty;
+            var what = cause == MemberRemovalCause.Referenced ? "used (semantic references, doc-comment crefs included)" : "implemented or overridden";
+            facts.Add($"'{name}' is {what} outside the set at {listed}{more}.");
+        }
+
+        void ThrowIfBlocked()
+        {
+            if (blockers.Count == 0)
+            {
+                return;
+            }
+
+            var code = blockers.Any(b => b.Cause == MemberRemovalCause.NotFound) ? ToolErrorCode.NotFound
+                : blockers.Any(b => b.Cause == MemberRemovalCause.Ambiguous) ? ToolErrorCode.Ambiguous
+                : ToolErrorCode.TargetIneligible;
+            throw new ResultErrorException(new ResultError(code,
+                $"Member: nothing was removed. {string.Join(" ", facts)}",
+                StructuredDetail: blockers.Cast<object>().ToList()));
+        }
+    }
+
     private async Task<DocumentEditResult?> TryDeleteTypeAsync(Document document, SyntaxNode typeNode, FilePathWrapper filePath, CancellationToken cancellationToken)
     {
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
