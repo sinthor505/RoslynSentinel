@@ -197,7 +197,7 @@ public class SymbolNavigationService
                         : symbolInfo!.Error + " " + outlineOption;
                     // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
                     ToolCallContext.Current?.RecordMissingTarget("symbol");
-                    throw new ResultErrorException(new ResultError(symbolInfo?.ErrorCode ?? ToolErrorCode.NotFound, errorMsg));
+                    throw new ResultErrorException(new ResultError(symbolInfo?.ErrorCode ?? ToolErrorCode.NotFound, errorMsg) { Facts = symbolInfo?.Facts ?? [] });
                 }
                 // records the DECLARING file (metadata symbols have no DefinedInFile and record nothing)
                 if (!string.IsNullOrEmpty(symbolInfo.DefinedInFile))

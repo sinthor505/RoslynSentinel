@@ -822,11 +822,14 @@ public class BasicRefactoringEngine
 
         var root = (await document.GetSyntaxRootAsync(cancellationToken))!;
         var text = await document.GetTextAsync(cancellationToken);
-        var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
-        if (pos < 0)
+        if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetResult))
         {
-            throw new ToolInvalidArgumentException(snippetError ?? "contextSnippet matched no place in the file.");
+            var formatted = SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
+            throw new ToolInvalidArgumentException(formatted.Message) { Facts = formatted.Facts };
         }
+
+        var snippetMatch = snippetResult.Matches.ExactlyOne();
+        var pos = snippetMatch.Start;
 
         var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, snippetMatch!.Length));
         var literal = node.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault() ?? node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault();
@@ -888,9 +891,9 @@ public class BasicRefactoringEngine
 
         var root = (await document.GetSyntaxRootAsync(cancellationToken))!;
         var text = await document.GetTextAsync(cancellationToken);
-        var pos = SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError) ? snippetMatch.Start : -1;
-        if (pos < 0)
+        if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetResult))
         {
+            var formatted = SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
             // ContextHelper's message ("contextSnippet not found"/"ambiguous (N matches)") is
             // necessarily generic -> ContextHelper only sees raw text offsets, it has no symbolName
             // or declaration list to enumerate the way SyntaxTargetResolver's candidate
@@ -898,9 +901,13 @@ public class BasicRefactoringEngine
             // literal text, not a named declaration) -> so there is no candidate set to report here
             // the way there is for the member/type lookups in SyntaxTargetResolver. Name the calls that show real file
             // content as options (facts and options only, no orders), with the request's filePath prefilled.
+            // TODO: this lead names GetFileOutline outside the shared builders; move it to Rendering with the other next steps (plan_shared_text_builders_typed_facts).
             var outline = ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()));
-            throw new ToolInvalidArgumentException((snippetError ?? "contextSnippet matched no place in the file.") + $" {outline} shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.");
+            throw new ToolInvalidArgumentException(formatted.Message + $" {outline} shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = formatted.Facts };
         }
+
+        var snippetMatch = snippetResult.Matches.ExactlyOne();
+        var pos = snippetMatch.Start;
 
         // Find the expression that matches the context snippet - use same logic as IntroduceVariableAsync.
         // Comparison is whitespace-collapsed (not raw-trimmed) so a caller who reproduces the exact

@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
@@ -56,6 +57,10 @@ public record SymbolHoverInfo(
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
+
+    /// <summary>Typed facts a layer above turns into hints; not serialized.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<IEngineHint> Facts { get; init; } = [];
 }
 
 public record ImplementationInfo(
@@ -431,10 +436,13 @@ public class SymbolNavigationEngine
             var text = await document.GetTextAsync(cancellationToken);
             // The lookup above already resolved this snippet, so this only fails when it returned early (no syntax root or
             // semantic model); the error then carries the candidate listing.
-            if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetMatch, out var snippetError))
+            if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetResult))
             {
-                return ErrorHoverInfo(snippetError!);
+                var formatted = SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
+                return ErrorHoverInfo(formatted.Message) with { Facts = formatted.Facts };
             }
+
+            var snippetMatch = snippetResult.Matches.ExactlyOne();
 
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             if (root != null)
