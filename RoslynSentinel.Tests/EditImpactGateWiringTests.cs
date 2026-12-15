@@ -97,7 +97,8 @@ public class EditImpactGateWiringTests
             [new FilePathWrapper(workspace.PathOf(PricingRelativePath))] = PricingSource.Replace("CalcDisc", "CalculateDiscountedTotal"),
         };
 
-        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+        // No describer: these tests cover what the caller's own describeEditImpact (or its absence) does to the rejection.
+        var outcome = await new ValidateAndApplyService(null).ValidateAndApplyAsync(
             new ValidationEngine(workspace.Manager), workspace.Manager, NullLogger.Instance, changes, "TestOperation",
             dryRun: true, describeEditImpact: describeEditImpact);
 

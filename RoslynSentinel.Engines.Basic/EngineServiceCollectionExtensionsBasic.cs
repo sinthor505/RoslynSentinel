@@ -79,7 +79,12 @@ public static class EngineServiceCollectionExtensionsBasic
         services.AddSingleton<SyntaxUpgradeEngine>();
         services.AddSingleton<ThreadSafetyEngine>();
         services.AddSingleton<ValidationEngine>();
-        services.AddSingleton(sp => new ValidateAndApplyService(sp.GetService<IEditAttributionLedgerProvider>()));
+        services.AddSingleton<IValidationRejectionDescriber>(sp => new ValidationRejectionDescriber(
+            sp.GetRequiredService<SymbolNavigationEngine>(),
+            sp.GetService<ActiveToolSurface>()));
+        services.AddSingleton(sp => new ValidateAndApplyService(
+            sp.GetService<IEditAttributionLedgerProvider>(),
+            sp.GetRequiredService<IValidationRejectionDescriber>()));
         services.TryAddSingleton(new StoppedByScriptMarker(WasFound: false, Details: null));
 
         return services;

@@ -20,10 +20,12 @@ namespace RoslynSentinel.Common.EditApplication;
 /// changes against the current in-memory solution and, unless dryRun is set, writes them straight to disk via
 /// <see cref="IWorkspaceManager.ApplyProposedChangesAsync"/>, rolling back already-written files if a multi-file change
 /// partially fails. Holds the edit-attribution ledger provider so the role is injected instead of looked up per call.
+/// <paramref name="rejectionDescriber"/> supplies the text of a compile rejection for each delegate the caller leaves null.
 /// </summary>
-public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
+public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IValidationRejectionDescriber? rejectionDescriber = null)
 {
     private readonly IEditAttributionLedgerProvider? _ledgers = ledgers;
+    private readonly IValidationRejectionDescriber? _rejectionDescriber = rejectionDescriber;
 
     public async Task<ApplyOutcome> ValidateAndApplyAsync(
         ValidationEngine validationEngine,
@@ -177,6 +179,13 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers)
 
         if (correction is null && validation.IsError)
         {
+            // A caller's own delegate wins; the injected describer fills only the ones left null.
+            if (_rejectionDescriber is { } describer)
+            {
+                describeValidationFailure ??= (report, ct) => describer.DescribeLookupAsync(report, changes, ct);
+                describeEditImpact ??= (report, ct) => describer.DescribeImpactAsync(workspaceManager, report, changes, removePaths, deletePaths, ct);
+            }
+
             var rejection = await BuildValidationRejectionAsync(operationName, validation, changes, workspaceManager, describeValidationFailure, describeEditImpact, cancellationToken);
             return new ApplyOutcome(null, rejection, dryRun, Validation: validation);
         }

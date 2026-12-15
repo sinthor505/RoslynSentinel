@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Common.Paths;
 
 #pragma warning disable CS8618
 namespace RoslynSentinel.Tests.Tools.Basic;
@@ -306,6 +307,72 @@ public class Usage
         var site = System.Text.Json.JsonSerializer.SerializeToNode(result.SuccessData)!["sites"]!.AsArray().Single()!;
         Assert.That(site["DefaultValueGap"]!.GetValue<string>(), Is.EqualTo(nameof(DefaultValueGap.StructWithoutConstructor)));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent.Replace("IsSuccess", "HasError")));
+    }
+
+    // The local named HasError shadows the renamed property, so the rewritten "!HasError" applies to an int and the compile gate rejects.
+    private const string ShadowedNewNameSource = @"public class C
+{
+    public bool IsSuccess { get; set; }
+
+    private void Test()
+    {
+        var HasError = 1;
+        if (IsSuccess)
+        {
+        }
+
+        _ = HasError;
+    }
+}";
+
+    [Test]
+    [Description("A compile-breaking apply carries the compiler-error lookup and the edit-impact detail although the service passes neither delegate")]
+    public async Task SemanticFindReplace_CompileBreakingApply_CarriesLookupTextAndImpactDetail()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, ShadowedNewNameSource));
+        var tools = new SemanticFindReplaceTools(new SemanticReplaceEngine(workspace.Manager),
+            Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
+            workspace.Manager,
+            NullLogger<SemanticFindReplaceTools>.Instance,
+            Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager));
+
+        var result = await tools.SemanticFindReplaceTool(
+            new ToolCallReason("testing a compile-breaking apply"),
+            SemanticReplaceOperation.invertBoolean,
+            "P:C.IsSuccess",
+            newName: "HasError",
+            mode: SemanticReplaceMode.apply);
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData.StructuredDetail, Has.Count.EqualTo(1));
+        Assert.That(result.ErrorData.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "without the describer the items are the bare diagnostics");
+        Assert.That(() => System.Text.Json.JsonDocument.Parse(result.ErrorData.Detail!), Throws.InstanceOf<System.Text.Json.JsonException>(), "without the describer the detail is the diagnostics as JSON");
+        Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(ShadowedNewNameSource));
+    }
+
+    [Test]
+    [Description("A caller's own lookup delegate wins over the service's describer")]
+    public async Task ValidateAndApply_CallerSuppliedDelegate_WinsOverDescriber()
+    {
+        using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, ShadowedNewNameSource));
+        var changes = new Dictionary<FilePathWrapper, string>
+        {
+            [workspace.PathOf(FixtureRelativePath)] = ShadowedNewNameSource.Replace("if (IsSuccess)", "if (Missing)"),
+        };
+        const string CallerText = "caller supplied";
+
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(
+            Support.Basic.TestEngines.ValidationEngine(workspace.Manager),
+            workspace.Manager,
+            NullLogger<SemanticFindReplaceTools>.Instance,
+            changes,
+            "Test",
+            describeValidationFailure: (_, _) => Task.FromResult(CallerText));
+
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(outcome.Error.Detail, Is.EqualTo(CallerText));
+        Assert.That(outcome.Error.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "the delegate left null is still defaulted");
     }
 
     private const string FixtureRelativePath = "ContosoOrders.Core/SemanticFindReplaceFixture.cs";
