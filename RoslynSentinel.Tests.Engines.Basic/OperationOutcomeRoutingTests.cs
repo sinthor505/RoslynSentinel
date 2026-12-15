@@ -82,16 +82,6 @@ public class OperationOutcomeRoutingTests
     [Test]
     public void AlreadySatisfied_AbsentFromActionable_AndOutcomeIsCompletedWithNoOps()
     {
-        // TODO: alreadySatisfiedItem is built but never passed to FromCounts
-        ItemFailure alreadySatisfiedItem = new ItemFailure
-        {
-            FilePath = "/foo.cs",
-            MethodName = "FooMethod",
-            Outcome = ItemOutcome.AlreadySatisfied,
-            Reason = FailureReason.AlreadyAsync,
-            Detail = "already async",
-        };
-
         // Per spec: Actionable must only contain Failed/Blocked items.
         // Caller must filter before passing to FromCounts -> assert the contract
         // by building a summary where Actionable is empty (AlreadySatisfied not included).

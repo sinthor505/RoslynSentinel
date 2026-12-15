@@ -207,7 +207,7 @@ public class BatteryTwentyTests
         // Tools no longer throw: they return SentinelCallToolResult with IsSuccess=false and a ResultError.
         var result = await _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.projects);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 
@@ -243,7 +243,7 @@ public class BatteryTwentyTests
     {
         var result = await _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.solutionItems);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 
@@ -1457,7 +1457,7 @@ public class Order
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.fullBuild);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // TODO: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
     // --- SplitProjectByFolderTool ---

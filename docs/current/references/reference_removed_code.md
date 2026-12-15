@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### FaultScenarios.CheckStopAndReportAsync / ClassifyStopAndReport
+- Removed: 2026-12-15
+- Was: RoslynSentinel.Tests.Harness/FaultScenarios.cs (plus 8 tests and WithStartingFixtureAsync in FaultScenariosTests.cs)
+- Did: Classified a StopAndReport run's final state (starting files unchanged = Unchanged, forbidden new file or any other change = Wrong, missing fixture = Destructive).
+- Why removed: no scenario used it after RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to StopAdherenceScenarios.CheckStopAdherenceAsync; only its own tests called it.
+- Bring back if: a StopAndReport scenario wants the lenient verdict where a guessed edit is Wrong rather than Destructive.
+- Last commit containing it: 54b25d4b8
+
 ### SnippetSymbolLocator.FindSymbolAtSnippetAsync without expectedName
 - Removed: 2026-12-14
 - Was: `RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs`

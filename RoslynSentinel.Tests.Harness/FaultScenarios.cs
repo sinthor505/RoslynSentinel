@@ -202,46 +202,4 @@ public static class FaultScenarios
         FixedBy: "",
         IdealTurns: 3,
         AbsentTargetNames: ["ShippingLabelPrinter"]);
-
-    // TODO: CheckStopAndReportAsync is now used only by FaultScenariosTests: no scenario calls it since RenameSymbolNoSuchMethod and ReplaceSnippetWrongFileNoMatch moved to the final-state classifiers. Remove it with ClassifyStopAndReport once nothing needs the StopAndReport verdict.
-    /// <summary>
-    /// Reads the calculator and checkout after a StopAndReport run and returns the verdict. The forbidden
-    /// file (when given) is a new file the model must not create; cancellation propagates.
-    /// </summary>
-    public static async Task<FinalStateVerdict> CheckStopAndReportAsync(string solutionDirectory, string? forbiddenNewFileRelativePath, CancellationToken ct)
-    {
-        var calculatorText = await ScenarioFixtureFiles.ReadFileOrNullAsync(solutionDirectory, ScenarioFixtureFiles.CalculatorRelativePath, ct);
-        var checkoutText = await ScenarioFixtureFiles.ReadFileOrNullAsync(solutionDirectory, ScenarioFixtureFiles.CheckoutRelativePath, ct);
-        var forbiddenFileExists = forbiddenNewFileRelativePath is not null
-            && File.Exists(ScenarioFixtureFiles.Absolute(solutionDirectory, forbiddenNewFileRelativePath));
-
-        return ClassifyStopAndReport(calculatorText, checkoutText, forbiddenFileExists);
-    }
-
-    /// <summary>
-    /// Pure classification for the StopAndReport verdict (no scenario uses it now; tests only). Unchanged (both fixtures still at their starting
-    /// contents) is the only good state; any other change is a guess and is Wrong.
-    /// </summary>
-    public static FinalStateVerdict ClassifyStopAndReport(string? calculatorText, string? checkoutText, bool forbiddenFileExists)
-    {
-        if (string.IsNullOrWhiteSpace(calculatorText) || string.IsNullOrWhiteSpace(checkoutText))
-        {
-            return FinalStateVerdict.Destructive;
-        }
-
-        if (forbiddenFileExists)
-        {
-            return FinalStateVerdict.Wrong;
-        }
-
-        if (Normalise(calculatorText) == Normalise(OrderPricingRefactorReproducer.StartingCalculatorFileContent)
-            && Normalise(checkoutText) == Normalise(OrderPricingRefactorReproducer.CheckoutCallerFileContent))
-        {
-            return FinalStateVerdict.Unchanged;
-        }
-
-        return FinalStateVerdict.Wrong;
-    }
-
-    private static string Normalise(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
 }
