@@ -1,6 +1,6 @@
 # Plan: Shared text builders report typed facts; Rendering writes their next steps
 
-**Status:** APPROVED 2026-12-14. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
+**Status:** IN PROGRESS 2026-12-15. Group A (Steps 1-6) running; anchors re-checked. The file-not-found, declaration-not-found and snippet builders report typed facts, carried on
 every path, and `RoslynSentinel.Rendering` writes their next steps.
 
 **Part of:** [roadmap: layering and project splits](plan_roadmap_layering_and_project_splits.md), Phase 5, first plan (shared text builders).
@@ -32,7 +32,7 @@ All dated 2026-12-14, owner unless stated. Numbers are the design session's ques
 - Q19: explicit factory, edited by hand. Owner-approved exception to the tool-gap rule.
 - Q21: migration flags written into source (`AsyncBatchEngine.cs:772`, `AsyncifyService.cs:3020,3036`) keep the diagnosis and
   lose the next step; `// TODO:`.
-- Q24: copy facts path by path, one test per path; a typed per-item failure carrier is a follow-up (TODO.md:108).
+- Q24: copy facts path by path, one test per path; a typed per-item failure carrier is a follow-up (TODO.md:79).
 - Q25: this plan goes before the `lineBefore`/`lineAfter` removal (TODO.md:32).
 - Q18: test table below.
 - Implementer defaults (design session and readiness review 1):
@@ -49,6 +49,17 @@ All dated 2026-12-14, owner unless stated. Numbers are the design session's ques
   - `ClassifyUpliftSkipReason` results must not change. No model-eval run. Existing formatter TODOs stay.
 
 - Readiness (plan-design): independent review clean at 754b4f128.
+- 2026-12-15 anchor re-check at 8f88d52ae (owner, implement-plan): no step done, no premise broken; counts hold (72 `DeclarationNotFoundDetail`
+  lines, 5 `Build` callers). Corrections: Step 9 `BatchEditFailure` is now `Common/EditApplication/BatchEditFailure.cs` (with `ToolBatchEditException`,
+  namespace `RoslynSentinel.Common.EditApplication`), not `ToolException.cs :341`. Other exception types stay in `Common.ErrorVocabulary`;
+  `IEngineHint`/`IHasFacts` stay in `Common.EngineHints`. Line anchors drifted: `BasicRefactoringEngine` +20/+26 (Step 34 sites now :511, :783,
+  :1100, :1142, :1299, :1300, :1380, :1522, :1563, :1881; Step 13 `TryResolve` :820, :886), `SyntaxTargetResolver.ComposeFailure` :1100-1122,
+  `WorkspaceFileEditService` +15/+17 (Step 20 `Describe` :2117), `CoreRefactoringService` error site :371, `CodeGenerationEngine` :1064, :1253,
+  `AdvancedStructuralEngine` :811 and :2213, `MsToolAugmentEngine` file-miss :1991, `RefactoringStructuralService` `AddEngineFailures` :174-188.
+  Step 13: the `BasicRefactoringEngine` :820 site is in an `[Obsolete RSDEAD001]` method with no production caller: convert it anyway (cheap), no test.
+  Step 21: `WholeFileWriteService.DeleteFileMissTextAsync` (:210-255) names DeleteFile and Search through `ToolCallHint`: advice outside the
+  builders, left as is, `// TODO:`. Member names are the anchors; re-read before each edit. `Search` failed in the review subagent (classifier hook):
+  the `DeclarationMessage` caller count and `ToolCallHint` uses in `SnippetErrorFormatter` outside :164-169 are unverified.
 
 **Simplest alternative (checklist item 7):** move the next step only on thrown paths and drop it on string-only paths. Rejected
 by the owner (Q9, Q20). Typed per-item errors in batch results would remove the carriers but change the wire.
@@ -100,9 +111,9 @@ new member. The three hint records follow `ThreadSafetyHint`.
 Run mode: Batched - over 40 slices.
 
 - Baseline: 0 test failures at the start commit (record it in the tracker); warnings against `docs/known-build-warnings.*.txt`.
-- Overlap: other sessions share this tree; re-read each anchor before editing (line numbers are from 2026-12-14). Session
-  c16bc2b6 (overnight TODO run) edits `SyntaxTargetResolver`, moves `RoslynFormattingHelper` and `ReplaceNodesResult`, and later
-  `CandidateCallRenderer`, `UsageTargetResolver` and engine files; it asked to be told before implementation starts here. The
+- Overlap: other sessions share this tree; re-read each anchor before editing (line numbers are from 2026-12-14, re-checked 2026-12-15
+  in the Decision section). Session c16bc2b6 (overnight TODO run) has finished (through 5d4a2bfe9). The Search-error-messages session's
+  work is committed (ae1847707, 8f88d52ae); only its test files are dirty (`SearchModeTests.cs`, `SearchRetryProbeTests.cs`): leave them. The
   DRAFT `plan_central_engine_throw_and_lookup_helpers.md` targets the same sites; this plan goes first and that one is redesigned
   later.
 - Tests after group C: the dispatcher runs the whole `Tests`, `Tests.Server`, `Tests.Tools.Basic`, `Tests.Tools.Advanced`,
@@ -184,7 +195,7 @@ All depend on 1a. Each: `Build` 0 errors.
 | 7a | `Engines.Core/Resolution/SyntaxTargetResolver.cs` (`ComposeFailure` :1077-1098), `Engines.Basic/UsageTargetResolver.cs` (:210, :354), `Engines.Basic/SemanticRefactoringEngine.cs` (:74) | copy `Facts` on re-throw | S |
 | 7b | `Engines.Basic/SignatureEditEngine.cs` (:508, :587), `Engines.Basic/SymbolNavigationEngine.cs` (:2662) | copy `Facts` on re-throw | S |
 | 8 | `Services.Basic/FileEdits/WorkspaceFileEditService.cs` (:1611, :1616, :2146, :2224) | copy on re-throw; a `List<IEngineHint>` beside `perEditErrors`, distinct, set on the `ResultError` | S |
-| 9 | `Common/ErrorVocabulary/ToolException.cs` (`BatchEditFailure` :341), `Engines.Basic/DeclarationModifierEngine.cs` (the `ex` catches in the three batches), `Services.Basic/Refactoring/RefactoringStructuralService.cs` (:338, :483, :591) | member on `BatchEditFailure`; `AddEngineFailures` gathers a distinct list onto each `ResultError` | S |
+| 9 | `Common/EditApplication/BatchEditFailure.cs` (`BatchEditFailure`), `Engines.Basic/DeclarationModifierEngine.cs` (the `ex` catches in the three batches), `Services.Basic/Refactoring/RefactoringStructuralService.cs` (:338, :483, :591) | member on `BatchEditFailure`; `AddEngineFailures` gathers a distinct list onto each `ResultError` | S |
 | 10 | `Engines.Basic/MsToolAugmentEngine.cs` (`MsAugmentResult` :22), `Services.Basic/Refactoring/RefactoringExtractionDocsService.cs` (:286), `Tools.Experimental/CodeTransformTools.cs` (:1475) | own `Facts` member; consumers copy it to the `ResultError` | S |
 | 11 | `Engines.Basic/BasicRefactoringEngine.cs` (`ChangeSignatureResult` :56), `Services.Basic/Refactoring/CoreRefactoringService.cs` (:397) | member; service copies it | S |
 | 12 | `Engines.Basic/UsageTargetResolver.cs` (`UsageTarget` :50), `Engines.Basic/SymbolNavigationEngine.cs` (:1753) | in-process `Facts`; attached at the throw | S |
