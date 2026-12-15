@@ -2002,8 +2002,8 @@ public class MsToolAugmentEngine
             // With no solution loaded nothing is searched, so the text states 0 projects.
             var candidates = currentSolution is null ? [] : DocumentLookup.FindFileCandidates(currentSolution, filePath.Absolute);
             var declaring = currentSolution is null ? null : DocumentLookup.FindDeclaringTypeFiles(currentSolution, filePath.Absolute);
-            // TODO: isCallable: no ActiveToolSurface is in scope in the engine, so the text names tools unconditionally
-            throw new ToolNotFoundException(FileNotFoundMessage.Build(filePath.Absolute, candidates, currentSolution?.Projects.Count() ?? 0, null, declaring), MissingTargetKinds.File);
+            var text = FileNotFoundMessage.Compose(filePath.Absolute, candidates, currentSolution?.Projects.Count() ?? 0, DeclaringTypeFile.From(declaring));
+            throw new ToolNotFoundException(text.Message, MissingTargetKinds.File) { Facts = text.Facts };
         }
 
         return await File.ReadAllTextAsync(filePath, cancellationToken);
