@@ -6,6 +6,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Migration;
 using RoslynSentinel.Common.NotFound;
@@ -1000,6 +1001,7 @@ public class AsyncifyService
             Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped),
             BreakerOpen = status.Open,
+            Facts = result.Facts,
         };
     }
 
@@ -1020,6 +1022,7 @@ public class AsyncifyService
         int processed = 0;
         var items = new List<OperationItemRecord>();
         var failures = new List<FailureDetail>();
+        var facts = new List<IEngineHint>();
 
         foreach (var target in input.Targets)
         {
@@ -1183,11 +1186,13 @@ public class AsyncifyService
                         catch (Exception ctEx)
                         {
                             reason = $"{ex.Message}; CT-add fallback failed: {ctEx.Message}";
+                            facts.AddRange((ctEx as IHasFacts)?.Facts ?? []);
                         }
                     }
 
                     if (!handled)
                     {
+                        facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                         items.Add(new OperationItemRecord
                         {
                             FilePath = target.FilePath,
@@ -1239,6 +1244,7 @@ public class AsyncifyService
             Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped: 0),
             BreakerOpen = status.Open,
+            Facts = facts.Distinct().ToList(),
         };
 
         var suggestedUpliftTargets = items
@@ -1269,6 +1275,7 @@ public class AsyncifyService
         int skipped = 0;
         var items = new List<OperationItemRecord>();
         var failures = new List<FailureDetail>();
+        var facts = new List<IEngineHint>();
         int processed = 0;
 
         foreach (var target in input.Targets)
@@ -1344,6 +1351,7 @@ public class AsyncifyService
             catch (Exception ex)
             {
                 var reason = ex.Message;
+                facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 items.Add(new OperationItemRecord { FilePath = target.FilePath, Outcome = ItemRecordOutcome.Failed, Reason = reason });
                 if (failures.Count < 10)
                 {
@@ -1418,6 +1426,7 @@ public class AsyncifyService
             Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped),
             BreakerOpen = status.Open,
+            Facts = facts.Distinct().ToList(),
         };
     }
 
@@ -1626,6 +1635,7 @@ public class AsyncifyService
             Severity = status.Severity,
             Directive = WriteStatusNote(input.DryRun, succeeded) + status.Directive,
             BreakerOpen = status.Open,
+            Facts = result.Facts,
         };
 
         // ── OperationSummary (structured routing) ──────────────────────────────
