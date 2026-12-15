@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Gate-busy errors are typed only as a message - resolved (2026-12-14)
+
+Gate-busy errors are typed only as a message (2026-12-12) - own `BuildGateBusy` code and a typed operation enum, deferred from Phase 4.2 (Q23 B); effort S - [finding W16](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 630d553cd; GateBusyDetailTests, BuildIsolationTests, BuildVerificationNotRunTests
+
+## Basic and Advanced tools build results through ToolCall - resolved (2026-12-14)
+
+Basic and Advanced tools build results through `ToolCall` (2026-12-14) - hand-convert the 29 `return new SentinelCallToolResult<T>` sites in 7 files, keeping error codes and wording; effort M - [proposal](proposals/closed/proposal_tool_layer_envelope_sites.md)
+
+Evidence: 58487401d; the two GetLargeResult page envelopes stay hand-built (reason in the proposal); WireGoldenTests unchanged and green
+
+## Remove the obsolete ISolutionProvider.CurrentSolution - resolved (2026-12-14)
+
+Remove the obsolete `ISolutionProvider.CurrentSolution` (2026-11-30) - make the evidence path at `RecordStages.cs:97` async with `GetSolutionAsync(ReadSource.Committed)`, retarget `PreferenceTests.cs:108` and delete the interface member (owner 2026-12-14); done when a references search on the member finds none, `RecordStages` has no CS0618 suppression and `PreferenceTests` passes; effort M - [plan](plans/closed/plan_pwm_di_role_registration.md)
+
+Evidence: 8479ae66b, ac4004005; PreferenceTests, EditEffectNoteWiringTests, PersistentWorkspaceManagerApiSnapshotTests; references search on the interface member finds none
+
+## Area exception types leave the Common error file - resolved (2026-12-14)
+
+Area exception types leave the Common error file (2026-11-29) - BatchEditFailure, DiffApplyException, ToolBatchEditException move with their area plans (D-Q3); code TODO at ToolException.cs:360; effort S
+
+Evidence: b370cb47e; DiffEngineTests, MemberRefactoringTests, AttributeReplaceRemoveTests, EditPreferenceTests
+
 ## Text edits on a .cs/.csx file outside every loaded project - resolved (2026-12-14)
 
 Text edits on a .cs/.csx file outside every loaded project (2026-11-23) - let `ReplaceSnippet`/`ReplaceRange` edit it and say it was not compile-checked, by removing the exclusion in `NonProjectFile.Classify`; no load-path recording, partial-load and no-solution refusals stay (owner 2026-12-14); done when an orphan `.cs` edit applies with that warning, a failed-project load still refuses and a non-document `.cs` inside a project folder is tested; effort S

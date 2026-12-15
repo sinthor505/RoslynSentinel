@@ -51,6 +51,7 @@ public class CallableToolHintTests
 
     // ---- ActiveToolSurface.IsCallable ----
 
+    // TODO: fails when run alone by filter and passes in the full project run; the tool catalog probably sees only assemblies another test loaded.
     [Test]
     public void IsCallable_UsesTheMcpServerStatusRule_ClassActiveAndNameAllowed()
     {
