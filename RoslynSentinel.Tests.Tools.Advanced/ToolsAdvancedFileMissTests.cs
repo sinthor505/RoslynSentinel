@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 
@@ -78,6 +79,28 @@ public sealed class ToolsAdvancedFileMissTests
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Not.Contain("tell the user"));
         Assert.That(message, Does.Not.Contain("You MUST"));
+    }
+
+    // Step 24 (GenerationService.GenerateHttpClientTool): the miss keeps its typed facts on the error.
+    [Test]
+    public async Task GenerateHttpClient_NoSimilarFileName_KeepsNoSimilarNameFact()
+    {
+        using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
+        var result = await CallAsync(FileMissTool.GenerateHttpClient, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
+    }
+
+    // Step 24 (AdvancedRefactoringService.GetFileNotInSolutionError): the miss keeps its typed facts on the error.
+    [Test]
+    public async Task IntroduceParameterObject_NoSimilarFileName_KeepsNoSimilarNameFact()
+    {
+        using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
+        var result = await CallAsync(FileMissTool.IntroduceParameterObject, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
     private static Task<SentinelCallToolResult<object>> CallAsync(FileMissTool tool, InMemoryWorkspace workspace, string path) => tool switch

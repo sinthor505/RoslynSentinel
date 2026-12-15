@@ -133,4 +133,28 @@ public class ErrorPolicyInspectSymbolRouteTests
         Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
         Assert.That(result.ErrorData?.Message, Does.Contain("Missing.cs"));
     }
+
+    [Test]
+    public async Task InspectSymbol_SnippetNoMatch_KeepsFacts()
+    {
+        // Sixty long lines: the closest window alone exceeds the message budget, so the candidate is shortened and the
+        // typed facts carry CandidateTruncated (same trick as SnippetFactTests.TruncatedCandidate_Fact).
+        var padding = new string('x', 200);
+        var longLines = Enumerable.Range(0, 60).Select(i => $"    var value{i} = Compute(\"{padding}\");").ToArray();
+        var fileLines = (string[])longLines.Clone();
+        fileLines[30] = "    var value30 = Compute(\"changed in the file\");";
+        var snippetLines = (string[])longLines.Clone();
+        snippetLines[10] = "    var value10 = Compute(\"changed in the snippet\");";
+        var path = Path.Combine(_dir, "Long.cs");
+        UseSolutionWithDocuments((path, "public class C\n{\n    public void M()\n    {\n" + string.Join("\n", fileLines) + "\n    }\n}"));
+        StartCall();
+
+        var result = await TestCall.Run(() => _symbols.InspectSymbol(
+            reason: "test error policy snippet miss keeps facts", path, string.Join("\n", snippetLines), InspectSymbolAspect.info));
+
+        Assert.That(result.IsError, Is.True);
+        Assert.That(result.ErrorData, Is.Not.Null);
+        Assert.That(result.ErrorData!.Facts.OfType<RoslynSentinel.Engines.Core.SnippetMatching.SnippetHint>().Select(h => h.Key),
+            Does.Contain(RoslynSentinel.Engines.Core.SnippetMatching.SnippetHintKey.CandidateTruncated));
+    }
 }
