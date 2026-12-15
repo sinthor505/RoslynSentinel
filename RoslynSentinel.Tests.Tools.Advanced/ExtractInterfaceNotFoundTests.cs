@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +11,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
+[Category("MessageTextSubject")]
 public sealed class ExtractInterfaceNotFoundTests
 {
     private static string SourceFixture() => """
@@ -36,7 +38,7 @@ public sealed class ExtractInterfaceNotFoundTests
 
     [Test]
     [Category("AdvancedRefactoringTools")]
-    public async Task ExtractInterface_NoSimilarClassName_NamesOutlineAndNoCandidate()
+    public async Task ExtractInterface_NoSimilarClassName_StatesTheNoCandidateFact()
     {
         var original = SourceFixture();
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
@@ -44,9 +46,9 @@ public sealed class ExtractInterfaceNotFoundTests
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "ShippingLabelPrinter", ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Source.cs"));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("has a similar name"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         Assert.That(message, Does.Contain("does not exist"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
         Assert.That(message, Does.Not.Contain("tell the user"));
@@ -57,14 +59,14 @@ public sealed class ExtractInterfaceNotFoundTests
     // An indexer has no name, so there is no candidate (Did you mean) case for ConvertIndexerToMethod: only the no-indexer text.
     [Test]
     [Category("BasicRefactoringEngine")]
-    public async Task ConvertIndexerToMethod_NoIndexerDeclared_NamesOutlineAndNoTellTheUser()
+    public async Task ConvertIndexerToMethod_NoIndexerDeclared_SaysNoneDeclaredAndNoTellTheUser()
     {
         var original = "public class Plain\r\n{\r\n    public int Value => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace.Manager);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertIndexerToMethodAsync(workspace.PathOf("Source.cs")));
-        Assert.That(ex!.Message, Does.Contain("No indexer is declared"));
-        Assert.That(ex.Message, Does.Contain("GetFileOutline"));
+        DeclarationNotFoundAssert.HasHint(ex!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf("Source.cs"));
+        Assert.That(ex.Message, Does.Contain("No indexer is declared"));
         Assert.That(ex.Message, Does.Not.Contain("tell the user"));
     }
 }

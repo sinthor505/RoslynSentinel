@@ -1,4 +1,5 @@
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tools.Advanced;
 
 namespace RoslynSentinel.Tests.Tools.Advanced;
@@ -13,6 +14,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
 [Category("IntelligenceTools")]
+[Category("MessageTextSubject")]
 public sealed class SymbolNavigationMissAdvancedTests
 {
     private const string FileName = "Calc.cs";
@@ -68,12 +70,19 @@ public sealed class SymbolNavigationMissAdvancedTests
 
     [TestCase("forward")]
     [TestCase("reverse")]
-    public async Task GetCallGraph_NoSimilarMethod_StatesTheNoCandidateFactAndOffersTheOutlineAsync(string direction)
+    public async Task GetCallGraph_NoSimilarMethod_StatesTheNoCandidateFactAsync(string direction)
     {
-        var message = await RunMissAsync((t, w) => t.GetCallGraphTool(reason: "test message", w.PathOf(FileName), AlienName, direction));
+        using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
+        var before = workspace.ReadText(FileName);
+        var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
+        var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf(FileName), AlienName, direction);
+        Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
+        DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
+        var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
-        Assert.That(message, Does.Contain("GetFileOutline"));
         AssertFactsAndOptionsOnly(message);
     }
 
