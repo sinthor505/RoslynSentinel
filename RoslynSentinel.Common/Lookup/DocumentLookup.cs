@@ -115,6 +115,26 @@ public sealed record DocumentLookupResult(
     }
 
     /// <summary>
+    /// Typed-fact twin of <see cref="Describe"/>: the same diagnosis as a <see cref="FileNotFoundText"/>, with the facts that carry the next
+    /// steps. Found gives empty text; ambiguous names no tool and carries no facts; otherwise the text and facts come from
+    /// <see cref="FileNotFoundMessage.Compose"/>.
+    /// </summary>
+    public FileNotFoundText DescribeWithFacts()
+    {
+        if (Status == DocumentLookupStatus.Found)
+        {
+            return new FileNotFoundText(string.Empty, []);
+        }
+
+        if (Status == DocumentLookupStatus.Ambiguous)
+        {
+            return new FileNotFoundText(Describe(), []);
+        }
+
+        return FileNotFoundMessage.Compose(RequestedPath, FileCandidates ?? CandidatePaths.Select(p => new FileCandidate(p, 0, true)).ToList(), SearchedProjectCount, DeclaringTypeFile.From(DeclaringTypeFiles), MovedTo?.NewPath, MovedTo?.ToolName, FolderFileNames);
+    }
+
+    /// <summary>
     /// Builds the structured tool error for a failed lookup: <see cref="ToolErrorCode.NotFound"/> or
     /// <see cref="ToolErrorCode.Ambiguous"/>, with <see cref="Describe"/> as the message. Only call
     /// when <see cref="IsFound"/> is false.

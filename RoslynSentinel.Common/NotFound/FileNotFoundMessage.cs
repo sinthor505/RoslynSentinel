@@ -64,6 +64,7 @@ public static class FileNotFoundMessage
     /// folder the requested path names (<see cref="DocumentLookup.FindFolderFileNames"/>, which the lookup always computes). They are
     /// rendered only in the current-workspace no-candidates text, after the well-formed lead and search facts; every other branch ignores them.
     /// </summary>
+    [Obsolete("Use Compose")]
     public static string Build(
         string requestedPath, IReadOnlyList<FileCandidate> candidates, int searchedProjectCount, Func<string, bool>? isCallable = null,
         IReadOnlyList<(string TypeName, string FilePath)>? declaringTypeFiles = null,
@@ -125,6 +126,127 @@ public static class FileNotFoundMessage
 
         var notFound = intro + "No file in the solution has a similar name. ";
         return notFound + NoMatchFactsAndOptions(requestedPath, isCallable);
+    }
+
+    /// <summary>
+    /// Typed-fact twin of <c>Build</c>: the message states the diagnosis, the facts carry the next steps. Same branch order as
+    /// BuildCore; each message is BuildCore's text without the tool-call sentence, and each branch returns the fact(s) for its situation.
+    /// </summary>
+    // TODO: remove the Build overloads once all callers move to Compose (plan Step 41).
+    public static FileNotFoundText Compose(
+        string requestedPath, IReadOnlyList<FileCandidate> candidates, int searchedProjectCount,
+        IReadOnlyList<DeclaringTypeFile>? declaringTypeFiles = null, string? movedToPath = null, string? movedByTool = null,
+        IReadOnlyList<string>? folderFileNames = null)
+    {
+        var sameNamePaths = candidates.Where(c => c.SameFileName).Select(c => c.Path).ToList();
+        var diskResult = TryDiskBranchWithFacts(requestedPath, sameNamePaths);
+        if (diskResult is not null)
+        {
+            return diskResult;
+        }
+
+        if (movedToPath is not null && movedByTool is not null)
+        {
+            var movedText = $"File '{requestedPath}' was moved to '{movedToPath}' by an earlier {movedByTool} call in this session" +
+                            (movedByTool == "RenameSymbol" ? " (a rename of the type it declares)" : string.Empty) + $". The file is now at '{movedToPath}'.\n  - {movedToPath}";
+            return new FileNotFoundText(movedText, [new FileNotFoundHint(FileNotFoundHintKey.MovedByServer, movedToPath)]);
+        }
+
+        var declaring = DeclaringTypeSentence(declaringTypeFiles);
+        var intro = declaring + $"File '{requestedPath}' was not found in the loaded solution (searched {searchedProjectCount} project(s) by exact path, bare file name and similar file name; path comparison ignores case, so casing is not the cause). ";
+        if (candidates.Count > 0)
+        {
+            var text = intro;
+            if (sameNamePaths.Count > 0)
+            {
+                text += "A file with the same name exists at a different path. ";
+            }
+
+            text += "Did you mean one of these?";
+            foreach (var candidate in candidates)
+            {
+                text += $"\n  - {candidate.Path}";
+            }
+
+            var message = text + "\nRetry with the exact path of the file you meant. " + SpeculativeAdvice.ResolveForFile("If none of these is the file you meant, it does not exist in this solution.");
+            return new FileNotFoundText(message, candidates.Select(c => new FileNotFoundHint(FileNotFoundHintKey.Candidate, c.Path)).ToList());
+        }
+
+        // Current workspace (arm H of plan_error_policy_pointer, Step 11g): the server has validated the call and searched the whole solution, so the text leads with that fact.
+        if (ToolCallContext.Current?.WorkspaceCurrent == true)
+        {
+            return new FileNotFoundText(WorkspaceCurrentNoMatchText(requestedPath, searchedProjectCount, declaring, folderFileNames), []);
+        }
+
+        var notFound = intro + "No file in the solution has a similar name. " + SpeculativeAdvice.ResolveForFile("A file read earlier under this name may since have been renamed or moved.");
+        return new FileNotFoundText(notFound, [new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName)]);
+    }
+
+    // The typed-fact twin of TryDiskBranch: the directory, project/solution and outside-solution branches as a FileNotFoundText with their facts, or null.
+    private static FileNotFoundText? TryDiskBranchWithFacts(string requestedPath, IReadOnlyList<string> sameNamePaths)
+    {
+        if (!IsRooted(requestedPath))
+        {
+            return null;
+        }
+
+        if (SafeDirectoryExists(requestedPath))
+        {
+            return new FileNotFoundText(
+                $"'{requestedPath}' is a directory, not a file. Pass the path of a source file inside it.",
+                [new FileNotFoundHint(FileNotFoundHintKey.IsDirectory)]);
+        }
+
+        if (SafeFileExists(requestedPath))
+        {
+            if (ProjectOrSolutionExtensions.Contains(Path.GetExtension(requestedPath), PathComparison.Comparer))
+            {
+                return new FileNotFoundText(
+                    $"'{requestedPath}' is a project/solution file, not a source document; this tool reads source files (.cs) of the loaded solution.",
+                    []);
+            }
+
+            return OutsideSolutionComposed(requestedPath, sameNamePaths);
+        }
+
+        return null;
+    }
+
+    // The typed-fact twin of OutsideSolutionText: the load-target sentence is replaced by an OutsideSolution fact carrying the target.
+    private static FileNotFoundText OutsideSolutionComposed(string requestedPath, IReadOnlyList<string> sameNamePaths)
+    {
+        var text = $"'{requestedPath}' exists on disk but is outside the loaded solution (it is not part of any loaded project).";
+        var target = FindNearestLoadTarget(requestedPath);
+        if (target is null)
+        {
+            text += " No .sln, .slnx or .csproj was found in its directory or above it, so there is nothing to load for it.";
+        }
+
+        if (sameNamePaths.Count > 0)
+        {
+            text += " A file with the same name exists in the loaded solution; if you meant that one, retry with its exact path:\n" +
+                    string.Join("\n", sameNamePaths.Select(c => $"  - {c}"));
+        }
+
+        return target is null
+            ? new FileNotFoundText(text, [])
+            : new FileNotFoundText(text, [new FileNotFoundHint(FileNotFoundHintKey.OutsideSolution, target)]);
+    }
+
+    private static string DeclaringTypeSentence(IReadOnlyList<DeclaringTypeFile>? declaringTypeFiles)
+    {
+        if (declaringTypeFiles is null || declaringTypeFiles.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var typeName = declaringTypeFiles[0].TypeName;
+        if (declaringTypeFiles.Count == 1)
+        {
+            return $"Type '{typeName}' is declared in {declaringTypeFiles[0].FilePath}. ";
+        }
+
+        return $"Type '{typeName}' is declared in {declaringTypeFiles.Count} files: {string.Join("; ", declaringTypeFiles.Select(d => d.FilePath))}. ";
     }
 
     // The no-candidates text for a current workspace: the well-formed-call fact first, then the declaring-type sentence (when any), then the search facts. The
