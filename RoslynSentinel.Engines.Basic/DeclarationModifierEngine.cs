@@ -322,7 +322,7 @@ public class DeclarationModifierEngine
             }
             catch (ToolException ex)
             {
-                failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}"));
+                failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
             }
         }
 
@@ -459,7 +459,7 @@ public class DeclarationModifierEngine
             }
             catch (ToolException ex)
             {
-                failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}"));
+                failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
             }
         }
 
@@ -516,7 +516,7 @@ public class DeclarationModifierEngine
                 }
                 catch (ToolInvalidArgumentException ex)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}"));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
                     continue;
                 }
             }
@@ -537,7 +537,7 @@ public class DeclarationModifierEngine
                 if (matches.Count > 1)
                 {
                     var ambiguous = BuildAmbiguousAttributeMatch(filePath.ToString(), edit.TargetName, edit.ExistingAttribute, sourceText, matches);
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ambiguous.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ambiguous.Message}"));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ambiguous.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ambiguous.Message}") { Facts = ambiguous.Facts });
                     continue;
                 }
 
@@ -552,7 +552,7 @@ public class DeclarationModifierEngine
                 }
                 catch (ToolInvalidArgumentException ex)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}"));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
                     continue;
                 }
 
@@ -1075,7 +1075,7 @@ public class DeclarationModifierEngine
             }
             catch (ToolException ex)
             {
-                failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TypeName}): {ex.Message}"));
+                failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TypeName}): {ex.Message}") { Facts = ex.Facts });
             }
         }
 
