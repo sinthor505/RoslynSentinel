@@ -5,8 +5,9 @@
 
 .DESCRIPTION
   Input is the *.jsonl transcripts under ~\.claude\projects. A failed MCP call appears as a tool_result whose
-  content is the server's JSON envelope: toolCall.{name,arguments} and errorData.{errorCode,message}, or a
-  top-level errorCode when there is no errorData (see Get-ResponseErrorCode).
+  content is the server's JSON envelope: errorData.{errorCode,message}, or a top-level errorCode when there is
+  no errorData (see Get-ResponseErrorCode). The tool name and arguments come from the tool_use line with the
+  same id; the envelope's toolCall echo is only a fallback.
   For every such failure whose errorCode matches -CodePattern the script records the message and then looks
   at the NEXT tool_use in the same transcript and its result:
 
@@ -98,6 +99,17 @@ function Get-ResultNote($envelope) {
     return ''
 }
 
+# Tool name (mcp prefix stripped) and arguments of the tool_use block with this id on a transcript line; $null if absent.
+function Get-ToolUseCall([string]$line, [string]$id) {
+    if (-not $line) { return $null }
+    try {
+        $obj = $line | ConvertFrom-Json
+        $block = @($obj.message.content) | Where-Object { $_.type -eq 'tool_use' -and $_.id -eq $id } | Select-Object -First 1
+    } catch { return $null }
+    if (-not $block) { return $null }
+    [pscustomobject]@{ name = ([string]$block.name -replace '^mcp__.*__', ''); arguments = $block.input }
+}
+
 function Get-Template([string]$m) {
     $t = $m -replace "'[^']*'", "'<x>'" -replace '"[^"]*"', '"<x>"' -replace '[A-Za-z]:\\[^\s,;)]*', '<path>' -replace '\d+', 'N'
     if ($t.Length -gt 400) { $t = $t.Substring(0, 400) }
@@ -111,8 +123,10 @@ if ($useTranscripts) { Write-Host "Scanning $($files.Count) transcript file(s)..
 foreach ($f in $files) {
     $pending = [System.Collections.Generic.List[object]]::new()   # failures awaiting their next tool_use
     $awaiting = @{}                                               # next tool_use id -> failures
+    $useLines = @{}                                               # tool_use id -> the transcript line holding it
     foreach ($line in [System.IO.File]::ReadLines($f.FullName)) {
         if ($line.Contains('"type":"tool_use"')) {
+            foreach ($um in $useRx.Matches($line)) { $useLines[$um.Groups['id'].Value] = $line }
             $u = $useRx.Match($line)
             if ($u.Success -and $pending.Count -gt 0) {
                 $name = $u.Groups['n'].Value -replace '^mcp__.*__', ''
@@ -143,8 +157,11 @@ foreach ($f in $files) {
             if ($env -isnot [string]) { $env = ($env | ForEach-Object { $_.text }) -join '' }
             $e = ConvertFrom-WireShape ($env | ConvertFrom-Json)
         } catch { continue }
-        # TODO: requires the toolCall echo, which current transcripts rarely carry, so the report finds no failures
-        if (-not $e.toolCall) { continue }
+        # Name and arguments come from the transcript's tool_use line (matched by tool_use_id); the toolCall echo
+        # inside the result is only a fallback because current transcripts rarely carry it.
+        $call = if ($idm.Success) { Get-ToolUseCall $useLines[$idm.Groups['id'].Value] $idm.Groups['id'].Value } else { $null }
+        if (-not $call -and $e.toolCall) { $call = [pscustomobject]@{ name = [string]$e.toolCall.name; arguments = $e.toolCall.arguments } }
+        if (-not $call) { continue }
         $code = [string](Get-ResponseErrorCode $e)
         if ($e.errorData -or $code) {
             if (-not $AllErrors -and $code -notmatch $CodePattern) { continue }
@@ -156,9 +173,9 @@ foreach ($f in $files) {
             if ($e.isError -or -not $zeroRx.IsMatch($msg)) { continue }
             $code = 'ZeroResult'
         }
-        $tool = [string]$e.toolCall.name
+        $tool = [string]$call.name
         if ($Tool -and $tool -ine $Tool) { continue }
-        $args0 = $e.toolCall.arguments
+        $args0 = $call.arguments
         $mode = if ($args0.PSObject.Properties['mode']) { [string]$args0.mode } elseif ($args0.PSObject.Properties['operation']) { [string]$args0.operation } else { '' }
         $row = [pscustomobject]@{
             Tool = $tool; Mode = $mode; Code = $code
