@@ -19,17 +19,17 @@ public sealed class BuildGate
 
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private readonly Lock _holderLock = new();
-    private string? _holderOperation;
+    private BuildGateOperation? _holderOperation;
     private DateTime? _holderStartedUtc;
 
     /// <summary>Waits up to <paramref name="maxWait"/> for the gate. Throws <see cref="BuildGateBusyException"/>
     /// on timeout and <see cref="OperationCanceledException"/> when <paramref name="cancellationToken"/> fires
     /// (nothing is held in either case).</summary>
-    public async Task<BuildGateLease> AcquireAsync(string operationName, TimeSpan maxWait, CancellationToken cancellationToken = default)
+    public async Task<BuildGateLease> AcquireAsync(BuildGateOperation requestedOperation, TimeSpan maxWait, CancellationToken cancellationToken = default)
     {
         if (!await _semaphore.WaitAsync(maxWait, cancellationToken))
         {
-            string? operation;
+            BuildGateOperation? operation;
             DateTime? startedUtc;
             lock (_holderLock)
             {
@@ -37,22 +37,28 @@ public sealed class BuildGate
                 startedUtc = _holderStartedUtc;
             }
 
-            throw new BuildGateBusyException(operation, startedUtc, operationName);
+            throw new BuildGateBusyException(operation, startedUtc, requestedOperation);
         }
 
         lock (_holderLock)
         {
-            _holderOperation = operationName;
+            _holderOperation = requestedOperation;
             _holderStartedUtc = DateTime.UtcNow;
         }
 
         return new BuildGateLease(this);
     }
 
-    /// <summary>The message shared by the timeout exception and the engines' not-run results.</summary>
-    public static string DescribeBusy(string? inFlightOperation, DateTime? inFlightStartedUtc)
+    /// <summary>The message of <see cref="BuildGateBusyException"/>.</summary>
+    public static string DescribeBusy(BuildGateOperation? inFlightOperation, DateTime? inFlightStartedUtc)
     {
-        var what = string.IsNullOrEmpty(inFlightOperation) ? "build or test run" : inFlightOperation;
+        var what = inFlightOperation switch
+        {
+            BuildGateOperation.FullBuild => "Build (fullBuild)",
+            BuildGateOperation.FullBuildThrowaway => "Build (fullBuildThrowaway)",
+            BuildGateOperation.RunTest => "RunTest",
+            _ => "build or test run",
+        };
         var since = inFlightStartedUtc is { } started ? $" started {started:yyyy-MM-dd HH:mm:ss} UTC" : string.Empty;
         return $"Another {what}{since} is still running in this server; retry when it finishes.";
     }

@@ -240,16 +240,7 @@ public class TestRunEngine
         // The gate is taken once for the whole run (not per project); RunOneProjectAsync never acquires it,
         // so there is no nested acquisition. No competing-build probe: the run writes only its own
         // instance directory, and in-server runs are serialised by the gate.
-        BuildGateLease gateLease;
-        try
-        {
-            gateLease = await BuildGate.Shared.AcquireAsync("RunTest", BuildGate.DefaultMaxWait, cancellationToken);
-        }
-        catch (BuildGateBusyException busy)
-        {
-            // TODO: gate-busy still re-wrapped by hand; consider an own BuildGateBusy error code and a typed operation enum (INBOX 2026-12-09 09:10)
-            throw new TestRunNotRunException(busy.Message, [GateBusyDetail.From(busy)]);
-        }
+        var gateLease = await BuildGate.Shared.AcquireAsync(BuildGateOperation.RunTest, BuildGate.DefaultMaxWait, cancellationToken);
 
         // The run folder belongs to the loaded solution root, also for a worktree run.
         var solutionRoot = _workspaceManager.GetSolutionRoot();

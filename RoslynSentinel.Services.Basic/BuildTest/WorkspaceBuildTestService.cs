@@ -260,7 +260,7 @@ public class WorkspaceBuildTestService
         }
     }
 
-    // A verification build that did not run (BuildNotRunException: competing build, build gate busy, no project path)
+    // A verification build that did not run (BuildNotRunException: competing build, no project path; BuildGateBusyException)
     // yields no BuildResult and one Caution finding naming the cause. Any other exception, including other ToolExceptions
     // and OperationCanceledException, propagates to the caller's outer catch.
     internal static async Task<(BuildResult? Result, OtherDataItem? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
@@ -269,7 +269,7 @@ public class WorkspaceBuildTestService
         {
             return (await run(), null);
         }
-        catch (BuildNotRunException ex)
+        catch (ToolException ex) when (ex is BuildNotRunException or BuildGateBusyException)
         {
             return (null, new OtherDataItem(
                 "BuildVerification",

@@ -4,8 +4,8 @@ using RoslynSentinel.Common.ErrorVocabulary;
 namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
-/// The build did not run: no projects in the solution, worktree mapping failed, build gate busy, or a competing
-/// build. A build that ran and failed is a BuildResult with BuildOutcome.Failed, not this exception.
+/// The build did not run: no projects in the solution, worktree mapping failed, or a competing build (a busy
+/// build gate is <see cref="BuildGateBusyException"/>). A build that ran and failed is a BuildResult with BuildOutcome.Failed, not this exception.
 /// Maps to <see cref="ToolErrorCode.BuildNotRun"/>.
 /// </summary>
 public sealed class BuildNotRunException : ToolException

@@ -82,6 +82,8 @@ public static class ToolErrorCode
     public const string InvalidArgument = "InvalidArgument";
     /// <summary>The build did not start; <see cref="BuildFailed"/> means the build ran and failed.</summary>
     public const string BuildNotRun = "BuildNotRun";
+    /// <summary>The build or test run did not start: another one held this server's build gate for the whole bounded wait.</summary>
+    public const string BuildGateBusy = "BuildGateBusy";
     public const string BuildFailed = "BuildFailed";
     /// <summary>The test run did not start; <see cref="TestRunFailed"/> means the run completed with failures (engine-level view).</summary>
     public const string TestRunNotRun = "TestRunNotRun";

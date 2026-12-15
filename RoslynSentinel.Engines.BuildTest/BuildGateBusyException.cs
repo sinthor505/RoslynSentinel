@@ -1,10 +1,18 @@
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
+
 namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>Thrown by <see cref="BuildGate.AcquireAsync"/> when the bounded wait elapsed while another
-/// build or test run held the gate. The message names the in-flight operation and its start time (UTC).</summary>
-public sealed class BuildGateBusyException : Exception
+/// build or test run held the gate. The message names the in-flight operation and its start time (UTC).
+/// Maps to <see cref="ToolErrorCode.BuildGateBusy"/>.</summary>
+public sealed class BuildGateBusyException : ToolException
 {
-    public BuildGateBusyException(string? inFlightOperation, DateTime? inFlightStartedUtc, string requestedOperation)
+    public override string ErrorCode => ToolErrorCode.BuildGateBusy;
+
+    public override IReadOnlyList<object>? StructuredDetail => [GateBusyDetail.From(this)];
+
+    public BuildGateBusyException(BuildGateOperation? inFlightOperation, DateTime? inFlightStartedUtc, BuildGateOperation requestedOperation)
         : base(BuildGate.DescribeBusy(inFlightOperation, inFlightStartedUtc))
     {
         InFlightOperation = inFlightOperation;
@@ -13,7 +21,7 @@ public sealed class BuildGateBusyException : Exception
     }
 
     /// <summary>The operation holding the gate, or null when it was released between the timeout and the read.</summary>
-    public string? InFlightOperation
+    public BuildGateOperation? InFlightOperation
     {
         get;
     }
@@ -25,7 +33,7 @@ public sealed class BuildGateBusyException : Exception
     }
 
     /// <summary>The operation that gave up waiting.</summary>
-    public string RequestedOperation
+    public BuildGateOperation RequestedOperation
     {
         get;
     }

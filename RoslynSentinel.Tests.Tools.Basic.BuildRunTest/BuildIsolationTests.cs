@@ -2,6 +2,7 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.BuildTest;
@@ -274,9 +275,9 @@ public class BuildIsolationTests
     public async Task BuildGate_SecondAcquireWaitsUntilFirstLeaseIsDisposedAsync()
     {
         var gate = new BuildGate();
-        var first = await gate.AcquireAsync("Build (fullBuild)", TimeSpan.FromSeconds(5));
+        var first = await gate.AcquireAsync(BuildGateOperation.FullBuild, TimeSpan.FromSeconds(5));
 
-        var secondTask = gate.AcquireAsync("RunTest", TimeSpan.FromSeconds(30));
+        var secondTask = gate.AcquireAsync(BuildGateOperation.RunTest, TimeSpan.FromSeconds(30));
         await Task.Delay(200);
         Assert.That(secondTask.IsCompleted, Is.False, "the second operation must wait while the first holds the gate");
 
@@ -291,32 +292,32 @@ public class BuildIsolationTests
     {
         var gate = new BuildGate();
         var before = DateTime.UtcNow;
-        using var held = await gate.AcquireAsync("Build (fullBuild)", TimeSpan.FromSeconds(5));
+        using var held = await gate.AcquireAsync(BuildGateOperation.FullBuild, TimeSpan.FromSeconds(5));
         var after = DateTime.UtcNow;
 
-        var busy = await Assert.ThrowsAsync<BuildGateBusyException>(async () => await gate.AcquireAsync("RunTest", TimeSpan.FromMilliseconds(100)));
+        var busy = await Assert.ThrowsAsync<BuildGateBusyException>(async () => await gate.AcquireAsync(BuildGateOperation.RunTest, TimeSpan.FromMilliseconds(100)));
 
-        Assert.That(busy!.InFlightOperation, Is.EqualTo("Build (fullBuild)"));
-        Assert.That(busy.RequestedOperation, Is.EqualTo("RunTest"));
+        Assert.That(busy!.ErrorCode, Is.EqualTo(ToolErrorCode.BuildGateBusy));
+        Assert.That(busy.Category, Is.EqualTo(ResultStatus.Failed));
+        Assert.That(busy.StructuredDetail, Is.EqualTo(new object[] { GateBusyDetail.From(busy) }));
+        Assert.That(busy.InFlightOperation, Is.EqualTo(BuildGateOperation.FullBuild));
+        Assert.That(busy.RequestedOperation, Is.EqualTo(BuildGateOperation.RunTest));
         Assert.That(busy.InFlightStartedUtc, Is.InRange(before, after));
-        Assert.That(busy.Message, Does.StartWith("Another Build (fullBuild) started "));
-        Assert.That(busy.Message, Does.Contain(busy.InFlightStartedUtc!.Value.ToString("yyyy-MM-dd HH:mm:ss") + " UTC"));
-        Assert.That(busy.Message, Does.EndWith("is still running in this server; retry when it finishes."));
     }
 
     [Test]
     public async Task BuildGate_CancelledWaitHoldsNothingAndTheGateStaysUsableAsync()
     {
         var gate = new BuildGate();
-        var first = await gate.AcquireAsync("Build (fullBuild)", TimeSpan.FromSeconds(5));
+        var first = await gate.AcquireAsync(BuildGateOperation.FullBuild, TimeSpan.FromSeconds(5));
         using var cancellation = new CancellationTokenSource();
-        var cancelled = gate.AcquireAsync("RunTest", TimeSpan.FromSeconds(30), cancellation.Token);
+        var cancelled = gate.AcquireAsync(BuildGateOperation.RunTest, TimeSpan.FromSeconds(30), cancellation.Token);
 
         await cancellation.CancelAsync();
         await Assert.CatchAsync<OperationCanceledException>(async () => await cancelled);
 
         first.Dispose();
-        using var next = await gate.AcquireAsync("Build (fullBuildThrowaway)", TimeSpan.FromSeconds(5));
+        using var next = await gate.AcquireAsync(BuildGateOperation.FullBuildThrowaway, TimeSpan.FromSeconds(5));
         Assert.That(next, Is.Not.Null);
     }
 
@@ -324,13 +325,13 @@ public class BuildIsolationTests
     public async Task BuildGate_DisposingALeaseTwiceDoesNotReleaseTheNextHoldersGateAsync()
     {
         var gate = new BuildGate();
-        var first = await gate.AcquireAsync("Build (fullBuild)", TimeSpan.FromSeconds(5));
+        var first = await gate.AcquireAsync(BuildGateOperation.FullBuild, TimeSpan.FromSeconds(5));
         first.Dispose();
-        using var second = await gate.AcquireAsync("RunTest", TimeSpan.FromSeconds(5));
+        using var second = await gate.AcquireAsync(BuildGateOperation.RunTest, TimeSpan.FromSeconds(5));
 
         first.Dispose();
 
-        await Assert.ThrowsAsync<BuildGateBusyException>(async () => await gate.AcquireAsync("Build (fullBuild)", TimeSpan.FromMilliseconds(100)));
+        await Assert.ThrowsAsync<BuildGateBusyException>(async () => await gate.AcquireAsync(BuildGateOperation.FullBuild, TimeSpan.FromMilliseconds(100)));
     }
 
     [Test]

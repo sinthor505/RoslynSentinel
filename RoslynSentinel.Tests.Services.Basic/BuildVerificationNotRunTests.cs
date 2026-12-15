@@ -42,6 +42,18 @@ public class BuildVerificationNotRunTests
     }
 
     [Test]
+    public async Task RunVerificationBuildAsync_BuildGateBusy_ReturnsNullResultAndFinding()
+    {
+        var busy = new BuildGateBusyException(BuildGateOperation.RunTest, null, BuildGateOperation.FullBuildThrowaway);
+
+        var (result, finding) = await WorkspaceBuildTestService.RunVerificationBuildAsync(
+            () => Task.FromException<BuildResult>(busy));
+
+        Assert.That(result, Is.Null);
+        Assert.That(finding!.Severity, Is.EqualTo(FindingSeverity.Caution));
+    }
+
+    [Test]
     public async Task RunVerificationBuildAsync_OtherToolException_Propagates()
     {
         await Assert.ThrowsAsync<ToolInvalidArgumentException>(

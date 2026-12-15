@@ -297,19 +297,9 @@ public class BuildEngine
             scopedProjectFilePaths = scopedProjects.Select(p => p.FilePath).OfType<string>().ToList();
         }
 
-        BuildGateLease gateLease;
-        try
-        {
-            gateLease = await BuildGate.Shared.AcquireAsync($"Build ({usedLevel})", BuildGate.DefaultMaxWait, cancellationToken);
-        }
-        catch (BuildGateBusyException busy)
-        {
-            // TODO: gate-busy still re-wrapped by hand; consider an own BuildGateBusy error code and a typed operation enum (INBOX 2026-12-09 09:10)
-            throw new BuildNotRunException(busy.Message, [GateBusyDetail.From(busy)]);
-        }
-
         // Held until the method returns (every path below, including cancellation and the timeout kill).
-        using var gate = gateLease;
+        var gateOperation = throwaway ? BuildGateOperation.FullBuildThrowaway : BuildGateOperation.FullBuild;
+        using var gate = await BuildGate.Shared.AcquireAsync(gateOperation, BuildGate.DefaultMaxWait, cancellationToken);
 
         if (!throwaway)
         {
