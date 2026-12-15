@@ -8,6 +8,30 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Text edits on a .cs/.csx file outside every loaded project - resolved (2026-12-14)
+
+Text edits on a .cs/.csx file outside every loaded project (2026-11-23) - let `ReplaceSnippet`/`ReplaceRange` edit it and say it was not compile-checked, by removing the exclusion in `NonProjectFile.Classify`; no load-path recording, partial-load and no-solution refusals stay (owner 2026-12-14); done when an orphan `.cs` edit applies with that warning, a failed-project load still refuses and a non-document `.cs` inside a project folder is tested; effort S
+
+Evidence: b8a5ac313; ReplaceSnippetNonProjectFileTests (orphan edit warns, failed-project load refuses, excluded .cs in a project folder refuses); leftover in INBOX.md and NonProjectFile.Classify TODO
+
+## Git line-range stage takes more than the range - resolved (2026-12-14)
+
+Git line-range stage takes more than the range (2026-12-14) - a replace hunk stages all removed lines, so another session's lines can be deleted by the commit; reproduce first; effort S - [finding W2](findings/finding_inbox_triage_2026-12-14.md)
+
+Evidence: b79639d5a; reproduced by the existing test that pinned 2 removed, 1 added; a cut removing more than it adds is now refused
+
+## ChangeNamespace can write a broken build - resolved (2026-12-14)
+
+ChangeNamespace can write a broken build (2026-12-12) - linked-file `using static` not rewritten; folder mode adds namespaces to files that had none; effort M - [finding W6](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: cb26dcd1c; ChangeNamespaceEngineTests repro tests failed before the fix (3 of 3) and pass after; 8985bb3f had not covered the linked-file case
+
+## Writes keyed by the wire path instead of WriteTargetResolver - resolved (2026-12-14)
+
+Writes keyed by the wire path instead of `WriteTargetResolver` (2026-12-12) - SortAndDeduplicateUsings and four generator/comment tools can create a second file; effort S - [finding W3](findings/finding_inbox_triage_2026-12-12.md)
+
+Evidence: 4ab6162b4; fast suites of the covering test projects 0 failures at b8a5ac313
+
 ## Candidate rows, retry calls and usage search - resolved (2026-12-14)
 
 Candidate rows, retry calls and usage search (2026-12-12) - retry calls echo large arguments per row, some valid targets are refused, facts only in message text; measured 2026-12-14: echoed row values median 26 chars (max 712), no refusal near the offload threshold, so a placeholder cap on large echoed values is cheap insurance, not urgent; effort M - [finding W12](findings/finding_inbox_triage_2026-12-12.md), [measurement](findings/finding_ambiguous_refusals_in_practice_and_widening_coverage.md)
