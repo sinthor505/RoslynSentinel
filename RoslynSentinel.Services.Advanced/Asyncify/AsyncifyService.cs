@@ -2038,6 +2038,7 @@ public class AsyncifyService
     {
         public readonly List<OperationItemRecord> Items = new();
         public readonly List<FailureDetail> Failures = new();
+        public readonly List<IEngineHint> Facts = new();
         public int Succeeded, Failed, Skipped;
 
         // Per-phase shadow counters -> assembled into PhaseBreakdown at the end of AsyncifyCore.
@@ -2160,6 +2161,7 @@ public class AsyncifyService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "AsyncifyCore Phase 0: HandlerExtractCandidate discovery failed - skipping");
+            state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
             extractCandidates = new List<MigrationCandidateFinding>();
         }
 
@@ -2204,6 +2206,7 @@ public class AsyncifyService
 
                 if (extractResult.IsError)
                 {
+                    state.Facts.AddRange(extractResult.Facts);
                     var reason = extractResult.Error ?? "extraction returned no error message";
                     state.Items.Add(new OperationItemRecord
                     {
@@ -2264,6 +2267,7 @@ public class AsyncifyService
             {
                 _logger.LogWarning(ex,
                     "AsyncifyCore Phase 0: extraction failed for '{Method}'", candidate.MethodName);
+                state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 state.Items.Add(new OperationItemRecord
                 {
                     FilePath = candidate.FilePath,
@@ -2539,6 +2543,7 @@ public class AsyncifyService
             progress: progress,
             cancellationToken: state.InnerToken);
 
+        state.Facts.AddRange(bridgeResult.Skipped.SelectMany(s => s.Facts));
         state.BridgeMinScore = bridgeResult.MinCandidateScore;
         state.BridgeStopReason = bridgeResult.StopReason;
         state.BridgeSkippedCount = bridgeResult.Skipped.Count;
@@ -2672,6 +2677,7 @@ public class AsyncifyService
                     },
                     progress: progress, cancellationToken: state.InnerToken);
 
+            state.Facts.AddRange(upliftResult.Facts);
             foreach (var pm in upliftResult.PerMethod)
             {
                 foreach (var u in pm.Result.Uplifted)
@@ -2759,6 +2765,7 @@ public class AsyncifyService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "AsyncifyCore Phase 3a: HandlerToAsyncCandidate discovery failed - skipping");
+            state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
             handlerToAsyncCandidates = new List<MigrationCandidateFinding>();
         }
 
@@ -2828,6 +2835,7 @@ public class AsyncifyService
             {
                 _logger.LogWarning(ex,
                     "AsyncifyCore Phase 3a: bridge conversion failed for '{Method}'", candidate.MethodName);
+                state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 items.Add(new OperationItemRecord
                 {
                     FilePath = candidate.FilePath,
@@ -2875,6 +2883,7 @@ public class AsyncifyService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "AsyncifyCore Phase 3b: candidate discovery failed - skipping handler phase");
+            state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
             handlerCandidates = new List<MigrationCandidateFinding>();
         }
 
@@ -2984,6 +2993,7 @@ public class AsyncifyService
                         cleanupNote ??= CleanupFailureNote(cleanupApply2);
                     }
 
+                    // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
                     var neeReviewResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
                         handler.FilePath, handler.MethodName, "NeedsManualReview",
                         score: 0,
@@ -3010,6 +3020,7 @@ public class AsyncifyService
             {
                 _logger.LogWarning(ex,
                     "AsyncifyCore Phase 3b: handler conversion failed for '{Method}'", handler.MethodName);
+                state.Facts.AddRange((ex as IHasFacts)?.Facts ?? []);
 
                 try
                 {
@@ -3024,6 +3035,7 @@ public class AsyncifyService
                         cleanupNote ??= CleanupFailureNote(cleanupApply4);
                     }
 
+                    // TODO: migration flags written into source keep the diagnosis and lose the next step (plan_shared_text_builders_typed_facts Q21)
                     var flagResult = await _asyncOptimizationEngine.FlagMigrationCandidateAsync(
                         handler.FilePath, handler.MethodName, "NeedsManualReview",
                         score: 0,
@@ -3096,6 +3108,8 @@ public class AsyncifyService
                 FlagFailures = false,
             },
             progress: progress, cancellationToken: state.InnerToken);
+
+        state.Facts.AddRange(ctResult.Facts);
 
         foreach (var a in ctResult.Applied)
         {
@@ -3210,6 +3224,7 @@ public class AsyncifyService
             Directive = directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(state.Succeeded, state.Failed, state.Skipped),
             BreakerOpen = status2.Open,
+            Facts = state.Facts.Distinct().ToList(),
             MinCandidateScore = state.BridgeMinScore,
             Suggestions = AsyncMigrationDiagnostic.Analyse(state.Succeeded, state.Failed, changeId, state.Items),
             PhaseBreakdown = new AsyncifyPhaseBreakdown
@@ -3263,6 +3278,7 @@ public class AsyncifyService
         int processed = 0;
         var items = new List<OperationItemRecord>();
         var failures = new List<FailureDetail>();
+        var facts = new List<IEngineHint>();
 
         foreach (var candidate in toProcess)
         {
@@ -3341,6 +3357,7 @@ public class AsyncifyService
             catch (Exception ex)
             {
                 var reason = ex.Message;
+                facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 items.Add(new OperationItemRecord
                 {
                     FilePath = filePath,
@@ -3388,6 +3405,7 @@ public class AsyncifyService
             Directive = WriteStatusNote(dryRun, succeeded) + status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, overLimit),
             BreakerOpen = status.Open,
+            Facts = facts.Distinct().ToList(),
         };
     }
 
@@ -3407,6 +3425,7 @@ public class AsyncifyService
         int failed = 0;
         var items = new List<OperationItemRecord>();
         var failures = new List<FailureDetail>();
+        var facts = new List<IEngineHint>();
 
         foreach (var target in targets)
         {
@@ -3472,6 +3491,7 @@ public class AsyncifyService
             catch (Exception ex)
             {
                 var reason = $"{ex.GetType().Name}: {ex.Message}";
+                facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 items.Add(new OperationItemRecord
                 {
                     FilePath = target.FilePath,
@@ -3498,6 +3518,7 @@ public class AsyncifyService
 
             if (extractResult.IsError)
             {
+                facts.AddRange(extractResult.Facts);
                 var reason = extractResult.Error ?? "ExtractConstantSafeAsync returned failure with no message";
                 items.Add(new OperationItemRecord
                 {
@@ -3569,6 +3590,7 @@ public class AsyncifyService
             }
             catch (Exception ex)
             {
+                facts.AddRange((ex as IHasFacts)?.Facts ?? []);
                 var reason = ToolErrorMapper.ToErrorMessage(ex, _workspaceManager, "ExtractEventHandlers apply");
                 items.Add(new OperationItemRecord
                 {
@@ -3617,6 +3639,7 @@ public class AsyncifyService
             Directive = WriteStatusNote(dryRun, succeeded) + status.Directive,
             DirectiveKind = BatchResultSummary.DeriveDirectiveKind(succeeded, failed, skipped: 0),
             BreakerOpen = status.Open,
+            Facts = facts.Distinct().ToList(),
         };
     }
 
