@@ -25,7 +25,7 @@ commits are in each phase under "Steps".
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
-| Phase 5: shared text builders, engine areas by tier | open; first plan (shared text builders, [plan](plan_shared_text_builders_typed_facts.md)) APPROVED 2026-12-14, not started | M (several plans) |
+| Phase 5: shared text builders, engine areas by tier | open; first plan (shared text builders, [plan](plan_shared_text_builders_typed_facts.md)) IN PROGRESS 2026-12-15, Steps 1-6 (group A) done, groups B-D open | M (several plans) |
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
