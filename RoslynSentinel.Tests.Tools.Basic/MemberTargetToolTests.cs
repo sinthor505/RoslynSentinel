@@ -137,6 +137,11 @@ public sealed class MemberTargetToolTests
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        // The typed detail of a snippet miss: one SnippetFailureDetail with the NoMatch outcome, and no ambiguity candidates.
+        Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
+        var snippetDetail = result.ErrorData.StructuredDetail!.OfType<RoslynSentinel.Common.Snippets.SnippetFailureDetail>().Single();
+        Assert.That(snippetDetail.Outcome, Is.EqualTo("NoMatch"));
+        Assert.That(result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>(), Is.Empty);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(SingleTargetWithNeighbour));
     }
 

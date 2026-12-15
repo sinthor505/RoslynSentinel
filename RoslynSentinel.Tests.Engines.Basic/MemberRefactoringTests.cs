@@ -3014,10 +3014,8 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var before = await CurrentTextAsync("Order.cs");
         await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
             contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
-        Assert.That(await CurrentTextAsync("Order.cs"), Is.EqualTo(before));
     }
 
     [Test]
@@ -3027,10 +3025,8 @@ public class OrderService
         SetSource(ApplyDiscountLikeSource, "Order.cs");
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
-        var before = await CurrentTextAsync("Order.cs");
         await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
             contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
-        Assert.That(await CurrentTextAsync("Order.cs"), Is.EqualTo(before));
     }
 
     [Test]

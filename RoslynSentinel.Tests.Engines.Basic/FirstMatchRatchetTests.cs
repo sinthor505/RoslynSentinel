@@ -326,17 +326,19 @@ public class FirstMatchRatchetTests
     [TestCase("var r = type.GetMembers(name)[0];")]
     [TestCase("var r = info.CandidateSymbols.ElementAt(0);")]
     [TestCase("var r = PreferNonInterfaceMember(list);")]
+    [TestCase("var r = info.CandidateSymbols.Where(n => n.IsAbstract).ElementAt(0);")]
     public void FindSymbolPicks_CountsAPick(string code)
     {
         Assert.That(FindSymbolPicks(ParseSnippet(code)).Count(), Is.EqualTo(1));
     }
 
-    [TestCase("var r = node.Ancestors().OfType<ClassDeclarationSyntax>().First();")]
-    [TestCase("var r = node.Parent.DescendantNodes().First();")]
-    [TestCase("var r = symbols[i].Locations.First();")]
-    [TestCase("var r = root.DescendantNodes().Where(n => n.SpanStart > position).First();")]
-    [TestCase("var r = candidates.ElementAt(1);")]
-    [TestCase("var r = lines.First();")]
+    // Each case has a counted twin above with the same pick shape (ElementAt(0) or [0] over a candidate set);
+    // only the ordered chain, the position-reading lambda, the index or the receiver differs.
+    [TestCase("var r = info.CandidateSymbols.Ancestors().ElementAt(0);")]
+    [TestCase("var r = info.CandidateSymbols.Parent[0];")]
+    [TestCase("var r = info.CandidateSymbols.Where(n => n.SpanStart > position).ElementAt(0);")]
+    [TestCase("var r = info.CandidateSymbols.ElementAt(1);")]
+    [TestCase("var r = lines[0];")]
     public void FindSymbolPicks_IgnoresOrderedChainsAndOtherSets(string code)
     {
         Assert.That(FindSymbolPicks(ParseSnippet(code)).ToList(), Is.Empty);

@@ -259,10 +259,9 @@ public class ZeroHitSearchHintToolTests
         Assert.That(notes[0].Severity, Is.EqualTo(FindingSeverity.Info));
     }
 
-    // TODO: the test name cites NullTotalRecords, a removed envelope field; rename to describe the zero-summary case.
     [Test]
     [CancelAfter(30000)]
-    public async Task AddZeroHitEvidence_ReferencesMode_NullTotalRecordsZeroReferences_ForeignBlob_AddsInfoFinding()
+    public async Task AddZeroHitEvidence_ReferencesMode_ZeroSummary_ForeignBlob_AddsInfoFinding()
     {
         var file = FileIn("A.cs");
         File.WriteAllText(file, Original);
