@@ -132,11 +132,13 @@ public class WorkspaceReadNavigationService
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile
     // call, says plainly when no loaded file has a similar name, and offers to report the file as
     // non-existent. Searching by file name turns most wrong-path retries into a one-shot redirect.
+    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
     internal static ResultError BuildFileNotFoundError(Solution solution, string normalizedPath, Func<string, bool>? isCallable = null)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
-        return new(ToolErrorCode.FileNotFound, FileNotFoundMessage.Build(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), isCallable, DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath)));
+        var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
+        return new ResultError(ToolErrorCode.FileNotFound, text.Message) { Facts = text.Facts };
     }
 
     /// <summary>

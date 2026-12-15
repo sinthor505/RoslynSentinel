@@ -150,7 +150,8 @@ public class WholeFileWriteService
 
             if (status == NonProjectFileStatus.OutsideSolutionRoot)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, FileNotFoundMessage.Build((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0, _activeToolSurface is null ? null : (Func<string, bool>)_activeToolSurface.IsCallable)));
+                var notFound = FileNotFoundMessage.Compose((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0);
+                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, notFound.Message) { Facts = notFound.Facts });
             }
 
             await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
@@ -208,6 +209,7 @@ public class WholeFileWriteService
         }
     }
 
+    // TODO: names DeleteFile and Search itself; move these next steps to Rendering hints (plan_shared_text_builders_typed_facts Step 21, advice outside the builders).
     // Facts and options for a DeleteFile target that is not a file on disk: what was checked, similar files that do exist (loaded
     // solution only, each with a prefilled DeleteFile retry) or the no-similar-name fact, and Search as an option when it is callable.
     private async Task<string> DeleteFileMissTextAsync(FilePathWrapper filePathResolved, string wirePath, CancellationToken cancellationToken)
