@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Move RoslynFormattingHelper and ReplaceNodesResult to Engines.Basic - resolved (2026-12-14)
+
+Move `RoslynFormattingHelper` and `ReplaceNodesResult` to `Engines.Basic` (2026-12-13) - a Phase 6 slice with a new namespace and callers' usings updated (owner 2026-12-14); done when `Build` has 0 errors and no new CS1574, neither file is under `Common/` and the Common namespace ratchet tests pass; effort M - [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
+Evidence: beaaa4967; Build 0 errors, 70 warnings before and after (no CS1574); Tests.Engines.Basic (incl. namespace ratchets), Tests.Tools.Basic and Tests.Engines.Advanced pass (fast)
+
 ## Hook rule for shell delete of a tracked file - resolved (2026-12-14)
 
 Hook rule for shell delete of a tracked file (2026-12-12) - `enforce-dogfood.ps1` blocks no `rm`/`Remove-Item`/`del` of a tracked file although CLAUDE.md forbids it (`// TODO:` in the hook); effort S
