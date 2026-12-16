@@ -61,17 +61,16 @@ public class ToolsetControlTools
                     : $"'{p.Name}'")
                 .ToList();
             var listHint = ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "all"));
-            throw new ResultErrorException(new ResultError(
-                ErrorCode: FailureCode.InvalidArgument,
-                Message: $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed.",
-                Detail: $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools."));
+            throw new InvalidArgumentException(
+                $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. Nothing was changed. " +
+                $"names takes tool names (for example Git), class names (for example GitTools) or toolset names. {listHint} lists the declared tools.");
         }
         catch (InvalidOperationException)
         {
-            throw new ResultErrorException(new ResultError(
-                ErrorCode: FailureCode.ToolsetsUnavailable,
-                Message: "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter).",
-                Detail: "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime."));
+            throw new OperationBlockedException(
+                FailureCode.ToolsetsUnavailable,
+                "This server cannot switch tools at runtime (no mutable tool collection or enabled-name filter). " +
+                "A server started in a mode with a mutable tool collection, such as --mode claude-lean, can switch tools at runtime.");
         }
 
         var state = change.Enabled ? "on" : "off";

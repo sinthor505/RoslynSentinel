@@ -395,7 +395,7 @@ public class LargeResultReader
 
             if (all.Data == null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.Exception, "Result file has no SuccessData payload - it may be corrupt."));
+                throw new PreconditionNotMetException("Result file has no SuccessData payload - it may be corrupt.");
             }
 
             // Only Envelope files are written now. A numeric Type that names no member is the one old file that deserializes without a
