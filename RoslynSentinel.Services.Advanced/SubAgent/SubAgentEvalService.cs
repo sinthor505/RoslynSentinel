@@ -35,8 +35,7 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         var solutionPath = workspaceManager.SolutionPath;
         if (string.IsNullOrEmpty(solutionPath))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded,
-                SolutionNotLoadedMessage.Build(workspaceManager.LoadState) + " SubAgentEval branches the loaded solution's git repo."));
+            throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(workspaceManager.LoadState) + " SubAgentEval branches the loaded solution's git repo.");
         }
 
         // Before the worktree/child launch, so an unknown alias, a down host or a missing model costs nothing.

@@ -113,8 +113,7 @@ public class GenerationService
         }
         if (!projectExists)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound,
-                "GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects)));
+            throw new NotFoundException("GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects), MissingTargetKinds.Project);
         }
 
         var result = await _codeGenerationEngine.GenerateDefaultConfigJsonAsync(projectName, cancellationToken);

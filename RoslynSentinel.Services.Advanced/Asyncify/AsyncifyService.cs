@@ -102,7 +102,7 @@ public class AsyncifyService
         var scopedProjectName = scope == ToolScope.project ? projectName : null;
         if (scope == ToolScope.file && string.IsNullOrEmpty(filePath))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scope=\"file\" requires a filePath."));
+            throw new InvalidArgumentException("scope=\"file\" requires a filePath.");
         }
         FilePathWrapper scopedFilePath = resolvedFilePath;
         BatchResultSummary? flagPhaseResult = null;
@@ -333,8 +333,7 @@ public class AsyncifyService
         if (scope == ToolScope.file)
         {
             if (string.IsNullOrEmpty(filePath))
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                              "scope=\"file\" requires a filePath."));
+                throw new InvalidArgumentException("scope=\"file\" requires a filePath.");
             resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         }
 

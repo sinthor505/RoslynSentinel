@@ -360,7 +360,7 @@ public class ScanService
                     {
                         if (string.IsNullOrEmpty(scopeName))
                         {
-                            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "duplicate_blocks_in_hierarchy requires scopeName to be the root type name."));
+                            throw new InvalidArgumentException("duplicate_blocks_in_hierarchy requires scopeName to be the root type name.");
                         }
 
                         var result82 = await _cloneDetectionEngine.FindDuplicateBlocksInHierarchyAsync(scopeName, null, 4, cancellationToken: cancellationToken);
@@ -408,12 +408,12 @@ public class ScanService
                     var result94 = await _metricsEngine.AnalyzeTypeCohesionAsync(RequireFile(scope, scopeName), null, cancellationToken: cancellationToken);
                     return result94;
                 default:
-                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown detector '{detector}'. Call {ToolCallHint.Call("DescribeScanDetectors")} for the full list."));
+                    throw new InvalidArgumentException($"Unknown detector '{detector}'. Call {ToolCallHint.Call("DescribeScanDetectors")} for the full list.");
             }
         }
         catch (ArgumentException aex)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, aex.Message));
+            throw new InvalidArgumentException(aex.Message);
         }
         catch (Exception ex) when (ex is not SentinelException)
         {
@@ -438,7 +438,7 @@ public class ScanService
         {
             if (!Enum.TryParse<DetectorId>(detector, ignoreCase: true, out var detectorEnum))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown detector '{detector}'."));
+                throw new InvalidArgumentException($"Unknown detector '{detector}'.");
             }
 
             entries = entries.Where(e => e.Id == detectorEnum);
@@ -473,7 +473,7 @@ public class ScanService
                 var resultUnreachableCode = await _antiPatternEngine.DetectUnreachableCodeAsync(resolvedFilePath, methodName, cancellationToken: cancellationToken);
                 return resultUnreachableCode;
             default:
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown aspect '{aspect}'. Valid values: controlFlow, dataFlow, pathCoverage, unreachableCode."));
+                throw new InvalidArgumentException($"Unknown aspect '{aspect}'. Valid values: controlFlow, dataFlow, pathCoverage, unreachableCode.");
         }
     }
 
@@ -523,7 +523,7 @@ public class ScanService
         {
             if (string.IsNullOrEmpty(projectName))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "projectName is required when persistBaseline=false."));
+                throw new InvalidArgumentException("projectName is required when persistBaseline=false.");
             }
 
             var apiResult = await _discoveryEngine.GetPublicApiSurfaceAsync(projectName, includeMethods, includeProperties, includeTypes, cancellationToken: cancellationToken);

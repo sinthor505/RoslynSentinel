@@ -102,7 +102,7 @@ public class IntelligenceService
             return result;
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown direction '{direction}'. Valid values: forward, reverse, tree."));
+        throw new InvalidArgumentException($"Unknown direction '{direction}'. Valid values: forward, reverse, tree.");
     }
 
     [Produces(DataTag.Report)]
