@@ -400,13 +400,13 @@ public class WorkspaceFileEditService
         var undoConflict = UndoConcurrentEditConflict(revertable);
         if (undoConflict is not null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.ConcurrentEditRefused, undoConflict));
+            throw new EditRefusedException(FailureCode.ConcurrentEditRefused, undoConflict);
         }
 
         var diskDrift = UndoDiskDriftConflict(revertable, solutionRoot, changeId);
         if (diskDrift is not null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.ConcurrentEditRefused, diskDrift));
+            throw new EditRefusedException(FailureCode.ConcurrentEditRefused, diskDrift);
         }
 
         var failed = new List<string>();
@@ -1544,7 +1544,10 @@ public class WorkspaceFileEditService
         var emptyLookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
         if (emptyLookup.TryGetDocument(out var emptyDocument) && string.IsNullOrWhiteSpace((await emptyDocument.GetTextAsync(cancellationToken)).ToString()))
         {
-            throw new ResultErrorException(new ResultError(string.IsNullOrEmpty(oldContent) ? FailureCode.InvalidArgument : FailureCode.NotFound, DescribeEmptyFile(DisplayPath(filePathResolved))));
+            var emptyFileText = DescribeEmptyFile(DisplayPath(filePathResolved));
+            if (string.IsNullOrEmpty(oldContent))
+                throw new InvalidArgumentException(emptyFileText);
+            throw new NotFoundException(emptyFileText, MissingTargetKinds.Snippet);
         }
 
         if (string.IsNullOrEmpty(oldContent))
@@ -1689,7 +1692,7 @@ public class WorkspaceFileEditService
             }
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled action '{action}'."));
+        throw new System.Diagnostics.UnreachableException($"Unhandled action '{action}'.");
     }
 
     // Zero-match anchor hints list at most this many nearby lines that contain the anchor text.

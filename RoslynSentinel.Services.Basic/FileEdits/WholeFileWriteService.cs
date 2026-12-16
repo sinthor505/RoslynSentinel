@@ -134,7 +134,10 @@ public class WholeFileWriteService
             if (status == NonProjectFileStatus.Missing)
             {
                 // Without a solution the wire path is never resolved, so the cause is the missing solution, not a missing file.
-                throw new ResultErrorException(new ResultError(solution is null ? FailureCode.SolutionNotLoaded : FailureCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken)));
+                var missText = await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken);
+                if (solution is null)
+                    throw new SolutionNotLoadedException(missText);
+                throw new NotFoundException(missText, MissingTargetKinds.File);
             }
 
             if (status == NonProjectFileStatus.OutsideSolutionRoot)
@@ -1163,12 +1166,12 @@ public class WholeFileWriteService
 
                 if (oversizedFile != null)
                 {
-                    throw new ResultErrorException(new ResultError(FailureCode.ConfirmationRequired,
+                    throw new EditRefusedException(FailureCode.ConfirmationRequired,
                         oversizedIsCommentCollapse
                             ? $"File '{oversizedFile}' would have {oversizedPercent:P0} of its active code lines turned into comments, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
                               "This usually means the intended change (or a partial rewrite) was commented out instead of actually being edited or removed, rather than a genuine intentional deletion. If this is a genuine intentional removal of this code, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."
                             : $"File '{oversizedFile}' would shrink by {oversizedPercent:P0}, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
-                              "This usually means only a changed fragment was submitted instead of the complete file content. If this is a genuine whole-file rewrite, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."));
+                              "This usually means only a changed fragment was submitted instead of the complete file content. If this is a genuine whole-file rewrite, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead.");
                 }
 
                 // Normalize each file's content to the policy EOL (resolver).
@@ -1241,10 +1244,10 @@ public class WholeFileWriteService
                     var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
                     if (validationResult.IsError)
                     {
-                        throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
+                        throw new EditRefusedException(FailureCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
                         {
-                            OtherData = uncheckedFindings.Count > 0 ? uncheckedFindings : null
-                        });
+                            StructuredDetail = uncheckedFindings.Count > 0 ? uncheckedFindings.Cast<object>().ToList() : null
+                        };
                     }
 
                     return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, uncheckedFindings) };
@@ -1333,14 +1336,14 @@ public class WholeFileWriteService
                 var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                 if (validationResult.IsError)
                 {
-                    throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}"));
+                    throw new EditRefusedException(FailureCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}");
                 }
 
                 return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
             }
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled changesetFormat '{changesetFormat}' / action '{action}'."));
+        throw new System.Diagnostics.UnreachableException($"Unhandled changesetFormat '{changesetFormat}' / action '{action}'.");
     }
     // Simplified, diff-only sibling of ApplyDiffTool -> collapses ApplyDiffTool's two required-param-sets
     // (files: 'changes' dict / diff: 'filePath'+'unifiedDiff', with 'filePath' silently ignored in
@@ -1430,12 +1433,12 @@ public class WholeFileWriteService
             var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
             if (validationResult.IsError)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.", StructuredDetail: validationResult.Diagnostics));
+                throw new EditRefusedException(FailureCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.") { StructuredDetail = validationResult.Diagnostics };
             }
 
             return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled action '{action}'."));
+        throw new System.Diagnostics.UnreachableException($"Unhandled action '{action}'.");
     }
 }
