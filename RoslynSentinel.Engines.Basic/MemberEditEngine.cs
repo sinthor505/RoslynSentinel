@@ -159,6 +159,7 @@ public class MemberEditEngine
         }
 
         var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
+        // TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         throw new ToolAmbiguousMatchException(
             $"Cannot edit: member '{anchorName}' ({anchorParam}) matches {matches.Count} members of container '{containerName}': {described}. "
             + "An insert anchor must be a unique member name, and addMember cannot narrow an overloaded anchor (contextSnippet/lineBefore/lineAfter locate the container, not the anchor). "

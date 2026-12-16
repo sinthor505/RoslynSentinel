@@ -710,6 +710,7 @@ public class WorkspaceFileEditService
 
         var sourceText = SourceText.From(diskContent);
         var totalLines = sourceText.Lines.Count;
+        // TODO: names LoadSolution outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         var explanation = "No solution is loaded; read directly from disk (no outline or offload available). "
             + (_workspaceManager.LoadState is { IsFreshStartup: true } ? $"This server was freshly (re)started and has not loaded a solution yet; call {ToolCallHint.Call("LoadSolution")} to restore full functionality. " : string.Empty);
         var statusMessage = showLineEndings == LineEndingDisplay.All

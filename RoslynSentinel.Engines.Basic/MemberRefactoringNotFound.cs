@@ -161,6 +161,7 @@ public static class MemberRefactoringNotFound
     /// </summary>
     public static ToolNotFoundException SnippetOutsideConstructors(string paramName, string className, IReadOnlyList<int> constructorStartLines, string filePath)
     {
+        // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         var message = $"contextSnippet is not inside any constructor of '{className}' that declares parameter '{paramName}'.";
         if (constructorStartLines.Count > 0)
         {
@@ -185,6 +186,7 @@ public static class MemberRefactoringNotFound
     /// PreviewInstanceMoveCallSites and MoveMembersToBaseType sites. Offers ReadFile for the text the server holds.
     /// </summary>
     public static ToolNotFoundException Unavailable(string what, string filePath)
+        // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         => new($"The {what} of '{filePath}' is not available: the file is a document of the loaded solution but did not produce one. {ToolCallHint.Call("ReadFile", ("filePath", filePath))} returns the text the server holds for it.", MissingTargetKinds.Document, filePath);
 
     /// <summary>
@@ -192,6 +194,7 @@ public static class MemberRefactoringNotFound
     /// assembly): <paramref name="fact"/> is the stated cause; a known <paramref name="filePath"/> adds a prefilled GetFileOutline option.
     /// </summary>
     public static ToolNotFoundException Unresolved(string missingTargetKind, string name, string fact, string? filePath = null)
+        // TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         => new(string.IsNullOrEmpty(filePath) ? fact : $"{fact} To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.", missingTargetKind, name);
 
     /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>) with the facts it was built from.</summary>
@@ -270,6 +273,7 @@ public static class MemberRefactoringNotFound
 
         if (candidates.Count == 0 && !string.IsNullOrEmpty(filePath))
         {
+            // TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
             parts.Add($"To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.");
         }
 
@@ -339,6 +343,7 @@ public static class MemberRefactoringNotFound
         return $"Cannot edit: member '{anchorName}' ({anchorParam}) not found in {containerKind} '{containerName}'. "
             + $"Searched: the direct members of that {containerKind} by exact name ('{anchorName}' is taken as a literal member name, not a prefixed value such as 'after:Name'). "
             + $"Anchors available: {listed}.{unnamedNote} "
+            // TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
             + similarNote
             + $"Next: {ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists its members with signatures; retry with one of them as {anchorParam}, or omit both anchors to append.{notFoundNote}{clashNote}";
     }
