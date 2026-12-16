@@ -21,6 +21,9 @@ Roslyn-backed C# analysis, refactoring and compiler validation: C# work is seman
   owner questions, plan steps, exhaustive scenario lists or data-flow investigation on it. A silent wrong write in a commonly
   used tool is not an edge case: refuse it. Unsure whether a tool or issue is in scope? Ask about it in
   general first, before reviewing, investigating or designing for it.
+- **No compatibility burden.** Hobby project, no external users: wire, text, golden and behaviour changes
+  toward the target design are fine; list them, don't ask. Evals are A/B hints, not proof. Skip a practice
+  that costs more than it catches, and say so.
 
 ## What belongs in this file
 
@@ -38,6 +41,7 @@ Budget 15 KB; the `tidy-guidance` skill holds the placement rules.
   work before starting it.
 - A large or unrelated design topic in an implementation session (or one with work in flight): sketch
   it and suggest a fresh chat. An exploratory or design session continues in place.
+- Before asking the owner a design question: `docs/current/references/reference_askuserquestion_conventions.md`.
 - Name plan parts in full in every message and dialog, never a bare "step 6" or "P2". End finished work
   and follow-up suggestions per `docs/current/references/reference_next_steps_block.md`.
 - Comment intentional deviations from a codebase pattern, and a `[Test]` that fails only on full/parallel runs.
@@ -166,9 +170,10 @@ source and fix the map.
 - **Layering is one-way:** `Common` <- `Git` <- `Engines.*` <- `Services.*` <- `Tools.*` <- `Rendering` <- `Server.*` (`RoslynSentinel.<Layer>.<Flavor>`).
   Inputs flow down, results and typed facts up; nothing reads state from above at runtime (call identity excepted).
   What each project owns and may reference: the architecture map.
-- **Basic never references Advanced, nor `Tools.Advanced` `Tools.Basic`** (`Engines.Advanced` does
-  see `Engines.Basic`). Advanced is additive, not a fork: verify with `scripts/build.ps1 -Flavor Solution`.
-- **Shared engine logic goes to `Engines.Core`.** Until the layering roadmap is done, logic or types that
+- **`Engines.*` and `Services.*` are a library any .NET app could use:** typed facts, never a tool name (old uses are being removed).
+- **Basic and Advanced never reference each other** (Advanced still sees `Engines.Basic`: add no new use).
+  Verify with `scripts/build.ps1 -Flavor Solution`.
+- **New code goes to its area's project, to `Engines.Core` only if several areas use it.** Until the layering roadmap is done, logic or types that
   must sit in `Common` take a sub-namespace named for their target home, never top-level
   `RoslynSentinel.Common`, so they can be found and rehomed.
 - **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are

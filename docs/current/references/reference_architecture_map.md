@@ -34,8 +34,10 @@ below-layer users and only shrinks (Phases 5 and 6 drive it to zero).
 | Harness | `AgentLoop` (`RoslynSentinel.AgentLoop`, namespace `RoslynSentinel.Common.AgentLoop` kept), `Utilities.PlanStepRunner` | `AgentLoop`: the agent-loop harness (runner, transcript, `LmStudioAgentClient`, tool hosts, run archive); references only `Common`. `Utilities.PlanStepRunner`: plan-step runner exe; references only `Common`, `Git` (worktree harness) and `AgentLoop`. Consumers of `AgentLoop`: `Services.Advanced` (SubAgent), `PlanStepRunner` and test projects; `ToolLoopLatch`, `LoopLatchOptions` and `ErrorPolicyDocument` stay in `Common` (server-side) |
 
 Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Basic`; `Engines.Basic`
-cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced builds on Basic, it is
-not a fork. Tests: `Tests`, `Tests.Engines.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
+cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced is additive, not a fork.
+`Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` still reference `Engines.Basic`; that ends
+with roadmap Phase 5, so add no new use. End state of every layer: "Target state" in
+[plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md). Tests: `Tests`, `Tests.Engines.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
 `Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ModelEval.ErrorVariants`
 (error-variant replay pipeline), `Tests.ModelEval.Live` (every live-model fixture; excluded from the default
 `Invoke-WorktreeTests.ps1` run), `Tests.Harness` (model-free harness tests: SubAgent tool, PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,

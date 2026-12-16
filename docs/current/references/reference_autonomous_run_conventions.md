@@ -31,6 +31,24 @@ specific.
   owner away, defer the decision (tracker "Deferred decisions", with a recommendation) and continue
   with work that does not depend on it.
 
+### Mid-run decisions
+
+Ask-or-decide rules for every question: `reference_askuserquestion_conventions.md`. During a run:
+
+- **Decide and report** (one line each in the batch report):
+  - Changed tests and goldens, when the change follows the plan. Say whether any test became weaker, vacuous
+    or tests the wrong thing; fix those or name them.
+  - A budget, baseline or limit raised by the formula in the step. Without a formula: measured value plus the
+    smallest round margin.
+  - The plan does not match the code: take the cleanest fix that keeps the plan's intent, even if it touches
+    more call sites, and note it in the plan.
+- **Ask** (owner away: defer) when a mismatch changes the scope, an earlier owner decision, or a layer
+  boundary, shared DTO or wire shape in a way neither the plan nor the target state settles.
+- **Step back** when the second workaround for the same cause is needed: stop adding workarounds and report
+  the cause and the simpler design.
+- **Never:** commit with a red build or failing tests, weaken a test without saying so, or let a commonly used
+  tool write the wrong thing silently.
+
 ### Live-window steps
 
 Actions on the owner's running environment rather than the repo: restarting other VS Code windows

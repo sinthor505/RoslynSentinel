@@ -47,7 +47,7 @@ one; member views and `GetMethodSource` ignore it.
   payload (`successData.otherData`) or the error (`errorData.otherData`), omitted when empty. `findings` inside a payload
   is that tool's own domain data.
 - `otherData` is cuttable by `ResultPager` but is never chosen as the paged sequence and is not counted in `itemCount`.
-- No new envelope key without an explicit owner decision; content with no clear home goes on the payload as `otherData`.
+- No new envelope key without an explicit owner decision (a key in the layering roadmap's "Target state" counts as decided); content with no clear home goes on the payload as `otherData`.
   `EnvelopeKeyRegistryTests` (`Tests.Server`) pins the envelope and stamp keys.
 
 ### Path of one call

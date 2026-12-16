@@ -186,7 +186,9 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   entries.** A clean, simple design beats an exact match to existing pins. The default for every phase is *same information*: same
   error code, diagnosis facts and next steps, with wording free. The plan pins the new text and shows before and after once, with
   no per-sentence approval. Anything else a caller would notice (a fact or next step added or dropped, an error code, a wire key
-  or shape, the tool surface) is an owner decision recorded in that plan's Decision log.
+  or shape, the tool surface) is an owner decision recorded in that plan's Decision log. Amended 2026-12-15 (owner): a change toward
+  "Target state" needs no decision, only a line in the plan; ask when the direction is unclear, information is lost for good, or it
+  contradicts an earlier decision.
 - **2026-12-15, target state (owner).** "Target state" is added and takes precedence over earlier entries. What it settles or changes:
   - Engines and services are a library any .NET application could use. This reason was not written down before.
   - Services follow the engine rule: they report facts and never name a tool. Phase 5 covers them too.

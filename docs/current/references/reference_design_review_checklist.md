@@ -1,6 +1,6 @@
 # Reference: design review checklist for plans and proposals
 
-**Status:** CURRENT 2026-11-24. Owner-set rules; verified against the skills that cite it.
+**Status:** CURRENT 2026-12-15. Owner-set rules; verified against the skills that cite it.
 
 ## Purpose
 
@@ -42,8 +42,10 @@ owner-approved exception in the plan's `## Decision` log.
    member: `InspectSymbol(aspect: blastRadius)` or `Search(mode: references)`), and ask how many places
    the *next* change to this behaviour will touch. Wire-visible text (errors, hints, descriptions)
    comes from one source so a wording change is one edit and breaks no test. Hot-path changes
-   (request pipeline, write chokepoint, per-call code) state their performance check. Pass: the next
-   likely change to this behaviour touches one place.
+   (request pipeline, write chokepoint, per-call code) state their performance check. The measured radius
+   sizes the work, it does not choose the design: in shared or structural code, more correct with more call
+   sites beats fewer call sites with a shim, flag or second path. Pass: the next likely change to this
+   behaviour touches one place.
 6. **Structured information.** Results on the wire are structured (lists of DTOs with typed fields),
    never flattened or pre-serialized text (`reference_tool_response_pipeline.md`). In-process signals
    are typed too: a dedicated exception type or enum, never matching on message text. Pass: every
@@ -52,7 +54,8 @@ owner-approved exception in the plan's `## Decision` log.
    enable it. If that enabling refactor is worth doing, it becomes a text-neutral early step. Every
    option, parameter and config knob names a concrete user; a knob added to stop a known failure is
    mandatory unless a usage needs the fallback (CLAUDE.md). Pass: the plan records the simplest
-   alternative and why the chosen design is not more complex than needed.
+   alternative and why the chosen design is not more complex than needed. Questions that oscillate or keep
+   multiplying fail this item: step back (`reference_askuserquestion_conventions.md`).
 
 ### Tests
 
@@ -84,7 +87,13 @@ covered, fixture, asserts, pass criterion, justification if heavy (items 9-10).
 
 13. **No new envelope key without an explicit owner decision; content with no clear home goes on the payload as
     `otherData`.** Pass: the design adds no top-level response key, or the plan's `## Decision` log records the
-    owner's decision for it.
+    owner's decision for it. A key that the parent's target state already describes counts as decided.
+
+### Direction
+
+14. **Moves toward the target state.** The design matches the parent plan's target state, or says it is interim
+    and names the phase that replaces it. Wire, text, golden and behaviour changes in that direction need no
+    justification, only a list. Pass: no unexplained difference from the plan's "Original intent".
 
 ## Gotchas
 

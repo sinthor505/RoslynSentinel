@@ -10,7 +10,7 @@ run with `/implement-plan` without asking anything. The owner is present through
 The session never edits C# and never dispatches implementers; probes and spikes live under the scratch
 root, never in the repo. CLAUDE.md applies (ASCII only, doc genres per
 `docs/current/templates/README.md`, `Git` scope `listed`). The design rules are
-`docs/current/references/reference_design_review_checklist.md` (items 1-12); read it before phase 2.
+`docs/current/references/reference_design_review_checklist.md`; read it before phase 2.
 
 **State lives in the draft plan.** Create it at the end of phase 1 and keep it current: every answer
 goes into its `## Decision` log at once, every open question sits in "Risks and open decisions", and
@@ -31,37 +31,10 @@ errors, hints or not-found text, so the implementer brief carries them.
 
 ## Asking the owner
 
-The `AskUserQuestion` dialog is narrow, not resizable, and drops newlines and formatting. So:
-- **Simple choices** (a name, a yes/no, a pick between two short options): ask in the dialog. One
-  topic per question, two only if both are small; more questions beat one overloaded question.
-- **Anything else** (architecture, behaviour, wire shape, test strategy, anything one sentence cannot
-  describe): first write it in the chat, one heading per question: the problem, the finding it rests
-  on with evidence, each option with an example (code shape, output, call sequence) and its
-  implications (files, effort, risk, what it rules out later), and a recommendation. Then ask in the
-  dialog with short option labels that point back to the chat ("Q4: option B").
-- **Separate turns.** Write the chat write-up and end the turn. Ask in the dialog on the next turn,
-  or take the answer from the chat. While the dialog is open, chat text from the same turn is hidden
-  (Claude Code issue #80576).
-- **One decision per number.** Never use lettered sub-parts (Q9a/b/c); give each its own number. An
-  answer like "as recommended" settles only the questions shown, each with its own recommendation, in
-  that message.
-- **Consequences go in the option.** An option that accepts a checklist exception, cuts scope or
-  defers a feature says so in its label and description, for example "parse text (accepts item-6
-  exception)" or "identifiers out of v1".
-- **Dependencies:** say when a question will affect later ones ("Q3 decides whether Q5 and Q6 are
-  needed"). For a dependent question, write "the options below assume Q2 = A; this still needs your
-  answer". Write "settled by Q2 = A" only when the earlier answer decides it. Never write "depends on
-  Q2: assumes A", which reads as settled. Ask a dependent question only after the one it depends on
-  is answered, unless the dependency is stated.
-- **Stable labels.** A settled decision gets a short label in the Decision log, for example "D9c:
-  near-miss identifiers out of v1". Later text refers to it by that label and the same words, never a
-  paraphrase.
-- **Reopened decisions.** A question that changes an earlier decision says "Reopens Q2" and lists
-  what changes downstream.
-- Question text stands alone (item number and title, what the choice decides); recommended option
-  first, labelled "(Recommended)". Up to 4 questions per call, grouped by topic.
-- Effort: tag each option label S/M/L/DS (`plan-writer` skill, section 3a), in the chat write-up too.
-
+Read `docs/current/references/reference_askuserquestion_conventions.md` before the first question. It
+decides ask versus decide-and-report, and holds the question format, the dialog rules, "Step back instead of
+asking again" and the "Direction check" format. Never fill a round with questions its first section says to
+decide.
 ## 1. Intake
 
 - **From a doc:** read it. State back, in a few lines, the goal, the non-goals and what "it worked"
@@ -70,7 +43,10 @@ The `AskUserQuestion` dialog is narrow, not resizable, and drops newlines and fo
   constraints (hardware, hosts, layering, other plans), what "it worked" means, what is out of scope.
 - If the owner is unsure whether to do it at all, write an idea or proposal doc instead (template) and
   stop; that is a valid outcome.
-- Create the draft plan from `templates/plan.md`: Problem (linking the source doc), an empty
+- **Original intent.** Write the plan's "Original intent" section with the owner: the goal, the non-goals,
+  hard requirements kept apart from aims, why the work is wanted, and the parent plan's target state (link
+  and one sentence). Only the owner changes it later; the direction checks compare against it.
+- Create the draft plan from `templates/plan.md`: Problem (linking the source doc), Original intent, an empty
   Decision log, the questions known so far in "Risks and open decisions". The source doc stays as is.
 
 ## 2. Ground
@@ -91,6 +67,9 @@ the doc path, the checklist path and this brief. Per claim or anchor in the doc,
 - definitions: every term, attribute, flag or setting the design depends on (what an annotation
   means, current sampler or penalty values), with its definition and source, or "undefined";
 - prior attempts: `closed/` folders, `CLOSED.md`, `git log` for the doc ID and the key symbols;
+- related docs: search all of `docs/current/` (plans, proposals, designs, ideas, issues, findings, blockers,
+  `closed/`) by subject and by the key symbols, not only by the doc's own links. Return a table: doc, relation
+  (overlaps, depends on, contradicts, superseded, touches the same files), effect on this design;
 - overlaps: TODO.md and INBOX.md entries, plans IN PROGRESS in the same area (especially ones
   splitting or moving the files this design touches), dirty files or peer sessions there (`ListAgents`).
   Record in the draft plan the owning session, the files another session holds and, for an A/B or any
@@ -104,17 +83,18 @@ the doc path, the checklist path and this brief. Per claim or anchor in the doc,
   member it changes and the wire surface it affects (item 5); test fixtures already used for this
   area (item 9).
 
-Show the owner a short summary: stale claims, hypotheses the design rests on, the definitions (the
+Show the owner a short summary: the related docs that change the design, every contradiction with this plan
+(before the first question), stale claims, hypotheses the design rests on, the definitions (the
 owner confirms or corrects each), the gaps, reuse
 candidates, and any touched class over 1500 lines or in `Common`. Do not read code yourself beyond a
-small verification read.
+small verification read. Repeat the related-docs search when the scope grows.
 
 ## 3. Question inventory
 
 List every open question: the doc's own, the gaps from grounding, one question per hypothesis the
 design rests on (settled by investigation, probe or owner decision), and these standard ones when they
-apply - defaults and configuration surface, failure and cancel paths, backward compatibility of
-persisted output, tests and measurement (phase 6), **one probe question per tool route a step will
+apply - defaults and configuration surface, failure and cancel paths, files already on disk that the server
+must still read (the only compatibility question), tests and measurement (phase 6), **one probe question per tool route a step will
 rely on** (`MoveMember`, `MoveType`, `SemanticFindReplace`, a script, a host; phase 4, "Tool probes"),
 and whether the doc holds **independent features**
 (each useful alone, or one's design depending on another's measured result). A split is an owner
@@ -155,6 +135,11 @@ phase 4 settles one group per round.
 - **Design so far.** After each group, update a `## Current design` section in the draft plan (built,
   left out, exceptions, still open) and post it in the chat, so the owner sees the end result of the
   answers so far.
+- **Direction check after each load-bearing group.** An answer is load-bearing when it changes a layer
+  boundary, a shared DTO or wire shape, the scope, or another plan. Post the check with "Design so far". On
+  drift, settle it before the next group.
+- **Step back** when the questions stop converging (the reference lists the triggers). A simpler goal or a
+  dropped aim is a good outcome.
 - **Probes:**
   - Keep them small (a few requests, minutes). Scripts and output go under
     `<scratch root>\plan_design_<slug>\`; never commit them.
@@ -177,14 +162,14 @@ phase 4 settles one group per round.
   option's cost or blast radius is unmeasured, measure it before asking the owner (hot-path
   signatures: callers and cost per option).
 - **Record:** each answer becomes a dated `## Decision` entry (question number, choice, one line of
-  why, evidence). Remove it from "Risks and open decisions"; update the Status line count.
+  why, evidence), with the choice in words. Remove it from "Risks and open decisions"; update the Status line count.
 - A new question raised by an answer joins the inventory with the next number. A question too big for
   this session is deferred only with the owner's agreement: the steps depending on it are marked, and
   the plan cannot reach APPROVED until they are cut or the question is settled.
 
 ## 5. Design review
 
-Once the main questions are settled, check the design against checklist items 1-7 and write the
+Once the main questions are settled, check the design against checklist items 1-7 and 14 and write the
 result in the chat, one line per item: pass, or the problem with evidence. Each failure becomes a new
 numbered question back in phase 4, usually one of:
 - change the design (a named type instead of a tuple, a shared constant, a typed exception, a
@@ -207,7 +192,7 @@ Settle and record, before writing steps:
 - **Baseline:** the numbers the change is judged against, from existing runs (cite the file) or a
   baseline run that becomes a plan step ahead of the behaviour change. Record the baseline's commit
   and date; one older than a change affecting what it measures (server, harness, host, model,
-  sampler) is re-run as a plan step.
+  sampler) is re-run as a plan step. Skip it when nothing is judged against a number.
 - **Size:** blast radius per changed member (count from `InspectSymbol(aspect: blastRadius)` or
   `Search(mode: references)`), files and projects per step. For a contract, count or output change also
   list the tests that assert the old behaviour (`Search(mode: references)` in the test projects:
@@ -220,9 +205,10 @@ Settle and record, before writing steps:
   regeneration it triggers), the unit of each budget (characters vs KB), the other budget or ratchet
   tests it touches, and whether the answer is trim or raise; pre-authorize the raise formula
   (measured + N) in the step.
-- **Eval or live work:** arms, scenarios, hosts, rounds per arm, pinned commit, outcome classes
-  (`reference_model_eval_procedure.md`, "Scoring design"), and the decision thresholds agreed now,
-  before any run: what result keeps the feature, what result drops or parks it. Also settle now:
+- **Eval or live work** gives A/B hints, not proof. Settle arms, scenarios, hosts, rounds per arm and
+  outcome classes (`reference_model_eval_procedure.md`, "Scoring design"), and keep the rest light. Only when
+  the result decides whether a feature stays, also settle the pinned commit and the decision thresholds
+  before any run (what result keeps the feature, what drops or parks it), plus:
   - an **outcome-to-action table**: for each result (keep, drop, park, flip, "uninformative: floor or
     ceiling cells, scenario cannot fire"), the next action, plus an arm and hour budget and a stop rule
     for an open-ended series;
@@ -255,6 +241,8 @@ path only (not this chat or the decisions' reasoning). Brief:
 - for each step: could you write an implementer brief from this step alone? List every question you
   would have to ask, and every name, count or anchor that does not match the source;
 - check the plan against every checklist item, citing the step that fails;
+- direction: compare the Decision log and the steps with "Original intent" and the parent's target state, and
+  list every difference the owner has not accepted in the Decision log;
 - run the `plan-writer` skill, sections 1, 3 and 5, as a check: for every named type, member, tool and
   path, existence **and** usability (accessible, visible to the test project, on the active toolset,
   the tool has the parameter under test, not git-ignored); tests asserting a changed contract; each
@@ -272,6 +260,8 @@ marked fixed or not plus any new ones; after a structural rewrite, use a fresh r
 
 ## 9. Finalize
 
+- **Final direction check** over the whole session, posted in the chat. Accepted drift updates the parent
+  plan in the same commit. The plan is not APPROVED with unsettled drift.
 - Add a dated Decision entry `Readiness (plan-design): independent review clean at <HEAD hash>`.
   `/implement-plan` reads this to skip re-settling.
 - Status line: `APPROVED <date>. <one sentence>`.

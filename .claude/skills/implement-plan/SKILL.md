@@ -40,7 +40,7 @@ CLAUDE.md applies throughout.
     (disjoint files preferred), text-neutral vs behaviour-changing; propose the two-lane slice map and the text-neutral-first order,
     pairing each separate test step with the following independent slice (`dispatch-implementer`, "Pipeline");
   - new code: a contract-skeleton first step and a closing stub sweep (`plan-writer` skill, section 2);
-  - design rules: `docs/current/references/reference_design_review_checklist.md` (items 1-12), citing the step that fails;
+  - design rules: `docs/current/references/reference_design_review_checklist.md`, citing the step that fails;
   - open questions, each with options and a recommendation.
   Also: another plan or session that needs a baseline before this plan's behaviour changes (an A/B eval)?
   Agree the hold point up front. Also: is another session working on it (Status IN PROGRESS by someone else, recent `Plan:` commits,
@@ -51,10 +51,8 @@ CLAUDE.md applies throughout.
 - Open decisions = the plan's "Risks and open decisions" plus the review's questions. Ask them with
   `AskUserQuestion`, up to 4 per call, recommended option first, previews for code-shape choices,
   effort tag in each option label (S/M/L/DS, `plan-writer` skill, section 3a).
-- **Chat first.** Follow `plan-design`, "Asking the owner": a simple choice goes straight to the dialog;
-  anything else (behaviour, wire shape, test strategy, a choice an owner replied "explain with an
-  example" to before) is written in the chat first, with an example per option and a recommendation, in
-  a separate turn before the dialog. The same applies to any question asked mid-run.
+- **Ask or decide, and how:** `reference_askuserquestion_conventions.md`. It also applies to every question
+  asked mid-run.
 - Record each answer as a dated entry in the plan's `## Decision` section. A decision too big to
   settle now is deferred with the steps that depend on it (mark them in the plan).
 - **Presence and mode, asked once, in one dialog call, only for what is missing.** The invoke line may
@@ -98,6 +96,8 @@ in the reference before writing the tracker. This skill is the instruction to ca
   each batch's duration (`duration_ms` from its notification) in the tracker and estimate from it.
 - Server source changed and a step needs a live check: `Build(level: fullBuild)`, restart your own
   idle instance, `LoadSolution`, then check.
+- **Mid-run decisions:** follow "Mid-run decisions" in the reference (what to decide and report, what to ask,
+  what never to do). Put it in every orchestrator brief.
 - A step blocked by a deferred decision or a blocker: continue with steps that do not depend on it;
   stop when only dependent steps remain.
 - A step that turns out larger than the review said: split it into compile-green slices (new member
@@ -108,6 +108,9 @@ in the reference before writing the tracker. This skill is the instruction to ca
 
 ## 6. Close
 
+- **Direction check** (format: `reference_askuserquestion_conventions.md`): compare what was built with the
+  plan's "Original intent" and the parent's target state. One line if they match; the plan stays open if
+  the owner has to settle a difference.
 - Verification runs: `reference_autonomous_run_conventions.md`, "Which tests to run".
 - **All steps done:** Status `IMPLEMENTED <date>. <hashes>`; move the plan to `plans/closed/` and fix
   relative links; update the source proposal's Status line; close the plan's TODO.md entry with

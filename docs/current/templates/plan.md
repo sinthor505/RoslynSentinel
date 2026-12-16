@@ -11,8 +11,14 @@ references/reference_autonomous_run_conventions.md, "Worktree runs".>
 ## Problem
 <!-- What is wrong and the evidence. Link the proposal/design doc if one exists. -->
 
+## Original intent
+<!-- Only the owner changes this section; the direction checks compare against it.
+     Goal, non-goals, hard requirements (must hold) apart from aims (nice to have), why the work is wanted,
+     and the parent's target state (link, one sentence). Say which parts of this plan are interim, and the
+     phase that replaces them. -->
+
 ## Decision
-<!-- The chosen approach, stated up front. -->
+<!-- The chosen approach, stated up front. Each answer: date, the choice in words, one line of why. -->
 
 ## Execution rules
 <!-- Rules that apply to every step: build gates, test baselines, tooling constraints. Omit if none.
@@ -37,7 +43,7 @@ Run mode: <Batched | Direct - why>.
        ("Pairs with: Step N+1"), so tests for one slice are written while the next is implemented.
      - Mark each slice text-neutral (new members with no callers, consumer fixes) or behaviour-changing (wire text,
        output shape) and schedule text-neutral slices first, so a hold (another plan's A/B baseline, a review)
-       does not idle the run. Name any cross-plan baseline dependency in Risks.
+       does not idle the run. This is an ordering tip: never shape a design to stay text-neutral. Name any cross-plan baseline dependency in Risks.
      - New types/members that reference each other: Step 1 is a compile-green contract skeleton (final signatures,
        `throw new NotImplementedException(); // TODO: implement (Step n)` bodies); the last step finds no stubs left.
      Checks before handing over (verified names, tier sizing, lane per slice): the plan-writer skill. -->
