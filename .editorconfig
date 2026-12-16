@@ -35,8 +35,13 @@ dotnet_diagnostic.IDE0083.severity = none
 dotnet_diagnostic.IDE0260.severity = none
 dotnet_diagnostic.IDE0306.severity = none
 dotnet_diagnostic.IDE0350.severity = none
-
 dotnet_diagnostic.AsyncFixer01.severity = none
+
+# Code Metric Analyzers
+dotnet_diagnostic.CA1501.severity = suggestion
+dotnet_diagnostic.CA1501.severity = suggestion
+dotnet_diagnostic.CA1503.severity = suggestion
+dotnet_diagnostic.CA1504.severity = suggestion
 
 #### Core EditorConfig Options ####
 
