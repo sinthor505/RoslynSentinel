@@ -131,15 +131,8 @@ public class WholeFileWriteService
         try
         {
             // DeleteFile shares the text edit tools' rule (NonProjectFile.Classify), so an existing file outside the solution root is refused.
-            Solution? solution = null;
-            try
-            {
-                solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            }
-            catch (SolutionNotLoadedException)
-            {
-                // No solution: Classify sees no project documents.
-            }
+            // No solution (null): Classify sees no project documents.
+            Solution? solution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             var status = NonProjectFile.Classify(solution, _workspaceManager.GetSolutionRoot(), filePathResolved);
             if (status == NonProjectFileStatus.Missing)
@@ -215,15 +208,8 @@ public class WholeFileWriteService
     private async Task<string> DeleteFileMissTextAsync(FilePathWrapper filePathResolved, string wirePath, CancellationToken cancellationToken)
     {
         var path = (string)filePathResolved;
-        Solution? solution = null;
-        try
-        {
-            solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            // No solution: nothing was resolved or checked, which the first sentence says.
-        }
+        // No solution (null): nothing was resolved or checked, which the first sentence says.
+        Solution? solution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var parts = new List<string>();
         if (solution is null)

@@ -101,20 +101,15 @@ public class GenerationService
         // RequestContext<CallToolRequestParams> requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        bool projectExists;
-        List<string> loadedProjects;
-        try
+        var solution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
+        bool projectExists = false;
+        List<string> loadedProjects = [];
+        if (solution is not null)
         {
-            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             projectExists = solution.Projects
                 .Any(p => string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
             loadedProjects = solution.Projects
                 .Select(p => p.Name).ToList();
-        }
-        catch (SolutionNotLoadedException)
-        {
-            projectExists = false;
-            loadedProjects = [];
         }
         if (!projectExists)
         {
