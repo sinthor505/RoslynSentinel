@@ -351,4 +351,97 @@ public class MoveMemberStaticnessTests
             Assert.That(IsStatic(m => m is EnumDeclarationSyntax), Is.True, "A nested type has no receiver");
         });
     }
+
+    [Test]
+    public async Task PrivateStaticHelpersUsedByStayingCode_ToNewClass_AreWidenedToInternalAndReportedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private const string Prefix = \"p-\";", "    private static int Twice(int v) => v * 2;", "    private static string Tag(int v) => Prefix + Twice(v);", "    public int Run() => Twice(3) + Prefix.Length + Tag(1).Length;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Prefix", "Twice", "Tag"], "Helpers");
+
+        Assert.That(result.MovedMembers!.Where(m => m.WidenedTo != null).Select(m => (m.MemberName, m.WidenedFrom, m.WidenedTo)), Is.EquivalentTo(new[]
+        {
+            ("Prefix", "private", "internal"),
+            ("Twice", "private", "internal"),
+            ("Tag", "private", "internal"),
+        }), "Every moved member the staying Run still uses is widened and reported with its from and to accessibility");
+        var helpers = TextOf(result, "Helpers.cs");
+        Assert.That(helpers, Does.Contain("internal const string Prefix"));
+        Assert.That(helpers, Does.Contain("internal static int Twice"));
+        Assert.That(helpers, Does.Contain("internal static string Tag"));
+        Assert.That(result.Notes!.Any(n => n.Contains("widened")), Is.True, "The classification Notes line mentions the widening");
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task PrivateMovedMemberOnlyUsedByAnotherMovedMember_StaysPrivateAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private static int Twice(int v) => v * 2;", "    private static int Quad(int v) => Twice(Twice(v));", "    public int Run() => Quad(1);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice", "Quad"], "Helpers");
+
+        Assert.That(result.MovedMembers!.Where(m => m.WidenedTo != null).Select(m => m.MemberName), Is.EquivalentTo(new[] { "Quad" }), "Only the member the staying Run uses is widened");
+        var helpers = TextOf(result, "Helpers.cs");
+        Assert.That(helpers, Does.Contain("private static int Twice"), "A member used only by moved members keeps its declared accessibility");
+        Assert.That(helpers, Does.Contain("internal static int Quad"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task PrivateStaticHelper_ToExistingClass_IsWidenedToInternalAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    static int Twice(int v) => v * 2;", "    protected static int Thrice(int v) => v * 3;", "    public int Run() => Twice(3) + Thrice(1);", "}")),
+            ("Helpers.cs", Lines("namespace Example;", "", "public static class Helpers", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice", "Thrice"], "Helpers");
+
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.WidenedFrom, m.WidenedTo)), Is.EquivalentTo(new[]
+        {
+            ("Twice", "private", "internal"),
+            ("Thrice", "protected", "internal"),
+        }), "An implicit-private and a protected member are both widened to internal");
+        var helpers = TextOf(result, "Helpers.cs");
+        Assert.That(helpers, Does.Contain("internal static int Twice"));
+        Assert.That(helpers, Does.Contain("internal static int Thrice"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task PrivateStaticHelpersAndConst_WithTestCaseSourceNameof_MovedInOneBatch_CompileAfterWideningAsync()
+    {
+        // Mirrors the ArchitectureDocFreshnessTests repro: private static helpers plus a const, used by staying tests,
+        // one of which names a moved helper in [TestCaseSource(nameof(...))].
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public sealed class TestCaseSourceAttribute : System.Attribute", "{", "    public TestCaseSourceAttribute(string name) { }", "    public TestCaseSourceAttribute(System.Type type, string name) { }", "}", "", "public class Source", "{", "    private const string UpdateEnvVar = \"UPDATE\";", "    private static string RegenerateHint() => \"set \" + UpdateEnvVar;", "    private static System.Collections.Generic.IEnumerable<string> FindModes() { yield return \"a\"; }", "    [TestCaseSource(nameof(FindModes))]", "    public void Check(string mode) { var hint = RegenerateHint(); }", "    public int Other() => UpdateEnvVar.Length;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["UpdateEnvVar", "RegenerateHint", "FindModes"], "GeneratedDocFile");
+
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.WidenedTo)), Is.EquivalentTo(new[]
+        {
+            ("UpdateEnvVar", "internal"),
+            ("RegenerateHint", "internal"),
+            ("FindModes", "internal"),
+        }));
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("[TestCaseSource(typeof(Example.GeneratedDocFile), nameof(Example.GeneratedDocFile.FindModes))]"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("GeneratedDocFile.cs", string.Empty)).ToArray(), result);
+    }
 }

@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -20,8 +21,12 @@ public enum MoveMemberRoute
     StaticTargetConversion,
 }
 
-/// <summary>One moved member as MoveMember classified it: its name, whether it was detected as static, and the route taken.</summary>
-public record MovedMemberClassification(string MemberName, bool IsStatic, MoveMemberRoute Route);
+/// <summary>
+/// One moved member as MoveMember classified it: its name, whether it was detected as static, and the route taken.
+/// WidenedFrom/WidenedTo are set when the move changed the member's declared accessibility (private to internal, or to public when a
+/// referencing project cannot see internal members of the target's assembly) because code outside the moved members still uses it; both are null otherwise.
+/// </summary>
+public record MovedMemberClassification(string MemberName, bool IsStatic, MoveMemberRoute Route, string? WidenedFrom = null, string? WidenedTo = null);
 
 /// <summary>
 /// The one place MoveMember decides whether a member to move is static or instance. The decision is by symbol
@@ -82,5 +87,76 @@ internal static class MoveMemberStaticness
 
     /// <summary>The one-line text form of <see cref="Classify"/> for the result Notes.</summary>
     public static string Describe(IReadOnlyList<MovedMemberClassification> rows) =>
-        "Moved member classification: " + string.Join("; ", rows.Select(r => $"{r.MemberName} = {(r.IsStatic ? "static" : "instance")} ({r.Route})"));
+        "Moved member classification: " + string.Join("; ", rows.Select(r => $"{r.MemberName} = {(r.IsStatic ? "static" : "instance")} ({r.Route}){(r.WidenedTo == null ? string.Empty : $", accessibility widened {r.WidenedFrom} -> {r.WidenedTo} because code outside the moved members still uses it")}"));
+}
+/// <summary>
+/// Remove-mode widening for the static routes. A moved member that was private (or protected / private protected, which the target class
+/// does not inherit) and is still referenced from outside the moved members (staying code, another file) would give CS0122 at the target,
+/// so its declaration is widened to <c>internal</c>, or to <c>public</c> only when a referencing project cannot see the target assembly's internals.
+/// A member nothing outside uses keeps its declared accessibility.
+/// </summary>
+internal static class MoveMemberAccessibility
+{
+    /// <summary>One planned widening: the moved member, the names it covers, the accessibility before and after, and the text edit (in the source document's ORIGINAL text).</summary>
+    internal readonly record struct Widening(MemberDeclarationSyntax Member, IReadOnlyList<string> Names, string From, string To, TextChange Edit);
+
+    public static async Task<List<Widening>> PlanAsync(Solution solution, Project targetProject, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IReadOnlyDictionary<ISymbol, HashSet<ProjectId>> outsideReferences, CancellationToken cancellationToken)
+    {
+        var plan = new List<Widening>();
+        var seen = new HashSet<MemberDeclarationSyntax>();
+        foreach (var (symbol, projects) in outsideReferences)
+        {
+            if (symbol.DeclaredAccessibility is not (Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal))
+            {
+                continue;
+            }
+
+            var member = membersToMove.Where(m => symbol.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == m.SyntaxTree && m.FullSpan.Contains(r.Span))).FirstInOrderOrDefault();
+            if (member == null || !seen.Add(member))
+            {
+                continue;
+            }
+
+            var to = await NeedsPublicAsync(solution, targetProject, projects, cancellationToken) ? "public" : "internal";
+            var from = symbol.DeclaredAccessibility == Accessibility.Private ? "private" : symbol.DeclaredAccessibility == Accessibility.Protected ? "protected" : "private protected";
+            plan.Add(new Widening(member, MoveMemberStaticness.Names(member), from, to, BuildEdit(member, to)));
+        }
+
+        return plan;
+    }
+
+    /// <summary>True when a referencing project other than the target's cannot see the target assembly's internal members (no InternalsVisibleTo).</summary>
+    private static async Task<bool> NeedsPublicAsync(Solution solution, Project targetProject, HashSet<ProjectId> referencingProjects, CancellationToken cancellationToken)
+    {
+        var targetCompilation = await targetProject.GetCompilationAsync(cancellationToken);
+        foreach (var projectId in referencingProjects)
+        {
+            if (projectId == targetProject.Id || solution.GetProject(projectId) is not { } project || targetCompilation == null)
+            {
+                continue;
+            }
+
+            var compilation = await project.GetCompilationAsync(cancellationToken);
+            if (compilation != null && !targetCompilation.Assembly.GivesAccessTo(compilation.Assembly))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static TextChange BuildEdit(MemberDeclarationSyntax member, string newAccessibility)
+    {
+        var accessibilityTokens = member.Modifiers.Where(m => m.IsKind(SyntaxKind.PrivateKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword)).ToList();
+        if (accessibilityTokens.Count > 0)
+        {
+            // `private`, `protected` or `private protected`: the tokens are adjacent, one replacement covers them.
+            return new TextChange(TextSpan.FromBounds(accessibilityTokens[0].SpanStart, accessibilityTokens[^1].Span.End), newAccessibility);
+        }
+
+        // No explicit accessibility (private by default): insert before the first modifier, else before the first token after the attributes.
+        var first = member.Modifiers.Count > 0 ? member.Modifiers[0] : member.AttributeLists.Count > 0 ? member.AttributeLists[^1].GetLastToken().GetNextToken() : member.GetFirstToken();
+        return new TextChange(new TextSpan(first.SpanStart, 0), newAccessibility + " ");
+    }
 }

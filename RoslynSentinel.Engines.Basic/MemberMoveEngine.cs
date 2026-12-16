@@ -408,13 +408,16 @@ public class MemberMoveEngine
             : targetClassSymbol is { IsStatic: true } ? (isStatic ? MoveMemberRoute.StaticDirectRewrite : MoveMemberRoute.StaticTargetConversion)
             : isStatic && oldMember == MoveMemberOldMember.remove ? MoveMemberRoute.StaticDirectRewrite
             : MoveMemberRoute.InstanceCallSiteRewrite, cancellationToken);
+        // Filled by the static routes in remove mode: moved member name -> accessibility before and after widening.
+        var widenings = new Dictionary<string, (string From, string To)>();
         async Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null)
         {
             var checkedResult = await RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
             var notes = new List<string>(checkedResult.Notes ?? Array.Empty<string>());
-            if (classification.Count > 0)
+            var rows = classification.Select(r => widenings.TryGetValue(r.MemberName, out var widened) ? r with { WidenedFrom = widened.From, WidenedTo = widened.To } : r).ToList();
+            if (rows.Count > 0)
             {
-                notes.Add(MoveMemberStaticness.Describe(classification));
+                notes.Add(MoveMemberStaticness.Describe(rows));
             }
 
             if (sourcePartNote != null)
@@ -422,7 +425,7 @@ public class MemberMoveEngine
                 notes.Add(sourcePartNote);
             }
 
-            return checkedResult with { Notes = notes, MovedMembers = classification };
+            return checkedResult with { Notes = notes, MovedMembers = rows };
         }
 
         try
@@ -495,11 +498,11 @@ public class MemberMoveEngine
             if (targetDoc?.FilePath != null && targetClassNode != null)
             {
                 var existingClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
-                return await CheckedAsync(await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, existingClassMemberSymbols, null, null, oldMember, _workspaceManager, cancellationToken));
+                return await CheckedAsync(await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, existingClassMemberSymbols, null, null, oldMember, _workspaceManager, cancellationToken, widenings));
             }
 
             var newClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
-            return await CheckedAsync(await MoveMembersToNewClassAsync(solution, filePath, root, classNode, membersToMove, targetClassName, newClassMemberSymbols, oldMember, _workspaceManager, cancellationToken));
+            return await CheckedAsync(await MoveMembersToNewClassAsync(solution, filePath, root, classNode, membersToMove, targetClassName, newClassMemberSymbols, oldMember, _workspaceManager, cancellationToken, widenings));
         }
         catch (SentinelException refusal)
         {
@@ -1228,11 +1231,46 @@ public class MemberMoveEngine
     /// move together, so their bare names still resolve at the destination. A site outside them keeps a namespace-qualified
     /// name when it had one, and its document gets a using for the target's namespace when the target is not visible there.
     /// </summary>
-    private static async Task<Dictionary<DocumentId, List<TextChange>>> CollectStaticMoveSiteEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IEnumerable<ISymbol> memberSymbols, string qualifierName, string? targetNamespace, string targetQualifiedName, DocumentId? targetDocumentId, IEolResolver eolResolver, CancellationToken cancellationToken)
+    private static async Task<Dictionary<DocumentId, List<TextChange>>> CollectStaticMoveSiteEditsAsync(Solution solution, DocumentId sourceDocumentId, IReadOnlyList<MemberDeclarationSyntax> membersToMove, IEnumerable<ISymbol> memberSymbols, string qualifierName, string? targetNamespace, string targetQualifiedName, DocumentId? targetDocumentId, IEolResolver eolResolver, CancellationToken cancellationToken,
+        // Deliberate deviation from the token-last rule: an optional sink appended after the token so the instance-route caller stays unchanged.
+        Dictionary<ISymbol, HashSet<ProjectId>>? outsideReferences = null)
     {
         var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
         var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
         var needUsing = new HashSet<DocumentId>();
+        // When outsideReferences is given (remove mode), every reference outside the moved members is recorded per moved symbol with its project,
+        // so the caller can widen a private member that staying code still uses (MoveMemberAccessibility). A cref is not an access and is skipped.
+        async Task NoteOutsideReferenceAsync(Document document, SyntaxNode documentRoot, TextSpan span)
+        {
+            if (outsideReferences == null || (document.Id == sourceDocumentId && movedSpans.Any(s => s.Contains(span))))
+            {
+                return;
+            }
+
+            var token = documentRoot.FindToken(span.Start, findInsideTrivia: true);
+            if (token.Parent == null || token.Parent.AncestorsAndSelf().Any(n => n is DocumentationCommentTriviaSyntax))
+            {
+                return;
+            }
+
+            var info = (await document.GetSemanticModelAsync(cancellationToken))?.GetSymbolInfo(token.Parent, cancellationToken);
+            if (info == null)
+            {
+                return;
+            }
+
+            var bound = info.Value.Symbol != null ? [info.Value.Symbol] : info.Value.CandidateSymbols;
+            foreach (var symbol in bound)
+            {
+                if (!outsideReferences.TryGetValue(symbol.OriginalDefinition, out var projects))
+                {
+                    outsideReferences[symbol.OriginalDefinition] = projects = new HashSet<ProjectId>();
+                }
+
+                projects.Add(document.Project.Id);
+            }
+        }
+
         // nameof in an attribute argument: [TestCaseSource]/[ValueSource] are rewritten to the (typeof(Dest), nameof(Dest.X)) form, any other attribute refuses (shared with the static-class conversion route).
         var attributeScan = await MoveMemberAttributeNameof.ScanAsync(solution, sourceDocumentId, membersToMove, memberSymbols, targetQualifiedName, cancellationToken);
         MoveMemberAttributeNameof.RequireNoRefusals(attributeScan, targetQualifiedName);
@@ -1247,6 +1285,7 @@ public class MemberMoveEngine
             var span = location.Location.SourceSpan;
             if (attributeScan.IsHandled(document.Id, span))
             {
+                await NoteOutsideReferenceAsync(document, documentRoot, span);
                 continue;
             }
 
@@ -1257,6 +1296,7 @@ public class MemberMoveEngine
                 continue;
             }
 
+            await NoteOutsideReferenceAsync(document, documentRoot, span);
             var edit = MoveMemberTextEdits.BuildReferenceEdit(documentRoot, span, qualifierName);
             if (edit == null)
             {
@@ -1396,7 +1436,9 @@ public class MemberMoveEngine
     /// rewrite is then unambiguous everywhere (ClassA.Foo() -> TargetClassName.Foo(), no receiver
     /// instance involved) -> MoveMemberAsync's caller already guarantees every member here is static.
     /// </summary>
-    private static async Task<MoveMemberResult> MoveMembersToExistingClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, FilePathWrapper targetFilePath, TypeDeclarationSyntax targetClassNode, string targetClassName, List<ISymbol> memberSymbols, List<MemberDeclarationSyntax>? convertToStatic, List<string>? notesSink, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken)
+    private static async Task<MoveMemberResult> MoveMembersToExistingClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, FilePathWrapper targetFilePath, TypeDeclarationSyntax targetClassNode, string targetClassName, List<ISymbol> memberSymbols, List<MemberDeclarationSyntax>? convertToStatic, List<string>? notesSink, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken,
+        // Deliberate deviation from the token-last rule: an optional sink appended after the token so the conversion-route caller stays unchanged.
+        Dictionary<string, (string From, string To)>? widenings = null)
     {
         var sourceDocument = solution.GetDocumentIdsWithFilePath(filePath).Select(solution.GetDocument).FirstInOrder()!;
         var targetDocument = solution.GetDocumentIdsWithFilePath(targetFilePath).Select(solution.GetDocument).FirstInOrder()!;
@@ -1408,6 +1450,10 @@ public class MemberMoveEngine
         var targetNamespace = targetType == null || targetType.ContainingNamespace.IsGlobalNamespace ? null : targetType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
         var targetQualifiedName = targetType?.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) ?? targetClassName;
 
+        // Remove mode on the direct static route: references outside the moved members decide which private members must be widened.
+        // TODO: the static-class conversion route (CollectConversionMoveEditsAsync) and the instance route do not widen private members that staying code still uses (CS0122 from the compile gate).
+        // TODO: memberSymbols holds only the first variable of a multi-variable field, so a later variable used outside is neither requalified nor widened.
+        var outsideReferences = oldMember == MoveMemberOldMember.remove && widenings != null && convertToStatic is not { Count: > 0 } ? new Dictionary<ISymbol, HashSet<ProjectId>>(SymbolEqualityComparer.Default) : null;
         Dictionary<DocumentId, List<TextChange>> editsByDocument;
         if (convertToStatic is { Count: > 0 })
         {
@@ -1418,7 +1464,7 @@ public class MemberMoveEngine
         }
         else
         {
-            editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, targetClassName, targetNamespace, targetQualifiedName, targetDocument.Id, eolResolver, cancellationToken);
+            editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, targetClassName, targetNamespace, targetQualifiedName, targetDocument.Id, eolResolver, cancellationToken, outsideReferences);
         }
 
         var crefEdits = await CollectStayingCrefEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, cancellationToken);
@@ -1445,6 +1491,18 @@ public class MemberMoveEngine
         List<TextChange> insideMovedMemberEdits;
         if (oldMember == MoveMemberOldMember.remove)
         {
+            if (outsideReferences != null)
+            {
+                foreach (var widening in await MoveMemberAccessibility.PlanAsync(solution, targetDocument.Project, membersToMove, outsideReferences, cancellationToken))
+                {
+                    sourceReferenceEdits.Add(widening.Edit);
+                    foreach (var name in widening.Names)
+                    {
+                        widenings![name] = (widening.From, widening.To);
+                    }
+                }
+            }
+
             sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, sourceReferenceEdits, out insideMovedMemberEdits);
         }
         else
@@ -1505,7 +1563,9 @@ public class MemberMoveEngine
         return new MoveMemberResult(result, new List<SkippedCallSite>(), AppliedEdits: appliedEdits);
     }
 
-    private static async Task<MoveMemberResult> MoveMembersToNewClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string newClassName, List<ISymbol> memberSymbols, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken)
+    private static async Task<MoveMemberResult> MoveMembersToNewClassAsync(Solution solution, FilePathWrapper filePath, CompilationUnitSyntax root, TypeDeclarationSyntax classNode, List<MemberDeclarationSyntax> membersToMove, string newClassName, List<ISymbol> memberSymbols, MoveMemberOldMember oldMember, IEolResolver eolResolver, CancellationToken cancellationToken,
+        // Deliberate deviation from the token-last rule: an optional sink appended after the token so existing callers stay unchanged.
+        Dictionary<string, (string From, string To)>? widenings = null)
     {
         // Static members only (guaranteed by MoveMemberAsync's caller) -> no `this.Member()` case to
         // rewrite, and no accessor property needed; bare Member() becomes NewClassName.Member() directly.
@@ -1517,7 +1577,8 @@ public class MemberMoveEngine
         var declaredNamespace = string.Join(".", classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()));
         var targetNamespace = declaredNamespace.Length == 0 ? null : declaredNamespace;
         var targetQualifiedName = targetNamespace == null ? newClassName : $"{targetNamespace}.{newClassName}";
-        var editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, newClassName, targetNamespace, targetQualifiedName, null, eolResolver, cancellationToken);
+        var outsideReferences = oldMember == MoveMemberOldMember.remove && widenings != null ? new Dictionary<ISymbol, HashSet<ProjectId>>(SymbolEqualityComparer.Default) : null;
+        var editsByDocument = await CollectStaticMoveSiteEditsAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, newClassName, targetNamespace, targetQualifiedName, null, eolResolver, cancellationToken, outsideReferences);
         var movedBodyEdits = editsByDocument.TryGetValue(sourceDocument.Id, out var existingSourceEdits) ? existingSourceEdits : new List<TextChange>();
         movedBodyEdits.AddRange(await CollectStayingCrefEditsAsync(sourceDocument, classNode, membersToMove, targetNamespace, cancellationToken));
         if (oldMember != MoveMemberOldMember.remove)
@@ -1531,6 +1592,19 @@ public class MemberMoveEngine
         List<TextChange> insideMovedMemberEdits;
         if (oldMember == MoveMemberOldMember.remove)
         {
+            if (outsideReferences != null)
+            {
+                // The new class goes into the source class's project.
+                foreach (var widening in await MoveMemberAccessibility.PlanAsync(solution, sourceDocument.Project, membersToMove, outsideReferences, cancellationToken))
+                {
+                    movedBodyEdits.Add(widening.Edit);
+                    foreach (var name in widening.Names)
+                    {
+                        widenings![name] = (widening.From, widening.To);
+                    }
+                }
+            }
+
             sourceEdits = MoveMemberTextEdits.BuildSourceEdits(sourceText, membersToMove, movedBodyEdits, out insideMovedMemberEdits);
         }
         else
