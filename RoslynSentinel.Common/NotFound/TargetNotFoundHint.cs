@@ -30,6 +30,12 @@ public sealed record TargetNotFoundHint(TargetNotFoundHintKey Key, string? Missi
     /// <returns>The fact with its key chosen from the kind.</returns>
     public static TargetNotFoundHint From(string missingTargetKind, string? missingTargetName)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 5)
+        // GitTarget is also a member of SymbolKinds, so it is checked first.
+        TargetNotFoundHintKey key =
+            string.Equals(missingTargetKind, MissingTargetKinds.GitTarget, StringComparison.OrdinalIgnoreCase) ? TargetNotFoundHintKey.GitTarget
+            : MissingTargetKinds.SymbolKinds.Contains(missingTargetKind) ? TargetNotFoundHintKey.Symbol
+            : MissingTargetKinds.FileKinds.Contains(missingTargetKind) ? TargetNotFoundHintKey.File
+            : TargetNotFoundHintKey.Other;
+        return new TargetNotFoundHint(key, missingTargetKind, missingTargetName);
     }
 }
