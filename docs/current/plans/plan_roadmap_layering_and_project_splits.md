@@ -29,7 +29,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
-| Phase 5.3: exception taxonomy | open; scope review first, then the owner sets the order against Phase 5 | S review, then DS |
+| Phase 5.3: exception taxonomy ([plan](plan_exception_taxonomy.md)) | approved 2026-12-15, not started; runs before the rest of Phase 5, except the passed-on errors that convert inside Phase 5 | L |
 | Phase 5.4: tool boundary design (what a tool is, where the response is built) | open, after the Phase 5.3 design | DS |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
@@ -107,8 +107,8 @@ error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints"
 1. **What a tool is, and where the response is built (Phase 5.4).** Services now return a result or throw, so the envelope's two
    slots exist only because the tool method catches the exception. Direction (owner leans this way, not decided): the tool returns
    the plain result or lets the exception through, and the server builds the response. It needs a definition of "tool" first.
-2. **Exception taxonomy (Phase 5.3).** One shared base or one per layer, which kinds are shared, and the order against the rest
-   of Phase 5.
+2. **Exception taxonomy (Phase 5.3).** Which kinds exist and which error codes get a type. Settled 2026-12-15: one family by kind
+   of failure, before the rest of Phase 5 (Decision).
 
 ## Problem
 
@@ -202,6 +202,13 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Tool roles and the fallback ladder are dropped (layering proposal D-Q52, D-Q63, D-Q102, D-Q113, Q97, Q98). They were never
     built, and a call to an uncallable tool already renders no hint.
   - The roadmap grows: at least two design sessions and many test edits. Accepted for a smaller blast radius and visible coupling.
+- **2026-12-15, Phase 5.3 order and shape (owner; numbers in [plan_exception_taxonomy](plan_exception_taxonomy.md)).** One exception
+  family organized by kind of failure, with area-specific types under a kind (confirms D-Q48). The design, the rename and the 252
+  inline `ResultErrorException` errors run before the rest of Phase 5; the 176 errors that pass on another call's error
+  convert inside Phase 5, each with the engine area that produces them. Measured: 428 `ResultErrorException` sites, 402 in
+  `Services.*`; 73% of engine and service throw sites are in files that still use `ToolCallHint`, but few lines hold both.
+  Error codes: `ToolErrorCode` becomes `FailureCode` and stays in `Common`, because library exceptions carry the codes (owner, Q8 there);
+  this replaces the part of envelope proposal D26 that would move it up in Phase 6. `ResultError` still moves.
 
 ## Execution rules
 
@@ -508,17 +515,19 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: DS
 
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
-- Doc: to be written; starts from
+- Doc: [plan_exception_taxonomy.md](plan_exception_taxonomy.md) (scope review and design done 2026-12-15); it started from
   [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md) and
   [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
-- Depends on: the shared text builders plan of Phase 5 closing (it edits many throw sites).
-- Effect: the review changes nothing; the migration may change error codes, as owner decisions.
+- Depends on: the shared text builders plan of Phase 5 (closed).
+- Effect: five error codes fold into their kind, typed errors lose the "<tool> failed: " prefix; the full list is in the plan.
 - Change: (a) scope review: inventory exceptions and throw sites per layer, with an effort estimate; the owner then decides the order
   against the rest of Phase 5, which edits many of the same sites; (b) design: one neutral base or one per layer, which kinds are
   shared, which live with their area, names that do not mention tools; (c) migrate, including `ResultErrorException`.
 - Input to the design: rewrapping at a layer boundary loses details (the busy-build error lost its typed slots that way, Phase 4.2 Q23).
-- Done when: no `ResultErrorException` in `Services.*` or `Engines.*`, and every exception follows the taxonomy.
-- Effort: S for the review, DS for the rest
+- Done when: every exception follows the taxonomy, and `ResultErrorException` is left only where an error is passed on from another
+  result (about 194 sites, held by a ratchet). Those convert with their engine area in Phase 5, which ends with none in `Services.*` or
+  `Engines.*`.
+- Effort: L
 
 ### Phase 5.4 - Tool boundary design (owner, 2026-12-15)
 - Doc: to be written (a `plan-design` session).
