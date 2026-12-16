@@ -133,11 +133,7 @@ public class WorkspaceHealthMiscService
         Solution? currentSolution;
         try
         {
-            currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            currentSolution = null;
+            currentSolution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
         }
         catch (Exception ex)
         {

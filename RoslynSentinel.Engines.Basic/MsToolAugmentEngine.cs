@@ -813,14 +813,7 @@ public class MsToolAugmentEngine
         if (!preview)
         {
             Solution? currentSolution;
-            try
-            {
-                currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            }
-            catch (SolutionNotLoadedException)
-            {
-                currentSolution = null;
-            }
+            currentSolution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             if (currentSolution != null && currentSolution.GetDocumentIdsWithFilePath(filePath).Any())
             {
@@ -1002,14 +995,7 @@ public class MsToolAugmentEngine
     {
         // Solution must be loaded -> this tool requires semantic analysis
         Solution? currentSolution;
-        try
-        {
-            currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            currentSolution = null;
-        }
+        currentSolution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         if (currentSolution == null)
         {
@@ -1980,14 +1966,7 @@ public class MsToolAugmentEngine
         FilePathWrapper filePath, CancellationToken cancellationToken)
     {
         Solution? currentSolution;
-        try
-        {
-            currentSolution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException)
-        {
-            currentSolution = null;
-        }
+        currentSolution = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         var wsDoc = currentSolution?.GetDocumentIdsWithFilePath(filePath)
             .Select(currentSolution.GetDocument)
