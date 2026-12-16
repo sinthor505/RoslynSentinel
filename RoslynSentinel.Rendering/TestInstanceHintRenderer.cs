@@ -10,6 +10,16 @@ namespace RoslynSentinel.Rendering;
 /// <summary>Renders test instance facts into the next-call hints for their situation.</summary>
 public sealed class TestInstanceHintRenderer : FactRenderer<TestInstanceHint>
 {
+    /// <summary>One sample per TestInstanceHintKey member (none excluded), listed explicitly so a new key fails until a sample is added.</summary>
+    protected override IReadOnlyList<TestInstanceHint> SampleFacts =>
+    [
+        new(TestInstanceHintKey.InstanceNotTracked, 1),
+        new(TestInstanceHintKey.NotDevelopmentSolution, 1),
+        new(TestInstanceHintKey.BuildOutputMissing, 1),
+        new(TestInstanceHintKey.BuildFailed, 1),
+        new(TestInstanceHintKey.StopWhenDone, 1),
+    ];
+
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
     /// <param name="fact">The test instance fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>

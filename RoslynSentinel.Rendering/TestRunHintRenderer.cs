@@ -12,6 +12,16 @@ public sealed class TestRunHintRenderer : FactRenderer<TestRunHint>
 {
     private const string SearchPurpose = "to confirm the test name exists, or drop the filter. No test matched the filter, so nothing ran and nothing was verified.";
 
+    /// <summary>One sample per TestRunHintKey member (none excluded), listed explicitly so a new key fails until a sample is added.</summary>
+    protected override IReadOnlyList<TestRunHint> SampleFacts =>
+    [
+        new(TestRunHintKey.ZeroMatch, "Sample"),
+        new(TestRunHintKey.ZeroMatchFastSuite, "Sample"),
+        new(TestRunHintKey.AllSkipped, "Sample"),
+        new(TestRunHintKey.IncompleteRun, "Sample"),
+        new(TestRunHintKey.RejectedFilter, "Sample"),
+    ];
+
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
     /// <param name="fact">The RunTest fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
