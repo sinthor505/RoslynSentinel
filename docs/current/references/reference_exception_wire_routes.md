@@ -4,14 +4,14 @@
 
 ## Purpose
 
-Consult this before moving tool text out of a throw site: an exception that carries facts (`ToolException.Facts`)
+Consult this before moving tool text out of a throw site: an exception that carries facts (`SentinelException.Facts`)
 only gets its sentences on the wire if its route carries them to a render point. On any other route the facts are lost.
 
 ## How it works
 
 ### Current state
 
-- `ToolException.Facts` (`RoslynSentinel.Common/ErrorVocabulary/ToolException.cs`) carries the facts; it is empty by default.
+- `SentinelException.Facts` (`RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs`) carries the facts; it is empty by default.
 - `ToolErrorDetail.ToResultError` / `ToErrorMessage` in `RoslynSentinel.Common` are the kernel; it copies no facts.
 - `ToolErrorMapper` is in `RoslynSentinel.Services.Core/ToolErrorMapper.cs`. `ToResultError` calls the kernel, then copies the exception's
   facts onto the wire-ignored `ResultError.Facts`. It renders nothing. `ToErrorMessage` (bare string) drops the facts (`// TODO` there).
@@ -30,7 +30,7 @@ only gets its sentences on the wire if its route carries them to a render point.
 | engine text bypassing the mapper, accepted gap (Phase 5) | engine exception text reaches the wire without the mapper; facts would be lost |
 | accepted gap: un-rendered | uses the kernel by decision D-Q3 |
 | Build/RunTest, done in 4.2 | `Facts` ride the exception or the result to the render point (plan_build_runtest_facts_extraction, 2026-12-09) |
-| out of the exception family | not a `ToolException` |
+| out of the exception family | not a `SentinelException` |
 
 ### Routes
 
@@ -52,28 +52,29 @@ Paths are relative to the repo root; `Tools.Basic` means `RoslynSentinel.Tools.B
 | ConstructorParameter `UnresolvedCallSites` result | `Services.Basic/Refactoring/RefactoringSignatureService.cs:546` | same |
 | ListWorkspaceSolutions result; LoadSolution timeout result | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:283,875` | same |
 | Batch path: catches at `:304,435,563` call `AddEngineFailures` (`:177-190`, `perEditErrors.Add(ex.Message)` at `:189`), then `BatchFailureMessage.Compose` at `:318,466,577` | `Services.Basic/Refactoring/RefactoringStructuralService.cs` | engine text bypassing the mapper, accepted gap (Phase 5) |
-| `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ErrorVocabulary/ToolException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
+| `BatchEditFailure` record, and 24 construction sites feeding the batch path (for example `:313,320,337`) | `Common/ErrorVocabulary/SentinelException.cs:346` (moved, was `:342`); `Engines.Basic/DeclarationModifierEngine.cs` | same; hints are lost twice (the per-edit catch builds a string, the tool layer re-catches) |
 | Re-throws that copy a message (list below) | see below | accepted gap (D-Q5): copy `Facts` when the area converts |
-| `Build` and `RunTest` `catch (ToolException)` build a `ResultError` directly and copy the exception's facts (`Facts = ex.Facts`, no mapper prefix). Facts ride `ToolException.Facts` for the Build zero-project errors (`BuildEngine.cs:96,99,216,259`, `BuildHint`) and are rendered by `RenderingResultMarshaller`; the `catch (Exception)` fallbacks (`ToolErrorCode.Exception`) carry none | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:465` (Build), `:580` (RunTest); fallbacks `:470`, `:585` | Build/RunTest, done in 4.2 (ToolException catches); fallbacks accepted gap |
+| `Build` and `RunTest` `catch (SentinelException)` build a `ResultError` directly and copy the exception's facts (`Facts = ex.Facts`, no mapper prefix). Facts ride `SentinelException.Facts` for the Build zero-project errors (`BuildEngine.cs:96,99,216,259`, `BuildHint`) and are rendered by `RenderingResultMarshaller`; the `catch (Exception)` fallbacks (`FailureCode.Exception`) carry none | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:465` (Build), `:580` (RunTest); fallbacks `:470`, `:585` | Build/RunTest, done in 4.2 (SentinelException catches); fallbacks accepted gap |
 | Build/RunTest throw texts: zero-project texts name no tool (facts instead); gate-busy throws keep the message and add `GateBusyDetail` as `StructuredDetail` | `Engines.Basic/BuildEngine.cs:303`, `Engines.Basic/TestRunEngine.cs:243` | Build/RunTest, done in 4.2 |
-| Launcher errors: `ToolNotFoundException` (kinds `TestInstance`, `BuildOutput`), `ToolTargetIneligibleException`, `TestInstanceException(BuildFailed)` carry `TestInstanceHint` facts (`Engines.Basic/TestInstanceLauncher.cs`, search `TestInstanceHint`); `LaunchedTestInstance.Facts` carries `StopWhenDone` on success. `AdminTools.ControlTestInstancesResultAsync` keeps the `ResultError` (facts intact) and is the route `McpServerControlTool` calls; the string-returning `ControlTestInstancesAsync` wrapper (`AdminTools.cs:446`) drops facts (`// TODO` there) | `Tools.Basic/AdminTools.cs:460,500` | Build/RunTest, done in 4.2 (the string wrapper: accepted gap) |
+| Launcher errors: `NotFoundException` (kinds `TestInstance`, `BuildOutput`), `TargetIneligibleException`, `TestInstanceException(BuildFailed)` carry `TestInstanceHint` facts (`Engines.Basic/TestInstanceLauncher.cs`, search `TestInstanceHint`); `LaunchedTestInstance.Facts` carries `StopWhenDone` on success. `AdminTools.ControlTestInstancesResultAsync` keeps the `ResultError` (facts intact) and is the route `McpServerControlTool` calls; the string-returning `ControlTestInstancesAsync` wrapper (`AdminTools.cs:446`) drops facts (`// TODO` there) | `Tools.Basic/AdminTools.cs:460,500` | Build/RunTest, done in 4.2 (the string wrapper: accepted gap) |
 | `RunTest` filter facts (`TestRunHint`, zero match and all skipped) ride `TestRunResult.Facts` (success route, `[JsonIgnore]`), set by `WorkspaceBuildTestService`, rendered into `hints[]` | `Engines.Basic/TestRunEngine.cs:~77` (`Facts`), `Engines.Basic/TestSuiteFilter.cs` (`ZeroMatchFact`, `AllSkippedFact`) | Build/RunTest, done in 4.2 |
 | `SubAgentLaunchException` (derives from `Exception`, `Tools.Advanced/SubAgentRunNaming.cs:73`) | `Tools.Advanced/SubAgentService.cs:106`, `Tools.Advanced/SubAgentEvalService.cs:91` | out of the exception family, no action |
 
-| ReplaceSnippet batch: per-edit `catch (ToolException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Services.Basic/FileEdits/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
+| ReplaceSnippet batch: per-edit `catch (SentinelException)` copies `toolEx.Message` into a list, later composed with `BatchFailureMessage.Compose` | `Services.Basic/FileEdits/WorkspaceFileEditService.cs:2503,2512,2586` | engine text bypassing the mapper, accepted gap (Phase 5) |
 | LoadSolution general catch uses `toolEx.Message` in its own `ResultError` | `Services.Basic/ProjectAdmin/WorkspaceProjectManagementService.cs:878-888` | engine text bypassing the mapper, accepted gap (Phase 5) |
-| Scan detector `catch (ArgumentException)` returns `aex.Message` (not a `ToolException` catch) | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed |
+| Scan detector `catch (ArgumentException)` returns `aex.Message` (not a `SentinelException` catch) | `Tools.Advanced/ScanTools.cs:803-808` | tool/server text, allowed |
 | Miss exception built by `MemberRefactoringNotFound`, then re-wrapped with its message (a re-throw in effect) | `Engines.Basic/SignatureEditEngine.cs:441-442,497-498` | accepted gap (D-Q5) |
 | Verification build result embeds `ex.Message` (a `BuildNotRunException` catch; no `ToolCallHint` sentence is in those messages, so no facts are lost; plan Q22) | `Services.Basic/BuildTest/WorkspaceBuildTestService.cs:320-325` | Build/RunTest, done in 4.2 |
 
 The last five rows were not in the plan's Appendix A (found 2026-12-02); the owner accepted their classes the same day.
 
-The `ToolNotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTestService.cs:461,576`) do use the mapper and are part of the 146.
+The `NotFoundException` catches in `Build` and `RunTest` (`WorkspaceBuildTestService.cs:461,576`) do use the mapper and are part of the 146.
 
 ### Re-throw sites (D-Q5)
 
-A re-throw builds a new exception from the old message, so `Facts` is dropped unless copied. The base has only
-`ctor(string)`; no wrapping constructor exists. These sites stay untouched until their area converts.
+A re-throw builds a new exception from the old message, so `Facts` is dropped unless copied. The base now has an inner-exception
+constructor (plan_exception_taxonomy), and a layer that only adds information should use `AttachDetail` and `throw;` instead (see
+"Pass-through rules"). These sites stay untouched until their area converts.
 
 | file:line | Note |
 | --- | --- |
@@ -91,6 +92,31 @@ The plan records 155 production `ex.Message` hits (2026-12-02). A re-count the s
 157 for `\b\w*[eE]x\w*\.Message\b` (non-test projects, comments included). Most are logs and `ResultError` builds. The hits are
 **not** an exhaustive list of flows into DTOs (for example `Reason` and `Error` fields in `Engines.Advanced/AsyncBatchEngine.cs`
 and `Tools.Advanced/AsyncifyTools.cs`), and flows through other variable names do not match at all.
+
+## Pass-through rules
+
+Decided in plan_exception_taxonomy (Q2). The family is `SentinelException` and its kinds (`NotFoundException`, `InvalidArgumentException`,
+`AmbiguousTargetException`, `TargetIneligibleException`, `PreconditionNotMetException`, `TimedOutException`,
+`OperationNotImplementedException`, `EditRefusedException`, `OperationBlockedException`).
+
+1. **Exceptions pass through by default.** A layer lets a family exception travel up; it neither wraps nor re-creates it.
+2. **Catch only to recover, or to throw a more specific type** with the original as the inner exception (`SentinelException` has a
+   constructor that takes an inner exception).
+3. **A broad `catch (Exception)` that converts errors skips the family:** `catch (Exception ex) when (ex is not SentinelException)`.
+   `BroadCatchFamilyFilterTests` (`RoslynSentinel.Tests.Engines.Basic`) enforces it for `catch (Exception)` blocks in the `Services.*`
+   and `Tools.*` projects that throw a new exception.
+
+A layer that knows more than the thrower **attaches, never wraps**: `SentinelException.AttachDetail(object)` adds a typed row to
+`AttachedDetail`, and the catch rethrows the same exception with `throw;`. `ToolErrorDetail` appends the attached rows after the
+exception's own `StructuredDetail` on the wire. A catch that builds a new exception instead loses `AttachedDetail` unless it copies it
+(together with `Facts` and `StructuredDetail`).
+
+The base members are `ErrorCode` (abstract), `Category`, `StructuredDetail` (settable at construction), `Facts`, an inner-exception
+constructor and `AttachedDetail`.
+
+The mapper (`ToolErrorMapper`) adds no tool-name prefix to a family error (the `context` label prefixes only cancelled, timed-out and
+unexpected-exception messages). `ToolCall.LogFailure` (`RoslynSentinel.Tools.Core/ToolCall.cs`) logs a family exception at Information, any
+other exception at Error, and carries the throwing assembly name as `Source`.
 
 ## Usage
 

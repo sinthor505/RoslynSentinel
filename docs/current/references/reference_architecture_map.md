@@ -326,7 +326,7 @@ call `RecordObserved` explicitly, because the reader is solution-granular and ca
 | See every tool, its class, modes and breaker status | `docs/generated/architecture_tools.md` (generated; do not edit) |
 | See project-to-project references | `docs/generated/architecture_projects.md` (generated; do not edit) |
 | Add a startup option | Static options class in `Common` + `Configure(args)` at every `ServerStdio`/`ServerHttp` entry point |
-| Understand a tool's result/error shape | `Common/SentinelCallToolResult.cs`, `ToolErrorCode`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
+| Understand a tool's result/error shape | `Common/SentinelCallToolResult.cs`, `FailureCode`; the exception family: `Common/ErrorVocabulary/SentinelException.cs`; size and `largeResult`: [reference_tool_response_pipeline.md](reference_tool_response_pipeline.md) |
 | See what the server exposes right now | `McpServerStatus(toolListing: all)` (live snapshot, includes runtime toolsets) or the `tool_list_<mode>.json` in the server bin folder (startup only) |
 | Change which parameters a schema hides | A rule in a `ParameterSurface` (`--hide-params`/`--schema-profile` at startup, or a host/harness registration of its own surface) |
 | Change how a schema is patched | An `IToolSchemaPatch` (`Common/ToolSurface/`): register it in DI, or replace the defaults with `RemoveAll<IToolSchemaPatch>()` plus your list |

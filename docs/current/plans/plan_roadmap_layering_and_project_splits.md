@@ -458,8 +458,16 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Done when: no `ToolCallHint` use and no callable check in `Engines.*`, `Git` and `Services.*`; in `Common` only the tool-layer code that
   Phase 6 moves still names tools (for example `AppliedChangeSummary.Note`, D-Q54); candidate retry calls render in `Rendering`; the strict
   dead-end test of Phase 5.0 passes; no Advanced or Experimental project references `Engines.Basic` (shared code goes to its area's project,
-  or to `Engines.Core` when several areas use it; hubs behind interfaces); `EngineError` folded into the exception family (D-Q57, unless
-  Phase 5.3 takes it over).
+  or to `Engines.Core` when several areas use it; hubs behind interfaces); no `ResultErrorException` in `Services.*` or `Engines.*`
+  (moved here from Phase 5.3). `EngineError` is already folded into the exception family (Phase 5.3, 2026-12-16, 53116f480).
+- Exception work left for this phase (measured at the end of Phase 5.3, 2026-12-16): 187 `new ResultErrorException` sites in 30 product
+  files, held by `ResultErrorExceptionRatchetTests` against `docs/known-result-error-exceptions.txt` (top files:
+  `AdvancedRefactoringService` 29, `RefactoringStructuralService` 24, `WholeFileWriteService` 21, `WorkspaceFileEditService` 21). They pass on an
+  error another call returned, and each converts to a family exception together with the engine area that produces it. 18 of them re-raise a
+  code or data taken from another result (`RefactoringToolHelpers` x3, `RefactoringStructuralService` x3, `IntelligenceService` x2,
+  `SymbolNavigationService` x2, `CoreRefactoringService` x2, one each in `AsyncifyService`, `AdvancedRefactoringService`,
+  `RefactoringSignatureService`, `QualifyCrefsService`, `TestCategoryTaggingService`, `WorkspaceFileEditService`). `ResultUnwrapEngine` still
+  writes `ResultErrorException` into converted code (`// TODO:` at the site). Lower the baseline file as counts fall.
 - Effort: L (was a few M plans), to be re-estimated: services and the extra Advanced references were added 2026-12-15, and the
   references are not measured.
 
@@ -527,8 +535,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   shared, which live with their area, names that do not mention tools; (c) migrate, including `ResultErrorException`.
 - Input to the design: rewrapping at a layer boundary loses details (the busy-build error lost its typed slots that way, Phase 4.2 Q23).
 - Done when: every exception follows the taxonomy, and `ResultErrorException` is left only where an error is passed on from another
-  result (about 194 sites, held by a ratchet). Those convert with their engine area in Phase 5, which ends with none in `Services.*` or
-  `Engines.*`.
+  result (187 sites in 30 files at the end of this phase, held by `ResultErrorExceptionRatchetTests`). Those convert with their engine area
+  in Phase 5; the "none in `Services.*` or `Engines.*`" condition moved to the end of Phase 5.
 - Effort: L
 
 ### Phase 5.4 - Tool boundary design (owner, 2026-12-15)

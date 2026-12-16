@@ -25,8 +25,8 @@ The same kind of information (what went wrong, which tool call resolves it) trav
 | Area | Carrier | Where | Reaches a render point? |
 | --- | --- | --- | --- |
 | Build/RunTest, exception | message text with `ToolCallHint` sentences | `BuildEngine.cs:95-101, 255, 295-298`; `TestInstanceLauncher.cs:443, 548, 554, 629` | no, the sentence is the message |
-| Build/RunTest, exception | `ToolException.Facts` (the target route) | none yet in this area | yes through `ToolErrorMapper` and `RenderingResultMarshaller` or `CallToolFailureHandler`, but only if the catch copies it |
-| Build/RunTest, service catch | `new ResultError(code, message, StructuredDetail)` without `Facts` | `WorkspaceBuildTestService.cs:468, 577` (re-checked 2026-12-09; was `465-468, 574-577`) | no, facts dropped (the `ToolNotFoundException` catches `:463, :572` use the mapper and keep them) |
+| Build/RunTest, exception | `SentinelException.Facts` (the target route) | none yet in this area | yes through `ToolErrorMapper` and `RenderingResultMarshaller` or `CallToolFailureHandler`, but only if the catch copies it |
+| Build/RunTest, service catch | `new ResultError(code, message, StructuredDetail)` without `Facts` | `WorkspaceBuildTestService.cs:468, 577` (re-checked 2026-12-09; was `465-468, 574-577`) | no, facts dropped (the `NotFoundException` catches `:463, :572` use the mapper and keep them) |
 | Build/RunTest, re-wrap | new exception built from `ex.Message` only | `TestRunEngine.cs:183`, `TestInstanceLauncher.cs:328`, gate-busy `BuildEngine.cs:339-341`, `TestRunEngine.cs:236-238` | no, facts and typed slots dropped |
 | Build/RunTest, result field | text field inside a DTO | `LaunchedTestInstance.HowToCall.Note` (`TestInstanceLauncher.cs:~776`), `BuildResult.Detail`, `TestRunResult.Detail` | no, no render point rewrites DTO fields |
 | Build/RunTest, returned string | static helper returns a sentence, service appends it to `otherData` | `TestSuiteFilter.ZeroMatchHint`, `AllSkippedNote` (`:70-124`); `WorkspaceBuildTestService.cs:~536-548` | no |
@@ -42,12 +42,12 @@ The same kind of information (what went wrong, which tool call resolves it) trav
 | Server text | `UnknownToolError` and `JsonException` text, plus `ToolArgumentValidator` (13 `ToolCallHint` hits) and `ToolArgumentRewrites` (7) | `Server.Advanced/CallToolFailureHandler.cs:77, 129-172` | no facts; allowed server text |
 | Exception mapper, string route | `ToolErrorMapper.ToErrorMessage` returns a bare string and drops facts (TODO in source; nothing produces facts on this route today) | `Services.Core/ToolErrorMapper.cs:46-48`; only caller `Tools.Advanced/AsyncifyTools.cs:3960` | no |
 | Exception mapper, kernel | `ToolErrorDetail.ToResultError` copies no facts; `ValidateAndApplyService` copies them by hand | `Common/ToolErrorDetail.cs:26`; `Common/EditApplication/ValidateAndApplyService.cs:75-76, 136-137` | partly: facts reach `ApplyOutcome.Error`; not traced to `ErrorData` for every caller |
-| Hand-built `ResultError` from a `ToolException` | built from `ex.Message`, no facts | `Tools.Advanced/AsyncifyTools.cs:160, 260`; `ScanTools.cs:1142`; `Services.Basic/Refactoring/RefactoringSignatureService.cs:542`; `ProjectAdmin/WorkspaceProjectManagementService.cs:883, 887-897` | no |
+| Hand-built `ResultError` from a `SentinelException` | built from `ex.Message`, no facts | `Tools.Advanced/AsyncifyTools.cs:160, 260`; `ScanTools.cs:1142`; `Services.Basic/Refactoring/RefactoringSignatureService.cs:542`; `ProjectAdmin/WorkspaceProjectManagementService.cs:883, 887-897` | no |
 | Per-item results | `ex.Message` written into an item DTO field | `AsyncifyTools.cs:1526, 1744, 2660, 2668, 3224, 3232, 3434, 3442, 3731` (`AsyncBatchEngine` and `AsyncifyService` moved to the followed table, Steps 18 and 19) | no, no render point rewrites DTO fields |
 | Engine DTO fields | exception message flattened into a result DTO at the catch | `Engines.Basic/ImpactAnalyzer.cs:131-134`; `Services.Basic/ProjectAdmin/WorkspaceHealthMiscService.cs:168` (`CommentingEngine` and `MsToolAugmentEngine` moved to the followed table, Steps 10, 16, 17) | no |
 | Re-throw without facts (D-Q5) | new exception built from the old message | `Engines.Advanced/CodeGenerationEngine.cs:1303`; `Engines.Basic/SignatureEditEngine.cs:1918`; `MemberMoveEngine.cs:1850` (anchors from a 2026-12-15 text search, not re-traced; the files of Steps 7a, 7b, 8, 12, 13, 14 moved to the followed table) | no, and nothing checks it |
 | Shared not-found and message builders (remainder) | next-step text written into the message from below the tool layer | `Common/NotFound/SymbolNotFoundDetail.cs:24`; `Engines.Basic/MemberRefactoringNotFound.cs` (the other tool-naming texts, kept as advice outside the builders with `// TODO:`); `Common/Snippets/BatchFailureMessage.cs:14` | no; Phase 5 leftover, not converted by plan_shared_text_builders_typed_facts |
-| Not-found `ResultError` builders (remainder) | hand-built from a lookup result or `EngineError`, plus the ambient target-kind side channel | `Common/Lookup/SymbolWireResolver.cs:~116-125` (`EngineError` built at `:53, 84, 95`); `Services.Basic/Navigation/WorkspaceReadNavigationService.cs:297, 421` | no facts; `RecordMissingTarget` is ambient |
+| Not-found `ResultError` builders (remainder) | hand-built from a lookup result (the symbol resolver's former `EngineError` is now a thrown `NotFoundException` or `InvalidArgumentException`), plus the ambient target-kind side channel | `Common/Lookup/SymbolWireResolver.cs:~116-125` (line numbers are from before the EngineError deletion); `Services.Basic/Navigation/WorkspaceReadNavigationService.cs:297, 421` | no facts; `RecordMissingTarget` is ambient |
 | Guard helpers | `GuardNothingToDo` and `GuardEngineFailure` build a `ResultError` with the hint text inline, from Engines.Basic | `Engines.Basic/RefactoringToolHelpers.cs:178, 191` | no |
 | MoveFile / ChangeNamespace | `MoveFact` is typed (`Kind`, `Subject`) but its `Detail` is an engine-written sentence; the service lifts it into `OtherDataItem`; not an `IEngineHint` | `Engines.Basic/MoveSetPlanResult.cs:82`; `WholeFileWriteService.cs:520` (`LiftMoveFacts`); `CoreRefactoringService.cs:545` | partly: reaches the wire as `otherData`, written by the service, not by `Rendering` |
 | Services write hints directly | `ResponseHint(...)` or `Hints` set by hand, bypassing facts | `WorkspaceFileEditService.cs:1266-1268, 1480-1563`; `RefactoringSignatureService.cs:307`; `SymbolNavigationService.cs:124`; `Tools.Advanced/QualityTools.cs:97` | yes, on the wire, but rendered text with no typed fact |
@@ -62,14 +62,14 @@ The same kind of information (what went wrong, which tool call resolves it) trav
 | Cut and offload text | `largeResult.message` ("INCOMPLETE: ..."), `omitted[]`, `OffloadPointerResult` (keeps `Hints`, drops `otherData`) | `ToolResultMarshaller.cs:275-300, 348-375, 475-500`; `Common/OffloadPointerResult.cs:7-54` | yes, as pointer text |
 | Read tools | `ReadEnvelope`/`readScope` on `MethodSourceResult` and `FileOutlineResult`; `FileSourceResult` has none (`startLine`, `endLine`, `totalLines` instead) | `Common/ReadEnvelope.cs:10-45`; `FileSourceResult.cs:9-16` | yes; the pager edits `readScope` by name |
 | Ambient call context | `ToolCallContext` (`MissingTargetKind`, `HasEditEffectFact`, pending effects), `NotFoundEvidence.ForCurrentCall`, `ToolGuidanceCollector` feed text and hints without appearing on a DTO | `Common/CallContext/ToolCallContext.cs:136-274`; `ToolErrorDetail.cs:30`; `Common/ToolCallHint.cs:82` | partly; not traced writer by writer |
-| Planned, not built | `PayloadFacts`, `TargetNotFound`, `TargetKind` (layering proposal D35 deferred them to Phase 5); `StructuredDetail` is still `IReadOnlyList<object>?` | `Common/ErrorVocabulary/ToolException.cs:33` | the open channel |
+| Planned, not built | `PayloadFacts`, `TargetNotFound`, `TargetKind` (layering proposal D35 deferred them to Phase 5); `StructuredDetail` is still `IReadOnlyList<object>?` | `Common/ErrorVocabulary/SentinelException.cs:33` | the open channel |
 
 ### Carriers that already follow the target route (kept so a later session does not list them as variants)
 
 | Area | Carrier | Where | Render point |
 | --- | --- | --- | --- |
 | Docs | `IHasFacts.Facts` holding `DocHint`; the old `IHasEngineHints`, `HintsRendered`, `ApplyHints`, `ToolResultBuilder` have 0 hits | `Engines.Basic/DocTrailerEngine.cs:111, 327, 827, 1012`; `DocHint.cs:19`; `Rendering/DocHintRenderer.cs:8`; error side `DocumentationService.cs:549` (`Fold`) | `Rendering/RenderingResultMarshaller.cs:42, 51, 55` |
-| Thread safety | `ToolException.Facts` (was `EngineHints`) carrying `ThreadSafetyHint`, one converted throw site | `Common/ErrorVocabulary/ToolException.cs:36-37`; `Engines.Basic/ThreadSafetyEngine.cs:132`; `ThreadSafetyHint.cs:13` | caught: `Services.Core/ToolErrorMapper.cs:38` then the marshaller; escaped: `Server.Advanced/CallToolFailureHandler.cs:80-81, 99-115` |
+| Thread safety | `SentinelException.Facts` (was `EngineHints`) carrying `ThreadSafetyHint`, one converted throw site | `Common/ErrorVocabulary/SentinelException.cs:36-37`; `Engines.Basic/ThreadSafetyEngine.cs:132`; `ThreadSafetyHint.cs:13` | caught: `Services.Core/ToolErrorMapper.cs:38` then the marshaller; escaped: `Server.Advanced/CallToolFailureHandler.cs:80-81, 99-115` |
 | Git | `GitResult.Facts` holding `GitHint`; `[[hint:Key]]` tokens gone; `RoslynSentinel.Git` has 0 `ToolCallHint` uses | `Git/GitResult.cs:55`; `Git/GitHint.cs:61`; `Services.Basic/GitOps/GitResultErrors.cs:11, 18`; `GitService.cs:130, 200, 214`; `GitRemoteService.cs:118` | `Rendering/GitHintRenderer.cs:10` |
 | Envelope read point | `IHasFacts.Facts` default-empty on `IOperationResult` and `IOperationError`; the envelope returns success facts when non-empty, else error facts; `ResultError.Facts` is `[JsonIgnore]` | `Common/IOperationResult.cs:33`; `IOperationError.cs:36`; `SentinelCallToolResult.cs:488-489, 550` | `RenderingResultMarshaller.cs:42, 54` |
 | Wrapper results | wrappers forward inner facts | `Engines.Basic/NamedArgumentsEngine.cs:37`; `SemanticReplaceTypes.cs:112`; `TestCategoryApplyEngine.cs:49, 73` | same |
@@ -87,7 +87,7 @@ The same kind of information (what went wrong, which tool call resolves it) trav
 
 ### Catch and re-wrap sites outside Build/RunTest (sizing for the guard question; text-search counts)
 
-- Hand-built `ResultError` from a `ToolException`, no facts: 6 (rows above).
+- Hand-built `ResultError` from a `SentinelException`, no facts: 6 (rows above).
 - Re-throw or re-wrap without copying facts: 8.
 - Message flattened to a string or DTO field at the catch: about 31 (14 catches, 17 `ex.Message` assignments into DTO fields).
 - Copy facts correctly: the mapper, `ValidateAndApplyService.cs:76, 137`, `DocumentationService.cs:549`, `GitResultErrors.cs:11`.
@@ -95,9 +95,9 @@ The same kind of information (what went wrong, which tool call resolves it) trav
 
 ### Stale anchors in other docs (found while verifying; not fixed here)
 
-- `references/reference_exception_wire_routes.md`: the `ValidateAndApplyService` catches are now `:75-76, 136-137` and copy `Facts`, not "un-rendered"; `WholeFileWriteService.cs:942` is now `:913` and catches `TimeoutException`, not a `ToolException`;
+- `references/reference_exception_wire_routes.md`: the `ValidateAndApplyService` catches are now `:75-76, 136-137` and copy `Facts`, not "un-rendered"; `WholeFileWriteService.cs:942` is now `:913` and catches `TimeoutException`, not a `SentinelException`;
   many anchors moved (`CallToolFailureHandler` `:99` to `:129`, batch catches `:304, 435, 563` to `:322, 452, 588`, `ReplaceSnippet` batch `:2503, 2512, 2586` to `:2356, 2365, 2441`).
-- Name drift: `ToolException.EngineHints` is now `Facts`; `IFindingsEnvelope` is now `IErrorItemsEnvelope`. The reference, the exception-channel plan and layering proposal D-Q110 use the old names.
+- Name drift: `ToolException.EngineHints` (now `SentinelException.Facts`); `IFindingsEnvelope` is now `IErrorItemsEnvelope`. The reference, the exception-channel plan and layering proposal D-Q110 use the old names.
 - `ReadEnvelope.cs:5, 50` points to `docs/current/spec-read-tool-metadata-envelope-v1.md`, which no longer exists (now `plans/closed/plan_read_tool_metadata_envelope.md`); the plan says `Envelope` and an `Error` member, the source has `ReadScope` and no `Error`.
 - Result envelope proposal: D16/D20 (cut warnings become Caution hints) is not what the source does (`largeResult.message`); D19 `IPagedResult` not built; D32 `ComprehensiveHealthReport.hasMoreData` still serialized; D10 private constructor not done (597 tokens in `docs/known-envelope-references.txt`); the step 6 gate "both-set ratchet at 0" has no such ratchet and `WorkspaceBuildTestService.cs:456, 532` set both slots until plan_build_runtest_result_dtos (2026-12-12).
 - `ToolErrorMapper.ToResultError` has a two-argument overload (`:34`) beside the `ISolutionProvider` one (`:26`) that the plans do not mention.
@@ -119,9 +119,9 @@ to assert on.
 
 ## Recommendation
 
-- Decided (per phase plans): route facts through `ToolException.Facts` / `Facts` on results and render once in `Rendering/`; Phase 4.2 does that for
+- Decided (per phase plans): route facts through `SentinelException.Facts` / `Facts` on results and render once in `Rendering/`; Phase 4.2 does that for
   Build/RunTest.
-- Open: whether a repo-wide guard (a ratchet that flags a `catch (ToolException)` building a `ResultError` without `Facts`, or a re-throw that does not
+- Open: whether a repo-wide guard (a ratchet that flags a `catch (SentinelException)` building a `ResultError` without `Facts`, or a re-throw that does not
   copy it) is worth adding once the areas have converged. Sized 2026-12-09 (text search): about 14 sites outside Build/RunTest build a `ResultError`
   or re-throw without copying facts, about 31 more flatten a message into a string or DTO field, 6 more in Build/RunTest (see the sizing list under the
   table). A guard that flags only the first two groups is small; the flattened-message group is Phase 5 conversion work, not a guard.

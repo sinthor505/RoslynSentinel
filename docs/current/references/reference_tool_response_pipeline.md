@@ -314,7 +314,7 @@ therefore sees unstamped text. The echo is not recorded there; `ToolCallEcho` wr
    any failure leaves the result untouched.
 14. `WorkspaceNotLoaded` exception catch-all (`CallToolFailureHandler`): an escaped exception becomes a structured
    failure body (`ToolErrorMapper.ToResultError`: `SolutionNotLoadedException` keeps its actionable message, a typed
-   `ToolException` keeps its code) with `IsError=true`; a client abort is rethrown. A thrown error never reaches the
+   `SentinelException` keeps its code) with `IsError=true`; a client abort is rethrown. A thrown error never reaches the
    marshaller, so `ToFailureResult` adds the `NotFoundEvidence` items itself.
 15. `Drift`: post-call drift diagnostic (`OutcomeStages.CreateDriftFilter`, `GetContentExternalFileChangesAsync`, log only).
 16. `LargeResultOffload` (`Server.Advanced/LargeResultOffloadFilter.cs`; the logic is the public static

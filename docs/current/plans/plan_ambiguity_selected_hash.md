@@ -3,7 +3,7 @@
 **Status:** SUPERSEDED 2026-12-10 by resolver plan 3 Q9 (narrowing parameters, no hash). Resolver plan 4 ([plan_resolver_reads_and_ratchet](./closed/plan_resolver_reads_and_ratchet.md), Q44) records the supersession; ChangeSignature-style selection is covered by plan 4's per-candidate retry calls (Q16/Q37). Earlier: DRAFT 2026-10-25, approach agreed in chat (hash shown in the ambiguity error, optional `selectedHash` parameter, retry calls via `ToolCallHint`); nothing built.
 
 ## Problem
-Step 9 of [plan_first_match_ambiguity_audit.md](closed/plan_first_match_ambiguity_audit.md) made name-keyed lookups refuse an ambiguous name (`NameTargetLookup.RequireSingle` throws `ToolAmbiguousMatchException`). Two tools then have no way to say which candidate is meant:
+Step 9 of [plan_first_match_ambiguity_audit.md](closed/plan_first_match_ambiguity_audit.md) made name-keyed lookups refuse an ambiguous name (`NameTargetLookup.RequireSingle` throws `AmbiguousTargetException`). Two tools then have no way to say which candidate is meant:
 
 - `ChangeSignature` takes only `filePath`, `methodName`, `parameters` (`AdvancedRefactoringTools.ChangeSignatureTool`). Live check on 2026-10-25: a dry run on `AdvancedRefactoringEngine` (four constructors) returned `Ambiguous` listing all four, but the tool cannot select one.
 - `GetCallGraph` still takes the first overload (`SymbolNavigationEngine.GetCallGraphAsync`, `// TODO overloads`); refusing without a selector would make overloaded methods unusable.
@@ -18,7 +18,7 @@ Quoting source text back (`contextSnippet`) is a known weak-model failure (Repla
 - **Length:** 4 hex characters; lengthened (6) only when two candidates of the same call collide.
 - **Selection:** a `selectedHash` that matches one candidate returns it. One that matches none throws the ambiguity error again with current hashes (not "not found").
 - **Opt-in:** only tools that declare `selectedHash` show hashes and retry calls. Other tools keep the current message, and the generic "contextSnippet" sentence is shown only to tools that accept one.
-- **Where retry calls are built:** `ToolAmbiguousMatchException` already carries `Candidates` (`AmbiguousCandidate`); the hash is added there and the tool layer, which knows the tool name and arguments, renders the retry calls.
+- **Where retry calls are built:** `AmbiguousTargetException` already carries `Candidates` (`AmbiguousCandidate`); the hash is added there and the tool layer, which knows the tool name and arguments, renders the retry calls.
 - **Rollout:** `ChangeSignature` and `GetCallGraph` first; the other converted picks keep the existing message unless a tool lacks narrowing.
 
 ## Execution rules
@@ -29,7 +29,7 @@ Quoting source text back (`contextSnippet`) is a known weak-model failure (Repla
 ## Steps
 
 ### Step 1 - Hashing and selection in NameTargetLookup
-- Files: `RoslynSentinel.Common/NameTargetLookup.cs`, `RoslynSentinel.Common/ToolException.cs` (`AmbiguousCandidate` gains a `Hash`), `RoslynSentinel.Tests/NameTargetLookupTests.cs`.
+- Files: `RoslynSentinel.Common/NameTargetLookup.cs`, `RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs` (`AmbiguousCandidate` gains a `Hash`), `RoslynSentinel.Tests/NameTargetLookupTests.cs`.
 - Change: `RequireSingle` takes an optional `selectedHash` and a flag saying the calling tool supports it; with the flag the error lists `[hash]` per candidate and `AmbiguousCandidate.Hash` is set; a matching `selectedHash` returns that candidate; a stale one throws ambiguity with fresh hashes.
 - Done when: unit tests cover stable hash across line shifts, differing hash for different overloads, same hash for multi-target copies, collision lengthening, stale hash, and interface-plus-implementation still counting as one.
 

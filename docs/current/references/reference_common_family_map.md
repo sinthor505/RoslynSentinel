@@ -91,7 +91,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 
 ## MULTI rows
 
-- RoslynSentinel.Common/SentinelCallToolResult.cs: ServerBuildInfo->Lifecycle; ToolErrorCode->ErrorVocabulary; IErrorItemsEnvelope, SentinelCallToolResult (2 decls), ResultError->ResultEnvelope (hub); LargeResultInfo, ToolOptionsResult->ResultDelivery (tool layer). Not split.
+- RoslynSentinel.Common/SentinelCallToolResult.cs: ServerBuildInfo->Lifecycle; FailureCode->ErrorVocabulary; IErrorItemsEnvelope, SentinelCallToolResult (2 decls), ResultError->ResultEnvelope (hub); LargeResultInfo, ToolOptionsResult->ResultDelivery (tool layer). Not split.
 - The other three were split in 75dbe876: `BatchTypes.cs` -> `Migration/BatchTypes.cs` plus four files in `ToolVocabulary/`; `DocumentLookup.cs` -> `Lookup/DocumentLookup.cs` plus `Paths/PathComparison.cs`; `SolutionLoadState.cs` -> `WorkspaceManagement/SolutionLoadState.cs` plus `NotFound/SolutionNotLoadedMessage.cs`.
 
 ## Full table (one row per file still in Common)
@@ -157,8 +157,9 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyClassifier.cs | 104 | ErrorPolicyTargetKind, ErrorPolicyClassifier | ~.ErrorPolicy | ErrorPolicy | EASY |  |
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyIntentTable.cs | 258 | ErrorPolicyIntent, ErrorPolicyIntentTable | ~.ErrorPolicy | ErrorPolicy | EASY |  |
 | RoslynSentinel.Common/ErrorPolicy/ErrorPolicyOptions.cs | 194 | ErrorPolicyOptions, ErrorPolicyMode, ErrorPolicyKey, ErrorPolicyKeys | ~.ErrorPolicy | ErrorPolicy | EASY |  |
-| RoslynSentinel.Common/ErrorVocabulary/EngineError.cs | 58 | EngineErrorCode, EngineError | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred |  |
-| RoslynSentinel.Common/ErrorVocabulary/ToolException.cs | 366 | ToolException, SolutionNotLoadedException, SolutionLoadTimeoutException, ToolNotFoundException, ToolInvalidArgumentException, ToolTimedOutException, NoProjectsException, ToolAmbiguousMatchException, ToolTargetIneligibleException, ToolPreconditionException, DiffApplyException, ToolNotImplementedException, SessionHaltedException, GlobSyntaxException, MutationBreakerOpenException, BatchEditFailure, ToolBatchEditException | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred | BatchEditFailure/ToolBatchEditException may belong to EditApplication (unverified); type list checked 2026-12-13 |
+| RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs | 359 | SentinelException (the family base), SolutionNotLoadedException, SolutionLoadTimeoutException, NotFoundException, InvalidArgumentException, TimedOutException, NoProjectsException, AmbiguousTargetException, TargetIneligibleException, PreconditionNotMetException, OperationNotImplementedException, EditRefusedException, OperationBlockedException, SessionHaltedException, GlobSyntaxException, MutationBreakerOpenException | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred | type list checked 2026-12-16 (plan_exception_taxonomy). The nine kinds are NotFound, InvalidArgument, AmbiguousTarget, TargetIneligible, PreconditionNotMet, TimedOut, OperationNotImplemented, EditRefused, OperationBlocked. The base members are `ErrorCode` (abstract), `Category`, `StructuredDetail`, `Facts`, an inner-exception constructor, and `AttachedDetail` / `AttachDetail(object)` (typed rows a layer that knows more attaches to the same exception and rethrows; `ToolErrorDetail` appends them to the wire `structuredDetail`). The old name was `ToolException.cs`. |
+| RoslynSentinel.Common/ErrorVocabulary/ResultErrorException.cs | - | ResultErrorException | ~.ErrorVocabulary | ErrorVocabulary | HUB-deferred | carries an error passed on from another call's result; interim until roadmap Phase 5. Added 2026-12-16. |
+| RoslynSentinel.Common/EditApplication/BatchEditException.cs | - | BatchEditException | ~.EditApplication | EditApplication | HUB-deferred | derives from `SentinelException`; moved out of `ToolException.cs` (checked 2026-12-16). `BatchEditFailure` is in `EditApplication/BatchEditFailure.cs`. |
 | RoslynSentinel.Common/DataTag.cs | 72 | DataTag | ~ | Hints | TOOL-LAYER |  |
 | RoslynSentinel.Common/FailureRouter.cs | 213 | FailureRouter | ~ | Hints | TOOL-LAYER |  |
 | RoslynSentinel.Common/ItemFailure.cs | 63 | FailureReason, ToolHint, ItemFailure, ItemContext | ~ | Hints | TOOL-LAYER |  |
@@ -181,7 +182,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lifecycle/ServerBinaryStaleness.cs | 450 | LoadedBinary, StaleAssembly, StaleCommit, ServerBinaryStalenessReport, ServerBinaryStaleness | ~.Lifecycle | Lifecycle | MEDIUM |  |
 | RoslynSentinel.Common/Lifecycle/ServerInstanceIdentity.cs | 13 | ServerInstanceIdentity | ~.Lifecycle | Lifecycle | EASY |  |
 | RoslynSentinel.Common/Lifecycle/StoppedByScriptMarker.cs | 10 | StoppedByScriptMarker | ~.Lifecycle | Lifecycle | EASY |  |
-| RoslynSentinel.Common/SentinelCallToolResult.cs | 631 | ServerBuildInfo, ToolErrorCode, IErrorItemsEnvelope, SentinelCallToolResult, SentinelCallToolResult, ResultError, LargeResultInfo, ToolOptionsResult | ~ | Lifecycle / ErrorVocabulary / ResultEnvelope / ResultDelivery | MULTI | see MULTI rows above |
+| RoslynSentinel.Common/SentinelCallToolResult.cs | 631 | ServerBuildInfo, FailureCode, IErrorItemsEnvelope, SentinelCallToolResult, SentinelCallToolResult, ResultError, LargeResultInfo, ToolOptionsResult | ~ | Lifecycle / ErrorVocabulary / ResultEnvelope / ResultDelivery | MULTI | see MULTI rows above |
 | RoslynSentinel.Common/LineEndings/EditorConfigEolReader.cs | 88 | EditorConfigEolReader | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/EolChangeGuard.cs | 106 | EolCounts, EolChangeGuard | ~.LineEndings | LineEndings | EASY |  |
 | RoslynSentinel.Common/LineEndings/EolFileWriter.cs | 54 | EolFileWriter | ~.LineEndings | LineEndings | EASY |  |
@@ -209,7 +210,7 @@ The swept families each have a folder of the same name. `ToolSurface/` and `Agen
 | RoslynSentinel.Common/Lookup/SymbolValidator.cs | 79 | SymbolValidationResult, SymbolValidator(i) | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Lookup/SymbolWireResolver.cs | 230 | SymbolWireResolver | ~.Lookup | Lookup | MEDIUM |  |
 | RoslynSentinel.Common/Migration/FlagMigrationCandidateResult.cs | 34 | FlagMigrationCandidateResult | ~.Migration | Migration | MEDIUM |  |
-| RoslynSentinel.Common/Migration/MigrationEnvelope.cs | 81 | MigrationErrorCode, MigrationEnvelope, ClassCandidateSummary, ClassCandidateSummarySlim, TopCandidateSummaryEntry, MigrationScanSummary | ~.Migration | Migration | MEDIUM |  |
+| RoslynSentinel.Common/Migration/MigrationEnvelope.cs | 81 | MigrationEnvelope, ClassCandidateSummary, ClassCandidateSummarySlim, TopCandidateSummaryEntry, MigrationScanSummary | ~.Migration | Migration | MEDIUM |  |
 | RoslynSentinel.Common/Migration/BatchTypes.cs | - | BatchTargetInput, BatchTarget, AsyncifyPhaseCount, AsyncifyPhaseBreakdown, BatchResultSummary, AsyncifyLoopResult, FailureDetail, FailureSummary, HandlerExtractTarget, UpliftTarget, RunUpliftInput, FlagCandidateTarget, FlagCandidatesInput, AsyncifyInput, BridgeAsyncMethodsResult, UpliftCallersResult, AsyncMigrateInput | ~.Migration | Migration | MEDIUM | the four edit types left for ToolVocabulary in 75dbe876 |
 | RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs | 336 | FileNotFoundMessage | ~.NotFound | NotFound | HUB-deferred |  |
 | RoslynSentinel.Common/NotFound/MissingTargetKinds.cs | 121 | MissingTargetKinds | ~.NotFound | NotFound | HUB-deferred |  |

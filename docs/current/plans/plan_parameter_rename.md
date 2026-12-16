@@ -168,10 +168,10 @@ Exceptions: schema budget raise (D9; formula measured + 200).
 
 1. **Named types: pass.** New wire item `ParameterCounterpart` (NEW-DTO below); engine-internal `SymbolDeclarationSnippet`
    (Step 1) and `ParameterCascadeRenameResult` (Step 3), each with a NEW-DTO block; Ambiguous rows reuse `AmbiguousCandidate`
-   (`Common/AmbiguousCandidate.cs:4`) through `ToolAmbiguousMatchException` (`Common/ToolException.cs:210`); counterpart
+   (`Common/AmbiguousCandidate.cs:4`) through `AmbiguousTargetException` (`Common/ErrorVocabulary/SentinelException.cs`); counterpart
    enumeration returns `IReadOnlyList<IParameterSymbol>`, no tuple.
 2. **One definition: pass with Step 5.** Selector refusal texts go in a new `RenameSymbolMessages` static class; the ready
-   calls are built with `ToolCallHint.Call` (`Common/ToolCallHint.cs:72`); tests assert `ToolErrorCode` values, not text.
+   calls are built with `ToolCallHint.Call` (`Common/ToolCallHint.cs:72`); tests assert `FailureCode` values, not text.
 3. **Reuse: pass.** `SnippetSymbolLocator` (extended, not duplicated), `ResidualMentionScanner.ClassifyCSharp` (reused by
    the scoped overload), `ItemOutcome` (`Common/OperationOutcome.cs:19`) for the counterpart status, `ToolParams` constants,
    `ToolCallHint.Call`. Rejected: `SymbolNavigationEngine.FindImplementationsForMemberAsync` (one level down only, instance
@@ -187,7 +187,7 @@ Exceptions: schema budget raise (D9; formula measured + 200).
    optional. `BasicRefactoringEngine.RenameSymbolAsync`:
    2 callers. Next change to the refusal or hint wording touches `RenameSymbolMessages` only.
 6. **Structured: pass.** Counterparts are a typed list (member, file, line, `ItemOutcome`); ambiguity is
-   `ToolErrorCode.Ambiguous` with `AmbiguousCandidate` rows; selector errors are `ToolErrorCode.InvalidArgument`.
+   `FailureCode.Ambiguous` with `AmbiguousCandidate` rows; selector errors are `FailureCode.InvalidArgument`.
 7. **Simplicity: pass.** Simplest version: the snippet route on `RenameSymbol` with no guard and no cascade (about two
    slices). The guard is required by the locator probe (wrong symbol otherwise); the cascade is an owner decision (D2) and
    reuses the Renamer per counterpart rather than a new rewrite. No enabling refactor is needed: the Renamer already takes a
@@ -209,7 +209,7 @@ No eval or live measurement: the behaviour is deterministic and covered by in-pr
 | # | Test (class.method) | Behaviour (decision) | Asserts | Pass |
 | --- | --- | --- | --- | --- |
 | T1 | `SnippetNamedSymbolResolutionTests.DeclarationSnippet_ResolvesTheParameter` | D8 | returned symbol is `IParameterSymbol`, name, containing method | not `System.String` |
-| T2 | `SnippetNamedSymbolResolutionTests.NamedArgumentLabelAndValue_IsAmbiguous` | D8 | `ToolAmbiguousMatchException`, 2 candidates (callee parameter, own parameter) | both rows present |
+| T2 | `SnippetNamedSymbolResolutionTests.NamedArgumentLabelAndValue_IsAmbiguous` | D8 | `AmbiguousTargetException`, 2 candidates (callee parameter, own parameter) | both rows present |
 | T3 | `SnippetNamedSymbolResolutionTests.AmbiguousCandidates_RetryResolvesEachCandidate` | D8 verified retry | each candidate's `FilePath` + `ContextSnippet` + `LineBefore` resolves to exactly that symbol | all resolve |
 | T4 | `SnippetNamedSymbolResolutionTests.NameNotInSnippet_ReturnsNull` | D8 | null | null |
 | T4b | `SnippetNamedSymbolResolutionTests.NamedArgumentToMetadataCallee_ResolvesOwnParameter` | D8 metadata drop | `Foo(value: value)` with a framework callee resolves the caller's parameter | resolves |
@@ -224,17 +224,17 @@ No eval or live measurement: the behaviour is deterministic and covered by in-pr
 | T13 | `RenameSymbolEngineParameterTests.LocalRename_ResidualScanStaysInMember` | D5 | residual mentions only inside containing member | none outside |
 | T14 | `RenameSymbolEngineParameterTests.ParameterKinds_Rename` (TestCase: method, ctor, local function, lambda, primary ctor, record positional) | D4 | new name bound, compilation has no new errors | 6 pass |
 | T15 | `RenameSymbolSnippetRouteTests.Parameter_RenamesAcrossProjects` | D1, D9, caller req. 2 | named argument in second project bound to new name; `<paramref>` updated; `changeId` set | pass |
-| T16 | `RenameSymbolSnippetRouteTests.BothSelectors_IsInvalidArgument` / `.NoSelector_IsInvalidArgument` / `.SnippetWithoutSymbolName_IsInvalidArgument` | D9 | `ToolErrorCode.InvalidArgument` | pass |
+| T16 | `RenameSymbolSnippetRouteTests.BothSelectors_IsInvalidArgument` / `.NoSelector_IsInvalidArgument` / `.SnippetWithoutSymbolName_IsInvalidArgument` | D9 | `FailureCode.InvalidArgument` | pass |
 | T17 | `RenameSymbolSnippetRouteTests.Collision_IsRefused_DryRunToo` | D11 | error result, no file changed, for `dryRun` false and true | pass |
 | T18 | `RenameSymbolSnippetRouteTests.Parameter_NoRenamedEffect_UpdatedHandleNull` | D12 | no `EditEffectKind.Renamed` recorded; `updatedHandle` null | pass |
 | T18b | `RenameSymbolEngineParameterTests.CtorParameterRenamedToNeighbourPropertyName_UpdatedHandleNull` | D12 | ctor parameter `name` -> `Name` beside property `Name`: `UpdatedHandle` null | not the property's handle |
 | T19 | `RenameSymbolSnippetRouteTests.StringLiteral_ReportedInStringBucket` | D6 | residual summary has a String-bucket hit; literal unchanged | pass |
 | T20 | `RenameSymbolSnippetRouteTests.Counterparts_ListedInResult` | D2, D18 | `counterparts` rows with `ItemOutcome` | pass |
 | T21 | `RenameSymbolSnippetRouteTests.ProjectNameOptional_OnSnippetRoute` | D9 | success without `projectName` | pass |
-| T22 | `ChangeSignatureDescriptionAndRefusalTests.ChangeSignature_OriginalIndexWithNewName_IsRefusedAndShapeSnippetResolvesTheParameter` | D20 | `ToolErrorCode.InvalidArgument`, nothing written; `GetChangeSignatureTargetShapeAsync(..., includeParameterSnippets: true).ParameterSnippets[index]` fed to `FindNamedSymbolInSnippetAsync` with the old name resolves that parameter (the refusal text is built from the same snippet, so no text parsing) | pass |
+| T22 | `ChangeSignatureDescriptionAndRefusalTests.ChangeSignature_OriginalIndexWithNewName_IsRefusedAndShapeSnippetResolvesTheParameter` | D20 | `FailureCode.InvalidArgument`, nothing written; `GetChangeSignatureTargetShapeAsync(..., includeParameterSnippets: true).ParameterSnippets[index]` fed to `FindNamedSymbolInSnippetAsync` with the old name resolves that parameter (the refusal text is built from the same snippet, so no text parsing) | pass |
 | T23 | `DiscoveryEngineTests.PreviewRenameImpact_DeclarationSnippet_ResolvesParameter` | D13 | preview target is the parameter | pass |
-| T26 | `RenameSymbolSnippetRouteTests.SnippetWithoutTheName_IsNotFound` | D8, tool authoring rules | `ToolErrorCode.NotFound`, nothing written | pass |
-| T27 | `RenameSymbolSnippetRouteTests.NamedArgumentLabelAndValue_IsAmbiguousWithResolvableRows` | D8 end to end | `ToolErrorCode.Ambiguous`; 2 `AmbiguousCandidate` rows; for each row, a fresh `InMemoryWorkspace` call with that row's `FilePath` + `ContextSnippet` + `LineBefore` and the same `symbolName` succeeds and the renamed declaration is that row's symbol (checked by binding, as T15) | pass |
+| T26 | `RenameSymbolSnippetRouteTests.SnippetWithoutTheName_IsNotFound` | D8, tool authoring rules | `FailureCode.NotFound`, nothing written | pass |
+| T27 | `RenameSymbolSnippetRouteTests.NamedArgumentLabelAndValue_IsAmbiguousWithResolvableRows` | D8 end to end | `FailureCode.Ambiguous`; 2 `AmbiguousCandidate` rows; for each row, a fresh `InMemoryWorkspace` call with that row's `FilePath` + `ContextSnippet` + `LineBefore` and the same `symbolName` succeeds and the renamed declaration is that row's symbol (checked by binding, as T15) | pass |
 | T29 | `RenameSymbolSnippetRouteTests.RecordPositionalParameter_RenamesParameterAndProperty` | D4 record case through the snippet route (`MapRecordParameterToProperty`) | parameter, property and member-access uses bound to the new name | pass |
 | T28 | `EditEffectNoteWiringTests` new `[TestCase("RenameSymbol", "symbolName", ...)]` beside `:63` | Step 6 identity fallback | term read from `symbolName` when `docCommentId` is absent | pass |
 | T24 | Existing `RenameSymbolTests`, `RenameNamespaceTests`, `RenameSymbolRenamesFileTests`, `DocCommentIdNotFoundCandidateTests`, `SnippetDeclaredNameResolutionTests`, `ChangeSignatureDescriptionAndRefusalTests`, `DiscoveryEngineTests` | regression | unchanged | green |
@@ -317,8 +317,8 @@ with any later step except Step 8's regeneration.
     single-variable designation, foreach/catch variable, member) else `model.GetSymbolInfo(token.Parent).Symbol`; apply
     `MapRecordParameterToProperty` as the other overloads do; drop symbols with no source location (never rename targets);
     distinct by `OriginalDefinition` with `SymbolEqualityComparer.Default` (a named argument to a constructed generic callee
-    binds to the constructed parameter). One symbol: return it. Several: throw `ToolAmbiguousMatchException(message,
-    candidates)` (`Common/ToolException.cs:210`) with one `AmbiguousCandidate` per symbol, all 8 positional fields set
+    binds to the constructed parameter). One symbol: return it. Several: throw `AmbiguousTargetException(message,
+    candidates)` (`Common/ErrorVocabulary/SentinelException.cs`) with one `AmbiguousCandidate` per symbol, all 8 positional fields set
     (`FilePath, Line, Kind, Signature, ContainingType, ContextSnippet, LineBefore, Counted`; `Common/AmbiguousCandidate.cs:4`),
     the location fields from `GetDeclarationSnippetAsync`. None: return null.
   - Tests T1-T5, T4b.
@@ -418,14 +418,14 @@ with any later step except Step 8's regeneration.
     (no defaults; 11 positional test calls in `EditEffectEmitterTests` (6), `ResponseHintsWireShapeTests` (4),
     `EditEffectSliceFourTests.cs:474` (1) still compile) and append the new parameters last, optional. Exactly one route:
     `docCommentId` (with `projectName`) or `filePath` + `contextSnippet` + `symbolName`; otherwise
-    `ToolErrorCode.InvalidArgument` with text from `RenameSymbolMessages` (new static class of `const string`s).
+    `FailureCode.InvalidArgument` with text from `RenameSymbolMessages` (new static class of `const string`s).
   - Snippet route: resolve the path as `ChangeSignatureTool` does (`WriteTargetResolver.ResolveAsync`,
     `CoreRefactoringService.cs:~281`) and take the committed document for it; `projectName`, when given, picks the
     document of a file linked into several projects (no refusal when it differs from a single-project file's project:
     use the file's document). Call `SnippetSymbolLocator.FindNamedSymbolInSnippetAsync`.
-    Null: `ToolErrorCode.NotFound` naming the file, the snippet, `symbolName` and the identifiers the snippet does contain.
-    `ToolAmbiguousMatchException`: return `ToolErrorCode.Ambiguous` with the exception's `AmbiguousCandidate` rows (the
-    structured deliverable): build a new `ToolAmbiguousMatchException` with the same `Candidates` and an augmented message,
+    Null: `FailureCode.NotFound` naming the file, the snippet, `symbolName` and the identifiers the snippet does contain.
+    `AmbiguousTargetException`: return `FailureCode.Ambiguous` with the exception's `AmbiguousCandidate` rows (the
+    structured deliverable): build a new `AmbiguousTargetException` with the same `Candidates` and an augmented message,
     then convert it with `ToolErrorDetail.ToResultError(ex, context)` (`Common/ToolErrorDetail.cs:26`, which takes the code
     and message from the exception and carries the rows in `StructuredDetail`). The augmented message holds one ready call
     per row built by `ToolCallHint.Call("RenameSymbol", ...)`
@@ -519,7 +519,7 @@ with any later step except Step 8's regeneration.
 - Effect: behaviour-changing (which symbol a snippet resolves to)
 - Change: in `PreviewRenameImpactAsync` (`:531`), when both `symbolName` and `contextSnippet` are given, resolve with
   `SnippetSymbolLocator.FindNamedSymbolInSnippetAsync` instead of the inline `SnippetLookup` + `GetSymbolInfo`/`GetDeclaredSymbol`
-  code; a null result takes the same not-found path the inline code uses today; `ToolAmbiguousMatchException` propagates
+  code; a null result takes the same not-found path the inline code uses today; `AmbiguousTargetException` propagates
   as the other Ambiguous refusals do. Keep the docCommentId route. Test T23. Can be cut without affecting Steps 1-8 (D13).
 - Done when: `Build` 0 errors; T23, `DiscoveryEngineTests`, `DiscoveryMissTests`, `DocCommentIdNotFoundCandidateTests` pass.
 - Defaults: `symbolName` given without `contextSnippet` keeps today's fallback (the name used as the snippet, about `:566`);

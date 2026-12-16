@@ -38,7 +38,7 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 - Did: A code-plus-message error value the symbol resolver returned inside `SymbolResolution` (SymbolNotResolved, MissingParameterListOverloads and others), which each reader mapped to a tool error code.
 - Why removed: folded into the SentinelException family (plan_exception_taxonomy Step 12): `SymbolWireResolver.ResolveAsync` now throws `NotFoundException` (kind Symbol) or `InvalidArgumentException`.
 - Bring back if: a resolver must return an unresolved result as a value instead of throwing.
-- Last commit containing it: (this step's commit)
+- Last commit containing it: `53116f480`
 
 ### ToolHints (OnSuccess / OnMissingInput stubs)
 - Removed: 2026-12-15
