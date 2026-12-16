@@ -1,6 +1,6 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-5 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626); Batched, owner away.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-6 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626, 31c464e2c); Batched, owner away.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
@@ -403,6 +403,7 @@ against a number.
 - Effort: S. Lane: implementer, then test-writer.
 
 ### Step 6a - Full-surface and shared-facts tests and their helpers
+- Done: 31c464e2c (6a-6d one commit)
 - Files: tests `RoslynSentinel.Tests.Server/FactRendererSampleTests.cs` (new), `RoslynSentinel.Tests.Server/FullSurfaceHintTests.cs`
   (new), `RoslynSentinel.Tests.Server/SharedFactSurfaceTests.cs` (new); helpers `RoslynSentinel.Tests.Server/BaselineFile.cs` (new),
   `RoslynSentinel.Tests.Server/GeneratedDocFile.cs` (`GetRepoRoot` only, `private` to `internal`, nothing else);
@@ -421,6 +422,7 @@ against a number.
 - Effort: M. Lane: test-writer.
 
 ### Step 6b - Gap inventory (dispatcher)
+- Done: 31c464e2c. Inventory: 0 unmarked zero-hint keys; 19 primary-toolset surface gaps (claude 0, all 0, claude-lean 3, eval-lean 1, eval-full 1, subagent 11, subagent-child 3).
 - Files: none
 - Depends on: Step 6a
 - Effect: none.
@@ -430,6 +432,7 @@ against a number.
 - Effort: S. Lane: dispatcher.
 
 ### Step 6c - Pending markers (slices from 6b)
+- Done: nothing to do (the 6b inventory found no unmarked key; the only markers are Step 5's two)
 - Files: the renderer files the 6b inventory names, 3 per slice
 - Depends on: Step 6b
 - Effect: text-neutral.
@@ -440,6 +443,7 @@ against a number.
 - Effort: S per slice. Lane: implementer.
 
 ### Step 6d - Generated file and baseline (dispatcher)
+- Done: 31c464e2c
 - Files: `docs/generated/hint_gaps.md` (generated), `docs/known-hint-surface-gaps.txt` (new)
 - Depends on: Step 6c
 - Effect: doc only.
