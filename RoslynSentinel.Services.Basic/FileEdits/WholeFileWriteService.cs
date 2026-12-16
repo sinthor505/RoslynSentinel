@@ -112,11 +112,7 @@ public class WholeFileWriteService
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, nearMissFindings) };
             return writeTarget.WithFinding(strippedResult);
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "WriteFile failed for '{FilePathWrapper}'", filePathResolved);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"WriteFile for '{filePathResolved}'"));
@@ -161,11 +157,7 @@ public class WholeFileWriteService
             var strippedResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null };
             return strippedResult;
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "DeleteFile failed for '{FilePathWrapper}'", filePathResolved);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"DeleteFile for '{filePathResolved}'"));
@@ -447,24 +439,19 @@ public class WholeFileWriteService
             var summary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
             return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) };
         }
-        catch (ResultErrorException)
+        catch (MoveSetRefusedException refused)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            if (ex is MoveSetRefusedException refused)
+            // A typed refusal is an expected outcome, not a fault: no error log. A missing source keeps the Search option the legacy text carried.
+            var refusal = ToolErrorMapper.ToResultError(refused, _workspaceManager, "MoveFile");
+            if (refused.Offenders.Any(o => o.Reason == MoveOffenderReason.Missing) && (_activeToolSurface is null || _activeToolSurface.IsCallable("Search")))
             {
-                // A typed refusal is an expected outcome, not a fault: no error log. A missing source keeps the Search option the legacy text carried.
-                var refusal = ToolErrorMapper.ToResultError(ex, _workspaceManager, "MoveFile");
-                if (refused.Offenders.Any(o => o.Reason == MoveOffenderReason.Missing) && (_activeToolSurface is null || _activeToolSurface.IsCallable("Search")))
-                {
-                    refusal = refusal with { Message = refusal.Message + " " + ToolCallHint.Next("Search", "to find the right path.", ("mode", "text")) };
-                }
-
-                throw new ResultErrorException(refusal);
+                refusal = refusal with { Message = refusal.Message + " " + ToolCallHint.Next("Search", "to find the right path.", ("mode", "text")) };
             }
 
+            throw new ResultErrorException(refusal);
+        }
+        catch (Exception ex) when (ex is not SentinelException)
+        {
             _logger.LogError(ex, "MoveFile failed for {Count} move pair(s)", moves?.Count ?? 0);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"MoveFile for {moves?.Count ?? 0} move pair(s)"));
         }
@@ -1262,11 +1249,7 @@ public class WholeFileWriteService
 
                     return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, uncheckedFindings) };
                 }
-                catch (ResultErrorException)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not SentinelException)
                 {
                     _logger.LogError(ex, "ApplyDiff validate unexpected exception");
                     throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ApplyDiff validate"));
@@ -1337,16 +1320,12 @@ public class WholeFileWriteService
                     object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                     return diffResponseData;
                 }
-                catch (ResultErrorException)
-                {
-                    throw;
-                }
                 catch (TargetIneligibleException ex)
                 {
                     _logger.LogInformation("ApplyDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
                     throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not SentinelException)
                 {
                     _logger.LogError(ex, "ApplyDiff diff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
                     throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
@@ -1443,16 +1422,12 @@ public class WholeFileWriteService
                 object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                 return diffResponseData;
             }
-            catch (ResultErrorException)
-            {
-                throw;
-            }
             catch (TargetIneligibleException ex)
             {
                 _logger.LogInformation("ApplyUnifiedDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not SentinelException)
             {
                 _logger.LogError(ex, "ApplyUnifiedDiff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));
