@@ -67,4 +67,21 @@ public interface IWorkspaceReader : IEolResolver
     /// <see cref="SolutionNotLoadedException"/> if no solution is loaded.
     /// </summary>
     Task<Microsoft.CodeAnalysis.Solution> GetSolutionAsync(ReadSource source, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the requested <see cref="Microsoft.CodeAnalysis.Solution"/> snapshot, or null when no solution is
+    /// loaded (<see cref="SolutionNotLoadedException"/> from <see cref="GetSolutionAsync"/>). Every other exception,
+    /// including <c>SolutionLoadTimeoutException</c> and cancellation, propagates unchanged.
+    /// </summary>
+    async Task<Microsoft.CodeAnalysis.Solution?> TryGetSolutionAsync(ReadSource source, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetSolutionAsync(source, cancellationToken);
+        }
+        catch (SolutionNotLoadedException)
+        {
+            return null;
+        }
+    }
 }

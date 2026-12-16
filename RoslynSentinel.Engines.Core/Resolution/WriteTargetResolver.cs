@@ -35,12 +35,8 @@ public static class WriteTargetResolver
             return new WriteTargetPath(requested, null);
         }
 
-        Microsoft.CodeAnalysis.Solution solution;
-        try
-        {
-            solution = await workspace.GetSolutionAsync(ReadSource.Committed, ct);
-        }
-        catch (SolutionNotLoadedException)
+        var solution = await workspace.TryGetSolutionAsync(ReadSource.Committed, ct);
+        if (solution is null)
         {
             return new WriteTargetPath(requested, null);
         }

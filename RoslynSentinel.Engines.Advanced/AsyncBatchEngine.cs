@@ -1259,15 +1259,7 @@ public class AsyncBatchEngine
             var callersInFile = fileGroup.ToList();
 
             // Confirm the file exists (workspace or disk) before attempting any transform.
-            Solution? initialSol;
-            try
-            {
-                initialSol = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            }
-            catch (SolutionNotLoadedException)
-            {
-                initialSol = null;
-            }
+            Solution? initialSol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
             bool hasInitialDoc = initialSol?.GetDocumentIdsWithFilePath(callerFilePath).Any() == true;
             if (!hasInitialDoc && !File.Exists(callerFilePath))
             {
@@ -1301,15 +1293,7 @@ public class AsyncBatchEngine
                 // Read current state -> picks up each preceding caller's applied write.
                 string currentSource;
                 {
-                    Solution? sol;
-                    try
-                    {
-                        sol = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-                    }
-                    catch (SolutionNotLoadedException)
-                    {
-                        sol = null;
-                    }
+                    Solution? sol = await _workspaceManager.TryGetSolutionAsync(ReadSource.Committed, cancellationToken);
                     var wsDoc = sol?.GetDocumentIdsWithFilePath(callerFilePath)
                         .Select(id => sol.GetDocument(id)).FirstInOrderOrDefault();
                     currentSource = wsDoc != null
