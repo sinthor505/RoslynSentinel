@@ -351,7 +351,6 @@ public class WorkspaceBuildTestService
         bool useScratchDir = false, bool includeOutput = false, bool includeWarnings = false,
         string? repoPath = null, CancellationToken cancellationToken = default)
     {
-        try
         {
             var rateLimitError = _workspaceManager.CheckRateLimit("Build", 10);
             if (rateLimitError is not null)
@@ -409,24 +408,6 @@ public class WorkspaceBuildTestService
 
             return payload;
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (NotFoundException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "Build"));
-        }
-        catch (SentinelException ex)
-        {
-            // The exception names its own cause (BuildNotRun, NoProjects, InvalidArgument, SolutionNotLoaded, TimedOut). No "Build failed: " prefix: it would misdescribe a build that never ran.
-            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Build ({Level}) failed", level);
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
-        }
     }
 
     public async Task<object> RunTest(ToolCallReason reason, ToolScope scope = ToolScope.solution,
@@ -435,7 +416,6 @@ public class WorkspaceBuildTestService
         Dictionary<string, string>? environment = null, string? repoPath = null, bool sequential = false,
         CancellationToken cancellationToken = default)
     {
-        try
         {
             var rateLimitError = _workspaceManager.CheckRateLimit("RunTest", 10);
             if (rateLimitError is not null)
@@ -499,24 +479,6 @@ public class WorkspaceBuildTestService
             // includeOutput=true asks for the tails even from a clean run, so only strip them otherwise.
             var payload = includeOutput ? projected : WithoutTailsWhenClean(projected);
             return payload;
-        }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (NotFoundException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "RunTest"));
-        }
-        catch (SentinelException ex)
-        {
-            // The exception names its own cause (TestRunNotRun, NoProjects, InvalidArgument, SolutionNotLoaded). No "RunTest failed: " prefix: it would misdescribe a run that never started.
-            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "RunTest failed");
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 }
