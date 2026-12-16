@@ -92,22 +92,22 @@ public sealed class SubAgentEvalService(IWorkspaceManager workspaceManager, ILog
         catch (SubAgentLaunchException ex)
         {
             logger.LogWarning(ex, "SubAgentEval {RunId}: launch failed.", runId);
-            throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, ex.Detail));
+            throw;
         }
         catch (OperationCanceledException)
         {
             // The caller cancelled; the await-using above has already torn the child server down.
             throw;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             // Never surface the raw exception or stack trace. The type name plus the capped message goes
             // in Detail so the caller can tell a bad host or model from an internal fault without a
             // debugger (e.g. a host's "No models loaded" arrives as an InvalidOperationException).
             logger.LogError(ex, "SubAgentEval {RunId}: failed unexpectedly.", runId);
-            throw new ResultErrorException(new ResultError(FailureCode.Exception,
+            throw new SubAgentLaunchException(FailureCode.Exception,
                 $"SubAgentEval failed unexpectedly ({ex.GetType().Name}). Run id {runId}; see the server log and the run's agent.log for detail." + (logDirectory is null ? "" : $" Logs: {logDirectory}"),
-                Detail: ex.Message.Length > 400 ? ex.Message[..400] : ex.Message));
+                ex.Message.Length > 400 ? ex.Message[..400] : ex.Message, ex);
         }
     }
 

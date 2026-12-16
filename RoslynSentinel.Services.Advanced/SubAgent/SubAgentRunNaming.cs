@@ -1,4 +1,5 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git.Worktrees;
 
@@ -70,18 +71,23 @@ public sealed class SubAgentWorktreeStep : IWorktreeStep
 /// optional <see cref="Detail"/> (e.g. the tail of a build log). Exists so the tool boundary can
 /// return a structured error without ever surfacing a raw exception or stack trace.
 /// </summary>
-public sealed class SubAgentLaunchException : Exception
+public sealed class SubAgentLaunchException : SentinelException
 {
+    private readonly string _errorCode;
+
     public SubAgentLaunchException(string errorCode, string message, string? detail = null, Exception? inner = null)
         : base(message, inner)
     {
-        ErrorCode = errorCode;
+        _errorCode = errorCode;
         Detail = detail;
     }
 
     /// <summary>A <see cref="FailureCode"/> value.</summary>
-    public string ErrorCode { get; }
+    public override string ErrorCode => _errorCode;
 
     /// <summary>Extra context for the caller, already trimmed; null when there is none.</summary>
     public string? Detail { get; }
+
+    /// <summary><see cref="Detail"/> as the single structured item; null when there is none.</summary>
+    public override IReadOnlyList<object>? StructuredDetail => string.IsNullOrEmpty(Detail) ? null : [Detail];
 }
