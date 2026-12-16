@@ -326,7 +326,7 @@ public class CoreRefactoringService
             }
             else
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
+                throw new InvalidArgumentException("Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one).");
             }
         }
 
@@ -352,14 +352,14 @@ public class CoreRefactoringService
             renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
             if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
+                throw new TargetIneligibleException(ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName));
             }
 
             var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
             renameStage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removedIndexes, cancellationToken);
             if (renameStage.Error is not null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, renameStage.Error));
+                throw new TargetIneligibleException(renameStage.Error);
             }
         }
 
@@ -491,7 +491,7 @@ public class CoreRefactoringService
         {
             if (target is null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "target (file path) is required for scope=file."));
+                throw new InvalidArgumentException("target (file path) is required for scope=file.");
             }
 
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
@@ -501,7 +501,7 @@ public class CoreRefactoringService
         {
             if (target is null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "target (project name) is required for scope=project."));
+                throw new InvalidArgumentException("target (project name) is required for scope=project.");
             }
 
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
@@ -512,7 +512,7 @@ public class CoreRefactoringService
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown scope '{scope}'. Valid: file, project, solution."));
+        throw new InvalidArgumentException($"Unknown scope '{scope}'. Valid: file, project, solution.");
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
@@ -520,14 +520,14 @@ public class CoreRefactoringService
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed."));
+            throw new InvalidArgumentException($"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed.");
         }
 
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
         {
             var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed."));
+            throw new InvalidArgumentException($"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed.");
         }
 
         var committed = default(Microsoft.CodeAnalysis.Solution);
@@ -537,7 +537,7 @@ public class CoreRefactoringService
         }
         catch (SolutionNotLoadedException)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded, "ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed."));
+            throw new SolutionNotLoadedException("ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed.");
         }
 
         var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
@@ -619,7 +619,7 @@ public class CoreRefactoringService
         FilePathWrapper resolvedSourceFilePath = sourceWriteTarget.Path;
         if (memberNames == null || memberNames.Length == 0)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "memberNames is required and must be non-empty."));
+            throw new InvalidArgumentException("memberNames is required and must be non-empty.");
         }
 
         // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
@@ -714,7 +714,7 @@ public class CoreRefactoringService
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         if (methodNames == null || methodNames.Length == 0)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "methodNames is required and must be non-empty."));
+            throw new InvalidArgumentException("methodNames is required and must be non-empty.");
         }
 
         var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken, stripAttributes);

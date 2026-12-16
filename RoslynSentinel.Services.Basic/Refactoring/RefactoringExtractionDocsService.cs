@@ -92,7 +92,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(namespaceName))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"UsingDirective: namespaceName is required for operation '{operation}'."));
+            throw new InvalidArgumentException($"UsingDirective: namespaceName is required for operation '{operation}'.");
         }
 
         DocumentEditResult updated;
@@ -176,7 +176,7 @@ public class RefactoringExtractionDocsService
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(summaryText))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "SummaryComment: summaryText is required for operation 'add'."));
+            throw new InvalidArgumentException("SummaryComment: summaryText is required for operation 'add'.");
         }
 
         var updated = operation == AddRemoveViewAction.add

@@ -113,7 +113,7 @@ public class RefactoringSignatureService
                 : null;
         if (selectorError is not null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, selectorError));
+            throw new InvalidArgumentException(selectorError);
         }
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -184,18 +184,17 @@ public class RefactoringSignatureService
         {
             if (nsSymbol.IsGlobalNamespace)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace."));
+                throw new InvalidArgumentException("The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace.");
             }
 
             if (newName.Contains('.'))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                    $"newName '{newName}' contains '.'. A namespace rename replaces only the last segment: pass the new last segment only, e.g. 'Advanced' to turn A.B.Basic into A.B.Advanced. To move a namespace elsewhere, rename it segment by segment."));
+                throw new InvalidArgumentException($"newName '{newName}' contains '.'. A namespace rename replaces only the last segment: pass the new last segment only, e.g. 'Advanced' to turn A.B.Basic into A.B.Advanced. To move a namespace elsewhere, rename it segment by segment.");
             }
 
             if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(newName))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace."));
+                throw new InvalidArgumentException($"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace.");
             }
         }
 
@@ -219,8 +218,7 @@ public class RefactoringSignatureService
 
         if (result.PendingChanges.Count == 0)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible,
-                $"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'."));
+            throw new TargetIneligibleException($"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'.");
         }
 
         // KNOWN, INTENTIONALLY CORRECT REFUSAL: renaming a member to a name the type already has with the same signature
@@ -539,7 +537,7 @@ public class RefactoringSignatureService
             : null;
         if (argumentError != null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, argumentError));
+            throw new InvalidArgumentException(argumentError);
         }
 
         DocumentChangeSet changes;
@@ -648,7 +646,7 @@ public class RefactoringSignatureService
     {
         if (callSiteFixups is { Count: > 0 } && operation != AddRemoveViewAction.add)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'."));
+            throw new InvalidArgumentException($"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'.");
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -661,22 +659,22 @@ public class RefactoringSignatureService
 
         if (string.IsNullOrEmpty(paramName))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: paramName is required for operation '{operation}'."));
+            throw new InvalidArgumentException($"ConstructorParameter: paramName is required for operation '{operation}'.");
         }
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ConstructorParameter: paramType is required for operation 'add'."));
+            throw new InvalidArgumentException("ConstructorParameter: paramType is required for operation 'add'.");
         }
 
         if (nullDefault && defaultValue != null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one."));
+            throw new InvalidArgumentException("ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one.");
         }
 
         if (nullDefault && operation != AddRemoveViewAction.add)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'."));
+            throw new InvalidArgumentException($"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'.");
         }
 
         DocumentEditResult updated;
