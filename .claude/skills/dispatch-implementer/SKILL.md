@@ -59,8 +59,11 @@ Acceptance: a clean Build (or one named diagnostic); never a test run - the disp
   a slice that creates or rewrites a file also checks line endings with `ReadFile(showLineEndings: Summary)`, never a shell byte count
 DTOs: (only when the slice adds or reshapes a data type) "reuse <ExistingName>" or the full NEW-DTO:
   block from the dto-conventions skill; the agent copies it into the creating call's reason
-Tool text: (only when the slice writes or changes a tool's errors, hints or not-found text) the rules
-  that apply, copied from the plan-design skill, "Tool authoring rules"
+Tool text: (REQUIRED whenever the slice adds or changes any throw, refusal row, SuggestedFix or hint)
+  the rules that apply, copied from the plan-design skill, "Tool authoring rules", plus the CLAUDE.md
+  edge-case rule: every refusal names a verified ready one-call retry or a concrete block reason.
+  The brief also asks the agent to report, for each refusal text written or changed, the retry call or
+  block reason it names and how it was verified
 Out of scope: what not to touch (e.g. "do not commit", "items 5-7") - always include "edit nothing
   outside the named symbols/branches; if a test seems to need another change, reply RESCOPE:"
   and "no Write/Edit/shell writes on .cs files"

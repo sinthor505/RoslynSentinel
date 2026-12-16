@@ -17,7 +17,9 @@ Roslyn-backed C# analysis, refactoring and compiler validation: C# work is seman
   edge cases to fix when they bite. Before designing, planning or asking about an edge case or a rarely used
   tool, estimate how likely a caller hits it. If unlikely, do the cheapest safe thing: refuse with a fact
   naming the cause, or pick one action and state it in the response, plus a `// TODO:`; handle it when it
-  bites (a clear refusal is cheap and safe; untested functionality can wait). Never spend design rounds,
+  bites (untested functionality can wait). **Every refusal, error and
+  hint names a verified one-call retry or a concrete block reason; without one it is a defect, never an
+  exempt edge case.** Never spend design rounds,
   owner questions, plan steps, exhaustive scenario lists or data-flow investigation on it. A silent wrong write in a commonly
   used tool is not an edge case: refuse it. Unsure whether a tool or issue is in scope? Ask about it in
   general first, before reviewing, investigating or designing for it.
