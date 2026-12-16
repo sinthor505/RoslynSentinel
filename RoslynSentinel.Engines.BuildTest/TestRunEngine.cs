@@ -223,15 +223,7 @@ public class TestRunEngine
         }
         else
         {
-            Microsoft.CodeAnalysis.Solution solution;
-            try
-            {
-                solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-            }
-            catch (SolutionNotLoadedException ex)
-            {
-                throw new SolutionNotLoadedException($"{ex.Message} RunTest needs a loaded solution.") { Facts = ex.Facts };
-            }
+            var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
             targets = solution.Projects
                 .Where(p => p.FilePath is not null && TestProjectDetector.IsTestProject(p))

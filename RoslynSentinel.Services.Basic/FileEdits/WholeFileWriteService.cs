@@ -1320,11 +1320,6 @@ public class WholeFileWriteService
                     object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                     return diffResponseData;
                 }
-                catch (TargetIneligibleException ex)
-                {
-                    _logger.LogInformation("ApplyDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
-                    throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
-                }
                 catch (Exception ex) when (ex is not SentinelException)
                 {
                     _logger.LogError(ex, "ApplyDiff diff apply unexpected exception for '{FilePathWrapper}'", filePathResolved);
@@ -1421,11 +1416,6 @@ public class WholeFileWriteService
                 var strippedDiffResult = result with { PreImages = null, ChangeId = blobWrite.Written ? changeId : null, OtherData = OtherDataItem.Merge(result.OtherData, [.. nearMissFindings ?? [], .. result.IsError ? [] : namespaceFindings]) };
                 object diffResponseData = BuildDiffApplyResponseData(strippedDiffResult, diffReport, returnDiff, diffChanges, result.PreImages);
                 return diffResponseData;
-            }
-            catch (TargetIneligibleException ex)
-            {
-                _logger.LogInformation("ApplyUnifiedDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
-                throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));
             }
             catch (Exception ex) when (ex is not SentinelException)
             {
