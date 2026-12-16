@@ -416,10 +416,6 @@ public class LargeResultReader
 
             return PageEnvelope(all, path, offset, limitOrNull, resultId);
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
         catch (JsonException ex)
         {
             // An old file whose Type name was deleted (Raw, a typed list wrapper) cannot be deserialized. The exception text names
@@ -427,7 +423,7 @@ public class LargeResultReader
             _logger.LogInformation(ex, "GetLargeResult could not deserialize stored result {ResultId}; treating it as written by an older server", resultId);
             throw StoredResultFromOlderServer();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogWarning(ex, "GetLargeResult failed to read stored result {ResultId}", resultId);
             throw new ResultErrorException(new ResultError(FailureCode.Exception,

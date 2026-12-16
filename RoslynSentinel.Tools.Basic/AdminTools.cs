@@ -513,15 +513,7 @@ public class AdminTools
         {
             throw;
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (SentinelException ex)
-        {
-            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}"));
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             // Never leak the raw exception text or a stack trace: name the type only.
             throw new ResultErrorException(new ResultError(FailureCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details."));
