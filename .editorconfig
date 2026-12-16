@@ -39,7 +39,7 @@ dotnet_diagnostic.AsyncFixer01.severity = none
 
 # Code Metric Analyzers
 dotnet_diagnostic.CA1501.severity = suggestion
-dotnet_diagnostic.CA1501.severity = suggestion
+dotnet_diagnostic.CA1502.severity = suggestion
 dotnet_diagnostic.CA1503.severity = suggestion
 dotnet_diagnostic.CA1504.severity = suggestion
 
