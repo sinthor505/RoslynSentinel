@@ -525,7 +525,7 @@ public class Service
     public int GetValue() => 42;
 }", "Service.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
         () => _engine.ConvertToAsyncBridgeAsync(PathOf("Service.cs"), "NonExistentMethod"),
         "Should throw when the named method does not exist in the file.");
     }
@@ -535,7 +535,7 @@ public class Service
     {
         SetSource(@"public class Dummy {}", "Dummy.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             () => _engine.ConvertToAsyncBridgeAsync(PathOf("DoesNotExist.cs"), "SomeMethod"),
             "Should throw when the file is not found in the loaded solution.");
     }

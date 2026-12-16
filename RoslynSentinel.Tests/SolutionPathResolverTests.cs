@@ -43,7 +43,7 @@ public class SolutionPathResolverTests
         {
             Directory.CreateDirectory(tempDir);
 
-            var ex = Assert.Throws<ToolNotFoundException>(() => SolutionPathResolver.ResolveSolutionPath(fileName, null, tempDir));
+            var ex = Assert.Throws<NotFoundException>(() => SolutionPathResolver.ResolveSolutionPath(fileName, null, tempDir));
 
             Assert.That(ex, Is.Not.Null);
             Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.File));
@@ -63,7 +63,7 @@ public class SolutionPathResolverTests
     [Category("MessageTextSubject")]
     public void Resolve_MissingFile_NamesListWorkspaceSolutionsOnlyWhenCallable(bool callable)
     {
-        var ex = Assert.Throws<ToolNotFoundException>(
+        var ex = Assert.Throws<NotFoundException>(
             () => SolutionPathResolver.ResolveSolutionPath("DoesNotExist.slnx", null, null, _ => callable));
 
         Assert.That(ex!.Message.Contains("ListWorkspaceSolutions"), Is.EqualTo(callable));
@@ -76,7 +76,7 @@ public class SolutionPathResolverTests
         // (single quotes baked into the string itself, not a shell artifact).
         const string quotedPath = "'./Samples/DoesNotExist/DoesNotExist.sln'";
 
-        var ex = Assert.Throws<ToolNotFoundException>(
+        var ex = Assert.Throws<NotFoundException>(
             () => SolutionPathResolver.ResolveSolutionPath(quotedPath, null, null));
 
         var triedCandidates = ex!.Message.Split("Tried: ")[1];
@@ -93,7 +93,7 @@ public class SolutionPathResolverTests
     {
         const string paddedPath = "  ./Samples/DoesNotExist/DoesNotExist.sln  \n";
 
-        var ex = Assert.Throws<ToolNotFoundException>(
+        var ex = Assert.Throws<NotFoundException>(
             () => SolutionPathResolver.ResolveSolutionPath(paddedPath, null, null));
 
         var triedCandidates = ex!.Message.Split("Tried: ")[1];
@@ -110,7 +110,7 @@ public class SolutionPathResolverTests
         {
             var quotedBaseRepoDir = $"\"{tempDir}\"";
 
-            var ex = Assert.Throws<ToolNotFoundException>(
+            var ex = Assert.Throws<NotFoundException>(
                 () => SolutionPathResolver.ResolveSolutionPath("Missing.sln", quotedBaseRepoDir, null));
 
             Assert.That(ex!.Message, Does.Contain(Path.Combine(tempDir, "Missing.sln")),

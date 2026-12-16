@@ -31,7 +31,7 @@ public class TypePlacementService
             var offending = kinds.Where(kind => !TypeConsumersEngine.AllowedKinds.Contains(kind)).Select(kind => kind.ToString()).ToList();
             if (offending.Count > 0)
             {
-                throw new ToolInvalidArgumentException(
+                throw new InvalidArgumentException(
                     $"kinds contains {string.Join(", ", offending)}, which is not allowed. Allowed kinds: {string.Join(", ", TypeConsumersEngine.AllowedKinds.Select(kind => kind.ToString()))}.");
             }
         }
@@ -45,7 +45,7 @@ public class TypePlacementService
     {
         if (projects is null || projects.Count == 0)
         {
-            throw new ToolInvalidArgumentException(
+            throw new InvalidArgumentException(
                 "projects was empty; expected one or more full project names that share a type.");
         }
 

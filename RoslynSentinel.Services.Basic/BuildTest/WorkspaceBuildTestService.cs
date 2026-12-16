@@ -263,7 +263,7 @@ public class WorkspaceBuildTestService
     }
 
     // A verification build that did not run (BuildNotRunException: competing build, no project path; BuildGateBusyException)
-    // yields no BuildResult and one Caution finding naming the cause. Any other exception, including other ToolExceptions
+    // yields no BuildResult and one Caution finding naming the cause. Any other exception, including other SentinelExceptions
     // and OperationCanceledException, propagates to the caller's outer catch.
     internal static async Task<(BuildResult? Result, OtherDataItem? NotRunFinding)> RunVerificationBuildAsync(Func<Task<BuildResult>> run)
     {
@@ -271,7 +271,7 @@ public class WorkspaceBuildTestService
         {
             return (await run(), null);
         }
-        catch (ToolException ex) when (ex is BuildNotRunException or BuildGateBusyException)
+        catch (SentinelException ex) when (ex is BuildNotRunException or BuildGateBusyException)
         {
             return (null, new OtherDataItem(
                 "BuildVerification",
@@ -413,11 +413,11 @@ public class WorkspaceBuildTestService
         {
             throw;
         }
-        catch (ToolNotFoundException ex)
+        catch (NotFoundException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "Build"));
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             // The exception names its own cause (BuildNotRun, NoProjects, InvalidArgument, SolutionNotLoaded, TimedOut). No "Build failed: " prefix: it would misdescribe a build that never ran.
             throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });
@@ -504,11 +504,11 @@ public class WorkspaceBuildTestService
         {
             throw;
         }
-        catch (ToolNotFoundException ex)
+        catch (NotFoundException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "RunTest"));
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             // The exception names its own cause (TestRunNotRun, NoProjects, InvalidArgument, SolutionNotLoaded). No "RunTest failed: " prefix: it would misdescribe a run that never started.
             throw new ResultErrorException(new ResultError(ex.ErrorCode, ex.Message, StructuredDetail: ex.StructuredDetail) { Facts = ex.Facts });

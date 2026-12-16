@@ -69,7 +69,7 @@ namespace RoslynSentinel.Common
 
 namespace RoslynSentinel.Common.ErrorVocabulary
 {
-    public class ToolException : Exception
+    public class SentinelException : Exception
     {
     }
 
@@ -362,7 +362,7 @@ public class Service
             var value = await CountAsync();
             return new SentinelCallToolResult<int> { IsError = false, SuccessData = value };
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             return new SentinelCallToolResult<int> { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, "detail", "Count") };
         }
@@ -377,7 +377,7 @@ public class Service
             Assert.That(plan.Converted, Is.EqualTo(new[] { "Count" }));
             // The typed catch stays; only its return becomes a carried throw.
             Assert.That(MethodText(ChangedText(plan, "Service.cs"), "Count"), Is.EqualTo(
-                "public async Task<int> Count()\n    {\n        try\n        {\n            var value = await CountAsync();\n            return value;\n        }\n        catch (ToolException ex)\n        {\n            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, \"detail\", \"Count\"));\n        }\n    }"));
+                "public async Task<int> Count()\n    {\n        try\n        {\n            var value = await CountAsync();\n            return value;\n        }\n        catch (SentinelException ex)\n        {\n            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, \"detail\", \"Count\"));\n        }\n    }"));
             Assert.That(CompileErrors(plan), Is.Empty);
         }
     }
@@ -730,7 +730,7 @@ public class Service
 
             return new SentinelCallToolResult<int> { IsError = false, SuccessData = value };
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             _logger.LogError(ex, "typed");
             return new SentinelCallToolResult<int> { IsError = true, ErrorData = ToolErrorMapper.ToResultError(ex, "detail", "Count") };

@@ -411,5 +411,5 @@ public static class ReadFileProbeTool
 /// </summary>
 public static class RenameSymbolProbeTool
 {
-    public static string RenameSymbolProbe() => throw new ToolNotFoundException("probe symbol missing", "method", "Foo");
+    public static string RenameSymbolProbe() => throw new NotFoundException("probe symbol missing", "method", "Foo");
 }

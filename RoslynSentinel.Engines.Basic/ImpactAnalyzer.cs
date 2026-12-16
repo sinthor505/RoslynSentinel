@@ -113,7 +113,7 @@ public class ImpactAnalyzer
                 OtherData: constructionFindings
             );
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             // Thrown on to the tool boundary, which keeps the error code, candidates and snippet detail; an ImpactReport error has none.
             throw;

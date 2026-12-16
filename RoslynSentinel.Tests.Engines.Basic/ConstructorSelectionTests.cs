@@ -51,7 +51,7 @@ public class ConstructorSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create((FilePath, TwoConstructors));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await EngineFor(workspace).AddConstructorParameterAsync(workspace.PathOf(FilePath), "Svc", "config", "Config");
         });
@@ -92,7 +92,7 @@ public class ConstructorSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create((FilePath, StaticAndInstance));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await EngineFor(workspace).AddConstructorParameterAsync(workspace.PathOf(FilePath), "Svc", "config", "Config", contextSnippet: "static Svc() { }");
         });
@@ -105,7 +105,7 @@ public class ConstructorSelectionTests
     {
         using var workspace = InMemoryWorkspace.Create((FilePath, TwoConstructors));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await EngineFor(workspace).AddConstructorParameterWithCallSitesAsync(workspace.PathOf(FilePath), "Svc", "config", "Config", new() { ["*"] = "cfg" });
         });

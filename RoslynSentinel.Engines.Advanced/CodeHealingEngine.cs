@@ -33,7 +33,7 @@ public class CodeHealingEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var rewriter = new ThreadSleepRewriter();
@@ -76,7 +76,7 @@ public class CodeHealingEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + f + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + f + "'.");
         }
 
         var methods = root.DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
@@ -99,7 +99,7 @@ public class CodeHealingEngine
             var listing = withBody.Count > 0
                 ? " Methods in '" + f + "' with a block body: " + string.Join(", ", withBody) + "."
                 : " No method in '" + f + "' has a block body.";
-            throw new ToolNotFoundException("Method body not found in '" + f + "'. " + searched + listing, MissingTargetKinds.Method);
+            throw new NotFoundException("Method body not found in '" + f + "'. " + searched + listing, MissingTargetKinds.Method);
         }
 
         var retryDecl = SyntaxFactory.LocalDeclarationStatement(

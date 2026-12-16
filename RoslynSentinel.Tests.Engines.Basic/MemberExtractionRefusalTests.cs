@@ -120,7 +120,7 @@ public class MemberExtractionRefusalTests
         using var workspace = InMemoryWorkspace.Create(("S.cs", ClassNotFoundSourceText));
         var engine = new MemberExtractionEngine(workspace.Manager);
 
-        var missing = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var missing = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await engine.ExtractAsync(new FilePathWrapper(workspace.PathOf("S.cs")), "Missing", new[] { "M" }, "Target", ExtractionErrorPolicy.rejectAll, CancellationToken.None));
 
         Assert.That(missing!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));

@@ -36,7 +36,7 @@ public static class ResolverAdapters
 
             return (ExpectedOutcome.Resolved, [TargetOf(picked)]);
         }
-        catch (ToolAmbiguousMatchException)
+        catch (AmbiguousTargetException)
         {
             return (ExpectedOutcome.Ambiguous, []);
         }
@@ -78,11 +78,11 @@ public static class ResolverAdapters
                         picked.Add(TargetOf(document.FilePath!, candidate.Node));
                     }
                 }
-                catch (ToolNotFoundException)
+                catch (NotFoundException)
                 {
                     // Zero matches in this document; counts as zero.
                 }
-                catch (ToolAmbiguousMatchException)
+                catch (AmbiguousTargetException)
                 {
                     ambiguous = true;
                 }
@@ -158,11 +158,11 @@ public static class ResolverAdapters
             var relative = Path.GetRelativePath(AmbiguityCorpus.Root, location.SourceTree!.FilePath).Replace('\\', '/');
             return (ExpectedOutcome.Resolved, [new ExpectedTarget(relative, location.GetLineSpan().StartLinePosition.Line + 1)]);
         }
-        catch (ToolAmbiguousMatchException)
+        catch (AmbiguousTargetException)
         {
             return (ExpectedOutcome.Ambiguous, []);
         }
-        catch (ToolNotFoundException)
+        catch (NotFoundException)
         {
             return (ExpectedOutcome.NotFound, []);
         }

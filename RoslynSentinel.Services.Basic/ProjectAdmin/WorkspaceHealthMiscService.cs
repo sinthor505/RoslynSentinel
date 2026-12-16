@@ -141,7 +141,7 @@ public class WorkspaceHealthMiscService
         }
         catch (Exception ex)
         {
-            var cause = ex is ToolException ? ex.Message : WorkspaceReloadCause.Sanitize(ex.Message);
+            var cause = ex is SentinelException ? ex.Message : WorkspaceReloadCause.Sanitize(ex.Message);
             return new WorkspaceHealthReport(IsOperational: false, HasLoadedSolution: false, LoadedSolutionPath: null, ProjectCount: 0, DocumentCount: 0, LoadErrors: [$"Workspace exception: {cause}"], Summary: $"Workspace is NOT operational: {cause}", IsFreshStartup: loadState.IsFreshStartup, ServerStartedUtc: loadState.ServerStartedUtc);
         }
 

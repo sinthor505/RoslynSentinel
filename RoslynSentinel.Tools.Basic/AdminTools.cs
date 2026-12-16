@@ -464,7 +464,7 @@ public class AdminTools
     }
 
     /// <summary>
-    /// LaunchTestInstance / StopTestInstance / ListTestInstances as an envelope. A <see cref="ToolException"/> keeps
+    /// LaunchTestInstance / StopTestInstance / ListTestInstances as an envelope. A <see cref="SentinelException"/> keeps
     /// the <see cref="ResultError"/> (Facts intact); the launch success carries the typed <see cref="LaunchedTestInstance"/>
     /// (Facts readable by the marshaller); Stop and List succeed with the parsed JSON projection.
     /// </summary>
@@ -517,7 +517,7 @@ public class AdminTools
         {
             throw;
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"McpServerControl {operation}"));
         }

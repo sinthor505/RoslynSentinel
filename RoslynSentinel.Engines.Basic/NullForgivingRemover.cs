@@ -46,7 +46,7 @@ internal static class NullForgivingRemover
             return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
-        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolDocCommentId, filter, name => RetryCall(symbolDocCommentId, name, fileFilter), ct);
         var targetSymbol = targetDecl?.Symbol;
         if (targetDecl is null || targetSymbol is null)

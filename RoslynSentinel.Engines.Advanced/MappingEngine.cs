@@ -28,7 +28,7 @@ public class MappingEngine
 
     /// <summary>
     /// Resolves a type by fully-qualified metadata name first, then by simple name; null when neither finds it.
-    /// Throws ToolAmbiguousMatchException when several distinct types share the simple name; never picks one.
+    /// Throws AmbiguousTargetException when several distinct types share the simple name; never picks one.
     /// </summary>
     private static INamedTypeSymbol? ResolveType(Compilation? compilation, string typeName, CancellationToken cancellationToken)
     {
@@ -63,7 +63,7 @@ public class MappingEngine
         var shown = matches.Take(10).Select(t => t.ToDisplayString()).ToList();
         var exampleName = shown is [var firstShown, ..] ? firstShown : string.Empty;
         var listing = string.Join("; ", shown) + (matches.Count > shown.Count ? "; ..." : string.Empty);
-        throw new ToolAmbiguousMatchException(
+        throw new AmbiguousTargetException(
             $"Type name '{typeName}' matches {matches.Count} types: {listing} (listing at most 10 by display string). " +
             $"ResolveType never picks one for you. Next: pass the fully-qualified name, e.g. '{exampleName}'.");
     }
@@ -88,7 +88,7 @@ public class MappingEngine
 
         if (fromSymbol == null || toSymbol == null)
         {
-            throw new ToolNotFoundException($"Could not resolve type '{fromType}' or '{toType}'. Searched: the loaded solution's compilation by fully-qualified metadata name, then by simple name. Next: pass the simple class name (e.g. 'CreateRecipeCommand') or the fully-qualified name (e.g. 'MyApp.Commands.CreateRecipeCommand'), and confirm both types are in the loaded solution.", MissingTargetKinds.Type, fromSymbol == null ? fromType : toType);
+            throw new NotFoundException($"Could not resolve type '{fromType}' or '{toType}'. Searched: the loaded solution's compilation by fully-qualified metadata name, then by simple name. Next: pass the simple class name (e.g. 'CreateRecipeCommand') or the fully-qualified name (e.g. 'MyApp.Commands.CreateRecipeCommand'), and confirm both types are in the loaded solution.", MissingTargetKinds.Type, fromSymbol == null ? fromType : toType);
         }
 
         var fromProps = fromSymbol.GetMembers().OfType<IPropertySymbol>().ToList();
@@ -152,7 +152,7 @@ public class MappingEngine
         var toSymbol = ResolveType(compilation, toType, cancellationToken);
         if (document == null || fromSymbol == null || toSymbol == null)
         {
-            throw new ToolNotFoundException($"Could not find the document or the types '{fromType}' and '{toType}' for '{filePath}'. Searched: the document in the loaded solution and both type symbols. Next: {ToolCallHint.Call("Search", ("mode", "class"), ("query", fromType))} and {ToolCallHint.Call("Search", ("mode", "class"), ("query", toType))} to confirm the names, and confirm the file is in the loaded solution.", document == null ? MissingTargetKinds.Document : MissingTargetKinds.Type, document == null ? (string)filePath : (fromSymbol == null ? fromType : toType));
+            throw new NotFoundException($"Could not find the document or the types '{fromType}' and '{toType}' for '{filePath}'. Searched: the document in the loaded solution and both type symbols. Next: {ToolCallHint.Call("Search", ("mode", "class"), ("query", fromType))} and {ToolCallHint.Call("Search", ("mode", "class"), ("query", toType))} to confirm the names, and confirm the file is in the loaded solution.", document == null ? MissingTargetKinds.Document : MissingTargetKinds.Type, document == null ? (string)filePath : (fromSymbol == null ? fromType : toType));
         }
 
         var sourceTree = fromSymbol.DeclaringSyntaxReferences.AnyOneOrDefault()?.SyntaxTree;
@@ -163,7 +163,7 @@ public class MappingEngine
         FilePathWrapper newPath = string.IsNullOrEmpty(directory) ? fileName : Path.Combine(directory, fileName);
         if (solution.GetDocumentIdsWithFilePath(newPath).Any() || File.Exists(newPath))
         {
-            throw new ToolInvalidArgumentException($"GenerateMapping: '{newPath}' already exists. GenerateMapping never overwrites a file - delete or rename the existing file, or add the mapping method to it yourself.");
+            throw new InvalidArgumentException($"GenerateMapping: '{newPath}' already exists. GenerateMapping never overwrites a file - delete or rename the existing file, or add the mapping method to it yourself.");
         }
 
         var sourceNamespace = fromSymbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : null;
@@ -222,7 +222,7 @@ public class MappingEngine
         var nodes = root?.DescendantNodes(span).OfType<AssignmentExpressionSyntax>().ToList();
         if (nodes == null || nodes.Count == 0)
         {
-            throw new ToolNotFoundException($"No assignment expressions found in the specified range: {startLine}-{endLine}", MissingTargetKinds.Expression, $"{startLine}-{endLine}");
+            throw new NotFoundException($"No assignment expressions found in the specified range: {startLine}-{endLine}", MissingTargetKinds.Expression, $"{startLine}-{endLine}");
         }
 
         var annotation = Formatter.Annotation;
@@ -251,7 +251,7 @@ public class MappingEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
         // Find the snippet position
@@ -281,7 +281,7 @@ public class MappingEngine
 
         if (nodes.Count == 0)
         {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "assignment expression", "directly contains the assignment to invert"), MissingTargetKinds.Expression);
+            throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "assignment expression", "directly contains the assignment to invert"), MissingTargetKinds.Expression);
         }
 
         var annotation = Formatter.Annotation;

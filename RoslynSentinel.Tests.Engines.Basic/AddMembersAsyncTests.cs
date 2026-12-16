@@ -148,7 +148,7 @@ public class AddMembersAsyncTests
         var source = Lines("namespace Scratch;", "", "public enum Color", "{", "    Red,", "    Blue", "}");
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Color", "public void A() { }"));
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Color", "public void A() { }"));
 
         Assert.That(error!.Message, Does.Contain("ModifyEnum"));
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
@@ -160,7 +160,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Missing", "public void A() { }"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Missing", "public void A() { }"));
 
         Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
     }
@@ -171,7 +171,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "public int B() => ;", "public void C() { }")));
 
         Assert.That(error!.Message, Does.Contain("declaration 2"));
@@ -184,7 +184,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "return 1;")));
 
         Assert.That(error!.Message, Does.StartWith("newMemberSource is invalid:"));
@@ -198,7 +198,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddMembersAsync("Svc.cs", "Svc",
             Lines("public void A() { }", "public void B() { }", "}")));
 
         Assert.That(error!.Message, Does.Contain("extra or unbalanced '}'"));
@@ -211,7 +211,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
             "Svc.cs", "Svc", "x", "int", initializer: "1; private int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
@@ -225,7 +225,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync(
             "Svc.cs", "Svc", "x", "int", isConst: true, initializer: "1; private const int z = 2"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));
@@ -239,7 +239,7 @@ public class AddMembersAsyncTests
         var source = BaseSource();
         SetFiles(("Svc.cs", source));
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _memberEditEngine.AddPropertyAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddPropertyAsync(
             "Svc.cs", "Svc", "P { get; set; } public int Q", "int"));
 
         Assert.That(error!.Message, Does.Contain("2 member declarations"));

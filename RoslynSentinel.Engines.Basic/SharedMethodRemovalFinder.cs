@@ -167,7 +167,7 @@ public static class SharedMethodRemovalFinder
             return references.SelectMany(r => r.Locations).All(l =>
                 symbol.DeclaringSyntaxReferences.Any(d => d.SyntaxTree == l.Location.SourceTree && d.Span.Contains(l.Location.SourceSpan)));
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             // An id several projects declare cannot be planned without a project filter: no offer.
             // TODO: no using static removal offer when the method id is declared in several projects.

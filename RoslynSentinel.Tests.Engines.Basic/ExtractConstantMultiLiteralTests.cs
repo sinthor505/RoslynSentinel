@@ -67,7 +67,7 @@ public class ExtractConstantMultiLiteralTests
                 """;
             await File.WriteAllTextAsync(tempFile, source);
 
-            var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+            var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
                 async () => await _engine.ExtractConstantSafeAsync(
                     tempFile, "System.Console.WriteLine(\"a\" + \"b\");", "Greeting"));
 

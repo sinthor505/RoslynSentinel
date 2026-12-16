@@ -155,7 +155,7 @@ public class RefactoringTests
         // Outer and Inner both "contain" a method named M; only Inner declares it. A nested host cannot be an extension container.
         var source = "public class Outer { public int X; public class Inner { public static void M(string s) { } } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("nested"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -166,7 +166,7 @@ public class RefactoringTests
     {
         var source = "public class Box<T> { public static void M(string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("generic"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -177,7 +177,7 @@ public class RefactoringTests
     {
         var source = "public struct S { public static void M(string s) { } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("struct"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }
@@ -188,7 +188,7 @@ public class RefactoringTests
     {
         var source = "public class Outer { public static class Inner { public static void M(string s) { } } }";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Ext.cs"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertStaticToExtensionAsync("Ext.cs", "M"));
         Assert.That(ex!.Message, Does.Contain("nested"));
         Assert.That(ex.Message, Does.Contain("top-level"));
     }

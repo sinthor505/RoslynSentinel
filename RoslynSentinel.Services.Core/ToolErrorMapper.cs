@@ -42,8 +42,8 @@ public static class ToolErrorMapper
         var result = ToolErrorDetail.ToResultError(ex, context);
         var trace = ex switch
         {
-            ToolAmbiguousMatchException ambiguous => ambiguous.Trace,
-            ToolNotFoundException notFound => notFound.Trace,
+            AmbiguousTargetException ambiguous => ambiguous.Trace,
+            NotFoundException notFound => notFound.Trace,
             _ => null,
         };
         return result with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [], Trace = trace };

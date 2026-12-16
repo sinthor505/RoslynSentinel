@@ -18,14 +18,14 @@ namespace RoslynSentinel.Common.ErrorVocabulary;
 /// Each subclass below corresponds to a category actually observed across the engine layer (see
 /// docs/TODO.md's error-wrapper entries) -> this is not a speculative taxonomy.
 /// </summary>
-public abstract class ToolException : Exception, IOperationError
+public abstract class SentinelException : Exception, IOperationError
 {
     public abstract string ErrorCode
     {
         get;
     }
 
-    protected ToolException(string message) : base(message)
+    protected SentinelException(string message) : base(message)
     {
     }
 
@@ -44,7 +44,7 @@ public abstract class ToolException : Exception, IOperationError
 /// No solution is loaded (<see cref="ISolutionProvider.LoadState"/> says whether one ever was) where
 /// an operation requires one. Maps to <see cref="FailureCode.SolutionNotLoaded"/>.
 /// </summary>
-public sealed class SolutionNotLoadedException : ToolException
+public sealed class SolutionNotLoadedException : SentinelException
 {
     public override string ErrorCode => FailureCode.SolutionNotLoaded;
 
@@ -60,7 +60,7 @@ public sealed class SolutionNotLoadedException : ToolException
 /// timeout limit before it completed. The load is still running on the server and may succeed;
 /// the caller should retry after a delay. Maps to <see cref="FailureCode.SolutionLoadTimeout"/>.
 /// </summary>
-public sealed class SolutionLoadTimeoutException : ToolException
+public sealed class SolutionLoadTimeoutException : SentinelException
 {
     public override string ErrorCode => FailureCode.SolutionLoadTimeout;
 
@@ -74,7 +74,7 @@ public sealed class SolutionLoadTimeoutException : ToolException
 /// caller said it would. Distinct from a confirmed "zero results" answer -> the lookup never ran
 /// because its input didn't resolve. Maps to <see cref="FailureCode.NotFound"/>.
 /// </summary>
-public sealed class ToolNotFoundException : ToolException
+public sealed class NotFoundException : SentinelException
 {
     public override string ErrorCode => FailureCode.NotFound;
 
@@ -86,7 +86,7 @@ public sealed class ToolNotFoundException : ToolException
 
     /// <summary>Builds a not-found error; <paramref name="candidates"/> carries same-named candidates for structured retry hints when the throw site has them.</summary>
     /// <param name="candidates">Candidates that made the lookup fail to pick one (for example same-named declarations); null when the throw site did not supply them.</param>
-    public ToolNotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
+    public NotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
     {
         MissingTargetKind = missingTargetKind;
         MissingTargetName = missingTargetName;
@@ -138,11 +138,11 @@ public sealed class ToolNotFoundException : ToolException
 /// BEFORE any change set is built - so the refusal names the real cause instead of deferring it to
 /// a less specific compile-gate rejection. Maps to <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
-public sealed class ToolInvalidArgumentException : ToolException
+public sealed class InvalidArgumentException : SentinelException
 {
     public override string ErrorCode => FailureCode.InvalidArgument;
 
-    public ToolInvalidArgumentException(string message) : base(message)
+    public InvalidArgumentException(string message) : base(message)
     {
     }
 }
@@ -151,20 +151,20 @@ public sealed class ToolInvalidArgumentException : ToolException
 /// An operation exceeded its time limit and was stopped. Distinct from <see cref="SolutionLoadTimeoutException"/>,
 /// where the load keeps running. Maps to <see cref="FailureCode.TimedOut"/>.
 /// </summary>
-public sealed class ToolTimedOutException : ToolException
+public sealed class TimedOutException : SentinelException
 {
     public override string ErrorCode => FailureCode.TimedOut;
 
-    public ToolTimedOutException(string message) : base(message)
+    public TimedOutException(string message) : base(message)
     {
     }
 }
 
 /// <summary>
 /// The scope holds no project to build or no test project to run. A named project or file that resolves to
-/// nothing is <see cref="ToolNotFoundException"/>. Maps to <see cref="FailureCode.NoProjects"/>.
+/// nothing is <see cref="NotFoundException"/>. Maps to <see cref="FailureCode.NoProjects"/>.
 /// </summary>
-public sealed class NoProjectsException : ToolException
+public sealed class NoProjectsException : SentinelException
 {
     public override string ErrorCode => FailureCode.NoProjects;
 
@@ -176,10 +176,10 @@ public sealed class NoProjectsException : ToolException
 /// <summary>
 /// A caller-supplied name or snippet matches more than one candidate and needs a disambiguating
 /// argument (contextSnippet, lineBefore/lineAfter, containingType, etc.) -> distinct from
-/// <see cref="ToolNotFoundException"/> because the content DOES exist, just not uniquely. Maps to
+/// <see cref="NotFoundException"/> because the content DOES exist, just not uniquely. Maps to
 /// <see cref="FailureCode.Ambiguous"/>.
 /// </summary>
-public sealed class ToolAmbiguousMatchException : ToolException
+public sealed class AmbiguousTargetException : SentinelException
 {
     public override string ErrorCode => FailureCode.Ambiguous;
 
@@ -189,7 +189,7 @@ public sealed class ToolAmbiguousMatchException : ToolException
         get; init;
     }
 
-    public ToolAmbiguousMatchException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
+    public AmbiguousTargetException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
     {
         Candidates = candidates;
         Snippet = snippet;
@@ -223,14 +223,14 @@ public sealed class ToolAmbiguousMatchException : ToolException
 /// <summary>
 /// The target was found and the arguments are well-formed, but the requested change or query
 /// CANNOT apply to it (e.g. asking a concrete, non-virtual method for its implementations). Distinct
-/// from <see cref="ToolNotFoundException"/> (fix the name) -> pick a different target. Maps to
+/// from <see cref="NotFoundException"/> (fix the name) -> pick a different target. Maps to
 /// <see cref="FailureCode.TargetIneligible"/>.
 /// </summary>
-public sealed class ToolTargetIneligibleException : ToolException
+public sealed class TargetIneligibleException : SentinelException
 {
     public override string ErrorCode => FailureCode.TargetIneligible;
 
-    public ToolTargetIneligibleException(string message) : base(message)
+    public TargetIneligibleException(string message) : base(message)
     {
     }
 }
@@ -238,15 +238,15 @@ public sealed class ToolTargetIneligibleException : ToolException
 /// <summary>
 /// The arguments are well-formed and any named target exists, but the operation needs server state that is not
 /// present (for example no solution file path is known for the loaded workspace) -> nothing was read or changed.
-/// Distinct from <see cref="ToolNotFoundException"/> (a named target is missing) and
-/// <see cref="ToolTargetIneligibleException"/> (this target is the wrong kind). Carries no missing-target kind, so
+/// Distinct from <see cref="NotFoundException"/> (a named target is missing) and
+/// <see cref="TargetIneligibleException"/> (this target is the wrong kind). Carries no missing-target kind, so
 /// <see cref="ErrorPolicyClassifier.MapKind"/> returns null for it. Maps to <see cref="FailureCode.PreconditionNotMet"/>.
 /// </summary>
-public sealed class ToolPreconditionException : ToolException
+public sealed class PreconditionNotMetException : SentinelException
 {
     public override string ErrorCode => FailureCode.PreconditionNotMet;
 
-    public ToolPreconditionException(string message) : base(message)
+    public PreconditionNotMetException(string message) : base(message)
     {
     }
 }
@@ -254,15 +254,15 @@ public sealed class ToolPreconditionException : ToolException
 /// <summary>
 /// The requested operation has no real implementation behind it -> the engine method is a
 /// deliberate stub (e.g. always returns an empty change set) rather than something that ran and
-/// found nothing. Distinct from <see cref="ToolNotFoundException"/>: the caller's names may be
+/// found nothing. Distinct from <see cref="NotFoundException"/>: the caller's names may be
 /// perfectly valid, but the tool cannot act on them at all yet. Maps to
 /// <see cref="FailureCode.NotImplemented"/>.
 /// </summary>
-public sealed class ToolNotImplementedException : ToolException
+public sealed class OperationNotImplementedException : SentinelException
 {
     public override string ErrorCode => FailureCode.NotImplemented;
 
-    public ToolNotImplementedException(string message) : base(message)
+    public OperationNotImplementedException(string message) : base(message)
     {
     }
 }
@@ -273,7 +273,7 @@ public sealed class ToolNotImplementedException : ToolException
 /// protection replaced that latch, and the drift-latch path in PersistentWorkspaceManager is dead (see the TODO there).
 /// Maps to <see cref="FailureCode.SessionHalted"/>.
 /// </summary>
-public sealed class SessionHaltedException : ToolException
+public sealed class SessionHaltedException : SentinelException
 {
     public override string ErrorCode => FailureCode.SessionHalted;
 
@@ -289,7 +289,7 @@ public sealed class SessionHaltedException : ToolException
 /// before it's ever matched against any file, rather than silently compiling to a pattern that matches nothing. Maps to
 /// <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
-public sealed class GlobSyntaxException : ToolException
+public sealed class GlobSyntaxException : SentinelException
 {
     public override string ErrorCode => FailureCode.InvalidArgument;
 
@@ -302,7 +302,7 @@ public sealed class GlobSyntaxException : ToolException
 /// A batch tool was refused at its start because the mutation breaker is open; the message is the breaker's directive.
 /// Maps to <see cref="FailureCode.MutationBreakerOpen"/>.
 /// </summary>
-public sealed class MutationBreakerOpenException : ToolException
+public sealed class MutationBreakerOpenException : SentinelException
 {
     public override string ErrorCode => FailureCode.MutationBreakerOpen;
 

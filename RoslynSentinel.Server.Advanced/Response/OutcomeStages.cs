@@ -16,7 +16,7 @@ public static class OutcomeStages
     // same SentinelCallToolResult body a tool returns itself: isError + errorData{errorCode, message,
     // detail, structuredDetail}) built by ToolErrorMapper.ToResultError, with CallToolResult.IsError = true.
     // A SolutionNotLoadedException keeps its actionable "Call LoadSolution" sentence and a typed
-    // ToolException keeps its code and payload. A client abort (the request's own token cancelled) is
+    // SentinelException keeps its code and payload. A client abort (the request's own token cancelled) is
     // rethrown for the SDK; any other cancellation or timeout becomes a structured Cancelled/TimedOut.
     // Listed after the ToolError stage and before the drift/offload/wire stages, so those never see an
     // escaped exception (unchanged from before). See CallToolFailureHandler.

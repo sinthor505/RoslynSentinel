@@ -35,7 +35,7 @@ public class MemberMoveEngine
     {
         if (File.Exists(newFilePath) || solution.GetDocumentIdsWithFilePath(newFilePath).Any())
         {
-            throw new ToolInvalidArgumentException($"A new class '{targetClassName}' would be written to '{newFilePath}', but that file already exists. Nothing was written. Options: pass a different targetClassName, or declare class '{targetClassName}' first and move the members into it.");
+            throw new InvalidArgumentException($"A new class '{targetClassName}' would be written to '{newFilePath}', but that file already exists. Nothing was written. Options: pass a different targetClassName, or declare class '{targetClassName}' first and move the members into it.");
         }
     }
 
@@ -53,7 +53,7 @@ public class MemberMoveEngine
         {
             if (forwarderReceiver != null)
             {
-                throw new ToolInvalidArgumentException("forwarderReceiver needs oldMember keepDelegator or keepAsDeprecatedWrapper. With oldMember remove the source member is deleted and there is no forwarder to receive it. Omit forwarderReceiver or choose a keep mode.");
+                throw new InvalidArgumentException("forwarderReceiver needs oldMember keepDelegator or keepAsDeprecatedWrapper. With oldMember remove the source member is deleted and there is no forwarder to receive it. Omit forwarderReceiver or choose a keep mode.");
             }
 
             // D7 (plain move): an extension method is refused only when a reduced call site exists; that needs the solution, so it is
@@ -63,17 +63,17 @@ public class MemberMoveEngine
 
         if (targetIsBaseType)
         {
-            throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot be used when '{targetClassName}' is a base type of '{className}': the source already inherits the member and a forwarder would hide the base member. Use oldMember remove.");
+            throw new TargetIneligibleException($"oldMember '{oldMember}' cannot be used when '{targetClassName}' is a base type of '{className}': the source already inherits the member and a forwarder would hide the base member. Use oldMember remove.");
         }
 
         if (membersToMove.Any(m => m is not MethodDeclarationSyntax))
         {
-            throw new ToolTargetIneligibleException($"oldMember '{oldMember}' supports only methods in this slice; a property, field or nested type was requested. Move methods only, or use oldMember remove.");
+            throw new TargetIneligibleException($"oldMember '{oldMember}' supports only methods in this slice; a property, field or nested type was requested. Move methods only, or use oldMember remove.");
         }
 
         if (classSymbol != null && classSymbol.DeclaringSyntaxReferences.Length > 1)
         {
-            throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot be used: class '{className}' is partial ({classSymbol.DeclaringSyntaxReferences.Length} declaration parts) and receiver lookup reads one part only. Use oldMember remove, or move from a non-partial class.");
+            throw new TargetIneligibleException($"oldMember '{oldMember}' cannot be used: class '{className}' is partial ({classSymbol.DeclaringSyntaxReferences.Length} declaration parts) and receiver lookup reads one part only. Use oldMember remove, or move from a non-partial class.");
         }
 
         foreach (var method in membersToMove.OfType<MethodDeclarationSyntax>())
@@ -86,17 +86,17 @@ public class MemberMoveEngine
                 || (method.ParameterList.Parameters.Count > 0 && method.ParameterList.Parameters[0].Modifiers.Any(SyntaxKind.ThisKeyword));
             if (isExtension)
             {
-                throw new ToolTargetIneligibleException($"oldMember '{oldMember}' does not support extension method '{method.Identifier.Text}': a forwarder would have to call a static target with the receiver as first argument, which keep modes do not generate. Use oldMember remove.");
+                throw new TargetIneligibleException($"oldMember '{oldMember}' does not support extension method '{method.Identifier.Text}': a forwarder would have to call a static target with the receiver as first argument, which keep modes do not generate. Use oldMember remove.");
             }
 
             if (methodSymbol != null && (methodSymbol.IsVirtual || methodSymbol.IsAbstract || methodSymbol.IsOverride))
             {
-                throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it is virtual, abstract or override, and a forwarder would change dispatch. Use oldMember remove.");
+                throw new TargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it is virtual, abstract or override, and a forwarder would change dispatch. Use oldMember remove.");
             }
 
             if (methodSymbol != null && classSymbol != null && ImplementsInterfaceMember(classSymbol, methodSymbol))
             {
-                throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it implements an interface member. Use oldMember remove.");
+                throw new TargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it implements an interface member. Use oldMember remove.");
             }
 
             if (MovesWithoutForwarder(method))
@@ -108,13 +108,13 @@ public class MemberMoveEngine
             // The forwarder calls the target from the source class, so a member that stays protected there is CS0122. Nothing widens it today.
             if (methodSymbol is { DeclaredAccessibility: Accessibility.Protected or Accessibility.ProtectedAndInternal })
             {
-                throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it is {methodSymbol.DeclaredAccessibility}, so the forwarder in '{className}' could not call it on '{targetClassName}' (CS0122). Make it internal or public first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", method.Identifier.Text), ("accessibility", "internal"))}, or use oldMember remove if nothing in '{className}' still calls it.");
+                throw new TargetIneligibleException($"oldMember '{oldMember}' cannot forward '{method.Identifier.Text}': it is {methodSymbol.DeclaredAccessibility}, so the forwarder in '{className}' could not call it on '{targetClassName}' (CS0122). Make it internal or public first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", method.Identifier.Text), ("accessibility", "internal"))}, or use oldMember remove if nothing in '{className}' still calls it.");
             }
         }
 
         if (forwarderReceiver != null && membersToMove.All(IsStaticMember))
         {
-            throw new ToolInvalidArgumentException("forwarderReceiver applies only to instance moves, and the moved members are static. Omit forwarderReceiver for a static move.");
+            throw new InvalidArgumentException("forwarderReceiver applies only to instance moves, and the moved members are static. Omit forwarderReceiver for a static move.");
         }
     }
 
@@ -163,7 +163,7 @@ public class MemberMoveEngine
 
         if (users.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"oldMember '{oldMember}' cannot move private method '{helperName}': it moves without a forwarder, and member(s) that stay in '{className}' still use it: {string.Join(", ", users.Distinct())}. '{className}' could not call it as a private member of '{targetClassName}' (CS0122). Nothing was written. Options: add those member(s) to memberNames, leave '{helperName}' out of memberNames, or widen it first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", helperName), ("accessibility", "internal"))} so it moves with a forwarder.");
+            throw new TargetIneligibleException($"oldMember '{oldMember}' cannot move private method '{helperName}': it moves without a forwarder, and member(s) that stay in '{className}' still use it: {string.Join(", ", users.Distinct())}. '{className}' could not call it as a private member of '{targetClassName}' (CS0122). Nothing was written. Options: add those member(s) to memberNames, leave '{helperName}' out of memberNames, or widen it first with {ToolCallHint.Call("ChangeAccessibility", ("targetName", helperName), ("accessibility", "internal"))} so it moves with a forwarder.");
         }
     }
 
@@ -186,7 +186,7 @@ public class MemberMoveEngine
                     && SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, classSymbol)
                     && targetClassSymbol?.TypeParameters.Any(t => t.Name == parameter.Name) != true)
                 {
-                    throw new ToolTargetIneligibleException($"Cannot move a member out of generic class '{className}': it uses the class's type parameter '{parameter.Name}', which '{targetClassName}' cannot see. Give the method its own type parameter first, or move only members that do not use '{parameter.Name}'.");
+                    throw new TargetIneligibleException($"Cannot move a member out of generic class '{className}': it uses the class's type parameter '{parameter.Name}', which '{targetClassName}' cannot see. Give the method its own type parameter first, or move only members that do not use '{parameter.Name}'.");
                 }
             }
         }
@@ -245,7 +245,7 @@ public class MemberMoveEngine
 
             var listed = string.Join("; ", sites.Take(MaxSitesListed));
             var more = sites.Count > MaxSitesListed ? $" and {sites.Count - MaxSitesListed} more" : string.Empty;
-            throw new ToolTargetIneligibleException($"MoveMember does not support extension method '{method.Identifier.Text}' while it has reduced calls (receiver.{method.Identifier.Text}(...)): {sites.Count} call site(s) have no class qualifier to retarget, so the call-site rewrite would drop the receiver. Sites: {listed}{more}. Nothing was written. Rewrite those calls to the static form ({symbol.ContainingType.Name}.{method.Identifier.Text}(receiver, ...)) and retry, move a non-extension method, or " + ToolCallHint.Next("MoveType", "to move the whole extension class instead."));
+            throw new TargetIneligibleException($"MoveMember does not support extension method '{method.Identifier.Text}' while it has reduced calls (receiver.{method.Identifier.Text}(...)): {sites.Count} call site(s) have no class qualifier to retarget, so the call-site rewrite would drop the receiver. Sites: {listed}{more}. Nothing was written. Rewrite those calls to the static form ({symbol.ContainingType.Name}.{method.Identifier.Text}(receiver, ...)) and retry, move a non-extension method, or " + ToolCallHint.Next("MoveType", "to move the whole extension class instead."));
         }
     }
 
@@ -284,7 +284,7 @@ public class MemberMoveEngine
     ///    (ClassA.Foo() -> ClassB.Foo()). STATIC MEMBERS ONLY -> an instance member has no such
     ///    unambiguous rewrite (a call site may use the same source-class variable for other members
     ///    that stay behind, so there's no single correct receiver substitution); those are rejected
-    ///    up front with a ToolTargetIneligibleException rather than attempting a partial/guessed rewrite.
+    ///    up front with a TargetIneligibleException rather than attempting a partial/guessed rewrite.
     ///  - No existing class named targetClassName: synthesizes a new class (same behavior as the
     ///    former ExtractMembers as=class). STATIC MEMBERS ONLY, same reasoning as above.
     /// </summary>
@@ -319,7 +319,7 @@ public class MemberMoveEngine
         {
             membersToMove = MemberSelection.SelectMembers(classNode.Members, memberNames, className, filePath: filePath.ToString());
         }
-        catch (ToolNotFoundException)
+        catch (NotFoundException)
         {
             // A partial source class: the requested members may be declared in a part in another file. One such file is the source
             // of this move (stated in the result notes); members spread over several files are refused by FindSourcePartAsync.
@@ -489,7 +489,7 @@ public class MemberMoveEngine
                     FieldDeclarationSyntax field => string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.Text)),
                     _ => "?"
                 }));
-                throw new ToolTargetIneligibleException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.");
+                throw new TargetIneligibleException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.");
             }
 
             return await CheckedAsync(await MoveInstanceMembersAsync(solution, filePath, className, membersToMove, targetClassName, memberNames, targetFilePath, targetDoc, targetClassNode, callSiteFixups, fieldMap, oldMember, forwarderReceiver, cancellationToken));
@@ -514,7 +514,7 @@ public class MemberMoveEngine
     /// <summary>
     /// For a partial source class whose requested members are not all in <paramref name="classNode"/>'s file: the one other part (its document, root
     /// and first declaration in that file) that holds every member found anywhere. Null when the class has parts in one file only, or a requested
-    /// member is declared in no part (the caller keeps its not-found error). Members found in two or more files throw ToolAmbiguousMatchException,
+    /// member is declared in no part (the caller keeps its not-found error). Members found in two or more files throw AmbiguousTargetException,
     /// one row per file, and nothing is written.
     /// </summary>
     private static async Task<(Document Document, CompilationUnitSyntax Root, TypeDeclarationSyntax Node)?> FindSourcePartAsync(Solution solution, Document document, TypeDeclarationSyntax classNode, string className, string[] memberNames, CancellationToken cancellationToken)
@@ -563,7 +563,7 @@ public class MemberMoveEngine
                     foundNames.Add(name);
                     foundHere = true;
                 }
-                catch (ToolNotFoundException)
+                catch (NotFoundException)
                 {
                     // Not declared in this file's parts; another file may hold it.
                 }
@@ -659,7 +659,7 @@ public class MemberMoveEngine
         var fieldNames = instanceMembers.OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables.Select(v => v.Identifier.Text)).ToList();
         if (fieldNames.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot move instance field(s) [{string.Join(", ", fieldNames)}] into static class '{targetClassName}': a static class cannot hold instance state. Make the field(s) static first, or choose a non-static target class.");
+            throw new TargetIneligibleException($"Cannot move instance field(s) [{string.Join(", ", fieldNames)}] into static class '{targetClassName}': a static class cannot hold instance state. Make the field(s) static first, or choose a non-static target class.");
         }
 
         var candidates = instanceMembers.Select(m => (Declaration: m, Symbol: semanticModel.GetDeclaredSymbol(m, cancellationToken))).Where(t => t.Symbol != null).ToList();
@@ -688,7 +688,7 @@ public class MemberMoveEngine
 
         if (refusals.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot move instance member(s) into static class '{targetClassName}', which can only hold static members - {string.Join("; ", refusals)}. Members that use no instance state are made static and their callers rewritten automatically; for the others, pass the state in as parameters or move the members they use along with them.");
+            throw new TargetIneligibleException($"Cannot move instance member(s) into static class '{targetClassName}', which can only hold static members - {string.Join("; ", refusals)}. Members that use no instance state are made static and their callers rewritten automatically; for the others, pass the state in as parameters or move the members they use along with them.");
         }
 
         return instanceMembers;
@@ -772,7 +772,7 @@ public class MemberMoveEngine
 
         if (incompatibleFieldName != null)
         {
-            throw new ToolInvalidArgumentException($"Cannot move the requested member(s) out of '{className}': their bodies reference field " + $"'{incompatibleFieldName}' of '{className}' (type '{incompatibleSourceType}'), but '{targetClassName}' " + $"already declares its own field named '{incompatibleFieldName}' of an incompatible type " + $"('{incompatibleTargetType}'). Rename one of the two fields first so they no longer collide, then retry.");
+            throw new InvalidArgumentException($"Cannot move the requested member(s) out of '{className}': their bodies reference field " + $"'{incompatibleFieldName}' of '{className}' (type '{incompatibleSourceType}'), but '{targetClassName}' " + $"already declares its own field named '{incompatibleFieldName}' of an incompatible type " + $"('{incompatibleTargetType}'). Rename one of the two fields first so they no longer collide, then retry.");
         }
 
         if (missingDependencies.Count > 0)
@@ -795,7 +795,7 @@ public class MemberMoveEngine
             }
 
             message += "Or leave the referencing member(s) behind.";
-            throw new ToolInvalidArgumentException(message);
+            throw new InvalidArgumentException(message);
         }
 
         return alreadySatisfiedFields;
@@ -903,7 +903,7 @@ public class MemberMoveEngine
     /// before any edit is built. Only the instance-move route into an existing class accepts a map. Each key
     /// must be a field of the source class that the moved members reference (and is not itself moved), and
     /// each value must be a field of the target class whose type is the same as, or implicitly convertible
-    /// from, the source field's type. Throws ToolInvalidArgumentException on the first violation.
+    /// from, the source field's type. Throws InvalidArgumentException on the first violation.
     /// </summary>
     private static void ValidateFieldMap(INamedTypeSymbol classSymbol, SemanticModel semanticModel, List<MemberDeclarationSyntax> membersToMove, string className, string targetClassName, bool targetIsBaseType, INamedTypeSymbol? targetClassSymbol, IReadOnlyDictionary<string, string>? fieldMap)
     {
@@ -922,7 +922,7 @@ public class MemberMoveEngine
         bool instanceRoute = !targetIsBaseType && targetClassSymbol is { IsStatic: false } && hasInstanceMember;
         if (!instanceRoute)
         {
-            throw new ToolInvalidArgumentException($"fieldMap is only supported for instance moves into an existing class. The move of '{className}' to '{targetClassName}' resolves to a base-type, static or new-class route, so omit fieldMap for this move.");
+            throw new InvalidArgumentException($"fieldMap is only supported for instance moves into an existing class. The move of '{className}' to '{targetClassName}' resolves to a base-type, static or new-class route, so omit fieldMap for this move.");
         }
 
         foreach (var (sourceName, targetName) in fieldMap)
@@ -930,31 +930,31 @@ public class MemberMoveEngine
             var sourceField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(classSymbol.GetMembers(sourceName).OfType<IFieldSymbol>(), "field", sourceName);
             if (sourceField == null)
             {
-                throw new ToolInvalidArgumentException($"fieldMap key '{sourceName}' is not a field of '{className}'. Keys must name a private field of the source class.");
+                throw new InvalidArgumentException($"fieldMap key '{sourceName}' is not a field of '{className}'. Keys must name a private field of the source class.");
             }
 
             if (membersToMove.Any(m => m is FieldDeclarationSyntax fd && fd.Declaration.Variables.Any(v => v.Identifier.Text == sourceName)))
             {
-                throw new ToolInvalidArgumentException($"fieldMap key '{sourceName}' names a field that is itself being moved. Remove it from memberNames or from fieldMap.");
+                throw new InvalidArgumentException($"fieldMap key '{sourceName}' names a field that is itself being moved. Remove it from memberNames or from fieldMap.");
             }
 
             bool referenced = membersToMove.SelectMany(m => m.DescendantNodes().OfType<SimpleNameSyntax>()).Any(id => semanticModel.GetSymbolInfo(id).Symbol is IFieldSymbol f && SymbolEqualityComparer.Default.Equals(f, sourceField));
             if (!referenced)
             {
-                throw new ToolInvalidArgumentException($"fieldMap key '{sourceName}' is not referenced by the moved member(s). Remove it from fieldMap; only fields the moved bodies use can be mapped.");
+                throw new InvalidArgumentException($"fieldMap key '{sourceName}' is not referenced by the moved member(s). Remove it from fieldMap; only fields the moved bodies use can be mapped.");
             }
 
             var targetField = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(targetClassSymbol!.GetMembers(targetName).OfType<IFieldSymbol>(), "field", targetName);
             if (targetField == null)
             {
-                throw new ToolInvalidArgumentException($"fieldMap value '{targetName}' (for key '{sourceName}') is not a field of '{targetClassName}'. Values must name a field of the target class.");
+                throw new InvalidArgumentException($"fieldMap value '{targetName}' (for key '{sourceName}') is not a field of '{targetClassName}'. Values must name a field of the target class.");
             }
 
             bool sameType = SymbolEqualityComparer.Default.Equals(sourceField.Type, targetField.Type);
             bool implicitlyConvertible = !sameType && semanticModel.Compilation.ClassifyConversion(sourceField.Type, targetField.Type).IsImplicit;
             if (!sameType && !implicitlyConvertible)
             {
-                throw new ToolInvalidArgumentException($"fieldMap maps '{sourceName}' (type '{sourceField.Type}') to '{targetName}' of '{targetClassName}' (type '{targetField.Type}'), which is neither the same type nor implicitly convertible. Map it to a target field of a compatible type.");
+                throw new InvalidArgumentException($"fieldMap maps '{sourceName}' (type '{sourceField.Type}') to '{targetName}' of '{targetClassName}' (type '{targetField.Type}'), which is neither the same type nor implicitly convertible. Map it to a target field of a compatible type.");
             }
         }
 
@@ -974,7 +974,7 @@ public class MemberMoveEngine
                             FieldDeclarationSyntax fld => fld.Declaration.Variables.First().Identifier.Text,
                             _ => member.Kind().ToString()
                         };
-                        throw new ToolInvalidArgumentException($"fieldMap maps '{sourceName}' to '{targetName}', but moved member '{memberName}' declares a local, parameter or pattern variable named '{declaredName}', which would capture the rewritten reference to '{targetName}'. Rename that local or choose another mapping.");
+                        throw new InvalidArgumentException($"fieldMap maps '{sourceName}' to '{targetName}', but moved member '{memberName}' declares a local, parameter or pattern variable named '{declaredName}', which would capture the rewritten reference to '{targetName}'. Rename that local or choose another mapping.");
                     }
                 }
             }
@@ -1032,7 +1032,7 @@ public class MemberMoveEngine
                     continue;
                 }
 
-                throw new ToolInvalidArgumentException($"Field '{assignedField.Name}' is assigned in the constructor of '{className}' but the constructor assignment is not moved with it. " + "Move the dependency to the target through its constructor first (ConstructorParameter / MethodSignature), then map the field with fieldMap, or remove the assignment.");
+                throw new InvalidArgumentException($"Field '{assignedField.Name}' is assigned in the constructor of '{className}' but the constructor assignment is not moved with it. " + "Move the dependency to the target through its constructor first (ConstructorParameter / MethodSignature), then map the field with fieldMap, or remove the assignment.");
             }
         }
     }
@@ -1256,7 +1256,7 @@ public class MemberMoveEngine
 
         if (collector.Problems.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot rewrite every caller of the member(s) being moved into static class '{targetSymbol.Name}' - {string.Join("; ", collector.Problems)}.");
+            throw new TargetIneligibleException($"Cannot rewrite every caller of the member(s) being moved into static class '{targetSymbol.Name}' - {string.Join("; ", collector.Problems)}.");
         }
 
         await collector.FinalizeAsync(cancellationToken);
@@ -1701,7 +1701,7 @@ public class MemberMoveEngine
         if (strandedFallbacks.Count > 0)
         {
             var strandedSites = string.Join("; ", strandedFallbacks.Select(r => $"{r.FilePath}:{r.Line} [{r.CallExpression}] would bind to '{silentFallbacks[(r.FilePath, r.Line)]}'"));
-            throw new ToolInvalidArgumentException($"Cannot move [{string.Join(", ", memberNames)}] out of '{className}' to '{targetClassName}': {strandedFallbacks.Count} call(s) bind to the moved method today but would silently bind to a method that stays behind, and no single '{targetClassName}' receiver could be chosen to rewrite them: {strandedSites}. Nothing was written. " + ToolCallHint.Next("MoveMember", $"with a callSiteFixups entry for each site (key \"FilePath:Line\", value a receiver expression of type '{targetClassName}'), or also move the other overload(s) of that method in memberNames so they move together.") + $" Alternative that leaves every caller untouched and compiling: {ToolCallHint.Call("MoveMember", ("oldMember", nameof(MoveMemberOldMember.keepAsDeprecatedWrapper)))} keeps each moved method in '{className}' as an [Obsolete] forwarder to '{targetClassName}' (plain non-virtual methods of a non-partial class only); also pass forwarderReceiver, an expression valid inside '{className}', unless '{className}' has exactly one field or property of type '{targetClassName}'.");
+            throw new InvalidArgumentException($"Cannot move [{string.Join(", ", memberNames)}] out of '{className}' to '{targetClassName}': {strandedFallbacks.Count} call(s) bind to the moved method today but would silently bind to a method that stays behind, and no single '{targetClassName}' receiver could be chosen to rewrite them: {strandedSites}. Nothing was written. " + ToolCallHint.Next("MoveMember", $"with a callSiteFixups entry for each site (key \"FilePath:Line\", value a receiver expression of type '{targetClassName}'), or also move the other overload(s) of that method in memberNames so they move together.") + $" Alternative that leaves every caller untouched and compiling: {ToolCallHint.Call("MoveMember", ("oldMember", nameof(MoveMemberOldMember.keepAsDeprecatedWrapper)))} keeps each moved method in '{className}' as an [Obsolete] forwarder to '{targetClassName}' (plain non-virtual methods of a non-partial class only); also pass forwarderReceiver, an expression valid inside '{className}', unless '{className}' has exactly one field or property of type '{targetClassName}'.");
         }
 
         var skippedCallSites = new List<SkippedCallSite>();
@@ -1965,7 +1965,7 @@ public class MemberMoveEngine
                 if (candidates is not [var onlyCandidate])
                 {
                     var listed = candidates.Count == 0 ? "none" : string.Join(", ", candidates);
-                    throw new ToolInvalidArgumentException($"oldMember '{oldMember}' needs a forwarder receiver in '{className}': found {candidates.Count} field or property of type '{targetClassName}' ({listed}). Pass forwarderReceiver with the receiver expression to use inside '{className}'.");
+                    throw new InvalidArgumentException($"oldMember '{oldMember}' needs a forwarder receiver in '{className}': found {candidates.Count} field or property of type '{targetClassName}' ({listed}). Pass forwarderReceiver with the receiver expression to use inside '{className}'.");
                 }
 
                 receiver = $"this.{onlyCandidate}";
@@ -2048,7 +2048,7 @@ public class MemberMoveEngine
 
         if (check.IsRefusal)
         {
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, operation, solutionRoot: Path.GetDirectoryName(solution.FilePath)));
+            throw new InvalidArgumentException(CallBindingCheck.FormatRefusal(check, operation, solutionRoot: Path.GetDirectoryName(solution.FilePath)));
         }
 
         return planned;
@@ -2082,11 +2082,11 @@ public class MemberMoveEngine
         {
             rows = await PreviewInstanceMoveCallSitesAsync(filePath, className, memberNames, baseTypeName, null, cancellationToken, silentFallbacks);
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             // Fails closed: a same-named method stays, so an unchecked pull-up could silently rebind a call. Only the error code is
             // echoed (the exception text can carry file paths); the usual cause is a base type name that is not unique in the solution.
-            throw new ToolInvalidArgumentException($"Cannot pull [{string.Join(", ", memberNames)}] up from '{className}' to '{baseTypeName}': a same-named method stays in '{className}' and the call bindings after the pull-up could not be checked (trial setup failed: {ex.ErrorCode}; a base type name that is not unique in the solution is the usual cause). Nothing was written. " + ToolCallHint.Next("MoveMember", "with memberNames listing every same-named overload of that method, so they all move together and no overload stays to capture a call."));
+            throw new InvalidArgumentException($"Cannot pull [{string.Join(", ", memberNames)}] up from '{className}' to '{baseTypeName}': a same-named method stays in '{className}' and the call bindings after the pull-up could not be checked (trial setup failed: {ex.ErrorCode}; a base type name that is not unique in the solution is the usual cause). Nothing was written. " + ToolCallHint.Next("MoveMember", "with memberNames listing every same-named overload of that method, so they all move together and no overload stays to capture a call."));
         }
 
         if (silentFallbacks.Count == 0)
@@ -2095,7 +2095,7 @@ public class MemberMoveEngine
         }
 
         var sites = string.Join("; ", silentFallbacks.Select(kv => $"{kv.Key.FilePath}:{kv.Key.Line} [{string.Join(" / ", rows.Where(r => string.Equals(r.FilePath, kv.Key.FilePath, StringComparison.OrdinalIgnoreCase) && r.Line == kv.Key.Line).Select(r => r.CallExpression).Distinct())}] would bind to '{kv.Value}'"));
-        throw new ToolInvalidArgumentException($"Cannot pull [{string.Join(", ", memberNames)}] up from '{className}' to '{baseTypeName}': {silentFallbacks.Count} call(s) bind to the pulled-up method today but would silently bind to a method that stays in '{className}' (a method declared on the more derived type wins overload resolution): {sites}. Nothing was written. " + ToolCallHint.Next("MoveMember", "with memberNames listing every same-named overload of that method, so they all move together, or leave the method where it is."));
+        throw new InvalidArgumentException($"Cannot pull [{string.Join(", ", memberNames)}] up from '{className}' to '{baseTypeName}': {silentFallbacks.Count} call(s) bind to the pulled-up method today but would silently bind to a method that stays in '{className}' (a method declared on the more derived type wins overload resolution): {sites}. Nothing was written. " + ToolCallHint.Next("MoveMember", "with memberNames listing every same-named overload of that method, so they all move together, or leave the method where it is."));
     }
 
     /// <summary>
@@ -2462,7 +2462,7 @@ public class MemberMoveEngine
         var widest = targetType.InstanceConstructors.OrderByDescending(c => c.Parameters.Length).FirstInOrderOrDefault();
         var example = widest is { Parameters.Length: > 0 } ? $"new {name}({string.Join(", ", widest.Parameters.Select(p => $"<{p.Name}>"))})" : $"new {name}(<args>)";
         var kindNote = targetType.IsStatic ? " (it is static)" : targetType.IsAbstract ? " (it is abstract)" : "";
-        throw new ToolInvalidArgumentException($"{newKeys.Count} callSiteFixups key(s) use the value \"new\": {keyList}. \"new\" means a zero-argument constructor call only ('new {name}()'), " + $"but '{name}' has no accessible constructor callable with zero arguments{kindNote}. Its constructor(s): {signatures}. " + $"Pass a full receiver expression instead, e.g. \"{example}\", or the name of an existing in-scope field/property of type '{name}'. " + "Supply ALL constructor arguments explicitly, including configuration/options arguments: omitting an optional one can compile but silently change behavior. " + "No changes were made.");
+        throw new InvalidArgumentException($"{newKeys.Count} callSiteFixups key(s) use the value \"new\": {keyList}. \"new\" means a zero-argument constructor call only ('new {name}()'), " + $"but '{name}' has no accessible constructor callable with zero arguments{kindNote}. Its constructor(s): {signatures}. " + $"Pass a full receiver expression instead, e.g. \"{example}\", or the name of an existing in-scope field/property of type '{name}'. " + "Supply ALL constructor arguments explicitly, including configuration/options arguments: omitting an optional one can compile but silently change behavior. " + "No changes were made.");
     }
 
     private static string FormatConstructorSignature(IMethodSymbol constructor, string typeName)
@@ -2520,6 +2520,6 @@ public class MemberMoveEngine
         var options = declaringPaths.Count == 0
             ? string.Empty
             : "pass the declaring file as targetFilePath, ";
-        throw new ToolInvalidArgumentException($"No class or record named '{targetClassName}' was found at '{targetFilePath}'. {declared} A new class '{targetClassName}' would be written to '{newClassPath}'. Nothing was written. Options: {options}omit targetFilePath, or pass '{newClassPath}' to create the class there.");
+        throw new InvalidArgumentException($"No class or record named '{targetClassName}' was found at '{targetFilePath}'. {declared} A new class '{targetClassName}' would be written to '{newClassPath}'. Nothing was written. Options: {options}omit targetFilePath, or pass '{newClassPath}' to create the class there.");
     }
 }

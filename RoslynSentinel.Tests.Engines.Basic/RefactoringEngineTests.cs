@@ -44,7 +44,7 @@ public class RefactoringEngineTests
             [("Code.cs", "public class C { }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FormatDocumentAsync("DoesNotExist.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FormatDocumentAsync("DoesNotExist.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

@@ -221,7 +221,7 @@ public class EditEffectNoteWiringTests
     {
         EnterMoveMember(IndexWithMove(), "Foo", ["Bar"]);
 
-        CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such member"), "MoveMember");
+        CallToolResult result = CallToolFailureHandler.ToFailureResult(new NotFoundException("no such member"), "MoveMember");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
         JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
@@ -265,7 +265,7 @@ public class EditEffectNoteWiringTests
     {
         EnterAs("RenameSymbol", IndexWithRename(), ("docCommentId", "M:Foo.Bar"), ("projectName", "P"), ("newName", "Qux"));
 
-        CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such symbol"), "RenameSymbol");
+        CallToolResult result = CallToolFailureHandler.ToFailureResult(new NotFoundException("no such symbol"), "RenameSymbol");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
         JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();
@@ -281,7 +281,7 @@ public class EditEffectNoteWiringTests
         var arguments = Args(("symbolName", "Bar"), (AgentIdentityCapture.AgentIdKey, "a1"), (AgentIdentityCapture.SessionIdKey, "s2"));
         AgentIdentityCapture.Enter("LocateSymbol", arguments, () => 0, null, IndexWithRename);
 
-        JsonObject otherSession = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no such symbol"), "LocateSymbol")))!.AsObject();
+        JsonObject otherSession = JsonNode.Parse(TextOf(CallToolFailureHandler.ToFailureResult(new NotFoundException("no such symbol"), "LocateSymbol")))!.AsObject();
         Assert.That(otherSession.ContainsKey("findings"), Is.False);
         Assert.That(OtherDataOf(otherSession), Is.Null);
 

@@ -115,7 +115,7 @@ internal static class ChangeSignatureRenamedBase
             if (match.Success)
             {
                 var line = text.AsSpan(0, match.Index).Count('\n') + 1;
-                throw new ToolTargetIneligibleException(ChangeSignatureMessages.RemovedParameterStillReferenced(Restore(match.Value, request), $"{Path.GetFileName(document.FilePath)}:{line}"));
+                throw new TargetIneligibleException(ChangeSignatureMessages.RemovedParameterStillReferenced(Restore(match.Value, request), $"{Path.GetFileName(document.FilePath)}:{line}"));
             }
         }
     }

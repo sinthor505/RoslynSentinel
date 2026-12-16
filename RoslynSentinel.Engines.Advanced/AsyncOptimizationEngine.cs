@@ -80,13 +80,13 @@ public class AsyncOptimizationEngine
         var awaitCount = methodNode.DescendantNodes().OfType<AwaitExpressionSyntax>().Count();
         if (awaitCount > 1)
         {
-            throw new ToolTargetIneligibleException($"Cannot safely convert to ValueTask: method has {awaitCount} await expressions. ValueTask should only be used with 0-1 awaits.");
+            throw new TargetIneligibleException($"Cannot safely convert to ValueTask: method has {awaitCount} await expressions. ValueTask should only be used with 0-1 awaits.");
         }
 
         var hasTryCatch = methodNode.DescendantNodes().OfType<TryStatementSyntax>().Any();
         if (hasTryCatch)
         {
-            throw new ToolTargetIneligibleException("Cannot safely convert to ValueTask: method contains try/catch. ValueTask cannot be awaited multiple times.");
+            throw new TargetIneligibleException("Cannot safely convert to ValueTask: method contains try/catch. ValueTask cannot be awaited multiple times.");
         }
 
         var returnTypeStr = methodNode.ReturnType.ToString();
@@ -113,7 +113,7 @@ public class AsyncOptimizationEngine
         }
         else
         {
-            throw new ToolTargetIneligibleException("Cannot safely convert to ValueTask: method does not return Task.");
+            throw new TargetIneligibleException("Cannot safely convert to ValueTask: method does not return Task.");
         }
 
         var newMethodNode = methodNode.WithReturnType(newReturnType);
@@ -131,7 +131,7 @@ public class AsyncOptimizationEngine
         if (methodSymbol?.ContainingType?.Interfaces.Length > 0)
         {
             var interfaceNames = string.Join(", ", methodSymbol.ContainingType.Interfaces.Select(i => i.Name));
-            throw new ToolTargetIneligibleException($"This method implements interface(s): {interfaceNames}. Update the interface signature(s) to also use ValueTask.");
+            throw new TargetIneligibleException($"This method implements interface(s): {interfaceNames}. Update the interface signature(s) to also use ValueTask.");
         }
 
         return new DocumentEditResult { Outcome = EditOutcome.Modified, UpdatedText = newRoot.ToFullString(), FilePath = filePath };
@@ -150,11 +150,11 @@ public class AsyncOptimizationEngine
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
         if (methodNode == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' not found. " + ToolCallHint.Next("GetFileOutline", "to list the methods in the file.", ("filePath", filePath.ToString())), MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' not found. " + ToolCallHint.Next("GetFileOutline", "to list the methods in the file.", ("filePath", filePath.ToString())), MissingTargetKinds.Method, methodName);
         }
         if (methodNode.Body == null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' has no block body (expression-bodied methods are not supported).");
+            throw new TargetIneligibleException($"Method '{methodName}' has no block body (expression-bodied methods are not supported).");
         }
 
         // This requires complex data flow analysis to ensure no dependencies between awaited tasks.
@@ -447,7 +447,7 @@ public class AsyncOptimizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException($"Could not get syntax root for '{filePath}'.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException($"Could not get syntax root for '{filePath}'.");
 
         // Find the class that contains the named method.
         var methodMatches = root.DescendantNodes()
@@ -665,7 +665,7 @@ public class AsyncOptimizationEngine
                                                                                        .ToList(), callerContainingType), "Method", methodName)
             ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in the bridged document.", "method", nameof(methodName), methodName, bridgedRoot.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString(), MissingTargetKinds.Method, methodName);
         var bridgedClass = bridgeInNewClass.Parent as ClassDeclarationSyntax
-            ?? throw new ToolNotFoundException($"Method '{methodName}' is not a direct member of a class.", MissingTargetKinds.Method, methodName);
+            ?? throw new NotFoundException($"Method '{methodName}' is not a direct member of a class.", MissingTargetKinds.Method, methodName);
 
         // The overload gets a blank line before it and the original trailing line break after it.
         asyncMethod = asyncMethod
@@ -707,7 +707,7 @@ public class AsyncOptimizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException($"Could not get syntax root for '{filePath}'.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException($"Could not get syntax root for '{filePath}'.");
         var methodMatches = root.DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName)
@@ -855,7 +855,7 @@ public class AsyncOptimizationEngine
     /// <returns>
     /// <see cref="EditOutcome.Modified"/> with updated text when bridge calls were rewritten;
     /// <see cref="EditOutcome.NoCandidatesFound"/> when no Asyncify-bridge sync calls were found in the body;
-    /// Throws <see cref="ToolNotFoundException"/> when the method could not be located.
+    /// Throws <see cref="NotFoundException"/> when the method could not be located.
     /// </returns>
     public async Task<DocumentEditResult> RewriteObsoleteCallsInAsyncMethodAsync(
         FilePathWrapper filePath,
@@ -879,7 +879,7 @@ public class AsyncOptimizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root is unavailable for the document.");
+            throw new InvalidArgumentException("Syntax root is unavailable for the document.");
         }
 
         // Two same-named methods (overloads, or the same name in two classes) are Ambiguous, never a silent first pick.
@@ -1038,7 +1038,7 @@ public class AsyncOptimizationEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException("Could not get syntax root.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException("Could not get syntax root.");
         var awaitExprs = root.DescendantNodes().OfType<AwaitExpressionSyntax>()
             .Where(a => !(a.Expression is InvocationExpressionSyntax inv &&
                           inv.Expression is MemberAccessExpressionSyntax ma &&
@@ -1079,7 +1079,7 @@ public class AsyncOptimizationEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException("Could not get syntax root.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException("Could not get syntax root.");
         var configureAwaitInvocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>()
             .Where(inv => inv.Expression is MemberAccessExpressionSyntax ma &&
                           ma.Name.Identifier.Text == "ConfigureAwait")
@@ -1115,7 +1115,7 @@ public class AsyncOptimizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root for the document.");
+            throw new InvalidArgumentException("Failed to get syntax root for the document.");
         }
 
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -1159,7 +1159,7 @@ public class AsyncOptimizationEngine
 
         if (innerType == null)
         {
-            throw new ToolTargetIneligibleException("Return type is not supported. Method must return Task<List<T>>, Task<IEnumerable<T>>, or List<T>.");
+            throw new TargetIneligibleException("Return type is not supported. Method must return Task<List<T>>, Task<IEnumerable<T>>, or List<T>.");
         }
 
         var newReturnType = SyntaxFactory.ParseTypeName($"IAsyncEnumerable<{innerType}>");
@@ -1281,7 +1281,7 @@ public class AsyncOptimizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root.");
+            throw new InvalidArgumentException("Failed to get syntax root.");
         }
 
         var methodMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -1905,7 +1905,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException($"Could not get syntax root for '{filePath}'.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException($"Could not get syntax root for '{filePath}'.");
 
         // ── Find the target method ───────────────────────────────────────────
         var methodMatches = root.DescendantNodes()
@@ -2099,7 +2099,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                                          .Where(m => m.Identifier.Text == methodName).ToList();
                     methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(methodMatches, "Method", methodName);
                 }
-                catch (ToolAmbiguousMatchException ex)
+                catch (AmbiguousTargetException ex)
                 {
                     errors.Add((idx, RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeAmbiguityWithLocations(ex)));
                     resultSlots[idx] = new FlagMigrationCandidateEngineResult(
@@ -2383,7 +2383,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         // supplied a path that doesn't exist in the solution -> surface this as an actionable error.
         if (normalizedFilter != null && totalFilteredDocs == 0)
         {
-            throw new ToolInvalidArgumentException(
+            throw new InvalidArgumentException(
                 $"filePath '{filePath}' matched no documents in solution");
         }
 
@@ -2485,7 +2485,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
                 string.Equals(p.Name, projectName, StringComparison.OrdinalIgnoreCase));
             if (!projects.Any())
             {
-                throw new ToolNotFoundException(
+                throw new NotFoundException(
                     ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project, projectName);
             }
         }
@@ -3067,7 +3067,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root.");
+            throw new InvalidArgumentException("Failed to get syntax root.");
         }
 
         var methodMatches = root.DescendantNodes()
@@ -3092,7 +3092,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
 
         if (ctParam == null)
         {
-            throw new ToolTargetIneligibleException("Method does not have a CancellationToken parameter.");
+            throw new TargetIneligibleException("Method does not have a CancellationToken parameter.");
         }
 
         var ctParamName = ctParam.Identifier.Text;
@@ -3104,7 +3104,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var body = (SyntaxNode?)methodNode.Body ?? methodNode.ExpressionBody;
         if (body == null)
         {
-            throw new ToolTargetIneligibleException("Method has no body to propagate into.");
+            throw new TargetIneligibleException("Method has no body to propagate into.");
         }
 
         var invocations = body.DescendantNodes()
@@ -3330,7 +3330,7 @@ internal sealed class MigrationCandidateAttribute : Attribute
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root.");
+            throw new InvalidArgumentException("Failed to get syntax root.");
         }
 
         SemanticModel? semanticModel = null;

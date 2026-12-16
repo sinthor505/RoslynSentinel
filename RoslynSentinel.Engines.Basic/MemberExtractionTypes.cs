@@ -41,7 +41,7 @@ public record MemberExtractionResult(DocumentChangeSet Changes, IReadOnlyList<Ex
 
 public sealed record ExtractionRefusalDetail(ExtractionRefusalReason Reason, string Detail);
 
-public sealed class ExtractionRefusedException : ToolException
+public sealed class ExtractionRefusedException : SentinelException
 {
     private readonly string _detail;
 

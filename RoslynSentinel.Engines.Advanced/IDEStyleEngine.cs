@@ -70,7 +70,7 @@ public class IDEStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
         var newRoot = RewriteBlocksWithObjectInitializers(root);
@@ -189,7 +189,7 @@ public class IDEStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
         var rewriter = new NullPropagationRewriter();

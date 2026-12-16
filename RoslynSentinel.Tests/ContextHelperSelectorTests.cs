@@ -82,7 +82,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("was found (3 match(es)), but not at the matchLine you supplied"));
             Assert.That(ex.Message, Does.Contain("matchLine removed 3"));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6"));
@@ -106,7 +106,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6, in A)"));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 3 (lines 12-13, in B)"));
         }
@@ -142,7 +142,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("but not at the withinMember you supplied"));
             Assert.That(ex.Message, Does.Contain("withinMember removed 3"));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6, in A)"));
@@ -168,7 +168,7 @@ public class ContextHelperSelectorTests
             Assert.That(matched.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(matched.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(19)));
             Assert.That(mismatched.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("but not at the matchLine/withinMember you supplied"));
             Assert.That(ex.Message, Does.Contain("matchLine removed 2, withinMember removed 1"));
         }
@@ -191,7 +191,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(ambiguous.Outcome, Is.EqualTo(SnippetMatchOutcome.StillAmbiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("oldContent is still ambiguous: 2 matches remain after the selectors you supplied"));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (lines 12-13, in B)"));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 2 (lines 19-20, in B)"));
@@ -230,7 +230,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("was found (2 match(es)), but not next to the lineAfter you supplied"));
             Assert.That(ex.Message, Does.Contain("withinMember removed 1, lineAfter removed 2"));
             Assert.That(ex.Message, Does.Not.Contain("not in the arrangement you supplied"));
@@ -249,7 +249,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.InvalidDisambiguator));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("lineAfter must be a single line"));
         }
     }
@@ -266,7 +266,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.InvalidDisambiguator));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("withinMember (\"A\") cannot be applied"));
             Assert.That(ex.Message, Does.Contain("member names cannot be resolved"));
             Assert.That(ex.Message, Does.Contain("matchLine"));
@@ -293,7 +293,7 @@ public class ContextHelperSelectorTests
             Assert.That(matched.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(matched.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(11, newlineSnippet)));
             Assert.That(mismatched.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             // The heading span is the match's physical lines (it starts with the newline ending line 11); the
             // first-non-whitespace attribution to line 12 is carried by the matchLine selector the candidate offers.
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 3 (lines 11-13):\n  matchLine=12 lineBefore="));
@@ -331,7 +331,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6, in A):\n  withinMember=\"A\" matchLine=5 lineBefore="));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 3 (lines 12-13, in B):\n  matchLine=12 lineBefore="));
             Assert.That(ex.Message, Does.Contain("Candidate 3 of 3 (lines 19-20, in B):\n  matchLine=19 lineBefore="));
@@ -352,7 +352,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain(
                 "Candidates 1 and 2 have identical surrounding lines, so lineBefore/lineAfter cannot tell them apart. " +
                 "Use matchLine (and withinMember where listed), or widen oldContent."));
@@ -374,7 +374,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (line 7, in A):\n  withinMember=\"A\" matchLine=7 lineBefore="));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 2 (line 14, in B):\n  withinMember=\"B\" matchLine=14 lineBefore="));
         }
@@ -395,7 +395,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.StillAmbiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("is still ambiguous: 3 matches remain after the selectors you supplied"));
             Assert.That(ex.Message, Does.Contain("pass matchLine (and withinMember where listed) copied from one candidate below"));
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 3 (lines 5-6, in A):\n  withinMember=\"A\" matchLine=5 lineBefore="));
@@ -418,7 +418,7 @@ public class ContextHelperSelectorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.SelectorMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.StartWith("oldContent was found (3 match(es)), but not at the matchLine you supplied"));
             Assert.That(ex.Message, Does.Not.Contain("verbatim"));
             Assert.That(ex.Message, Does.Not.Contain("Re-read the file"));
@@ -456,7 +456,7 @@ public class ContextHelperSelectorTests
             Assert.That(match.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(12)));
             Assert.That(blankResult.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(noneResult.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(blankEx, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(blankEx, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(blankEx.Message, Is.EqualTo(noneEx.Message));
         }
     }
@@ -484,7 +484,7 @@ public class ContextHelperSelectorTests
         {
             Assert.That(unsetResult.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
             Assert.That(noneResult.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(unsetEx, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(unsetEx, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(unsetEx.Message, Is.EqualTo(noneEx.Message));
             Assert.That(match.Outcome, Is.EqualTo(SnippetMatchOutcome.Matched));
             Assert.That(match.Single().Start, Is.EqualTo(OffsetOfSnippetAtLine(5)));
@@ -494,7 +494,7 @@ public class ContextHelperSelectorTests
     [Test]
     public void TolerantMatcher_AmbiguousMessage_IsUnchangedAndOffersNoSelectors()
     {
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => SnippetLookup.ResolveOrThrow(
+        var ex = Assert.Throws<AmbiguousTargetException>(() => SnippetLookup.ResolveOrThrow(
             SourceText.From(Source), Snippet));
 
         using (Assert.EnterMultipleScope())

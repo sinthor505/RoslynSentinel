@@ -171,7 +171,7 @@ public enum ToolScope
 }
 ", "ToolScope.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.AddMembersAsync("ToolScope.cs", "ToolScope", "reproScratchMarker");
         });
@@ -191,7 +191,7 @@ public class Plain
 ", "Plain.cs");
         var before = await CurrentTextAsync("Plain.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("Plain.cs", "Plain", "public struct Plain { }");
         });
@@ -207,7 +207,7 @@ public class Plain
         SetSource($"public class Holder\n{{\n    {declaration}\n\n    /// <summary>See <see cref=\"{name}\"/>.</summary>\n    public void Run() {{ }}\n}}\n", "Holder.cs");
         var before = await CurrentTextAsync("Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync("Holder.cs", name);
         });
@@ -346,7 +346,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceWrongContainer.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
             "MemberSourceWrongContainer.cs", "Add", "Missing", null, null, null));
     }
 
@@ -357,7 +357,7 @@ public enum ToolScope
     {
         SetSource("public class Holder { public int Add(int a, int b) { return a + b; } }", "MemberSourceClassWrong.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync(
             "MemberSourceClassWrong.cs", "Holder", "Missing", null, null, null, preferredTarget: PreferredTarget.@class));
     }
 
@@ -435,7 +435,7 @@ public enum ToolScope
     {
         SetSource("public class Holder { public int A; }", "MemberSourceMissing.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceMissing.cs", "DoesNotExist"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceMissing.cs", "DoesNotExist"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -452,7 +452,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceOverload.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceOverload.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceOverload.cs", "Run"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
@@ -470,7 +470,7 @@ public enum ToolScope
             """;
         SetSource(source, "MemberSourceSink.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSink.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSink.cs", "Run"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates.All(c => c.Counted), Is.True);
@@ -489,7 +489,7 @@ public class C
     public void Foo(string x) { }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
                 contextSnippet: "public void Foo(");
@@ -512,7 +512,7 @@ public class C
     public void Foo(string x) { }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }");
         });
@@ -558,7 +558,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunAmbiguous.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _declarationModifierEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
         });
@@ -572,7 +572,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
@@ -586,7 +586,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunRemoveNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
@@ -600,7 +600,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunAddAttrNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
@@ -614,7 +614,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunReplaceAttrNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
         });
@@ -628,7 +628,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunRemoveAttrNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
@@ -650,7 +650,7 @@ public class C
             """;
         SetSource(holderSource, "HolderNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.InsertMemberAfterAsync("HolderNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
@@ -672,7 +672,7 @@ public class C
             """;
         SetSource(holderSource, "HolderRemoveBaseNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
@@ -694,7 +694,7 @@ public class C
             """;
         SetSource(holderSource, "HolderAddBaseNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
@@ -716,7 +716,7 @@ public class C
             """;
         SetSource(holderSource, "HolderRemoveNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync("HolderRemoveNotFound.cs", "Run", contextSnippet: "public class Missing");
         });
@@ -738,7 +738,7 @@ public class C
             """;
         SetSource(holderSource, "HolderAddNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.AddMembersAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
         });
@@ -750,7 +750,7 @@ public class C
     [Test]
     public async Task AddModifier_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
         });
@@ -761,7 +761,7 @@ public class C
     [Test]
     public async Task RemoveAttribute_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
         });
@@ -772,7 +772,7 @@ public class C
     [Test]
     public async Task AddMember_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.AddMembersAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
         });
@@ -783,7 +783,7 @@ public class C
     [Test]
     public async Task RemoveMember_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync("MissingFileForNotFoundPin.cs", "Run");
         });
@@ -794,7 +794,7 @@ public class C
     [Test]
     public async Task ReplaceMember_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("MissingFileForNotFoundPin.cs", "Run", "public void Run(int x) { }");
         });
@@ -805,7 +805,7 @@ public class C
     [Test]
     public async Task AddBaseType_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
         });
@@ -816,7 +816,7 @@ public class C
     [Test]
     public async Task ChangeAccessibility_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.ChangeAccessibilityAsync("MissingFileForNotFoundPin.cs", "Run", AccessibilityLevel.@public);
         });
@@ -827,7 +827,7 @@ public class C
     [Test]
     public async Task SortMembers_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.SortMembersAsync("MissingFileForNotFoundPin.cs", "Holder");
         });
@@ -848,7 +848,7 @@ public class C
             """;
         SetSource(holderSource, "HolderBeforeNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.InsertMemberBeforeAsync("HolderBeforeNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
@@ -862,7 +862,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunBatchNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchNotFound.cs",
@@ -879,7 +879,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "Present.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "NoSuchFile.cs",
@@ -894,7 +894,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "RunBatchMixed.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyModifierBatchAsync(
                 "RunBatchMixed.cs",
@@ -913,7 +913,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "AttrBatchNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchNotFound.cs",
@@ -930,7 +930,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "Present.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "NoSuchFile.cs",
@@ -945,7 +945,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "AttrBatchMixed.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyAttributeBatchAsync(
                 "AttrBatchMixed.cs",
@@ -969,7 +969,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "BaseBatchNotFound.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchNotFound.cs",
@@ -986,7 +986,7 @@ public class C
     {
         SetSource(DuplicateTypeSource, "BaseBatchAmbiguous.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchAmbiguous.cs",
@@ -1003,7 +1003,7 @@ public class C
     {
         SetSource(DuplicateTypeSource, "BaseBatchMixed.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "BaseBatchMixed.cs",
@@ -1022,7 +1022,7 @@ public class C
     {
         SetSource(DuplicateTypeSource, "Present.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ApplyBaseTypeBatchAsync(
                 "NoSuchFile.cs",
@@ -1053,7 +1053,7 @@ public class C
     {
         SetSource(SnippetMissSource, "WrapTryCatchMiss.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInTryCatchAsync("WrapTryCatchMiss.cs", "no such text anywhere", null, null));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -1065,7 +1065,7 @@ public class C
     {
         SetSource(SnippetMissSource, "WrapRegionMiss.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInRegionAsync("WrapRegionMiss.cs", "no such text anywhere", null, null, "R"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -1078,7 +1078,7 @@ public class C
         SetSource(SnippetMissSource, "WrapUsingMiss.cs");
         var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingMiss.cs", "no such text anywhere", null, null, "d"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -1091,7 +1091,7 @@ public class C
         SetSource(DuplicateTypeSource, "SafeDeleteMiss.cs");
         var refinementEngine = Support.Basic.TestTools.Create<StructuralRefinementEngine>(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await refinementEngine.SafeDeleteSymbolAsync("SafeDeleteMiss.cs", "Dup", "no such text anywhere", null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -1104,7 +1104,7 @@ public class C
         SetSource(SnippetMissSource, "ExtractMethodMiss.cs");
         var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractMethodSafeAsync("ExtractMethodMiss.cs", "Extracted", "no such text anywhere"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await augmentEngine.ExtractMethodSafeAsync("ExtractMethodMiss.cs", "Extracted", "no such text anywhere"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -1117,7 +1117,7 @@ public class C
         {
             var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractConstantSafeAsync(path, "no such text anywhere", "MyConst"));
+            var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await augmentEngine.ExtractConstantSafeAsync(path, "no such text anywhere", "MyConst"));
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
         finally
@@ -1132,7 +1132,7 @@ public class C
     {
         SetSource(OverloadedRunSource, "MemberSourceSnippetMiss.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSnippetMiss.cs", "Run", contextSnippet: "public void Run(double d)"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSnippetMiss.cs", "Run", contextSnippet: "public void Run(double d)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -1153,7 +1153,7 @@ public class C
     {
         SetSource("namespace A { public class Dup { } }\nnamespace B { public enum Dup { X } }\n", "DupContainersMembers.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetContainerMembersAsync("DupContainersMembers.cs", "Dup", contextSnippet: "no such text anywhere"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _symbolNavigationEngine.GetContainerMembersAsync("DupContainersMembers.cs", "Dup", contextSnippet: "no such text anywhere"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -1316,7 +1316,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _declarationModifierEngine.AddEnumMemberAsync("ToolScope.cs", "ToolScope", "project");
         });
@@ -1342,7 +1342,7 @@ public class C
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent");
         });
@@ -1361,7 +1361,7 @@ public enum Singleton
 }
 ", "Singleton.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _declarationModifierEngine.RemoveEnumMemberAsync("Singleton.cs", "Singleton", "only");
         });
@@ -1387,7 +1387,7 @@ public enum Singleton
     {
         SetSource(ToolScopeEnumSource, "ToolScope.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ReplaceEnumMemberAsync("ToolScope.cs", "ToolScope", "nonexistent", "workspace");
         });
@@ -1500,7 +1500,7 @@ namespace MyApp.Second
 }
 ", "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public class Gadget { }");
         });
@@ -1541,7 +1541,7 @@ namespace MyApp;
 public class Widget { }
 ", "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await _memberEditEngine.AddTopLevelTypeAsync("Widget.cs", "public string Foo() => \"bar\";");
         });
@@ -1615,7 +1615,7 @@ public enum Color
 public class Foo { }
 ", "Foo.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ModifyEnumAsync("Foo.cs", "NonExistentEnum", "SomeValue");
         });
@@ -1663,7 +1663,7 @@ public class Repo
 ";
         SetSource(source, "Repo.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.InsertMemberAfterAsync("Repo.cs", "Repo", "NonExistent", "public void Delete() { }");
         });
@@ -1702,7 +1702,7 @@ public enum ToolScope
 ", "ToolScope.cs");
 
         // Enum containers fall back to AddMemberAsync, which throws rather than silently no-op.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.InsertMemberAfterAsync("ToolScope.cs", "ToolScope", "file", "reproScratchMarker");
         });
@@ -1791,7 +1791,7 @@ public class Cache
 ";
         SetSource(source, "Cache.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.InsertMemberBeforeAsync("Cache.cs", "Cache", "NonExistent", "public void Evict() { }");
         });
@@ -1831,7 +1831,7 @@ public enum ToolScope
 ", "ToolScope.cs");
 
         // Enum containers fall back to AddMemberAsync, which throws rather than silently no-op.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.InsertMemberBeforeAsync("ToolScope.cs", "ToolScope", "solution", "reproScratchMarker");
         });
@@ -1872,7 +1872,7 @@ public class Widget
 ";
         SetSource(source, "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _declarationModifierEngine.AddAttributeAsync("Widget.cs", "Widget", "Serializable"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -2017,7 +2017,7 @@ public class Widget
 ";
         SetSource(source, "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _declarationModifierEngine.RemoveAttributeAsync("Widget.cs", "Widget", "Obsolete"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -2035,7 +2035,7 @@ public class Bar
 }
 ", "Bar.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
         });
@@ -2083,7 +2083,7 @@ public class Outer2
     public class Nested { public int B; }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.AddBaseTypeAsync("C.cs", "Nested", "IFoo",
                 contextSnippet: "this text does not appear anywhere in the file");
@@ -2573,7 +2573,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private, contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3016,7 +3016,7 @@ public class OrderService
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
         await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
-            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
+            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<NotFoundException>());
     }
 
     [Test]
@@ -3027,7 +3027,7 @@ public class OrderService
         var newSource = "public decimal ApplyDiscount(decimal percentage)\n{\n    return DiscountCalculator.ApplyPercentage(CalculateTotal(), percentage);\n}";
 
         await Assert.ThatAsync(async () => await _memberEditEngine.ReplaceMemberAsync("Order.cs", "ApplyDiscount", newSource,
-            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<ToolNotFoundException>());
+            contextSnippet: "this text does not appear anywhere in the file"), Throws.TypeOf<NotFoundException>());
     }
 
     [Test]
@@ -3070,7 +3070,7 @@ public class C
 }", "C.cs");
 
         // A name with 2+ overloads and no contextSnippet is refused with the candidate list (no first-match).
-        var noSnippetEx = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var noSnippetEx = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
         });
@@ -3080,7 +3080,7 @@ public class C
 
         // A genuinely ambiguous name (2+ overloads) with a non-matching contextSnippet must still fail -
         // the single-candidate bypass must not apply when there IS real ambiguity to resolve.
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }",
                 contextSnippet: "this text does not appear anywhere in the file");
@@ -3103,7 +3103,7 @@ public class C
     public void Foo(string x) { }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync("C.cs", "Foo");
         });
@@ -3124,7 +3124,7 @@ public class C
     public void Foo(string x) { }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _signatureEditEngine.ChangeAccessibilityAsync("C.cs", "Foo", AccessibilityLevel.@private);
         });
@@ -3160,7 +3160,7 @@ public class C
     public void Foo(bool x) { }
 }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(double x) { }",
                 contextSnippet: "this text does not appear anywhere in the file");
@@ -3246,7 +3246,7 @@ public class C
         var doc = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).Projects.First().Documents.First();
         var filePath = doc.FilePath ?? "Test.cs";
         // Run() is an outside usage, so only the recursive self-call is excluded and removal is still refused
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync(filePath, "Countdown");
         });
@@ -3294,7 +3294,7 @@ public class C
         // The old message was the literal "// Container not found." -> no names, and prefixed as if
         // it were a line of code. Listing what's available is what lets the caller correct itself
         // in one turn instead of guessing, and immediately reveals a wrong-file mistake.
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _memberEditEngine.AddMembersAsync(
                 _workspaceManager.ResolveFromWire("Wrappers.cs"),
@@ -3328,7 +3328,7 @@ public class Helper
     }
 }";
         SetSource(code, "Helper.cs");
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync("Helper.cs", "GetName");
         });
@@ -3356,7 +3356,7 @@ public class Helper
         var doc = (await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None)).Projects.First().Documents.First();
         var filePath = doc.FilePath ?? "Test.cs";
         // Should refuse because GetName is used in UseHelper
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.RemoveMemberAsync(filePath, "GetName");
         });
@@ -3418,7 +3418,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.AddConstructorParameterAsync("Service.cs", "Service", "limit", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3437,7 +3437,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string>(), defaultValue: "0", nullDefault: true);
         });
@@ -3456,7 +3456,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs:5"] = "(((" });
         });
@@ -3475,7 +3475,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs"] = "this" });
         });
@@ -3499,7 +3499,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3528,7 +3528,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
         {
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count");
         });
@@ -3619,7 +3619,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public int Total => _count;");
         });
@@ -3644,7 +3644,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "missing");
         });
@@ -3668,7 +3668,7 @@ public class Service
 }
 ", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.GetConstructorParametersAsync("Service.cs", "Service", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3688,7 +3688,7 @@ public enum Color
 }
 ", "Color.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3707,7 +3707,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.GetMethodParametersAsync("Calc.cs", "Add", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3726,7 +3726,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.AddMethodParameterAsync("Calc.cs", "Add", "c", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3745,7 +3745,7 @@ public class Calc
 }
 ", "Calc.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _signatureEditEngine.RemoveMethodParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
         });
@@ -3768,7 +3768,7 @@ public class Calc
             """;
         SetSource(source, "CallersOverloads.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _symbolNavigationEngine.FindCallersAsync("CallersOverloads.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -3838,7 +3838,7 @@ public class Calc
             """;
         SetSource(source, "ImplOverloads.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _symbolNavigationEngine.FindImplementationsForMemberAsync("ImplOverloads.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -3925,7 +3925,7 @@ public class Calc
             """;
         SetSource(source, "GenericArity.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _symbolNavigationEngine.FindCallersAsync("GenericArity.cs", "Do"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -3940,7 +3940,7 @@ public class Calc
 }", "WrapUsingHdr.cs");
         var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingHdr.cs", "public int X;", null, null, "d"));
 
         Assert.That(ex!.Message, Does.Contain("no statement is there"));
@@ -3954,7 +3954,7 @@ public class Calc
         SetSource("public enum Color { Red, Green }", "Colors.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => false));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => false));
 
         // Assert
         Assert.That(ex!.Message, Does.Not.Contain("DeleteUnusedSymbol"));
@@ -3970,7 +3970,7 @@ public class Calc
         SetSource("public enum Color { Red, Green }", "Colors.cs");
 
         // Act
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => true));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _memberEditEngine.RemoveMemberAsync("Colors.cs", "Red", isToolActive: _ => true));
 
         // Assert
         Assert.That(ex!.Message, Does.Contain("DeleteUnusedSymbol"));
@@ -4022,7 +4022,7 @@ public class Calc
         SetSource(SnippetMissSource, "WrapUsingRange.cs");
         var semanticEngine = Support.Basic.TestEngines.SemanticRefactoringEngine(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingRange.cs", startLine, endLine, "d"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));

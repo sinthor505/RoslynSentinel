@@ -67,7 +67,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:6. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -85,7 +85,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:3. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -107,7 +107,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "Foo", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "Foo", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:7. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -131,7 +131,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:6, Foo.cs:7. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -149,7 +149,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:3. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -212,7 +212,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }));
 
         var shown = string.Join(", ", Enumerable.Range(6, 10).Select(line => $"Foo.cs:{line}"));
         Assert.That(ex!.Message, Is.EqualTo($"Cannot remove parameter 'b' (originalIndex 1): the body still uses it at {shown} and 2 more. Options: keep it by listing {{originalIndex: 1}} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
@@ -284,7 +284,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }, oldSignature: oldSignature));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0) }, oldSignature: oldSignature));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot remove parameter 'b' (originalIndex 1): the body still uses it at Foo.cs:6. Options: keep it by listing {originalIndex: 1} in parameters (an entry with the same name but no originalIndex is a new parameter), or remove its uses from the body first."));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");
@@ -306,7 +306,7 @@ public class ChangeSignatureRemovedParameterUseTests
             }
             """;
         SetFiles(("Foo.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0") }));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("Foo.cs", "M", new SignatureParameterSpec[] { new ExistingParameterSpec(0), new NewParameterSpec("b", "int", "0") }));
 
         Assert.That(ex!.Message, Does.Contain("{originalIndex: 1}"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "A refused removal throws before anything is planned or written");

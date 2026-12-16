@@ -132,7 +132,7 @@ public class UserService
     public async Task ConvertToSourceGeneratedLogging_UnknownClass_ThrowsInvalidOperation()
     {
         SetSource(@"public class Foo { }", "Foo.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).ConvertToSourceGeneratedLoggingAsync("Foo.cs", "NonExistentClass"));
     }
 }
 

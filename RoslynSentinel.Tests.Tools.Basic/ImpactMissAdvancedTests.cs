@@ -170,7 +170,7 @@ public sealed class ImpactMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.GetDataFlowAsync(workspace.PathOf("Calcs.cs"), 5, 5, 5, 20));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await analyzer.GetDataFlowAsync(workspace.PathOf("Calcs.cs"), 5, 5, 5, 20));
 
         Assert.That(ex!.Message, Does.Contain("Did you mean one of these?"));
         Assert.That(ex.Message, Does.Contain("Calc.cs"));
@@ -184,7 +184,7 @@ public sealed class ImpactMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.FindDerivedTypesAsync(workspace.PathOf(AlienName + ".cs"), 3, 14));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await analyzer.FindDerivedTypesAsync(workspace.PathOf(AlienName + ".cs"), 3, 14));
 
         Assert.That(ex!.Message, Does.Contain("No file in the solution has a similar name."));
         Assert.That(ex.Message, Does.Not.Contain("Did you mean"));
@@ -199,7 +199,7 @@ public sealed class ImpactMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create(("Empty.cs", "// nothing is declared here\n"));
         var analyzer = Support.Basic.TestTools.Create<ImpactAnalyzer>(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await analyzer.FindImplementationsAsync(workspace.PathOf("Empty.cs"), 1, 1));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await analyzer.FindImplementationsAsync(workspace.PathOf("Empty.cs"), 1, 1));
 
         Assert.That(ex!.Message, Does.Contain("No symbol was found at line 1, column 1 of"));
         Assert.That(ex.Message, Does.Contain("Empty.cs"));

@@ -60,7 +60,7 @@ namespace RoslynSentinel.Common
 
 namespace RoslynSentinel.Common.ErrorVocabulary
 {
-    public class ToolException : Exception
+    public class SentinelException : Exception
     {
     }
 

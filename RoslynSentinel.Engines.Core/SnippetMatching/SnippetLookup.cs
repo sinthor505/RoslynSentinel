@@ -79,9 +79,9 @@ public static class SnippetLookup
 
     /// <summary>
     /// Like <see cref="Resolve"/> but returns the single match or throws. Any outcome other than
-    /// <see cref="SnippetMatchOutcome.Matched"/> throws the <see cref="ToolException"/> built by
-    /// <see cref="SnippetErrorFormatter.Build"/> (<see cref="ToolNotFoundException"/> for no match,
-    /// <see cref="ToolAmbiguousMatchException"/> for several), whose message lists the candidates and the tiers probed.
+    /// <see cref="SnippetMatchOutcome.Matched"/> throws the <see cref="SentinelException"/> built by
+    /// <see cref="SnippetErrorFormatter.Build"/> (<see cref="NotFoundException"/> for no match,
+    /// <see cref="AmbiguousTargetException"/> for several), whose message lists the candidates and the tiers probed.
     /// </summary>
     /// <param name="snippetLabel">The caller's parameter name for the snippet, used in the error wording.</param>
     public static SnippetMatch ResolveOrThrow(

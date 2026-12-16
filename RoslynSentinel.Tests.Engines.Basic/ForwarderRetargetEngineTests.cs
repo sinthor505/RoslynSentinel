@@ -191,7 +191,7 @@ public class ForwarderRetargetEngineTests
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, SameNamedNestedSource));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => RetargetAsync(workspace, "Old", null));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => RetargetAsync(workspace, "Old", null));
 
         Assert.That(ex!.Message, Does.Contain("Class 'Old' matches 2 declarations"));
     }
@@ -202,7 +202,7 @@ public class ForwarderRetargetEngineTests
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, SameNamedNestedSource));
         var solution = await ((IWorkspaceReader)workspace.Manager).GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
 
-        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => ForwarderCleanup.RunAsync(solution, workspace.Manager, new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, [], false, CancellationToken.None));
+        await Assert.ThrowsAsync<AmbiguousTargetException>(() => ForwarderCleanup.RunAsync(solution, workspace.Manager, new FilePathWrapper(workspace.PathOf(ShapesFileName)), "Old", null, [], false, CancellationToken.None));
     }
 
     [Test]
@@ -210,6 +210,6 @@ public class ForwarderRetargetEngineTests
     {
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, PartialSource));
 
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => RetargetAsync(workspace, "Old", null));
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => RetargetAsync(workspace, "Old", null));
     }
 }

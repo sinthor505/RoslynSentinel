@@ -581,7 +581,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     public async Task SimplifyBooleanExpressions_MissingFile_ThrowsNotFound()
     {
         SetSource("public class Sample { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SimplifyBooleanExpressionsAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.SimplifyBooleanExpressionsAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -589,7 +589,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     public async Task ExtensionToStatic_MissingFile_ThrowsNotFound()
     {
         SetSource("public static class Ext { public static int Twice(this int x) => x * 2; }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtensionToStaticAsync("Missing.cs", "Twice"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ExtensionToStaticAsync("Missing.cs", "Twice"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -597,7 +597,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     public async Task ConvertForEachToFor_MissingFile_ThrowsNotFound()
     {
         SetSource("public class Sample { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertForEachToForAsync("Missing.cs", 5));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertForEachToForAsync("Missing.cs", 5));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -605,7 +605,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     public async Task ReduceBlockDepth_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ReduceBlockDepthAsync("Missing.cs", "Foo"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ReduceBlockDepthAsync("Missing.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

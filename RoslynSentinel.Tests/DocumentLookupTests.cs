@@ -138,8 +138,8 @@ public class DocumentLookupTests
         var ambiguous = DocumentLookup.TryGetDocument(solution, new FilePathWrapper("Foo.cs"));
         var missing = DocumentLookup.TryGetDocument(solution, new FilePathWrapper("Missing.cs"));
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => ambiguous.GetDocumentOrThrow());
-        Assert.Throws<ToolNotFoundException>(() => missing.GetDocumentOrThrow());
+        Assert.Throws<AmbiguousTargetException>(() => ambiguous.GetDocumentOrThrow());
+        Assert.Throws<NotFoundException>(() => missing.GetDocumentOrThrow());
     }
 
     [Test]
@@ -157,7 +157,7 @@ public class DocumentLookupTests
     {
         var solution = BuildSolution(PathOf("A", "Foo.cs"));
 
-        var ex = Assert.Throws<ToolNotFoundException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper("Missing.cs")));
+        var ex = Assert.Throws<NotFoundException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper("Missing.cs")));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -167,7 +167,7 @@ public class DocumentLookupTests
     {
         var solution = BuildSolution(PathOf("A", "Foo.cs"), PathOf("B", "Foo.cs"));
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper("Foo.cs")));
+        Assert.Throws<AmbiguousTargetException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper("Foo.cs")));
     }
 
     [Test]
@@ -196,7 +196,7 @@ public class DocumentLookupTests
     {
         var solution = BuildSolution(PathOf("A", "Foo.cs"), PathOf("B", "Foo.cs"));
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => DocumentLookup.FindDocumentOrNull(solution, new FilePathWrapper("Foo.cs")));
+        Assert.Throws<AmbiguousTargetException>(() => DocumentLookup.FindDocumentOrNull(solution, new FilePathWrapper("Foo.cs")));
     }
 
     [Test]
@@ -206,7 +206,7 @@ public class DocumentLookupTests
             .AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, "Dup", "Dup", LanguageNames.CSharp, filePath: @"C:\repo\A\Dup.csproj"))
             .AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, "Dup", "Dup", LanguageNames.CSharp, filePath: @"C:\repo\B\Dup.csproj"));
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => DocumentLookup.GetDocuments(solution, DocumentScope.ForProject("Dup")));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => DocumentLookup.GetDocuments(solution, DocumentScope.ForProject("Dup")));
 
         Assert.That(ex.Message, Does.Contain("Dup").And.Contain(@"C:\repo\A\Dup.csproj").And.Contain(@"C:\repo\B\Dup.csproj"));
     }

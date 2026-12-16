@@ -132,7 +132,7 @@ public class SyntaxModernizationEngine
                 var containing = recordMatches.Where(r => r.FullSpan.Contains(snippetMatch.Start)).ToList();
                 if (containing.Count == 0)
                 {
-                    throw new ToolNotFoundException($"contextSnippet is not inside any record named '{recordName}'.", MissingTargetKinds.Record, recordName);
+                    throw new NotFoundException($"contextSnippet is not inside any record named '{recordName}'.", MissingTargetKinds.Record, recordName);
                 }
 
                 recordNode = NameTargetLookup.RequireSingle(containing, "Record", recordName);
@@ -224,7 +224,7 @@ public class SyntaxModernizationEngine
 
         if (method != null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' cannot be converted to an expression body.");
+            throw new TargetIneligibleException($"Method '{methodName}' cannot be converted to an expression body.");
         }
 
         throw DeclarationNotFound.NotFound($"Method '{methodName}' not found. ", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
@@ -238,7 +238,7 @@ public class SyntaxModernizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var rewriter = new PatternModernizationRewriter();
@@ -597,7 +597,7 @@ public class SyntaxModernizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         SyntaxNode scope = root;
@@ -641,7 +641,7 @@ public class SyntaxModernizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var rewriter = new ThrowExpressionRewriter();
@@ -836,7 +836,7 @@ public class SyntaxModernizationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         // Find top-level string concat chains -> not a child of another string-concat-with-literal

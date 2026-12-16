@@ -23,7 +23,7 @@ namespace RoslynSentinel.Server.Advanced;
 /// Turns an exception that escaped a tool call into the same structured failure a tool returns on its
 /// own: a <see cref="SentinelCallToolResult{T}"/> body (<c>isError</c>, <c>errorData</c> with
 /// <c>errorCode</c>, <c>message</c>, <c>detail</c>, <c>structuredDetail</c>) built by
-/// <see cref="ToolErrorMapper.ToResultError"/>, so a typed throw (<see cref="ToolException"/>) keeps its
+/// <see cref="ToolErrorMapper.ToResultError"/>, so a typed throw (<see cref="SentinelException"/>) keeps its
 /// code and payload on the wire instead of collapsing to plain text. Used by the central call-tool filter
 /// (<c>CreateWorkspaceNotLoadedFilter</c> in <see cref="Response.OutcomeStages"/>).
 /// Public rather than internal because Server.Advanced has no InternalsVisibleTo for its tests.
@@ -61,12 +61,12 @@ public static class CallToolFailureHandler
     /// <summary>
     /// Builds the failure <see cref="CallToolResult"/> for <paramref name="ex"/>: protocol <c>IsError</c> true
     /// and one text block holding the serialized failure envelope, serialized with the wire options used
-    /// for a tool's own return value so the two shapes match. A non-<see cref="ToolException"/> is logged
+    /// for a tool's own return value so the two shapes match. A non-<see cref="SentinelException"/> is logged
     /// first because it is an unexpected escape (an SDK binding failure or a genuine bug). A JsonException maps to InvalidArgument instead.
     /// </summary>
     public static CallToolResult ToFailureResult(Exception ex, string? toolName, IServiceProvider? services = null)
     {
-        if (ex is not ToolException)
+        if (ex is not SentinelException)
         {
             Debug.WriteLine($"Unexpected error in CallTool filter: {ex}");
         }

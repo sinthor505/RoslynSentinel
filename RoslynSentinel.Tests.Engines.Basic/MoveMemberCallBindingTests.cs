@@ -34,7 +34,7 @@ public class MoveMemberCallBindingTests
 
     private static async Task<string> RefusalMessageAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string sourceFile, string className, string[] memberNames, string targetClassName, string targetFile, MoveMemberOldMember oldMember = MoveMemberOldMember.remove)
     {
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.MoveMemberAsync(workspace.PathOf(sourceFile), className, memberNames, targetClassName, workspace.PathOf(targetFile), CancellationToken.None, oldMember: oldMember));
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(workspace.PathOf(sourceFile), className, memberNames, targetClassName, workspace.PathOf(targetFile), CancellationToken.None, oldMember: oldMember));
         return error!.Message;
     }
 
@@ -260,7 +260,7 @@ public class MoveMemberCallBindingTests
         using var workspace = InMemoryWorkspace.Create(files);
         var (engine, _) = CreateEngine(workspace);
 
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Helper(int)", "Use" }, "Target", "Target.cs"));
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Helper(int)", "Use" }, "Target", "Target.cs"));
 
         AssertNothingWritten(workspace, files);
     }
@@ -354,7 +354,7 @@ public class MoveMemberCallBindingTests
         using var workspace = InMemoryWorkspace.Create(files);
         var (engine, _) = CreateEngine(workspace);
 
-        var error = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs"));
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs"));
 
         Assert.That(error!.Message, Does.Contain("extension method 'Foo'"), "The refusal names the method");
         Assert.That(error.Message, Does.Contain("drop the receiver"), "The refusal names the reason");
@@ -416,7 +416,7 @@ public class MoveMemberCallBindingTests
         using var workspace = InMemoryWorkspace.Create(files);
         var (engine, _) = CreateEngine(workspace);
 
-        var error = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs", MoveMemberOldMember.keepDelegator));
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, "Source.cs", "Source", new[] { "Foo" }, "Target", "Target.cs", MoveMemberOldMember.keepDelegator));
 
         Assert.That(error!.Message, Does.Contain("extension method 'Foo'"), "The refusal names the method");
         AssertNothingWritten(workspace, files);
@@ -622,7 +622,7 @@ public class MoveMemberCallBindingTests
         manager.SetTestSolution(solution);
         var (engine, _) = CreateEngine(manager);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.MoveMemberAsync(sourcePath, "Source", new[] { "Save" }, "NewClass", null, CancellationToken.None));
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(sourcePath, "Source", new[] { "Save" }, "NewClass", null, CancellationToken.None));
 
         Assert.That(error!.Message, Does.Contain("is not under any project's directory"), "The refusal names the cause");
         Assert.That(error.Message, Does.Contain("Create the class inside a project folder first"), "The refusal names the fix");

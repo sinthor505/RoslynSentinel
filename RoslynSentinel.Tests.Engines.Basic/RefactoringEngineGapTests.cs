@@ -51,7 +51,7 @@ public class Cache {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _basicRefactoringEngine.ConvertIndexerToMethodAsync("NoFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _basicRefactoringEngine.ConvertIndexerToMethodAsync("NoFile.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -79,7 +79,7 @@ public class Service {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _basicRefactoringEngine.AnalyzeControlFlowAsync("NoFile.cs", "Foo");
         });
@@ -91,7 +91,7 @@ public class Service {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", "public class Calc { public int Add(int a, int b) => a + b; }")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _basicRefactoringEngine.AnalyzeControlFlowAsync("Calc.cs", "Missing");
         });
@@ -103,7 +103,7 @@ public class Service {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Shape.cs", "public abstract class Shape { public abstract int Area(); }")]);
         _workspaceManager.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _basicRefactoringEngine.AnalyzeControlFlowAsync("Shape.cs", "Area");
         });
@@ -132,7 +132,7 @@ public class Service {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _basicRefactoringEngine.AnalyzeDataFlowAsync("NoFile.cs", "Foo");
         });
@@ -144,7 +144,7 @@ public class Service {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Calc.cs", "public class Calc { public int Add(int a, int b) => a + b; }")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _basicRefactoringEngine.AnalyzeDataFlowAsync("Calc.cs", "Missing");
         });

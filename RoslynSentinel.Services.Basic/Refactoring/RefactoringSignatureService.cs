@@ -408,7 +408,7 @@ public class RefactoringSignatureService
                         var containing = copies.Select(id => solution.GetProject(id.ProjectId)!.Name).ToList();
                         var readyCalls = containing.Select(name => RenameSnippetCall(
                             filePath, contextSnippet, symbolName, newName, name, lineBefore, lineAfter, renameCounterparts, dryRun));
-                        throw new ToolInvalidArgumentException(
+                        throw new InvalidArgumentException(
                             $"{RenameSymbolMessages.ProjectDoesNotContainFile(filePath, projectName, string.Join(", ", containing))} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", readyCalls)}");
                     }
 
@@ -433,20 +433,20 @@ public class RefactoringSignatureService
                     ? RenameSymbolMessages.NameNotDeclaredInSource(filePath, contextSnippet, symbolName, identifiers)
                     : RenameSymbolMessages.NameNotInSnippet(filePath, contextSnippet, symbolName, identifiers);
                 message += " " + ToolCallHint.Call("ReadFile", ("filePath", filePath));
-                return (null, default, ToolErrorDetail.ToResultError(new ToolNotFoundException(message, MissingTargetKinds.Symbol, symbolName), "RenameSymbol"));
+                return (null, default, ToolErrorDetail.ToResultError(new NotFoundException(message, MissingTargetKinds.Symbol, symbolName), "RenameSymbol"));
             }
 
             // The handle names the project that declares the symbol, which differs from the snippet's project when it is used across projects.
             var declaringProjectName = solution.GetProject(symbol.ContainingAssembly, cancellationToken)?.Name ?? document.Project.Name;
             return (symbol, new SymbolHandle(declaringProjectName, symbol.GetDocumentationCommentId() ?? string.Empty), null);
         }
-        catch (ToolAmbiguousMatchException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
+        catch (AmbiguousTargetException ex) when (ex.Snippet is null && ex.Candidates is { Count: > 0 })
         {
             // Several symbols share the name inside the snippet: keep the candidate rows and add one ready call per row.
             var calls = ex.Candidates.Select(candidate => RenameSnippetCall(
                 candidate.FilePath, candidate.ContextSnippet, symbolName, newName, projectName: null,
                 candidate.LineBefore, lineAfter: null, renameCounterparts, dryRun));
-            var augmented = new ToolAmbiguousMatchException(
+            var augmented = new AmbiguousTargetException(
                 $"{ex.Message} {RenameSymbolMessages.ReadyCallsLead}\n{string.Join("\n", calls)}", ex.Candidates);
             return (null, default, ToolErrorDetail.ToResultError(augmented, "RenameSymbol"));
         }

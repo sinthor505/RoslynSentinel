@@ -40,7 +40,7 @@ public sealed class CodeGenerationTypeLookupTests
     {
         var engine = Clones();
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => engine.FindDuplicateBlocksInHierarchyAsync("Missing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => engine.FindDuplicateBlocksInHierarchyAsync("Missing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
@@ -58,7 +58,7 @@ public sealed class CodeGenerationTypeLookupTests
     {
         var engine = Generation();
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => engine.GenerateDecoratorClassAsync("IMissing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => engine.GenerateDecoratorClassAsync("IMissing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }

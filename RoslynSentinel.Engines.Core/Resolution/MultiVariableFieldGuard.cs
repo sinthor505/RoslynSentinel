@@ -14,7 +14,7 @@ namespace RoslynSentinel.Engines.Core.Resolution;
 public static class MultiVariableFieldGuard
 {
     /// <summary>
-    /// Throws <see cref="ToolTargetIneligibleException"/> when <paramref name="target"/> declares several variables and
+    /// Throws <see cref="TargetIneligibleException"/> when <paramref name="target"/> declares several variables and
     /// <paramref name="replacements"/> (empty for a removal) does not declare every one other than <paramref name="targetName"/>.
     /// The message carries a ready ReplaceSnippet call that splits the declaration into one per variable.
     /// </summary>
@@ -43,12 +43,12 @@ public static class MultiVariableFieldGuard
         var fact = $"'{targetName}' shares one declaration with {string.Join(", ", lost.Select(name => $"'{name}'"))} at line {line} of '{filePath}', and this edit would also remove those, so nothing was written. ";
         if (HasTriviaTheSplitDrops(field))
         {
-            throw new ToolTargetIneligibleException(
+            throw new TargetIneligibleException(
                 fact + "No split call is offered: the declaration holds comments or preprocessor directives that splitting it would drop.");
         }
 
         var call = ToolCallHint.Call("ReplaceSnippet", ("action", "apply"), ("filePath", filePath), ("oldContent", oldContent), ("newContent", newContent), ("matchLine", line.ToString()));
-        throw new ToolTargetIneligibleException(
+        throw new TargetIneligibleException(
             fact + $"This call splits it into one declaration per name; repeat the refused call afterwards:\n{call}");
     }
 

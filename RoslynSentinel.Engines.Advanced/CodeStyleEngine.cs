@@ -36,7 +36,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var rewriter = new DangerousLockRewriter();
@@ -104,7 +104,7 @@ public class CodeStyleEngine
         var classNode = prop.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (classNode == null)
         {
-            throw new ToolTargetIneligibleException($"'{propertyName}' must be in a class - this tool does not support interfaces or structs.");
+            throw new TargetIneligibleException($"'{propertyName}' must be in a class - this tool does not support interfaces or structs.");
         }
 
         var type = prop.Type;
@@ -141,7 +141,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var rewriter = new VerbosityRewriter(_config);
@@ -162,7 +162,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var rewriter = new CollectionExpressionRewriter();
@@ -183,7 +183,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var classNode = root.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
@@ -195,7 +195,7 @@ public class CodeStyleEngine
         var cu = rewriter.Visit(root) as CompilationUnitSyntax;
         if (cu == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var newClassNode = cu.DescendantNodes().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
@@ -223,7 +223,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var rewriter = new NameSimplifierRewriter();
@@ -244,7 +244,7 @@ public class CodeStyleEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var rewriter = new IndexFromEndRewriter();

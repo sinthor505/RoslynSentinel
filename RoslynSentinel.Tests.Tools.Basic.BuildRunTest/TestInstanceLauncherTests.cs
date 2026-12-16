@@ -146,7 +146,7 @@ public class TestInstanceLauncherTests
     [Test]
     public void DecideRebuild_SkipWithoutOutput_ThrowsToolNotFoundWithBuildOutputKindAndFact()
     {
-        var ex = Assert.Throws<ToolNotFoundException>(() => TestInstanceLauncher.DecideRebuild(TestInstanceBuildMode.Skip, _dir));
+        var ex = Assert.Throws<NotFoundException>(() => TestInstanceLauncher.DecideRebuild(TestInstanceBuildMode.Skip, _dir));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.BuildOutput));
@@ -183,7 +183,7 @@ public class TestInstanceLauncherTests
     [Test]
     public void ValidateLaunchTarget_SolutionWithoutServerProject_ThrowsTargetIneligibleNamingTheProject()
     {
-        var ex = Assert.Throws<ToolTargetIneligibleException>(
+        var ex = Assert.Throws<TargetIneligibleException>(
             () => TestInstanceLauncher.ValidateLaunchTarget(@"C:\other\Other.slnx", ["Other.Core", "Other.Tests"]));
 
         Assert.That(ex!.Message, Does.Contain("RoslynSentinel.Server.Advanced"));
@@ -476,7 +476,7 @@ public class TestInstanceLauncherTests
             Assert.That(listed.Single(r => r.Pid == launched.Pid).IsAlive, Is.True);
 
             // An unknown pid names the pid the server does track (plan_not_found_error_orientation, Step 5e slice 4).
-            var unknownPid = Assert.Throws<ToolNotFoundException>(() => launcher.Stop(99999991));
+            var unknownPid = Assert.Throws<NotFoundException>(() => launcher.Stop(99999991));
             Assert.That(unknownPid!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.TestInstance));
             Assert.That(unknownPid.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
 

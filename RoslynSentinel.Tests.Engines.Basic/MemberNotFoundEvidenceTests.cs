@@ -55,7 +55,7 @@ public class Widget
     [Test]
     public async Task Member_ReplaceUnknownName_NotFoundNamesFileContainerAndNearestMembers()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _memberEditEngine.ReplaceMemberAsync("Widget.cs", "Rendr", "public void Rendr() { }"));
 
         AssertNotFoundEvidence(ex!.Message);
@@ -64,7 +64,7 @@ public class Widget
     [Test]
     public async Task Member_RemoveUnknownName_NotFoundNamesFileContainerAndNearestMembers()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _memberEditEngine.RemoveMemberAsync("Widget.cs", "Rendr"));
 
         AssertNotFoundEvidence(ex!.Message);

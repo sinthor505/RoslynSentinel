@@ -103,7 +103,7 @@ public sealed class RenderSeamTests
         using var _ = new MarshallerModeScope("off");
         using var host = BuildHost(Modes("Workspace"));
 
-        var caught = new ToolInvalidArgumentException(ProbeMessage) { Facts = [MethodFact] };
+        var caught = new InvalidArgumentException(ProbeMessage) { Facts = [MethodFact] };
         var error = ToolErrorMapper.ToResultError(caught, null!, ProbeToolName);
 
         Assert.That(error.Message, Is.EqualTo(UnrenderedMessage()), "facts do not change the caught message");
@@ -225,7 +225,7 @@ public sealed class RenderSeamTests
 
     // The message the failure path gives the probe exception when it carries no facts: the engine message that facts must not change.
     private static string UnrenderedMessage() =>
-        ToolErrorMapper.ToResultError(new ToolInvalidArgumentException(ProbeMessage), null!, ProbeToolName).Message;
+        ToolErrorMapper.ToResultError(new InvalidArgumentException(ProbeMessage), null!, ProbeToolName).Message;
 
     // Routes a returned result through the rendering marshaller over a pass-through inner marshaller, so the typed envelope comes back unserialized.
     private static async Task<SentinelCallToolResult<object>> RenderedReturnedAsync(SentinelCallToolResult<object> result)
@@ -329,7 +329,7 @@ public class RenderFactProbeTool
 {
     [McpServerTool(Name = "RenderFactProbe")]
     [System.ComponentModel.Description("Test-only probe that always throws a ToolInvalidArgumentException carrying a thread-safety fact.")]
-    public static string RenderFactProbe() => throw new ToolInvalidArgumentException("the method has no block body")
+    public static string RenderFactProbe() => throw new InvalidArgumentException("the method has no block body")
     {
         Facts = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, "Order.cs", "Total")],
     };

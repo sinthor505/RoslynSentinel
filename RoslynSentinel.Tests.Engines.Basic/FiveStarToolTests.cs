@@ -234,7 +234,7 @@ public class ExtractConstantSafeStrongTests
                 }
                 """);
 
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractConstantSafeAsync(
+            var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ExtractConstantSafeAsync(
                 tempFile, "\"DOES_NOT_EXIST_IN_FILE\"", "MissingConst"));
             Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
@@ -245,7 +245,7 @@ public class ExtractConstantSafeStrongTests
     [Description("File does not exist -> ToolNotFoundException with ErrorCode NotFound")]
     public async Task ExtractConstant_FileNotFound_ReturnsHelpfulError()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractConstantSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ExtractConstantSafeAsync(
             @"C:\nonexistent\path\missing.cs", "\"any\"", "AnyConst"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -851,7 +851,7 @@ public class FormatDocumentSafeTests
     [Description("File does not exist -> ToolNotFoundException with ErrorCode NotFound")]
     public async Task FormatDocumentSafe_FileNotFound_ReturnsHelpfulError()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FormatDocumentSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FormatDocumentSafeAsync(
             @"C:\nonexistent_rs_test\missing_rs.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

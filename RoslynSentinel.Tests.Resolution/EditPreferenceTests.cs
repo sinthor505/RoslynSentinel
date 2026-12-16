@@ -72,7 +72,7 @@ public sealed class EditPreferenceTests
     {
         SetSource(InterfaceAndImplementation);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _modifierEngine.AddModifierAsync("Test.cs", "M", "virtual"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -99,7 +99,7 @@ public sealed class EditPreferenceTests
     {
         SetSource(TypeAndConstructor);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _modifierEngine.AddAttributeAsync("Test.cs", "Foo", "Serializable"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -129,7 +129,7 @@ public sealed class EditPreferenceTests
     {
         SetSource(TypeAndConstructor);
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () =>
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () =>
             await _modifierEngine.ApplyAttributeBatchAsync(
                 "Test.cs",
                 [new(0, "Foo", "Serializable", AttributeModifyAction.add)]));

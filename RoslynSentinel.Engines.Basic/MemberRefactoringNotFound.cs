@@ -15,7 +15,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// <summary>
 /// The not-found errors of <c>MemberRefactoringEngine</c> in one place (plan_not_found_error_orientation, Step 5c). A call site hands
 /// over what it has in hand (the wanted name, the syntax root or scope node, the file path) and gets back the
-/// <see cref="ToolNotFoundException"/> to throw (or, for a site that returns a result message or a <see cref="BatchEditFailure"/>,
+/// <see cref="NotFoundException"/> to throw (or, for a site that returns a result message or a <see cref="BatchEditFailure"/>,
 /// the message text). The text states facts and offers prefilled options only: ranked "Did you mean 'X'? Retry with param: 'X'."
 /// hints, or the no-similar-name fact plus a prefilled GetFileOutline(filePath) call. Ranking is <see cref="NameCandidates.Rank{T}"/>
 /// (through <see cref="DeclarationNotFound"/> for a file-wide lookup); nothing here ranks names itself. Each exception keeps the
@@ -84,10 +84,10 @@ public static class MemberRefactoringNotFound
     /// General form: a declaration of kind <paramref name="kindLabel"/> named <paramref name="wanted"/> is not among
     /// <paramref name="declaredNames"/> of the file. <paramref name="paramName"/> is the tool parameter a retry sets.
     /// </summary>
-    public static ToolNotFoundException Declaration(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null)
+    public static NotFoundException Declaration(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null)
     {
         var detail = DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath);
-        return new ToolNotFoundException(detail.Message, missingTargetKind ?? kindLabel, wanted) { Facts = detail.Facts };
+        return new NotFoundException(detail.Message, missingTargetKind ?? kindLabel, wanted) { Facts = detail.Facts };
     }
 
     /// <summary>
@@ -95,40 +95,40 @@ public static class MemberRefactoringNotFound
     /// PreviewInstanceMoveCallSites class lookups, the base-class lookup. States when the name is declared in the file as a struct,
     /// interface, enum or record instead.
     /// </summary>
-    public static ToolNotFoundException Class(string className, SyntaxNode? root, string filePath, string paramName = "className")
+    public static NotFoundException Class(string className, SyntaxNode? root, string filePath, string paramName = "className")
     {
         var detail = DeclarationDetail("class", className, paramName, ClassNames(root), filePath);
         var message = detail.Message;
         var otherKind = OtherKindFact(root, className, filePath, n => n is ClassDeclarationSyntax, "a class");
-        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Class, className) { Facts = detail.Facts };
+        return new NotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Class, className) { Facts = detail.Facts };
     }
 
     /// <summary>Enum lookup miss (kind "enum"): ModifyEnum. States when the name is declared as another kind of type.</summary>
-    public static ToolNotFoundException Enum(string enumName, SyntaxNode? root, string filePath, string paramName = "enumName")
+    public static NotFoundException Enum(string enumName, SyntaxNode? root, string filePath, string paramName = "enumName")
     {
         var detail = DeclarationDetail("enum", enumName, paramName, EnumNames(root), filePath);
         var message = detail.Message;
         var otherKind = OtherKindFact(root, enumName, filePath, n => n is EnumDeclarationSyntax, "an enum");
-        return new ToolNotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Enum, enumName) { Facts = detail.Facts };
+        return new NotFoundException(otherKind is null ? message : message + " " + otherKind, MissingTargetKinds.Enum, enumName) { Facts = detail.Facts };
     }
 
     /// <summary>Method lookup miss (kind "method"): MethodSignature add/remove/view, AddRemoveParams, ConvertMethodToProperty, MakeMethodStatic.</summary>
-    public static ToolNotFoundException Method(string methodName, SyntaxNode? root, string filePath, string paramName = "methodName")
+    public static NotFoundException Method(string methodName, SyntaxNode? root, string filePath, string paramName = "methodName")
         => Declaration(MissingTargetKinds.Method, methodName, paramName, MethodNames(root), filePath);
 
     /// <summary>Type lookup miss (kind "type"): AddBaseType, RemoveBaseType, and SortMembers' container (pass <c>paramName: "containerName"</c>).</summary>
-    public static ToolNotFoundException Type(string typeName, SyntaxNode? root, string filePath, string paramName = "typeName")
+    public static NotFoundException Type(string typeName, SyntaxNode? root, string filePath, string paramName = "typeName")
         => Declaration(MissingTargetKinds.Type, typeName, paramName, TypeNames(root), filePath);
 
     /// <summary>
     /// Member-or-type target miss (kind "member"): ChangeAccessibility, AddModifier, RemoveModifier, AddAttribute, ReplaceAttribute,
     /// RemoveAttribute (the six identical former "Cannot edit: target ..." sites).
     /// </summary>
-    public static ToolNotFoundException Target(string targetName, SyntaxNode? root, string filePath, string paramName = "targetName")
+    public static NotFoundException Target(string targetName, SyntaxNode? root, string filePath, string paramName = "targetName")
         => Declaration(MissingTargetKinds.Declaration, targetName, paramName, MemberNames(root), filePath, MissingTargetKinds.Member);
 
     /// <summary>Namespace miss (kind "namespace"): AddTopLevelType. Also lists the namespaces the file declares.</summary>
-    public static ToolNotFoundException Namespace(string namespaceName, SyntaxNode? root, string filePath, string paramName = "namespaceName")
+    public static NotFoundException Namespace(string namespaceName, SyntaxNode? root, string filePath, string paramName = "namespaceName")
     {
         var names = NamespaceNames(root);
         var detail = DeclarationDetail("namespace", namespaceName, paramName, names, filePath);
@@ -138,28 +138,28 @@ public static class MemberRefactoringNotFound
             message += $" Namespaces declared in '{filePath}': {JoinNames(names)}.";
         }
 
-        return new ToolNotFoundException(message, MissingTargetKinds.Namespace, namespaceName) { Facts = detail.Facts };
+        return new NotFoundException(message, MissingTargetKinds.Namespace, namespaceName) { Facts = detail.Facts };
     }
 
     // ---- Exception factories: lookups inside one declaration ----
 
     /// <summary>Enum member miss (kind "enum member"): RemoveEnumMember, ReplaceEnumMember. Lists the members of the named enum.</summary>
-    public static ToolNotFoundException EnumMember(string memberName, string enumName, EnumDeclarationSyntax? enumDecl, string filePath, string paramName = "memberName")
+    public static NotFoundException EnumMember(string memberName, string enumName, EnumDeclarationSyntax? enumDecl, string filePath, string paramName = "memberName")
         => new(ScopedMessage("enum member", memberName, paramName, EnumMemberNames(enumDecl), $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Enum member miss from a caller that holds the enum's member names rather than its syntax (RemoveEnumMember, ReplaceEnumMember read them through GetContainerMembersAsync).</summary>
-    public static ToolNotFoundException EnumMember(string memberName, string enumName, IEnumerable<string> enumMemberNames, string filePath, string paramName = "memberName")
+    public static NotFoundException EnumMember(string memberName, string enumName, IEnumerable<string> enumMemberNames, string filePath, string paramName = "memberName")
         => new(ScopedMessage("enum member", memberName, paramName, enumMemberNames, $"enum '{enumName}'", filePath), MissingTargetKinds.EnumMember, memberName);
 
     /// <summary>Constructor parameter miss (kind "parameter"): ConstructorParameter remove. Lists the parameters of the class's constructors.</summary>
-    public static ToolNotFoundException ConstructorParameter(string paramName, string className, ClassDeclarationSyntax? classDecl, string filePath, string retryParamName = "paramName")
+    public static NotFoundException ConstructorParameter(string paramName, string className, ClassDeclarationSyntax? classDecl, string filePath, string retryParamName = "paramName")
         => new(ScopedMessage("constructor parameter", paramName, retryParamName, ConstructorParameterNames(classDecl), $"the constructors of '{className}'", filePath), MissingTargetKinds.Parameter, paramName);
 
     /// <summary>
     /// The contextSnippet matched outside every constructor that declares <paramref name="paramName"/> (kind "parameter"): states the
     /// start lines of those constructors and offers a ReadFile of the first one.
     /// </summary>
-    public static ToolNotFoundException SnippetOutsideConstructors(string paramName, string className, IReadOnlyList<int> constructorStartLines, string filePath)
+    public static NotFoundException SnippetOutsideConstructors(string paramName, string className, IReadOnlyList<int> constructorStartLines, string filePath)
     {
         // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         var message = $"contextSnippet is not inside any constructor of '{className}' that declares parameter '{paramName}'.";
@@ -169,14 +169,14 @@ public static class MemberRefactoringNotFound
             message += $" Constructors declaring '{paramName}' start at line {string.Join(", ", constructorStartLines)}. {ToolCallHint.Call("ReadFile", ("filePath", filePath), ("startLine", first.ToString(System.Globalization.CultureInfo.InvariantCulture)))} reads the first one.";
         }
 
-        return new ToolNotFoundException(message, MissingTargetKinds.Parameter, paramName);
+        return new NotFoundException(message, MissingTargetKinds.Parameter, paramName);
     }
 
     /// <summary>
     /// Attribute miss on a located target (kind "attribute"): ReplaceAttribute (pass <c>paramName: "oldAttributeName"</c>) and
     /// RemoveAttribute. Lists the attributes the target carries.
     /// </summary>
-    public static ToolNotFoundException Attribute(string attributeName, string targetName, SyntaxNode? target, string filePath, string paramName = "attributeName")
+    public static NotFoundException Attribute(string attributeName, string targetName, SyntaxNode? target, string filePath, string paramName = "attributeName")
         => new(ScopedMessage("attribute", attributeName, paramName, AttributeNames(target), $"'{targetName}'", filePath), MissingTargetKinds.Attribute, attributeName);
 
     // ---- Exception factories: documents and syntax that are present in the solution but unusable ----
@@ -185,7 +185,7 @@ public static class MemberRefactoringNotFound
     /// A document of the solution that gave no <paramref name="what"/> (for example "syntax root", "semantic model"): MoveMember,
     /// PreviewInstanceMoveCallSites and MoveMembersToBaseType sites. Offers ReadFile for the text the server holds.
     /// </summary>
-    public static ToolNotFoundException Unavailable(string what, string filePath)
+    public static NotFoundException Unavailable(string what, string filePath)
         // TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         => new($"The {what} of '{filePath}' is not available: the file is a document of the loaded solution but did not produce one. {ToolCallHint.Call("ReadFile", ("filePath", filePath))} returns the text the server holds for it.", MissingTargetKinds.Document, filePath);
 
@@ -193,7 +193,7 @@ public static class MemberRefactoringNotFound
     /// A lookup that failed on server state rather than on a name the caller typed (for example a base class that lives in an external
     /// assembly): <paramref name="fact"/> is the stated cause; a known <paramref name="filePath"/> adds a prefilled GetFileOutline option.
     /// </summary>
-    public static ToolNotFoundException Unresolved(string missingTargetKind, string name, string fact, string? filePath = null)
+    public static NotFoundException Unresolved(string missingTargetKind, string name, string fact, string? filePath = null)
         // TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
         => new(string.IsNullOrEmpty(filePath) ? fact : $"{fact} To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.", missingTargetKind, name);
 

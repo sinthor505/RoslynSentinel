@@ -100,7 +100,7 @@ public interface IOrderRepository
     public async Task GenerateConstructor_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.GenerateConstructorAsync("NonExistent.cs", "Order"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeGenerationEngine.GenerateConstructorAsync("NonExistent.cs", "Order"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -153,7 +153,7 @@ public interface IOrderRepository
     public async Task GenerateDecoratorClass_NonExistentInterface_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _codeGenerationEngine.GenerateDecoratorClassAsync("INoSuchInterface", "Logging", null);
         });
@@ -177,7 +177,7 @@ public interface IOrderRepository
     public async Task GenerateAsyncOverload_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(() => _asyncOptimizationEngine.GenerateAsyncOverloadAsync("NonExistent.cs", "GetData"));
+        await Assert.ThrowsAsync<NotFoundException>(() => _asyncOptimizationEngine.GenerateAsyncOverloadAsync("NonExistent.cs", "GetData"));
     }
 
     // --- AddValidationToPoco ---
@@ -195,7 +195,7 @@ public interface IOrderRepository
     public async Task AddValidationToPoco_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _apiGenerationEngine.AddValidationToPocoAsync("NonExistent.cs", "Order"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _apiGenerationEngine.AddValidationToPocoAsync("NonExistent.cs", "Order"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -233,7 +233,7 @@ public interface IOrderRepository
     public async Task ImplementInterfaceSafe_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.ImplementInterfaceAsync("NonExistent.cs", "Order", "IOrderRepository"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeGenerationEngine.ImplementInterfaceAsync("NonExistent.cs", "Order", "IOrderRepository"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -251,7 +251,7 @@ public interface IOrderRepository
     public async Task ConvertPropertySafe_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.ConvertPropertySafeAsync("NonExistent.cs", "OrderId", "ToFullProperty"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeGenerationEngine.ConvertPropertySafeAsync("NonExistent.cs", "OrderId", "ToFullProperty"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

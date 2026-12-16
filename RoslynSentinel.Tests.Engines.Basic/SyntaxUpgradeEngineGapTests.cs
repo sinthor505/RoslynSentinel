@@ -43,7 +43,7 @@ public class Router {
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Router.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotImplementedException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("Router.cs"));
+        var ex = await Assert.ThrowsAsync<OperationNotImplementedException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("Router.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
     }
 
@@ -52,7 +52,7 @@ public class Router {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("NoFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("NoFile.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -62,7 +62,7 @@ public class Router {
         var source = "public class Entity { public string Name { get; set; } = \"\"; }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("Entity.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("Entity.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -72,7 +72,7 @@ public class Router {
         // File not in workspace must surface as a typed NotFound, not a result string.
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("NoFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("NoFile.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

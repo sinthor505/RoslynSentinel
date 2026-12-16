@@ -121,7 +121,7 @@ public class Order
     public string CustomerId { get; set; }
 }");
 
-        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await _engine.GenerateTestScaffoldAsync("Test.cs", "Ordr"));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.NotFoundException>(async () => await _engine.GenerateTestScaffoldAsync("Test.cs", "Ordr"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(RoslynSentinel.Common.NotFound.MissingTargetKinds.Class));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Ordr"));
         Assert.That(ex.Message, Does.Contain("Did you mean 'Order'?"));

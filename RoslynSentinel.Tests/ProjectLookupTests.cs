@@ -36,7 +36,7 @@ public class ProjectLookupTests
             .AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, "Dup", "Dup", LanguageNames.CSharp, filePath: @"C:\repo\A\Dup.csproj"))
             .AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, "Dup", "Dup", LanguageNames.CSharp, filePath: @"C:\repo\B\Dup.csproj"));
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => ProjectLookup.FindProject(solution, "Dup"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => ProjectLookup.FindProject(solution, "Dup"));
 
         Assert.That(ex!.Message, Does.Contain(@"C:\repo\A\Dup.csproj").And.Contain(@"C:\repo\B\Dup.csproj"));
     }
@@ -68,7 +68,7 @@ public class ProjectLookupTests
         var solution = new AdhocWorkspace().CurrentSolution
             .AddProject(ProjectInfo.Create(ProjectId.CreateNewId(), VersionStamp.Default, "Alpha", "Alpha", LanguageNames.CSharp, filePath: @"C:\repo\Alpha.csproj"));
 
-        var ex = Assert.Throws<ToolNotFoundException>(() => ProjectLookup.RequireProject(solution, "Missing"));
+        var ex = Assert.Throws<NotFoundException>(() => ProjectLookup.RequireProject(solution, "Missing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo("project"));
         Assert.That(ex.Message, Does.Contain("Missing").And.Contain("Alpha"));

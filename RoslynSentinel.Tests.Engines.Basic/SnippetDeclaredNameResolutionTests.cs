@@ -81,7 +81,7 @@ public class Pair
     {
         const string snippet = "List<Report>? Findings = null,\n    Report? Validation = null);\n\npublic record Other(string Findings);";
 
-        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ambiguous = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => SnippetSymbolLocator.FindSymbolAtSnippetAsync(_document, snippet, "Findings", null, null, CancellationToken.None));
 
         var owners = new List<string>();
@@ -136,6 +136,6 @@ public class Pair
     [TestCase(FileName)]
     public async Task FindCallers_NameDeclaredByTwoRecords_IsAmbiguous(string? filePath)
     {
-        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.FindCallersWithTargetAsync(filePath, "Findings"));
+        await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.FindCallersWithTargetAsync(filePath, "Findings"));
     }
 }

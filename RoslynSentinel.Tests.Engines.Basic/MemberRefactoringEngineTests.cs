@@ -66,7 +66,7 @@ public class Calculator
     public int Add(int a, int b) { return a + b; }
 }";
         SetSource(source);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Add");
         });
@@ -100,7 +100,7 @@ public class MathHelper
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _signatureEditEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _signatureEditEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -134,7 +134,7 @@ public class MathHelper
         SetSource(source);
         // The override case has two "Go" declarations; the snippet picks the override.
         var snippet = source.Contains("override") ? "public override void Go" : null;
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, paramName, snippet));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
@@ -143,7 +143,7 @@ public class MathHelper
     public async Task AddRemoveParams_UnknownParameterName_ThrowsNotFound()
     {
         SetSource("public class S { public void Go(int[] a) {} }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, "zzz"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -165,7 +165,7 @@ public class MathHelper
         SetSources(
             ("S.cs", "public class S { public void Go(params int[] a) {} }"),
             ("C.cs", "public class C { public void Run(S s) { " + call + " } }"));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("S.cs", "Go", false));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
@@ -229,7 +229,7 @@ public class MathHelper
     public async Task ConvertMethodToProperty_CannotRewriteCorrectly_ThrowsTargetIneligible(string source, string other)
     {
         SetSources(("Test.cs", source), ("Other.cs", other));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Get"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }

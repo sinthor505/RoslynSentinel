@@ -145,7 +145,7 @@ public class GenericContainerNameTests
         var sourceText = document.GetTextAsync().Result!;
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, "Run");
 
-        var thrown = Assert.Throws<ToolNotFoundException>(() =>
+        var thrown = Assert.Throws<NotFoundException>(() =>
             SyntaxTargetResolver.ResolveBySnippetWithWarning(candidates, sourceText, "public void Walk(", null, null,
                 (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode), filePath: "Source.cs"));
         Assert.That(thrown!.Snippet, Is.Not.Null);
@@ -434,14 +434,14 @@ public class SyntaxTargetResolverTests
         var sourceText = document.GetTextAsync().Result!;
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, "Run");
 
-        var withPath = Assert.Throws<ToolAmbiguousMatchException>(() =>
+        var withPath = Assert.Throws<AmbiguousTargetException>(() =>
             SyntaxTargetResolver.ResolveBySnippetWithWarning(candidates, sourceText, "public void Run(", null, null,
                 (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode), filePath: "Source.cs"));
         Assert.That(withPath!.Candidates, Has.Count.EqualTo(2));
         Assert.That(withPath.Candidates!.All(c => c.Counted && c.FilePath == "Source.cs" && c.Line > 0
             && !string.IsNullOrEmpty(c.ContextSnippet)), Is.True);
 
-        var withoutPath = Assert.Throws<ToolAmbiguousMatchException>(() =>
+        var withoutPath = Assert.Throws<AmbiguousTargetException>(() =>
             SyntaxTargetResolver.ResolveBySnippetWithWarning(candidates, sourceText, "public void Run(", null, null,
                 (c, m, mode) => SyntaxTargetResolver.BuildHintForCandidates(c, m, mode)));
         Assert.That(withoutPath!.Candidates, Has.Count.EqualTo(2));

@@ -253,7 +253,7 @@ public class MoveTypeToOuterScopeFormatCharacterizationTests
     {
         SetSource(Src(false, GlobalInput().Select(line => line.Replace("public class Inner", "private class Inner")).ToArray()));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _engine.MoveTypeToOuterScopeAsync("Test.cs", "Inner"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.MoveTypeToOuterScopeAsync("Test.cs", "Inner"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(ex.Message, Does.Contain("is declared 'private'"));

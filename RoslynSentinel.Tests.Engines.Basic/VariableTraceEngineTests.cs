@@ -84,7 +84,7 @@ public sealed class VariableTraceEngineTests
     {
         Load("public class C\n{\n    public void A() { int x = 1; }\n    // between\n    public void B() { int x = 2; }\n}\n");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 4));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 4));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Variable));
         Assert.That(ex.MissingTargetName, Is.EqualTo("x"));
@@ -97,7 +97,7 @@ public sealed class VariableTraceEngineTests
     {
         Load("public class C\n{\n    public void A() { int x = 1; }\n}\n");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "missing", 3));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "missing", 3));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Variable));
         Assert.That(ex.Candidates, Is.Null);
@@ -108,7 +108,7 @@ public sealed class VariableTraceEngineTests
     {
         Load("public class C\n{\n    public void A(int x) { } public void B() { int x = 1; }\n}\n");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 3));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 3));
 
         Assert.That(ex!.Candidates!.Select(c => c.Kind), Is.EqualTo(new[] { "parameter", "local" }));
         foreach (var row in ex.Candidates!)
@@ -124,7 +124,7 @@ public sealed class VariableTraceEngineTests
     {
         Load(TwoLambdas);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 6));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 6));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates!.Select(c => c.Selections!.Single().ContextSnippet), Is.All.Not.Null);
@@ -148,7 +148,7 @@ public sealed class VariableTraceEngineTests
     {
         Load(TwoLambdas);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 6, "items.Nothing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.TraceVariableLifetimeAsync(FileName, "x", 6, "items.Nothing"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
     }

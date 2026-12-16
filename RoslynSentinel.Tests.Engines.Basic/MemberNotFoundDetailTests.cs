@@ -55,7 +55,7 @@ public class MemberNotFoundDetailTests
 
     private async Task<string> MessageForMissingAsync(string memberName, string? containerName = null)
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _symbolNavigationEngine.GetMemberSourceAsync("Calc.cs", memberName, containerName, null, null, null));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         return ex.Message;

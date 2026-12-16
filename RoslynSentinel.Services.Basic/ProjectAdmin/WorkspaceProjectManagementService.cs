@@ -832,7 +832,7 @@ public class WorkspaceProjectManagementService
         catch (Exception ex)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
-            var codeAndMessage = ex is ToolException toolEx
+            var codeAndMessage = ex is SentinelException toolEx
                 ? (toolEx.ErrorCode, toolEx.Message)
                 : (FailureCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}");
             throw new ResultErrorException(new ResultError(codeAndMessage.Item1, $"LoadSolution '{solutionPath}' {codeAndMessage.Item2}" + (codeAndMessage.Item1 == FailureCode.NotFound ? " " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path.") : " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath)))));

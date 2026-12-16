@@ -312,7 +312,7 @@ public sealed class TypeConsumersEngineTests
         var solution = Build(
             Project("Common", [], "Model.cs", "namespace Contracts; public class Leaf { }"));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
             TypeConsumersEngine.AnalyzeSolutionAsync(solution, "Missing", null, false, null, null, CancellationToken.None));
 
         Assert.That(ex.MissingTargetName, Is.EqualTo("Missing"));

@@ -31,7 +31,7 @@ public class SignatureEditEngine
 
     /// <summary>
     /// Resolves the class an AddConstructorParameter edit targets. Shared by the single-file path and the
-    /// callSiteFixups path so both locate the class identically. Returns the class; throws ToolNotFoundException when it cannot be resolved.
+    /// callSiteFixups path so both locate the class identically. Returns the class; throws NotFoundException when it cannot be resolved.
     /// </summary>
     private ClassDeclarationSyntax ResolveAddConstructorTargetClass(SyntaxNode root, SourceText sourceText, FilePathWrapper filePath, string className, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
     {
@@ -83,7 +83,7 @@ public class SignatureEditEngine
 
             if (SelectedIn(staticConstructors) && !SelectedIn(instanceConstructors))
             {
-                throw new ToolTargetIneligibleException($"contextSnippet selects the static constructor of '{className}'; a static constructor takes no parameters, so none can be added. Pass a contextSnippet inside an instance constructor.");
+                throw new TargetIneligibleException($"contextSnippet selects the static constructor of '{className}'; a static constructor takes no parameters, so none can be added. Pass a contextSnippet inside an instance constructor.");
             }
         }
 
@@ -102,7 +102,7 @@ public class SignatureEditEngine
     {
         if (nullDefault && defaultValue != null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: nullDefault and defaultValue are mutually exclusive - pass only one.");
+            throw new InvalidArgumentException("Cannot edit: nullDefault and defaultValue are mutually exclusive - pass only one.");
         }
 
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -123,7 +123,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var target = resolvedTarget ?? ResolveAddConstructorTarget(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -224,7 +224,7 @@ public class SignatureEditEngine
     {
         if (nullDefault && defaultValue != null)
         {
-            throw new ToolInvalidArgumentException("nullDefault and defaultValue are mutually exclusive - pass only one.");
+            throw new InvalidArgumentException("nullDefault and defaultValue are mutually exclusive - pass only one.");
         }
 
         var fixupMap = CallSiteFixupMap.Parse(callSiteFixups, _workspaceManager.GetSolutionRoot());
@@ -236,7 +236,7 @@ public class SignatureEditEngine
             .ToList();
         if (badValues.Count > 0)
         {
-            throw new ToolInvalidArgumentException($"{badValues.Count} callSiteFixups value(s) are not a valid C# argument expression: {string.Join(", ", badValues.Take(5))}. Each value is the expression passed for '{paramName}' at that call site, e.g. \"config\" or \"new SentinelConfiguration()\". No changes were made.");
+            throw new InvalidArgumentException($"{badValues.Count} callSiteFixups value(s) are not a valid C# argument expression: {string.Join(", ", badValues.Take(5))}. Each value is the expression passed for '{paramName}' at that call site, e.g. \"config\" or \"new SentinelConfiguration()\". No changes were made.");
         }
 
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -248,7 +248,7 @@ public class SignatureEditEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || sourceText == null || semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var target = ResolveAddConstructorTarget(root, sourceText, filePath, className, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -266,7 +266,7 @@ public class SignatureEditEngine
             : classSymbol?.InstanceConstructors.FirstOrDefault(c => c.IsImplicitlyDeclared && c.Parameters.Length == 0);
         if (targetCtor == null)
         {
-            throw new ToolTargetIneligibleException($"could not resolve the constructor symbol of '{className}' to locate its call sites.");
+            throw new TargetIneligibleException($"could not resolve the constructor symbol of '{className}' to locate its call sites.");
         }
 
         var sites = await ConstructorCallSiteFinder.FindAsync(solution, targetCtor, cancellationToken);
@@ -276,7 +276,7 @@ public class SignatureEditEngine
         {
             const int maxShown = 20;
             var realKeys = sites.Select(s => $"{s.FilePath}:{s.Line}").Distinct().ToList();
-            throw new ToolInvalidArgumentException($"{unmatchedKeys.Count} callSiteFixups key(s) match no call site of '{className}' constructor: {string.Join(", ", unmatchedKeys.Take(maxShown))}. "
+            throw new InvalidArgumentException($"{unmatchedKeys.Count} callSiteFixups key(s) match no call site of '{className}' constructor: {string.Join(", ", unmatchedKeys.Take(maxShown))}. "
                 + (realKeys.Count == 0
                     ? "No call sites were found. "
                     : $"The call sites found are: {string.Join(", ", realKeys.Take(maxShown))}{(realKeys.Count > maxShown ? $" (+{realKeys.Count - maxShown} more)" : string.Empty)}. ")
@@ -351,7 +351,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         BaseTypeDeclarationSyntax? classNode;
@@ -491,7 +491,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
         }
 
         BaseTypeDeclarationSyntax? classNode;
@@ -505,7 +505,7 @@ public class SignatureEditEngine
         {
             // The factory carries the candidates or the outline option; the search scope (declaration kinds and the snippet filter) is appended as a fact.
             var classMiss = MemberRefactoringNotFound.Class(className, root, filePath.ToString());
-            throw new ToolNotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className) { Facts = classMiss.Facts };
+            throw new NotFoundException(classMiss.Message + " Searched class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter.", MissingTargetKinds.Class, className) { Facts = classMiss.Facts };
         }
 
         var instanceConstructors = classDecl.Members.OfType<ConstructorDeclarationSyntax>()
@@ -572,7 +572,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
         }
 
         MemberDeclarationSyntax? memberNode;
@@ -584,7 +584,7 @@ public class SignatureEditEngine
         if (memberNode is not MethodDeclarationSyntax methodDecl)
         {
             var methodMiss = MemberRefactoringNotFound.Method(methodName, root, filePath.ToString());
-            throw new ToolNotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName) { Facts = methodMiss.Facts };
+            throw new NotFoundException($"{methodMiss.Message} Searched: method declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. {ToolCallHint.Call("Search", ("mode", "text"), ("query", methodName))} finds the name as text.", MissingTargetKinds.Method, methodName) { Facts = methodMiss.Facts };
         }
 
         return methodDecl.ParameterList.Parameters.Select(p => new MethodParameterInfo(p.Identifier.Text, p.Type?.ToString() ?? "", p.Default?.Value.ToString())).ToList();
@@ -609,7 +609,7 @@ public class SignatureEditEngine
     {
         if (nullDefault && defaultValue != null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: nullDefault and defaultValue are mutually exclusive - pass only one.");
+            throw new InvalidArgumentException("Cannot edit: nullDefault and defaultValue are mutually exclusive - pass only one.");
         }
 
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
@@ -620,7 +620,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         MemberDeclarationSyntax? memberNode;
@@ -636,7 +636,7 @@ public class SignatureEditEngine
 
         if (methodDecl.ParameterList.Parameters.Any(p => p.Identifier.Text == paramName))
         {
-            throw new ToolTargetIneligibleException($"Cannot edit: '{methodName}' already has a parameter named '{paramName}'. Choose a different paramName, or call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its current parameters.");
+            throw new TargetIneligibleException($"Cannot edit: '{methodName}' already has a parameter named '{paramName}'. Choose a different paramName, or call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its current parameters.");
         }
 
         var newParam = SyntaxFactory.Parameter(SyntaxFactory.Identifier(paramName)).WithType(SyntaxFactory.ParseTypeName(paramType).WithTrailingTrivia(SyntaxFactory.Space));
@@ -682,7 +682,7 @@ public class SignatureEditEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || sourceText == null || semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
         }
 
         MemberDeclarationSyntax? memberNode;
@@ -699,13 +699,13 @@ public class SignatureEditEngine
         var parameters = methodDecl.ParameterList.Parameters;
         if (parameters.Count == 0)
         {
-            throw new ToolNotFoundException($"Cannot edit: '{methodName}' has no parameters.", MissingTargetKinds.Parameter, paramName);
+            throw new NotFoundException($"Cannot edit: '{methodName}' has no parameters.", MissingTargetKinds.Parameter, paramName);
         }
 
         var lastParam = parameters[^1];
         if (lastParam.Identifier.Text != paramName)
         {
-            throw new ToolTargetIneligibleException($"Cannot remove '{paramName}': MethodSignature(remove) only supports the last parameter (currently '{lastParam.Identifier.Text}') - removing an earlier parameter would require reordering every call site's remaining positional arguments, which cannot always be done safely."); // hint-ok: prose naming the MethodSignature(remove) capability, not a call to make
+            throw new TargetIneligibleException($"Cannot remove '{paramName}': MethodSignature(remove) only supports the last parameter (currently '{lastParam.Identifier.Text}') - removing an earlier parameter would require reordering every call site's remaining positional arguments, which cannot always be done safely."); // hint-ok: prose naming the MethodSignature(remove) capability, not a call to make
         }
 
         var targetParamCount = parameters.Count;
@@ -757,13 +757,13 @@ public class SignatureEditEngine
                     var invocation = token.Parent?.AncestorsAndSelf().OfType<InvocationExpressionSyntax>().FirstInOrderOrDefault(i => i.Expression.Span.Contains(span));
                     if (invocation == null)
                     {
-                        throw new ToolTargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} is not a simple invocation expression (e.g. method group or delegate conversion) - cannot safely update it.");
+                        throw new TargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} is not a simple invocation expression (e.g. method group or delegate conversion) - cannot safely update it.");
                     }
 
                     var args = invocation.ArgumentList.Arguments;
                     if (args.Any(a => a.NameColon != null))
                     {
-                        throw new ToolTargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} uses named arguments - cannot safely update it.");
+                        throw new TargetIneligibleException($"Cannot remove '{paramName}': call site at {refDoc.FilePath}:{refLineNumber} uses named arguments - cannot safely update it.");
                     }
 
                     if (args.Count != targetParamCount)
@@ -818,7 +818,7 @@ public class SignatureEditEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -878,7 +878,7 @@ public class SignatureEditEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root or semantic model not found.");
         }
 
         var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, methodName, cancellationToken)
@@ -893,7 +893,7 @@ public class SignatureEditEngine
         var parameters = method.ParameterList.Parameters;
         if (parameters.Count == 0)
         {
-            throw new ToolTargetIneligibleException("Method '" + methodName + "' has no parameters, so there is nothing to make a params array.");
+            throw new TargetIneligibleException("Method '" + methodName + "' has no parameters, so there is nothing to make a params array.");
         }
 
         var lastParam = parameters[^1];
@@ -901,20 +901,20 @@ public class SignatureEditEngine
         {
             if (!parameters.Any(p => p.Identifier.Text == paramName))
             {
-                throw new ToolNotFoundException($"Cannot edit: '{methodName}' has no parameter '{paramName}'.", MissingTargetKinds.Parameter, paramName);
+                throw new NotFoundException($"Cannot edit: '{methodName}' has no parameter '{paramName}'.", MissingTargetKinds.Parameter, paramName);
             }
 
-            throw new ToolTargetIneligibleException($"Cannot change params on '{paramName}': only the last parameter (currently '{lastParam.Identifier.Text}') can carry it. Options: reorder the parameters first, or target the last one.");
+            throw new TargetIneligibleException($"Cannot change params on '{paramName}': only the last parameter (currently '{lastParam.Identifier.Text}') can carry it. Options: reorder the parameters first, or target the last one.");
         }
 
         if (semanticModel.GetDeclaredSymbol(method, cancellationToken) is not IMethodSymbol symbol)
         {
-            throw new ToolTargetIneligibleException($"Cannot edit: '{methodName}' has no method symbol.");
+            throw new TargetIneligibleException($"Cannot edit: '{methodName}' has no method symbol.");
         }
 
         if (symbol.IsOverride)
         {
-            throw new ToolTargetIneligibleException($"Cannot change params on '{methodName}': it is an override, and params comes from the base declaration. Options: target the base method.");
+            throw new TargetIneligibleException($"Cannot change params on '{methodName}': it is an override, and params comes from the base declaration. Options: target the base method.");
         }
 
         var hasParams = lastParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ParamsKeyword));
@@ -938,13 +938,13 @@ public class SignatureEditEngine
         {
             if (lastParam.Default != null || lastParam.Modifiers.Any(m => m.IsKind(SyntaxKind.RefKeyword) || m.IsKind(SyntaxKind.OutKeyword) || m.IsKind(SyntaxKind.InKeyword) || m.IsKind(SyntaxKind.ThisKeyword)))
             {
-                throw new ToolTargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': params cannot be combined with ref, out, in, this or a default value.");
+                throw new TargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': params cannot be combined with ref, out, in, this or a default value.");
             }
 
             var languageVersion = ((CSharpParseOptions)root.SyntaxTree.Options).LanguageVersion;
             if (!IsParamsEligibleType(symbol.Parameters[^1].Type, languageVersion))
             {
-                throw new ToolTargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': type '{lastParam.Type}' is not a one-dimensional array{(languageVersion >= LanguageVersion.CSharp13 ? " or a supported collection type" : "")}.");
+                throw new TargetIneligibleException($"Cannot add params to '{lastParam.Identifier.Text}': type '{lastParam.Type}' is not a one-dimensional array{(languageVersion >= LanguageVersion.CSharp13 ? " or a supported collection type" : "")}.");
             }
         }
         else
@@ -1066,7 +1066,7 @@ public class SignatureEditEngine
         if (sites.Count > 0)
         {
             var more = sites.Count > 5 ? $" and {sites.Count - 5} more" : string.Empty;
-            throw new ToolTargetIneligibleException($"Cannot remove params from '{symbol.Name}': {sites.Count} call site(s) pass the arguments expanded: {string.Join(", ", sites.Take(5))}{more}. Options: pass an explicit array or collection at those sites first, or keep params.");
+            throw new TargetIneligibleException($"Cannot remove params from '{symbol.Name}': {sites.Count} call site(s) pass the arguments expanded: {string.Join(", ", sites.Take(5))}{more}. Options: pass an explicit array or collection at those sites first, or keep params.");
         }
     }
 
@@ -1135,7 +1135,7 @@ public class SignatureEditEngine
     /// The not-found error for a container or signature entry that matches none of the declarations named methodName: names the declared signatures,
     /// gives the next call and attaches the declarations as candidates. Nothing is changed.
     /// </summary>
-    private static async Task<ToolNotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
+    private static async Task<NotFoundException> BuildSignatureNarrowingMissAsync(Document document, string methodName, FilePathWrapper filePath, string? containerName, string? signatureEntry, IReadOnlyList<BaseMethodDeclarationSyntax> unfilteredMatches, CompilationUnitSyntax root, CancellationToken cancellationToken)
     {
         var target = $"'{methodName}'"
             + (string.IsNullOrWhiteSpace(containerName) ? string.Empty : $" in '{containerName}'")
@@ -1162,7 +1162,7 @@ public class SignatureEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         var described = unfilteredMatches.Select(m => SyntaxTargetResolver.DescribeNode(m, methodName, sourceText)).ToList();
         var candidates = SyntaxTargetResolver.BuildDeclarationCandidates(described, sourceText, filePath.ToString());
-        return new ToolNotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", MissingTargetKinds.Method, methodName, candidates: candidates);
+        return new NotFoundException($"No declaration matches {target} in '{filePath}'. Declared signatures: {declared}.{primaryNote} Nothing was changed. Next: {next}", MissingTargetKinds.Method, methodName, candidates: candidates);
     }
 
     /// <summary>
@@ -1286,7 +1286,7 @@ public class SignatureEditEngine
         var primaryType = ChangeSignaturePrimaryConstructor.FindTypeWithPrimaryConstructor(root, methodName, containerName, await document.GetTextAsync(cancellationToken), contextSnippet);
         if (primaryType != null && signatureEntry is not null)
         {
-            throw new ToolNotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Type '{methodName}' is a primary constructor with parameters {primaryType.ParameterList?.ToString() ?? "()"}. Parameter types in methodName select only declared methods and constructors. Nothing was changed. The same call with methodName '{methodName}' (no parameter types) edits the primary constructor. Next: {ToolCallHint.Call("ChangeSignature", ("filePath", filePath.ToString()), ("methodName", methodName))}", MissingTargetKinds.Method, methodName);
         }
 
         return (null, primaryType);
@@ -1361,12 +1361,12 @@ public class SignatureEditEngine
         if (originalParams.Count == 0)
         {
             // Thrown, not returned: a deliberate refusal of this target maps to TargetIneligible (nothing has been planned or written yet).
-            throw new ToolTargetIneligibleException($"'{methodName}' declares no parameters, and ChangeSignature cannot add a parameter to a parameterless method. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
+            throw new TargetIneligibleException($"'{methodName}' declares no parameters, and ChangeSignature cannot add a parameter to a parameterless method. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
 
         if (parameters.Count == 0)
         {
-            throw new ToolTargetIneligibleException("The parameters list is empty, and ChangeSignature does not remove every parameter in one call. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
+            throw new TargetIneligibleException("The parameters list is empty, and ChangeSignature does not remove every parameter in one call. Nothing was changed. Edit the declaration and its call sites directly."); // hint-ok: names the tool in prose, not a call to make
         }
 
         // Validate: every ExistingParameterSpec.OriginalIndex must be in range and referenced at most once.
@@ -1410,7 +1410,7 @@ public class SignatureEditEngine
             var declarationModel = modelByPath[(FilePathWrapper)declaration.Document.FilePath!];
             if (ChangeSignatureHierarchy.RemovedParameterUseRefusal(declaration, declarationModel, changedDeclarations, existingIndexes, methodName, cancellationToken) is { } removedParameterStillUsed)
             {
-                throw new ToolTargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
+                throw new TargetIneligibleException(ChangeSignatureRenamedBase.Restore(removedParameterStillUsed, renamedBase));
             }
         }
 
@@ -1913,9 +1913,9 @@ public class SignatureEditEngine
         {
             await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, plannedCallSiteLines, skippedCallSites, cancellationToken);
         }
-        catch (ToolInvalidArgumentException ex) when (renamedBase is not null)
+        catch (InvalidArgumentException ex) when (renamedBase is not null)
         {
-            throw new ToolInvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase));
+            throw new InvalidArgumentException(ChangeSignatureRenamedBase.Restore(ex.Message, renamedBase));
         }
 
         // A call as it was before this change can still carry a placeholder in an argument the change drops.
@@ -2393,7 +2393,7 @@ public class SignatureEditEngine
             var fix = check.Status == CallBindingCheckStatus.Discrepancies
                 ? " Fix for this change: pick a parameter list that does not make those calls applicable to another overload, rename or remove the competing overload first, or update those calls by hand before changing the signature."
                 : string.Empty;
-            throw new ToolInvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath)) + fix);
+            throw new InvalidArgumentException(CallBindingCheck.FormatRefusal(check, $"change the signature of '{methodName}'", solutionRoot: Path.GetDirectoryName(solution.FilePath)) + fix);
         }
     }
 

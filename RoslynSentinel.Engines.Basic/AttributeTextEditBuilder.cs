@@ -89,7 +89,7 @@ public static class AttributeTextEditBuilder
     /// Builds the insertion of <paramref name="newList"/> as a new attribute list on <paramref name="target"/>, after any
     /// existing attribute lists and after any doc comment. When the declaration keyword starts its own line the new
     /// list gets its own line at the same indentation; otherwise it is inserted inline in front of the keyword.
-    /// Throws <see cref="ToolInvalidArgumentException"/> when the attribute text contains comments.
+    /// Throws <see cref="InvalidArgumentException"/> when the attribute text contains comments.
     /// </summary>
     public static TextEdit BuildAddEdit(int editIndex, SyntaxNode target, AttributeListSyntax newList, SourceText text, string eol)
     {
@@ -140,7 +140,7 @@ public static class AttributeTextEditBuilder
     /// <summary>
     /// Builds the in-place replacement of one attribute (the text between its brackets/commas only), using the
     /// document's line ending <paramref name="eol"/> (detect it once per document, not per edit). Throws
-    /// <see cref="ToolInvalidArgumentException"/> when the new attribute text contains comments. When
+    /// <see cref="InvalidArgumentException"/> when the new attribute text contains comments. When
     /// <paramref name="newAttribute"/> still sits in the list it was parsed from, the whole list is checked, because a
     /// comment on the list's brackets or on a sibling attribute is not part of the attribute node and would otherwise
     /// be dropped silently.
@@ -251,7 +251,7 @@ public static class AttributeTextEditBuilder
     /// so there is no Document to run the annotation formatter on.
     /// <para>
     /// Any trivia other than whitespace and end-of-line (comments, documentation comments, directives, disabled text,
-    /// skipped tokens), on the boundary tokens or inside, is rejected with a <see cref="ToolInvalidArgumentException"/>
+    /// skipped tokens), on the boundary tokens or inside, is rejected with a <see cref="InvalidArgumentException"/>
     /// instead of being dropped silently. A bad <paramref name="eol"/> is checked first and surfaces as the programming
     /// error it is (<see cref="ArgumentException"/> with parameter <c>eol</c>).
     /// </para>
@@ -272,7 +272,7 @@ public static class AttributeTextEditBuilder
         var allTrivia = node.DescendantTrivia(descendIntoTrivia: false).ToList();
         if (allTrivia.Any(t => !t.IsKind(SyntaxKind.WhitespaceTrivia) && !t.IsKind(SyntaxKind.EndOfLineTrivia)))
         {
-            throw new ToolInvalidArgumentException(CommentsNotAllowedMessage);
+            throw new InvalidArgumentException(CommentsNotAllowedMessage);
         }
 
         var detached = node.WithoutTrivia();

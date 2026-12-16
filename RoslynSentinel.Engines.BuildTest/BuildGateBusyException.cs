@@ -6,7 +6,7 @@ namespace RoslynSentinel.Engines.BuildTest;
 /// <summary>Thrown by <see cref="BuildGate.AcquireAsync"/> when the bounded wait elapsed while another
 /// build or test run held the gate. The message names the in-flight operation and its start time (UTC).
 /// Maps to <see cref="FailureCode.BuildGateBusy"/>.</summary>
-public sealed class BuildGateBusyException : ToolException
+public sealed class BuildGateBusyException : SentinelException
 {
     public override string ErrorCode => FailureCode.BuildGateBusy;
 

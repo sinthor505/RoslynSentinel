@@ -85,7 +85,7 @@ public static class MemberEditEffectFacts
             };
             return symbol is null ? fallback : (EditEffectNames.Display(symbol), symbol.GetDocumentationCommentId(), simple);
         }
-        catch (Exception ex) when (ex is ToolException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is SentinelException or InvalidOperationException or ArgumentException)
         {
             return fallback;
         }

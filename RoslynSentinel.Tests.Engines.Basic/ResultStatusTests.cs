@@ -165,7 +165,7 @@ public class ResultStatusTests
     [Test]
     public void ToResultError_ToolPrecondition_MapsToPreconditionNotMetWithoutMissingTargetKind()
     {
-        ResultError error = ToolErrorMapper.ToResultError(new ToolPreconditionException("no solution path"), null!, "Op");
+        ResultError error = ToolErrorMapper.ToResultError(new PreconditionNotMetException("no solution path"), null!, "Op");
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(ResultStatusExtensions.FromErrorCode(error.ErrorCode), Is.EqualTo(ResultStatus.NotApplicable));
@@ -175,7 +175,7 @@ public class ResultStatusTests
     [Test]
     public void ToResultError_ToolNotFoundAndPlainException_KeepTheirExistingCodes()
     {
-        ResultError notFound = ToolErrorMapper.ToResultError(new ToolNotFoundException("missing"), null!, "Op");
+        ResultError notFound = ToolErrorMapper.ToResultError(new NotFoundException("missing"), null!, "Op");
         ResultError plain = ToolErrorMapper.ToResultError(new InvalidOperationException("boom"), null!, "Op");
 
         Assert.That(notFound.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -191,7 +191,7 @@ public class ResultStatusTests
             new AmbiguousCandidate("B.cs", 7, "Method", "void Run()", "B", "public void Run()", "// b", true),
         };
 
-        ResultError error = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("two matches", candidates), null!, "Op");
+        ResultError error = ToolErrorMapper.ToResultError(new AmbiguousTargetException("two matches", candidates), null!, "Op");
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(error.Message, Is.EqualTo("Op failed: two matches"));
@@ -209,8 +209,8 @@ public class ResultStatusTests
     [Test]
     public void ToResultError_AmbiguousWithoutCandidates_LeavesStructuredDetailNull()
     {
-        ResultError noList = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("no list"), null!, "Op");
-        ResultError emptyList = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("empty", Array.Empty<AmbiguousCandidate>()), null!, "Op");
+        ResultError noList = ToolErrorMapper.ToResultError(new AmbiguousTargetException("no list"), null!, "Op");
+        ResultError emptyList = ToolErrorMapper.ToResultError(new AmbiguousTargetException("empty", Array.Empty<AmbiguousCandidate>()), null!, "Op");
 
         Assert.That(noList.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(noList.StructuredDetail, Is.Null);
@@ -1195,7 +1195,7 @@ public class ResultStatusTests
     public void ToolTimedOutException_MapsToTimedOutCode_AndTimedOutCategory()
     {
         const string message = "operation exceeded its time limit";
-        var ex = new ToolTimedOutException(message);
+        var ex = new TimedOutException(message);
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TimedOut));
         Assert.That(ex.Category, Is.EqualTo(ResultStatus.TimedOut));

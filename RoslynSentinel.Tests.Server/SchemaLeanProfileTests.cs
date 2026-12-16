@@ -399,7 +399,7 @@ public class SchemaLeanProfileTests
     [Test]
     public void AmbiguousSnippetError_NamesLineBeforeAndLineAfter()
     {
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(
+        var ex = Assert.Throws<AmbiguousTargetException>(
             () => SnippetLookup.ResolveOrThrow(SourceText.From("int x = 1; int y = 1;"), "int"));
 
         Assert.That(ex!.Message, Does.Contain("lineBefore"));

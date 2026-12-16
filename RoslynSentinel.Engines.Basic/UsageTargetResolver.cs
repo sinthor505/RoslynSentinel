@@ -94,7 +94,7 @@ internal class UsageTargetResolver
     /// <summary>
     /// The symbols declared by the declaration that spans declarationSpan in the committed snapshot, for a caller that has
     /// already resolved the declaration: nothing is looked up by name. A field or event field declares one symbol per
-    /// declarator; a positional record parameter declares its property. Throws ToolNotFoundException when any of them
+    /// declarator; a positional record parameter declares its property. Throws NotFoundException when any of them
     /// cannot be obtained, so the lookup never reads as zero usages.
     /// </summary>
     public async Task<(Solution Solution, IReadOnlyList<ISymbol> Symbols)> ResolveDeclaredSymbolsAsync(
@@ -122,7 +122,7 @@ internal class UsageTargetResolver
 
         if (symbols.Count == 0 || symbols.Any(s => s is null))
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 $"could not obtain the symbol of the declaration in '{filePath}'. The usage lookup never ran, so this is not a zero-references result.",
                 MissingTargetKinds.Symbol, missingTargetName: filePath.ToString());
         }
@@ -157,7 +157,7 @@ internal class UsageTargetResolver
         {
             // Original path: resolve from the declaring file.
             // Shared document lookup: case-insensitive exact path, then a unique bare name. A miss throws
-            // ToolNotFoundException / ToolAmbiguousMatchException naming the closest real paths or the
+            // NotFoundException / AmbiguousTargetException naming the closest real paths or the
             // candidates (it used to surface as a bare InvalidOperationException -> errorCode: Exception).
             var document = (await ((IWorkspaceReader)_workspaceManager).GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
                 .GetDocumentOrThrow();
@@ -190,7 +190,7 @@ internal class UsageTargetResolver
                 if (declCandidates.Count == 0 && unfilteredDeclCandidates.Count > 0)
                 {
                     var declaringTypes = string.Join(", ", unfilteredDeclCandidates.Select(c => c.ContainingTypeName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         $"'{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
                         "The lookup never ran, so this is not a zero-references result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
                         candidates: SyntaxTargetResolver.BuildDeclarationCandidates(unfilteredDeclCandidates, declsSourceText, document.FilePath ?? filePath));
@@ -207,17 +207,17 @@ internal class UsageTargetResolver
                 {
                     symbol = await FindAtSnippetAsync(query, document, cancellationToken);
                 }
-                catch (ToolNotFoundException ex) when (ex.Snippet is not null)
+                catch (NotFoundException ex) when (ex.Snippet is not null)
                 {
                     // The snippet locator throws (rather than returning null) when the snippet matches nothing;
                     // keep its detail and append the ready-to-run next call for the declaring file.
-                    throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
+                    throw new NotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "callers", document.FilePath ?? filePath, decls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
                 }
 
                 if (symbol == null)
                 {
                     var positionalParameters = SyntaxTargetResolver.FindPositionalRecordParameters(root, n => n == symbolName);
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         $"contextSnippet did not resolve to a symbol in '{filePath}'" +
                         (string.IsNullOrWhiteSpace(containingType) ? ". " : $" declared by '{containingType}'. ") +
                         $"This is NOT a confirmed zero-references result for '{symbolName}' - the lookup " +
@@ -237,7 +237,7 @@ internal class UsageTargetResolver
                 if (symbol == null)
                 {
                     var detail = MemberRefactoringNotFound.DeclarationDetail("symbol", symbolName, nameof(symbolName), MemberRefactoringNotFound.MemberNames(root), filePath);
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         detail.Message +
                         " The lookup never ran, so this is not a zero-references result. Omitting filePath resolves symbolName by name across the solution.", MissingTargetKinds.Symbol, missingTargetName: symbolName) { Facts = detail.Facts };
                 }
@@ -284,7 +284,7 @@ internal class UsageTargetResolver
                 {
                     // The snippet was supplied specifically to disambiguate -> a miss must not
                     // silently fall through to "pick one anyway".
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         $"contextSnippet did not resolve to a symbol for symbolName " +
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
                         "across the solution. This is NOT a confirmed zero-references result - the lookup " +
@@ -329,7 +329,7 @@ internal class UsageTargetResolver
         {
             // Original path: resolve from the declaring file.
             // Shared document lookup: case-insensitive exact path, then a unique bare name. A miss throws
-            // ToolNotFoundException / ToolAmbiguousMatchException naming the closest real paths or the
+            // NotFoundException / AmbiguousTargetException naming the closest real paths or the
             // candidates, like FindCallersAsync (this used to fall through to the by-type-name fallback
             // below and could silently answer for a different symbol than the file named).
             var document = (await ((IWorkspaceReader)_workspaceManager).GetDocumentAsync(_workspaceManager.ResolveFromWire(filePath), ReadSource.Committed, cancellationToken))
@@ -348,7 +348,7 @@ internal class UsageTargetResolver
                     {
                         symbol = await FindAtSnippetAsync(query, document, cancellationToken);
                     }
-                    catch (ToolNotFoundException ex) when (ex.Snippet is not null)
+                    catch (NotFoundException ex) when (ex.Snippet is not null)
                     {
                         // The snippet locator throws (rather than returning null) when the snippet matches nothing;
                         // keep its detail and append the ready-to-run next call for the declaring file.
@@ -357,7 +357,7 @@ internal class UsageTargetResolver
                             .Select(c => c.Node)
                             .OfType<MemberDeclarationSyntax>()
                             .ToList();
-                        throw new ToolNotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "implementations", document.FilePath ?? filePath, snippetDecls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
+                        throw new NotFoundException(ex.Message + BuildFindReferencesNextCallForFile(symbolName, "implementations", document.FilePath ?? filePath, snippetDecls, _isCallable), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates) { Facts = ex.Facts };
                     }
                     if (symbol == null)
                     {
@@ -401,7 +401,7 @@ internal class UsageTargetResolver
                         if (declCandidates.Count == 0 && unfilteredDeclCandidates.Count > 0)
                         {
                             var declaringTypes = string.Join(", ", unfilteredDeclCandidates.Select(c => c.ContainingTypeName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct());
-                            throw new ToolNotFoundException(
+                            throw new NotFoundException(
                                 $"FindImplementations: '{symbolName}' is declared in {declaringTypes} in '{filePath}', not in '{containingType}'. " +
                                 "The lookup never ran, so this is not a zero-implementations result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
                                 candidates: SyntaxTargetResolver.BuildDeclarationCandidates(unfilteredDeclCandidates, declsText, document.FilePath ?? filePath));
@@ -413,7 +413,7 @@ internal class UsageTargetResolver
                         .ToList();
 
                     // Several distinct symbols are thrown directly (no try/catch wraps this block), so the
-                    // caller gets ToolAmbiguousMatchException rather than a scopedResolutionFailure NotFound.
+                    // caller gets AmbiguousTargetException rather than a scopedResolutionFailure NotFound.
                     (symbol, selection) = SelectInFile(query, solution, model, declCandidates, decls, declsText, document.FilePath ?? string.Empty, cancellationToken);
 
                     if (symbol == null)
@@ -468,7 +468,7 @@ internal class UsageTargetResolver
                 {
                     // The snippet was supplied specifically to disambiguate -> a miss must not
                     // silently fall through to "pick one anyway".
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         $"FindImplementations: contextSnippet did not resolve to a symbol for symbolName " +
                         $"'{symbolName}' in any of the {memberMatches.Count} candidate location(s) found " +
                         "across the solution. This is NOT a confirmed zero-implementations result - the " +
@@ -969,7 +969,7 @@ internal class UsageTargetResolver
                 .Select(d => d.Node)
                 .ToList();
             var ambiguousCandidates = declCandidates.Where(c => competingNodes.Any(n => ReferenceEquals(n, c.Node))).ToList();
-            throw new ToolAmbiguousMatchException(SyntaxTargetResolver.BuildHintForCandidates(ambiguousCandidates, [], "ambiguous"), SyntaxTargetResolver.BuildDeclarationCandidates(ambiguousCandidates, sourceText, documentPath));
+            throw new AmbiguousTargetException(SyntaxTargetResolver.BuildHintForCandidates(ambiguousCandidates, [], "ambiguous"), SyntaxTargetResolver.BuildDeclarationCandidates(ambiguousCandidates, sourceText, documentPath));
         }
 
         return (target?.Symbol, selection);
@@ -1028,7 +1028,7 @@ internal class UsageTargetResolver
         var primaryConstructorFact = hasPrimaryConstructor && (query.SignatureEntry != null || query.SymbolKind == SymbolKindFilter.method)
             ? " A primary constructor cannot be selected by signature or symbolKind; the name alone resolves to the type."
             : string.Empty;
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             (implementationsSearch ? "FindImplementations: " : string.Empty) +
             $"no declaration of '{query.SymbolName}' found {scope} has {string.Join(" and ", criteria)}." + primaryConstructorFact +
             $" The lookup never ran, so this is not a zero-{(implementationsSearch ? "implementations" : "references")} result. Each candidate's call selects it.",
@@ -1066,13 +1066,13 @@ internal class UsageTargetResolver
         var declaringTypes = string.Join(", ", matches
             .Select(c => c.Symbol.ContainingType?.Name ?? (c.Symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : "the global namespace"))
             .Distinct());
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             $"{messagePrefix}symbolName '{symbolName}' is declared in {declaringTypes} (by-name lookup, no filePath), not in '{containingType}'. " +
             $"The lookup never ran, so this is not a zero-{resultNoun} result.", MissingTargetKinds.Symbol, missingTargetName: symbolName,
             candidates: BuildAmbiguousCandidates(matches));
     }
 
-    private static ToolAmbiguousMatchException AmbiguousByName(
+    private static AmbiguousTargetException AmbiguousByName(
         string symbolName, List<SemanticSymbolCandidate> competing, List<SemanticSymbolCandidate> notCounted)
     {
         var typeCount = competing.Count(c => c.Symbol is INamedTypeSymbol);
@@ -1088,7 +1088,7 @@ internal class UsageTargetResolver
                 "the lookup ran. " + DescribeCandidateLocations(competing, notCounted) +
                 "Supply contextSnippet (a verbatim substring near the intended declaration) or " +
                 "filePath to pin resolution to the one you mean.";
-        return new ToolAmbiguousMatchException(message, BuildAmbiguousCandidates(competing, notCounted));
+        return new AmbiguousTargetException(message, BuildAmbiguousCandidates(competing, notCounted));
     }
 
     // The snippet lookup, except that a snippet matching several declarations is narrowed by the signature and symbolKind
@@ -1099,7 +1099,7 @@ internal class UsageTargetResolver
         {
             return await SnippetSymbolLocator.FindSymbolAtSnippetAsync(document, query.ContextSnippet!, query.SymbolName, query.LineBefore, query.LineAfter, cancellationToken, query.ContainingType);
         }
-        catch (ToolAmbiguousMatchException) when (query.SignatureEntry != null || query.SymbolKind != SymbolKindFilter.any)
+        catch (AmbiguousTargetException) when (query.SignatureEntry != null || query.SymbolKind != SymbolKindFilter.any)
         {
             var root = await document.GetSyntaxRootAsync(cancellationToken);
             var model = await document.GetSemanticModelAsync(cancellationToken);
@@ -1138,7 +1138,7 @@ internal class UsageTargetResolver
         UsageTargetQuery query, Solution solution, IReadOnlyList<SemanticSymbolCandidate> memberMatches, CancellationToken cancellationToken)
     {
         var resolved = new List<SemanticSymbolCandidate>();
-        ToolAmbiguousMatchException? firstAmbiguous = null;
+        AmbiguousTargetException? firstAmbiguous = null;
         foreach (var path in memberMatches.Select(c => c.FilePath).OfType<string>().Distinct())
         {
             var document = DocumentLookup.FindDocumentOrNull(solution, path);
@@ -1155,14 +1155,14 @@ internal class UsageTargetResolver
                     resolved.Add(CandidateOf(found));
                 }
             }
-            catch (ToolAmbiguousMatchException ambiguous)
+            catch (AmbiguousTargetException ambiguous)
             {
                 // Keep the first ambiguity: if no document resolves, surface it instead of a misleading NotFound.
                 firstAmbiguous ??= ambiguous;
             }
-            catch (ToolNotFoundException)
+            catch (NotFoundException)
             {
-                // snippet not found in this document -> continue (other ToolException kinds propagate)
+                // snippet not found in this document -> continue (other SentinelException kinds propagate)
             }
         }
 
@@ -1180,7 +1180,7 @@ internal class UsageTargetResolver
         if (firstAmbiguous != null)
         {
             var distinct = resolved.DistinctBy(c => DeclarationKey(c.Symbol)).ToList();
-            throw new ToolAmbiguousMatchException(
+            throw new AmbiguousTargetException(
                 $"symbolName '{query.SymbolName}' is ambiguous - the contextSnippet resolves in one file and matches several declarations in another. " +
                 "This is NOT a confirmed result for any single symbol - resolution stopped before the lookup ran. " +
                 DescribeCandidateLocations(distinct) + "Supply filePath to pin resolution to the one you mean.",
@@ -1189,7 +1189,7 @@ internal class UsageTargetResolver
 
         if (competing.Count > 1)
         {
-            throw new ToolAmbiguousMatchException(
+            throw new AmbiguousTargetException(
                 $"symbolName '{query.SymbolName}' is ambiguous - the contextSnippet resolves to {competing.Count} different symbols. " +
                 "This is NOT a confirmed result for any single symbol - resolution stopped before the lookup ran. " +
                 DescribeCandidateLocations(competing, notCounted) + "Supply filePath or containerName to pin resolution to the one you mean.",

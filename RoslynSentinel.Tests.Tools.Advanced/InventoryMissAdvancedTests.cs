@@ -86,7 +86,7 @@ public sealed class InventoryMissAdvancedTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var engine = Support.Basic.TestEngines.InventoryEngine(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.GetCodeInventoryAsync2(workspace.PathOf("Calcs.cs")));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.GetCodeInventoryAsync2(workspace.PathOf("Calcs.cs")));
 
         Assert.That(ex!.Message, Does.Contain("Did you mean one of these?"));
         Assert.That(ex.Message, Does.Contain("Calc.cs"));

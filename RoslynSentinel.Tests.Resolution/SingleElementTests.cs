@@ -30,7 +30,7 @@ public sealed class SingleElementTests
     public void TwoElements_ThrowsAmbiguousMatch()
     {
         // Exception type only: the wording is not the behaviour under test (message-text ratchet, Q35).
-        Assert.Throws<ToolAmbiguousMatchException>(() => SingleElement.OrAmbiguous(new[] { new object(), new object() }, "Type", "Widget"));
+        Assert.Throws<AmbiguousTargetException>(() => SingleElement.OrAmbiguous(new[] { new object(), new object() }, "Type", "Widget"));
     }
 
     [Test]

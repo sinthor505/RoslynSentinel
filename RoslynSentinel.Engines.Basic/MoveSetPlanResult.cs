@@ -101,7 +101,7 @@ public sealed record MoveSetEdgeAnalysis(IReadOnlyList<NeededProjectEdge> Accept
 public sealed record MoveSetErrorGroup(string FilePath, string? SourcePath, bool OutsideSet, IReadOnlyList<string> Diagnostics);
 
 /// <summary>A move set was refused; carries each refused member in <see cref="Offenders"/>.</summary>
-public sealed class MoveSetRefusedException : ToolException
+public sealed class MoveSetRefusedException : SentinelException
 {
     public MoveSetRefusedException(string message, IReadOnlyList<MoveOffender> offenders) : base(message)
     {

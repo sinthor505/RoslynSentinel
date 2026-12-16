@@ -136,7 +136,7 @@ public class NotFoundEvidenceWiringTests
     {
         SetCaller();
 
-        CallToolResult result = CallToolFailureHandler.ToFailureResult(new ToolNotFoundException("no match"), "ReplaceSnippet");
+        CallToolResult result = CallToolFailureHandler.ToFailureResult(new NotFoundException("no match"), "ReplaceSnippet");
 
         JsonObject body = JsonNode.Parse(TextOf(result))!.AsObject();
         JsonObject item = body["errorData"]!["otherData"]![0]!.AsObject();

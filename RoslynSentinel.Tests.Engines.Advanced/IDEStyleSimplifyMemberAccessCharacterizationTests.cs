@@ -205,7 +205,7 @@ public class IDEStyleSimplifyMemberAccessCharacterizationTests
     public async Task SimplifyMemberAccess_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SimplifyMemberAccessAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.SimplifyMemberAccessAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

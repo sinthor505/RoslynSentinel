@@ -17,7 +17,7 @@ public class ToolErrorMapperFactsTests
     public void ToResultError_CopiesFactsWithoutRendering()
     {
         var fact = new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, "Order.cs", "Total");
-        var exception = new ToolInvalidArgumentException("the method has no block body") { Facts = [fact] };
+        var exception = new InvalidArgumentException("the method has no block body") { Facts = [fact] };
 
         var result = ToolErrorMapper.ToResultError(exception, null!, "ThreadSafety test");
 

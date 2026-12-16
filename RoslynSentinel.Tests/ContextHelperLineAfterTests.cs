@@ -41,7 +41,7 @@ public class ContextHelperLineAfterTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.AdjacentLineMismatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.StartWith("oldContent was found (2 match(es)), but not next to the lineAfter you supplied"));
             Assert.That(ex.Message, Does.Contain("lineAfter removed 2"));
             Assert.That(ex.Message, Does.Contain("with the lineBefore/lineAfter values that select each"));
@@ -64,7 +64,7 @@ public class ContextHelperLineAfterTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.Ambiguous));
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("lines 5-6"));
             Assert.That(ex.Message, Does.Contain("lines 12-13"));
             Assert.That(ex.Message, Does.Contain("return;"));
@@ -103,7 +103,7 @@ public class ContextHelperLineAfterTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Outcome, Is.EqualTo(SnippetMatchOutcome.NoMatch));
-            Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+            Assert.That(ex, Is.InstanceOf<NotFoundException>());
             Assert.That(ex.Message, Does.Contain("Closest window"));
             Assert.That(ex.Message, Does.Contain("starts at line 5"));
             Assert.That(ex.Message, Does.Contain("c = 3;"));
@@ -122,7 +122,7 @@ public class ContextHelperLineAfterTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+            Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
             Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (lines 5-6, in A):"));
             Assert.That(ex.Message, Does.Contain("Candidate 2 of 2 (lines 12-13, in B):"));
         }

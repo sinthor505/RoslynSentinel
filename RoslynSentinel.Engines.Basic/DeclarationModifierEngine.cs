@@ -52,7 +52,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: cannot parse file.");
+            throw new InvalidArgumentException("Cannot edit: cannot parse file.");
         }
 
         BaseTypeDeclarationSyntax? enumNode = null;
@@ -72,7 +72,7 @@ public class DeclarationModifierEngine
         var parsedValues = DelimitedListParser.ParseStringOrJsonArrayToList(values, out var valuesError);
         if (valuesError != null)
         {
-            throw new ToolInvalidArgumentException($"Cannot edit: {valuesError}");
+            throw new InvalidArgumentException($"Cannot edit: {valuesError}");
         }
 
         foreach (var raw in parsedValues!)
@@ -89,7 +89,7 @@ public class DeclarationModifierEngine
             var valueText = token[(eq + 1)..].Trim();
             if (!int.TryParse(valueText, out var explicitValue))
             {
-                throw new ToolInvalidArgumentException($"Cannot edit: '{valueText}' in '{token}' is not a valid integer explicit value.");
+                throw new InvalidArgumentException($"Cannot edit: '{valueText}' in '{token}' is not a valid integer explicit value.");
             }
 
             requested.Add((name, explicitValue));
@@ -97,13 +97,13 @@ public class DeclarationModifierEngine
 
         if (requested.Count == 0)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: values must contain at least one member name.");
+            throw new InvalidArgumentException("Cannot edit: values must contain at least one member name.");
         }
 
         var duplicates = requested.GroupBy(r => r.Name, StringComparer.Ordinal).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
         if (duplicates.Count > 0)
         {
-            throw new ToolInvalidArgumentException($"Cannot edit: duplicate member name(s) in values: {string.Join(", ", duplicates)}.");
+            throw new InvalidArgumentException($"Cannot edit: duplicate member name(s) in values: {string.Join(", ", duplicates)}.");
         }
 
         var existingMembers = enumDecl.Members.ToList();
@@ -154,7 +154,7 @@ public class DeclarationModifierEngine
         var valueCollisions = effectiveValues.GroupBy(v => v.Value).Where(g => g.Count() > 1).Select(g => $"{string.Join(" and ", g.Select(m => m.Name))} both = {g.Key}").ToList();
         if (valueCollisions.Count > 0)
         {
-            throw new ToolInvalidArgumentException($"Cannot edit: this would produce duplicate enum values ({string.Join("; ", valueCollisions)}). " + "Pass an explicit '=N' for the member(s) whose value must change to avoid the collision.");
+            throw new InvalidArgumentException($"Cannot edit: this would produce duplicate enum values ({string.Join("; ", valueCollisions)}). " + "Pass an explicit '=N' for the member(s) whose value must change to avoid the collision.");
         }
 
         var newEnumNode = enumDecl.WithMembers(SyntaxFactory.SeparatedList(newMembers));
@@ -203,7 +203,7 @@ public class DeclarationModifierEngine
         var newName = newToken.Split('=')[0].Trim();
         if (existing.Any(m => m.Name == newName))
         {
-            throw new ToolTargetIneligibleException($"Cannot edit: enum '{enumName}' already has a member named '{newName}'. Use operation 'replace' to change it.");
+            throw new TargetIneligibleException($"Cannot edit: enum '{enumName}' already has a member named '{newName}'. Use operation 'replace' to change it.");
         }
 
         var names = existing.Select(m => m.Signature).ToList();
@@ -212,7 +212,7 @@ public class DeclarationModifierEngine
             var idx = existing.FindIndex(m => m.Name == afterMemberName);
             if (idx < 0)
             {
-                throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, afterMemberName);
+                throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertAfterMemberName", afterMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, afterMemberName);
             }
 
             names.Insert(idx + 1, newToken);
@@ -222,7 +222,7 @@ public class DeclarationModifierEngine
             var idx = existing.FindIndex(m => m.Name == beforeMemberName);
             if (idx < 0)
             {
-                throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, beforeMemberName);
+                throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage("insertBeforeMemberName", beforeMemberName, "enum", enumName, existing.Select(m => m.Name).OfType<string>().ToList(), 0), MissingTargetKinds.EnumMember, beforeMemberName);
             }
 
             names.Insert(idx, newToken);
@@ -252,7 +252,7 @@ public class DeclarationModifierEngine
         var names = existing.Where(m => m.Name != memberName).Select(m => m.Signature).ToList();
         if (names.Count == 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot edit: removing '{memberName}' would leave enum '{enumName}' with no members.");
+            throw new TargetIneligibleException($"Cannot edit: removing '{memberName}' would leave enum '{enumName}' with no members.");
         }
 
         return await ModifyEnumAsync(filePath, enumName, string.Join(",", names), contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -300,7 +300,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var failures = new List<BatchEditFailure>();
@@ -321,7 +321,7 @@ public class DeclarationModifierEngine
                 }
                 resolvedTargets[edit.Index] = target;
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
             }
@@ -329,7 +329,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         // Same-node collision check: two edits resolving to the identical declaration is the node-identity
@@ -350,7 +350,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var replacements = new Dictionary<SyntaxNode, SyntaxNode>();
@@ -386,7 +386,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var replaced = await RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync(document, root, replacements, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
@@ -402,7 +402,7 @@ public class DeclarationModifierEngine
             {
                 unlocated.Add(new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, $"'{filePath}': {replaced.UnlocatedNodes.Count} edit(s) could not be applied because their targets could not be located. Split these edits into separate calls."));
             }
-            throw new ToolBatchEditException(string.Join("\n", unlocated.Select(f => f.Message)), unlocated);
+            throw new BatchEditException(string.Join("\n", unlocated.Select(f => f.Message)), unlocated);
         }
 
         return new DocumentEditResult
@@ -429,7 +429,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var failures = new List<BatchEditFailure>();
@@ -459,7 +459,7 @@ public class DeclarationModifierEngine
                 }
                 resolvedTargets[edit.Index] = targetNode;
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
             }
@@ -467,7 +467,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         // Same-node collision: two edits on the identical declaration. A type and a member inside it are NOT a collision
@@ -488,7 +488,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var eol = _workspaceManager.ResolveEol(filePath.ToString(), sourceText.ToString());
@@ -516,7 +516,7 @@ public class DeclarationModifierEngine
                         appliedIndexes.Add(edit.Index);
                     }
                 }
-                catch (ToolInvalidArgumentException ex)
+                catch (InvalidArgumentException ex)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
                     continue;
@@ -552,7 +552,7 @@ public class DeclarationModifierEngine
                 {
                     textEdits.Add(AttributeTextEditBuilder.BuildReplaceEdit(edit.Index, oldAttr, newAttributes, eol));
                 }
-                catch (ToolInvalidArgumentException ex)
+                catch (InvalidArgumentException ex)
                 {
                     failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TargetName}): {ex.Message}") { Facts = ex.Facts });
                     continue;
@@ -581,14 +581,14 @@ public class DeclarationModifierEngine
         if (failures.Count > 0)
         {
             // Nothing has been written at this point: the batch aborts.
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var updatedText = AttributeTextEditBuilder.TryApply(sourceText, textEdits, out var applyError);
         if (updatedText == null)
         {
             var overlap = new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, applyError ?? "Attribute edits could not be applied.");
-            throw new ToolBatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
+            throw new BatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
         }
 
         return new AttributeRemovalResult(
@@ -612,7 +612,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         MemberDeclarationSyntax? target = null;
@@ -663,7 +663,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         MemberDeclarationSyntax? target = null;
@@ -712,14 +712,14 @@ public class DeclarationModifierEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: invalid member source.");
+            throw new InvalidArgumentException("Cannot edit: invalid member source.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         var attrLists = AttributeTextEditBuilder.ParseAttributeLists(attributeSource);
         if (attrLists.Count == 0)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: invalid attribute source.");
+            throw new InvalidArgumentException("Cannot edit: invalid attribute source.");
         }
 
         // Try member first, then type declaration
@@ -773,7 +773,7 @@ public class DeclarationModifierEngine
         var updatedText = AttributeTextEditBuilder.TryApply(sourceText, addEdits, out var applyError);
         if (updatedText == null)
         {
-            throw new ToolTargetIneligibleException(applyError ?? "Attribute edit could not be applied.");
+            throw new TargetIneligibleException(applyError ?? "Attribute edit could not be applied.");
         }
 
         return new DocumentEditResult
@@ -795,13 +795,13 @@ public class DeclarationModifierEngine
     /// The refusal for a replace whose <c>existingAttribute</c> names several attributes. One row per match with its
     /// file, line and argument text (facts only); the message names the retry.
     /// </summary>
-    private static ToolAmbiguousMatchException BuildAmbiguousAttributeMatch(string filePath, string targetName, string existingAttribute, SourceText text, IReadOnlyList<AttributeSyntax> matches)
+    private static AmbiguousTargetException BuildAmbiguousAttributeMatch(string filePath, string targetName, string existingAttribute, SourceText text, IReadOnlyList<AttributeSyntax> matches)
     {
         var candidates = matches
             .Select(a => new AmbiguousCandidate(filePath, text.Lines.GetLineFromPosition(a.SpanStart).LineNumber + 1, "attribute", a.ToString(), targetName, a.ToString(), null, true))
             .ToList();
         var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
-        return new ToolAmbiguousMatchException(
+        return new AmbiguousTargetException(
             $"Cannot replace attribute '{existingAttribute}' on '{targetName}' in '{filePath}': {matches.Count} attributes match: {described}. "
             + "Next: repeat the call with existingAttribute set to the full text of the one attribute to replace, including its arguments.",
             candidates);
@@ -821,14 +821,14 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: invalid syntax root.");
+            throw new InvalidArgumentException("Cannot edit: invalid syntax root.");
         }
 
         // Parse new attribute: every attribute of every list replaces the matched one (Q6)
         var newAttributes = AttributeTextEditBuilder.ParseAttributeLists(newAttributeSource).SelectMany(l => l.Attributes).ToList();
         if (newAttributes.Count == 0)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: invalid new attribute source.");
+            throw new InvalidArgumentException("Cannot edit: invalid new attribute source.");
         }
 
         // Locate target node (member first, then type)
@@ -889,7 +889,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         MemberDeclarationSyntax? memberTarget = null;
@@ -941,7 +941,7 @@ public class DeclarationModifierEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -988,7 +988,7 @@ public class DeclarationModifierEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -1054,7 +1054,7 @@ public class DeclarationModifierEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var failures = new List<BatchEditFailure>();
@@ -1076,7 +1076,7 @@ public class DeclarationModifierEngine
                 }
                 resolvedTargets[edit.Index] = container;
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ex.ErrorCode, $"batchEdits[{edit.Index}] ({edit.TypeName}): {ex.Message}") { Facts = ex.Facts });
             }
@@ -1084,7 +1084,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var seen = new Dictionary<BaseTypeDeclarationSyntax, int>();
@@ -1103,7 +1103,7 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         // Text-span edits against the ORIGINAL text (same approach as ApplyAttributeBatchAsync). Folding ReplaceNode over
@@ -1139,14 +1139,14 @@ public class DeclarationModifierEngine
 
         if (failures.Count > 0)
         {
-            throw new ToolBatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
+            throw new BatchEditException(string.Join("\n", failures.Select(f => f.Message)), failures);
         }
 
         var updatedText = AttributeTextEditBuilder.TryApply(sourceText, textEdits, out var overlapError);
         if (updatedText is null)
         {
             var overlap = new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, overlapError ?? "Edits change overlapping source text. Split these into separate calls.");
-            throw new ToolBatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
+            throw new BatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
         }
 
         return new DocumentEditResult

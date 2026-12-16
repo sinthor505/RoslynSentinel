@@ -169,12 +169,12 @@ public class RefactoringStructuralService
         => engineCodes.Count == totalErrorCount && engineCodes.Distinct().Count() == 1 ? engineCodes.FirstInOrder() : FailureCode.InvalidArgument;
 
     /// <summary>
-    /// Records one engine rejection: each failed edit of a <see cref="ToolBatchEditException"/> becomes its own message and
+    /// Records one engine rejection: each failed edit of a <see cref="BatchEditException"/> becomes its own message and
     /// its own code (so BatchErrorCode's count check still holds); any other exception becomes one message and one code; their facts are gathered into engineFacts, distinct.
     /// </summary>
-    private static void AddEngineFailures(List<string> perEditErrors, List<string> engineErrorCodes, ToolException ex, List<IEngineHint> engineFacts)
+    private static void AddEngineFailures(List<string> perEditErrors, List<string> engineErrorCodes, SentinelException ex, List<IEngineHint> engineFacts)
     {
-        if (ex is ToolBatchEditException batch && batch.Failures.Count > 0)
+        if (ex is BatchEditException batch && batch.Failures.Count > 0)
         {
             foreach (var failure in batch.Failures)
             {
@@ -328,7 +328,7 @@ public class RefactoringStructuralService
             {
                 updated = await _declarationModifierEngine.ApplyModifierBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
@@ -474,7 +474,7 @@ public class RefactoringStructuralService
             {
                 removal = await _declarationModifierEngine.ApplyAttributeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
@@ -601,7 +601,7 @@ public class RefactoringStructuralService
             {
                 updated = await _declarationModifierEngine.ApplyBaseTypeBatchAsync(filePathResolved, engineEdits, cancellationToken);
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 AddEngineFailures(perEditErrors, engineErrorCodes, ex, engineFacts);
                 continue;
@@ -749,7 +749,7 @@ public class RefactoringStructuralService
             {
                 enumReplaced = await _declarationModifierEngine.ReplaceEnumMemberAsync(filePathResolved, replaceEnumName, memberName, newMemberSource, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
-            catch (ToolException toolEx)
+            catch (SentinelException toolEx)
             {
                 var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
                 throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumReplaceHint}" });
@@ -867,7 +867,7 @@ public class RefactoringStructuralService
             {
                 enumRemoved = await _declarationModifierEngine.RemoveEnumMemberAsync(filePathResolved, removeEnumName, memberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             }
-            catch (ToolException toolEx)
+            catch (SentinelException toolEx)
             {
                 var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
                 throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumRemoveHint}" });
@@ -1038,7 +1038,7 @@ public class RefactoringStructuralService
         {
             enumAdded = await _declarationModifierEngine.AddEnumMemberAsync(filePathResolved, containerName!, newMemberSource!, insertAfterMemberName, insertBeforeMemberName, contextSnippet, lineBefore, lineAfter, cancellationToken);
         }
-        catch (ToolException toolEx)
+        catch (SentinelException toolEx)
         {
             var mappedError = ToolErrorMapper.ToResultError(toolEx, _workspaceManager, "Member");
             throw new ResultErrorException(mappedError with { Message = $"{mappedError.Message} {enumAddHint}" });

@@ -97,7 +97,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
                 if (sameNamed is { } hit)
                 {
                     logger.LogWarning("{OperationName} refused: new file '{NewPath}' has the file name of the loaded document '{ExistingPath}'", operationName, hit.NewPath, hit.ExistingPath);
-                    var refusal = new ToolNotFoundException(
+                    var refusal = new NotFoundException(
                         $"{operationName}: the change set creates '{hit.NewPath}', but the loaded document '{hit.ExistingPath}' has the same file name. Options: edit the existing file by passing its path '{hit.ExistingPath}', or create the new file with {ToolCallHint.Call("CreateFile", ("filePath", hit.NewPath))}.",
                         MissingTargetKinds.Document, hit.ExistingPath);
                     return new ApplyOutcome(null, ToolErrorDetail.ToResultError(refusal, $"{operationName} new-file check"), dryRun);

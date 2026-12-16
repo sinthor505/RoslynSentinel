@@ -443,7 +443,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
         var resolved = SolutionPathResolver.ResolveSolutionPath(solutionPath, baseRepoDir, BaseRepoDirectory);
         if (!File.Exists(resolved))
         {
-            throw new ToolNotFoundException($"Solution '{resolved}' failed to load: the file does not exist.", missingTargetKind: MissingTargetKinds.File, missingTargetName: resolved);
+            throw new NotFoundException($"Solution '{resolved}' failed to load: the file does not exist.", missingTargetKind: MissingTargetKinds.File, missingTargetName: resolved);
         }
 
         throw new NotImplementedException("FakeWorkspaceManager has no disk load; use SetTestSolution or InMemoryWorkspace.");

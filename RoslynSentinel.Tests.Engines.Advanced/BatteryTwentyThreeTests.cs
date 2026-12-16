@@ -160,7 +160,7 @@ public class QualityClass
     public async Task AddGuardClauses_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.AddGuardClausesAsync("NonExistent.cs", "Process"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _logicOptimizationEngine.AddGuardClausesAsync("NonExistent.cs", "Process"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -179,7 +179,7 @@ public class QualityClass
     public async Task AddBenchmarkStub_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _testingEngine.AddBenchmarkStubAsync("NonExistent.cs", "C", "M"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _testingEngine.AddBenchmarkStubAsync("NonExistent.cs", "C", "M"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -198,7 +198,7 @@ public class QualityClass
     public async Task AddConfigureAwaitFalse_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.AddConfigureAwaitFalseAsync("NonExistent.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _asyncOptimizationEngine.AddConfigureAwaitFalseAsync("NonExistent.cs"));
     }
 
     // --- RemoveConfigureAwaitFalse ---
@@ -217,7 +217,7 @@ public class QualityClass
     public async Task RemoveConfigureAwaitFalse_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(() => _asyncOptimizationEngine.RemoveConfigureAwaitFalseAsync("NonExistent.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(() => _asyncOptimizationEngine.RemoveConfigureAwaitFalseAsync("NonExistent.cs"));
     }
 
     // --- ConvertLockToSemaphoreSlim ---
@@ -235,7 +235,7 @@ public class QualityClass
     public async Task ConvertLockToSemaphoreSlim_NonExistentFile_ThrowsToolNotFoundException()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("NonExistent.cs", "MethodWithLock"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("NonExistent.cs", "MethodWithLock"));
     }
 
     [Test]
@@ -244,7 +244,7 @@ public class QualityClass
     public async Task ConvertLockToSemaphoreSlim_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("NonExistent.cs", "MethodWithLock"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("NonExistent.cs", "MethodWithLock"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 
@@ -265,7 +265,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     public async Task ConvertToAsyncEnumerable_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.ConvertToAsyncEnumerableAsync("NonExistent.cs", "GetData"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _asyncOptimizationEngine.ConvertToAsyncEnumerableAsync("NonExistent.cs", "GetData"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -284,7 +284,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     public async Task AddCancellationTokenToMethod_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.AddCancellationTokenToMethodAsync("NonExistent.cs", "WorkAsync"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _asyncOptimizationEngine.AddCancellationTokenToMethodAsync("NonExistent.cs", "WorkAsync"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -303,7 +303,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     public async Task MakeMethodThreadSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("NonExistent.cs", "SyncMethod"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("NonExistent.cs", "SyncMethod"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 

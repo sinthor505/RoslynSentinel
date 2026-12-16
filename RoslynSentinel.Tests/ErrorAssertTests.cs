@@ -15,7 +15,7 @@ public class ErrorAssertTests
     [Test]
     public void Is_ToolNotFoundExceptionWithCodeAndFragment_Passes()
     {
-        var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
+        var error = new NotFoundException("Class 'Widget' was not found in the solution.");
 
         ErrorAssert.Is(error, FailureCode.NotFound, "Widget");
     }
@@ -23,7 +23,7 @@ public class ErrorAssertTests
     [Test]
     public void Is_CodeDiffersButFragmentMatches_FailsNamingBothCodes()
     {
-        var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
+        var error = new NotFoundException("Class 'Widget' was not found in the solution.");
 
         var ex = Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, FailureCode.Ambiguous, "Widget"));
 
@@ -34,7 +34,7 @@ public class ErrorAssertTests
     [Test]
     public void Is_MissingFragment_Fails()
     {
-        var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
+        var error = new NotFoundException("Class 'Widget' was not found in the solution.");
 
         Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, FailureCode.NotFound, "Gadget"));
     }

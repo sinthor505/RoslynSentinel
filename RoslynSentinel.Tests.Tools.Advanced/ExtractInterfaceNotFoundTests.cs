@@ -64,7 +64,7 @@ public sealed class ExtractInterfaceNotFoundTests
         var original = "public class Plain\r\n{\r\n    public int Value => 1;\r\n}\r\n";
         using var workspace = InMemoryWorkspace.Create(("Source.cs", original));
         var engine = Support.Basic.TestTools.Create<BasicRefactoringEngine>(workspace.Manager);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertIndexerToMethodAsync(workspace.PathOf("Source.cs")));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.ConvertIndexerToMethodAsync(workspace.PathOf("Source.cs")));
         DeclarationNotFoundAssert.HasHint(ex!.Facts, DeclarationNotFoundHintKey.NoneDeclared, workspace.PathOf("Source.cs"));
         Assert.That(ex.Message, Does.Contain("No indexer is declared"));
         Assert.That(ex.Message, Does.Not.Contain("tell the user"));

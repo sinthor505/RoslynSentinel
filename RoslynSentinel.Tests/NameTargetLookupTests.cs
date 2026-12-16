@@ -32,7 +32,7 @@ public class NameTargetLookupTests
         var tree = CSharpSyntaxTree.ParseText("class C\n{\n    void M() { }\n    void M(int x) { }\n}");
         var methods = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
         Assert.That(ex!.Message, Is.EqualTo("Method " + SyntaxTargetResolver.AmbiguityMessage("M", 2)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
@@ -44,7 +44,7 @@ public class NameTargetLookupTests
         var tree = CSharpSyntaxTree.ParseText("interface I { void M(); }\nclass C : I { public void M() { } }");
         var methods = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "I", "C" }));
@@ -56,7 +56,7 @@ public class NameTargetLookupTests
         var tree = CSharpSyntaxTree.ParseText("interface I { void M(); }\nclass C\n{\n    void M() { }\n    void M(int x) { }\n}");
         var methods = tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().ToList();
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
+        Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
     }
 
     [Test]
@@ -86,7 +86,7 @@ public class NameTargetLookupTests
             second.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single(),
         };
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
+        Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
     }
 
     [Test]
@@ -106,6 +106,6 @@ public class NameTargetLookupTests
         var tree = CSharpSyntaxTree.ParseText("namespace A { partial class Svc {} }\nnamespace B { partial class Svc {} }");
         var types = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().ToList();
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(types, "Type", "Svc"));
+        Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(types, "Type", "Svc"));
     }
 }

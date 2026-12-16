@@ -10,7 +10,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for error-policy kinds (plan_error_codes_follow_cause.md): every missing-target kind that a Common, Engines.Basic, Engines.Advanced or Tools.Basic
-// throw site passes to ToolNotFoundException or MemberRefactoringNotFound must be a MissingTargetKinds.<Name> constant, not a string literal,
+// throw site passes to NotFoundException or MemberRefactoringNotFound must be a MissingTargetKinds.<Name> constant, not a string literal,
 // and must either map through ErrorPolicyClassifier.MapKind or be deliberately unmapped (MissingTargetKinds.UnmappedKinds).
 // Rule: use MissingTargetKinds constants; a new kind goes into MissingTargetKinds (Common) and into one of its three sets (FileKinds, SymbolKinds, UnmappedKinds).
 // Non-constant arguments (variables, ?? expressions) are skipped.
@@ -21,8 +21,8 @@ public class ErrorPolicyKindRatchetTests
 {
     // Exactly the number of kind sites CollectKindSites finds in ScannedProjects (measured 196 at HEAD 121e33c1 by running this class with the floor raised
     // and reading the count from the assertion message). Lower it only with a deliberate site removal; a drop means the scan stopped matching throw sites.
-    // 196 -> 194: the two "Solution path not found" throws became ToolPreconditionException (no missing-target kind).
-    // 194 -> 189: five refusals that are not lookup misses became ToolTargetIneligibleException or SnippetLookup.ResolveOrThrow (MemberMove, ProjectStructure, SyntaxUpgrade).
+    // 196 -> 194: the two "Solution path not found" throws became PreconditionNotMetException (no missing-target kind).
+    // 194 -> 189: five refusals that are not lookup misses became TargetIneligibleException or SnippetLookup.ResolveOrThrow (MemberMove, ProjectStructure, SyntaxUpgrade).
     private const int MinimumKindSites = 189;
     private const string FactoryType = "MemberRefactoringNotFound";
     private const string DeclarationFactoryType = "DeclarationNotFound";
@@ -92,8 +92,8 @@ public class ErrorPolicyKindRatchetTests
 
     private static bool IsToolNotFoundType(TypeSyntax type) => type switch
     {
-        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == "ToolNotFoundException",
-        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText == "ToolNotFoundException",
+        IdentifierNameSyntax identifier => identifier.Identifier.ValueText == "NotFoundException",
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText == "NotFoundException",
         _ => false,
     };
 
@@ -210,9 +210,9 @@ public class ErrorPolicyKindRatchetTests
             "Missing-target kinds must be passed as MissingTargetKinds constants, not string literals:" + Environment.NewLine + string.Join(Environment.NewLine, literals));
     }
 
-    // Ban: no production code (every non-test project, not just ScannedProjects) may build a ToolNotFoundException without a missing-target kind, because the
+    // Ban: no production code (every non-test project, not just ScannedProjects) may build a NotFoundException without a missing-target kind, because the
     // error-policy filter needs the kind to classify a not-found. A kind is the second positional argument or a named missingTargetKind: argument; a named
-    // snippet:/candidates: argument in second position is not one. Scope: an explicit `new ToolNotFoundException(...)`, qualified or not. A target-typed
+    // snippet:/candidates: argument in second position is not one. Scope: an explicit `new NotFoundException(...)`, qualified or not. A target-typed
     // `new(...)` is out of scope (the target type is not visible without a semantic model); the scan skips it.
     [Test]
     public void ToolNotFoundException_InProductionCode_AlwaysCarriesAMissingTargetKind()
@@ -238,7 +238,7 @@ public class ErrorPolicyKindRatchetTests
         Assert.That(
             offenders,
             Is.Empty,
-            "ToolNotFoundException built without a missing-target kind in production code. Pass a MissingTargetKinds constant as the second argument (or missingTargetKind:):"
+            "NotFoundException built without a missing-target kind in production code. Pass a MissingTargetKinds constant as the second argument (or missingTargetKind:):"
                 + Environment.NewLine + string.Join(Environment.NewLine, offenders));
     }
 

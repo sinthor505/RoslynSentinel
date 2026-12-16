@@ -787,7 +787,7 @@ public class AsyncBatchEngine
                 }
                 continue;
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ToolException)
+            catch (Exception ex) when (ex is InvalidOperationException or SentinelException)
             {
                 // Other pre-condition failure (abstract, already async, event handler, etc.)
                 // Flag NeedsManualReview so this method is excluded from future bridge batches.
@@ -899,7 +899,7 @@ public class AsyncBatchEngine
                         sourceToValidate = bodyRewrite.UpdatedText;
                     }
                 }
-                catch (ToolAmbiguousMatchException ambiguousAsync)
+                catch (AmbiguousTargetException ambiguousAsync)
                 {
                     // Another class in the file already declares the same XAsync the bridge just added; nothing is written yet.
                     _logger.LogWarning(
@@ -1400,14 +1400,14 @@ public class AsyncBatchEngine
         return new UpliftBatchResult(uplifted, skipped, remaining, stopReason);
     }
 
-    /// <summary>The typed facts an exception carries (a <see cref="ToolException"/> does); empty for any other exception.</summary>
+    /// <summary>The typed facts an exception carries (a <see cref="SentinelException"/> does); empty for any other exception.</summary>
     private static IReadOnlyList<IEngineHint> FactsOf(Exception ex) => (ex as IHasFacts)?.Facts ?? [];
 
     /// <summary>
     /// Per-item skip reason for a same-named method the batch cannot tell apart: the lookup's candidate list (file:line each)
     /// without its tool-parameter hint, which does not apply to a batch that matches callers by name.
     /// </summary>
-    private static string AmbiguousCallerReason(ToolAmbiguousMatchException ex)
+    private static string AmbiguousCallerReason(AmbiguousTargetException ex)
     {
         return RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeAmbiguityWithLocations(ex) + " The batch matches callers by name (and containing type when known) and did not pick one; uplift each by hand or rename one of them, then re-run.";
     }
@@ -1441,7 +1441,7 @@ public class AsyncBatchEngine
 
         // Locate the callerAsync method to scope the rewrite. The bridge adds one XAsync to the caller's class, so a
         // second XAsync elsewhere in the file (another class) is told apart by callerContainingType; one that still matches
-        // twice (or has no type to go by) is Ambiguous (ToolAmbiguousMatchException), never a first pick.
+        // twice (or has no type to go by) is Ambiguous (AmbiguousTargetException), never a first pick.
         var callerAsyncMatches = root.DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == callerAsyncMethodName)
@@ -1511,7 +1511,7 @@ public class AsyncBatchEngine
                     preCheckMethods.Where(m => m.Identifier.Text == callerMethodName).ToList(), callerContainingType),
                 "Caller method", callerMethodName);
         }
-        catch (ToolAmbiguousMatchException ambiguousCaller)
+        catch (AmbiguousTargetException ambiguousCaller)
         {
             return (null, null, new UpliftSkippedInfo(
                 callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousCaller), new List<DiagnosticInfo>())
@@ -1573,7 +1573,7 @@ public class AsyncBatchEngine
             {
                 asyncOverloadNode = NameTargetLookup.RequireSinglePreferringInterfacePair(asyncOverloadMatches, "Async overload", asyncOverloadName);
             }
-            catch (ToolAmbiguousMatchException ambiguousOverload)
+            catch (AmbiguousTargetException ambiguousOverload)
             {
                 return (null, null, new UpliftSkippedInfo(
                     callerFilePath, callerMethodName, AmbiguousCallerReason(ambiguousOverload), new List<DiagnosticInfo>())
@@ -1626,7 +1626,7 @@ public class AsyncBatchEngine
                     });
                 }
             }
-            catch (Exception ex) when (ex is InvalidOperationException or ToolException)
+            catch (Exception ex) when (ex is InvalidOperationException or SentinelException)
             {
                 _logger.LogWarning(
                     "Bridge pre-condition failed for caller {Method}: {Message}",
@@ -1675,7 +1675,7 @@ public class AsyncBatchEngine
 
                 rewrittenSource = semanticResult;
             }
-            catch (ToolAmbiguousMatchException ambiguousTarget)
+            catch (AmbiguousTargetException ambiguousTarget)
             {
                 _logger.LogWarning(
                     "Semantic body rewrite skipped for {Method}: {Message}", rewriteTarget, ambiguousTarget.Message);
@@ -1718,7 +1718,7 @@ public class AsyncBatchEngine
                     await _workspaceManager.ResolveEolAsync(callerDocument, cancellationToken), cancellationToken,
                     callerContainingType);
             }
-            catch (ToolAmbiguousMatchException ambiguousTarget)
+            catch (AmbiguousTargetException ambiguousTarget)
             {
                 // Another class in the file already declares the same XAsync the bridge just added.
                 _logger.LogWarning(
@@ -1812,7 +1812,7 @@ public class AsyncBatchEngine
 
         // Same narrowing as TryTransformCallerAsync used on this workspace text just before the call: callerContainingType
         // tells same-named methods in different classes apart, and a name that still matches twice throws
-        // ToolAmbiguousMatchException (reported per item by the caller) instead of picking the first.
+        // AmbiguousTargetException (reported per item by the caller) instead of picking the first.
         var targetMatches = root.DescendantNodes()
             .OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == targetMethodName)

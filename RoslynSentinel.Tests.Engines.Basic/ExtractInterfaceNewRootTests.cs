@@ -52,7 +52,7 @@ public class ExtractInterfaceNewRootTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Source.cs", "namespace N;\npublic class Order { }\n")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.ExtractInterfaceAsync("Source.cs", "Missing", "IMissing"));
         Assert.That(ex!.MissingTargetName, Is.EqualTo("Missing"));
     }

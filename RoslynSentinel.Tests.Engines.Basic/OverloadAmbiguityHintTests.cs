@@ -26,7 +26,7 @@ public class OverloadAmbiguityHintTests
         "    }\n" +
         "}\n";
 
-    private static ToolAmbiguousMatchException Ambiguity(string source, string name, string operation)
+    private static AmbiguousTargetException Ambiguity(string source, string name, string operation)
     {
         var text = SourceText.From(source);
         var root = CSharpSyntaxTree.ParseText(source).GetRoot();
@@ -34,7 +34,7 @@ public class OverloadAmbiguityHintTests
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, name)
             .Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember))
             .ToList();
-        return Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
+        return Assert.Throws<AmbiguousTargetException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
             candidates, text, contextSnippet: null, lineBefore: null, lineAfter: null,
             (c, m, mode) => SyntaxTargetMessages.BuildOverloadHintForCandidates(c, m, mode, text, Path, operation, name), filePath: Path))!;
     }
@@ -72,7 +72,7 @@ public class OverloadAmbiguityHintTests
         var root = CSharpSyntaxTree.ParseText(TwoOverloads).GetRoot();
         var candidates = SyntaxTargetResolver.ResolveCandidates(root, text, "Foo");
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
+        Assert.Throws<AmbiguousTargetException>(() => SyntaxTargetResolver.ResolveBySnippetOrThrow(
             candidates, text, "    }\n\n    public void Foo(string s)", null, null, SyntaxTargetResolver.BuildHintForCandidates));
     }
 

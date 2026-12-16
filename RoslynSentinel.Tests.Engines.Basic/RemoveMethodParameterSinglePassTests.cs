@@ -177,7 +177,7 @@ public class RemoveMethodParameterSinglePassTests
         var path = workspace.Manager.ResolveFromWire(workspace.PathOf(TargetPath));
         var before = workspace.ReadText(TargetPath);
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await engine.RemoveMethodParameterAsync(path, "Compute", "second");
         });

@@ -394,7 +394,7 @@ public class RemoveNodeCharacterizationTests
             "}"));
 
         // Line 5, column 28 is the call "Used" inside Caller. The usage refusal must fire before any removal.
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", 5, 28));
     }
 
@@ -441,7 +441,7 @@ public class RemoveNodeCharacterizationTests
             "    private void Helper(int x) { }",
             "}"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Helper", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -513,7 +513,7 @@ public class RemoveNodeCharacterizationTests
             "    private int Value() { return 0; }",
             "}"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Value", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

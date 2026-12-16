@@ -73,7 +73,7 @@ public class PreferredTargetFilterTests
     [Test]
     public async Task AddSummaryComment_PreferredTargetClass_MethodOnlyName_IsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.AddSummaryCommentAsync("Foo.cs", "Run", "text", preferredTarget: PreferredTarget.@class));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
@@ -85,7 +85,7 @@ public class PreferredTargetFilterTests
     {
         SetSource(MethodOnlyDocumentedCorpus);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.RemoveSummaryCommentAsync("Foo.cs", "Run", preferredTarget: PreferredTarget.@class));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));
@@ -95,7 +95,7 @@ public class PreferredTargetFilterTests
     [Test]
     public async Task MemberRemove_PreferredTargetClass_MethodOnlyName_IsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _memberEditEngine.RemoveMemberAsync("Foo.cs", "Run", preferredTarget: PreferredTarget.@class));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class));

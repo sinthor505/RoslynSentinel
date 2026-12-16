@@ -49,7 +49,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("using System.Threading.Tasks; public class S { public async Task M() { await Task.Delay(1); } }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _asyncEngine.OptimizeIndependentAwaitsAsync("Test.cs", "Missing"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -61,7 +61,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("using System.Threading.Tasks; public class S { public Task<int> M() => Task.FromResult(1); }");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _asyncEngine.OptimizeIndependentAwaitsAsync("Test.cs", "M"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
@@ -72,7 +72,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public class S { public void M() { } }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _logicEngine.ReduceBlockDepthAsync("Test.cs", "Missing"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -84,7 +84,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public abstract class S { public abstract void M(); }");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _logicEngine.ReduceBlockDepthAsync("Test.cs", "M"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
@@ -95,7 +95,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public class S { public void M() { } }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("Test.cs", "Missing"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -107,7 +107,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public abstract class S { public abstract void M(); }");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("Test.cs", "M"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
@@ -118,7 +118,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public class S { public void M(int a) { } }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Missing"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -130,7 +130,7 @@ public class ErrorCodeFollowsCauseEngineTests
     {
         SetSource("public class S { public void M() { } }");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "M"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));

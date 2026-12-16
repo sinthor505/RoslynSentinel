@@ -35,7 +35,7 @@ public class SafeDeleteTargetTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", code)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
             _engine.SafeDeleteSymbolAsync("Test.cs", "Helper", "public void Other()", null, null));
 
         Assert.That(ex!.MissingTargetName, Is.EqualTo("Helper"));

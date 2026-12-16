@@ -29,7 +29,7 @@ public class SnippetErrorFormatterTests
         Func<int, string?>? memberNameAt = null)
         => SnippetResolver.Resolve(SourceText.From(source), snippet, tolerance, caseMode, selectors, memberNameAt);
 
-    private static ToolException Build(
+    private static SentinelException Build(
         string source, string snippet, SnippetMatchResult result,
         Func<int, string?>? memberNameAt = null, bool selectorsSupported = false)
         => SnippetErrorFormatter.Build(result, SourceText.From(source), snippet, "oldContent", memberNameAt, selectorsSupported);
@@ -144,7 +144,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, TypoSnippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("oldContent was not found"));
         Assert.That(ex.Message, Does.Contain("Window 1 (starts at line 1, score "));
         Assert.That(ex.Message, Does.Contain("Window 2 (starts at line 4, score "));
@@ -165,7 +165,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(QwenSource, "qqqq zzzz\nwwww jjjj", result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("No candidates: no window of the file reaches a similarity of 0.50"));
         Assert.That(ex.Message, Does.Contain("The text does not appear in the file that was searched."));
         Assert.That(ex.Message, Does.Not.Contain("re-read the file"));
@@ -240,8 +240,8 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(QwenSource, QwenSnippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolMatchedLooserTierException>());
-        Assert.That(ex, Is.Not.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<MatchedLooserTierException>());
+        Assert.That(ex, Is.Not.InstanceOf<NotFoundException>());
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.MatchedLooserThanRequested));
         Assert.That(ex.ErrorCode, Is.EqualTo("MatchedLooserThanRequested"));
         Assert.That(ex.Message, Does.Contain("matches at IgnoreIndentation"));
@@ -295,7 +295,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, "x();", result);
 
-        Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+        Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
         var message = ex.Message;
         Assert.That(message, Does.Contain("oldContent is ambiguous: it matches 2 places"));
         Assert.That(message.IndexOf("Candidate 1 of 2 (line 2)", StringComparison.Ordinal),
@@ -321,7 +321,7 @@ public class SnippetErrorFormatterTests
         var ex = SnippetErrorFormatter.Build(result, SourceText.From(source), "x();", "oldContent", null,
             selectorsSupported: true, adjacentLinesSupported: false);
 
-        Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+        Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
         var message = ex.Message;
         Assert.That(message, Does.Not.Contain("lineBefore"));
         Assert.That(message, Does.Not.Contain("lineAfter"));
@@ -362,7 +362,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(SelectorSource, SelectorSnippet, result, MemberByLines(text), selectorsSupported: true);
 
-        Assert.That(ex, Is.InstanceOf<ToolAmbiguousMatchException>());
+        Assert.That(ex, Is.InstanceOf<AmbiguousTargetException>());
         Assert.That(ex.Message, Does.Contain("oldContent is still ambiguous: 2 matches remain"));
         Assert.That(ex.Message, Does.Contain("Selectors applied (3 candidate(s) before selectors): withinMember removed 1."));
         Assert.That(ex.Message, Does.Contain("Candidate 1 of 2 (lines 12-13, in B)"));
@@ -379,7 +379,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(SelectorSource, SelectorSnippet, result, MemberByLines(text), selectorsSupported: true);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("was found (3 match(es)), but not at the matchLine you supplied; nothing was located."));
         Assert.That(ex.Message, Does.Contain("matchLine=5 "));
         Assert.That(ex.Message, Does.Contain("matchLine=12 "));
@@ -396,7 +396,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, "x();", result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("not next to the lineBefore you supplied"));
         Assert.That(ex.Message, Does.Contain("single real line immediately before/after the match"));
         Assert.That(ex.Message, Does.Contain("lineBefore=\"a();\" lineAfter=\"b();\""));
@@ -581,7 +581,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, snippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("Window 1 (starts at line 6, score "));
         Assert.That(ex.Message, Does.Contain("    var result = Compute(31);"), "the file's own differing line, verbatim");
         Assert.That(ex.Message, Does.Contain("First difference at line 13 of your oldContent (file line 18): yours [    var result = Compute(13);] / file [    var result = Compute(31);]"),
@@ -622,7 +622,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, snippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.StartWith("Your oldContent contains backslash-escaped quotes (\\\") where the file has plain quotes (\"): 3 line(s), first at line 5 of oldContent. "));
         Assert.That(ex.Message, Does.Contain("newContent is written to the file as sent, so escapes in it end up in the code."));
         Assert.That(ex.Message, Does.Not.Contain("Send "));
@@ -824,21 +824,21 @@ public class SnippetErrorFormatterTests
         var cases = new (SnippetMatchOutcome Outcome, string Source, string Snippet, SnippetMatchResult Result, Type ExceptionType, string ErrorCode)[]
         {
             (SnippetMatchOutcome.NoMatch, QwenSource, "qqqq zzzz\nwwww jjjj", Resolve(QwenSource, "qqqq zzzz\nwwww jjjj"),
-                typeof(ToolNotFoundException), FailureCode.NotFound),
+                typeof(NotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.MatchedLooserThanRequested, QwenSource, QwenSnippet, Resolve(QwenSource, QwenSnippet),
-                typeof(ToolMatchedLooserTierException), FailureCode.MatchedLooserThanRequested),
+                typeof(MatchedLooserTierException), FailureCode.MatchedLooserThanRequested),
             (SnippetMatchOutcome.Ambiguous, twice, "x();", Resolve(twice, "x();"),
-                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
+                typeof(AmbiguousTargetException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.StillAmbiguous, SelectorSource, SelectorSnippet, ResolveSelectors(new SnippetSelectors(WithinMember: "B")),
-                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
+                typeof(AmbiguousTargetException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.TrueTie, "x();\nx();", "x();", tie,
-                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
+                typeof(AmbiguousTargetException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.SelectorMismatch, SelectorSource, SelectorSnippet, ResolveSelectors(new SnippetSelectors(MatchLine: 99)),
-                typeof(ToolNotFoundException), FailureCode.NotFound),
+                typeof(NotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.AdjacentLineMismatch, twice, "x();", Resolve(twice, "x();", selectors: new SnippetSelectors(LineBefore: "nonexistent();")),
-                typeof(ToolNotFoundException), FailureCode.NotFound),
+                typeof(NotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.InvalidDisambiguator, twice, "x();", Resolve(twice, "x();", selectors: new SnippetSelectors(LineBefore: "a();\nb();")),
-                typeof(ToolNotFoundException), FailureCode.NotFound),
+                typeof(NotFoundException), FailureCode.NotFound),
         };
 
         foreach (var (outcome, source, snippet, result, exceptionType, errorCode) in cases)
@@ -862,7 +862,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, snippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolMatchedLooserTierException>());
+        Assert.That(ex, Is.InstanceOf<MatchedLooserTierException>());
         Assert.That(ex.Message, Does.Contain("- line 3: file has 12 leading spaces, snippet has none (file line 7)"));
         Assert.That(Regex.Matches(ex.Message, @"^  - line \d+:", RegexOptions.Multiline), Has.Count.EqualTo(1), "only the flush-left line differs");
         Assert.That(ex.Message, Does.Contain("\n            var trailingIssue = first;"), "the file's own line, verbatim");
@@ -879,7 +879,7 @@ public class SnippetErrorFormatterTests
 
         var ex = Build(source, snippet, result);
 
-        Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
+        Assert.That(ex, Is.InstanceOf<NotFoundException>());
         Assert.That(ex.Message, Does.Contain("Window 1 (starts at line 1, score "));
         Assert.That(Fences(ex.Message)[0], Is.EqualTo(new[] { "var  x = 1;", "other();" }), "the file's own lines (a window is as long as the snippet), double spaces included");
         Assert.That(ex.Message, Does.Contain("[var x = 1;] \\n"), "the echo shows what was sent");

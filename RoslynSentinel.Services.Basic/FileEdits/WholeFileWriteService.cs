@@ -1078,7 +1078,7 @@ public class WholeFileWriteService
         var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(path, before, after, batch: false, toolName, _activeToolSurface);
         if (noTypeLeft is not null)
         {
-            throw new ToolTargetIneligibleException(noTypeLeft);
+            throw new TargetIneligibleException(noTypeLeft);
         }
 
         var findings = new List<OtherDataItem>();
@@ -1355,7 +1355,7 @@ public class WholeFileWriteService
                 {
                     throw;
                 }
-                catch (ToolTargetIneligibleException ex)
+                catch (TargetIneligibleException ex)
                 {
                     _logger.LogInformation("ApplyDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
                     throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyDiff diff apply for '{filePathResolved}'"));
@@ -1461,7 +1461,7 @@ public class WholeFileWriteService
             {
                 throw;
             }
-            catch (ToolTargetIneligibleException ex)
+            catch (TargetIneligibleException ex)
             {
                 _logger.LogInformation("ApplyUnifiedDiff refused for '{FilePathWrapper}': {Message}", filePathResolved, ex.Message);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ApplyUnifiedDiff apply for '{filePathResolved}'"));

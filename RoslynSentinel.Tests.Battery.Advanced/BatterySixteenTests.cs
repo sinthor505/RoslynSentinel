@@ -36,14 +36,14 @@ public class DependencyInjectionEngineTests
     [Test]
     public async Task AnalyzeDependencies_UnknownFile_ThrowsFileNotFound()
     {
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AnalyzeDependenciesAsync("NoSuchFile.cs", "MyClass"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AnalyzeDependenciesAsync("NoSuchFile.cs", "MyClass"));
     }
 
     [Test]
     public async Task AnalyzeDependencies_ClassMissingFromExistingFile_ThrowsWithCandidate()
     {
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Foo.cs", "public class Foo { }")]));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AnalyzeDependenciesAsync("Foo.cs", "Bar"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AnalyzeDependenciesAsync("Foo.cs", "Bar"));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class), "missing class should report the Class kind");
         Assert.That(ex.MissingTargetName, Is.EqualTo("Bar"), "missing class should report the requested name");
         Assert.That(ex.Message, Does.Contain("Foo"), "message should list the class that does exist in the file");
@@ -53,7 +53,7 @@ public class DependencyInjectionEngineTests
     public async Task AddDependency_ClassMissingFromExistingFile_ThrowsWithCandidate()
     {
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Foo.cs", "public class Foo { }")]));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddDependencyAsync("Foo.cs", "Bar", "IService", "Service"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AddDependencyAsync("Foo.cs", "Bar", "IService", "Service"));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Class), "missing class should report the Class kind");
         Assert.That(ex.MissingTargetName, Is.EqualTo("Bar"), "missing class should report the requested name");
         Assert.That(ex.Message, Does.Contain("Foo"), "message should list the class that does exist in the file");
@@ -109,7 +109,7 @@ public class GranularRefactoringEngineTests
     [Test]
     public async Task InlineField_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("NoSuchFile.cs", "_field"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("NoSuchFile.cs", "_field"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -123,7 +123,7 @@ public class MyClass
     public int GetCount() => _count;
 }";
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("MyClass.cs", source)]));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("MyClass.cs", "_nonexistent"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("MyClass.cs", "_nonexistent"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Field '_nonexistent' not found"));
     }

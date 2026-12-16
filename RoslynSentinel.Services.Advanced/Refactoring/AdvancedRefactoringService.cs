@@ -279,7 +279,7 @@ public class AdvancedRefactoringService
 
         if (memberFilePaths is not null)
         {
-            // Only the newType=superclass branch reads these paths and it throws ToolNotImplementedException, so no success return can carry their findings.
+            // Only the newType=superclass branch reads these paths and it throws OperationNotImplementedException, so no success return can carry their findings.
             var memberTargets = new List<FilePathWrapper>();
             foreach (var memberPath in memberFilePaths)
                 memberTargets.Add((await WriteTargetResolver.ResolveAsync(_workspaceManager, memberPath, cancellationToken)).Path);
@@ -350,7 +350,7 @@ public class AdvancedRefactoringService
         {
             // ExtractSuperclass is DELIBERATELY left unimplemented, low priority - do not re-litigate in reviews.
             // ExtractSuperclassAsync is a stub (copies only public properties, never rebases the derived class); refuse rather than report a half-done refactoring.
-            throw new ToolNotImplementedException($"ExtractMembers newType=superclass is not implemented: it would only copy public properties into a new class and not rebase the derived class. Use newType=interface or newType=partial, or create the base class with {ToolCallHint.Call("CreateFile")}/Member and use {ToolCallHint.Call("ModifyBaseType")} on the derived class.");
+            throw new OperationNotImplementedException($"ExtractMembers newType=superclass is not implemented: it would only copy public properties into a new class and not rebase the derived class. Use newType=interface or newType=partial, or create the base class with {ToolCallHint.Call("CreateFile")}/Member and use {ToolCallHint.Call("ModifyBaseType")} on the derived class.");
         }
 
         throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: interface, partial, superclass. For newType=class, use {ToolCallHint.Call("MoveMember")} instead."));

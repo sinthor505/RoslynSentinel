@@ -74,6 +74,6 @@ namespace ExpressRecipe.Services
     public async Task GetCodeInventory_UnknownFile_ThrowsFileNotFound()
     {
         SetSource("public class Foo { }");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GetCodeInventoryAsync("NonExistent.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GetCodeInventoryAsync("NonExistent.cs"));
     }
 }

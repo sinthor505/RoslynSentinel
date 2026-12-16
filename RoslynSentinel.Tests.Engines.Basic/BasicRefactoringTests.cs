@@ -591,7 +591,7 @@ public class Foo
 public class Widget { }
 ", "Widget.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.AddSummaryCommentAsync("Widget.cs", "Widget", "A reusable widget.", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
@@ -691,7 +691,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.AddSummaryCommentAsync("OrderStatus.cs", "Shipped", "The order has shipped.", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -711,7 +711,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.RemoveSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -731,7 +731,7 @@ public enum OrderStatus
 }
 ", "OrderStatus.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.GetSummaryCommentAsync("OrderStatus.cs", "Shipped", contextSnippet: "no such text anywhere"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -895,7 +895,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.FormatDocumentAsync("Missing.cs"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -909,7 +909,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.ExtractConstantAsync("Missing.cs", "1", "MyConst"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -923,7 +923,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.ExtractLocalVariableAsync("Missing.cs", "1 + 2"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -937,7 +937,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.AddUsingDirectiveAsync("Missing.cs", "System.Text"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -951,7 +951,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.RemoveUsingDirectiveAsync("Missing.cs", "System.Text"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -965,7 +965,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.AddSummaryCommentAsync("Missing.cs", "Holder", "The holder."));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -979,7 +979,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInTryCatchAsync("Missing.cs", 1, 1));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -993,7 +993,7 @@ namespace N;
 public class Holder { }
 ", "Holder.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInRegionAsync("Missing.cs", 1, 1, "MyRegion"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));

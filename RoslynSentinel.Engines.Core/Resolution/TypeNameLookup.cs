@@ -33,15 +33,15 @@ public static class TypeNameLookup
     }
 
     /// <summary>
-    /// The one type that passes the rules. Throws <see cref="ToolNotFoundException"/> for none (or an unknown project) and
-    /// <see cref="ToolAmbiguousMatchException"/> for several.
+    /// The one type that passes the rules. Throws <see cref="NotFoundException"/> for none (or an unknown project) and
+    /// <see cref="AmbiguousTargetException"/> for several.
     /// </summary>
     public static async Task<TypeLookup> FindSingleAsync(Solution solution, string typeName, string? containerName, string? projectName, Func<INamedTypeSymbol, bool>? kind, CancellationToken cancellationToken)
     {
         var criteria = $"typeName={typeName}; containerName={containerName}; projectName={projectName}";
         if (!string.IsNullOrWhiteSpace(projectName) && !solution.Projects.Any(p => IsNamedProject(p, projectName)))
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()),
                 MissingTargetKinds.Project,
                 projectName)
@@ -70,7 +70,7 @@ public static class TypeNameLookup
         if (survivors.Count == 0)
         {
             var rows = await BuildRowsAsync(rejected, false, typeName, universe, kind, cancellationToken);
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 NotFoundMessage(solution, typeName, containerName, projectName, kind is not null, rejected),
                 MissingTargetKinds.Type,
                 typeName,
@@ -81,7 +81,7 @@ public static class TypeNameLookup
         }
 
         var candidates = await BuildRowsAsync(survivors, true, typeName, universe, kind, cancellationToken);
-        throw new ToolAmbiguousMatchException(AmbiguousMessage(typeName, survivors), candidates)
+        throw new AmbiguousTargetException(AmbiguousMessage(typeName, survivors), candidates)
         {
             Trace = ResolutionTrace.Create(TracePath, criteria, survivors.Count, ResolutionOutcomes.Ambiguous, null, excluded),
         };

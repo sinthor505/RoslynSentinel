@@ -575,7 +575,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task FixDangerousLock_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _style.FixDangerousLockAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _style.FixDangerousLockAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -583,7 +583,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task SimplifyVerbosity_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _style.SimplifyVerbosityAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _style.SimplifyVerbosityAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -591,7 +591,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task UseTimeProvider_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _style.UseTimeProviderAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _style.UseTimeProviderAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -599,7 +599,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task UseIndexFromEnd_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _style.UseIndexFromEndAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _style.UseIndexFromEndAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -607,7 +607,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task FixThreadSleep_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _healing.FixThreadSleepAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _healing.FixThreadSleepAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -615,7 +615,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task AddRetryPolicy_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _healing.AddRetryPolicyAsync("Missing.cs", 0, 0, 3));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _healing.AddRetryPolicyAsync("Missing.cs", 0, 0, 3));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -623,7 +623,7 @@ public class CodeHealingStyleNormalizeCharacterizationTests
     public async Task AddRetryPolicy_NoMethodBody_ListsMethodsWithBodies()
     {
         SetSource("public class C { int One() => 1; }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _healing.AddRetryPolicyAsync("Test.cs", 0, 0, 3));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _healing.AddRetryPolicyAsync("Test.cs", 0, 0, 3));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Method));
         ErrorAssert.Is(ex, FailureCode.NotFound, "has a block body");
     }

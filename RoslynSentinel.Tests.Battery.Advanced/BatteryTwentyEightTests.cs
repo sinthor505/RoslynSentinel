@@ -376,7 +376,7 @@ public class Safe {
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Safe.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertWhileToForAsync("Safe.cs", 5));
         Assert.That(ex.Message, Does.Contain("No while loop found at line"));
     }
@@ -393,7 +393,7 @@ public class Streamer {
 }";
         var solution = TestSolutionBuilder.CreateSolutionWithProject("P", [("Streamer.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertWhileToForAsync("Streamer.cs", 4));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(ex.Message, Does.Contain("has no preceding statement"));

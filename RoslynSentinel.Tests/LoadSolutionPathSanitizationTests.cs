@@ -40,7 +40,7 @@ public class LoadSolutionPathSanitizationTests
         {
             var wrappedPath = $"  '{tempFile}'  ";
 
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+            var ex = await Assert.ThrowsAsync<NotFoundException>(
                 async () => await _workspaceManager.LoadSolutionAsync(wrappedPath));
 
             Assert.That(ex!.Message, Does.Contain(tempFile).And.Not.Contain("Tried: "),

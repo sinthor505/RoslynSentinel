@@ -54,7 +54,7 @@ public class SyntaxUpgradeEngineTests
             [("Code.cs", "public class C { }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddBracesAsync("DoesNotExist.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AddBracesAsync("DoesNotExist.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -65,7 +65,7 @@ public class SyntaxUpgradeEngineTests
             [("Code.cs", "public class C { public void Run() { var x = 1; } }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UpgradeToModernGuardsAsync("Code.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.UpgradeToModernGuardsAsync("Code.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

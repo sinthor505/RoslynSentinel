@@ -408,7 +408,7 @@ public class Child2 : Base
     {
         SetSource("public class C { public void M() { int x = 1; } }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             () => _cloneEngine.FindDuplicateBlocksInHierarchyAsync("DoesNotExist", minStatements: 2));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));

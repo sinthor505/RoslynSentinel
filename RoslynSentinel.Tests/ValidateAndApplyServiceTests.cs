@@ -72,7 +72,7 @@ public class ValidateAndApplyServiceTests
         var validation = provider.GetRequiredService<ValidationEngine>();
         var manager = System.Reflection.DispatchProxy.Create<IWorkspaceManager, ThrowingProxy>();
         var fact = new PreImageFact("pre-image");
-        ((ThrowingProxy)(object)manager).ToThrow = new ToolPreconditionException("pre-image read refused") { Facts = [fact] };
+        ((ThrowingProxy)(object)manager).ToThrow = new PreconditionNotMetException("pre-image read refused") { Facts = [fact] };
         var changes = new Dictionary<FilePathWrapper, string> { [file] = source + "// edit\n" };
 
         var result = await service.ValidateAndApplyAsync(

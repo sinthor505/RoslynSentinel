@@ -68,7 +68,7 @@ public class FileNotFoundFactTests
         var solution = new AdhocWorkspace().CurrentSolution;
         var missing = Path.Combine(_root, "NoSuchDir", "Thing.cs");
 
-        var ex = Assert.Throws<ToolNotFoundException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper(missing)));
+        var ex = Assert.Throws<NotFoundException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper(missing)));
 
         Assert.That(ex.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
         Assert.That(ex.Facts.Cast<FileNotFoundHint>().Single().Path, Is.Null);

@@ -82,7 +82,7 @@ public class ModernizationTests
         var source = "namespace A\n{\n    public record Point(int X);\n}\n\nnamespace B\n{\n    public record Point(int Y);\n}";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Test.cs"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _modernEngine.RecordToClassAsync("Test.cs", "Point"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -111,7 +111,7 @@ public class ModernizationTests
         var source = "namespace A\n{\n    public record Point(int X);\n}\n\nnamespace B\n{\n    public record Point(int Y);\n    public class Other\n    {\n        public int Z;\n    }\n}";
         _workspaceManager.SetTestSolution(CreateSolution(source, "Test.cs"));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _modernEngine.RecordToClassAsync("Test.cs", "Point", contextSnippet: "public class Other"));
 
         ErrorAssert.Is(ex, FailureCode.NotFound, "record named 'Point'");
@@ -185,7 +185,7 @@ public class ModernizationTests
         _workspaceManager.SetTestSolution(CreateSolution(source, "C.cs"));
 
         // A multi-statement body is ineligible for expression-body conversion: typed TargetIneligible, not a no-op.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await _modernEngine.ConvertMethodToExpressionBodyAsync("C.cs", "GetFullName"));
         ErrorAssert.Is(ex, FailureCode.TargetIneligible, "expression body");
     }

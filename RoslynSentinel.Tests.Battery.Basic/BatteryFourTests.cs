@@ -191,7 +191,7 @@ public class AnalyzeForeachAdvancedTests
     {
         var nonExistent = Path.Combine(Path.GetTempPath(), "GhostFile_" + Guid.NewGuid() + ".cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.AnalyzeForeachForLinqConversionAsync(nonExistent, "foreach"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -328,7 +328,7 @@ public class SwitchConversionAdvancedTests
     {
         SetSource("public class C { public void M() { } }"); // loaded as "Test.cs"
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AnalyzeSwitchForPatternConversionAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AnalyzeSwitchForPatternConversionAsync(
             "NotInWorkspace.cs", "switch (x)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -421,7 +421,7 @@ public class SwitchConversionAdvancedTests
     {
         SetSource("public class C { public void M() { } }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertSwitchToPatternSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertSwitchToPatternSafeAsync(
             "NotInWorkspace.cs", "switch (x)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

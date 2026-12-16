@@ -10,7 +10,7 @@ using RoslynSentinel.Services.Core.Hints;
 namespace RoslynSentinel.Engines.Core.SnippetMatching
 {
     /// <summary>
-    /// Turns a failed <see cref="SnippetMatchResult"/> into a <see cref="ToolException"/> whose text always carries the
+    /// Turns a failed <see cref="SnippetMatchResult"/> into a <see cref="SentinelException"/> whose text always carries the
     /// file's own copy-ready candidates (slice 3b of the whitespace-tolerance proposal, "Candidates in every failure"),
     /// so a weak model recovers on its next turn by copying text instead of reconstructing it.
     /// <list type="bullet">
@@ -57,7 +57,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         /// <param name="memberNameAt">Maps a character offset to its enclosing member name, to name each candidate's member; optional.</param>
         /// <param name="selectorsSupported">True when the calling tool accepts matchLine (and withinMember); changes the advice and adds matchLine to each candidate.</param>
         /// <param name="adjacentLinesSupported">True when the calling tool still accepts lineBefore/lineAfter; false (ReplaceSnippet) keeps them out of the advice, candidate values and tie notes.</param>
-        public static ToolException Build(
+        public static SentinelException Build(
             SnippetMatchResult result, SourceText sourceText, string snippet, string snippetLabel,
             Func<int, string?>? memberNameAt = null, bool selectorsSupported = false, bool adjacentLinesSupported = true)
         {
@@ -136,11 +136,11 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- NoMatch ----
 
-        private static ToolNotFoundException BuildNoMatch(SnippetMatchResult result, SourceText sourceText, string snippet, string label)
+        private static NotFoundException BuildNoMatch(SnippetMatchResult result, SourceText sourceText, string snippet, string label)
         {
             if (string.IsNullOrWhiteSpace(snippet))
             {
-                return new ToolNotFoundException(
+                return new NotFoundException(
                     $"{label} is empty or whitespace only, so there is nothing to look for and nothing was searched. " +
                     $"No candidates exist: the file's windows are scored against the text of {label}, and it has none.", missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
             }
@@ -188,7 +188,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                     (literalEscapes is null
                         ? "The text does not appear in the file that was searched."
                         : "Unescaping its literal escape sequences gives text that matches or nearly matches the file."));
-                return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
+                return new NotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
                 {
                     Facts = FactsFor(label == "oldContent", truncated: false),
                 };
@@ -202,7 +202,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                     Array.Empty<string>(), w.ActualLines))
                 .ToList();
             ListCandidates(sb, candidates, result.ClosestWindowTotalCount, "window(s)", out var truncated);
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
+            return new NotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result))
             {
                 Facts = FactsFor(label == "oldContent", truncated),
             };
@@ -213,7 +213,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         // TODO: AmbiguityAdvice still orders the caller,
         // and the escaped-quote, literal-escape and tool-markup diagnoses ("Send real newlines", "remove ..."); reword them as facts
         // and options in a later slice (outside inventory rows C6a-C6e).
-        private static ToolMatchedLooserTierException BuildLooser(SnippetMatchResult result, string label)
+        private static MatchedLooserTierException BuildLooser(SnippetMatchResult result, string label)
         {
             var tier = result.NearMatches is [var firstNear, ..] ? firstNear.LowestTier : result.RequestedTolerance;
             var sb = new StringBuilder();
@@ -257,7 +257,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             }
 
             ListCandidates(sb, candidates, total, "near-match(es)", out var truncated);
-            return new ToolMatchedLooserTierException(sb.ToString()) { Facts = FactsFor(false, truncated) };
+            return new MatchedLooserTierException(sb.ToString()) { Facts = FactsFor(false, truncated) };
         }
 
         private static string DescribeDifference(SnippetDifference d)
@@ -311,7 +311,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
 
         // ---- Ambiguous family ----
 
-        private static ToolAmbiguousMatchException BuildAmbiguous(
+        private static AmbiguousTargetException BuildAmbiguous(
             SnippetMatchResult result, SourceText sourceText, string label, Func<int, string?>? memberNameAt,
             bool selectorsSupported, bool adjacentLinesSupported, bool stillAmbiguous)
         {
@@ -334,7 +334,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             sb.Append('\n').Append("Candidates in file order (the file's own text, with the values that select each):");
             var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolAmbiguousMatchException(sb.ToString(), snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
+            return new AmbiguousTargetException(sb.ToString(), snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
         private static string AmbiguityAdvice(string label, bool selectorsSupported, bool adjacentLinesSupported, bool anyMember)
@@ -354,7 +354,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
             return $"pass matchLine{member} copied from one candidate below, optionally with lineBefore/lineAfter, or widen {label} so it matches one place only.";
         }
 
-        private static ToolNotFoundException BuildSelectorMismatch(
+        private static NotFoundException BuildSelectorMismatch(
             SnippetMatchResult result, SourceText sourceText, string label, Func<int, string?>? memberNameAt, bool selectorsSupported, bool adjacentLinesSupported)
         {
             var matches = result.PreFilterMatches;
@@ -367,10 +367,10 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 $"Candidates in file order (the file's own text, with the matchLine/withinMember values that select each):");
             var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
+            return new NotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
-        private static ToolNotFoundException BuildAdjacentLineMismatch(
+        private static NotFoundException BuildAdjacentLineMismatch(
             SnippetMatchResult result, SourceText sourceText, string label, Func<int, string?>? memberNameAt, bool selectorsSupported, bool adjacentLinesSupported)
         {
             var matches = result.SelectorSurvivors.Count > 0 ? result.SelectorSurvivors : result.PreFilterMatches;
@@ -389,7 +389,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 $"Candidates in file order (the file's own text, with the {(adjacentLinesSupported ? "lineBefore/lineAfter values that select each" : "matchLine value that selects each")}):");
             var listed = ListCandidates(sb, candidates, matches.Count, "candidate(s)", out var truncated);
             AppendTieNote(sb, label, selectorsSupported, adjacentLinesSupported, before, after, listed);
-            return new ToolNotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
+            return new NotFoundException(sb.ToString(), missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result)) { Facts = FactsFor(false, truncated) };
         }
 
         private static string SuppliedSelectors(SnippetMatchResult result, params string[] names)
@@ -494,8 +494,8 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
         // ---- InvalidDisambiguator ----
 
         // TODO: C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;
-        // it is returned as ToolNotFoundException, so the caller sees the NotFound code. Reclassify when the codes are revisited.
-        private static ToolNotFoundException BuildInvalidDisambiguator(SnippetMatchResult result, bool selectorsSupported, bool adjacentLinesSupported)
+        // it is returned as NotFoundException, so the caller sees the NotFound code. Reclassify when the codes are revisited.
+        private static NotFoundException BuildInvalidDisambiguator(SnippetMatchResult result, bool selectorsSupported, bool adjacentLinesSupported)
         {
             var name = result.InvalidParameterName ?? "selector";
             var value = Quote(result.InvalidParameterValue ?? string.Empty, MaxParameterEchoChars);
@@ -504,18 +504,18 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching
                 case "lineBefore":
                 case "lineAfter":
                     var direction = name == "lineAfter" ? "after" : "before";
-                    return new ToolNotFoundException(
+                    return new NotFoundException(
                         $"Invalid argument: {name} must be a single line, but the supplied value spans multiple lines: \"{value}\". " +
                         $"Pass only the one real source line immediately {direction} the match (the nearest distinguishing line, not a multi-line block).", missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
 
                 case "withinMember":
                     var alternative = !adjacentLinesSupported ? "matchLine" : selectorsSupported ? "matchLine, lineBefore or lineAfter" : "lineBefore or lineAfter";
-                    return new ToolNotFoundException(
+                    return new NotFoundException(
                         $"Invalid argument: withinMember (\"{value}\") cannot be applied here because member names cannot be resolved for this lookup. " +
                         $"Remove withinMember and narrow with {alternative} instead.", missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
 
                 default:
-                    return new ToolNotFoundException(
+                    return new NotFoundException(
                         $"Invalid argument: {name} (\"{value}\") is not a usable selector value for this lookup. Remove it or correct it.", missingTargetKind: MissingTargetKinds.Snippet, snippet: SnippetErrorFormatter.ToFailureDetail(result));
             }
         }

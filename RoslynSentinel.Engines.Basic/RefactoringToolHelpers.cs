@@ -127,7 +127,7 @@ public static class RefactoringToolHelpers
 
         var reason = EngineReason(result);
         var message = reason.Length > 0 ? $"{noOp.Message} {hint} Engine detail: {reason}" : $"{noOp.Message} {hint}";
-        // error-policy: records no missing-target kind on purpose. Nothing-to-do / engine-failure does not say a code target is absent (one outcome also covers "not eligible"); a real miss throws ToolNotFoundException, which ToolErrorMapper.ToResultError records.
+        // error-policy: records no missing-target kind on purpose. Nothing-to-do / engine-failure does not say a code target is absent (one outcome also covers "not eligible"); a real miss throws NotFoundException, which ToolErrorMapper.ToResultError records.
         throw new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 

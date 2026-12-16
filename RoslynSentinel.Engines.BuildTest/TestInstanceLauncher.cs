@@ -17,7 +17,7 @@ using RoslynSentinel.Git;
 namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>A launch/stop failure that names its own <see cref="FailureCode"/>; the tool layer maps it to a ResultError.</summary>
-public sealed class TestInstanceException(string errorCode, string message) : ToolException(message)
+public sealed class TestInstanceException(string errorCode, string message) : SentinelException(message)
 {
     public override string ErrorCode { get; } = errorCode;
 }
@@ -372,7 +372,7 @@ public sealed class TestInstanceLauncher
         {
             data = await _buildEngine.RunFullBuildAsync(cancellationToken, false, BuildVerifyLevel.fullBuildThrowaway);
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             throw new TestInstanceException(ex.ErrorCode, "The build needed for the test instance did not run: " + ex.Message) { Facts = ex.Facts };
         }
@@ -403,7 +403,7 @@ public sealed class TestInstanceLauncher
             return ("dotnet", dll, dll);
         }
 
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             $"No {ServerDllName} or apphost in the build output '{outputDirectory}'.", MissingTargetKinds.BuildOutput);
     }
 
@@ -491,7 +491,7 @@ public sealed class TestInstanceLauncher
                 var trackedText = tracked.Count == 0
                     ? "No test instance is tracked at all."
                     : $"Tracked pids: {string.Join(", ", tracked)}.";
-                throw new ToolNotFoundException(
+                throw new NotFoundException(
                     $"No test instance with pid {pid.Value} is tracked by this server. {trackedText}", MissingTargetKinds.TestInstance)
                 {
                     Facts = [new TestInstanceHint(TestInstanceHintKey.InstanceNotTracked, pid.Value)],
@@ -605,7 +605,7 @@ public sealed class TestInstanceLauncher
 
         if (projectNames is null || !projectNames.Contains(ServerProjectName, StringComparer.OrdinalIgnoreCase))
         {
-            throw new ToolTargetIneligibleException(
+            throw new TargetIneligibleException(
                 $"LaunchTestInstance is for developing this server: the loaded solution has no '{ServerProjectName}' project, so there is no server to build and launch.")
             {
                 Facts = [new TestInstanceHint(TestInstanceHintKey.NotDevelopmentSolution)],
@@ -642,7 +642,7 @@ public sealed class TestInstanceLauncher
             case TestInstanceBuildMode.Skip:
                 if (!File.Exists(serverDll))
                 {
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         $"build: Skip but there is no server build output at '{Path.GetRelativePath(solutionDirectory, outputDirectory)}'.",
                         MissingTargetKinds.BuildOutput)
                     {

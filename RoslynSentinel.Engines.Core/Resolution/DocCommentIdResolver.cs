@@ -18,14 +18,14 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
     /// <summary>The only declaration, or null when there are none or several.</summary>
     public ResolvedDeclaration? Single => Declarations.Count == 1 ? Declarations[0] : null;
 
-    /// <summary>Returns the only declaration; throws ToolNotFoundException when there is none and ToolAmbiguousMatchException (one candidate per declaration, ProjectNames set) when there are several.</summary>
+    /// <summary>Returns the only declaration; throws NotFoundException when there is none and AmbiguousTargetException (one candidate per declaration, ProjectNames set) when there are several.</summary>
     /// <param name="parameterName">Wire name of the filter the hint tells the caller to pass (for example "projectFilter").</param>
     /// <param name="retryCall">Builds an example call from a project name (use ToolCallHint.Call so it names the tool's real parameter); null or a null result leaves the example out.</param>
     public ResolvedDeclaration RequireSingle(string parameterName, Func<string, string?>? retryCall)
     {
         if (Declarations.Count == 0)
         {
-            throw new ToolNotFoundException($"No declaration found for docCommentId '{DocCommentId}'.", MissingTargetKinds.Declaration, DocCommentId);
+            throw new NotFoundException($"No declaration found for docCommentId '{DocCommentId}'.", MissingTargetKinds.Declaration, DocCommentId);
         }
 
         if (Declarations is [var only])
@@ -75,7 +75,7 @@ public sealed record DocCommentIdResolveResult(string DocCommentId, IReadOnlyLis
         var projects = string.Join(", ", candidates.SelectMany(candidate => candidate.ProjectNames ?? []).Distinct(StringComparer.Ordinal));
         var message = $"docCommentId '{DocCommentId}' is declared in {Declarations.Count} places (projects: {projects}); pass {parameterName} naming one project."
             + (examples.Count == 0 ? "" : " Next: " + string.Join(" or ", examples));
-        throw new ToolAmbiguousMatchException(message, candidates);
+        throw new AmbiguousTargetException(message, candidates);
     }
 }
 

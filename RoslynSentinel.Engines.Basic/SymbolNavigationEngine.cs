@@ -849,7 +849,7 @@ public class SymbolNavigationEngine
 
         if (projectName != null && !searchProjects.Any())
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()),
                 MissingTargetKinds.Project,
                 projectName);
@@ -861,7 +861,7 @@ public class SymbolNavigationEngine
         {
             lookup = await TypeNameLookup.FindSingleAsync(solution, targetTypeName, containerName, null, null, cancellationToken);
         }
-        catch (ToolNotFoundException ex) when (ex.Candidates is null && string.IsNullOrWhiteSpace(containerName))
+        catch (NotFoundException ex) when (ex.Candidates is null && string.IsNullOrWhiteSpace(containerName))
         {
             if (!await IsReferencedTypeNameAsync(solution, targetTypeName, cancellationToken))
             {
@@ -1187,7 +1187,7 @@ public class SymbolNavigationEngine
     /// Resolves the one method declaration a call-graph request targets. With a contextSnippet (or lineBefore/lineAfter) the
     /// shared snippet resolver selects the overload, and a snippet that matches none or several throws the usual snippet error.
     /// Without one, a name with several declarations (an interface member and its implementation included) throws
-    /// ToolAmbiguousMatchException carrying a candidate row per declaration. Returns null when no method has that name.
+    /// AmbiguousTargetException carrying a candidate row per declaration. Returns null when no method has that name.
     /// </summary>
     private static MethodDeclarationSyntax? ResolveCallGraphMethod(SyntaxNode root, SourceText sourceText, string methodName, string? contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
     {
@@ -1228,13 +1228,13 @@ public class SymbolNavigationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'; the file did not parse.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new ToolInvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
+            throw new InvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
         }
 
         var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -1246,7 +1246,7 @@ public class SymbolNavigationEngine
         var methodSymbol = model.GetDeclaredSymbol(methodDecl, cancellationToken) as IMethodSymbol;
         if (methodSymbol == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
         }
 
         var visited = new HashSet<string>();
@@ -1362,13 +1362,13 @@ public class SymbolNavigationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'; the file did not parse.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new ToolInvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
+            throw new InvalidArgumentException($"Semantic model is unavailable for '{filePath}'; the file could not be analysed.");
         }
 
         var methodDecl = ResolveCallGraphMethod(root, await document.GetTextAsync(cancellationToken), methodName, contextSnippet, lineBefore, lineAfter, cancellationToken);
@@ -1380,7 +1380,7 @@ public class SymbolNavigationEngine
         var methodSymbol = model.GetDeclaredSymbol(methodDecl, cancellationToken) as IMethodSymbol;
         if (methodSymbol == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no resolvable symbol. Next: {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} to confirm the method declaration.", MissingTargetKinds.Method, methodName);
         }
 
         var visited = new HashSet<string>();
@@ -1548,7 +1548,7 @@ public class SymbolNavigationEngine
         if (symbol == null)
         {
             var missDetail = await DescribeSymbolMissInSolutionAsync(solution, query.SymbolName, "callers", cancellationToken, _isCallable);
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 $"symbolName '{query.SymbolName}' could not be resolved anywhere in the solution" +
                 (query.ContextSnippet != null ? " with the supplied contextSnippet" : "") + ". " +
                 "The lookup never ran, so this is not a zero-references result. " + missDetail, MissingTargetKinds.Symbol, missingTargetName: query.SymbolName);
@@ -1764,7 +1764,7 @@ public class SymbolNavigationEngine
             var missDetail = target.FailureNamesCandidates
                 ? string.Empty
                 : await DescribeSymbolMissInSolutionAsync(solution, symbolName, "implementations", cancellationToken, _isCallable, wholeSolutionMiss: scopedResolutionFailure == null);
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 "FindImplementations: " + (scopedResolutionFailure ??
                     ($"symbolName '{symbolName}' could not be resolved anywhere in the solution" +
                     (contextSnippet != null ? " with the supplied contextSnippet" : "") + ".")) +
@@ -1789,7 +1789,7 @@ public class SymbolNavigationEngine
         // trustworthy "confirmed zero" answer), not the type check.
         if (!isImplementable && symbol is INamedTypeSymbol ineligibleType)
         {
-            throw new ToolTargetIneligibleException(
+            throw new TargetIneligibleException(
                 $"FindImplementations: symbolName '{symbolName}' resolved to {DescribeKind(ineligibleType)} " +
                 $"'{ineligibleType.ToDisplayString()}', which is sealed, static or not a class/interface - nothing can " +
                 "derive from or implement it, so this is NOT a confirmed zero-implementations result for any " +
@@ -1798,7 +1798,7 @@ public class SymbolNavigationEngine
 
         if (!skipStructuralCheck && !isImplementable)
         {
-            throw new ToolTargetIneligibleException(
+            throw new TargetIneligibleException(
                 $"FindImplementations: symbolName '{symbolName}' resolved to {symbol.Kind} " +
                 $"'{symbol.ToDisplayString()}' on {symbol.ContainingType?.TypeKind.ToString().ToLowerInvariant() ?? "an unknown container"} " +
                 $"'{symbol.ContainingType?.Name ?? "?"}', which is concrete, non-virtual, and not an interface " +
@@ -1840,8 +1840,8 @@ public class SymbolNavigationEngine
     /// The declaration is a variable declarator or parameter named <paramref name="variableName"/> whose name is on
     /// <paramref name="lineNumber"/> exactly, narrowed by <paramref name="contextSnippet"/> when given.
     /// </summary>
-    /// <exception cref="ToolNotFoundException">No such declaration on that line; carries a row per declaration of the name.</exception>
-    /// <exception cref="ToolAmbiguousMatchException">Several such declarations on that line; carries a row per declaration.</exception>
+    /// <exception cref="NotFoundException">No such declaration on that line; carries a row per declaration of the name.</exception>
+    /// <exception cref="AmbiguousTargetException">Several such declarations on that line; carries a row per declaration.</exception>
     public async Task<VariableLifetimeReport> TraceVariableLifetimeAsync(
         FilePathWrapper filePath,
         string variableName,
@@ -1869,7 +1869,7 @@ public class SymbolNavigationEngine
         var chosen = SelectVariableDeclaration(root, semanticModel, text, variableName, lineNumber, contextSnippet, filePath.ToString(), cancellationToken);
         SyntaxNode declNode = chosen.Node;
         ISymbol symbol = semanticModel.GetDeclaredSymbol(declNode, cancellationToken)
-            ?? throw new ToolNotFoundException($"'{variableName}' on line {lineNumber} of '{filePath}' has no declared symbol.", MissingTargetKinds.Variable, variableName);
+            ?? throw new NotFoundException($"'{variableName}' on line {lineNumber} of '{filePath}' has no declared symbol.", MissingTargetKinds.Variable, variableName);
 
         var declLoc = declNode.GetLocation();
         var declLine = chosen.Line;
@@ -2067,14 +2067,14 @@ public class SymbolNavigationEngine
         const int MaxRows = 10;
         if (selected.Count > 1)
         {
-            throw new ToolAmbiguousMatchException(
+            throw new AmbiguousTargetException(
                 $"{selected.Count} declarations of '{variableName}' are on line {lineNumber} of '{filePath}'.",
                 selected.Take(MaxRows).Select(Row).ToList());
         }
 
         if (all.Count == 0)
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 DescribeVariableMiss(root, text.Lines[lineNumber - 1].Span, variableName, lineNumber, filePath),
                 MissingTargetKinds.Variable, variableName);
         }
@@ -2082,7 +2082,7 @@ public class SymbolNavigationEngine
         var message = onLine.Count > 0
             ? $"contextSnippet picks none of the {onLine.Count} declaration(s) of '{variableName}' on line {lineNumber} of '{filePath}'."
             : $"'{variableName}' is not declared on line {lineNumber} of '{filePath}' (searched variable declarations and parameters on that line). It is declared on line(s) {string.Join(", ", all.Select(d => d.Line).Distinct())}.";
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             message, MissingTargetKinds.Variable, variableName,
             candidates: (onLine.Count > 0 ? onLine : all).Take(MaxRows).Select(Row).ToList());
     }
@@ -2427,12 +2427,12 @@ public class SymbolNavigationEngine
                 (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode), filePath: document.FilePath ?? string.Empty);
             return target?.Kind == CandidateKind.EnumMember && target.Node.Parent is EnumDeclarationSyntax enumDecl ? enumDecl.Identifier.Text : null;
         }
-        catch (ToolAmbiguousMatchException) when (candidates.Count >= 2 && candidates.Any(c => c.Kind == CandidateKind.EnumMember))
+        catch (AmbiguousTargetException) when (candidates.Count >= 2 && candidates.Any(c => c.Kind == CandidateKind.EnumMember))
         {
             // An enum member competes with another declaration of the name: the caller must choose, not get a silent edit of either.
             throw;
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             return null;
         }
@@ -2472,7 +2472,7 @@ public class SymbolNavigationEngine
                 (c, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(c, matches, failureMode));
             return resolved?.Kind == CandidateKind.Enum;
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             return false;
         }
@@ -2517,7 +2517,7 @@ public class SymbolNavigationEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
         }
 
         var typeCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, containerName, cancellationToken)
@@ -2541,7 +2541,7 @@ public class SymbolNavigationEngine
         {
             // TODO: the Search call in this lead belongs in a rendered hint (plan_shared_text_builders_typed_facts, advice outside the builders)
             var detail = MemberRefactoringNotFound.DeclarationDetail("container", containerName, nameof(containerName), MemberRefactoringNotFound.TypeNames(root), filePath.ToString());
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 detail.Message +
                 " Searched: class, interface, struct, record and enum declarations matching this name and the contextSnippet/lineBefore/lineAfter filter. " +
                 $"{ToolCallHint.Call("Search", ("mode", "text"), ("query", containerName))} finds the name as text.", MissingTargetKinds.Container, containerName) { Facts = detail.Facts };
@@ -2603,7 +2603,7 @@ public class SymbolNavigationEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Cannot read '{filePath}': syntax root or source text is unavailable; the file did not parse.");
+            throw new InvalidArgumentException($"Cannot read '{filePath}': syntax root or source text is unavailable; the file did not parse.");
         }
 
         // Outline and ListAll print enum members as Type.Member; accept that form here by splitting it into
@@ -2635,7 +2635,7 @@ public class SymbolNavigationEngine
                     message += " " + await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: false, cancellationToken);
                 }
 
-                throw new ToolNotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+                throw new NotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
             }
 
             allNameCandidates = narrowed;
@@ -2647,7 +2647,7 @@ public class SymbolNavigationEngine
         var namedCandidates = SyntaxTargetResolver.PreferMembersOverLocalFunctions(allNameCandidates);
         if (namedCandidates.Count == 0)
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
@@ -2672,15 +2672,15 @@ public class SymbolNavigationEngine
             resolved = SyntaxTargetResolver.ResolveBySnippetOrThrow(readCandidates, sourceText, contextSnippet, lineBefore, lineAfter,
                 buildHint, filePath: document.FilePath ?? string.Empty);
         }
-        catch (ToolAmbiguousMatchException ambiguous) when (preferredTarget == PreferredTarget.constructor && ambiguous.Candidates is not null)
+        catch (AmbiguousTargetException ambiguous) when (preferredTarget == PreferredTarget.constructor && ambiguous.Candidates is not null)
         {
             // A retry drops preferredTarget unless the row asks for it, and an omitted one reads the type, not the constructor.
-            throw new ToolAmbiguousMatchException(ambiguous.Message, ambiguous.Candidates.Select(SelectingTheConstructor).ToList(), ambiguous.Snippet) { Facts = ambiguous.Facts };
+            throw new AmbiguousTargetException(ambiguous.Message, ambiguous.Candidates.Select(SelectingTheConstructor).ToList(), ambiguous.Snippet) { Facts = ambiguous.Facts };
         }
 
         if (resolved == null)
         {
-            throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, missingTargetName: memberName);
+            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, missingTargetName: memberName);
         }
 
         var member = resolved.Node;
@@ -2811,7 +2811,7 @@ public class SymbolNavigationEngine
         {
             lookup = await TypeNameLookup.FindSingleAsync(solution, typeName, containerName, projectName, null, cancellationToken);
         }
-        catch (ToolNotFoundException ex) when (ex.MissingTargetKind == MissingTargetKinds.Type && ex.Candidates is null)
+        catch (NotFoundException ex) when (ex.MissingTargetKind == MissingTargetKinds.Type && ex.Candidates is null)
         {
             // No type of that name at all: replace the plain miss with the ranked near names and their retry calls.
             var searched = searchProjects.ToList();
@@ -2828,7 +2828,7 @@ public class SymbolNavigationEngine
                             ? ToolCallHint.Call("Search", ("mode", "symbol"), ("query", candidate.Name), ("symbolKind", "type"))
                             : string.Empty,
                 cancellationToken: cancellationToken, wholeSolution: projectName == null);
-            throw new ToolNotFoundException(detail, MissingTargetKinds.Type, typeName) { Trace = ex.Trace };
+            throw new NotFoundException(detail, MissingTargetKinds.Type, typeName) { Trace = ex.Trace };
         }
 
         var typeSymbol = lookup.Type;

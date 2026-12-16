@@ -44,7 +44,7 @@ public class ThreadSafetyEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Counter.cs", "public class Counter { public void Inc() { } }")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("DoesNotExist.cs", "Inc"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("DoesNotExist.cs", "Inc"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 
@@ -53,7 +53,7 @@ public class ThreadSafetyEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Counter.cs", "public class Counter { public void Inc() { } }")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("Counter.cs", "NonExistentMethod"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("Counter.cs", "NonExistentMethod"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
         Assert.That(ex.Message, Does.Contain("NonExistentMethod"), "the exception should name the missing method");
     }

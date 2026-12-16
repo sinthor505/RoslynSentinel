@@ -54,7 +54,7 @@ public static class ErrorPolicyClassifier
             return null;
         }
 
-        // Kind values passed as literals to ToolNotFoundException and MemberRefactoringNotFound are guarded by ErrorPolicyKindRatchetTests.
+        // Kind values passed as literals to NotFoundException and MemberRefactoringNotFound are guarded by ErrorPolicyKindRatchetTests.
         // Unknown kinds map to null (no policy key).
         var kind = missingTargetKind?.Trim();
         if (string.IsNullOrEmpty(kind))

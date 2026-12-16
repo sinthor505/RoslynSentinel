@@ -175,7 +175,7 @@ public class MemberExtractionEngineTests
 
         foreach (var policy in new[] { ExtractionErrorPolicy.rejectAll, ExtractionErrorPolicy.keepValid })
         {
-            var missing = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+            var missing = await Assert.ThrowsAsync<NotFoundException>(async () =>
                 await engine.ExtractAsync(source, "Tool", new[] { "Valid", "Missing" }, "ToolImpl", policy, ct));
             Assert.That(missing!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Method), $"missing name under {policy}");
         }

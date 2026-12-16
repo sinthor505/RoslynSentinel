@@ -70,7 +70,7 @@ public class Service
     }
 }", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _asyncOptimization.OptimizeToValueTaskAsync("Service.cs", "GetDataAsync"));
 
         Assert.That(ex!.Message, Does.Contain("GetDataAsync"));
@@ -126,7 +126,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _codeGeneration.GenerateConstructorAsync("Test.cs", "Foo"));
 
         Assert.That(ex!.Message, Does.Contain("Foo"));
@@ -147,7 +147,7 @@ public class Derived : Base
     public new int Size { get; set; }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _codeGeneration.ConvertPropertySafeAsync("Test.cs", "Size", "ToFullProperty"));
 
         Assert.That(ex!.Message, Does.Contain("Size"));
@@ -168,7 +168,7 @@ public class Derived : Base
     public new int Size { get; set; }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _codeStyle.ConvertPropertyToMethodsAsync("Test.cs", "Size"));
 
         Assert.That(ex!.Message, Does.Contain("Size"));
@@ -195,7 +195,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _deadCode.FindUnusedPrivateMembersAsync("Test.cs", "Worker"));
 
         Assert.That(ex!.Message, Does.Contain("Worker"));
@@ -222,7 +222,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _dependencyInjection.AnalyzeDependenciesAsync("Test.cs", "Service"));
 
         Assert.That(ex!.Message, Does.Contain("Service"));
@@ -249,7 +249,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _cloneDetection.FindDuplicateBlocksInClassAsync("Test.cs", "Worker"));
 
         Assert.That(ex!.Message, Does.Contain("Worker"));

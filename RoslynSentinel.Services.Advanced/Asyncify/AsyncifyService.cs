@@ -134,7 +134,7 @@ public class AsyncifyService
                 summaryFindings = await _asyncOptimizationEngine
                     .FindMigrationCandidatesAsync(filePath, scopedProjectName, pattern?.ToString(), cancellationToken: cancellationToken);
             }
-            catch (ToolInvalidArgumentException ex)
+            catch (InvalidArgumentException ex)
             {
                 throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
@@ -222,7 +222,7 @@ public class AsyncifyService
                 allFindings = await _asyncOptimizationEngine
                     .FindMigrationCandidatesAsync(filePath, scopedProjectName, pattern?.ToString(), cancellationToken: cancellationToken);
             }
-            catch (ToolInvalidArgumentException ex)
+            catch (InvalidArgumentException ex)
             {
                 throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
@@ -949,7 +949,7 @@ public class AsyncifyService
         {
             result = await _asyncBatchEngine.PropagateCancellationTokenBatchAsync(batchInput, progress: progress, cancellationToken: cancellationToken);
         }
-        catch (Exception ex) when (ex is not ToolException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "PropagateCancellationToken batch unexpected exception");
             throw;
@@ -1472,7 +1472,7 @@ public class AsyncifyService
         {
             result = await _asyncBatchEngine.RunUpliftBatchMultiAsync(multiInput, progress: progress, cancellationToken: cancellationToken);
         }
-        catch (Exception ex) when (ex is not ToolException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "UpliftCallers batch unexpected exception");
             throw;
@@ -1693,7 +1693,7 @@ public class AsyncifyService
         // File or symbol not found, from the reason text. TODO the text check is kept only for reasons built from other text: the
         // exception-originated skips in AsyncBatchEngine.TryTransformCallerAsync ("Bridge pre-condition: {ex.Message}", "Unexpected bridge
         // error: ...", "Event handler in-place: ...", "Body rewrite failed: ...", "Semantic body rewrite failed: ...") and "Validation produced
-        // ... {DiagSummary}" (embeds diagnostic message text, which could carry the phrase). None of the ToolNotFoundException texts reachable there
+        // ... {DiagSummary}" (embeds diagnostic message text, which could carry the phrase). None of the NotFoundException texts reachable there
         // matches today, so these are not typed (typing them would widen the classification); decide whether they should be, then drop this.
         if (reason.Contains("file not found", StringComparison.OrdinalIgnoreCase)
          || reason.Contains("not found on disk", StringComparison.OrdinalIgnoreCase))
@@ -1991,7 +1991,7 @@ public class AsyncifyService
                 }
             }
         }
-        catch (Exception ex) when (ex is not ToolException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "FlagMigrationCandidates batch unexpected exception");
             throw;
@@ -2135,7 +2135,7 @@ public class AsyncifyService
                 state.StopReason = "maxRuntimeSeconds exceeded mid-phase";
             _logger.LogInformation("Asyncify stopped early: {Reason}", state.StopReason);
         }
-        catch (Exception ex) when (ex is not ToolException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "Asyncify unexpected exception");
             throw;
@@ -3264,7 +3264,7 @@ public class AsyncifyService
                 filePath: null, projectName: projectName, pattern: "HandlerToAsyncCandidate",
                 cancellationToken: cancellationToken);
         }
-        catch (Exception ex) when (ex is not ToolException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "EventHandlersToAsync discovery unexpected exception");
             throw;

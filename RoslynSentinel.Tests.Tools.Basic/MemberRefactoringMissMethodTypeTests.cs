@@ -253,7 +253,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), "ComputeTotl"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), "ComputeTotl"));
         AssertCandidate(ex!.Message, "ComputeTotal", "methodName");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ComputeTotl"));
@@ -265,7 +265,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task AddRemoveParams_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateSignatureEngine(workspace).AddRemoveParamsAsync(workspace.PathOf(FileName), AlienName));
         AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
     }
@@ -278,7 +278,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), "ApplyDiscont"));
         AssertCandidate(ex!.Message, "ApplyDiscount", "methodName");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("ApplyDiscont"));
@@ -290,7 +290,7 @@ public sealed class MemberRefactoringMissMethodTypeTests
     public async Task ConvertMethodToProperty_NoSimilarMethod_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMemberEditEngine(workspace).ConvertMethodToPropertyAsync(workspace.PathOf(FileName), AlienName));
         AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
     }

@@ -33,7 +33,7 @@ public class AsyncOptimizationEngineTests
     [Test]
     public async Task OptimizeToValueTask_UnknownFile_ThrowsException()
     {
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.OptimizeToValueTaskAsync("NoSuchFile.cs", "DoWork"), "missing file should throw ToolNotFoundException");
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.OptimizeToValueTaskAsync("NoSuchFile.cs", "DoWork"), "missing file should throw ToolNotFoundException");
     }
 
     [Test]
@@ -67,7 +67,7 @@ public class MyService
     }
 }";
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("MyService.cs", source)]));
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _engine.OptimizeToValueTaskAsync("MyService.cs", "ProcessAsync");
         });
@@ -98,7 +98,7 @@ public class CodeFlowEngineTests
     [Test]
     public async Task ReduceBlockDepth_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ReduceBlockDepthAsync("NoSuchFile.cs", "Process"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ReduceBlockDepthAsync("NoSuchFile.cs", "Process"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -136,7 +136,7 @@ public class Logger
 }";
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Logger.cs", source)]));
         // The engine throws ToolTargetIneligibleException (ErrorCode TargetIneligible) when there is no nested if to flatten.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
             await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ReduceBlockDepthAsync("Logger.cs", "Log"));
         ErrorAssert.Is(ex, FailureCode.TargetIneligible, "block depth reduced");
     }
@@ -165,7 +165,7 @@ public class CodeHealingEngineTests
     [Test]
     public async Task FixThreadSleep_MissingFile_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FixThreadSleepAsync("NoSuchFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FixThreadSleepAsync("NoSuchFile.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

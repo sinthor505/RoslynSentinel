@@ -153,7 +153,7 @@ public static class ForwarderCleanup
 
     private static ClassDeclarationSyntax? FindClass(SyntaxNode root, string className)
     {
-        // Throws ToolAmbiguousMatchException when several classes in the file share the name; partial parts collapse to one.
+        // Throws AmbiguousTargetException when several classes in the file share the name; partial parts collapse to one.
         return NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList(), "Class", className);
     }
 

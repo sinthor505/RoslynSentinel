@@ -64,7 +64,7 @@ public class Processor
 {
     public int Calculate(int x) { return x * 2; }
 }");
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertTupleToClassAsync("Test.cs", "Calculate", "Result"));
+        await Assert.ThrowsAsync<TargetIneligibleException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertTupleToClassAsync("Test.cs", "Calculate", "Result"));
     }
 
     [Test]
@@ -87,7 +87,7 @@ public class Product
     public async Task ChangePropertyType_PropertyNotFound_Throws()
     {
         SetSource(@"public class Foo { public int Bar { get; set; } }");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ChangePropertyTypeAsync("Test.cs", "Foo", "NonExistent", "string"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ChangePropertyTypeAsync("Test.cs", "Foo", "NonExistent", "string"));
     }
 
     [Test]

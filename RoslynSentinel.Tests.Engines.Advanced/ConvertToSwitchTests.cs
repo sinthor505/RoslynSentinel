@@ -711,7 +711,7 @@ public class ConvertToSwitchTests
     public async Task ConvertToSwitch_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.ConvertToSwitchAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _logicOptimizationEngine.ConvertToSwitchAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

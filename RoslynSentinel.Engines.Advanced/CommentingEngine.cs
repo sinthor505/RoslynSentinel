@@ -349,7 +349,7 @@ public class CommentingEngine
                 editResult = await _refactoringEngine.AddSummaryCommentCoreAsync(
                     document, site.FilePath, site.MemberName, summary, site.ContextSnippet, site.LineBefore, null, site.ContainingTypeName, cancellationToken);
             }
-            catch (ToolException ex)
+            catch (SentinelException ex)
             {
                 outcomes.Add(new MemberCommentOutcome(site, false, $"AddSummaryComment failed: {ex.Message}") { Facts = ex.Facts });
                 continue;

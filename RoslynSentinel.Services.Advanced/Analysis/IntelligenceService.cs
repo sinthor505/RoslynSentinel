@@ -146,7 +146,7 @@ public class IntelligenceService
         {
             _logger.LogError(ex, "TraceVariableLifetime failed for '{VariableName}' in '{FilePathWrapper}'", variableName, resolvedFilePath);
             var error = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime");
-            if (ex is ToolNotFoundException { MissingTargetKind: MissingTargetKinds.Variable })
+            if (ex is NotFoundException { MissingTargetKind: MissingTargetKinds.Variable })
             {
                 error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
             }

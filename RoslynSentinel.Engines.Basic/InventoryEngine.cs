@@ -39,7 +39,7 @@ public class InventoryEngine
             throw FileMiss(lookup, normalizedPath, solution);
         }
 
-        // An ambiguous bare file name throws ToolAmbiguousMatchException here, as FindDocumentOrNull did.
+        // An ambiguous bare file name throws AmbiguousTargetException here, as FindDocumentOrNull did.
         var document = lookup.GetDocumentOrThrow();
 
         var root = await document.GetSyntaxRootAsync(cancellationToken)
@@ -56,12 +56,12 @@ public class InventoryEngine
 
     // The not-found error for a file that is not a document of the solution: the shared file-miss text (ranked candidates, or the
     // no-similar-name fact; its next steps travel as typed facts) followed by the disk and load facts this tool has always stated.
-    private static ToolNotFoundException FileMiss(DocumentLookupResult lookup, string normalizedPath, Solution solution)
+    private static NotFoundException FileMiss(DocumentLookupResult lookup, string normalizedPath, Solution solution)
     {
         var existsOnDisk = File.Exists(normalizedPath);
         var projectCount = solution.Projects.Count();
         var text = lookup.DescribeWithFacts();
-        return new ToolNotFoundException(
+        return new NotFoundException(
             $"{text.Message} Disk and load facts: existsOnDisk={existsOnDisk}, projectsLoaded={projectCount}. " +
             "A project that failed to load leaves its files out of the solution.",
             MissingTargetKinds.Document, normalizedPath)
@@ -81,7 +81,7 @@ public class InventoryEngine
             throw FileMiss(lookup, normalizedPath, solution);
         }
 
-        // An ambiguous bare file name throws ToolAmbiguousMatchException here, as FindDocumentOrNull did.
+        // An ambiguous bare file name throws AmbiguousTargetException here, as FindDocumentOrNull did.
         var document = lookup.GetDocumentOrThrow();
 
         var root = await document.GetSyntaxRootAsync(cancellationToken)

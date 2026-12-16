@@ -34,7 +34,7 @@ public class TransformOutputTests
         SetSource("class C { void M() { int CounterTotal = 0; } }");
         var engine = Support.Basic.TestEngines.DiscoveryEngine(_mgr);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.PreviewRenameImpactAsync("Test.cs", "Counter"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.PreviewRenameImpactAsync("Test.cs", "Counter"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

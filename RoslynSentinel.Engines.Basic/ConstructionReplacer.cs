@@ -52,7 +52,7 @@ public static class ConstructionReplacer
             return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
-        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (targetDecl is null)
         {
@@ -500,7 +500,7 @@ public static class ConstructionReplacer
     };
 
     // The one declaration the id resolves to, or null when no project resolves it. Several declarations (two projects declaring the same
-    // name) throw ToolAmbiguousMatchException listing their projects unless the filter selects one; a filter that selects none falls back to
+    // name) throw AmbiguousTargetException listing their projects unless the filter selects one; a filter that selects none falls back to
     // the whole solution so a symbol or factory outside the filtered projects still resolves (the filter then only limits the rewritten projects).
     internal static async Task<ResolvedDeclaration?> ResolveDeclarationAsync(Solution solution, string docCommentId, IReadOnlyCollection<string>? filter, Func<string, string?> retryCall, CancellationToken ct)
     {

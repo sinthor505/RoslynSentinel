@@ -138,7 +138,7 @@ public sealed class ReplacerDuplicateIdTests
         return new SemanticReplaceEngine(fakeManager);
     }
 
-    private static IEnumerable<string> CandidateProjects(ToolAmbiguousMatchException ex) =>
+    private static IEnumerable<string> CandidateProjects(AmbiguousTargetException ex) =>
         (ex.Candidates ?? []).SelectMany(candidate => candidate.ProjectNames ?? []);
 
     [Test]
@@ -147,7 +147,7 @@ public sealed class ReplacerDuplicateIdTests
     {
         var solution = CreateDuplicateFqnSolution();
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => ConstructionReplacer.PlanAsync(solution, WidgetTypeId, CreateFactoryId, null, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -177,7 +177,7 @@ public sealed class ReplacerDuplicateIdTests
     {
         var solution = CreateDuplicateFqnSolution();
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => InvocationReplacer.PlanAsync(solution, OldMethodId, NewMethodId, null, "Pass a method id.", (symbol, factory) => $"{symbol}->{factory}", CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -190,7 +190,7 @@ public sealed class ReplacerDuplicateIdTests
     {
         var solution = CreateDuplicateMemberSolution();
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => NullForgivingRemover.PlanAsync(solution, HolderMemberNameId, null, null, CancellationToken.None));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -218,7 +218,7 @@ public sealed class ReplacerDuplicateIdTests
     {
         var engine = CreateEngine(CreateDuplicateMemberSolution());
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => engine.InvertBooleanAndRenameAsync(HolderFlagId, "IsOff"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

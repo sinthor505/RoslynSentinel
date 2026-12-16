@@ -4,7 +4,7 @@ namespace RoslynSentinel.Common;
 
 /// <summary>
 /// The exception-side counterpart of <see cref="IOperationResult"/>: a failure carried by an exception. Implemented by
-/// ToolException and by the wire ResultError.
+/// SentinelException and by the wire ResultError.
 /// </summary>
 public interface IOperationError : IHasFacts
 {

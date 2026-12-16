@@ -276,7 +276,7 @@ public class ForwarderIntroduceTests
             ["Other"] = "new Other({arg1})",
         };
 
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await RetargetAsync(workspace, templates));
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await RetargetAsync(workspace, templates));
     }
 
     [TestCase("LocalVariable")]

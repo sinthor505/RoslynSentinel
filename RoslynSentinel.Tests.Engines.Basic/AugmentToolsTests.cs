@@ -257,7 +257,7 @@ public class InternalOnly
     [Description("File not found throws ToolNotFoundException with ErrorCode NotFound")]
     public async Task GenerateToStringSafe_FileNotFound_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateToStringSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GenerateToStringSafeAsync(
             @"C:\does\not\exist.cs", "SomeType"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -432,7 +432,7 @@ public class C
 }";
         SetSource(source, "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
             "C.cs", "ExtractedMethod", "this snippet does not exist anywhere"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -443,7 +443,7 @@ public class C
     {
         SetSource("public class C { }", "C.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
             @"C:\not\in\solution.cs", "NewMethod", "some code"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

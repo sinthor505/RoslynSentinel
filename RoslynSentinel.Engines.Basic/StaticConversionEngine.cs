@@ -55,7 +55,7 @@ public class StaticConversionEngine
                 var memberCandidates = SyntaxTargetResolver.ResolveCandidates(root, sourceText, request.TargetName, cancellationToken).Where(c => c.Kind is not (CandidateKind.Class or CandidateKind.Interface or CandidateKind.Struct or CandidateKind.Record or CandidateKind.Enum or CandidateKind.EnumMember)).ToList();
                 declaration = SyntaxTargetResolver.ResolveBySnippetOrThrow(memberCandidates, sourceText, request.ContextSnippet, request.LineBefore, request.LineAfter, (candidates, matches, failureMode) => SyntaxTargetResolver.BuildHintForCandidates(candidates, matches, failureMode), filePath: request.FilePath.ToString())?.Node as MemberDeclarationSyntax;
             }
-            catch (ToolException)
+            catch (SentinelException)
             {
                 // Not resolvable here: the plain modifier path reports the real resolution error for this request.
                 continue;
@@ -82,7 +82,7 @@ public class StaticConversionEngine
         var duplicate = targets.GroupBy(t => t.Symbol, SymbolEqualityComparer.Default).FirstInOrderOrDefault(g => g.Count() > 1);
         if (duplicate != null)
         {
-            throw new ToolInvalidArgumentException($"edits [{string.Join(", ", duplicate.Select(t => t.Request.Index))}] all resolve to '{duplicate.Key!.ContainingType?.Name}.{duplicate.Key.Name}'. List each member once.");
+            throw new InvalidArgumentException($"edits [{string.Join(", ", duplicate.Select(t => t.Request.Index))}] all resolve to '{duplicate.Key!.ContainingType?.Name}.{duplicate.Key.Name}'. List each member once.");
         }
 
         var refusals = new List<string>();
@@ -97,7 +97,7 @@ public class StaticConversionEngine
 
         if (refusals.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot make the member(s) static - {string.Join("; ", refusals)}.");
+            throw new TargetIneligibleException($"Cannot make the member(s) static - {string.Join("; ", refusals)}.");
         }
 
         var converted = new HashSet<ISymbol>(targets.Select(t => t.Symbol.OriginalDefinition), SymbolEqualityComparer.Default);
@@ -113,7 +113,7 @@ public class StaticConversionEngine
 
         if (stateRefusals.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot make the member(s) static - {string.Join("; ", stateRefusals)}. A static member cannot read instance state: pass what it needs in as parameters, or add the members it uses to the same ModifyModifier call if they are themselves stateless.");
+            throw new TargetIneligibleException($"Cannot make the member(s) static - {string.Join("; ", stateRefusals)}. A static member cannot read instance state: pass what it needs in as parameters, or add the members it uses to the same ModifyModifier call if they are themselves stateless.");
         }
 
         var collector = new StaticConversionReferenceCollector(solution);
@@ -124,7 +124,7 @@ public class StaticConversionEngine
 
         if (collector.Problems.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot rewrite every caller of the member(s) being made static - {string.Join("; ", collector.Problems)}.");
+            throw new TargetIneligibleException($"Cannot rewrite every caller of the member(s) being made static - {string.Join("; ", collector.Problems)}.");
         }
 
         await collector.FinalizeAsync(cancellationToken);
@@ -157,7 +157,7 @@ public class StaticConversionEngine
 
         if (methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))
         {
-            throw new ToolTargetIneligibleException("Method is already static.");
+            throw new TargetIneligibleException("Method is already static.");
         }
 
         // Check for instance access
@@ -183,6 +183,6 @@ public class StaticConversionEngine
             };
         }
 
-        throw new ToolTargetIneligibleException($"Method accesses instance members and cannot be made static. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see which instance members it uses; move them or pass them as parameters first.");
+        throw new TargetIneligibleException($"Method accesses instance members and cannot be made static. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see which instance members it uses; move them or pass them as parameters first.");
     }
 }

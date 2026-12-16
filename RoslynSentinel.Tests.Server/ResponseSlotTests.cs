@@ -42,7 +42,7 @@ public sealed class ResponseSlotTests
     {
         SetFreshContext();
 
-        CallToolFailureHandler.ToFailureResult(new ToolInvalidArgumentException("m"), "X");
+        CallToolFailureHandler.ToFailureResult(new InvalidArgumentException("m"), "X");
 
         var response = ToolCallContext.Current!.Response;
         Assert.That(response, Is.Not.Null);

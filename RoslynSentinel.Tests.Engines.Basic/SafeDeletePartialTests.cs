@@ -75,7 +75,7 @@ public partial class Widget
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Widget.cs", TwoPartsOneFile)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() =>
             _engine.SafeDeleteSymbolAsync("Widget.cs", "Widget", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -130,7 +130,7 @@ public partial class Widget
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Widget.cs", TwoPartsOneFile)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() =>
             _memberEditEngine.RemoveMemberAsync("Widget.cs", "Widget"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

@@ -24,7 +24,7 @@ public class MoveMemberPartialTargetTests
         using var workspace = InMemoryWorkspace.Create(("Source.cs", sourceText), ("TargetA.cs", partA), ("TargetB.cs", partB));
         var engine = CreateEngine(workspace);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Source", new[] { "Helper" }, "Target", null, CancellationToken.None));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2), "One candidate row per declaring part");
@@ -88,7 +88,7 @@ public class MoveMemberPartialTargetTests
         using var workspace = InMemoryWorkspace.Create(("BaseA.cs", baseA), ("BaseB.cs", baseB), ("Source.cs", sourceText));
         var engine = CreateEngine(workspace);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Derived", new[] { "Move" }, "Base", null, CancellationToken.None));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2), "One candidate row per declaring part");
@@ -117,7 +117,7 @@ public class MoveMemberPartialTargetTests
         using var workspace = InMemoryWorkspace.Create(("Source.cs", sourceText), ("SourceOther.cs", otherText));
         var engine = CreateEngine(workspace);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Source", new[] { "Get", "Other" }, "Target", null, CancellationToken.None));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2), "One candidate row per file holding a requested member");

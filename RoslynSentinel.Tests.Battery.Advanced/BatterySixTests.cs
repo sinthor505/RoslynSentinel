@@ -82,7 +82,7 @@ public class Auditor
     public async Task GenerateXmlDocStubs_FileNotFound_ThrowsFileNotFound()
     {
         SetSource("public class C { }", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateXmlDocumentationStubsAsync("Missing.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GenerateXmlDocumentationStubsAsync("Missing.cs"));
     }
 
     [Test]

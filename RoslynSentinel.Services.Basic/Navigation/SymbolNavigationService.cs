@@ -230,7 +230,7 @@ public class SymbolNavigationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "InspectSymbol ({Aspect}) failed in '{FilePathWrapper}'", aspect, filePathResolved);
-            if (ex is ToolNotFoundException && (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius))
+            if (ex is NotFoundException && (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius))
             {
                 // The engine throws a snippet miss; the mapped text gets the same prefilled option as the info branch.
                 var mapped = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol");

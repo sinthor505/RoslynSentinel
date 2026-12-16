@@ -105,7 +105,7 @@ public class Worker
     public async Task FixThreadSleep_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeHealingEngine.FixThreadSleepAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeHealingEngine.FixThreadSleepAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -126,7 +126,7 @@ public class Worker
     public async Task AddBraces_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.AddBracesAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.AddBracesAsync("NonExistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -147,7 +147,7 @@ public class Worker
     public async Task UpgradePatternMatching_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradePatternMatchingAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UpgradePatternMatchingAsync("NonExistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -168,7 +168,7 @@ public class Worker
     public async Task UseIndexFromEnd_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeStyleEngine.UseIndexFromEndAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeStyleEngine.UseIndexFromEndAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -190,7 +190,7 @@ public class Worker
     public async Task UseFieldBackedProperties_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UseFieldBackedPropertiesAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UseFieldBackedPropertiesAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -211,7 +211,7 @@ public class Worker
     public async Task ClassToRecord_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _modernizationEngine.ClassToRecordAsync("NonExistent.cs", "Point"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _modernizationEngine.ClassToRecordAsync("NonExistent.cs", "Point"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -233,7 +233,7 @@ public class Worker
     public async Task RecordToClass_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _modernizationEngine.RecordToClassAsync("NonExistent.cs", "Point"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _modernizationEngine.RecordToClassAsync("NonExistent.cs", "Point"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -254,7 +254,7 @@ public class Worker
     public async Task SimplifyVerbosity_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeStyleEngine.SimplifyVerbosityAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeStyleEngine.SimplifyVerbosityAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -275,7 +275,7 @@ public class Worker
     public async Task UpgradeThreadSafety_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeStyleEngine.FixDangerousLockAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeStyleEngine.FixDangerousLockAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -296,7 +296,7 @@ public class Worker
     public async Task UseTimeProvider_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeStyleEngine.UseTimeProviderAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _codeStyleEngine.UseTimeProviderAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -317,7 +317,7 @@ public class Worker
     public async Task UpgradeToModernGuards_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToModernGuardsAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToModernGuardsAsync("NonExistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -339,7 +339,7 @@ public class Worker
     public async Task ConvertSwitchToExpression_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.ConvertSwitchToExpressionAsync("NonExistent.cs", "M"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.ConvertSwitchToExpressionAsync("NonExistent.cs", "M"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -359,7 +359,7 @@ public class Worker
     public async Task CleanupImplicitSpans_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.CleanupImplicitSpansAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.CleanupImplicitSpansAsync("NonExistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -380,7 +380,7 @@ public class Worker
     public async Task ConvertToSourceGeneratedLogging_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _modernizationEngine.ConvertToSourceGeneratedLoggingAsync("NonExistent.cs", "OrderService"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _modernizationEngine.ConvertToSourceGeneratedLoggingAsync("NonExistent.cs", "OrderService"));
     }
 
     // --- SimplifyBooleanExpressions (via LogicSimplificationEngine) ---
@@ -400,7 +400,7 @@ public class Worker
     public async Task SimplifyBooleanExpressions_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.SimplifyBooleanExpressionsAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _logicOptimizationEngine.SimplifyBooleanExpressionsAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -421,7 +421,7 @@ public class Worker
     public async Task SimplifyMemberAccess_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _ideStyleEngine.SimplifyMemberAccessAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _ideStyleEngine.SimplifyMemberAccessAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -442,7 +442,7 @@ public class Worker
     public async Task MakeClassImmutable_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _modernizationEngine.MakeClassImmutableAsync("NonExistent.cs", "Config"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _modernizationEngine.MakeClassImmutableAsync("NonExistent.cs", "Config"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -463,7 +463,7 @@ public class Worker
     public async Task ConvertStaticToExtension_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.ConvertStaticToExtensionAsync("NonExistent.cs", "Format"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _logicOptimizationEngine.ConvertStaticToExtensionAsync("NonExistent.cs", "Format"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -484,7 +484,7 @@ public class Worker
     public async Task OptimizeToValueTask_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.OptimizeToValueTaskAsync("NonExistent.cs", "M"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _asyncOptimizationEngine.OptimizeToValueTaskAsync("NonExistent.cs", "M"));
     }
 
     // --- OptimizeIndependentAwaits (via AsyncOptimizationEngine) ---
@@ -505,7 +505,7 @@ public class Worker
     public async Task OptimizeIndependentAwaits_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.OptimizeIndependentAwaitsAsync("NonExistent.cs", "M"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _asyncOptimizationEngine.OptimizeIndependentAwaitsAsync("NonExistent.cs", "M"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -534,7 +534,7 @@ public class Service
     public async Task UpgradeToPrimaryConstructor_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("NonExistent.cs", "Service"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("NonExistent.cs", "Service"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -575,7 +575,7 @@ public class Validator
     public async Task UseExceptionExpressions_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UseExceptionExpressionsAsync("NonExistent.cs", "M"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UseExceptionExpressionsAsync("NonExistent.cs", "M"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

@@ -32,7 +32,7 @@ public sealed class SnippetPickTests
         using var workspace = InMemoryWorkspace.Create((FileName, Calc));
         var engine = Support.Basic.TestTools.Create<SymbolNavigationEngine>(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => engine.GetSymbolInfoAsync(workspace.PathOf(FileName), "return left + right;"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
@@ -158,7 +158,7 @@ public sealed class SnippetPickTests
         using var workspace = InMemoryWorkspace.Create((FileName, Widget));
         var engine = Support.Basic.TestTools.Create<SignatureEditEngine>(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             () => engine.GetConstructorParametersAsync(workspace.PathOf(FileName), "Widget"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));

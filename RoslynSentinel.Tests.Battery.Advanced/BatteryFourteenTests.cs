@@ -36,7 +36,7 @@ public class AdvancedLogicEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ConvertIfToSwitchExpressionAsync("NoSuchFile.cs", "GetValue"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ConvertIfToSwitchExpressionAsync("NoSuchFile.cs", "GetValue"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -80,7 +80,7 @@ public class AdvancedRefactoringEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_mgr).ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_mgr).ReplaceStringConcatWithInterpolationAsync("NoSuchFile.cs"));
     }
 
     [Test]
@@ -104,7 +104,7 @@ public class Greeter
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.OptimizeTaskWaitAsync("NoSuchFile.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.OptimizeTaskWaitAsync("NoSuchFile.cs"));
     }
 }
 
@@ -131,7 +131,7 @@ public class AdvancedStructuralEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _mgr.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertAbstractClassToInterfaceAsync("NoSuchFile.cs", "MyBase"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertAbstractClassToInterfaceAsync("NoSuchFile.cs", "MyBase"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

@@ -1109,7 +1109,7 @@ public class WorkspaceReadNavigationService
             {
                 projectFile = ProjectLookup.FindProject(solution, topProject, ignoreCase: true)?.FilePath;
             }
-            catch (ToolAmbiguousMatchException)
+            catch (AmbiguousTargetException)
             {
                 projectFile = null;
                 topProjectIsAmbiguous = true;

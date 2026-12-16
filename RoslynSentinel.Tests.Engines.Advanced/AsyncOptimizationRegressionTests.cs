@@ -76,7 +76,7 @@ public class Service
     }
 }", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _engine.OptimizeToValueTaskAsync("Service.cs", "DoWorkAsync");
         });
@@ -106,7 +106,7 @@ public class Service
     }
 }", "Service.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _engine.OptimizeToValueTaskAsync("Service.cs", "RunAsync");
         });
@@ -338,7 +338,7 @@ public class SecondService { public int GetData(int id) { return id + 1; } }", "
 public class FirstService { public int GetData(int id) { return id; } }
 public class SecondService { public int GetData(int id) { return id + 1; } }", "Services.cs");
 
-        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _engine.GenerateAsyncOverloadAsync("Services.cs", "GetData"));
     }
 
@@ -352,7 +352,7 @@ public class FirstService
     public int GetData(string key) { return key.Length; }
 }", "Services.cs");
 
-        await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _engine.GenerateAsyncOverloadAsync("Services.cs", "GetData", callerContainingType: "FirstService"));
     }
 
@@ -360,7 +360,7 @@ public class FirstService
     public async Task OptimizeIndependentAwaits_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }", "C.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.OptimizeIndependentAwaitsAsync("Missing.cs", "Foo"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.OptimizeIndependentAwaitsAsync("Missing.cs", "Foo"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

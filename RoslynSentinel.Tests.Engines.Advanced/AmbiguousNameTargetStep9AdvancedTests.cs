@@ -69,7 +69,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _advancedRefactoring.SyncInterfaceToImplementationAsync("Test.cs", "Service", "IFoo"));
 
         Assert.That(ex!.Message, Does.Contain("Service"));
@@ -92,7 +92,7 @@ public class Second
     public int Get() => _x;
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _structural.InlineFieldAsync("Test.cs", "_x"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -112,7 +112,7 @@ public class Handler : IHandler<string>, IHandler<string, int>
     public void Handle(string a, int b) { }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _codeGeneration.ImplementInterfaceAsync("Test.cs", "Handler", "IHandler"));
 
         Assert.That(ex!.Message, Does.Contain("IHandler"));
@@ -140,7 +140,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _modernization.ClassToRecordAsync("Test.cs", "Dto"));
 
         Assert.That(ex!.Message, Does.Contain("Dto"));
@@ -157,7 +157,7 @@ public class Runner
     public void Run(string a, string b) { }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _logicSimplification.AddGuardClausesAsync("Test.cs", "Run"));
 
         Assert.That(ex!.Message, Does.Contain("Run"));
@@ -190,7 +190,7 @@ public class Calculator
     public int Calc(int a, int b) { return a + b; }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _modernization.ConvertMethodToExpressionBodyAsync("Test.cs", "Calc"));
 
         Assert.That(ex!.Message, Does.Contain("Calc"));

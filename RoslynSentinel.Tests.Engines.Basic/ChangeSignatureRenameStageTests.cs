@@ -285,7 +285,7 @@ public class ChangeSignatureRenameStageTests
         var target = await TargetAsync(workspace, "Calc", "Sub");
         var stage = await ChangeSignatureRenameStage.ApplyAsync(target, [new ParameterRename(1, "first")], new HashSet<int> { 0 }, CancellationToken.None);
 
-        var thrown = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await new SignatureEditEngine(workspace.Manager)
+        var thrown = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await new SignatureEditEngine(workspace.Manager)
             .ChangeSignatureAsync("Calc.cs", "Sub", [new ExistingParameterSpec(1)], renamedBase: stage.Request));
 
         Assert.That(thrown!.Message, Does.Contain("'first'").And.Not.Contain(PlaceholderMarker));

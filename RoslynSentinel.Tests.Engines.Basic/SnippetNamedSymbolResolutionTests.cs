@@ -102,7 +102,7 @@ public class Second
     [Test]
     public async Task NamedArgumentLabelAndValue_IsAmbiguous()
     {
-        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => ResolveAsync("Callee(value: value);", "value"));
+        var ambiguous = await Assert.ThrowsAsync<AmbiguousTargetException>(() => ResolveAsync("Callee(value: value);", "value"));
 
         Assert.That(ambiguous!.Candidates, Has.Count.EqualTo(2));
         Assert.That(ambiguous.Candidates!.Select(c => c.Kind), Is.All.EqualTo("parameter"));
@@ -115,7 +115,7 @@ public class Second
     [TestCase("Other(item: item);", "item")]
     public async Task AmbiguousCandidates_RetryResolvesEachCandidate(string snippet, string name)
     {
-        var ambiguous = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => ResolveAsync(snippet, name));
+        var ambiguous = await Assert.ThrowsAsync<AmbiguousTargetException>(() => ResolveAsync(snippet, name));
 
         Assert.That(ambiguous!.Candidates, Has.Count.EqualTo(2));
         foreach (var candidate in ambiguous.Candidates!)

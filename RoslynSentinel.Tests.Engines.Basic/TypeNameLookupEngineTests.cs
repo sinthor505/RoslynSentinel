@@ -58,7 +58,7 @@ public sealed class TypeNameLookupEngineTests
     {
         Load(("A.cs", "namespace A { public class Foo { } }"), ("B.cs", "namespace B { public class Foo { } }"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.GetTypeHierarchyAsync("Foo"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.GetTypeHierarchyAsync("Foo"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
     }
@@ -68,7 +68,7 @@ public sealed class TypeNameLookupEngineTests
     {
         Load(("A.cs", "public class Foo { }"));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.GetTypeHierarchyAsync("Missing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.GetTypeHierarchyAsync("Missing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Missing"));
@@ -79,7 +79,7 @@ public sealed class TypeNameLookupEngineTests
     {
         Load(("A.cs", "public interface " + EmptyType + " { }"));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => Lookups[row].Run(_engine, "IMissing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => Lookups[row].Run(_engine, "IMissing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }

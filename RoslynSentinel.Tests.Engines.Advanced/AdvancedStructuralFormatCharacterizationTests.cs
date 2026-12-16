@@ -340,7 +340,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource($"public interface I<T> {{ void Run({interfaceParamType} x, int y); }}\npublic class W : I<int> {{ public void Run({classParamType} x, int y) {{ }} }}\n");
 
-        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(() => _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
+        var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.TargetIneligibleException>(() => _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex!.Message, Does.Contain("'x'"));
         Assert.That(ex.Message, Does.Contain(interfaceParamType));
@@ -384,7 +384,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, OverloadInput()));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -412,7 +412,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, OverloadInput()));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "    private int _count;"));
 
@@ -425,7 +425,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, InterfaceFirstInput()));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "no such line anywhere"));
 
@@ -437,7 +437,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, InterfaceFirstInput()));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "nope" }));
 
@@ -449,7 +449,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     {
         SetSource(Src(false, InterfaceFirstInput()));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "x", "nope" }));
 
@@ -757,7 +757,7 @@ public class AdvancedStructuralFormatCharacterizationTests
     [Test]
     public void IntroduceParameterObject_NullSyntaxRoot_ErrorNamesThePath()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(
+        var ex = Assert.Throws<InvalidArgumentException>(
             () => StructuralRefactoringEngine.RequireSyntaxRoot(null, "Some/Dir/Missing.cs"));
 
         Assert.That(ex!.Message, Does.Contain("Some/Dir/Missing.cs"));
@@ -1024,7 +1024,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             ""));
 
         // The engine only returns edits, so a throw means nothing is written.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Compare"));
 
         ErrorAssert.Is(ex, FailureCode.TargetIneligible, "IComparer<T>.Compare");
@@ -1053,7 +1053,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             "}",
             ""));
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run", contextSnippet: "public void Run(int a, string b)"));
 
         Assert.That(ex.Message, Does.Contain("IFirst.Run").And.Contain("ISecond.Run").And.Contain("Nothing was changed"));

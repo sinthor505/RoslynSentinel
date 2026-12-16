@@ -83,7 +83,7 @@ public class UsageTargetSearchTests
     {
         using var h = Create(("A.cs", UnrelatedSource));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count(c => c.Counted), Is.EqualTo(2));
@@ -140,7 +140,7 @@ public class UsageTargetSearchTests
             public class Both : IA, IB { public void Run() { } }
             """));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run"));
 
         Assert.That(ex!.Candidates!.Where(c => c.Counted).Select(c => c.ContainingType), Is.EquivalentTo(new[] { "IA", "IB", "Both" }));
     }
@@ -162,7 +162,7 @@ public class UsageTargetSearchTests
     {
         using var h = CreateWithTestProject();
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", includeTests: true));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", includeTests: true));
 
         Assert.That(ex!.Candidates!.Count(c => c.Counted), Is.EqualTo(2));
     }
@@ -219,7 +219,7 @@ public class UsageTargetSearchTests
             """));
 
         var hits = await h.Engine.FindCallersWithTargetAsync(null, "Run", containingType: "N1.Outer");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", containingType: "N3.Outer"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", containingType: "N3.Outer"));
 
         Assert.That(hits.Target.Symbol!.ContainingNamespace.Name, Is.EqualTo("N1"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
@@ -233,7 +233,7 @@ public class UsageTargetSearchTests
             ("A.cs", "public class Alpha\n{\n    public void Run() { }\n}"),
             ("B.cs", "public class Beta\n{\n    public void Run() { }\n}"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", contextSnippet: "public void Run() { }"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => h.Engine.FindCallersWithTargetAsync(null, "Run", contextSnippet: "public void Run() { }"));
 
         Assert.That(ex!.Candidates!.Where(c => c.Counted).Select(c => c.ContainingType), Is.EquivalentTo(new[] { "Alpha", "Beta" }));
     }
@@ -292,8 +292,8 @@ public class UsageTargetSearchTests
     {
         using var h = Create(("A.cs", UnrelatedSource));
 
-        var callers = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Missing"));
-        var implementations = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync(filePath, "Missing"));
+        var callers = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Missing"));
+        var implementations = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync(filePath, "Missing"));
 
         foreach (var ex in new[] { callers!, implementations! })
         {
@@ -307,7 +307,7 @@ public class UsageTargetSearchTests
     {
         using var h = Create(("A.cs", UnrelatedSource));
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync("A.cs", "Missing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync("A.cs", "Missing"));
 
         Assert.That(ex!.Facts.OfType<DeclarationNotFoundHint>().Select(f => f.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }

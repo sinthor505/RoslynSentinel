@@ -195,7 +195,7 @@ public class BasicRefactoringEngine
         {
             if (IsDifferentFolder(targetFolder, document.FilePath ?? filePath))
             {
-                throw new ToolInvalidArgumentException($"'{typeName}' is already the only type declared in its own file '{Path.GetFileName(document.FilePath ?? filePath)}', so there is nothing to split out. MoveType does not move files, so targetFolder '{targetFolder}' has no effect here. Options: omit targetFolder (the call then reports no changes), or create the file in the new folder and delete the old one by hand.");
+                throw new InvalidArgumentException($"'{typeName}' is already the only type declared in its own file '{Path.GetFileName(document.FilePath ?? filePath)}', so there is nothing to split out. MoveType does not move files, so targetFolder '{targetFolder}' has no effect here. Options: omit targetFolder (the call then reports no changes), or create the file in the new folder and delete the old one by hand.");
             }
 
             return new DocumentChangeSet();
@@ -365,7 +365,7 @@ public class BasicRefactoringEngine
             var candidatePath = string.IsNullOrEmpty(sourceDirectory) ? $"{typeNode.Identifier.Text}.cs" : Path.Combine(sourceDirectory, $"{typeNode.Identifier.Text}.cs");
             if (newPathOwners.TryGetValue(candidatePath, out var firstTypeName))
             {
-                throw new ToolTargetIneligibleException($"Cannot move types: '{firstTypeName}' and '{typeNode.Identifier.Text}' both map to '{candidatePath}'. Nothing was written.");
+                throw new TargetIneligibleException($"Cannot move types: '{firstTypeName}' and '{typeNode.Identifier.Text}' both map to '{candidatePath}'. Nothing was written.");
             }
 
             newPathOwners[candidatePath] = typeNode.Identifier.Text;
@@ -475,7 +475,7 @@ public class BasicRefactoringEngine
     {
         // READCHOKEPOINT-CAST: see FormatDocumentAsync above for rationale (40-site constructor cascade avoided).
         var solution = await ((IWorkspaceReader)_workspaceManager).GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw new ToolNotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project, missingTargetName: projectName);
+        var project = ProjectLookup.FindProject(solution, projectName, ignoreCase: true) ?? throw new NotFoundException(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project, missingTargetName: projectName);
         var allChanges = new DocumentChangeSet();
         foreach (var document in project.Documents.Where(d => d.FilePath?.EndsWith(".cs") == true))
         {
@@ -802,7 +802,7 @@ public class BasicRefactoringEngine
         }
         else
         {
-            throw new ToolTargetIneligibleException("Indexer has no get accessor body or expression body to convert.");
+            throw new TargetIneligibleException("Indexer has no get accessor body or expression body to convert.");
         }
 
         return new DocumentEditResult
@@ -826,7 +826,7 @@ public class BasicRefactoringEngine
         if (!SnippetLookup.TryResolve(text, contextSnippet, lineBefore, lineAfter, out var snippetResult))
         {
             var formatted = SnippetErrorFormatter.Build(snippetResult, text, contextSnippet, "contextSnippet");
-            throw new ToolInvalidArgumentException(formatted.Message) { Facts = formatted.Facts };
+            throw new InvalidArgumentException(formatted.Message) { Facts = formatted.Facts };
         }
 
         var snippetMatch = snippetResult.Matches.ExactlyOne();
@@ -836,13 +836,13 @@ public class BasicRefactoringEngine
         var literal = node.DescendantNodesAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault() ?? node.AncestorsAndSelf().OfType<LiteralExpressionSyntax>().FirstInOrderOrDefault();
         if (literal == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: literal not found.");
+            throw new TargetIneligibleException("Cannot convert: literal not found.");
         }
 
         var containingType = literal.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingType == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: containing type not found.");
+            throw new TargetIneligibleException("Cannot convert: containing type not found.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -904,7 +904,7 @@ public class BasicRefactoringEngine
             // content as options (facts and options only, no orders), with the request's filePath prefilled.
             // TODO: this lead names GetFileOutline outside the shared builders; move it to Rendering with the other next steps (plan_shared_text_builders_typed_facts).
             var outline = ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()));
-            throw new ToolInvalidArgumentException(formatted.Message + $" {outline} shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = formatted.Facts };
+            throw new InvalidArgumentException(formatted.Message + $" {outline} shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place.") { Facts = formatted.Facts };
         }
 
         var snippetMatch = snippetResult.Matches.ExactlyOne();
@@ -927,27 +927,27 @@ public class BasicRefactoringEngine
             var landedLine = text.Lines.GetLineFromPosition(pos).LineNumber + 1;
             var wholeExpressions = root.DescendantNodes().OfType<ExpressionSyntax>().Where(e => e.SpanStart == pos).Concat(root.FindToken(pos).Parent?.AncestorsAndSelf().OfType<ExpressionSyntax>() ?? Enumerable.Empty<ExpressionSyntax>()).Select(e => System.Text.RegularExpressions.Regex.Replace(e.ToString().Trim(), @"\s+", " ")).Where(s => s.Length > 0).Distinct().Take(8).Select(s => "'" + (s.Length > 120 ? s.Substring(0, 120) + "..." : s) + "'").ToList();
             var listing = wholeExpressions.Count == 0 ? "No expression starts at or encloses that position." : "Whole expressions at that position: " + string.Join(", ", wholeExpressions) + ".";
-            throw new ToolInvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). {listing} exactExpressionText takes the full text of exactly one expression.");
+            throw new InvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). {listing} exactExpressionText takes the full text of exactly one expression.");
         }
 
         // Find the containing method
         var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod == null || containingMethod.Body == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: containing method not found.");
+            throw new TargetIneligibleException("Cannot convert: containing method not found.");
         }
 
         // Find the containing statement and block
         var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
         if (containingStatement == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: containing statement not found.");
+            throw new TargetIneligibleException("Cannot convert: containing statement not found.");
         }
 
         var containingBlock = containingStatement.Parent as BlockSyntax;
         if (containingBlock == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: containing block not found.");
+            throw new TargetIneligibleException("Cannot convert: containing block not found.");
         }
 
         // Skip if expression is already a standalone variable declaration
@@ -966,7 +966,7 @@ public class BasicRefactoringEngine
         // Skip if expression has potential side effects (method calls, assignments)
         if (HasSideEffects(expression))
         {
-            throw new ToolTargetIneligibleException("Cannot convert: expression has potential side effects.");
+            throw new TargetIneligibleException("Cannot convert: expression has potential side effects.");
         }
 
         // Generate or validate variable name
@@ -1015,7 +1015,7 @@ public class BasicRefactoringEngine
         var idx = currentBlock.Statements.IndexOf(currentStatement);
         if (idx < 0)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: statement index not found.");
+            throw new TargetIneligibleException("Cannot convert: statement index not found.");
         }
 
         // Insert variable declaration before the statement
@@ -1116,13 +1116,13 @@ public class BasicRefactoringEngine
 
         if (method.Body == null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so control-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so control-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new ToolInvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
         }
 
         var flow = model.AnalyzeControlFlow(method.Body)!;
@@ -1159,13 +1159,13 @@ public class BasicRefactoringEngine
 
         if (method.Body == null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so data-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no body (abstract, extern or interface member), so data-flow analysis does not apply. Next: pick a method with a body from GetFileOutline.");
         }
 
         var model = await document.GetSemanticModelAsync(cancellationToken);
         if (model == null)
         {
-            throw new ToolInvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
+            throw new InvalidArgumentException($"Semantic model for '{filePath}' is unavailable. Next: confirm the project compiles with {ToolCallHint.Call("Build")}.");
         }
 
         DataFlowAnalysis flow;
@@ -1175,7 +1175,7 @@ public class BasicRefactoringEngine
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new ToolTargetIneligibleException($"Data-flow analysis of method '{methodName}' in '{filePath}' failed: the body may contain constructs the analysis does not support.");
+            throw new TargetIneligibleException($"Data-flow analysis of method '{methodName}' in '{filePath}' failed: the body may contain constructs the analysis does not support.");
         }
 
         var warnings = new List<string>();
@@ -1230,7 +1230,7 @@ public class BasicRefactoringEngine
         var root = (CompilationUnitSyntax?)await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         // Idempotency check
@@ -1301,7 +1301,7 @@ public class BasicRefactoringEngine
         var root = (CompilationUnitSyntax?)await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var targetName = namespaceName.StartsWith("static ") ? namespaceName[7..] : namespaceName;
@@ -1313,7 +1313,7 @@ public class BasicRefactoringEngine
             var detail = usingNames.Count == 0
                 ? DeclarationNotFound.DescribeNoneDeclared("using directive", filePath)
                 : DeclarationNotFound.Describe("using directive", nameof(namespaceName), namespaceName, usingNames, filePath);
-            throw new ToolNotFoundException($"Using directive '{namespaceName}' not found. {detail.Message}", MissingTargetKinds.UsingDirective, namespaceName) { Facts = detail.Facts };
+            throw new NotFoundException($"Using directive '{namespaceName}' not found. {detail.Message}", MissingTargetKinds.UsingDirective, namespaceName) { Facts = detail.Facts };
         }
 
         return new DocumentEditResult
@@ -1385,7 +1385,7 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "add", cancellationToken);
@@ -1527,7 +1527,7 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "remove", cancellationToken);
@@ -1568,7 +1568,7 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file is a plain .cs source file with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root of '{filePath}' is unavailable. Next: confirm the file is a plain .cs source file with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
         var target = await ResolveSummaryTargetAsync(document, root, sourceText, targetName, contextSnippet, lineBefore, lineAfter, containingTypeName, preferredTarget, "view", cancellationToken);
@@ -1615,7 +1615,7 @@ public class BasicRefactoringEngine
                 var (message, missCandidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(document.Project.Solution, root, sourceText, targetName, containingTypeName, filePath,
                     ToolCallHint.Call("SummaryComment", ("filePath", "{file}"), ("operation", operation), ("targetName", "{member}"), ("containerName", "{container}")),
                     methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
-                throw new ToolNotFoundException(message, MissingTargetKinds.Declaration, targetName, candidates: missCandidates);
+                throw new NotFoundException(message, MissingTargetKinds.Declaration, targetName, candidates: missCandidates);
             }
         }
 
@@ -1661,7 +1661,7 @@ public class BasicRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         var tree = root.SyntaxTree;
@@ -1675,13 +1675,13 @@ public class BasicRefactoringEngine
         }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
-            throw new ToolNotFoundException($"No block body of '{filePath}', which has {tree.GetText(cancellationToken).Lines.Count} line(s), contains lines {startLine}-{endLine}. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
+            throw new NotFoundException($"No block body of '{filePath}', which has {tree.GetText(cancellationToken).Lines.Count} line(s), contains lines {startLine}-{endLine}. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
         }
 
         var targeted = block.Statements.Where(s => StatementStartLine(s) <= endLine && StatementEndLine(s) >= startLine).ToList();
         if (targeted.Count == 0)
         {
-            throw new ToolNotFoundException($"No statement of the block body that contains lines {startLine}-{endLine} of '{filePath}' (which has {tree.GetText(cancellationToken).Lines.Count} line(s)) overlaps that range. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"No statement of the block body that contains lines {startLine}-{endLine} of '{filePath}' (which has {tree.GetText(cancellationToken).Lines.Count} line(s)) overlaps that range. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
         }
 
         var tryBlock = SyntaxFactory.Block(SyntaxFactory.List(targeted));
@@ -1732,7 +1732,7 @@ public class BasicRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot edit: syntax root not found.");
+            throw new InvalidArgumentException("Cannot edit: syntax root not found.");
         }
 
         // Find the snippet position
@@ -1750,7 +1750,7 @@ public class BasicRefactoringEngine
         }).OrderBy(b => b.Span.Length).FirstInOrderOrDefault();
         if (block == null)
         {
-            throw new ToolNotFoundException($"The snippet matched at line {startLine} of '{filePath}', which has {sourceText.Lines.Count} line(s), and no block body contains that line. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
+            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}', which has {sourceText.Lines.Count} line(s), and no block body contains that line. A constructor header, a field or an attribute list is not inside a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Block);
         }
 
         // StatementStartLine and StatementEndLine are unused
@@ -1767,7 +1767,7 @@ public class BasicRefactoringEngine
 
         if (targeted.Count == 0)
         {
-            throw new ToolNotFoundException($"The snippet matched at line {startLine} of '{filePath}' (which has {sourceText.Lines.Count} line(s)) inside a block body, but no statement of that block contains it. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"The snippet matched at line {startLine} of '{filePath}' (which has {sourceText.Lines.Count} line(s)) inside a block body, but no statement of that block contains it. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statement);
         }
 
         // Build the try/catch as in the original
@@ -1888,7 +1888,7 @@ public class BasicRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Could not parse document.");
+            throw new InvalidArgumentException("Could not parse document.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -1925,7 +1925,7 @@ public class BasicRefactoringEngine
         var xmlDoc = xmlTrivia.GetStructure() as Microsoft.CodeAnalysis.CSharp.Syntax.DocumentationCommentTriviaSyntax;
         if (xmlDoc == null)
         {
-            throw new ToolTargetIneligibleException("Could not parse XML documentation.");
+            throw new TargetIneligibleException("Could not parse XML documentation.");
         }
 
         // Find existing param tags
@@ -1953,7 +1953,7 @@ public class BasicRefactoringEngine
         // TODO: adding params to a /** */ doc comment is not implemented
         if (toAdd.Count > 0 && xmlTrivia.IsKind(SyntaxKind.MultiLineDocumentationCommentTrivia))
         {
-            throw new ToolTargetIneligibleException($"'{methodName}' has a /** */ doc comment; adding param tags is only supported for /// doc comments.");
+            throw new TargetIneligibleException($"'{methodName}' has a /** */ doc comment; adding param tags is only supported for /// doc comments.");
         }
 
         // The comment is edited as text so that every line keeps its /// prefix.

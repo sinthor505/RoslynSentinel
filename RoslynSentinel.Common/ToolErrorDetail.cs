@@ -38,14 +38,14 @@ public static class ToolErrorDetail
         if (ex is ResultErrorException carried)
             return carried.Error;
         // Error-policy side channel, text-neutral: records the missing-target kind on the ambient call context.
-        if (ex is ToolNotFoundException notFound)
+        if (ex is NotFoundException notFound)
             ToolCallContext.Current?.RecordMissingTarget(notFound.MissingTargetKind);
         var (code, message) = ToCodeAndMessage(ex, context);
         // The structured payload (ambiguous candidates, snippet failure detail, failed diff hunks) is
         // small and capped by the engine, far under the offload threshold, and ToResultError is
         // synchronous, so it is inlined rather than offloaded.
         var detail = (ex as IOperationError)?.StructuredDetail;
-        // Detail stays unset: a ToolException's text is already in Message, and for any other exception
+        // Detail stays unset: a SentinelException's text is already in Message, and for any other exception
         // Detail would put the unsanitised text back on the wire.
         if (detail is { Count: > 0 })
             return new ResultError(code, message, StructuredDetail: detail);
@@ -65,7 +65,7 @@ public static class ToolErrorDetail
 
     private static (string Code, string Message) ToCodeAndMessage(Exception ex, string context)
     {
-        if (ex is ToolException toolEx)
+        if (ex is SentinelException toolEx)
         {
             return (toolEx.ErrorCode, $"{context} failed: {toolEx.Message}");
         }

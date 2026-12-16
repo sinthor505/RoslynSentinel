@@ -651,11 +651,11 @@ public class CodeTransformTools
                                 SuccessData = result
                             };
                         }
-                        catch (ToolAmbiguousMatchException ex)
+                        catch (AmbiguousTargetException ex)
                         {
                             // TODO: no selector picks an overload for this transform
                             var candidates = ex.Candidates?.Select(candidate => candidate with { Selections = null }).ToList();
-                            throw new ToolAmbiguousMatchException(
+                            throw new AmbiguousTargetException(
                                 ex.Message.Replace(" " + RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.CandidateCallSentence, string.Empty)
                                     + " Nothing was written; this transform reads only filePath and methodName, so no argument selects one of them.",
                                 candidates)
@@ -904,7 +904,7 @@ public class CodeTransformTools
 
     private static SentinelCallToolResult<object> GeneratorFailure(string code, string error)
     {
-        // NotFound is not produced here: the engines throw ToolNotFoundException and the tool boundary maps it (ToolErrorMapper), which also
+        // NotFound is not produced here: the engines throw NotFoundException and the tool boundary maps it (ToolErrorMapper), which also
         // records the missing kind. This method only carries coded results such as TargetIneligible.
         var hint = code == FailureCode.TargetIneligible
                 ? " Options: add a settable property or a primary constructor parameter, or pick another class."

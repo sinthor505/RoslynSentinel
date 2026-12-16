@@ -33,7 +33,7 @@ public class ThreadSafetyEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root for '" + filePath + "'.");
+            throw new InvalidArgumentException("Failed to get syntax root for '" + filePath + "'.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -44,13 +44,13 @@ public class ThreadSafetyEngine
 
         if (method.Body == null)
         {
-            throw new ToolTargetIneligibleException("Method '" + methodName + "' has no block body (it is abstract, extern or expression-bodied).");
+            throw new TargetIneligibleException("Method '" + methodName + "' has no block body (it is abstract, extern or expression-bodied).");
         }
 
         var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (typeNode == null)
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a lock field to. {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows where the method sits.",
                 MissingTargetKinds.Type, methodName);
         }
@@ -70,7 +70,7 @@ public class ThreadSafetyEngine
             }
             else
             {
-                throw new ToolTargetIneligibleException("Field '" + lockFieldName + "' already exists but is not of type 'object'. Please supply a different lockFieldName.");
+                throw new TargetIneligibleException("Field '" + lockFieldName + "' already exists but is not of type 'object'. Please supply a different lockFieldName.");
             }
         }
         else
@@ -116,7 +116,7 @@ public class ThreadSafetyEngine
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
-        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+        var root = await document.GetSyntaxRootAsync(cancellationToken) ?? throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         var nameMatches = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
             .Where(m => m.Identifier.Text == methodName).ToList();
         // Only overloads that contain a lock are converted, so a lock-free overload with the same name is not a real candidate.
@@ -131,13 +131,13 @@ public class ThreadSafetyEngine
 
         if (method.Body == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied), so it holds no lock statement to convert.", MissingTargetKinds.MethodBody, methodName)
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied), so it holds no lock statement to convert.", MissingTargetKinds.MethodBody, methodName)
             {
                 Facts = [new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, filePath, methodName)]
             };
         }
 
-        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault() ?? throw new ToolNotFoundException(
+        var typeNode = method.Ancestors().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault() ?? throw new NotFoundException(
             $"Method '{methodName}' in '{filePath}' has no enclosing class, struct, interface or record declaration, so there is no type to add a semaphore field to. {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows where the method sits.",
             MissingTargetKinds.Type, methodName);
 
@@ -145,7 +145,7 @@ public class ThreadSafetyEngine
         var lockStatements = method.Body.DescendantNodes().OfType<LockStatementSyntax>().ToList();
         if (lockStatements.Count == 0)
         {
-            throw new ToolNotFoundException("No lock statement found in method '" + methodName + "'.", MissingTargetKinds.Method, methodName);
+            throw new NotFoundException("No lock statement found in method '" + methodName + "'.", MissingTargetKinds.Method, methodName);
         }
 
         // Get the lock object identifier (e.g., "_lock")
@@ -158,7 +158,7 @@ public class ThreadSafetyEngine
 
         if (allLockStatementsInType.Count == 0)
         {
-            throw new ToolNotFoundException("No lock statement found using expression '" + lockExpression + "'.", MissingTargetKinds.Statement, lockExpression);
+            throw new NotFoundException("No lock statement found using expression '" + lockExpression + "'.", MissingTargetKinds.Statement, lockExpression);
         }
 
         const string semaphoreName = "_semaphore";

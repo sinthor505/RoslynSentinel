@@ -165,7 +165,7 @@ public sealed class NamedArgumentsEngine
                 }
 
                 var wanted = new FilePathWrapper(scopeName);
-                // A bare name matching several files still throws ToolAmbiguousMatchException (GetDocumentOrThrow), as FindDocumentOrNull did.
+                // A bare name matching several files still throws AmbiguousTargetException (GetDocumentOrThrow), as FindDocumentOrNull did.
                 var lookup = DocumentLookup.TryGetDocument(solution, wanted);
                 if (lookup.Status == DocumentLookupStatus.NotFound)
                 {

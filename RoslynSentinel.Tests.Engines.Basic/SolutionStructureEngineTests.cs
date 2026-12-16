@@ -96,7 +96,7 @@ public class W : Foo, IDisposable
     public void Dispose() { }
 }";
         SetSource(source);
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W' already derives from 'Foo'"));
         Assert.That(ex.Message, Does.Contain("Convert it manually or remove the base class first"));
         // The refusal happens before any text is produced, so the committed document is unchanged.
@@ -112,7 +112,7 @@ public class W : Foo, IDisposable
 public class W : Missing
 {
 }");
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "W"));
         Assert.That(ex!.Message, Does.Contain("Class 'W'"));
         Assert.That(ex.Message, Does.Contain("'Missing'"));
     }
@@ -121,7 +121,7 @@ public class W : Missing
     public async Task ConvertToBackgroundService_ClassNotFound_ThrowsException()
     {
         SetSource("public class Foo { }", "Test.cs");
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).ConvertToBackgroundServiceAsync("Test.cs", "NonExistentClass"));
     }
 
     [Test]

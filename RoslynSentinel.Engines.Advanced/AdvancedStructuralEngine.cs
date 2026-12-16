@@ -68,7 +68,7 @@ public class StructuralRefactoringEngine
             throw DeclarationNotFound.NotFound($"Class '{className}' not found in {Path.GetFileName(filePath)}.", "class", nameof(className), className, root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Select(classDecl => classDecl.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Class, className);
         }
 
-        throw new ToolTargetIneligibleException($"Class '{className}' is not abstract; only an abstract class can be converted to an interface.");
+        throw new TargetIneligibleException($"Class '{className}' is not abstract; only an abstract class can be converted to an interface.");
     }
 
     public async Task<DocumentEditResult> ReplaceConstructorWithFactoryAsync(FilePathWrapper filePath, string className, string? contextSnippet = null, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
@@ -86,7 +86,7 @@ public class StructuralRefactoringEngine
             constructors = constructors.Where(c => c.FullSpan.Contains(position)).ToList();
             if (constructors.Count == 0)
             {
-                throw new ToolNotFoundException($"contextSnippet matched outside every instance constructor of class '{className}'.", MissingTargetKinds.Constructor, className);
+                throw new NotFoundException($"contextSnippet matched outside every instance constructor of class '{className}'.", MissingTargetKinds.Constructor, className);
             }
         }
 
@@ -125,7 +125,7 @@ public class StructuralRefactoringEngine
         var constructorHint = classesWithConstructor.Count > 0
             ? $" Classes in '{Path.GetFileName(filePath)}' that declare an instance constructor: {string.Join(", ", classesWithConstructor)}."
             : $" No class in '{Path.GetFileName(filePath)}' declares an explicit instance constructor.";
-        throw new ToolNotFoundException($"Class '{className}' has no instance constructor to replace with a factory.{constructorHint}", MissingTargetKinds.Constructor, className);
+        throw new NotFoundException($"Class '{className}' has no instance constructor to replace with a factory.{constructorHint}", MissingTargetKinds.Constructor, className);
     }
 
     // ExtractSuperclass is DELIBERATELY left unimplemented (stubbed): it copies only public properties and never
@@ -214,7 +214,7 @@ public class StructuralRefactoringEngine
                 throw DeclarationNotFound.NotFound($"Class '{targetClassName}' not found in '{Path.GetFileName(targetFilePath)}' as a merge target.", "class", nameof(targetClassName), targetClassName, allNames, targetFilePath, MissingTargetKinds.Class, targetClassName);
             }
 
-            throw new ToolTargetIneligibleException(excludedSource != null
+            throw new TargetIneligibleException(excludedSource != null
                 ? $"No target class found in '{Path.GetFileName(sourceFilePath)}' to inline '{className}' into."
                 : $"No class found in target file '{Path.GetFileName(targetFilePath)}'.");
         }
@@ -225,7 +225,7 @@ public class StructuralRefactoringEngine
             var text = root!.SyntaxTree.GetText();
             var described = candidates.Select(c => RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.DescribeNode(c, c.Identifier.Text, text)).ToList();
             var typed = RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.BuildDeclarationCandidates(described, text, targetFilePath);
-            throw new ToolAmbiguousMatchException(
+            throw new AmbiguousTargetException(
                 $"'{Path.GetFileName(targetFilePath)}' holds {distinctNames.Count} classes that '{className}' could merge into: {string.Join(", ", distinctNames)}. "
                 + $"Next: {ToolCallHint.Call("InlineClass", ("rawSourceFilePath", sourceFilePath), ("rawTargetFilePath", targetFilePath), ("className", className), ("targetClassName", distinctNames[0]))}",
                 typed);
@@ -251,7 +251,7 @@ public class StructuralRefactoringEngine
         var sourceRoot = await sourceDoc.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (sourceRoot == null)
         {
-            throw new ToolInvalidArgumentException($"Could not parse '{sourceFilePath}' into a syntax tree, so the class cannot be inlined.");
+            throw new InvalidArgumentException($"Could not parse '{sourceFilePath}' into a syntax tree, so the class cannot be inlined.");
         }
 
         var sourceClass = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(sourceRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);
@@ -360,7 +360,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         SyntaxNode? newRoot = refactoringId.ToLowerInvariant() switch
@@ -370,7 +370,7 @@ public class StructuralRefactoringEngine
             "add-braces" => ApplyAddBraces(root, line),
             "remove-braces" => ApplyRemoveBraces(root, line),
             "extract-constant" => ApplyExtractConstant(root, line),
-            _ => throw new ToolInvalidArgumentException($"Unknown micro-refactoring '{refactoringId}'. " + "Known IDs: type-to-var, remove-unused-local, add-braces, remove-braces, extract-constant.")
+            _ => throw new InvalidArgumentException($"Unknown micro-refactoring '{refactoringId}'. " + "Known IDs: type-to-var, remove-unused-local, add-braces, remove-braces, extract-constant.")
         };
         // The Apply* helpers return the original root when they find nothing to change.
         var resultRoot = newRoot ?? root;
@@ -571,7 +571,7 @@ public class StructuralRefactoringEngine
 
         if (field.Declaration.Variables[0].Initializer == null)
         {
-            throw new ToolTargetIneligibleException($"Cannot inline field '{fieldName}' without initializer. Field must have a static initializer or initial assignment.");
+            throw new TargetIneligibleException($"Cannot inline field '{fieldName}' without initializer. Field must have a static initializer or initial assignment.");
         }
 
         var value = field.Declaration.Variables[0].Initializer!.Value;
@@ -615,7 +615,7 @@ public class StructuralRefactoringEngine
 
         if (semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var parameter = method.ParameterList.Parameters.ExactlyOneOrDefault(p => p.Identifier.Text == parameterName);
@@ -625,7 +625,7 @@ public class StructuralRefactoringEngine
         }
 
         // TODO: implement parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument); until then refuse
-        throw new ToolNotImplementedException($"Inline/parameter is not implemented: parameter '{parameterName}' of '{methodName}' was found but the tool cannot inline it yet; the file was not changed.");
+        throw new OperationNotImplementedException($"Inline/parameter is not implemented: parameter '{parameterName}' of '{methodName}' was found but the tool cannot inline it yet; the file was not changed.");
     }
 
     public async Task<DocumentEditResult> ConvertMethodToIndexerAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
@@ -642,13 +642,13 @@ public class StructuralRefactoringEngine
 
         if (method.ParameterList.Parameters is not [var parameter])
         {
-            throw new ToolTargetIneligibleException($"Cannot convert '{methodName}' to an indexer - it must have exactly one parameter (has {method.ParameterList.Parameters.Count}).");
+            throw new TargetIneligibleException($"Cannot convert '{methodName}' to an indexer - it must have exactly one parameter (has {method.ParameterList.Parameters.Count}).");
         }
 
         // C# does not support static indexers
         if (method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)))
         {
-            throw new ToolTargetIneligibleException($"Cannot convert static method '{methodName}' to an indexer - C# does not support static indexers.");
+            throw new TargetIneligibleException($"Cannot convert static method '{methodName}' to an indexer - C# does not support static indexers.");
         }
 
         // Build getter body from block body or expression body
@@ -664,7 +664,7 @@ public class StructuralRefactoringEngine
         else
         {
             // Abstract/extern methods have no body -> cannot create indexer
-            throw new ToolTargetIneligibleException($"Cannot convert '{methodName}' to an indexer - method has no body.");
+            throw new TargetIneligibleException($"Cannot convert '{methodName}' to an indexer - method has no body.");
         }
 
         // Exclude modifiers that are invalid on indexers (static, abstract, extern, etc.)
@@ -686,7 +686,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -696,7 +696,7 @@ public class StructuralRefactoringEngine
         var containingClass = expression.Ancestors().OfType<ClassDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingClass == null)
         {
-            throw new ToolNotFoundException("Containing class not found.", MissingTargetKinds.Class);
+            throw new NotFoundException("Containing class not found.", MissingTargetKinds.Class);
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -788,12 +788,12 @@ public class StructuralRefactoringEngine
 
         if (atPosition.Count == 0)
         {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, match, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
+            throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, match, "expression", "directly contains the whole expression to extract"), MissingTargetKinds.Expression);
         }
 
         var listing = string.Join(", ", atPosition.Select(e => Collapse(e.ToString())).Distinct().Take(8).Select(s => "'" + (s.Length > 120 ? s.Substring(0, 120) + "..." : s) + "'"));
         var landedLine = sourceText.Lines.GetLineFromPosition(position).LineNumber + 1;
-        throw new ToolInvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). Whole expressions at that position: {listing}. contextSnippet takes the full text of exactly one expression.");
+        throw new InvalidArgumentException($"contextSnippet was found at line {landedLine} but is not the full text of one expression (it may be part of an expression, span a statement, or cross an expression boundary). Whole expressions at that position: {listing}. contextSnippet takes the full text of exactly one expression.");
     }
 
     public async Task<DocumentEditResult> IntroduceParameterAsync(FilePathWrapper filePath, string contextSnippet, string newParamName, string? lineBefore = null, string? lineAfter = null, CancellationToken cancellationToken = default)
@@ -805,14 +805,14 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (!SnippetLookup.TryResolve(sourceText, contextSnippet, lineBefore, lineAfter, out var paramResult))
         {
             var paramFormatted = SnippetErrorFormatter.Build(paramResult, sourceText, contextSnippet, "contextSnippet");
-            throw new ToolNotFoundException(paramFormatted.Message, MissingTargetKinds.Snippet) { Facts = paramFormatted.Facts };
+            throw new NotFoundException(paramFormatted.Message, MissingTargetKinds.Snippet) { Facts = paramFormatted.Facts };
         }
 
         var paramMatch = paramResult.Matches.ExactlyOne();
@@ -822,7 +822,7 @@ public class StructuralRefactoringEngine
         var containingMethod = expression.Ancestors().OfType<MethodDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingMethod == null)
         {
-            throw new ToolNotFoundException("Containing method not found.", MissingTargetKinds.Method);
+            throw new NotFoundException("Containing method not found.", MissingTargetKinds.Method);
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -843,14 +843,14 @@ public class StructuralRefactoringEngine
         var currentExpression = trackedRoot.GetCurrentNode(expression);
         if (currentExpression == null)
         {
-            throw new ToolNotFoundException("Expression not found.", MissingTargetKinds.Expression);
+            throw new NotFoundException("Expression not found.", MissingTargetKinds.Expression);
         }
 
         var newRoot = trackedRoot.ReplaceNode(currentExpression, paramRef);
         var currentMethod = newRoot.GetCurrentNode(containingMethod);
         if (currentMethod == null)
         {
-            throw new ToolNotFoundException("Containing method not found.", MissingTargetKinds.Method);
+            throw new NotFoundException("Containing method not found.", MissingTargetKinds.Method);
         }
 
         var updatedMethod = currentMethod.WithParameterList(currentMethod.ParameterList.AddParameters(newParameter));
@@ -870,7 +870,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Source invalid.");
+            throw new InvalidArgumentException("Source invalid.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -879,12 +879,12 @@ public class StructuralRefactoringEngine
         var containingStatement = expression.Ancestors().OfType<StatementSyntax>().FirstInOrderOrDefault();
         if (containingStatement == null)
         {
-            throw new ToolTargetIneligibleException("Expression is not inside a statement, so a local variable cannot be introduced for it.");
+            throw new TargetIneligibleException("Expression is not inside a statement, so a local variable cannot be introduced for it.");
         }
 
         if (containingStatement.Parent is not BlockSyntax block)
         {
-            throw new ToolTargetIneligibleException("Statement is not directly inside a block, so a local variable cannot be introduced for it.");
+            throw new TargetIneligibleException("Statement is not directly inside a block, so a local variable cannot be introduced for it.");
         }
 
         // If the expression IS the entire initializer of an existing local var declaration, the
@@ -919,7 +919,7 @@ public class StructuralRefactoringEngine
         var idx = currentBlock.Statements.IndexOf(currentStatement);
         if (idx < 0)
         {
-            throw new ToolNotFoundException("Statement not found in block.", MissingTargetKinds.Statement);
+            throw new NotFoundException("Statement not found in block.", MissingTargetKinds.Statement);
         }
 
         var newBlock = currentBlock.WithStatements(currentBlock.Statements.Insert(idx, varDecl));
@@ -940,7 +940,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Failed to get syntax root.");
+            throw new InvalidArgumentException("Failed to get syntax root.");
         }
 
         // Find the type: every type kind, enums and delegates included.
@@ -980,7 +980,7 @@ public class StructuralRefactoringEngine
             var originalModifiers = string.Join(" ", accessModifiers.Select(m => m.ValueText));
             if (!allowWidenToInternal)
             {
-                throw new ToolTargetIneligibleException($"Nested type '{nestedTypeName}' is declared '{originalModifiers}'; moving it to namespace level would not compile (CS1527). Retry with allowWidenToInternal: true to widen it to 'internal'.");
+                throw new TargetIneligibleException($"Nested type '{nestedTypeName}' is declared '{originalModifiers}'; moving it to namespace level would not compile (CS1527). Retry with allowWidenToInternal: true to widen it to 'internal'.");
             }
 
             // The first access modifier's trivia is kept so the declaration keeps its indentation; the others are dropped.
@@ -1016,7 +1016,7 @@ public class StructuralRefactoringEngine
         var currentContainer = newRoot?.GetCurrentNode(container);
         if (newRoot == null || currentContainer == null)
         {
-            throw new ToolNotFoundException($"Failed to remove nested type '{nestedTypeName}'.", MissingTargetKinds.Type, nestedTypeName);
+            throw new NotFoundException($"Failed to remove nested type '{nestedTypeName}'.", MissingTargetKinds.Type, nestedTypeName);
         }
 
         // Only the re-added type is annotated for formatting.
@@ -1044,7 +1044,7 @@ public class StructuralRefactoringEngine
     public async Task<DocumentChangeSet> ExtractMembersToPartialAsync(FilePathWrapper filePath, string className, string[] memberNames, CancellationToken cancellationToken = default)
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        // A missing source file throws ToolNotFoundException (closest real paths in the message) instead of returning an
+        // A missing source file throws NotFoundException (closest real paths in the message) instead of returning an
         // empty change set, which the tool layer would otherwise report as dry_run_ok / no_changes.
         var document = DocumentLookup.RequireDocument(solution, filePath);
 
@@ -1103,7 +1103,7 @@ public class StructuralRefactoringEngine
     /// rewritten with the moved members removed and 'partial' added to the class (an already-partial class is left as is).
     /// The new file is the one <see cref="ExtractMembersToPartialAsync"/> builds (same member selection, usings, namespace and
     /// formatting), with its declaration aligned to the original class (modifiers, type parameters, constraints) so the two
-    /// parts agree. A missing file or class throws ToolNotFoundException, like the single-file method.
+    /// parts agree. A missing file or class throws NotFoundException, like the single-file method.
     /// </summary>
     public async Task<DocumentChangeSet> ExtractMembersToPartialWithSourceAsync(FilePathWrapper filePath, string className, string[] memberNames, CancellationToken cancellationToken = default)
     {
@@ -1249,7 +1249,7 @@ public class StructuralRefactoringEngine
     {
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the parameter object cannot be introduced. " + ToolCallHint.Next("GetDiagnostics", "to check the file is valid C#, then retry.", ("filePath", filePath)));
+            throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the parameter object cannot be introduced. " + ToolCallHint.Next("GetDiagnostics", "to check the file is valid C#, then retry.", ("filePath", filePath)));
         }
 
         return root;
@@ -1407,7 +1407,7 @@ public class StructuralRefactoringEngine
                 snippetTarget = methodMatches.ExactlyOneOrDefault(m => m.FullSpan.Contains(familySnippetMatch.Start));
             }
 
-            methodNode = snippetTarget ?? throw new ToolNotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
+            methodNode = snippetTarget ?? throw new NotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
         }
         if (representatives.Count > 1)
         {
@@ -1422,7 +1422,7 @@ public class StructuralRefactoringEngine
                 var containing = representatives.Where(m => m.FullSpan.Contains(snippetMatch.Start)).ToList();
                 if (containing.Count == 0)
                 {
-                    throw new ToolNotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
+                    throw new NotFoundException($"contextSnippet is not inside any method named '{methodName}'.", MissingTargetKinds.Method, methodName);
                 }
 
                 methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(containing, "Method", methodName);
@@ -1453,7 +1453,7 @@ public class StructuralRefactoringEngine
             var unmatchedNames = nameSet.Where(n => !allParams.Any(p => p.Identifier.Text == n)).ToList();
             if (unmatchedNames.Count > 0)
             {
-                throw new ToolNotFoundException(
+                throw new NotFoundException(
                     $"parameterNames entries matching no parameter of '{methodName}': {string.Join(", ", unmatchedNames.Select(n => $"'{n}'"))}. Parameters: {string.Join(", ", candidateParams.Select(p => $"'{p.Identifier.Text}'"))}.",
                     MissingTargetKinds.Parameter, string.Join(", ", unmatchedNames));
             }
@@ -1467,7 +1467,7 @@ public class StructuralRefactoringEngine
 
         if (groupedParams.Count == 0)
         {
-            throw new ToolTargetIneligibleException("No parameters to group.");
+            throw new TargetIneligibleException("No parameters to group.");
         }
 
         // The parameters are addressed by POSITION (in the method this call named) so every declaration of the contract, which
@@ -1513,20 +1513,20 @@ public class StructuralRefactoringEngine
                 {
                     // Refused before anything is edited: rewriting the implementation would break a contract the tool cannot change.
                     // hint-ok: prose next step naming a different target; there are no arguments to build a call from
-                    throw new ToolTargetIneligibleException($"'{methodName}' implements {Describe(external)}, which has no editable declaration in the solution (metadata or a package reference), so its signature cannot be changed and rewriting the method would break that contract. Nothing was changed. Next: call IntroduceParameterObject on a method that is not tied to an external interface member.");
+                    throw new TargetIneligibleException($"'{methodName}' implements {Describe(external)}, which has no editable declaration in the solution (metadata or a package reference), so its signature cannot be changed and rewriting the method would break that contract. Nothing was changed. Next: call IntroduceParameterObject on a method that is not tied to an external interface member.");
                 }
 
                 if (editable.Count > 1)
                 {
                     // TODO: introduce a parameter object across several interfaces implemented by one method (each interface and its other implementers would need the same record)
                     // hint-ok: prose next step naming a different target; there are no arguments to build a call from
-                    throw new ToolTargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
+                    throw new TargetIneligibleException($"'{methodName}' implements members of more than one interface ({Describe(editable.Select(e => e.Member))}); the parameter object would have to change all of them at once, which is not supported. Nothing was changed. Next: call IntroduceParameterObject on one interface method (it updates that interface and its implementers) after decoupling the others, or change the signatures by hand.");
                 }
 
                 // Exactly one editable entry here: more than one threw above, and this branch implements at least one.
                 if (editable[0].Declaration.ParameterList.Parameters.Count != allParams.Count)
                 {
-                    throw new ToolTargetIneligibleException($"'{methodName}' implements {Describe([editable[0].Member])}, but that declaration has a different parameter count, so the parameters cannot be mapped by position. Nothing was changed.");
+                    throw new TargetIneligibleException($"'{methodName}' implements {Describe([editable[0].Member])}, but that declaration has a different parameter count, so the parameters cannot be mapped by position. Nothing was changed.");
                 }
 
                 (contractSymbol, target, targetDocument) = editable[0];
@@ -1555,7 +1555,7 @@ public class StructuralRefactoringEngine
                 var parameter = targetSymbol.Parameters[i];
                 if (UsesTypeParameter(parameter.Type))
                 {
-                    throw new ToolTargetIneligibleException($"Cannot group parameter '{parameter.Name}' (type '{parameter.Type.ToDisplayString()}'): its type uses a type parameter of '{targetSymbol.ContainingType.ToDisplayString()}', which the generated record would not declare. Nothing was changed. Next: pass parameterNames that exclude it, or make the type concrete first.");
+                    throw new TargetIneligibleException($"Cannot group parameter '{parameter.Name}' (type '{parameter.Type.ToDisplayString()}'): its type uses a type parameter of '{targetSymbol.ContainingType.ToDisplayString()}', which the generated record would not declare. Nothing was changed. Next: pass parameterNames that exclude it, or make the type concrete first.");
                 }
             }
         }
@@ -1826,7 +1826,7 @@ public class StructuralRefactoringEngine
         {
             "ToExpression" or "ToExpressionBody" => true,
             "ToBlock" or "ToBlockBody" => false,
-            _ => throw new ToolInvalidArgumentException($"Unknown direction '{direction}' for convert_expression_body. Valid values: \"ToExpression\", \"ToBlock\"."),
+            _ => throw new InvalidArgumentException($"Unknown direction '{direction}' for convert_expression_body. Valid values: \"ToExpression\", \"ToBlock\"."),
         };
         if (toExpression)
         {
@@ -1839,7 +1839,7 @@ public class StructuralRefactoringEngine
                 }
                 else
                 {
-                    throw new ToolTargetIneligibleException($"Cannot convert '{memberName}' to expression body: method body has {stmts.Count} statement(s); only single-return methods can be converted.");
+                    throw new TargetIneligibleException($"Cannot convert '{memberName}' to expression body: method body has {stmts.Count} statement(s); only single-return methods can be converted.");
                 }
             }
             else if (target is PropertyDeclarationSyntax prop && prop.AccessorList != null)
@@ -1851,12 +1851,12 @@ public class StructuralRefactoringEngine
                 }
                 else
                 {
-                    throw new ToolTargetIneligibleException($"Cannot convert '{memberName}' to expression body: property getter does not contain a simple return statement.");
+                    throw new TargetIneligibleException($"Cannot convert '{memberName}' to expression body: property getter does not contain a simple return statement.");
                 }
             }
             else
             {
-                throw new ToolTargetIneligibleException($"Cannot convert '{memberName}' to expression body: member has no block body or is already an expression body.");
+                throw new TargetIneligibleException($"Cannot convert '{memberName}' to expression body: member has no block body or is already an expression body.");
             }
         }
         else // ToBlockBody
@@ -1874,7 +1874,7 @@ public class StructuralRefactoringEngine
             }
             else
             {
-                throw new ToolTargetIneligibleException($"Cannot convert '{memberName}' to block body: member has no expression body (already a block body or not a method/property).");
+                throw new TargetIneligibleException($"Cannot convert '{memberName}' to block body: member has no expression body (already a block body or not a method/property).");
             }
         }
 
@@ -1898,34 +1898,34 @@ public class StructuralRefactoringEngine
         var name = methodSymbol.Name;
         if (methodSymbol.IsExtensionMethod)
         {
-            throw new ToolTargetIneligibleException($"Cannot inline '{name}': extension methods are not supported (the receiver is bound to the first parameter).");
+            throw new TargetIneligibleException($"Cannot inline '{name}': extension methods are not supported (the receiver is bound to the first parameter).");
         }
 
         if (methodSymbol.IsGenericMethod)
         {
-            throw new ToolTargetIneligibleException($"Cannot inline '{name}': generic methods are not supported (type arguments are not substituted).");
+            throw new TargetIneligibleException($"Cannot inline '{name}': generic methods are not supported (type arguments are not substituted).");
         }
 
         if (methodSymbol.IsAsync)
         {
-            throw new ToolTargetIneligibleException($"Cannot inline '{name}': async methods are not supported.");
+            throw new TargetIneligibleException($"Cannot inline '{name}': async methods are not supported.");
         }
 
         foreach (var parameter in methodSymbol.Parameters)
         {
             if (parameter.RefKind != RefKind.None)
             {
-                throw new ToolTargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is a {parameter.RefKind} parameter, which cannot be replaced by an argument expression.");
+                throw new TargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is a {parameter.RefKind} parameter, which cannot be replaced by an argument expression.");
             }
 
             if (parameter.IsParams)
             {
-                throw new ToolTargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is a params array.");
+                throw new TargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is a params array.");
             }
 
             if (parameter.IsOptional)
             {
-                throw new ToolTargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is optional (its default value would have to be substituted).");
+                throw new TargetIneligibleException($"Cannot inline '{name}': parameter '{parameter.Name}' is optional (its default value would have to be substituted).");
             }
         }
     }
@@ -2065,7 +2065,7 @@ public class StructuralRefactoringEngine
         SemanticModel callSiteModel,
         string callSiteFileName)
     {
-        ToolTargetIneligibleException Refuse(string referredName, string reason) =>
+        TargetIneligibleException Refuse(string referredName, string reason) =>
             new($"Cannot inline '{methodName}': in '{callSiteFileName}' the expression refers to '{referredName}', which does not mean the same thing at this call site ({reason}); inlining would silently change what the code does, so make the member accessible or inline this call by hand.");
 
         static bool IsPlainReceiver(ExpressionSyntax expression) => expression switch
@@ -2087,7 +2087,7 @@ public class StructuralRefactoringEngine
 
             if (!IsPlainReceiver(receiver))
             {
-                throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': a call in '{callSiteFileName}' has the receiver '{receiver}', which is not a plain name or member chain; inlining drops the receiver, and with it any side effects it has.");
+                throw new TargetIneligibleException($"Cannot inline '{methodName}': a call in '{callSiteFileName}' has the receiver '{receiver}', which is not a plain name or member chain; inlining drops the receiver, and with it any side effects it has.");
             }
         }
 
@@ -2199,7 +2199,7 @@ public class StructuralRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
+            throw new InvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -2215,7 +2215,7 @@ public class StructuralRefactoringEngine
                 ? $" It is declared in the file, but not in container '{containerName}'."
                 : string.Empty;
             var detail = candidates.Count == 0 ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : null;
-            throw new ToolNotFoundException($"Method '{methodName}' not found in '{filePath}'." + containerNote + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new NotFoundException($"Method '{methodName}' not found in '{filePath}'." + containerNote + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
         }
 
         var method = (MethodDeclarationSyntax)SyntaxTargetResolver.ResolveBySnippetOrThrow(
@@ -2235,13 +2235,13 @@ public class StructuralRefactoringEngine
 
         if (expressionToInline == null)
         {
-            throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': only expression-body or single-return-statement methods are supported. This method has a complex body with multiple statements.");
+            throw new TargetIneligibleException($"Cannot inline '{methodName}': only expression-body or single-return-statement methods are supported. This method has a complex body with multiple statements.");
         }
 
         var methodSymbol = semanticModel.GetDeclaredSymbol(method, cancellationToken);
         if (methodSymbol == null)
         {
-            throw new ToolInvalidArgumentException($"Cannot inline '{methodName}': failed to resolve semantic symbol.");
+            throw new InvalidArgumentException($"Cannot inline '{methodName}': failed to resolve semantic symbol.");
         }
 
         ThrowIfInlineMethodIneligible(methodSymbol);
@@ -2302,7 +2302,7 @@ public class StructuralRefactoringEngine
                     || docModel.GetOperation(invocation, cancellationToken) is not Microsoft.CodeAnalysis.Operations.IInvocationOperation invocationOperation
                     || !SymbolEqualityComparer.Default.Equals(invocationOperation.TargetMethod.OriginalDefinition, methodSymbol))
                 {
-                    throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': a reference to it in '{Path.GetFileName(doc.FilePath)}' is not a plain call (method group, nameof or conditional access).");
+                    throw new TargetIneligibleException($"Cannot inline '{methodName}': a reference to it in '{Path.GetFileName(doc.FilePath)}' is not a plain call (method group, nameof or conditional access).");
                 }
 
                 var argumentIndexByOrdinal = new Dictionary<int, int>();
@@ -2312,7 +2312,7 @@ public class StructuralRefactoringEngine
                         || argument.Parameter == null
                         || argument.Syntax is not ArgumentSyntax argumentSyntax)
                     {
-                        throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': a call in '{Path.GetFileName(doc.FilePath)}' passes an argument that is not an explicit argument.");
+                        throw new TargetIneligibleException($"Cannot inline '{methodName}': a call in '{Path.GetFileName(doc.FilePath)}' passes an argument that is not an explicit argument.");
                     }
 
                     argumentIndexByOrdinal[argument.Parameter.Ordinal] = invocation.ArgumentList.Arguments.IndexOf(argumentSyntax);
@@ -2323,14 +2323,14 @@ public class StructuralRefactoringEngine
                 {
                     if (!argumentIndexByOrdinal.TryGetValue(parameter.Ordinal, out var argumentIndex) || argumentIndex < 0)
                     {
-                        throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': a call in '{Path.GetFileName(doc.FilePath)}' has no argument for parameter '{parameter.Name}'.");
+                        throw new TargetIneligibleException($"Cannot inline '{methodName}': a call in '{Path.GetFileName(doc.FilePath)}' has no argument for parameter '{parameter.Name}'.");
                     }
 
                     var useCount = parameterOrdinalById.Values.Count(ordinal => ordinal == parameter.Ordinal);
                     var argumentExpression = invocation.ArgumentList.Arguments[argumentIndex].Expression;
                     if (useCount != 1 && argumentExpression is not (IdentifierNameSyntax or LiteralExpressionSyntax))
                     {
-                        throw new ToolTargetIneligibleException($"Cannot inline '{methodName}': parameter '{parameter.Name}' is used {useCount} times in the method but a call in '{Path.GetFileName(doc.FilePath)}' passes the non-trivial argument '{argumentExpression}'; only an identifier or literal argument can be duplicated or dropped.");
+                        throw new TargetIneligibleException($"Cannot inline '{methodName}': parameter '{parameter.Name}' is used {useCount} times in the method but a call in '{Path.GetFileName(doc.FilePath)}' passes the non-trivial argument '{argumentExpression}'; only an identifier or literal argument can be duplicated or dropped.");
                     }
                 }
 
@@ -2390,7 +2390,7 @@ public class StructuralRefactoringEngine
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList() ?? new System.Collections.Generic.List<MethodDeclarationSyntax>(), "Method", methodName) ?? throw DeclarationNotFound.NotFound($"Method '{methodName}' not found in type.", "method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString(), MissingTargetKinds.Method, methodName);
         if (methodNode.ReturnType is not TupleTypeSyntax tupleType)
         {
-            throw new ToolTargetIneligibleException("Method does not return a named tuple.");
+            throw new TargetIneligibleException("Method does not return a named tuple.");
         }
 
         var properties = new List<PropertyDeclarationSyntax>();
@@ -2518,10 +2518,10 @@ public class StructuralRefactoringEngine
         {
             // TODO: add a selector so one of several anonymous objects can be converted (the tool has none).
             var lines = string.Join(", ", anonTypes.Select(a => a.GetLocation().GetLineSpan().StartLinePosition.Line + 1));
-            throw new ToolAmbiguousMatchException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); ConvertAnonymousToNamed takes no parameter that selects one, so nothing was changed.");
+            throw new AmbiguousTargetException($"{Path.GetFileName(filePath)} holds {anonTypes.Count} anonymous object creations (lines {lines}); ConvertAnonymousToNamed takes no parameter that selects one, so nothing was changed.");
         }
 
-        var anonType = anonTypes.FirstInOrderOrDefault() ?? throw new ToolNotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
+        var anonType = anonTypes.FirstInOrderOrDefault() ?? throw new NotFoundException("Anonymous type not found.", MissingTargetKinds.Expression);
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
 
         // One property per member, typed from the member's initializer (object only when the type cannot be named in a new

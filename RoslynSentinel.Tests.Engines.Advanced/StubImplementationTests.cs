@@ -147,7 +147,7 @@ class C {
     public async Task UseNullPropagation_MissingFile_ThrowsNotFound()
     {
         SetSource("class C {}");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _ideStyleEngine.UseNullPropagationAsync("NoSuchFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _ideStyleEngine.UseNullPropagationAsync("NoSuchFile.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -241,7 +241,7 @@ class C {
         const string source = "class C { void M() {} }";
         SetSource(source);
         // A missing method is a typed NotFound failure, not a returned result.
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseSpanForParsingAsync("Test.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Method 'NonExistent' not found."));
@@ -323,7 +323,7 @@ class C {
     public async Task UseThrowExpressions_MissingFile_ThrowsNotFound()
     {
         SetSource("class C {}");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseThrowExpressionsAsync("Missing.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseThrowExpressionsAsync("Missing.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -436,7 +436,7 @@ class C {
     public async Task RunMicroRefactoring_UnknownId_ThrowsArgumentException()
     {
         SetSource("class C { void M() {} }");
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).RunMicroRefactoringAsync("Test.cs", "nonexistent-refactoring", 1), "Unknown refactoring ID should throw ToolInvalidArgumentException with list of known IDs");
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).RunMicroRefactoringAsync("Test.cs", "nonexistent-refactoring", 1), "Unknown refactoring ID should throw ToolInvalidArgumentException with list of known IDs");
     }
 
     [Test]
@@ -445,7 +445,7 @@ class C {
     {
         SetSource("class C { void M() {} }");
         // Pins the typed throw (RequireDocument), not an empty result.
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).RunMicroRefactoringAsync("NoFile.cs", "type-to-var", 1));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).RunMicroRefactoringAsync("NoFile.cs", "type-to-var", 1));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

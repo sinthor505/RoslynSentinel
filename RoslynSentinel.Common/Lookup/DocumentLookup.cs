@@ -32,7 +32,7 @@ public enum DocumentLookupStatus
 /// carry the paths a caller needs to recover, and the lookup is the only place that knows them.
 /// FileCandidates carries the ranked file candidates of a not-found lookup (null when built without them).
 /// Tool-layer callers use <see cref="ToResultError"/>; engine-layer callers use
-/// <see cref="GetDocumentOrThrow"/>, which throws the matching <see cref="ToolException"/> subclass so
+/// <see cref="GetDocumentOrThrow"/>, which throws the matching <see cref="SentinelException"/> subclass so
 /// <c>ToolErrorMapper</c> reports the right error code.
 /// </summary>
 public sealed record DocumentLookupResult(
@@ -72,8 +72,8 @@ public sealed record DocumentLookupResult(
     }
 
     /// <summary>
-    /// Returns the document, or throws <see cref="ToolNotFoundException"/> /
-    /// <see cref="ToolAmbiguousMatchException"/> carrying <see cref="Describe"/> as its message.
+    /// Returns the document, or throws <see cref="NotFoundException"/> /
+    /// <see cref="AmbiguousTargetException"/> carrying <see cref="Describe"/> as its message.
     /// </summary>
     public Document GetDocumentOrThrow()
     {
@@ -85,10 +85,10 @@ public sealed record DocumentLookupResult(
         var text = DescribeWithFacts();
         if (Status == DocumentLookupStatus.Ambiguous)
         {
-            throw new ToolAmbiguousMatchException(text.Message) { Facts = text.Facts };
+            throw new AmbiguousTargetException(text.Message) { Facts = text.Facts };
         }
 
-        throw new ToolNotFoundException(text.Message, MissingTargetKinds.Document, RequestedPath) { Facts = text.Facts };
+        throw new NotFoundException(text.Message, MissingTargetKinds.Document, RequestedPath) { Facts = text.Facts };
     }
 
     /// <summary>
@@ -295,12 +295,12 @@ public static class DocumentLookup
     }
 
     /// <summary>
-    /// Resolves path or throws ToolNotFoundException / ToolAmbiguousMatchException; the engine-layer replacement for an inline FirstOrDefault + not-found return.
+    /// Resolves path or throws NotFoundException / AmbiguousTargetException; the engine-layer replacement for an inline FirstOrDefault + not-found return.
     /// </summary>
     public static Document RequireDocument(Solution solution, FilePathWrapper path) => TryGetDocument(solution, path).GetDocumentOrThrow();
 
     /// <summary>
-    /// Resolves path like TryGetDocument but returns null when the file is not found (for callers that keep their own not-found handling); throws ToolAmbiguousMatchException when a bare file name matches several different files, never first-wins.
+    /// Resolves path like TryGetDocument but returns null when the file is not found (for callers that keep their own not-found handling); throws AmbiguousTargetException when a bare file name matches several different files, never first-wins.
     /// </summary>
     public static Document? FindDocumentOrNull(Solution solution, FilePathWrapper path)
     {
@@ -478,10 +478,10 @@ public static class DocumentLookup
 
     /// <summary>
     /// Selects documents by <paramref name="scope"/>. A file scope that does not resolve, or a project scope naming no
-    /// project, throws <see cref="ToolNotFoundException"/> / <see cref="ToolAmbiguousMatchException"/> rather than
+    /// project, throws <see cref="NotFoundException"/> / <see cref="AmbiguousTargetException"/> rather than
     /// returning an empty list, because an empty list would read as "nothing to analyze" instead of "the scope was wrong".
     /// A project scope selected by name that matches several projects with different file paths also throws
-    /// <see cref="ToolAmbiguousMatchException"/>; same-named projects sharing one file path (multi-target loads) are merged.
+    /// <see cref="AmbiguousTargetException"/>; same-named projects sharing one file path (multi-target loads) are merged.
     /// </summary>
     public static IReadOnlyList<Document> GetDocuments(Solution solution, DocumentScope scope)
     {
@@ -497,7 +497,7 @@ public static class DocumentLookup
                 if (projects.Count == 0)
                 {
                     var key = scope.ProjectId is not null ? scope.ProjectId.ToString() : scope.ProjectName;
-                    throw new ToolNotFoundException(
+                    throw new NotFoundException(
                         ProjectNotFoundDetail.Build(key ?? string.Empty, solution.Projects.Select(p => p.Name).ToList(), "scopeName"), missingTargetKind: MissingTargetKinds.Project, missingTargetName: key);
                 }
 
@@ -505,7 +505,7 @@ public static class DocumentLookup
                     projects.Select(p => (p.FilePath ?? "<null>").ToUpperInvariant()).Distinct().Count() > 1)
                 {
                     var candidates = string.Join("; ", projects.Select(p => $"{p.Name} ({p.FilePath ?? "<null>"})"));
-                    throw new ToolAmbiguousMatchException(
+                    throw new AmbiguousTargetException(
                         $"Project name '{scope.ProjectName}' matches {projects.Count} projects in the loaded solution: {candidates}. GetDocuments never merges same-named projects. Next: rename one of the projects or scope by file instead.");
                 }
 

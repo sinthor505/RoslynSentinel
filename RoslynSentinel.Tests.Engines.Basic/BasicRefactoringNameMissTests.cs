@@ -41,7 +41,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.AnalyzeControlFlowAsync("Calc.cs", "ApplyLoyaltyBonus"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.AnalyzeControlFlowAsync("Calc.cs", "ApplyLoyaltyBonus"));
         AssertNoCandidateText(ex!.Message);
     }
 
@@ -50,7 +50,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "CalcDsc"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "CalcDsc"));
         ErrorAssert.Is(ex, FailureCode.NotFound, "'CalcDsc'");
         Assert.That(ex.Message, Does.Contain("Did you mean 'CalcDisc'"));
     }
@@ -60,7 +60,7 @@ public class OrderPricingCalculator
     {
         LoadCalculator(out var workspace);
         var engine = EngineFor(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "ApplyLoyaltyBonus"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.UpdateXmlDocsFromSignatureAsync("Calc.cs", "ApplyLoyaltyBonus"));
         ErrorAssert.Is(ex, FailureCode.NotFound, "'ApplyLoyaltyBonus'");
         AssertNoCandidateText(ex.Message);
     }

@@ -8,7 +8,7 @@ namespace RoslynSentinel.Engines.BuildTest;
 /// build gate is <see cref="BuildGateBusyException"/>). A build that ran and failed is a BuildResult with BuildOutcome.Failed, not this exception.
 /// Maps to <see cref="FailureCode.BuildNotRun"/>.
 /// </summary>
-public sealed class BuildNotRunException : ToolException
+public sealed class BuildNotRunException : SentinelException
 {
     public override string ErrorCode => FailureCode.BuildNotRun;
 

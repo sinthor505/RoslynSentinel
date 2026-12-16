@@ -61,7 +61,7 @@ public static class DeleteFileEditEffectFacts
 
             return rows;
         }
-        catch (Exception ex) when (ex is ToolException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (ex is SentinelException or InvalidOperationException or ArgumentException)
         {
             return [];
         }

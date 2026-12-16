@@ -64,7 +64,7 @@ public class AdvancedRefactoringEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so task waits cannot be optimized.");
+            throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so task waits cannot be optimized.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -246,7 +246,7 @@ public class AdvancedRefactoringEngine
         var classRoot = await classDocument.GetSyntaxRootAsync(cancellationToken);
         if (classRoot == null)
         {
-            throw new ToolInvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the interface cannot be synced.");
+            throw new InvalidArgumentException($"Could not parse '{filePath}' into a syntax tree, so the interface cannot be synced.");
         }
 
         var classMatches = classRoot.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList();
@@ -301,7 +301,7 @@ public class AdvancedRefactoringEngine
 
         if (interfaceNode == null || interfaceDocument == null || interfaceRoot == null)
         {
-            throw new ToolNotFoundException($"Interface '{interfaceName}' was not found in '{System.IO.Path.GetFileName(filePath)}' or any other loaded document. Searched: all project documents. Next: {ToolCallHint.Call("Search", ("mode", "interface"), ("query", interfaceName))}", MissingTargetKinds.Interface, interfaceName);
+            throw new NotFoundException($"Interface '{interfaceName}' was not found in '{System.IO.Path.GetFileName(filePath)}' or any other loaded document. Searched: all project documents. Next: {ToolCallHint.Call("Search", ("mode", "interface"), ("query", interfaceName))}", MissingTargetKinds.Interface, interfaceName);
         }
 
         // Collect existing interface member signatures (for deduplication)

@@ -131,7 +131,7 @@ public class MemberReplaceMultiDeclarationTests
         var engine = BuildEngine(workspace);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Gamma() => 3;\n\npublic int Delta() => 4;"));
 
         using (Assert.EnterMultipleScope())
@@ -150,7 +150,7 @@ public class MemberReplaceMultiDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var engine = BuildEngine(workspace);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha => 10;\n\npublic int Gamma() => 3;"));
 
         Assert.That(error!.Message, Does.Contain("replace takes exactly one member").And.Contain("has 0"));
@@ -163,7 +163,7 @@ public class MemberReplaceMultiDeclarationTests
         var engine = BuildEngine(workspace);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() => 10;\n\npublic int Alpha(int x) => x;"));
 
         using (Assert.EnterMultipleScope())
@@ -228,7 +228,7 @@ public class MemberReplaceMultiDeclarationTests
         var engine = BuildEngine(workspace);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", newSource));
 
         Assert.That(error!.Message, Is.Not.Empty);
@@ -242,9 +242,9 @@ public class MemberReplaceMultiDeclarationTests
         var engine = BuildEngine(workspace);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var single = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var single = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public string Alpha() { return \"}\"; }\n}"));
-        var several = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var several = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() => 10;\n\npublic int Gamma() => 3;\n}"));
 
         using (Assert.EnterMultipleScope())
@@ -262,9 +262,9 @@ public class MemberReplaceMultiDeclarationTests
         var engine = BuildEngine(workspace);
         var before = workspace.ReadText(FixtureRelativePath);
 
-        var fragment = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var fragment = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "return 5;"));
-        var malformed = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
+        var malformed = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberWithAdditionsAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() { return ; + }"));
 
         using (Assert.EnterMultipleScope())
@@ -299,7 +299,7 @@ public class MemberReplaceMultiDeclarationTests
         using var workspace = InMemoryWorkspace.Create((FixtureRelativePath, FixtureSource));
         var engine = BuildEngine(workspace);
 
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ReplaceMemberAsync(
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ReplaceMemberAsync(
             workspace.PathOf(FixtureRelativePath), "Alpha", "public int Alpha() => 10;\n\npublic int Gamma() => 3;"));
 
         Assert.That(error!.Message, Does.Contain("replace takes exactly one member"));
@@ -321,8 +321,8 @@ public class MemberReplaceMultiDeclarationTests
     [Test]
     public void SplitMemberDeclarations_RejectsAMalformedDeclarationAndAStrayBrace()
     {
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n\npublic int B( => 2;"));
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n}"));
-        Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("return 5;"));
+        Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n\npublic int B( => 2;"));
+        Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("public int A() => 1;\n}"));
+        Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.SplitMemberDeclarations("return 5;"));
     }
 }

@@ -27,7 +27,7 @@ public sealed class DeclarationNotFoundFactoryTests
     {
         var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", "CalcDsc", DeclaredNames, FilePath, "method", "CalcDsc");
 
-        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex, Is.TypeOf<NotFoundException>());
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("CalcDsc"));
         Assert.That(ex.Facts, Is.Empty);
@@ -38,7 +38,7 @@ public sealed class DeclarationNotFoundFactoryTests
     {
         var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", AlienName, DeclaredNames, FilePath, "method", AlienName);
 
-        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex, Is.TypeOf<NotFoundException>());
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
         AssertFact(ex.Facts, DeclarationNotFoundHintKey.NoSimilarName);
@@ -49,7 +49,7 @@ public sealed class DeclarationNotFoundFactoryTests
     {
         var ex = DeclarationNotFound.NoneDeclared("Lead.", "method", FilePath, "method", AlienName);
 
-        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex, Is.TypeOf<NotFoundException>());
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
         AssertFact(ex.Facts, DeclarationNotFoundHintKey.NoneDeclared);
@@ -60,7 +60,7 @@ public sealed class DeclarationNotFoundFactoryTests
     {
         var ex = DeclarationNotFound.NotFound("Lead.", "method", "methodName", AlienName, DeclaredNames, FilePath, "method", AlienName, includeOutlineCall: false);
 
-        Assert.That(ex, Is.TypeOf<ToolNotFoundException>());
+        Assert.That(ex, Is.TypeOf<NotFoundException>());
         Assert.That(ex.MissingTargetKind, Is.EqualTo("method"));
         Assert.That(ex.MissingTargetName, Is.EqualTo(AlienName));
         Assert.That(ex.Facts, Is.Empty);

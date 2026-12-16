@@ -38,28 +38,28 @@ public class AddBracesNullReturnRegressionTests
     [Test]
     public async Task AddBracesAsync_FileNotInWorkspace_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddBracesAsync("nonexistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AddBracesAsync("nonexistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task AddBraces_Tool_FileNotInWorkspace_ThrowsToolNotFoundException()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddBracesAsync("nonexistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.AddBracesAsync("nonexistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task UpgradePatternMatchingAsync_FileNotInWorkspace_ThrowsNotFound()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UpgradePatternMatchingAsync("nonexistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.UpgradePatternMatchingAsync("nonexistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task UpgradePatternMatching_Tool_FileNotInWorkspace_ThrowsToolNotFoundException()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UpgradePatternMatchingAsync("nonexistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.UpgradePatternMatchingAsync("nonexistent.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

@@ -47,7 +47,7 @@ public class BatteryDiagnosticEngineTests
     [Test]
     public async Task GetFileDiagnostics_UnknownFile_ThrowsFileNotFound()
     {
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             () => _engine.GetFileDiagnosticsAsync("DoesNotExist.cs"));
     }
 

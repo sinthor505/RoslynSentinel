@@ -56,7 +56,7 @@ public class SemanticRefactoringEngine
         var localDeclarators = sameNameDeclarators.Where(v => v.Parent?.Parent is not (FieldDeclarationSyntax or EventFieldDeclarationSyntax)).ToList();
         if (localDeclarators.Count == 0 && sameNameDeclarators.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"'{variableName}' in '{Path.GetFileName(filePath)}' is a field, not a local variable. Inline a field with {ToolCallHint.Call("Inline", ("filePath", filePath.ToString()), ("targetName", variableName), ("kind", "field"))}.");
+            throw new TargetIneligibleException($"'{variableName}' in '{Path.GetFileName(filePath)}' is a field, not a local variable. Inline a field with {ToolCallHint.Call("Inline", ("filePath", filePath.ToString()), ("targetName", variableName), ("kind", "field"))}.");
         }
 
         var sourceText = await document.GetTextAsync(cancellationToken);
@@ -71,10 +71,10 @@ public class SemanticRefactoringEngine
                 (hintCandidates, matches, failureMode) => SyntaxTargetMessages.BuildInlineHint(hintCandidates, matches, failureMode, sourceText, document.FilePath ?? filePath.ToString(), "variable", variableName),
                 filePath: document.FilePath ?? filePath.ToString())?.Node;
         }
-        catch (ToolAmbiguousMatchException ex) when (ex.Candidates is not null)
+        catch (AmbiguousTargetException ex) when (ex.Candidates is not null)
         {
             // The candidate record has no local kind; DescribeNode labels a declarator a field, so relabel it for the caller.
-            throw new ToolAmbiguousMatchException(ex.Message, ex.Candidates.Select(c => c with { Kind = "local" }).ToList(), ex.Snippet) { Facts = ex.Facts };
+            throw new AmbiguousTargetException(ex.Message, ex.Candidates.Select(c => c with { Kind = "local" }).ToList(), ex.Snippet) { Facts = ex.Facts };
         }
 
         var variable = variableNode is LocalDeclarationStatementSyntax resolvedStatement
@@ -225,7 +225,7 @@ public class SemanticRefactoringEngine
             var propertyDetail = MemberRefactoringNotFound.DeclarationDetail("property", propertyName, nameof(propertyName), classNode.Members.OfType<PropertyDeclarationSyntax>().Select(p => p.Identifier.Text), filePath.ToString());
             var propertyMessage = propertyDetail.Message
                                   + $" Only the properties declared directly in class '{className}' were searched.";
-            throw new ToolNotFoundException(propertyMessage, MissingTargetKinds.Property, propertyName) { Facts = propertyDetail.Facts };
+            throw new NotFoundException(propertyMessage, MissingTargetKinds.Property, propertyName) { Facts = propertyDetail.Facts };
         }
 
         var getter = SyntaxFactory.MethodDeclaration(propNode.Type, $"Get{propertyName}")
@@ -258,7 +258,7 @@ public class SemanticRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (startLine < 1 || endLine > sourceText.Lines.Count || endLine < startLine)
         {
-            throw new ToolInvalidArgumentException($"Lines {startLine}-{endLine} are not a line range of '{filePath}', which has {sourceText.Lines.Count} line(s). startLine and endLine are 1-based and endLine is not before startLine.");
+            throw new InvalidArgumentException($"Lines {startLine}-{endLine} are not a line range of '{filePath}', which has {sourceText.Lines.Count} line(s). startLine and endLine are 1-based and endLine is not before startLine.");
         }
 
         var span = Microsoft.CodeAnalysis.Text.TextSpan.FromBounds(sourceText.Lines[startLine - 1].Start, sourceText.Lines[endLine - 1].End);
@@ -266,7 +266,7 @@ public class SemanticRefactoringEngine
         var nodes = root?.DescendantNodes(span).Where(n => n is StatementSyntax && n.Parent is BlockSyntax).Cast<StatementSyntax>().ToList();
         if (nodes == null || nodes.Count == 0)
         {
-            throw new ToolNotFoundException($"No statements were found in lines {startLine}-{endLine} of '{filePath}', which has {sourceText.Lines.Count} line(s): no statement inside a block body has its span within that range. A constructor header, a field or an attribute list is not a statement of a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statements);
+            throw new NotFoundException($"No statements were found in lines {startLine}-{endLine} of '{filePath}', which has {sourceText.Lines.Count} line(s): no statement inside a block body has its span within that range. A constructor header, a field or an attribute list is not a statement of a block body. To see the line range of each member, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}.", MissingTargetKinds.Statements);
         }
 
         return await WrapStatementsInUsingAsync(filePath, document, root!, nodes, disposalName, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
@@ -285,7 +285,7 @@ public class SemanticRefactoringEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
+            throw new InvalidArgumentException($"Syntax root or source text is unavailable for '{filePath}'; the file did not parse.");
         }
 
         // Find the snippet position
@@ -310,7 +310,7 @@ public class SemanticRefactoringEngine
 
         if (nodes.Count == 0)
         {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to wrap") + $" Searched: statements containing the snippet match and statements on the snippet's line. Choose a range that covers complete statements inside a method body (not a constructor header, field or attribute list); use {ToolCallHint.Call("GetFileOutline")} to find the lines.", MissingTargetKinds.Statements);
+            throw new NotFoundException(SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to wrap") + $" Searched: statements containing the snippet match and statements on the snippet's line. Choose a range that covers complete statements inside a method body (not a constructor header, field or attribute list); use {ToolCallHint.Call("GetFileOutline")} to find the lines.", MissingTargetKinds.Statements);
         }
 
         // TODO: this snippet form selects only the statement(s) containing the snippet, so it cannot cover a multi-statement range (the using block would be empty); WrapRange using is meant for startLine/endLine
@@ -321,8 +321,8 @@ public class SemanticRefactoringEngine
     /// Replaces the selected statements with <c>using (&lt;first declaration&gt;) { &lt;remaining statements&gt; }</c>.
     /// The range must start with a single-variable local declaration, with an initializer, of a type that
     /// implements <see cref="IDisposable"/>, and <paramref name="disposalName"/> must be that variable's name;
-    /// anything else is refused with a <see cref="ToolTargetIneligibleException"/> (a name mismatch with a
-    /// <see cref="ToolInvalidArgumentException"/>), because a using header without an initializer is never valid C#.
+    /// anything else is refused with a <see cref="TargetIneligibleException"/> (a name mismatch with a
+    /// <see cref="InvalidArgumentException"/>), because a using header without an initializer is never valid C#.
     /// Shared by both <c>WrapInUsingAsync</c> overloads.
     /// </summary>
     private static async Task<DocumentEditResult> WrapStatementsInUsingAsync(FilePathWrapper filePath, Document document, SyntaxNode root, IReadOnlyList<StatementSyntax> selected, string disposalName, string eol, CancellationToken cancellationToken)
@@ -344,7 +344,7 @@ public class SemanticRefactoringEngine
             || declaration.Declaration.Variables.Count != 1
             || declaration.Declaration.Variables[0].Initializer == null)
         {
-            throw new ToolTargetIneligibleException($"Cannot wrap in using: {Requirement}, but the first statement of the range is not a single-variable local declaration with an initializer ('{firstLine}').");
+            throw new TargetIneligibleException($"Cannot wrap in using: {Requirement}, but the first statement of the range is not a single-variable local declaration with an initializer ('{firstLine}').");
         }
 
         var declarator = declaration.Declaration.Variables[0];
@@ -353,17 +353,17 @@ public class SemanticRefactoringEngine
         var declaredType = (semanticModel?.GetDeclaredSymbol(declarator, cancellationToken) as ILocalSymbol)?.Type;
         if (declaredType == null || declaredType.TypeKind == TypeKind.Error)
         {
-            throw new ToolTargetIneligibleException($"Cannot wrap in using: {Requirement}, but the type of '{declarator.Identifier.Text}' could not be resolved (is the project compiling?).");
+            throw new TargetIneligibleException($"Cannot wrap in using: {Requirement}, but the type of '{declarator.Identifier.Text}' could not be resolved (is the project compiling?).");
         }
 
         if (disposable == null || (!SymbolEqualityComparer.Default.Equals(declaredType, disposable) && !declaredType.AllInterfaces.Contains(disposable, SymbolEqualityComparer.Default)))
         {
-            throw new ToolTargetIneligibleException($"Cannot wrap in using: {Requirement}, but '{declarator.Identifier.Text}' has type '{declaredType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}', which does not implement System.IDisposable.");
+            throw new TargetIneligibleException($"Cannot wrap in using: {Requirement}, but '{declarator.Identifier.Text}' has type '{declaredType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)}', which does not implement System.IDisposable.");
         }
 
         if (declarator.Identifier.Text != disposalName)
         {
-            throw new ToolInvalidArgumentException($"Cannot wrap in using: name is '{disposalName}' but the range declares '{declarator.Identifier.Text}'; name must be the declared variable's name (case-sensitive).");
+            throw new InvalidArgumentException($"Cannot wrap in using: name is '{disposalName}' but the range declares '{declarator.Identifier.Text}'; name must be the declared variable's name (case-sensitive).");
         }
 
         var usingStatement = SyntaxFactory.UsingStatement(

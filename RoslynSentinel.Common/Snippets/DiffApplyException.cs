@@ -8,7 +8,7 @@ namespace RoslynSentinel.Common.Snippets;
 /// the diff against current content) is specific enough to warrant its own code rather than
 /// folding into <see cref="FailureCode.NotFound"/>. Maps to <see cref="FailureCode.DiffApplyFailed"/>.
 /// </summary>
-public sealed class DiffApplyException : ToolException
+public sealed class DiffApplyException : SentinelException
 {
     public override string ErrorCode => FailureCode.DiffApplyFailed;
 

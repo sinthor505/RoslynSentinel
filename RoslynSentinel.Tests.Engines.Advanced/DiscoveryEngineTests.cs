@@ -307,7 +307,7 @@ public class Model
     {
         SetSource(@"public class A { }");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             async () => await _discoveryEngine.GetPublicApiSurfaceAsync("NonExistentProject"));
     }
 
@@ -542,7 +542,7 @@ public class MyService
 
         Assert.That(
             () => _discoveryEngine.PreviewRenameImpactAsync(docCommentId: "M:Service.Run"),
-            Throws.InstanceOf<ToolInvalidArgumentException>()
+            Throws.InstanceOf<InvalidArgumentException>()
                 .With.Message.Contains("projectName"));
     }
 

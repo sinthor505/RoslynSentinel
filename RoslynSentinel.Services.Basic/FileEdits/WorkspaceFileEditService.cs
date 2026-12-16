@@ -1611,7 +1611,7 @@ public class WorkspaceFileEditService
                         withinMember: withinMember, matchLine: matchLine);
                 }
                 // Batch H4 R1: an identical edit sent twice (e.g. action replace + apply in one turn) is a no-op success, not a not-found failure.
-                catch (ToolNotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
+                catch (NotFoundException) when (_appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString()) is not null)
                 {
                     var duplicateOf = _appliedEdits.FindDuplicate((string)(document?.FilePath ?? filePathResolved), oldContent, newContent, oldText.ToString());
                     return new ReplaceSnippetResult(
@@ -1622,15 +1622,15 @@ public class WorkspaceFileEditService
                             Summary: $"No change: this exact edit was already applied by an earlier ReplaceSnippet call (changeId {duplicateOf}), and the file already contains your newContent. Do not send it again; continue with the next step."),
                         null, null, null);
                 }
-                catch (ToolNotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
+                catch (NotFoundException notFound) when (_rejectedEdits.Explains((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()))
                 {
                     // Same error and code; only the text grows, so callers branching on NotFound are unaffected.
-                    throw new ToolNotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
+                    throw new NotFoundException(notFound.Message + " " + RejectedOriginNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
                 }
-                catch (ToolNotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
+                catch (NotFoundException notFound) when (RewrittenLineMemory.Shared.Explain((string)(document?.FilePath ?? filePathResolved), oldContent, oldText.ToString()) is { } rewriteNote)
                 {
                     // H3: the oldContent holds the old text of a line the server rewrote (a lifted rename or RenameSymbol) earlier.
-                    throw new ToolNotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
+                    throw new NotFoundException(notFound.Message + " " + rewriteNote, notFound.MissingTargetKind, notFound.MissingTargetName, notFound.Snippet, notFound.Candidates) { Facts = notFound.Facts };
                 }
                 // The indent pass runs on every successful match, exact ones included, apply and validate alike.
                 IReadOnlyList<TextChange> spliceEdits = [new TextChange(new TextSpan(match.Start, match.Length), newContent)];
@@ -1691,7 +1691,7 @@ public class WorkspaceFileEditService
             }
             catch (Exception ex)
             {
-                if (ex is ToolException toolEx)
+                if (ex is SentinelException toolEx)
                     _logger.LogInformation("ReplaceSnippet {Action} refused for '{FilePathWrapper}': {Message}", action, filePathResolved, toolEx.Message);
                 else
                     _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
@@ -1903,7 +1903,7 @@ public class WorkspaceFileEditService
         }
         catch (Exception ex)
         {
-            if (ex is ToolException toolEx)
+            if (ex is SentinelException toolEx)
                 _logger.LogInformation("ReplaceRange refused for '{FilePath}': {Message}", filePath, toolEx.Message);
             else
                 _logger.LogError(ex, "ReplaceRange unexpected exception for '{FilePath}'", filePath);
@@ -2172,20 +2172,20 @@ public class WorkspaceFileEditService
                         selectorNotes.Add($"batchEdits[{index}]: {selectorNote}");
                     resolved.Add((index, match, edit.OldContent, edit.NewContent!));
                 }
-                catch (ToolException toolEx)
+                catch (SentinelException toolEx)
                 {
                     // TODO: duplicate-apply no-op for batch edits (single-edit path has it: AppliedEditMemory, Batch H4 R1)
-                    var rejectedOriginNote = toolEx is ToolNotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
+                    var rejectedOriginNote = toolEx is NotFoundException && _rejectedEdits.Explains((string)canonicalPath, edit.OldContent, originalString)
                         ? " " + RejectedOriginNote
                         : "";
                     // H3: or the oldContent holds the old text of a line the server rewrote earlier (a lifted rename or RenameSymbol).
-                    if (rejectedOriginNote.Length == 0 && toolEx is ToolNotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
+                    if (rejectedOriginNote.Length == 0 && toolEx is NotFoundException && RewrittenLineMemory.Shared.Explain((string)canonicalPath, edit.OldContent, originalString) is { } rewriteNote)
                         rejectedOriginNote = " " + rewriteNote;
                     perEditErrors.Add($"batchEdits[{index}] ({filePathResolved}): {toolEx.Message}{rejectedOriginNote}"); failureCodes.Add(toolEx.ErrorCode);
                     foreach (var fact in toolEx.Facts)
                         if (!batchFacts.Contains(fact))
                             batchFacts.Add(fact);
-                    if (toolEx is ToolNotFoundException notFound && BatchSnippetMiss.From(index, notFound.Snippet) is { } miss)
+                    if (toolEx is NotFoundException notFound && BatchSnippetMiss.From(index, notFound.Snippet) is { } miss)
                         snippetMisses.Add(miss);
                 }
             }
@@ -2294,7 +2294,7 @@ public class WorkspaceFileEditService
         }
         catch (Exception ex)
         {
-            if (ex is ToolException toolEx)
+            if (ex is SentinelException toolEx)
                 _logger.LogInformation("ReplaceSnippet batch ({Action}) refused for {Count} file(s): {Message}", action, finalContents.Count, toolEx.Message);
             else
                 _logger.LogError(ex, "ReplaceSnippet batch ({Action}) unexpected exception for {Count} file(s)", action, finalContents.Count);

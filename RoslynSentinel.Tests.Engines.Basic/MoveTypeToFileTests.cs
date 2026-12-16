@@ -185,7 +185,7 @@ public class Alpha { }
         });
         _workspaceManager.SetTestSolution(solution);
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _refactoringEngine.MoveAllTypesToFilesAsync("Missing.cs"));
     }
 
@@ -404,7 +404,7 @@ public class Solo { }
         _workspaceManager.SetTestSolution(solution);
 
         // Act
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => _refactoringEngine.MoveTypeToFileAsync("Solo.cs", "Solo", @"C:\proj\OtherFolder"));
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() => _refactoringEngine.MoveTypeToFileAsync("Solo.cs", "Solo", @"C:\proj\OtherFolder"));
 
         // Assert
         Assert.That(ex.Message, Does.Contain("targetFolder"));
@@ -426,7 +426,7 @@ public class Foo<T> { }
         _workspaceManager.SetTestSolution(solution);
 
         // Act and Assert: both moved types map to Foo.cs, so the whole operation is refused and no changes are returned
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Bundle.cs"));
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Bundle.cs"));
     }
 
     [Test]
@@ -443,6 +443,6 @@ public class Foo<T> { }
         _workspaceManager.SetTestSolution(solution);
 
         // Act and Assert: Foo<T> maps onto the source file Foo.cs, which keeps Foo, so the operation is refused
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Foo.cs"));
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => _refactoringEngine.MoveAllTypesToFilesAsync("Foo.cs"));
     }
 }

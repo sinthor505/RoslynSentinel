@@ -7,7 +7,7 @@ namespace RoslynSentinel.Engines.BuildTest;
 /// The test run did not start: no project file or worktree mapping failed (a busy build gate is <see cref="BuildGateBusyException"/>). A run that ran and had failing tests is a
 /// TestRunResult, not this exception. Maps to <see cref="FailureCode.TestRunNotRun"/>.
 /// </summary>
-public sealed class TestRunNotRunException : ToolException
+public sealed class TestRunNotRunException : SentinelException
 {
     public override string ErrorCode => FailureCode.TestRunNotRun;
 

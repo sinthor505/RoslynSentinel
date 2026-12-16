@@ -581,7 +581,7 @@ public class PreviewInstanceMoveCallSitesTests
                 """));
 
         var fieldMap = new Dictionary<string, string> { ["_a"] = "_b" };
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.MoveMemberAsync(
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.MoveMemberAsync(
             workspace.PathOf("ContosoOrders.Core/FieldMapShadowSourceClass.cs"),
             "FieldMapShadowSourceClass", ["M"], "FieldMapShadowTargetClass",
             null, CancellationToken.None, true, null, fieldMap));
@@ -615,7 +615,7 @@ public class PreviewInstanceMoveCallSitesTests
                 }
                 """));
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
             await engine.MoveMemberAsync(
                 workspace.PathOf("ContosoOrders.Core/IncompatibleFieldSourceClass.cs"),
                 "IncompatibleFieldSourceClass", ["ReadShared"], "IncompatibleFieldTargetClass"));
@@ -657,7 +657,7 @@ public class PreviewInstanceMoveCallSitesTests
                 }
                 """));
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
             await engine.MoveMemberAsync(
                 workspace.PathOf("ContosoOrders.Core/CtorAssignedSourceClass.cs"),
                 "CtorAssignedSourceClass", ["ReadName", "_name"], "CtorAssignedTargetClass"));
@@ -854,7 +854,7 @@ public class PreviewInstanceMoveCallSitesTests
         Assume.That(row.Status, Is.EqualTo(CallSiteStatus.NoCandidateIntroducible));
         var key = $"{row.FilePath}:{row.Line}";
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() =>
             engine.MoveMemberAsync(
                 workspace.PathOf("ContosoOrders.Core/MoveNewSourceA.cs"),
                 "MoveNewSourceA", ["Foo"], "MoveNewTargetB", null, default, true,

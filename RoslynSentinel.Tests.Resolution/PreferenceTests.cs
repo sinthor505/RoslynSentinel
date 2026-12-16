@@ -64,7 +64,7 @@ public sealed class PreferenceTests
     {
         var methods = Methods(InterfaceAndImplementation, "M");
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Is.Not.Null);
@@ -89,7 +89,7 @@ public sealed class PreferenceTests
     {
         var methods = Methods(UnrelatedSameSignature, "Run");
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "Run"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingle(methods, "Method", "Run"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "Alpha", "Beta" }));
@@ -101,7 +101,7 @@ public sealed class PreferenceTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", InterfaceAndImplementation)]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() =>
             _engine.SafeDeleteSymbolAsync("Test.cs", "M", null, null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

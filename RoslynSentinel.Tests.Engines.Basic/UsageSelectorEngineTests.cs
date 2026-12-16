@@ -119,7 +119,7 @@ public class UsageSelectorEngineTests
     {
         using var h = Create(Overloads);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
             h.Engine.FindCallersWithTargetAsync(filePath, "Run", "public void Run(string s) { }", signatureEntry: Entry("Run(int)")));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
@@ -228,7 +228,7 @@ public class UsageSelectorEngineTests
     {
         using var h = Create(Overloads);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run", signatureEntry: Entry("Run(double)")));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run", signatureEntry: Entry("Run(double)")));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
@@ -242,7 +242,7 @@ public class UsageSelectorEngineTests
     {
         using var h = Create(Overloads);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync(filePath, "Run", symbolKind: SymbolKindFilter.property));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindImplementationsWithTargetAsync(filePath, "Run", symbolKind: SymbolKindFilter.property));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
@@ -257,7 +257,7 @@ public class UsageSelectorEngineTests
     {
         using var h = Create("public class Point(int x) { public int X => x; }");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(
             filePath,
             "Point",
             signatureEntry: bySignature ? Entry("Point(int)") : null,
@@ -281,7 +281,7 @@ public class UsageSelectorEngineTests
             }
             """);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => h.Engine.FindCallersWithTargetAsync(
             filePath,
             "Cache",
             signatureEntry: bySignature ? Entry("Cache()") : null,

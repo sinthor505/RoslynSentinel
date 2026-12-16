@@ -95,7 +95,7 @@ public class SymbolRelationshipService
         var hasContainer = !string.IsNullOrWhiteSpace(containerName);
         if (hasContainer && !resolvesType)
         {
-            throw new ToolInvalidArgumentException($"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.");
+            throw new InvalidArgumentException($"{SelectorParameters.ContainerName} applies only to searchKind {nameof(FindUsagesSearchKind.implementorsOf)} and {nameof(FindUsagesSearchKind.extensionsFor)}, not {searchKind}.");
         }
 
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -111,13 +111,13 @@ public class SymbolRelationshipService
 
         var hiddenTestProjects = new List<string>();
         RelationshipQuery primary = new([], null);
-        ToolNotFoundException? primaryMiss = null;
+        NotFoundException? primaryMiss = null;
         try
         {
             primary = await RunRelationshipQueryAsync(searchKind, name, projectName, filePathResolved, sortByFrequency, includeTests, hasAttribute, hiddenTestProjects, containerName, cancellationToken);
         }
         // No broaden pass under containerName: the other kinds cannot honor it, so the refusal and its retry rows stand.
-        catch (ToolNotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
+        catch (NotFoundException ex) when (ex.MissingTargetKind != MissingTargetKinds.Project && !hasContainer)
         {
             primaryMiss = ex;
         }
@@ -152,7 +152,7 @@ public class SymbolRelationshipService
                     broadened[otherKind.ToString()] = otherResults.Rows;
                 }
             }
-            catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
+            catch (Exception ex) when (ex is NotFoundException or AmbiguousTargetException)
             {
                 // The name is not one type for this kind: nothing to report under it.
             }
@@ -392,7 +392,7 @@ public class SymbolRelationshipService
             {
                 implementations = (await _symbolNavigationEngine.FindImplementationsWithTargetAsync(filePathResolved, targetName, contextSnippet, lineBefore, lineAfter, containingType: containingType, cancellationToken: cancellationToken, includeTests: includeTests, familyAsOneTarget: true, signatureEntry: signatureEntry, symbolKind: symbolKind)).Items.ToList();
             }
-            catch (ToolTargetIneligibleException)
+            catch (TargetIneligibleException)
             {
                 implementations = [];
                 implementationsSkipped = true;

@@ -37,7 +37,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var rewriter = new BooleanSimplifierRewriter();
@@ -62,13 +62,13 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Semantic model not found.");
+            throw new InvalidArgumentException("Semantic model not found.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -77,7 +77,7 @@ public class LogicSimplificationEngine
             var detail = !root.DescendantNodes().OfType<MethodDeclarationSyntax>().Any(m => m.Identifier.Text == methodName)
                 ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString())
                 : null;
-            throw new ToolNotFoundException("Method or body not found." + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new NotFoundException("Method or body not found." + (detail is null ? string.Empty : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
         }
 
         var guards = new List<StatementSyntax>();
@@ -132,7 +132,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var rewriter = new NullCoalescingRewriter();
@@ -167,7 +167,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found.");
+            throw new InvalidArgumentException("Syntax root not found.");
         }
 
         var rewriter = new SwitchConversionRewriter();
@@ -639,7 +639,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -651,12 +651,12 @@ public class LogicSimplificationEngine
         var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
         }
 
         if (!TryExtractIfChainBranches(ifStmt, out var condVar, out var branches, out var defaultResult))
         {
-            throw new ToolTargetIneligibleException($"The if statement in method '{methodName}' in '{filePath}' is not an if/else-if chain that returns a value on each branch, so it cannot become a switch expression.");
+            throw new TargetIneligibleException($"The if statement in method '{methodName}' in '{filePath}' is not an if/else-if chain that returns a value on each branch, so it cannot become a switch expression.");
         }
 
         var arms = branches.Select(b => SyntaxFactory.SwitchExpressionArm(SyntaxFactory.ConstantPattern(b.Pattern), b.Result)).ToList();
@@ -685,7 +685,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -697,12 +697,12 @@ public class LogicSimplificationEngine
         var ifStmt = method.DescendantNodes().OfType<IfStatementSyntax>().FirstInOrderOrDefault();
         if (ifStmt == null)
         {
-            throw new ToolNotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
+            throw new NotFoundException($"Method '{methodName}' in '{filePath}' contains no if statement to convert.", MissingTargetKinds.Statement, methodName);
         }
 
         if (!TryExtractIfChainBranches(ifStmt, out var condVar, out var branches, out var defaultResult))
         {
-            throw new ToolTargetIneligibleException($"The if statement in method '{methodName}' in '{filePath}' is not an if/else-if chain that returns a value on each branch, so it cannot become a switch statement.");
+            throw new TargetIneligibleException($"The if statement in method '{methodName}' in '{filePath}' is not an if/else-if chain that returns a value on each branch, so it cannot become a switch statement.");
         }
 
         var sections = new List<SwitchSectionSyntax>();
@@ -740,7 +740,7 @@ public class LogicSimplificationEngine
         }
         if (!methodNode.ParameterList.Parameters.Any())
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' has no parameters, so it is not an extension method.");
+            throw new TargetIneligibleException($"Method '{methodName}' has no parameters, so it is not an extension method.");
         }
         if (methodNode != null && methodNode.ParameterList.Parameters is [var firstParam, ..])
         {
@@ -757,7 +757,7 @@ public class LogicSimplificationEngine
             }
         }
 
-        throw new ToolTargetIneligibleException($"Method '{methodName}' is already a static (non-extension) method.");
+        throw new TargetIneligibleException($"Method '{methodName}' is already a static (non-extension) method.");
     }
 
     public async Task<DocumentEditResult> ConvertStaticToExtensionAsync(string filePath, string methodName, CancellationToken cancellationToken = default)
@@ -774,20 +774,20 @@ public class LogicSimplificationEngine
         }
         if (!methodNode.ParameterList.Parameters.Any())
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' has no parameters, so it cannot become an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
+            throw new TargetIneligibleException($"Method '{methodName}' has no parameters, so it cannot become an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
         }
         if (methodNode.Parent is not ClassDeclarationSyntax hostClass)
         {
             var hostKind = methodNode.Parent switch { StructDeclarationSyntax => "a struct", RecordDeclarationSyntax => "a record", InterfaceDeclarationSyntax => "an interface", _ => "not a class" };
-            throw new ToolTargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{(methodNode.Parent as TypeDeclarationSyntax)?.Identifier.Text}' is {hostKind}. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
+            throw new TargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{(methodNode.Parent as TypeDeclarationSyntax)?.Identifier.Text}' is {hostKind}. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
         }
         if (hostClass.TypeParameterList != null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{hostClass.Identifier.Text}' is generic. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
+            throw new TargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{hostClass.Identifier.Text}' is generic. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
         }
         if (hostClass.Parent is TypeDeclarationSyntax)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{hostClass.Identifier.Text}' is nested. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
+            throw new TargetIneligibleException($"Method '{methodName}' cannot become an extension method: its declaring type '{hostClass.Identifier.Text}' is nested. An extension method must live in a top-level, non-generic static class (or a class that can be made static).");
         }
         if (methodNode != null && methodNode.ParameterList.Parameters is [var firstParam, ..])
         {
@@ -829,7 +829,7 @@ public class LogicSimplificationEngine
             }
         }
 
-        throw new ToolTargetIneligibleException($"Method '{methodName}' is already an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
+        throw new TargetIneligibleException($"Method '{methodName}' is already an extension method. The method must be static and have at least one parameter to become the 'this' parameter.");
     }
 
     [Obsolete("No production caller, and it picks its target by first match. Move it to the shared symbol resolver before use.", DiagnosticId = "RSDEAD001")]
@@ -842,13 +842,13 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var forEach = root.DescendantNodes().OfType<ForEachStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (forEach == null)
         {
-            throw new ToolNotFoundException($"No foreach statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"No foreach statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
         }
 
         var collection = forEach.Expression;
@@ -924,25 +924,25 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var forStmt = root.DescendantNodes().OfType<ForStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (forStmt == null)
         {
-            throw new ToolNotFoundException($"No for statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"No for statement starts at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
         }
 
         if (forStmt.Declaration == null || forStmt.Declaration.Variables.Count == 0)
         {
-            throw new ToolTargetIneligibleException($"The for statement at line {line} in '{filePath}' has no index variable declaration, so it cannot become a foreach.");
+            throw new TargetIneligibleException($"The for statement at line {line} in '{filePath}' has no index variable declaration, so it cannot become a foreach.");
         }
 
         var indexVar = forStmt.Declaration.Variables[0].Identifier.Text;
         // Extract collection from condition: i < arr.Length or i < arr.Count
         if (forStmt.Condition is not BinaryExpressionSyntax condBin || condBin.Right is not MemberAccessExpressionSyntax memberAccess || (memberAccess.Name.Identifier.Text != "Length" && memberAccess.Name.Identifier.Text != "Count"))
         {
-            throw new ToolTargetIneligibleException($"The for statement at line {line} in '{filePath}' must test 'index < collection.Length' or 'index < collection.Count' to become a foreach.");
+            throw new TargetIneligibleException($"The for statement at line {line} in '{filePath}' must test 'index < collection.Length' or 'index < collection.Count' to become a foreach.");
         }
 
         var collectionStr = memberAccess.Expression.ToString();
@@ -969,41 +969,41 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var whileStmt = root.DescendantNodes().OfType<WhileStatementSyntax>().FirstInOrderOrDefault(n => n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 == line);
         if (whileStmt == null)
         {
-            throw new ToolNotFoundException($"No while loop found at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
+            throw new NotFoundException($"No while loop found at line {line} in '{filePath}'.", MissingTargetKinds.Statement);
         }
 
         if (whileStmt.Condition is not BinaryExpressionSyntax condBin || condBin.Left is not IdentifierNameSyntax counterIdent)
         {
-            throw new ToolTargetIneligibleException($"The while loop at line {line} in '{filePath}' must have a condition of the form 'counter <op> expression' to be converted to a for loop.");
+            throw new TargetIneligibleException($"The while loop at line {line} in '{filePath}' must have a condition of the form 'counter <op> expression' to be converted to a for loop.");
         }
 
         var counterName = counterIdent.Identifier.Text;
         if (whileStmt.Parent is not BlockSyntax parentBlock)
         {
-            throw new ToolTargetIneligibleException($"The while loop at line {line} in '{filePath}' is not directly inside a block, so it cannot be converted to a for loop.");
+            throw new TargetIneligibleException($"The while loop at line {line} in '{filePath}' is not directly inside a block, so it cannot be converted to a for loop.");
         }
 
         var whileIndex = parentBlock.Statements.IndexOf(whileStmt);
         if (whileIndex <= 0)
         {
-            throw new ToolTargetIneligibleException($"The while loop at line {line} in '{filePath}' has no preceding statement to supply the loop counter '{counterName}'.");
+            throw new TargetIneligibleException($"The while loop at line {line} in '{filePath}' has no preceding statement to supply the loop counter '{counterName}'.");
         }
 
         var prevStmt = parentBlock.Statements[whileIndex - 1];
         if (prevStmt is not LocalDeclarationStatementSyntax localDecl || localDecl.Declaration.Variables.Count == 0 || localDecl.Declaration.Variables[0].Identifier.Text != counterName)
         {
-            throw new ToolTargetIneligibleException($"The statement before the while loop at line {line} in '{filePath}' must declare the loop counter '{counterName}' as its first variable.");
+            throw new TargetIneligibleException($"The statement before the while loop at line {line} in '{filePath}' must declare the loop counter '{counterName}' as its first variable.");
         }
 
         if (whileStmt.Statement is not BlockSyntax whileBody)
         {
-            throw new ToolTargetIneligibleException($"The while loop at line {line} in '{filePath}' must have a block body to be converted to a for loop.");
+            throw new TargetIneligibleException($"The while loop at line {line} in '{filePath}' must have a block body to be converted to a for loop.");
         }
 
         ExpressionStatementSyntax? incrementStmt = null;
@@ -1018,7 +1018,7 @@ public class LogicSimplificationEngine
 
         if (incrementStmt == null)
         {
-            throw new ToolTargetIneligibleException($"The while loop at line {line} in '{filePath}' has no '{counterName}++;' statement in its body to become the for loop incrementor.");
+            throw new TargetIneligibleException($"The while loop at line {line} in '{filePath}' has no '{counterName}++;' statement in its body to become the for loop incrementor.");
         }
 
         var newBody = whileBody.WithStatements(whileBody.Statements.Remove(incrementStmt));
@@ -1145,7 +1145,7 @@ public class LogicSimplificationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
+            throw new InvalidArgumentException($"Could not read the syntax tree for '{filePath}'.");
         }
 
         var methodNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.Identifier.Text == methodName).ToList(), "Method", methodName);
@@ -1155,7 +1155,7 @@ public class LogicSimplificationEngine
         }
         if (methodNode.Body == null)
         {
-            throw new ToolTargetIneligibleException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied).");
+            throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' has no block body (it is abstract, extern or expression-bodied).");
         }
 
         // Look for: 
@@ -1199,6 +1199,6 @@ public class LogicSimplificationEngine
             }
         }
 
-        throw new ToolTargetIneligibleException($"Method '{methodName}' in '{filePath}' cannot have its block depth reduced: its body must be a single 'if' statement without an 'else'.");
+        throw new TargetIneligibleException($"Method '{methodName}' in '{filePath}' cannot have its block depth reduced: its body must be a single 'if' statement without an 'else'.");
     }
 }

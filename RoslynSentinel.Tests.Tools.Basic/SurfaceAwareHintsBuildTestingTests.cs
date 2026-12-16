@@ -92,7 +92,7 @@ public class SurfaceAwareHintsBuildTestingTests
         workspaceManager.SolutionPath = "C:/fake/Real.slnx";
         var buildEngine = TestTools.Create<BuildEngine>(workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));
 
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));

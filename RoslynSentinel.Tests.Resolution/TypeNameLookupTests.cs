@@ -28,7 +28,7 @@ public sealed class TypeNameLookupTests
     [Test]
     public async Task UnknownName_IsNotFoundWithTypeKind()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => Find(TwoNamespaces(), "Missing"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => Find(TwoNamespaces(), "Missing"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Missing"));
@@ -39,7 +39,7 @@ public sealed class TypeNameLookupTests
     [Test]
     public async Task UnknownProject_IsNotFoundWithProjectKind()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => Find(TwoNamespaces(), "Foo", projectName: "Nope"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => Find(TwoNamespaces(), "Foo", projectName: "Nope"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Project));
         Assert.That(ex.MissingTargetName, Is.EqualTo("Nope"));
@@ -56,7 +56,7 @@ public sealed class TypeNameLookupTests
     [Test]
     public async Task ContainerMiss_IsNotFoundWithRowPerSameNamedType()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => Find(TwoNamespaces(), "Foo", containerName: "C"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => Find(TwoNamespaces(), "Foo", containerName: "C"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
         Assert.That(ex.Candidates!.Select(c => c.Signature), Is.EquivalentTo(new[] { "A.Foo", "B.Foo" }));
@@ -65,7 +65,7 @@ public sealed class TypeNameLookupTests
     [Test]
     public async Task KindMiss_IsNotFoundWithRow()
     {
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             () => Find(TwoNamespaces(), "Foo", containerName: "A", kind: t => t.TypeKind == TypeKind.Interface));
 
         Assert.That(ex!.Candidates!.Select(c => c.Signature), Does.Contain("A.Foo"));
@@ -74,7 +74,7 @@ public sealed class TypeNameLookupTests
     [Test]
     public async Task SameNameInTwoNamespaces_IsAmbiguousWithRows()
     {
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => Find(TwoNamespaces(), "Foo"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => Find(TwoNamespaces(), "Foo"));
 
         Assert.That(ex!.Candidates!.Select(c => c.Signature), Is.EquivalentTo(new[] { "A.Foo", "B.Foo" }));
         Assert.That(ex.Trace!.Outcome, Is.EqualTo(ResolutionOutcomes.Ambiguous));
@@ -88,7 +88,7 @@ public sealed class TypeNameLookupTests
             ("A.cs", "namespace A\n{\n    [System.Serializable]\n    public class Foo { }\n}"),
             ("B.cs", "namespace B { public class Foo { } }"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => Find(solution, "Foo"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => Find(solution, "Foo"));
 
         var row = ex!.Candidates!.Where(c => c.Signature == "A.Foo").ToList();
         Assert.That(row.Select(c => c.Line), Is.EqualTo(new[] { 4 }));
@@ -148,7 +148,7 @@ public sealed class TypeNameLookupTests
     {
         var solution = Load(("A.cs", "namespace A { public class Box<T> { } public class Box<T, U> { } }"));
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => Find(solution, "Box"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => Find(solution, "Box"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
     }

@@ -69,7 +69,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _memberMoveEngine.MoveMemberAsync("Test.cs", "Source", ["Helper"], "Target"));
 
         Assert.That(ex!.Message, Does.Contain("Target"));
@@ -95,7 +95,7 @@ public class Calculator
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _semanticRefactoringEngine.InlineVariableAsync("Test.cs", "tmp"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
@@ -119,7 +119,7 @@ public class Calculator
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _staticConversionEngine.MakeMethodStaticAsync("Test.cs", "Calc"));
 
         Assert.That(ex!.Message, Does.Contain("Calc"));
@@ -140,7 +140,7 @@ public class Second
     private int _value;
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _msToolAugmentEngine.EncapsulateFieldSafeAsync("Test.cs", "_value"));
 
         Assert.That(ex!.Message, Does.Contain("_value"));
@@ -167,7 +167,7 @@ namespace B
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _basicRefactoringEngine.ExtractInterfaceAsync("Test.cs", "Service", "IService"));
 
         Assert.That(ex!.Message, Does.Contain("Service"));
@@ -200,7 +200,7 @@ public class Worker
     }
 }", "Test.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("Test.cs", "Run"));
 
         Assert.That(ex!.Message, Does.Contain("Run"));

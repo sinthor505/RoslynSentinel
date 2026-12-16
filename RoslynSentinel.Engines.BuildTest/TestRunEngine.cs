@@ -196,7 +196,7 @@ public class TestRunEngine
 
         if (scope == ToolScope.file)
         {
-            throw new ToolInvalidArgumentException("scope=file is not supported by RunTest - there is no per-file test-execution unit in `dotnet test`. Use scope=project or scope=solution, optionally narrowed with filter.");
+            throw new InvalidArgumentException("scope=file is not supported by RunTest - there is no per-file test-execution unit in `dotnet test`. Use scope=project or scope=solution, optionally narrowed with filter.");
         }
 
         List<(string Name, string Path)> targets;
@@ -204,14 +204,14 @@ public class TestRunEngine
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ToolInvalidArgumentException("scopeName (projectName) is required when scope=project.");
+                throw new InvalidArgumentException("scopeName (projectName) is required when scope=project.");
             }
 
             var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
             var project = ProjectLookup.FindProject(solution, scopeName);
             if (project is null)
             {
-                throw new ToolNotFoundException(ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName)), missingTargetKind: MissingTargetKinds.Project, missingTargetName: scopeName);
+                throw new NotFoundException(ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName)), missingTargetKind: MissingTargetKinds.Project, missingTargetName: scopeName);
             }
 
             if (project.FilePath is null)
@@ -745,7 +745,7 @@ public class TestRunEngine
                     startUtc: start,
                     cancellationToken);
             }
-            catch (ToolTimedOutException ex)
+            catch (TimedOutException ex)
             {
                 return new TestRunResult(
                     Outcome: TestRunOutcome.TimedOut,

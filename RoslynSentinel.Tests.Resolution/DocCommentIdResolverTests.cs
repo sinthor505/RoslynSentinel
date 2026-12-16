@@ -75,7 +75,7 @@ public sealed class DocCommentIdResolverTests
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("A"), Project("B"));
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => result.RequireSingle("projectFilter", name => $"X(projectFilter: \"{name}\")"))!;
+        var ex = Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter", name => $"X(projectFilter: \"{name}\")"))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count, Is.EqualTo(2));
@@ -90,7 +90,7 @@ public sealed class DocCommentIdResolverTests
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
         var named = new List<string>();
 
-        Assert.Throws<ToolAmbiguousMatchException>(() => result.RequireSingle("projectFilter", name =>
+        Assert.Throws<AmbiguousTargetException>(() => result.RequireSingle("projectFilter", name =>
         {
             named.Add(name);
             return null;
@@ -105,7 +105,7 @@ public sealed class DocCommentIdResolverTests
         var solution = TestSolutionBuilder.CreateSolution(Root, Project("A", source: null));
         var result = await DocCommentIdResolver.ResolveAsync(solution, WidgetId, null, CancellationToken.None);
 
-        var ex = Assert.Throws<ToolNotFoundException>(() => result.RequireSingle("projectFilter", null))!;
+        var ex = Assert.Throws<NotFoundException>(() => result.RequireSingle("projectFilter", null))!;
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Declarations.Count, Is.EqualTo(0));

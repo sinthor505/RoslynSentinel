@@ -31,8 +31,8 @@ public static class SnippetSymbolLocator
     /// position. Returns null when nothing matches or the document has no syntax tree or semantic model; never returns a
     /// symbol that differs from what was asked.
     /// </summary>
-    /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed; the message lists the file's closest candidates.</exception>
-    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or declares several matching members.</exception>
+    /// <exception cref="NotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed; the message lists the file's closest candidates.</exception>
+    /// <exception cref="AmbiguousTargetException">The snippet matches several places, or declares several matching members.</exception>
     public static async Task<ISymbol?> FindSymbolAtSnippetAsync(
         Document document, string contextSnippet, string expectedName,
         string? lineBefore, string? lineAfter, CancellationToken cancellationToken, string? containingType = null)
@@ -234,8 +234,8 @@ public static class SnippetSymbolLocator
     /// in the match with that exact (case-sensitive) name is resolved, as a declaration or as a reference. Symbols without a
     /// source location are ignored. Returns null when none remain.
     /// </summary>
-    /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
-    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, or the name stands for several
+    /// <exception cref="NotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
+    /// <exception cref="AmbiguousTargetException">The snippet matches several places, or the name stands for several
     /// different symbols inside it; the candidates are those symbols' declarations.</exception>
     public static async Task<ISymbol?> FindNamedSymbolInSnippetAsync(
         Document document, string contextSnippet, string symbolName,
@@ -270,7 +270,7 @@ public static class SnippetSymbolLocator
             });
         }
 
-        throw new ToolAmbiguousMatchException(
+        throw new AmbiguousTargetException(
             $"symbolName '{symbolName}' names {symbols.Count} different symbols in contextSnippet \"{contextSnippet}\". " +
             "No single symbol was selected.",
             candidates);
@@ -341,8 +341,8 @@ public static class SnippetSymbolLocator
     /// snippet start, otherwise that identifier's symbol. Returns null when the document has no syntax tree or semantic model,
     /// or when neither the snippet start nor an identifier in it has a symbol. Never walks up to an enclosing declaration.
     /// </summary>
-    /// <exception cref="ToolNotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
-    /// <exception cref="ToolAmbiguousMatchException">The snippet matches several places, declares several sibling members, or
+    /// <exception cref="NotFoundException">The snippet matches nothing, or lineBefore/lineAfter is malformed.</exception>
+    /// <exception cref="AmbiguousTargetException">The snippet matches several places, declares several sibling members, or
     /// names several symbols; each candidate carries a snippet verified to select it, when one exists.</exception>
     public static async Task<ISymbol?> ResolveForInspectionAsync(
         Document document, string contextSnippet, string? lineBefore, string? lineAfter, CancellationToken cancellationToken)
@@ -455,7 +455,7 @@ public static class SnippetSymbolLocator
     /// The ambiguity for a snippet that names several symbols. Each candidate's ContextSnippet starts at its identifier and
     /// stops before the next identifier on the line; it is offered as a selection only when resolving it picks that symbol.
     /// </summary>
-    private static ToolAmbiguousMatchException SeveralSymbols(
+    private static AmbiguousTargetException SeveralSymbols(
         Document document, SyntaxNode root, SemanticModel model, SourceText text, string contextSnippet,
         IReadOnlyList<(SyntaxToken Token, ISymbol Symbol)> named, CancellationToken cancellationToken)
     {
@@ -497,7 +497,7 @@ public static class SnippetSymbolLocator
         }
 
         var listed = string.Join(", ", candidates.Select(c => $"{c.Signature} (line {c.Line})"));
-        return new ToolAmbiguousMatchException(
+        return new AmbiguousTargetException(
             $"contextSnippet \"{contextSnippet}\" names {named.Count} symbols in '{filePath}': {listed}. No single symbol was selected. " +
             "A contextSnippet that holds one of these names and starts at it selects that symbol.",
             candidates);
@@ -594,7 +594,7 @@ public static class SnippetSymbolLocator
     /// The ambiguity for a snippet that declares several members. Each candidate's ContextSnippet starts at its own name and
     /// stops before the next listed name on the line, so passing it back selects that member alone.
     /// </summary>
-    private static ToolAmbiguousMatchException SeveralDeclarations(
+    private static AmbiguousTargetException SeveralDeclarations(
         Document document, SourceText text, IReadOnlyList<(SyntaxNode Node, SyntaxToken Name)> declared)
     {
         var filePath = document.FilePath ?? document.Name;
@@ -630,7 +630,7 @@ public static class SnippetSymbolLocator
         }
 
         var listed = string.Join(", ", candidates.Select(c => $"{c.Signature} (line {c.Line})"));
-        return new ToolAmbiguousMatchException(
+        return new AmbiguousTargetException(
             $"contextSnippet declares {declared.Count} members in '{filePath}': {listed}. No single symbol was selected. " +
             $"A contextSnippet that contains one declared name and starts at it selects that member, for example \"{candidates[0].ContextSnippet}\".",
             candidates);

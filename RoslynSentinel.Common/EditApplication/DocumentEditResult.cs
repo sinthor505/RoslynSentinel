@@ -47,7 +47,7 @@ namespace RoslynSentinel.Common.EditApplication
         [JsonIgnore]
         public string? Code => Outcome.ToErrorCode();
 
-        /// <summary>Structured candidates when the failure was an ambiguous match (see <see cref="ToolAmbiguousMatchException"/>); null otherwise. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
+        /// <summary>Structured candidates when the failure was an ambiguous match (see <see cref="AmbiguousTargetException"/>); null otherwise. Not serialized, so <see cref="ToJsonSummary"/> output is unchanged.</summary>
         [JsonIgnore]
         public IReadOnlyList<AmbiguousCandidate>? Candidates
         {

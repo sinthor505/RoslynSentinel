@@ -53,7 +53,7 @@ public class BatteryEighteenTests
     public async Task EncapsulateFieldSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.EncapsulateFieldSafeAsync("NonExistent.cs", "OrderId"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.EncapsulateFieldSafeAsync("NonExistent.cs", "OrderId"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -69,7 +69,7 @@ public class BatteryEighteenTests
     public async Task AnalyzeSwitchForPatternConversion_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.AnalyzeSwitchForPatternConversionAsync("NonExistent.cs", "switch (x)"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.AnalyzeSwitchForPatternConversionAsync("NonExistent.cs", "switch (x)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -87,7 +87,7 @@ public class BatteryEighteenTests
     public async Task ConvertSwitchToPatternSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ConvertSwitchToPatternSafeAsync("NonExistent.cs", "switch (x)"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ConvertSwitchToPatternSafeAsync("NonExistent.cs", "switch (x)"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -105,7 +105,7 @@ public class BatteryEighteenTests
     public async Task ConvertStringFormatToInterpolatedSmart_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ConvertStringFormatToInterpolatedSmartAsync("NonExistent.cs", "string.Format"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ConvertStringFormatToInterpolatedSmartAsync("NonExistent.cs", "string.Format"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -124,7 +124,7 @@ public class BatteryEighteenTests
     public async Task SortAndDeduplicateUsings_NonExistentFile_Throws()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(
             () => _msEngine.SortAndDeduplicateUsingsAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
@@ -147,7 +147,7 @@ public class BatteryEighteenTests
     public async Task FormatDocumentSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.FormatDocumentSafeAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.FormatDocumentSafeAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -169,7 +169,7 @@ public class BatteryEighteenTests
     public async Task AnalyzeForeachForLinqConversion_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.AnalyzeForeachForLinqConversionAsync("NonExistent.cs", "foreach"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.AnalyzeForeachForLinqConversionAsync("NonExistent.cs", "foreach"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -187,7 +187,7 @@ public class BatteryEighteenTests
     public async Task PreviewAddMissingUsings_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.PreviewAddMissingUsingsAsync("NonExistent.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.PreviewAddMissingUsingsAsync("NonExistent.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -210,7 +210,7 @@ public class BatteryEighteenTests
     public async Task ExtractConstantSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ExtractConstantSafeAsync("NonExistent.cs", @"""hello""", "HelloLabel"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ExtractConstantSafeAsync("NonExistent.cs", @"""hello""", "HelloLabel"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -228,7 +228,7 @@ public class BatteryEighteenTests
     public async Task GenerateToStringSafe_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.GenerateToStringSafeAsync("NonExistent.cs", "Order"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.GenerateToStringSafeAsync("NonExistent.cs", "Order"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -246,7 +246,7 @@ public class BatteryEighteenTests
     public async Task ExtractMethod_NonExistentFile_ThrowsNotFound()
     {
         SetSource("public class C {}", "Test.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ExtractMethodSafeAsync("NonExistent.cs", "NewMethod", "some code"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _msEngine.ExtractMethodSafeAsync("NonExistent.cs", "NewMethod", "some code"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

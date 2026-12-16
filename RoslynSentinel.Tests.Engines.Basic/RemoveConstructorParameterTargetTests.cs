@@ -57,7 +57,7 @@ public class RemoveConstructorParameterTargetTests
             }
             """;
         SetFiles(("Service.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count(), Is.EqualTo(2), "Both constructors declaring count are rows, the expression-bodied one included");
@@ -76,7 +76,7 @@ public class RemoveConstructorParameterTargetTests
             }
             """;
         SetFiles(("Service.cs", source));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }

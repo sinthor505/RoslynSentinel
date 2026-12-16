@@ -432,7 +432,7 @@ public class DiscoveryEngine
             "event" => 4,
             "method" => 5,
             "nestedtype" => 6,
-            _ => throw new ToolInvalidArgumentException($"Unknown memberKind '{memberKind}'. Use: field, constructor, destructor, property, event, method, nestedtype")};
+            _ => throw new InvalidArgumentException($"Unknown memberKind '{memberKind}'. Use: field, constructor, destructor, property, event, method, nestedtype")};
         var members = container.Members.ToList();
         if (members.Count == 0)
         {
@@ -546,7 +546,7 @@ public class DiscoveryEngine
             // (docCommentId + projectName), so skip file/text resolution entirely.
             if (string.IsNullOrWhiteSpace(projectName))
             {
-                throw new ToolInvalidArgumentException("projectName is required when docCommentId is provided.");
+                throw new InvalidArgumentException("projectName is required when docCommentId is provided.");
             }
 
             var resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
@@ -554,8 +554,8 @@ public class DiscoveryEngine
             {
                 throw resolution.Error!.Code switch
                 {
-                    EngineErrorCode.SymbolNotResolved => new ToolNotFoundException(resolution.Error.Message, MissingTargetKinds.Symbol, docCommentId),
-                    EngineErrorCode.MissingParameterListOverloads => new ToolInvalidArgumentException(resolution.Error.Message),
+                    EngineErrorCode.SymbolNotResolved => new NotFoundException(resolution.Error.Message, MissingTargetKinds.Symbol, docCommentId),
+                    EngineErrorCode.MissingParameterListOverloads => new InvalidArgumentException(resolution.Error.Message),
                     _ => new InvalidOperationException(resolution.Error.Message),
                 };
             }
@@ -571,7 +571,7 @@ public class DiscoveryEngine
         {
             if (string.IsNullOrWhiteSpace(symbolName))
             {
-                throw new ToolInvalidArgumentException("symbolName is required when docCommentId is not provided.");
+                throw new InvalidArgumentException("symbolName is required when docCommentId is not provided.");
             }
 
             var document = DocumentLookup.RequireDocument(solution, filePath);
@@ -592,7 +592,7 @@ public class DiscoveryEngine
                 foundSymbol = semanticModel.GetSymbolInfo(node, cancellationToken).Symbol ?? semanticModel.GetDeclaredSymbol(node, cancellationToken);
             }
 
-            symbol = foundSymbol ?? throw new ToolNotFoundException($"Symbol '{symbolName}' not found at the provided location.", MissingTargetKinds.Symbol, symbolName);
+            symbol = foundSymbol ?? throw new NotFoundException($"Symbol '{symbolName}' not found at the provided location.", MissingTargetKinds.Symbol, symbolName);
 
             // The text at the location can resolve to a different symbol (a longer name, a qualifier). A constructor
             // answers to its type's name, an attribute usage to the name without the "Attribute" suffix, and an
@@ -603,7 +603,7 @@ public class DiscoveryEngine
             var requestedName = symbolName.TrimStart('@');
             if (actualName != requestedName && actualName != requestedName + "Attribute" && !actualName.EndsWith("." + requestedName, StringComparison.Ordinal))
             {
-                throw new ToolNotFoundException($"Symbol '{symbolName}' not found at the provided location; the location resolves to '{actualName}'.", MissingTargetKinds.Symbol, symbolName);
+                throw new NotFoundException($"Symbol '{symbolName}' not found at the provided location; the location resolves to '{actualName}'.", MissingTargetKinds.Symbol, symbolName);
             }
 
             resolvedSymbolName = symbolName;

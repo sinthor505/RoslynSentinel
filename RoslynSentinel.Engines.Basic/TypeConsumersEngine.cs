@@ -75,7 +75,7 @@ public sealed class TypeConsumersEngine
         var declaringCompilation = await declaring.GetCompilationAsync(cancellationToken);
         if (declaringCompilation is null)
         {
-            throw new ToolPreconditionException($"Project '{declaring.Name}' has no compilation (it is not a C# project or it failed to load), so its types cannot be analyzed.");
+            throw new PreconditionNotMetException($"Project '{declaring.Name}' has no compilation (it is not a C# project or it failed to load), so its types cannot be analyzed.");
         }
 
         var declaringAssembly = declaringCompilation.Assembly;

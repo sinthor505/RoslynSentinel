@@ -78,7 +78,7 @@ internal static class SolutionPathResolver
         var listOption = isCallable is null || isCallable("ListWorkspaceSolutions")
             ? " ListWorkspaceSolutions lists the solutions under the base directory."
             : string.Empty;
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             $"Could not resolve relative solution path '{solutionPath}'. Tried: {string.Join(", ", candidates.Distinct())}. " +
             $"LoadSolution accepts an absolute path, or a baseRepoDir to resolve the relative path against; --base-repo-dir at server startup sets a default.{listOption}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
     }

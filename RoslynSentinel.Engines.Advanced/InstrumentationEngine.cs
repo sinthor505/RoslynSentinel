@@ -37,7 +37,7 @@ public class InstrumentationEngine
         if (methodNode == null || methodNode.Body == null)
         {
             var detail = methodNode == null ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root?.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text) ?? Enumerable.Empty<string>(), filePath.ToString()) : null;
-            throw new ToolNotFoundException($"Method or body not found: {methodName}." + (detail is null ? "" : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new NotFoundException($"Method or body not found: {methodName}." + (detail is null ? "" : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
         }
 
         var catchBlock = SyntaxFactory.CatchClause(
@@ -119,7 +119,7 @@ public class InstrumentationEngine
         if (methodNode == null || methodNode.Body == null)
         {
             var detail = methodNode == null ? DeclarationNotFound.Describe("method", nameof(methodName), methodName, root.DescendantNodes().OfType<MethodDeclarationSyntax>().Select(m => m.Identifier.Text), filePath.ToString()) : null;
-            throw new ToolNotFoundException($"Method or body not found: {methodName} in file: {filePath}." + (detail is null ? "" : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
+            throw new NotFoundException($"Method or body not found: {methodName} in file: {filePath}." + (detail is null ? "" : " " + detail.Message), MissingTargetKinds.Method, methodName) { Facts = detail?.Facts ?? [] };
         }
 
         // Shared annotation for every node introduced below (the added using directive, if any, and

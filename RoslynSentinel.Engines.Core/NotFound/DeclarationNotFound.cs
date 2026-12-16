@@ -86,10 +86,10 @@ public static class DeclarationNotFound
     /// <param name="missingTargetName">The name of the missing target, when known.</param>
     /// <param name="includeOutlineCall">Whether the no-similar-name case carries the NoSimilarName fact.</param>
     /// <returns>The exception, with its facts set.</returns>
-    public static ToolNotFoundException NotFound(string lead, string kindLabel, string paramName, string wanted, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null, string? missingTargetName = null, bool includeOutlineCall = true)
+    public static NotFoundException NotFound(string lead, string kindLabel, string paramName, string wanted, IEnumerable<string> declaredNames, string filePath, string? missingTargetKind = null, string? missingTargetName = null, bool includeOutlineCall = true)
     {
         var text = Describe(kindLabel, paramName, wanted, declaredNames, filePath, includeOutlineCall);
-        return new ToolNotFoundException(lead.TrimEnd() + " " + text.Message, missingTargetKind, missingTargetName) { Facts = text.Facts };
+        return new NotFoundException(lead.TrimEnd() + " " + text.Message, missingTargetKind, missingTargetName) { Facts = text.Facts };
     }
 
     /// <summary>Builds a not-found exception for a lookup where the file declares no member of the kind.</summary>
@@ -99,9 +99,9 @@ public static class DeclarationNotFound
     /// <param name="missingTargetKind">The kind of the missing target, when known.</param>
     /// <param name="missingTargetName">The name of the missing target, when known.</param>
     /// <returns>The exception, with its facts set.</returns>
-    public static ToolNotFoundException NoneDeclared(string lead, string kindLabel, string filePath, string? missingTargetKind = null, string? missingTargetName = null)
+    public static NotFoundException NoneDeclared(string lead, string kindLabel, string filePath, string? missingTargetKind = null, string? missingTargetName = null)
     {
         var text = DescribeNoneDeclared(kindLabel, filePath);
-        return new ToolNotFoundException(lead.TrimEnd() + " " + text.Message, missingTargetKind, missingTargetName) { Facts = text.Facts };
+        return new NotFoundException(lead.TrimEnd() + " " + text.Message, missingTargetKind, missingTargetName) { Facts = text.Facts };
     }
 }

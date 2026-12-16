@@ -60,7 +60,7 @@ public class CodeStyleEngineTests
             [("Entity.cs", "public class Entity { public string Name { get; set; } }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertPropertyToMethodsAsync("DoesNotExist.cs", "Name"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertPropertyToMethodsAsync("DoesNotExist.cs", "Name"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -71,7 +71,7 @@ public class CodeStyleEngineTests
             [("IService.cs", "public interface IService { string Name { get; set; } }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _engine.ConvertPropertyToMethodsAsync("IService.cs", "Name"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _engine.ConvertPropertyToMethodsAsync("IService.cs", "Name"));
 
         // The engine throws ToolTargetIneligibleException when the property is not in a class (e.g. interface)
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Property in interface should throw TargetIneligible");
@@ -122,7 +122,7 @@ public class ModernizationEngineTests
             [("Dto.cs", "public class Point { }")]);
         _workspaceManager.SetTestSolution(solution);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ClassToRecordAsync("DoesNotExist.cs", "Point"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ClassToRecordAsync("DoesNotExist.cs", "Point"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -134,7 +134,7 @@ public class ModernizationEngineTests
         _workspaceManager.SetTestSolution(solution);
 
         // An unknown class is a typed NotFound failure, not a returned result.
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.ClassToRecordAsync("Dto.cs", "NoSuchClass"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Class 'NoSuchClass' not found."));

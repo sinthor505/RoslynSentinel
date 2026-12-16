@@ -249,7 +249,7 @@ public class PocoEditNormalizeCharacterizationTests
     public async Task DocumentPocoFields_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager).DocumentPocoFieldsAsync("Missing.cs", "Person"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.DocumentationEngine(_workspaceManager).DocumentPocoFieldsAsync("Missing.cs", "Person"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

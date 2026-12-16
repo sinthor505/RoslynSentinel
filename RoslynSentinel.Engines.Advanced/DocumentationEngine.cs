@@ -30,7 +30,7 @@ public class DocumentationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var methods = root.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -103,7 +103,7 @@ public class DocumentationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList(), "Class", className);

@@ -537,7 +537,7 @@ public class ScanService
             }
         }
         // Match the exception type, not its message text: only the persistBaseline=false path (DiscoveryEngine) produced this text; the persistBaseline=true path keeps going to the runner's general mapping.
-        catch (ToolNotFoundException ex) when (!persistBaseline)
+        catch (NotFoundException ex) when (!persistBaseline)
         {
             // The engine's message already states the project miss with ranked candidates (ProjectNotFoundDetail); keep it.
             throw new ResultErrorException(new ResultError(FailureCode.NotFound, $"GetPublicApiSurface failed: {ex.Message}"));

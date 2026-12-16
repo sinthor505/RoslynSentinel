@@ -41,7 +41,7 @@ public class DependencyEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class Foo { }")]);
         _workspaceManager.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await Support.Basic.TestTools.Create<SolutionStructureEngine>(_workspaceManager).GetProjectDependenciesAsync("NonExistent", CancellationToken.None));
     }
 
     [Test]

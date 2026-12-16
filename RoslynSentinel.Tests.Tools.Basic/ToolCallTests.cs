@@ -34,7 +34,7 @@ public class ToolCallTests
         var result = await ToolCall.RunAsync<string>(
             "test_tool",
             NullLogger.Instance,
-            () => throw new ToolNotFoundException("no such target"));
+            () => throw new NotFoundException("no such target"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));

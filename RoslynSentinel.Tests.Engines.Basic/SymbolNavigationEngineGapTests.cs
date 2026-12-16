@@ -86,7 +86,7 @@ public class Dog : IAnimal { public void Speak() { } }
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.FindAllImplementationsAsync("IDoesNotExist"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindAllImplementationsAsync("IDoesNotExist"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
@@ -111,7 +111,7 @@ public class Person {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.GetTypeMembersDetailAsync("NoSuchType"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.GetTypeMembersDetailAsync("NoSuchType"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
@@ -135,7 +135,7 @@ public class Worker1 : IWorker { public void Work() {} public string Report() =>
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.VerifyInterfaceCompletenessAsync("IDoesNotExist"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.VerifyInterfaceCompletenessAsync("IDoesNotExist"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 
@@ -160,7 +160,7 @@ public static class StringExtensions {
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.FindExtensionMethodsAsync("SomeRandomType"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindExtensionMethodsAsync("SomeRandomType"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }
 }

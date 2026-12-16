@@ -113,7 +113,7 @@ public class MemberReadScenarioTests
     {
         SetSource(OwnConstructorsOnly);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
@@ -138,7 +138,7 @@ public class MemberReadScenarioTests
     {
         SetSource(source);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(
             async () => await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));

@@ -118,7 +118,7 @@ namespace RoslynSentinel.Tests.Engines.Basic
             var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", source)]);
             _workspaceManager.SetTestSolution(solution);
 
-            var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertLockToSemaphoreSlimAsync("Service.cs", "Process"));
+            var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertLockToSemaphoreSlimAsync("Service.cs", "Process"));
             Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
         }
     }

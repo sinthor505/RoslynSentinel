@@ -5,7 +5,7 @@ using RoslynSentinel.Common.ErrorPolicy;
 namespace RoslynSentinel.Common.NotFound;
 
 /// <summary>
-/// The one shared vocabulary of missingTargetKind strings passed to ToolNotFoundException and
+/// The one shared vocabulary of missingTargetKind strings passed to NotFoundException and
 /// MemberRefactoringNotFound. Throw sites use these constants; ErrorPolicyClassifier maps them through
 /// the sets below. Every constant belongs to exactly one set, and the unmapped kinds have no error-policy key.
 /// </summary>

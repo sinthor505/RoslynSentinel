@@ -830,8 +830,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                     {
                         // Keep the previously loaded solution and workspace untouched; report the failure to the caller.
                         newWorkspace.Dispose();
-                        // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
-                        throw new ToolNotFoundException($"Solution '{solutionPath}' failed to load: {string.Join(" ", _workspaceLoadErrors)} The previously loaded solution is still active.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+                        // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
+                        throw new NotFoundException($"Solution '{solutionPath}' failed to load: {string.Join(" ", _workspaceLoadErrors)} The previously loaded solution is still active.", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
                     }
 
                     // First load: even if the solution fails to open, keep the partial solution if any (existing behaviour).
@@ -906,15 +906,15 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 // OpenSolutionAsync throwing (e.g. solutionPath doesn't exist on disk) previously left
                 // _workspaceLoadErrors populated but returned normally, so a bad path silently reported
                 // success with an empty CurrentSolution. Surface it as a real failure instead -> the
-                // LoadSolution tool wrapper's catch block already turns a thrown ToolException into a
+                // LoadSolution tool wrapper's catch block already turns a thrown SentinelException into a
                 // correct IsError=true SentinelCallToolResult.
                 if (CurrentSolution == null || CurrentSolution.ProjectIds.Count == 0)
                 {
                     var detail = _workspaceLoadErrors.Count > 0
                         ? string.Join(" ", _workspaceLoadErrors)
                         : "no projects were found.";
-                    // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through ToolNotFoundException; reclassify when a load-failure code exists.
-                    throw new ToolNotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
+                    // TODO: a load failure is not a lookup miss (inventory C5b); it is coded NotFound through NotFoundException; reclassify when a load-failure code exists.
+                    throw new NotFoundException($"Solution '{solutionPath}' failed to load: {detail}", missingTargetKind: MissingTargetKinds.File, missingTargetName: solutionPath);
                 }
 
                 _lastSuccessfulLoadUtc = DateTime.UtcNow;

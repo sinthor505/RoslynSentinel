@@ -33,7 +33,7 @@ public class ChangeSignatureCallBindingTests
 
     private static async Task<string> RefusalMessageAsync(SignatureEditEngine engine, InMemoryWorkspace workspace, string fileName, string methodName, string? contextSnippet, ChangeSignatureOldSignature oldSignature, params SignatureParameterSpec[] parameters)
     {
-        var error = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await ChangeAsync(engine, workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await ChangeAsync(engine, workspace, fileName, methodName, contextSnippet, oldSignature, parameters));
         return error!.Message;
     }
 

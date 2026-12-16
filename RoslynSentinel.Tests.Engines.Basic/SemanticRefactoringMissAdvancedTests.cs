@@ -27,13 +27,13 @@ public sealed class SemanticRefactoringMissAdvancedTests
         }
         """;
 
-    private static async Task<ToolNotFoundException> ConvertMissAsync(string className, string propertyName)
+    private static async Task<NotFoundException> ConvertMissAsync(string className, string propertyName)
     {
         using var workspace = InMemoryWorkspace.Create(("Pricing.cs", PricingSource));
         var before = workspace.ReadText("Pricing.cs");
         var engine = Support.Basic.TestEngines.SemanticRefactoringEngine(workspace.Manager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.ConvertPropertyToMethodsAsync(workspace.PathOf("Pricing.cs"), className, propertyName));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await engine.ConvertPropertyToMethodsAsync(workspace.PathOf("Pricing.cs"), className, propertyName));
 
         Assert.That(workspace.ReadText("Pricing.cs"), Is.EqualTo(before), "A refused lookup must not write the file.");
         return ex!;

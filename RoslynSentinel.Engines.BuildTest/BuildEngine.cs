@@ -59,7 +59,7 @@ public class BuildEngine
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ToolInvalidArgumentException("scopeName (filePath) is required when scope=file.");
+                throw new InvalidArgumentException("scopeName (filePath) is required when scope=file.");
             }
             summary = await _diagnosticEngine.GetFileDiagnosticsAsync(scopeName, cancellationToken);
             var solutionForFile = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -71,7 +71,7 @@ public class BuildEngine
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ToolInvalidArgumentException("scopeName (projectName) is required when scope=project.");
+                throw new InvalidArgumentException("scopeName (projectName) is required when scope=project.");
             }
             summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken);
             var solutionForProject = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -101,7 +101,7 @@ public class BuildEngine
                 throw new NoProjectsException(zeroProjectsMessage) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
             }
 
-            throw new ToolNotFoundException(zeroProjectsMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
+            throw new NotFoundException(zeroProjectsMessage, missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project, missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
         }
 
         // The engine returns every diagnostic: solution scope fetched the uncapped list (int.MaxValue) and
@@ -240,7 +240,7 @@ public class BuildEngine
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ToolInvalidArgumentException(scope == ToolScope.project
+                throw new InvalidArgumentException(scope == ToolScope.project
                     ? "scopeName (projectName) is required when scope=project."
                     : "scopeName (filePath) is required when scope=file.");
             }
@@ -258,7 +258,7 @@ public class BuildEngine
 
             if (scopedProject is null)
             {
-                throw new ToolNotFoundException(
+                throw new NotFoundException(
                     $"Full build compiled zero projects. Scope '{scope}' with scopeName '{scopeName}' resolved to no project in the loaded solution -- no compile verdict is available.",
                     missingTargetKind: scope == ToolScope.file ? MissingTargetKinds.Document : MissingTargetKinds.Project,
                     missingTargetName: scopeName) { Facts = [new BuildHint(BuildHintKey.ScopeResolvedNothing)] };
@@ -388,7 +388,7 @@ public class BuildEngine
             var exitState = capture.RootExited
                 ? $"the build process had exited, exit code {capture.ExitCode}"
                 : "the build process had not exited";
-            throw new ToolTimedOutException($"The full build timed out after {timeout.TotalMinutes:0.##} minutes ({exitState}) and the process tree was terminated.");
+            throw new TimedOutException($"The full build timed out after {timeout.TotalMinutes:0.##} minutes ({exitState}) and the process tree was terminated.");
         }
 
         var stdoutText = capture.StdOut;

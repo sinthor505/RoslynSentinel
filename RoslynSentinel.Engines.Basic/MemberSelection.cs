@@ -17,7 +17,7 @@ namespace RoslynSentinel.Engines.Basic;
 /// Each memberNames entry is either a BARE NAME or a SIGNATURE. An entry is a signature exactly when it contains '('.
 ///  - A bare name matches by identifier: a method (every overload), a property, a field variable or a nested type.
 ///    A bare name that matches more than one method with different signatures is refused as ambiguous
-///    (ToolAmbiguousMatchException), because it would silently move the whole overload group.
+///    (AmbiguousTargetException), because it would silently move the whole overload group.
 ///  - A signature selects one method: <c>Save(int)</c>. Listing every overload's signature moves the whole group.
 ///
 /// Signature rule (see <see cref="SignatureOf"/>): the method identifier, its type-parameter list when it has one
@@ -201,7 +201,7 @@ public static class MemberSelection
     }
 
     // The error wording follows the calling tool: toolName is the tool the retry hint names, verb is its action ("move"/"extract").
-    private static ToolAmbiguousMatchException BuildAmbiguous(IReadOnlyList<(string Name, IReadOnlyList<string> Signatures)> overloaded, string[] memberNames, string className, string toolName, string verb)
+    private static AmbiguousTargetException BuildAmbiguous(IReadOnlyList<(string Name, IReadOnlyList<string> Signatures)> overloaded, string[] memberNames, string className, string toolName, string verb)
     {
         var descriptions = overloaded.Select(o => $"Method '{o.Name}' has {o.Signatures.Count} overloads in class '{className}': {string.Join("; ", o.Signatures)}.");
         var firstSignatureByName = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -215,7 +215,7 @@ public static class MemberSelection
         var retryArray = QuoteArray(retryNames);
         var retry = ToolCallHint.Next(toolName, string.Empty, ("memberNames", retryArray));
         var example = firstSignatureByName[overloaded[0].Name];
-        return new ToolAmbiguousMatchException($"{string.Join(" ", descriptions)} A bare name selects every overload, so it is refused and nothing was {PastTense(verb)}. To {verb} one overload pass its signature in memberNames, for example \"{example}\"; listing every signature {verb}s the whole group. {retry}");
+        return new AmbiguousTargetException($"{string.Join(" ", descriptions)} A bare name selects every overload, so it is refused and nothing was {PastTense(verb)}. To {verb} one overload pass its signature in memberNames, for example \"{example}\"; listing every signature {verb}s the whole group. {retry}");
     }
 
     private static string PastTense(string verb) => verb.EndsWith('e') ? verb + "d" : verb + "ed";
@@ -271,7 +271,7 @@ public static class MemberSelection
     /// Selects the class members named by memberNames, in declaration order (methods, properties, field declarations
     /// holding a requested variable, nested types). Every entry is validated before anything is returned, so a caller that
     /// writes only after this returns writes nothing on a refusal: bare names matching several overloads throw
-    /// ToolAmbiguousMatchException (all ambiguous names in one error); an entry matching nothing throws ToolNotFoundException.
+    /// AmbiguousTargetException (all ambiguous names in one error); an entry matching nothing throws NotFoundException.
     /// toolName and verb only word the errors (the retry hint's tool and the action); MoveMember is the default,
     /// ExtractMembers passes ("ExtractMembers", "extract") and its own method/property subset of the class members.
     /// </summary>
@@ -308,7 +308,7 @@ public static class MemberSelection
         var result = members.Where(selected.Contains).ToList();
         if (result.Count == 0)
         {
-            throw new ToolNotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
+            throw new NotFoundException($"None of the requested member(s) [{string.Join(", ", memberNames)}] were found in class '{className}' (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]).{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
         }
 
         // A requested entry that matches no member in this file is otherwise dropped silently while the rest moves (e.g. the
@@ -316,7 +316,7 @@ public static class MemberSelection
         // so the caller can copy one.
         if (missing.Count > 0)
         {
-            throw new ToolNotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
+            throw new NotFoundException($"Requested member(s) [{string.Join(", ", missing)}] were not found in class '{className}' in this file (found: [{string.Join(", ", SimilarFirst(DescribeAvailable(members), missing))}]). Nothing was {PastTense(verb)}. If the class is partial, the member may be declared in another part; pass that file's path.{BuildNotFoundHints(memberNames, missing, members, className, toolName, filePath)}", MissingTargetKinds.Member);
         }
 
         return result;

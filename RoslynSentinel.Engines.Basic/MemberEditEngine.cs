@@ -38,7 +38,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member after the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member after the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
         }
 
         BaseTypeDeclarationSyntax? container = null;
@@ -50,7 +50,7 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -85,7 +85,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member before the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot insert a member before the anchor. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
         }
 
         BaseTypeDeclarationSyntax? container = null;
@@ -97,7 +97,7 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is not TypeDeclarationSyntax typeDecl)
@@ -124,7 +124,7 @@ public class MemberEditEngine
 
     /// <summary>
     /// Index in <paramref name="typeDecl"/>'s direct members of the insert anchor named <paramref name="anchorName"/>.
-    /// Throws <see cref="ToolNotFoundException"/> when no direct member has that name and <see cref="ToolAmbiguousMatchException"/>
+    /// Throws <see cref="NotFoundException"/> when no direct member has that name and <see cref="AmbiguousTargetException"/>
     /// (with candidates) when several do: addMember's contextSnippet/lineBefore/lineAfter locate the container, so an overloaded
     /// anchor cannot be narrowed. Nothing is written in either case.
     /// </summary>
@@ -143,7 +143,7 @@ public class MemberEditEngine
         {
             var names = members.Select(SyntaxTargetResolver.GetMemberName).OfType<string>().Distinct().ToList();
             var unnamed = members.Count(m => SyntaxTargetResolver.GetMemberName(m) is null);
-            throw new ToolNotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
+            throw new NotFoundException(MemberRefactoringNotFound.BuildInsertAnchorNotFoundMessage(anchorParam, anchorName, "container", containerName, names, unnamed, newMemberNames), MissingTargetKinds.Member, anchorName);
         }
 
         var candidates = new List<AmbiguousCandidate>();
@@ -160,7 +160,7 @@ public class MemberEditEngine
 
         var described = string.Join("; ", candidates.Select(c => $"line {c.Line} `{c.Signature}`"));
         // TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)
-        throw new ToolAmbiguousMatchException(
+        throw new AmbiguousTargetException(
             $"Cannot edit: member '{anchorName}' ({anchorParam}) matches {matches.Count} members of container '{containerName}': {described}. "
             + "An insert anchor must be a unique member name, and addMember cannot narrow an overloaded anchor (contextSnippet/lineBefore/lineAfter locate the container, not the anchor). "
             + $"Next: pick a uniquely named neighbouring member as the anchor ({ToolCallHint.Call("Member", ("operation", "view"), ("containerName", containerName))} lists the members), or omit both anchors to append.",
@@ -172,7 +172,7 @@ public class MemberEditEngine
     {
         if (MemberSnippetParser.DetectMultipleMemberDeclarations(source, "addMember") is { } issue)
         {
-            throw new ToolInvalidArgumentException($"newMemberSource is invalid: {issue}");
+            throw new InvalidArgumentException($"newMemberSource is invalid: {issue}");
         }
     }
 
@@ -285,7 +285,7 @@ public class MemberEditEngine
             m.IsKind(SyntaxKind.PublicKeyword) || m.IsKind(SyntaxKind.PrivateKeyword) || m.IsKind(SyntaxKind.ProtectedKeyword) || m.IsKind(SyntaxKind.InternalKeyword));
         if (parsed is not LocalFunctionStatementSyntax newLocal || parsed.FullSpan.Length != trimmed.Length || parsed.GetDiagnostics().Any() || hasAccessModifier)
         {
-            throw new ToolInvalidArgumentException($"'{memberName}' is a local function inside {owner}; newMemberSource must be exactly one local function statement (no access modifiers, no extra declarations).");
+            throw new InvalidArgumentException($"'{memberName}' is a local function inside {owner}; newMemberSource must be exactly one local function statement (no access modifiers, no extra declarations).");
         }
 
         var description = $"local function '{newLocal.Identifier.ValueText}' inside {owner}";
@@ -346,27 +346,27 @@ public class MemberEditEngine
         var multipleMembersIssue = MemberSnippetParser.DetectMultipleMemberDeclarations(newSource, "replace", memberName);
         if (multipleMembersIssue != null)
         {
-            throw new ToolInvalidArgumentException(multipleMembersIssue);
+            throw new InvalidArgumentException(multipleMembersIssue);
         }
 
         // A stray '}' would otherwise land in the generic message below; the specific check says what to remove.
         var braceIssue = MemberSnippetParser.DetectUnbalancedClosingBrace(newSource);
         if (braceIssue != null)
         {
-            throw new ToolInvalidArgumentException(braceIssue);
+            throw new InvalidArgumentException(braceIssue);
         }
 
         var newMember = SyntaxFactory.ParseMemberDeclaration(newSource);
         if (newMember == null || newMember.ContainsDiagnostics)
         {
-            throw new ToolInvalidArgumentException("newMemberSource is not a valid member declaration. Provide the full member (signature + body, e.g. 'private decimal Foo() { ... }'), " +
+            throw new InvalidArgumentException("newMemberSource is not a valid member declaration. Provide the full member (signature + body, e.g. 'private decimal Foo() { ... }'), " +
                 "not just a statement or method body fragment.");
         }
 
         var trailingIssue = MemberSnippetParser.DetectTrailingUnparsedDeclaration(newSource, newMember);
         if (trailingIssue != null)
         {
-            throw new ToolInvalidArgumentException($"newMemberSource is invalid: {trailingIssue}");
+            throw new InvalidArgumentException($"newMemberSource is invalid: {trailingIssue}");
         }
 
         IReadOnlyList<string> droppedMembers = [];
@@ -375,19 +375,19 @@ public class MemberEditEngine
             // A type declaration written over a member (no type of that name exists) would not compile; refuse it.
             if (member is not BaseTypeDeclarationSyntax oldType)
             {
-                throw new ToolInvalidArgumentException($"newMemberSource declares a type, but '{memberName}' is a member, not a type, so nothing was written. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}.");
+                throw new InvalidArgumentException($"newMemberSource declares a type, but '{memberName}' is a member, not a type, so nothing was written. To replace a type use {ToolCallHint.Call("ReplaceSnippet")} or {ToolCallHint.Call("ApplyDiff")}.");
             }
 
             if (newType.Identifier.ValueText != oldType.Identifier.ValueText)
             {
-                throw new ToolInvalidArgumentException($"newMemberSource declares '{newType.Identifier.ValueText}' but memberName targets '{oldType.Identifier.ValueText}', and Member(replace) does not rename a type, so nothing was written."); // hint-ok: Member(replace) names the operation in prose
+                throw new InvalidArgumentException($"newMemberSource declares '{newType.Identifier.ValueText}' but memberName targets '{oldType.Identifier.ValueText}', and Member(replace) does not rename a type, so nothing was written."); // hint-ok: Member(replace) names the operation in prose
             }
 
             if (oldType is not TypeDeclarationSyntax oldDeclaration || newType is not TypeDeclarationSyntax newDeclaration || oldType.Kind() != newType.Kind())
             {
                 var sourceText = await document.GetTextAsync(cancellationToken);
                 var target = SyntaxTargetResolver.DescribeNode(oldType, oldType.Identifier.ValueText, sourceText);
-                throw new ToolTargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, [target], sourceText));
+                throw new TargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, [target], sourceText));
             }
 
             droppedMembers = TypeReplaceMemberDiff.Dropped(oldDeclaration, newDeclaration);
@@ -425,7 +425,7 @@ public class MemberEditEngine
 
     /// <summary>
     /// Refuses a Member call whose <paramref name="containerName"/> holds no declaration of <paramref name="memberName"/> while the file
-    /// does declare that name elsewhere: throws <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Member"/>) with typed
+    /// does declare that name elsewhere: throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Member"/>) with typed
     /// candidates. A blank container, or a name the file does not declare, returns (the later resolution reports that miss).
     /// </summary>
     public async Task RequireContainerMatchAsync(FilePathWrapper filePath, string memberName, string? containerName, string operation, CancellationToken cancellationToken = default)
@@ -464,7 +464,7 @@ public class MemberEditEngine
         var (message, candidates) = await SyntaxTargetMessages.BuildContainerMissDetailAsync(solution, root, sourceText, memberName, containerName, filePath,
             ToolCallHint.Call("Member", ("filePath", "{file}"), ("operation", operation), ("memberName", "{member}"), ("containerName", "{container}")),
             methodsOnly: false, includeTypeKinds: true, cancellationToken: cancellationToken);
-        throw new ToolNotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
+        throw new NotFoundException(message, MissingTargetKinds.Member, memberName, candidates: candidates);
     }
 
     /// <summary>
@@ -487,7 +487,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot replace the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot replace the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
         }
 
         // Local functions are opt-in here; a member or type of the same name in the container wins over them (types count).
@@ -517,10 +517,10 @@ public class MemberEditEngine
         {
             if (memberCandidates.Count == 0 && typeMatches.Count > 0)
             {
-                throw new ToolTargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, typeMatches, sourceText));
+                throw new TargetIneligibleException(TypeReplaceRefusalMessage(filePath.ToString(), memberName, typeMatches, sourceText));
             }
 
-            throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
         return (solution, document, root, member, shadowedLocalFunctionHint);
@@ -641,14 +641,14 @@ public class MemberEditEngine
         if (MemberSnippetParser.TrySplitMemberDeclarations(newSource) is { } typeSiblings
             && typeSiblings.Any(d => d is ClassDeclarationSyntax or RecordDeclarationSyntax && SyntaxTargetResolver.GetMemberName(d) == memberName))
         {
-            throw new ToolInvalidArgumentException($"newMemberSource holds {typeSiblings.Count} declarations, one of them the type '{memberName}'. A type replacement takes exactly that one type declaration, so nothing was written.");
+            throw new InvalidArgumentException($"newMemberSource holds {typeSiblings.Count} declarations, one of them the type '{memberName}'. A type replacement takes exactly that one type declaration, so nothing was written.");
         }
 
         var (solution, document, root, resolvedTarget, shadowedLocalFunctionHint) = await ResolveReplaceTargetAsync(filePath, memberName, contextSnippet, lineBefore, lineAfter, containerName, preferType: false, cancellationToken);
 
         if (resolvedTarget is LocalFunctionStatementSyntax localTarget)
         {
-            throw new ToolInvalidArgumentException($"'{memberName}' is a local function inside {DescribeLocalFunctionOwner(localTarget)}, so extra declarations cannot follow it. newMemberSource must be exactly one local function statement.");
+            throw new InvalidArgumentException($"'{memberName}' is a local function inside {DescribeLocalFunctionOwner(localTarget)}, so extra declarations cannot follow it. newMemberSource must be exactly one local function statement.");
         }
 
         // Every declaration is parsed and guarded before anything is built, so a bad one rejects the whole call.
@@ -656,7 +656,7 @@ public class MemberEditEngine
 
         if (resolvedTarget is not MemberDeclarationSyntax target || target.Parent is not TypeDeclarationSyntax container)
         {
-            throw new ToolTargetIneligibleException($"'{memberName}' is not a member of a class, struct, record or interface, so additional declarations cannot be added after it. Replace it with one declaration, or add the other declarations with {ToolCallHint.Call("Member", ("operation", "addMember"))}.");
+            throw new TargetIneligibleException($"'{memberName}' is not a member of a class, struct, record or interface, so additional declarations cannot be added after it. Replace it with one declaration, or add the other declarations with {ToolCallHint.Call("Member", ("operation", "addMember"))}.");
         }
 
         var targetName = SyntaxTargetResolver.GetMemberName(target);
@@ -665,7 +665,7 @@ public class MemberEditEngine
             .ToList();
         if (matches is not [var replacement])
         {
-            throw new ToolInvalidArgumentException($"{multipleMembersIssue} Matching: replace-with-additions needs exactly one declaration of kind {target.Kind().ToString().Replace("Declaration", string.Empty)} named '{targetName}' to replace the target, and newMemberSource has {matches.Count}.");
+            throw new InvalidArgumentException($"{multipleMembersIssue} Matching: replace-with-additions needs exactly one declaration of kind {target.Kind().ToString().Replace("Declaration", string.Empty)} named '{targetName}' to replace the target, and newMemberSource has {matches.Count}.");
         }
 
         MultiVariableFieldGuard.RequireSiblingsKept(target, memberName, declarations, filePath.ToString());
@@ -767,7 +767,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException("Cannot parse file.");
+            throw new InvalidArgumentException("Cannot parse file.");
         }
 
         BaseTypeDeclarationSyntax? container = null;
@@ -779,12 +779,12 @@ public class MemberEditEngine
 
         if (container == null)
         {
-            throw new ToolNotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
+            throw new NotFoundException(await SyntaxTargetMessages.BuildContainerNotFoundMessageAsync(solution, root, containerName, cancellationToken), MissingTargetKinds.Type, containerName);
         }
 
         if (container is EnumDeclarationSyntax)
         {
-            throw new ToolTargetIneligibleException($"Cannot add a member to enum \"{containerName}\" via AddMember: enum members " +
+            throw new TargetIneligibleException($"Cannot add a member to enum \"{containerName}\" via AddMember: enum members " +
                 "are not MemberDeclarationSyntax and use comma-separated syntax, not this method's " +
                 "member grammar. Use ModifyEnumAsync instead.");
         }
@@ -828,19 +828,19 @@ public class MemberEditEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken) as CompilationUnitSyntax;
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Cannot parse file.");
+            throw new InvalidArgumentException("Cannot parse file.");
         }
 
         var newType = SyntaxFactory.ParseMemberDeclaration(newTypeSource);
         if (newType is not BaseTypeDeclarationSyntax)
         {
-            throw new ToolInvalidArgumentException(newType == null ? "Failed to parse new type." : "newTypeSource did not parse as a type declaration (enum/class/record/struct/interface).");
+            throw new InvalidArgumentException(newType == null ? "Failed to parse new type." : "newTypeSource did not parse as a type declaration (enum/class/record/struct/interface).");
         }
 
         var trailingIssue = MemberSnippetParser.DetectTrailingUnparsedDeclaration(newTypeSource, newType);
         if (trailingIssue != null)
         {
-            throw new ToolInvalidArgumentException($"newTypeSource is invalid: {trailingIssue}");
+            throw new InvalidArgumentException($"newTypeSource is invalid: {trailingIssue}");
         }
 
         //newType = newType.WithAddedByComment("AddTopLevelType");
@@ -862,7 +862,7 @@ public class MemberEditEngine
         else
         {
             // TODO: not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)
-            throw new ToolNotFoundException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.", MissingTargetKinds.Namespace);
+            throw new NotFoundException($"File has {namespaces.Count} namespaces ({string.Join(", ", namespaces.Select(n => n.Name.ToString()))}); pass namespaceName to disambiguate.", MissingTargetKinds.Namespace);
         }
 
         if (targetNamespace != null)
@@ -905,7 +905,7 @@ public class MemberEditEngine
         var sourceText = await document.GetTextAsync(cancellationToken);
         if (root == null || sourceText == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the member. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}, or reload with {ToolCallHint.Call("LoadSolution", ("forceReload", "true"))}.");
         }
 
         SyntaxNode? member;
@@ -977,13 +977,13 @@ public class MemberEditEngine
                 var typeRemovalHint = typeRemovalHints.Count == 0
                     ? "To remove an unreferenced type declaration, edit the file directly with the tools available to you."
                     : $"To remove an unreferenced type declaration, {string.Join(" or ", typeRemovalHints)}.";
-                throw new ToolNotFoundException($"'{memberName}' is a type-level declaration ({kindNames}) that Member(remove) could not delete here. " +
+                throw new NotFoundException($"'{memberName}' is a type-level declaration ({kindNames}) that Member(remove) could not delete here. " +
                     "Member(remove) deletes classes, interfaces, structs, records and enums that resolve to a symbol in the loaded solution, " +
                     $"but it cannot delete an enum member through this route: remove one with {ToolCallHint.Call("ModifyEnum")} instead. " +
                     typeRemovalHint, MissingTargetKinds.Member, memberName); // hint-ok: Member(remove) in the message above is prose describing the operation, not a call to make
             }
 
-            throw new ToolNotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
+            throw new NotFoundException(await MemberNotFoundDetail.BuildAsync(document, root, memberName, containerName, includeHead: true, cancellationToken), MissingTargetKinds.Member, memberName);
         }
 
         MultiVariableFieldGuard.RequireSiblingsKept(member, memberName, [], filePath.ToString());
@@ -1015,12 +1015,12 @@ public class MemberEditEngine
                         .ToList();
                     var listedLines = string.Join(", ", usageLines.Take(maxListedLines));
                     var moreLines = usageLines.Count > maxListedLines ? $" and {usageLines.Count - maxListedLines} more" : string.Empty;
-                    throw new ToolTargetIneligibleException($"Cannot remove local function '{memberName}' inside {DescribeLocalFunctionOwner(usedLocalFunction)} - it has {usageCount} usages (semantic references), at {(usageLines.Count == 1 ? "line" : "lines")} {listedLines}{moreLines} of this file. Update or remove those usages, then retry.");
+                    throw new TargetIneligibleException($"Cannot remove local function '{memberName}' inside {DescribeLocalFunctionOwner(usedLocalFunction)} - it has {usageCount} usages (semantic references), at {(usageLines.Count == 1 ? "line" : "lines")} {listedLines}{moreLines} of this file. Update or remove those usages, then retry.");
                 }
 
                 if (usageCount > 0)
                 {
-                    throw new ToolTargetIneligibleException($"Cannot remove member '{memberName}' - it has {usageCount} usages in the solution (counted as semantic references by SymbolFinder, so a doc-comment cref counts). Call {ToolCallHint.Call("Search", ("mode", "references"), ("query", memberName))} to list them, update or remove those usages, then retry.");
+                    throw new TargetIneligibleException($"Cannot remove member '{memberName}' - it has {usageCount} usages in the solution (counted as semantic references by SymbolFinder, so a doc-comment cref counts). Call {ToolCallHint.Call("Search", ("mode", "references"), ("query", memberName))} to list them, update or remove those usages, then retry.");
                 }
             }
         }
@@ -1052,7 +1052,7 @@ public class MemberEditEngine
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (root == null || sourceText == null || semanticModel == null)
         {
-            throw new ToolInvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the members. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}.");
+            throw new InvalidArgumentException($"Could not read '{filePath}' as a C# syntax tree, so Member cannot remove the members. It may not be a C# document in the loaded solution: check the path with {ToolCallHint.Call("ReadFile", ("filePath", filePath.ToString()))}.");
         }
 
         var documentPath = document.FilePath ?? string.Empty;
@@ -1220,7 +1220,7 @@ public class MemberEditEngine
 
     /// <summary>
     /// D38: <c>preferredTarget: constructor</c> where a type of that name passes the container filter and no constructor does
-    /// throws <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
+    /// throws <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Constructor"/>) naming the type. Any other
     /// preference, or no matching type, returns.
     /// </summary>
     internal static void RequireDeclaredConstructor(List<SyntaxNodeCandidate> allNameCandidates, string memberName, string? containerName, PreferredTarget? preferredTarget, string toolName = "Member", string operation = "remove", string nameParameter = "memberName")
@@ -1247,7 +1247,7 @@ public class MemberEditEngine
             ? $"it declares a constructor, but containerName filtered it out (the constructor's container is the type name '{type.Name}')"
             : "it declares no constructor";
         var next = ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, memberName), ("preferredTarget", "class"));
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             $"No constructor '{memberName}' was found: type '{type.Name}' matches the name and container, but {why}. {next} targets the type.",
             MissingTargetKinds.Constructor, memberName);
     }
@@ -1328,7 +1328,7 @@ public class MemberEditEngine
             var deletableTypeCandidates = allNameCandidates.Where(c => IsTypeKind(c.Kind)).ToList();
             return SyntaxTargetResolver.FilterByContainerKeepingNamedType(deletableTypeCandidates, containerName, preferType: preferredTarget == PreferredTarget.@class).Count > 0;
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             return false;
         }
@@ -1363,7 +1363,7 @@ public class MemberEditEngine
                 filePath: document.FilePath ?? string.Empty)?.Node;
             return node is LocalFunctionStatementSyntax;
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             return false;
         }
@@ -1449,11 +1449,11 @@ public class MemberEditEngine
                 filePath: document.FilePath ?? string.Empty)?.Node;
             return node != null;
         }
-        catch (ToolAmbiguousMatchException)
+        catch (AmbiguousTargetException)
         {
             return true;
         }
-        catch (ToolException)
+        catch (SentinelException)
         {
             return false;
         }
@@ -1490,7 +1490,7 @@ public class MemberEditEngine
 
         if (methodNode.ParameterList.Parameters.Any())
         {
-            throw new ToolTargetIneligibleException($"Could not convert method to property: methods with parameters cannot become properties. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its parameters; remove them first or keep it a method.");
+            throw new TargetIneligibleException($"Could not convert method to property: methods with parameters cannot become properties. Call {ToolCallHint.Call("GetMethodSource", ("filePath", filePath.ToString()), ("methodName", methodName))} to see its parameters; remove them first or keep it a method.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -1609,7 +1609,7 @@ public class MemberEditEngine
         };
     }
 
-    private static ToolTargetIneligibleException CannotConvertToProperty(string fact) => new($"Could not convert method to property: {fact}");
+    private static TargetIneligibleException CannotConvertToProperty(string fact) => new($"Could not convert method to property: {fact}");
 
     // Declaration-only checks: what the method itself must look like to become an expression-bodied property.
     private static void RequirePropertyShape(MethodDeclarationSyntax method, IMethodSymbol symbol)

@@ -36,7 +36,7 @@ public class SolutionStructureEngine
         var fileDir = Path.GetDirectoryName(filePath);
         if (projectDir == null || fileDir == null || !fileDir.StartsWith(projectDir))
         {
-            throw new ToolTargetIneligibleException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.");
+            throw new TargetIneligibleException($"File '{filePath}' is outside the project directory, so its namespace cannot be checked. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project of this file.");
         }
 
         var relativePath = fileDir.Substring(projectDir.Length).Trim(Path.DirectorySeparatorChar);
@@ -74,7 +74,7 @@ public class SolutionStructureEngine
         var nsNode = root?.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsNode == null)
         {
-            throw new ToolTargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.");
+            throw new TargetIneligibleException($"No namespace declaration found in '{filePath}', so its target folder cannot be derived. Next: {ToolCallHint.Call("ReadFile")} the file to confirm it declares a namespace.");
         }
 
         var ns = nsNode.Name.ToString();
@@ -84,7 +84,7 @@ public class SolutionStructureEngine
         if (projectDir == null)
         {
             // TODO: names ListAll unconditionally: its only caller is the PreviewMoveFileToNamespaceFolder tool, which is not on the lean ModelEval surface (plan_modeleval_lean_tool_surface Step 2c); make it surface-aware if that changes
-            throw new ToolTargetIneligibleException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.");
+            throw new TargetIneligibleException($"Project directory not found for '{filePath}'. Next: {ToolCallHint.Call("ListAll")} to confirm the owning project.");
         }
 
         // Strip the default namespace from the beginning of the file's namespace
@@ -386,7 +386,7 @@ public class SolutionStructureEngine
     /// <see cref="ProjectNotFoundDetail"/> over the loaded projects, with kind "project" and the wanted name.
     /// <paramref name="paramName"/> is the tool parameter a retry sets.
     /// </summary>
-    internal static ToolNotFoundException ProjectNotFound(string projectName, Solution solution, string paramName = "projectName")
+    internal static NotFoundException ProjectNotFound(string projectName, Solution solution, string paramName = "projectName")
         => new(ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList(), paramName), MissingTargetKinds.Project, projectName);
 
     /// <summary>
@@ -557,7 +557,7 @@ public class SolutionStructureEngine
     /// <remarks>
     /// Limitation: existing interfaces are kept after BackgroundService, but a class that derives from a non-interface
     /// base class (or from a base type the semantic model cannot resolve) is refused with a
-    /// <see cref="ToolTargetIneligibleException"/>, because it cannot derive from both that base and BackgroundService.
+    /// <see cref="TargetIneligibleException"/>, because it cannot derive from both that base and BackgroundService.
     /// </remarks>
     public async Task<DocumentEditResult> ConvertToBackgroundServiceAsync(FilePathWrapper filePath, string className, CancellationToken cancellationToken = default)
     {
@@ -583,7 +583,7 @@ public class SolutionStructureEngine
                 // Refuse before any text is produced so the file is left unchanged.
                 var baseName = existing.Type.ToString();
                 var isResolvedClass = existingType != null && existingType.TypeKind != TypeKind.Error;
-                throw new ToolTargetIneligibleException(isResolvedClass
+                throw new TargetIneligibleException(isResolvedClass
                     ? $"Class '{className}' already derives from '{baseName}'; a class cannot derive from both {baseName} and BackgroundService. Convert it manually or remove the base class first."
                     : $"Class '{className}' has base type '{baseName}' that could not be resolved as an interface, so it may be a base class; a class cannot derive from both a base class and BackgroundService. Make sure '{baseName}' resolves (or is an interface), or convert the class manually.");
             }
@@ -1779,9 +1779,9 @@ public class SolutionStructureEngine
     {
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
         var slnPath = _workspaceManager.SolutionPath ?? solution.FilePath
-            ?? throw new ToolPreconditionException($"Solution path not found: no solution file path is known for the loaded workspace (SolutionPath and the solution's FilePath are both null), so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
+            ?? throw new PreconditionNotMetException($"Solution path not found: no solution file path is known for the loaded workspace (SolutionPath and the solution's FilePath are both null), so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
         var slnDir = Path.GetDirectoryName(slnPath)
-            ?? throw new ToolPreconditionException($"Solution path not found: '{slnPath}' has no parent directory, so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
+            ?? throw new PreconditionNotMetException($"Solution path not found: '{slnPath}' has no parent directory, so a project cannot be placed next to the solution file. Call {ToolCallHint.Call("LoadSolution", ("solutionPath", "<path to a .sln or .slnx>"))} to load a solution from disk, then call again.");
         var projectDir = Path.Combine(slnDir, projectName);
         Directory.CreateDirectory(projectDir);
 
@@ -1801,12 +1801,12 @@ public class SolutionStructureEngine
 
         if (createResult.TimedOut)
         {
-            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {createTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {createTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         if (createResult.ExitCode != 0)
         {
-            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet exited with code {createResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         var addTimeout = TimeSpan.FromMinutes(5);
@@ -1818,12 +1818,12 @@ public class SolutionStructureEngine
 
         if (addResult.TimedOut)
         {
-            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {addTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (the dotnet CLI timed out after {addTimeout.TotalMinutes:0} minutes and was stopped). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         if (addResult.ExitCode != 0)
         {
-            throw new ToolInvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet sln add exited with code {addResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
+            throw new InvalidArgumentException($"Project {projectName} was not created or not added to the solution (dotnet sln add exited with code {addResult.ExitCode}). Check that projectName is a valid project name and projectType is a valid dotnet template short name (for example console, classlib), then {ToolCallHint.Call("Build")} to see the solution state before retrying {ToolCallHint.Call("CreateProject")}.");
         }
 
         // The template .cs files dotnet new writes bypass the chokepoint, so they get the resolved EOL here.
@@ -1887,7 +1887,7 @@ public class SolutionStructureEngine
         // Option for later (owner decision D10): keep this stub, and consider turning it into a thin wrapper that composes CreateProject + MoveFile (folder pair in 'moves') + ChangeNamespace.
         // TODO: implement SplitProjectByFolderAsync: create the target project, move the folder's documents with references, IVT and package references
         var fileCount = sourceProject.Documents.Count(d => d.Folders.Contains(folderName));
-        throw new ToolNotImplementedException(
+        throw new OperationNotImplementedException(
             $"SplitProjectByFolder is not implemented: it cannot move files between projects yet. Nothing was created or moved " +
             $"({fileCount} file(s) under {sourceProjectName}/{folderName}). " +
             ToolCallHint.Next("CreateProject", $"to create '{targetProjectName}' (or write its .csproj by hand),") + " " +

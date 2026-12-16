@@ -35,7 +35,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var rewriter = new ModernGuardRewriter();
@@ -44,7 +44,7 @@ public class SyntaxUpgradeEngine
         // Return no-op message when no guard clause patterns were found to upgrade
         if (!rewriter.ChangesMade)
         {
-            throw new ToolNotFoundException("No if-throw guard clause patterns found to upgrade in this file.", MissingTargetKinds.Document, filePath);
+            throw new NotFoundException("No if-throw guard clause patterns found to upgrade in this file.", MissingTargetKinds.Document, filePath);
         }
 
         return new DocumentEditResult
@@ -63,7 +63,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var rewriter = new BracesRewriter();
@@ -84,7 +84,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var rewriter = new PatternMatchingRewriter();
@@ -120,7 +120,7 @@ public class SyntaxUpgradeEngine
                 UpdatedText = await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(document, root!, node, nameofExpr, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken)
             };
         }
-        throw new ToolTargetIneligibleException("No string literal found at the matched context snippet.");
+        throw new TargetIneligibleException("No string literal found at the matched context snippet.");
     }
 
     public async Task<DocumentEditResult> ConvertSwitchToExpressionAsync(FilePathWrapper filePath, string methodName, CancellationToken cancellationToken = default)
@@ -139,7 +139,7 @@ public class SyntaxUpgradeEngine
         var switchStmt = method.DescendantNodes().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
         if (switchStmt == null)
         {
-            throw new ToolNotFoundException(
+            throw new NotFoundException(
                 $"No switch statement is declared in method '{methodName}' of '{filePath}', so there is nothing to convert. {ToolCallHint.Call("GetMethodSource", ("filePath", filePath), ("methodName", methodName))} shows the method body.",
                 MissingTargetKinds.SwitchStatement, methodName);
         }
@@ -171,10 +171,10 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
-        throw new ToolNotImplementedException("Conversion not implemented.");
+        throw new OperationNotImplementedException("Conversion not implemented.");
     }
 
     public async Task<DocumentEditResult> CleanupImplicitSpansAsync(FilePathWrapper filePath, CancellationToken cancellationToken = default)
@@ -185,13 +185,13 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
         if (semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Semantic model not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Semantic model not found for '" + filePath + "'.");
         }
 
         var newRoot = RemoveRedundantAsSpanCalls(semanticModel, root, cancellationToken);
@@ -300,7 +300,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         // Find private backing-field + property pairs per class and collapse them to auto-properties.
@@ -437,7 +437,7 @@ public class SyntaxUpgradeEngine
 
         if (replaceMap.Count == 0)
         {
-            throw new ToolNotFoundException("No backing-field and property pairs found to collapse in this file.", MissingTargetKinds.Document, filePath);
+            throw new NotFoundException("No backing-field and property pairs found to collapse in this file.", MissingTargetKinds.Document, filePath);
         }
 
         var newRoot = root.ReplaceNodes(replaceMap.Keys, (orig, _) => replaceMap[orig]);
@@ -462,7 +462,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>()
@@ -479,7 +479,7 @@ public class SyntaxUpgradeEngine
 
         if (ctor == null)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: no eligible constructor (must have only assignment statements).");
+            throw new TargetIneligibleException("Cannot convert: no eligible constructor (must have only assignment statements).");
         }
 
         if (ctor.Body!.Statements.Any(s =>
@@ -497,7 +497,7 @@ public class SyntaxUpgradeEngine
             return asgn.Right is not IdentifierNameSyntax;
         }))
         {
-            throw new ToolTargetIneligibleException("Cannot convert: constructor has non-assignment logic.");
+            throw new TargetIneligibleException("Cannot convert: constructor has non-assignment logic.");
         }
 
         // Build mapping: paramName -> fieldName (as in the class)
@@ -543,7 +543,7 @@ public class SyntaxUpgradeEngine
 
         if (paramToField.Count == 0)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: could not map constructor parameters to fields.");
+            throw new TargetIneligibleException("Cannot convert: could not map constructor parameters to fields.");
         }
 
         // Verify fields exist as private readonly in the class
@@ -564,7 +564,7 @@ public class SyntaxUpgradeEngine
 
         if (fieldToParam.Count == 0)
         {
-            throw new ToolTargetIneligibleException("Cannot convert: no matching private readonly fields found.");
+            throw new TargetIneligibleException("Cannot convert: no matching private readonly fields found.");
         }
 
         // Verify each mapped field is assigned exactly once (in this ctor only)
@@ -581,7 +581,7 @@ public class SyntaxUpgradeEngine
                 });
             if (assignmentCount > 1)
             {
-                throw new ToolTargetIneligibleException($"Cannot convert: field '{field}' is assigned multiple times.");
+                throw new TargetIneligibleException($"Cannot convert: field '{field}' is assigned multiple times.");
             }
         }
 
@@ -644,7 +644,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         if (root.DescendantNodes().OfType<FileScopedNamespaceDeclarationSyntax>().Any())
@@ -661,7 +661,7 @@ public class SyntaxUpgradeEngine
         var nsDecl = root.DescendantNodes().OfType<NamespaceDeclarationSyntax>().FirstInOrderOrDefault();
         if (nsDecl == null)
         {
-            throw new ToolNotFoundException("No block-form namespace declaration found in this file.", MissingTargetKinds.Namespace);
+            throw new NotFoundException("No block-form namespace declaration found in this file.", MissingTargetKinds.Namespace);
         }
 
         // Preserve all members, usings, and extern aliases from the block namespace
@@ -689,7 +689,7 @@ public class SyntaxUpgradeEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException("Syntax root not found for '" + filePath + "'.");
+            throw new InvalidArgumentException("Syntax root not found for '" + filePath + "'.");
         }
 
         var method = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSinglePreferringInterfacePair(root.DescendantNodes().OfType<MethodDeclarationSyntax>()
@@ -774,7 +774,7 @@ public class SyntaxUpgradeEngine
 
         if (replacements.Count == 0)
         {
-            throw new ToolNotFoundException("No replacements found.", MissingTargetKinds.Document, filePath);
+            throw new NotFoundException("No replacements found.", MissingTargetKinds.Document, filePath);
         }
 
         var newRoot = root.ReplaceNodes(replacements.Keys, (orig, _) => replacements[orig]);

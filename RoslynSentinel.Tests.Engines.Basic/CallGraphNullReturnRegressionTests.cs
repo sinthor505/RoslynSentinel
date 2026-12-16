@@ -55,7 +55,7 @@ public class Calc
     {
         const string code = @"public class Calc { public int Add(int a, int b) => a + b; }";
         SetSource(code, "Calc.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _symbolNavigationEngine.GetCallGraphAsync("Calc.cs", "NonExistent", maxDepth: 2);
         });
@@ -82,7 +82,7 @@ public class Svc
     {
         const string code = @"public class Svc { public void Helper() { } }";
         SetSource(code, "Svc.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
         {
             await _symbolNavigationEngine.GetReverseCallGraphAsync("Svc.cs", "Ghost", maxDepth: 2);
         });

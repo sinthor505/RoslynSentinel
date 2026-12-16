@@ -39,7 +39,7 @@ public class AdvancedStructuralTargetSelectionTests
     public async Task ReplaceConstructorWithFactory_SeveralInstanceConstructors_IsAmbiguous()
     {
         SetSource(TwoConstructors);
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _engine.ReplaceConstructorWithFactoryAsync("C.cs", "C"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _engine.ReplaceConstructorWithFactoryAsync("C.cs", "C"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
@@ -64,7 +64,7 @@ public class AdvancedStructuralTargetSelectionTests
     public async Task ReplaceConstructorWithFactory_OnlyStaticConstructor_IsNotFound()
     {
         SetSource("public class C\n{\n    static C() { }\n}\n");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ReplaceConstructorWithFactoryAsync("C.cs", "C"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ReplaceConstructorWithFactoryAsync("C.cs", "C"));
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
     }
 
@@ -72,7 +72,7 @@ public class AdvancedStructuralTargetSelectionTests
     public async Task ConvertAnonymousToNamed_SeveralAnonymousObjects_IsAmbiguous()
     {
         SetSource("public class C\n{\n    public void M()\n    {\n        var a = new { Id = 1 };\n        var b = new { Name = 2 };\n    }\n}\n");
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _engine.ConvertAnonymousToNamedAsync("C.cs", "Item"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await _engine.ConvertAnonymousToNamedAsync("C.cs", "Item"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
@@ -83,9 +83,9 @@ public class AdvancedStructuralTargetSelectionTests
     public async Task Introduce_PartialSnippet_IsRefused(string snippet)
     {
         SetSource(Expressions);
-        var variable = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceVariableAsync("C.cs", snippet, "v"));
-        var parameter = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceParameterAsync("C.cs", snippet, "p"));
-        var field = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceFieldAsync("C.cs", snippet, "_f"));
+        var variable = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.IntroduceVariableAsync("C.cs", snippet, "v"));
+        var parameter = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.IntroduceParameterAsync("C.cs", snippet, "p"));
+        var field = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _engine.IntroduceFieldAsync("C.cs", snippet, "_f"));
         Assert.That(new[] { variable!.ErrorCode, parameter!.ErrorCode, field!.ErrorCode }, Is.All.EqualTo(FailureCode.InvalidArgument));
     }
 

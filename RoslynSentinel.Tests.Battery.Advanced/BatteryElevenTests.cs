@@ -56,7 +56,7 @@ public class ImmutabilityEngineTests
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("DoesNotExist.cs", "Entity"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("DoesNotExist.cs", "Entity"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }
@@ -188,6 +188,6 @@ public class Service
     {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Service.cs", "public class Service { }")]);
         _workspaceManager.SetTestSolution(solution);
-        await Assert.ThrowsAsync<ToolNotFoundException>(() => _engine.FindUnusedPrivateMembersAsync("DoesNotExist.cs", "Service"));
+        await Assert.ThrowsAsync<NotFoundException>(() => _engine.FindUnusedPrivateMembersAsync("DoesNotExist.cs", "Service"));
     }
 }

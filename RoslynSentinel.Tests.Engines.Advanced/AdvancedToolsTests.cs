@@ -129,7 +129,7 @@ public class MyService {
     public MyService(IRepo repo) { _repo = repo; _repo.Init(); }
     public void Do() { _repo.Save(); }
 }", "MyService.cs");
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 

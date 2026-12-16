@@ -197,7 +197,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(DuplicateRunSource);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await ReplaceSingleAsync("Obsolete", "Serializable"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () => await ReplaceSingleAsync("Obsolete", "Serializable"));
 
         ErrorAssert.Is(ex, FailureCode.Ambiguous);
     }
@@ -208,7 +208,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(DuplicateRunSource);
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () => await ReplaceBatchAsync("Obsolete", "Serializable"));
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () => await ReplaceBatchAsync("Obsolete", "Serializable"));
 
         ErrorAssert.Is(ex, FailureCode.Ambiguous);
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
@@ -243,7 +243,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(DuplicateRunSource);
 
-        var ex = await Assert.CatchAsync<ToolException>(async () => await ReplaceSingleAsync("Obsolete(\"zzz\")", "Serializable"));
+        var ex = await Assert.CatchAsync<SentinelException>(async () => await ReplaceSingleAsync("Obsolete(\"zzz\")", "Serializable"));
 
         ErrorAssert.Is(ex, FailureCode.NotFound);
     }
@@ -254,7 +254,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(DuplicateRunSource);
 
-        var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () => await ReplaceBatchAsync("Obsolete(\"zzz\")", "Serializable"));
+        var ex = await Assert.ThrowsAsync<BatchEditException>(async () => await ReplaceBatchAsync("Obsolete(\"zzz\")", "Serializable"));
 
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
@@ -456,7 +456,7 @@ public class AttributeReplaceRemoveTests
     {
         SetSource(ObsoleteRunSource);
 
-        var ex = await Assert.CatchAsync<ToolException>(async () => await RemoveSingleAsync("Serializable"));
+        var ex = await Assert.CatchAsync<SentinelException>(async () => await RemoveSingleAsync("Serializable"));
 
         ErrorAssert.Is(ex, FailureCode.NotFound);
     }

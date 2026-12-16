@@ -291,7 +291,7 @@ public class MsToolAugmentEngine
             var node = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(snippetMatch.Start, snippetMatch.Length));
             sw = node.AncestorsAndSelf().OfType<SwitchStatementSyntax>().FirstInOrderOrDefault();
         }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             return new SwitchConversionAnalysis(false, 0, [], ex.Message) { Facts = ex.Facts };
         }
@@ -879,7 +879,7 @@ public class MsToolAugmentEngine
 
         SnippetMatch snippetMatch;
         try { snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter); }
-        catch (ToolException ex)
+        catch (SentinelException ex)
         {
             return new ForeachLinqAnalysis(false, "", 0, ex.Message, "Cannot analyze.") { Facts = ex.Facts };
         }
@@ -1195,7 +1195,7 @@ public class MsToolAugmentEngine
                     .Select(l => new AmbiguousCandidate(filePath.ToString(), sourceText.Lines.GetLineFromPosition(l.SpanStart).LineNumber + 1, "literal", l.ToString(), null, l.ToString(), null, true))
                     .ToList();
                 var listed = string.Join("; ", rows.Select(r => $"line {r.Line} `{r.Signature}`"));
-                throw new ToolAmbiguousMatchException(
+                throw new AmbiguousTargetException(
                     $"Cannot extract a constant: the snippet contains {rows.Count} distinct literals: {listed}. "
                     + "Only one literal can be extracted per call; use a contextSnippet that contains exactly one of them (the listed text of one literal).",
                     rows);
@@ -1974,7 +1974,7 @@ public class MsToolAugmentEngine
     /// <summary>
     /// Reads the source text for a file: the loaded workspace document first (in sync with the
     /// workspace and works for in-memory documents), then disk for files not loaded in the solution.
-    /// Throws ToolNotFoundException when the file is neither loaded in the solution nor on disk; other IO errors propagate.
+    /// Throws NotFoundException when the file is neither loaded in the solution nor on disk; other IO errors propagate.
     /// </summary>
     private async Task<string> ReadSourceAsync(
         FilePathWrapper filePath, CancellationToken cancellationToken)
@@ -2006,7 +2006,7 @@ public class MsToolAugmentEngine
             var candidates = currentSolution is null ? [] : DocumentLookup.FindFileCandidates(currentSolution, filePath.Absolute);
             var declaring = currentSolution is null ? null : DocumentLookup.FindDeclaringTypeFiles(currentSolution, filePath.Absolute);
             var text = FileNotFoundMessage.Compose(filePath.Absolute, candidates, currentSolution?.Projects.Count() ?? 0, DeclaringTypeFile.From(declaring));
-            throw new ToolNotFoundException(text.Message, MissingTargetKinds.File) { Facts = text.Facts };
+            throw new NotFoundException(text.Message, MissingTargetKinds.File) { Facts = text.Facts };
         }
 
         return await File.ReadAllTextAsync(filePath, cancellationToken);

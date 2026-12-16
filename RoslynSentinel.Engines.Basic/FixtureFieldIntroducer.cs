@@ -334,7 +334,7 @@ public static class FixtureFieldIntroducer
                     if (index < 1 || index > arguments.Count)
                     {
                         var available = arguments.Count == 0 ? "has no arguments" : "has " + arguments.Count + " top-level argument(s), so {arg1}.." + ArgPlaceholder(arguments.Count) + " are available";
-                        throw new ToolInvalidArgumentException("The initializer template for '" + typeName + "' uses " + template.Substring(i, digitsEnd + ArgPlaceholderSuffix.Length - i) + ", but the initializer of the old field " + available + "; {oldArgs} stands for all of them. No changes were made.");
+                        throw new InvalidArgumentException("The initializer template for '" + typeName + "' uses " + template.Substring(i, digitsEnd + ArgPlaceholderSuffix.Length - i) + ", but the initializer of the old field " + available + "; {oldArgs} stands for all of them. No changes were made.");
                     }
 
                     result.Append(arguments[index - 1]);

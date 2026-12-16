@@ -800,7 +800,7 @@ public class CodeGenerationEngine
 
         if (unsupported.Count > 0)
         {
-            throw new ToolTargetIneligibleException($"Cannot generate a decorator for '{interfaceName}': unsupported shape ({string.Join(", ", unsupported)}).");
+            throw new TargetIneligibleException($"Cannot generate a decorator for '{interfaceName}': unsupported shape ({string.Join(", ", unsupported)}).");
         }
 
         var ns = interfaceSymbol.ContainingNamespace?.IsGlobalNamespace == true
@@ -901,7 +901,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null || semanticModel == null)
         {
-            throw new ToolInvalidArgumentException("Could not load semantic model.");
+            throw new InvalidArgumentException("Could not load semantic model.");
         }
 
         var classMatches = root.DescendantNodes().OfType<ClassDeclarationSyntax>()
@@ -915,7 +915,7 @@ public class CodeGenerationEngine
         var classSymbol = semanticModel.GetDeclaredSymbol(classDecl, cancellationToken: cancellationToken) as INamedTypeSymbol;
         if (classSymbol == null)
         {
-            throw new ToolTargetIneligibleException("Could not get class symbol.");
+            throw new TargetIneligibleException("Could not get class symbol.");
         }
 
         var ifaceMatches = classSymbol.AllInterfaces
@@ -931,7 +931,7 @@ public class CodeGenerationEngine
         }
         if (ifaceMatches.Count > 1)
         {
-            throw new RoslynSentinel.Common.ErrorVocabulary.ToolAmbiguousMatchException($"Interface '{interfaceName}' matches {ifaceMatches.Count} interfaces on class: {string.Join(", ", ifaceMatches.Select(i => i.ToDisplayString()))}. Next: pass the full generic form, e.g. IFoo<int>.");
+            throw new RoslynSentinel.Common.ErrorVocabulary.AmbiguousTargetException($"Interface '{interfaceName}' matches {ifaceMatches.Count} interfaces on class: {string.Join(", ", ifaceMatches.Select(i => i.ToDisplayString()))}. Next: pass the full generic form, e.g. IFoo<int>.");
         }
         var ifaceSymbol = RoslynSentinel.Engines.Core.Resolution.SingleElement.OrAmbiguous(ifaceMatches, "Interface", interfaceName);
         if (ifaceSymbol == null)
@@ -1041,7 +1041,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
+            throw new InvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
         }
 
         // Compute name-based candidates first (same shape as BasicRefactoringEngine's
@@ -1067,7 +1067,7 @@ public class CodeGenerationEngine
             if (pos < 0)
             {
                 var propertyFormatted = SnippetErrorFormatter.Build(propertyResult, srcText, contextSnippet, "contextSnippet");
-                throw new ToolNotFoundException(propertyFormatted.Message, MissingTargetKinds.Snippet, propertyName) { Facts = propertyFormatted.Facts };
+                throw new NotFoundException(propertyFormatted.Message, MissingTargetKinds.Snippet, propertyName) { Facts = propertyFormatted.Facts };
             }
 
             propNode = candidates.AnyOneOrDefault(p => p.Span.Contains(pos));
@@ -1082,7 +1082,7 @@ public class CodeGenerationEngine
         {
             "ToFullProperty" => BuildFullProperty(root, propNode),
             "ToAutoProperty" => BuildAutoProperty(root, propNode),
-            _ => throw new ToolInvalidArgumentException($"Unknown direction '{direction}'. Use 'ToFullProperty' or 'ToAutoProperty'.")
+            _ => throw new InvalidArgumentException($"Unknown direction '{direction}'. Use 'ToFullProperty' or 'ToAutoProperty'.")
         };
 
         var formatted = await RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
@@ -1249,7 +1249,7 @@ public class CodeGenerationEngine
         var root = await document.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
+            throw new InvalidArgumentException($"Failed to get syntax root for '{filePath}'.");
         }
 
         var srcText = await document.GetTextAsync(cancellationToken);
@@ -1259,7 +1259,7 @@ public class CodeGenerationEngine
         if (pos < 0)
         {
             var interpFormatted = SnippetErrorFormatter.Build(interpResult, srcText, contextSnippet, "contextSnippet");
-            throw new ToolNotFoundException(interpFormatted.Message, MissingTargetKinds.Snippet) { Facts = interpFormatted.Facts };
+            throw new NotFoundException(interpFormatted.Message, MissingTargetKinds.Snippet) { Facts = interpFormatted.Facts };
         }
 
         var invocation = root.FindNode(new Microsoft.CodeAnalysis.Text.TextSpan(pos, 0))
@@ -1269,13 +1269,13 @@ public class CodeGenerationEngine
 
         if (invocation == null)
         {
-            throw new ToolNotFoundException(SnippetNodeKindError.Describe(srcText, root, snippetMatch!, "string.Format call", "directly contains the string.Format(...) call"), MissingTargetKinds.Expression);
+            throw new NotFoundException(SnippetNodeKindError.Describe(srcText, root, snippetMatch!, "string.Format call", "directly contains the string.Format(...) call"), MissingTargetKinds.Expression);
         }
 
         var args = invocation.ArgumentList.Arguments;
         if (args.Count < 1)
         {
-            throw new ToolTargetIneligibleException("string.Format call has no arguments.");
+            throw new TargetIneligibleException("string.Format call has no arguments.");
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -1300,13 +1300,13 @@ public class CodeGenerationEngine
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 // Constant resolution failed (e.g., invalid const reference): report it as an ineligible target.
-                throw new ToolTargetIneligibleException($"Could not resolve format string constant. Data: {ex.Message}");
+                throw new TargetIneligibleException($"Could not resolve format string constant. Data: {ex.Message}");
             }
         }
 
         if (formatString == null)
         {
-            throw new ToolTargetIneligibleException("Could not resolve the format string (not a string literal or const string).");
+            throw new TargetIneligibleException("Could not resolve the format string (not a string literal or const string).");
         }
 
         var fmtArgs = args.Skip(1).Select(a => a.Expression.ToString()).ToList();

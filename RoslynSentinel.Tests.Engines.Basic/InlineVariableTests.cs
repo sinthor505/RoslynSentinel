@@ -412,7 +412,7 @@ public class NegativeTest
     public async Task ConvertPropertyToMethods_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _semanticRefactoringEngine.ConvertPropertyToMethodsAsync("Missing.cs", "Foo", "Name"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _semanticRefactoringEngine.ConvertPropertyToMethodsAsync("Missing.cs", "Foo", "Name"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

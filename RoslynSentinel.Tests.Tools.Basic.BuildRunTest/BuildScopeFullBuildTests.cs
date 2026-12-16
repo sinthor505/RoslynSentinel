@@ -159,7 +159,7 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: "Nope"));
 
         Assert.That(ex.Facts, Has.Count.EqualTo(1));
@@ -174,7 +174,7 @@ public class BuildScopeFullBuildTests
     {
         var buildEngine = TestTools.Create<BuildEngine>(_workspaceManager);
 
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () => await buildEngine.RunFullBuildAsync(CancellationToken.None, level: BuildVerifyLevel.fullBuildThrowaway,
             scope: ToolScope.project, scopeName: null));
     }
 }

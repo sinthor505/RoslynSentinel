@@ -51,7 +51,7 @@ public class ResultUnwrapEngine
             .Where(t => t is not InterfaceDeclarationSyntax && t.Identifier.Text == className)
             .ToList();
         var type = NameTargetLookup.RequireSingleWithParts(typeDeclarations, "Class", className)
-            ?? throw new ToolNotFoundException($"Class '{className}' not found in {filePath}.", MissingTargetKinds.Type, className);
+            ?? throw new NotFoundException($"Class '{className}' not found in {filePath}.", MissingTargetKinds.Type, className);
 
         // TODO: parts of a partial class declared in other files are not scanned; run the tool once per file.
         var selected = type.Parts
@@ -692,7 +692,7 @@ public class ResultUnwrapEngine
         }
 
         var type = model.GetTypeInfo(clause.Declaration.Type).Type;
-        return type is null || FullName(type) is "System.Exception" or ThrowNamespace + ".ToolException"
+        return type is null || FullName(type) is "System.Exception" or ThrowNamespace + ".SentinelException"
             or ThrowNamespace + "." + nameof(ResultErrorException);
     }
 

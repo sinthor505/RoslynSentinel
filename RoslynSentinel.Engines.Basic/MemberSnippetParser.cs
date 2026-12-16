@@ -309,7 +309,7 @@ internal static class MemberSnippetParser
             var braceIssue = DetectUnbalancedClosingBrace(newMemberSource);
             if (braceIssue != null)
             {
-                throw new ToolInvalidArgumentException(braceIssue);
+                throw new InvalidArgumentException(braceIssue);
             }
 
             for (var i = 0; i < probeMembers.Count; i++)
@@ -320,22 +320,22 @@ internal static class MemberSnippetParser
                 }
 
                 var memberError = probeMembers[i].GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
-                throw new ToolInvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations; declaration {i + 1} ({DescribeParsedMember(probeMembers[i])}) does not parse: {memberError}. The declarations are applied together or not at all.");
+                throw new InvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations; declaration {i + 1} ({DescribeParsedMember(probeMembers[i])}) does not parse: {memberError}. The declarations are applied together or not at all.");
             }
 
             var listError = probe.GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "malformed declaration";
-            throw new ToolInvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations but does not parse as a list: {listError}. The declarations are applied together or not at all.");
+            throw new InvalidArgumentException($"newMemberSource holds {probeMembers.Count} member declarations but does not parse as a list: {listError}. The declarations are applied together or not at all.");
         }
 
         var parsed = SyntaxFactory.ParseMemberDeclaration(newMemberSource);
         if (parsed == null)
         {
-            throw new ToolInvalidArgumentException(unparsableMessage);
+            throw new InvalidArgumentException(unparsableMessage);
         }
 
         if (DetectTrailingUnparsedDeclaration(newMemberSource, parsed) is { } issue)
         {
-            throw new ToolInvalidArgumentException($"newMemberSource is invalid: {issue}");
+            throw new InvalidArgumentException($"newMemberSource is invalid: {issue}");
         }
 
         return new[] { parsed };
@@ -354,14 +354,14 @@ internal static class MemberSnippetParser
 
     /// <summary>
     /// Splits newMemberSource into its member declarations (one or more) and guards each one: a stray '}', an incomplete member
-    /// (a statement or body fragment) or any declaration with parse errors throws a ToolInvalidArgumentException, so the declarations
+    /// (a statement or body fragment) or any declaration with parse errors throws a InvalidArgumentException, so the declarations
     /// are applied together or not at all. Wraps the probe-class parse of <see cref="DetectMultipleMemberDeclarations"/>.
     /// </summary>
     internal static IReadOnlyList<MemberDeclarationSyntax> SplitMemberDeclarations(string source)
     {
         if (DetectUnbalancedClosingBrace(source) is { } braceIssue)
         {
-            throw new ToolInvalidArgumentException(braceIssue);
+            throw new InvalidArgumentException(braceIssue);
         }
 
         var declarations = ParseNewMemberDeclarations(source, "newMemberSource is not a valid member declaration. Provide each full member (signature + body, e.g. 'private decimal Foo() { ... }'), not just a statement or method body fragment.");
@@ -370,7 +370,7 @@ internal static class MemberSnippetParser
             if (declarations[i] is IncompleteMemberSyntax || declarations[i].ContainsDiagnostics)
             {
                 var error = declarations[i].GetDiagnostics().FirstInOrderOrDefault(d => d.Severity == DiagnosticSeverity.Error)?.GetMessage() ?? "incomplete member";
-                throw new ToolInvalidArgumentException($"newMemberSource holds {declarations.Count} member declaration(s); declaration {i + 1} does not parse as a full member: {error}. The declarations are applied together or not at all.");
+                throw new InvalidArgumentException($"newMemberSource holds {declarations.Count} member declaration(s); declaration {i + 1} does not parse as a full member: {error}. The declarations are applied together or not at all.");
             }
         }
 

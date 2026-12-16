@@ -104,7 +104,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_OneMalformedMember_ThrowsInvalidArgumentWithSingleDeclarationText()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("public int Broken("));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("public int Broken("));
 
         Assert.That(ex!.Message, Does.StartWith("newMemberSource is invalid: The source does not parse as a single valid declaration"));
     }
@@ -113,7 +113,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ThreeDeclarationsSecondMalformed_NamesDeclarationTwoAndItsName()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B( { }\r\nvoid C() { }"));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B( { }\r\nvoid C() { }"));
 
         Assert.That(ex!.Message, Does.Contain("declaration 2"));
         Assert.That(ex.Message, Does.Contain("Method 'B'"));
@@ -123,7 +123,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_StrayClosingBraceAfterTwoDeclarations_NamesExtraBrace()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { }\r\n}"));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { }\r\n}"));
 
         Assert.That(ex!.Message, Does.Contain("extra or unbalanced '}'"));
     }
@@ -132,7 +132,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ValidMethodThenBodyFragment_ThrowsTrailingDeclarationMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nreturn 1;"));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nreturn 1;"));
 
         Assert.That(ex!.Message, Does.StartWith("newMemberSource is invalid: "));
         Assert.That(ex.Message, Does.Not.Contain("declaration 2"));
@@ -142,7 +142,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_UnparsableSingleSource_ThrowsDefaultMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   "));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   "));
 
         Assert.That(ex!.Message, Is.EqualTo("Failed to parse new member."));
     }
@@ -151,7 +151,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_UnparsableSingleSource_ThrowsCallerSuppliedMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   ", "Cannot edit: invalid member source."));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("   ", "Cannot edit: invalid member source."));
 
         Assert.That(ex!.Message, Is.EqualTo("Cannot edit: invalid member source."));
     }
@@ -160,7 +160,7 @@ public class MemberSplitDeclarationsTests
     [Category("RefactoringStructuralTools")]
     public void ParseNew_ListMissingClosingBrace_ThrowsNotAListMessage()
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { "));
+        var ex = Assert.Throws<InvalidArgumentException>(() => MemberSnippetParser.ParseNewMemberDeclarations("void A() { }\r\nvoid B() { "));
 
         Assert.That(ex!.Message, Does.Contain("member declarations but does not parse as a list"));
     }

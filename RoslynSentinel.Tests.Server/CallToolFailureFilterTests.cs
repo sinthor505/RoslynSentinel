@@ -111,7 +111,7 @@ public class CallToolFailureFilterTests
     [Test]
     public async Task ToolNotFoundException_WithSnippet_KeepsNotFoundCodeAndStructuredDetail()
     {
-        var thrown = new ToolNotFoundException("snippet not found", "snippet", "Foo()", SnippetDetail());
+        var thrown = new NotFoundException("snippet not found", "snippet", "Foo()", SnippetDetail());
 
         var result = await RunAsync(thrown);
 
@@ -135,7 +135,7 @@ public class CallToolFailureFilterTests
             new AmbiguousCandidate("B.cs", 20, "method", "void Run()", "B", "void Run()", null, true),
         };
 
-        var result = await RunAsync(new ToolAmbiguousMatchException("two matches", candidates));
+        var result = await RunAsync(new AmbiguousTargetException("two matches", candidates));
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);

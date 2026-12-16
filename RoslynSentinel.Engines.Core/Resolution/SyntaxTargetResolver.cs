@@ -91,7 +91,7 @@ public static class SyntaxTargetResolver
     /// <summary>
     /// An explicit <c>preferredTarget: class</c> on a write path is a filter, never a fallback: when <paramref name="candidates"/>
     /// (the same-named declarations that passed the container filter) are not empty and none is a type declaration, throws
-    /// <see cref="ToolNotFoundException"/> (<see cref="MissingTargetKinds.Class"/>) carrying the declarations found as rows.
+    /// <see cref="NotFoundException"/> (<see cref="MissingTargetKinds.Class"/>) carrying the declarations found as rows.
     /// Returns otherwise. Read callers keep their fallback and do not call this.
     /// </summary>
     public static void RequireTypeForExplicitClass(IReadOnlyList<SyntaxNodeCandidate> candidates, SourceText sourceText, string filePath, string targetName, string toolName, string operation, string nameParameter)
@@ -103,7 +103,7 @@ public static class SyntaxTargetResolver
         }
 
         var next = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call(toolName, ("operation", operation), (nameParameter, targetName));
-        throw new ToolNotFoundException(
+        throw new NotFoundException(
             $"No type named '{targetName}' exists here, but other declarations of that name do (listed as candidates). Omit preferredTarget or pick the member with containerName or contextSnippet: {next}.",
             MissingTargetKinds.Class, targetName, candidates: BuildDeclarationCandidates(candidates, sourceText, filePath));
     }
@@ -523,7 +523,7 @@ public static class SyntaxTargetResolver
     /// The ambiguity for a per-item report, which carries no candidate rows: the fact without the pointer to their calls,
     /// followed by where the candidates are declared.
     /// </summary>
-    public static string DescribeAmbiguityWithLocations(ToolAmbiguousMatchException ambiguity)
+    public static string DescribeAmbiguityWithLocations(AmbiguousTargetException ambiguity)
     {
         var fact = ambiguity.Message.Replace(" " + CandidateCallSentence, string.Empty);
         return ambiguity.Candidates is not { Count: > 0 } rows
@@ -763,9 +763,9 @@ public static class SyntaxTargetResolver
     /// unambiguous candidate; when the set already has &lt;= 1 entry, returns
     /// the sole candidate (or null) without requiring a snippet at all -- a defensively-supplied
     /// snippet must never fail a call that didn't actually need disambiguating.
-    /// Throws ToolNotFoundException (snippet matched nothing) or ToolAmbiguousMatchException (2+ snippet
+    /// Throws NotFoundException (snippet matched nothing) or AmbiguousTargetException (2+ snippet
     /// matches, a null snippet with 2+ candidates, or the single match fell outside every candidate), each carrying the hintBuilder-produced
-    /// message. Callers catch ToolException and copy ex.ErrorCode onto their result.
+    /// message. Callers catch SentinelException and copy ex.ErrorCode onto their result.
     /// Every supplied non-blank snippet is validated, including against a lone candidate.
     /// </summary>
     public static SyntaxNodeCandidate? ResolveBySnippetOrThrow(
@@ -783,7 +783,7 @@ public static class SyntaxTargetResolver
     /// <summary>
     /// Same resolution and exceptions as <see cref="ResolveBySnippetOrThrow"/>; the Warning slot is always null here
     /// (kept for the tuple shape). Candidate is null only when there are no candidates.
-    /// A null contextSnippet with more than one candidate throws ToolAmbiguousMatchException instead of returning the first candidate.
+    /// A null contextSnippet with more than one candidate throws AmbiguousTargetException instead of returning the first candidate.
     /// </summary>
     public static (SyntaxNodeCandidate? Candidate, string? Warning) ResolveBySnippetWithWarning(
         List<SyntaxNodeCandidate> candidates,
@@ -798,7 +798,7 @@ public static class SyntaxTargetResolver
 
         if (contextSnippet == null && candidates.Count > 1)
         {
-            throw new ToolAmbiguousMatchException(hintBuilder(candidates, [], "ambiguous"), filePath == null ? null : BuildDeclarationCandidates(candidates, sourceText, filePath));
+            throw new AmbiguousTargetException(hintBuilder(candidates, [], "ambiguous"), filePath == null ? null : BuildDeclarationCandidates(candidates, sourceText, filePath));
         }
 
         if (contextSnippet == null || candidates.Count == 0)
@@ -1097,7 +1097,7 @@ public static class SyntaxTargetResolver
     /// Wraps the formatter's exception with an optional lead sentence (before) and the scope sentence and the caller's
     /// hint (after), keeping the exception type, and so the ErrorCode callers copy, unchanged.
     /// </summary>
-    private static ToolException ComposeFailure(ToolException formatted, string? lead, string? scope, string hint, IReadOnlyList<AmbiguousCandidate>? candidates = null)
+    private static SentinelException ComposeFailure(SentinelException formatted, string? lead, string? scope, string hint, IReadOnlyList<AmbiguousCandidate>? candidates = null)
     {
         var parts = new List<string>();
         if (!string.IsNullOrEmpty(lead))
@@ -1115,8 +1115,8 @@ public static class SyntaxTargetResolver
         var message = string.Join("\n", parts);
         return formatted switch
         {
-            ToolAmbiguousMatchException => new ToolAmbiguousMatchException(message, candidates) { Facts = formatted.Facts },
-            ToolNotFoundException nf => new ToolNotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, candidates ?? nf.Candidates) { Facts = formatted.Facts },
+            AmbiguousTargetException => new AmbiguousTargetException(message, candidates) { Facts = formatted.Facts },
+            NotFoundException nf => new NotFoundException(message, nf.MissingTargetKind, nf.MissingTargetName, nf.Snippet, candidates ?? nf.Candidates) { Facts = formatted.Facts },
             _ => formatted,
         };
     }

@@ -106,7 +106,7 @@ public class BatteryThirtyFiveTests
     {
         const string src = "public class Global {}";
         SetSource(src, "Global.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Global.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Global.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -187,7 +187,7 @@ public class Looper
     {
         const string src = "public class X { public void M() { int y = 1; } }";
         SetSource(src, "X.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _symbolNavigationEngine.TraceVariableLifetimeAsync("X.cs", "noSuchVar", 1));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _symbolNavigationEngine.TraceVariableLifetimeAsync("X.cs", "noSuchVar", 1));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Variable));
     }
@@ -199,7 +199,7 @@ public class Looper
         const string src = "public class Dup\n{\n    public void A() { int x = 1; }\n    // between\n    public void B() { int x = 2; }\n}";
         SetSource(src, "Dup.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _symbolNavigationEngine.TraceVariableLifetimeAsync("Dup.cs", "x", 4));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _symbolNavigationEngine.TraceVariableLifetimeAsync("Dup.cs", "x", 4));
 
         Assert.That(ex!.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 5 }));
     }
@@ -252,7 +252,7 @@ public class LazyWorker : IWorker { public void Work() {} }";
     {
         SetSource("public class A {}", "A.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => _symbolNavigationEngine.GetTypeHierarchyAsync("NoSuchType"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _symbolNavigationEngine.GetTypeHierarchyAsync("NoSuchType"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Type));
     }

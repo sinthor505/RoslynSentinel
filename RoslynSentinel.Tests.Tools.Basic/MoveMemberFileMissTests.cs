@@ -58,7 +58,7 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var engine = CreateEngine(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("OrderPricingCalculater.cs"), "OrderPricingCalculator", ["Price"], "Target"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("OrderPricingCalculater.cs"), "OrderPricingCalculator", ["Price"], "Target"));
         Assert.That(ex!.Message, Does.Contain("Did you mean"));
         Assert.That(ex.Message, Does.Contain("OrderPricingCalculator.cs"));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("document"));
@@ -70,7 +70,7 @@ public sealed class MoveMemberFileMissTests
     {
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var engine = CreateEngine(workspace);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("ShippingLabelPrinter.cs"), "OrderPricingCalculator", ["Price"], "Target"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("ShippingLabelPrinter.cs"), "OrderPricingCalculator", ["Price"], "Target"));
         Assert.That(ex!.Message, Does.Contain("No file in the solution has a similar name"));
         Assert.That(ex.Message, Does.Not.Contain("Did you mean"));
         Assert.That(ex.Message, Does.Not.Contain("tell the user"));

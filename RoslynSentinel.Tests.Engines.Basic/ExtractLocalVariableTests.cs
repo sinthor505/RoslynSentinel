@@ -260,7 +260,7 @@ public class Calculator
         SetSource(source, "Test.cs");
 
         // Method calls with side effects are rejected by throwing, not by returning a result, so there is no updated text to inspect.
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () =>
         {
             await _refactoringEngine.ExtractLocalVariableAsync("Test.cs", "Add(5, 3)", "value");
         });
@@ -455,7 +455,7 @@ public class Calc
         SetSource(source, "Test.cs");
 
         // "b + c" is not a whole expression: the tree is (a + b) + c, so no expression spans exactly b..c.
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await _refactoringEngine.ExtractLocalVariableAsync("Test.cs", "b + c", "tail");
         });

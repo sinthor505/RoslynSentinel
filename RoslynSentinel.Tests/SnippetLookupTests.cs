@@ -87,7 +87,7 @@ public class SnippetLookupTests
     {
         var source = string.Join("\n", TypoFile);
 
-        var ex = Assert.Throws<ToolNotFoundException>(() => SnippetLookup.ResolveOrThrow(Text(source), TypoSnippet));
+        var ex = Assert.Throws<NotFoundException>(() => SnippetLookup.ResolveOrThrow(Text(source), TypoSnippet));
 
         Assert.That(ex!.Message, Does.Contain("contextSnippet was not found"));
         Assert.That(ex.Message, Does.Contain("Window 1 (starts at line 1, score "));
@@ -99,7 +99,7 @@ public class SnippetLookupTests
     {
         var source = string.Join("\n", TypoFile);
 
-        var ex = Assert.Throws<ToolNotFoundException>(
+        var ex = Assert.Throws<NotFoundException>(
             () => SnippetLookup.ResolveOrThrow(Text(source), TypoSnippet, snippetLabel: "oldContent"));
 
         Assert.That(ex!.Message, Does.Contain("oldContent was not found"));
@@ -163,7 +163,7 @@ public class SnippetLookupTests
     [Test]
     public void ResolveOrThrow_Ambiguous_ThrowsTheAmbiguousExceptionType()
     {
-        Assert.Throws<ToolAmbiguousMatchException>(() => SnippetLookup.ResolveOrThrow(Text(TwiceSource), "x();"));
+        Assert.Throws<AmbiguousTargetException>(() => SnippetLookup.ResolveOrThrow(Text(TwiceSource), "x();"));
     }
 
     [Test]
@@ -190,7 +190,7 @@ public class SnippetLookupTests
     [Test]
     public void ResolveOrThrow_NoMatchWithNothingClose_ThrowsNotFoundWithNoWindows()
     {
-        var ex = Assert.Throws<ToolNotFoundException>(
+        var ex = Assert.Throws<NotFoundException>(
             () => SnippetLookup.ResolveOrThrow(Text("class C\n{\n}"), "qqqq zzzz\nwwww jjjj"));
 
         Assert.That(ex!.Message, Does.Contain("No candidates"));
@@ -214,7 +214,7 @@ public class SnippetLookupTests
     [Test]
     public void ResolveOrThrow_BlankSnippet_ThrowsNotFoundRatherThanMatchingEverywhere()
     {
-        Assert.Throws<ToolNotFoundException>(() => SnippetLookup.ResolveOrThrow(Text("a();\nb();"), "   "));
+        Assert.Throws<NotFoundException>(() => SnippetLookup.ResolveOrThrow(Text("a();\nb();"), "   "));
     }
 
     [Test]

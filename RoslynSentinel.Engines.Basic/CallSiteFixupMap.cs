@@ -68,7 +68,7 @@ internal sealed class CallSiteFixupMap
         if (unusable.Count > 0)
         {
             const int maxShown = 5;
-            throw new ToolInvalidArgumentException($"{unusable.Count} callSiteFixups entr{(unusable.Count == 1 ? "y is" : "ies are")} unusable: {string.Join(", ", unusable.Take(maxShown))}" + (unusable.Count > maxShown ? $" (+{unusable.Count - maxShown} more)" : "") + ". Each key must be \"FilePath:Line\" (1-based line), \"FilePath:*\" (every unresolved call site in that file) or \"*\" (every unresolved call site), " + "and each value a non-empty receiver expression or \"new\". No changes were made.");
+            throw new InvalidArgumentException($"{unusable.Count} callSiteFixups entr{(unusable.Count == 1 ? "y is" : "ies are")} unusable: {string.Join(", ", unusable.Take(maxShown))}" + (unusable.Count > maxShown ? $" (+{unusable.Count - maxShown} more)" : "") + ". Each key must be \"FilePath:Line\" (1-based line), \"FilePath:*\" (every unresolved call site in that file) or \"*\" (every unresolved call site), " + "and each value a non-empty receiver expression or \"new\". No changes were made.");
         }
 
         return map;

@@ -506,10 +506,10 @@ public class DocumentationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "ProjectDoc ({Action}/{DocType}) failed", action, docType);
-            // A ToolException names its own cause; an I/O or access failure on a writing action is a refused write.
+            // A SentinelException names its own cause; an I/O or access failure on a writing action is a refused write.
             var errorCode = ex switch
             {
-                RoslynSentinel.Common.ErrorVocabulary.ToolException toolEx => toolEx.ErrorCode,
+                RoslynSentinel.Common.ErrorVocabulary.SentinelException toolEx => toolEx.ErrorCode,
                 IOException or UnauthorizedAccessException when action is DocAction.write or DocAction.append or DocAction.close => FailureCode.WriteFailed,
                 _ => null,
             };

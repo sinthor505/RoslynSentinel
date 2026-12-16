@@ -126,7 +126,7 @@ public class CreateProjectOwnWritesTests
         await workspaceManager.LoadSolutionAsync(fixture.SolutionPath);
 
         var wouldBeProjectDir = Path.Combine(fixture.SolutionDirectory, "Ghost");
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
             await Support.Basic.TestTools.Create<SolutionStructureEngine>(workspaceManager).CreateProjectAsync("Ghost", "nosuchtemplate"));
         Assert.That(ex!.Message, Does.Contain("was not created"));
 

@@ -65,7 +65,7 @@ public class StructuralRefinementEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Test.cs", "public class C {}")]);
         _workspaceManager.SetTestSolution(solution);
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             () => _engine.SyncTypeAndFilenameAsync("DoesNotExist.cs"));
     }
 }

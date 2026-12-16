@@ -36,7 +36,7 @@ public sealed class ForwarderRetargetEngine
             throw MemberRefactoringNotFound.Class(className, null, filePath.Absolute);
         }
 
-        // RequireSingle throws ToolAmbiguousMatchException (listing each candidate) when several classes share the name; it collapses
+        // RequireSingle throws AmbiguousTargetException (listing each candidate) when several classes share the name; it collapses
         // partial parts to the first, so a partial class reaches the DeclaringSyntaxReferences guard below instead of being ambiguous.
         var classDeclaration = NameTargetLookup.RequireSingle(root.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.ValueText == className).ToList(), "Class", className);
         if (classDeclaration is null || semanticModel.GetDeclaredSymbol(classDeclaration, cancellationToken) is not INamedTypeSymbol oldClass)
@@ -47,7 +47,7 @@ public sealed class ForwarderRetargetEngine
         // Guard: ForwarderShapeReader.Read scans one declaration, so a partial class is refused rather than half-read.
         if (oldClass.DeclaringSyntaxReferences.Length > 1)
         {
-            throw new ToolTargetIneligibleException($"Class '{className}' is declared in {oldClass.DeclaringSyntaxReferences.Length} parts (partial); forwarder retargeting reads a single declaration. Options: a class declared in one part.");
+            throw new TargetIneligibleException($"Class '{className}' is declared in {oldClass.DeclaringSyntaxReferences.Length} parts (partial); forwarder retargeting reads a single declaration. Options: a class declared in one part.");
         }
 
         var read = ForwarderShapeReader.Read(semanticModel, classDeclaration, memberNames);
@@ -88,7 +88,7 @@ public sealed class ForwarderRetargetEngine
         return new ForwarderRetargetResult(changes, retargeted, unresolved, cleanup.Forwarders, read.RefusedMembers, introduction?.Introduced ?? Array.Empty<IntroducedField>(), cleanup.RemovedHolderFields);
     }
 
-    private static ToolTargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers)
+    private static TargetIneligibleException NoForwardersFound(string className, FilePathWrapper filePath, IReadOnlyList<string>? memberNames, IReadOnlyList<string> refusedMembers)
     {
         var checkedText = memberNames is { Count: > 0 }
             ? "members requested: " + string.Join(", ", memberNames)
@@ -100,7 +100,7 @@ public sealed class ForwarderRetargetEngine
         }
 
         message += " Recognised forwarder shapes: a method whose body delegates to '_field.M(...)', 'this._field.M(...)' or a static 'Type.M(...)' call, and a method carrying [Obsolete]. Options: name methods of those shapes in memberNames, or omit memberNames to select every delegating method.";
-        return new ToolTargetIneligibleException(message);
+        return new TargetIneligibleException(message);
     }
 
     private static bool SpansOverlap(TextSpan left, TextSpan right)

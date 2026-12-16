@@ -205,7 +205,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, callerText) = WideningFixture("", "        return a.Save(1);");
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -249,7 +249,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, callerText) = WideningFixture(TargetField + "\n    private readonly Target _other = new Target();", "        return a.Save(1);");
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         ErrorAssert.Is(refusal, FailureCode.InvalidArgument, "Example.Source.Save(long)");
         AssertNothingWritten(workspace, callerText);
@@ -260,7 +260,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, callerText) = WideningFixture(TargetField, "        return a.Save(1);");
 
-        await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
+        await Assert.ThrowsAsync<TargetIneligibleException>(() => MoveAsync(workspace, engine, ["Save(int)"], autoResolveCallSites: false));
 
         AssertNothingWritten(workspace, callerText);
     }
@@ -326,7 +326,7 @@ public class MoveMemberOverloadFallbackTests
 
         var silentFallbacks = new Dictionary<(string FilePath, int Line), string>();
         var rows = await engine.PreviewInstanceMoveCallSitesAsync(workspace.PathOf("Source.cs"), "Source", ["Save(int)"], "Target", null, CancellationToken.None, silentFallbacks);
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         var row = rows.Single(r => r.CallExpression.Contains("Save"));
         using (Assert.EnterMultipleScope())
@@ -441,7 +441,7 @@ public class MoveMemberOverloadFallbackTests
             ("Caller.cs", CallerText("", "        return 0;")),
             ("Types.cs", TypesText("")));
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -504,7 +504,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, sourceText, callerText) = PullUpFixture("    public int Save(object o) => 2;", "a.Save(1)");
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -522,7 +522,7 @@ public class MoveMemberOverloadFallbackTests
     {
         var (workspace, engine, sourceText, _) = PullUpFixture("    public int Save(object o) => 2;", "0", runBody: "Save(1)");
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
         using (Assert.EnterMultipleScope())
         {
@@ -667,7 +667,7 @@ public class MoveMemberOverloadFallbackTests
             ("Caller.cs", callerText),
             ("Types.cs", TypesText("")));
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
         using (Assert.EnterMultipleScope())
         {
@@ -716,7 +716,7 @@ public class MoveMemberOverloadFallbackTests
             ("Types.cs", TypesText("public class Base { }")),
             ("Other.cs", otherBaseText));
 
-        var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
+        var refusal = await Assert.ThrowsAsync<InvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"], targetClassName: "Base"));
 
         using (Assert.EnterMultipleScope())
         {

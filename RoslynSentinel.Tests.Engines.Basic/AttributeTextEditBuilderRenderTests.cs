@@ -43,7 +43,7 @@ public class AttributeTextEditBuilderRenderTests
 
     private static void AssertCommentsRejected(Action act)
     {
-        var ex = Assert.Throws<ToolInvalidArgumentException>(() => act());
+        var ex = Assert.Throws<InvalidArgumentException>(() => act());
         Assert.That(ex!.Message, Is.EqualTo(CommentsRejectedMessage));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }

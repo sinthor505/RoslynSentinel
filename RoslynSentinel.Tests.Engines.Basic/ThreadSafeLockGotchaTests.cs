@@ -67,7 +67,7 @@ public class ThreadSafeLockGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Worker.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("Worker.cs", "NonExistent"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.MakeMethodThreadSafeAsync("Worker.cs", "NonExistent"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 
@@ -120,7 +120,7 @@ public class ThreadSafeLockGotchaTests
             """;
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("NoLock.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertLockToSemaphoreSlimAsync("NoLock.cs", "Process"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.ConvertLockToSemaphoreSlimAsync("NoLock.cs", "Process"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 

@@ -37,7 +37,7 @@ public class TransformRefusalTests
         SetSource("class C { int M() => 1; }");
         var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_mgr);
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ConvertExpressionBodyAsync("Test.cs", "M", "Sideways"));
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await engine.ConvertExpressionBodyAsync("Test.cs", "M", "Sideways"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
@@ -52,7 +52,7 @@ public class TransformRefusalTests
         SetSource(source);
         var engine = RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.CodeGenerationEngine(_mgr);
 
-        var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await engine.GenerateDecoratorClassAsync("IThing"));
+        var ex = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await engine.GenerateDecoratorClassAsync("IThing"));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }

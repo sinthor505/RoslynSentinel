@@ -504,7 +504,7 @@ public static class CompilerErrorLookupHelper
                         continue;
                     }
                 }
-                catch (Exception ex) when (ex is ToolNotFoundException or ToolAmbiguousMatchException)
+                catch (Exception ex) when (ex is NotFoundException or AmbiguousTargetException)
                 {
                     continue;
                 }

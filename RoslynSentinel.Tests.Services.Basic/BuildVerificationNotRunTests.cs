@@ -56,9 +56,9 @@ public class BuildVerificationNotRunTests
     [Test]
     public async Task RunVerificationBuildAsync_OtherToolException_Propagates()
     {
-        await Assert.ThrowsAsync<ToolInvalidArgumentException>(
+        await Assert.ThrowsAsync<InvalidArgumentException>(
             () => WorkspaceBuildTestService.RunVerificationBuildAsync(
-                () => Task.FromException<BuildResult>(new ToolInvalidArgumentException("bad"))));
+                () => Task.FromException<BuildResult>(new InvalidArgumentException("bad"))));
     }
 
     [Test]

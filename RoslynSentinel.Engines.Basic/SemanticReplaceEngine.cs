@@ -36,7 +36,7 @@ public class SemanticReplaceEngine
     /// is an existing sibling that holds the same state (X itself, or a property that passes straight through to X). That is the
     /// "alias retarget" form: callers are migrated to the sibling and the alias declaration is left untouched.
     /// </summary>
-    /// <param name="projectFilter">Optional project names; when several projects declare the id, the one declaration they select is used, otherwise the call throws ToolAmbiguousMatchException.</param>
+    /// <param name="projectFilter">Optional project names; when several projects declare the id, the one declaration they select is used, otherwise the call throws AmbiguousTargetException.</param>
     /// <returns>A tuple of (ISymbol, ResultError); exactly one is non-null. A computed inverse alias with any other newName is refused with the names that would work.</returns>
     public async Task<(ISymbol? Symbol, ResultError? Error)> ResolveBoolMemberAsync(string docCommentId, string? newName, IReadOnlyCollection<string>? projectFilter = null, CancellationToken ct = default)
     {
@@ -53,7 +53,7 @@ public class SemanticReplaceEngine
             return (null, new ResultError(FailureCode.InvalidArgument, unknownFilter));
         }
 
-        // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
+        // Several declarations of one id (two projects declaring the same name) throw AmbiguousTargetException unless projectFilter selects one.
         // The retry call needs newName (invertBoolean requires it); the overload without one has none.
         var declaration = await ConstructionReplacer.ResolveDeclarationAsync(
             solution,

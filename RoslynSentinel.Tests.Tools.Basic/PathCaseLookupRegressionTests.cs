@@ -355,7 +355,7 @@ public class PathCaseLookupRegressionTests
         var engine = TestEngines.DiagnosticEngine(h.Manager);
         var relative = Path.Combine("ContosoOrders.Core", "OrderStatus.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.GetFileDiagnosticsAsync(relative),
+        await Assert.ThrowsAsync<NotFoundException>(async () => await engine.GetFileDiagnosticsAsync(relative),
             "a relative string converted implicitly stays unrooted and can never match a document path");
 
         FilePathWrapper resolved = h.Manager.ResolveFromWire(relative);

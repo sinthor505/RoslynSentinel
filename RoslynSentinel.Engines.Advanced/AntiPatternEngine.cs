@@ -2839,13 +2839,13 @@ public class AntiPatternEngine
 
         if (semanticModel == null)
         {
-            throw new ToolInvalidArgumentException($"Semantic model is unavailable for '{filePath}'. Next: {ToolCallHint.Call("Build")} to check the file compiles, then retry.");
+            throw new InvalidArgumentException($"Semantic model is unavailable for '{filePath}'. Next: {ToolCallHint.Call("Build")} to check the file compiles, then retry.");
         }
 
         var methodSymbol = semanticModel.GetDeclaredSymbol(methodNode, cancellationToken);
         if (methodSymbol == null)
         {
-            throw new ToolNotFoundException($"Symbol for method '{methodName}' could not be resolved in '{filePath}'. Searched: declared symbols for the method declaration. Next: {ToolCallHint.Call("Build")} to check the file for compile errors.", MissingTargetKinds.Symbol, actualMethodName);
+            throw new NotFoundException($"Symbol for method '{methodName}' could not be resolved in '{filePath}'. Searched: declared symbols for the method declaration. Next: {ToolCallHint.Call("Build")} to check the file for compile errors.", MissingTargetKinds.Symbol, actualMethodName);
         }
 
         var sb = new StringBuilder();
@@ -2903,7 +2903,7 @@ public class AntiPatternEngine
         var classNode = RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingle(root?.DescendantNodes().OfType<ClassDeclarationSyntax>().Where(c => c.Identifier.Text == className).ToList() ?? new System.Collections.Generic.List<ClassDeclarationSyntax>(), "Class", className);
         if (root == null)
         {
-            throw new ToolInvalidArgumentException($"Syntax root is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
+            throw new InvalidArgumentException($"Syntax root is unavailable for '{filePath}'. Next: confirm the file parses with {ToolCallHint.Call("GetFileOutline")}.");
         }
 
         if (classNode == null)
@@ -2922,7 +2922,7 @@ public class AntiPatternEngine
 
         if (fieldsWithTypes.Count == 0)
         {
-            throw new ToolTargetIneligibleException($"Class '{className}' has no non-static fields or get-accessor properties to compare, so Equals and GetHashCode cannot be generated. Next: add the fields to compare, or target a different class.");
+            throw new TargetIneligibleException($"Class '{className}' has no non-static fields or get-accessor properties to compare, so Equals and GetHashCode cannot be generated. Next: add the fields to compare, or target a different class.");
         }
 
         var fieldNames = fieldsWithTypes.Select(f => f.Name).ToList();

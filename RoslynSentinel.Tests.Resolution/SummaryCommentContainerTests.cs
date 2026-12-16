@@ -104,7 +104,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TwoClasses);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.AddSummaryCommentAsync("Test.cs", "M", "New summary.", containingTypeName: "C"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Declaration));
@@ -116,7 +116,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TwoClasses);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.RemoveSummaryCommentAsync("Test.cs", "M", containingTypeName: "C"));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Declaration));
@@ -176,7 +176,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TypeAndConstructor);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _engine.AddSummaryCommentAsync("Test.cs", "Foo", "Foo summary."));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -189,7 +189,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(TypeAndConstructorBothDocumented);
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(async () =>
             await _engine.RemoveSummaryCommentAsync("Test.cs", "Foo"));
 
         Assert.That(ex!.Candidates, Is.Not.Null);
@@ -225,7 +225,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(ConstructorlessType);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.AddSummaryCommentAsync("Test.cs", "Plain", "The Plain.", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));
@@ -236,7 +236,7 @@ public sealed class SummaryCommentContainerTests
     {
         SetSource(ConstructorlessType);
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.RemoveSummaryCommentAsync("Test.cs", "Plain", preferredTarget: PreferredTarget.constructor));
 
         Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Constructor));

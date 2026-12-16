@@ -328,7 +328,7 @@ public class Caller
         SetFiles(("Svc.cs", SvcSource), ("Caller.cs", SimpleCaller));
         var realLine = LineOf(SimpleCaller, "new Svc(1)");
 
-        var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(async () =>
         {
             await CascadeAsync("Svc", new() { [$"Caller.cs:{realLine + 40}"] = "cfg", ["*"] = "cfg" });
         });

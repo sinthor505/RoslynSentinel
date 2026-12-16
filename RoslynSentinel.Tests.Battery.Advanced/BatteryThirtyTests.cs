@@ -341,7 +341,7 @@ public class Counter {
     {
         // File not in workspace must surface as a typed NotFound, not a result string.
         SetSource("public class Dummy {}", "Dummy.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("NonExistentFile.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("NonExistentFile.cs"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -356,7 +356,7 @@ public class Simple {
     public int Value { get; set; }
 }";
         SetSource(code, "Simple.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Simple.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Simple.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -424,7 +424,7 @@ public class Auto {
     public int    Count { get; set; }
 }";
         SetSource(code, "Auto.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Auto.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Auto.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -440,7 +440,7 @@ public class Immutable {
     public Immutable(string id) { _id = id; }
 }";
         SetSource(code, "Immutable.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Immutable.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Immutable.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -455,7 +455,7 @@ public class Registry {
     public static string Instance { get => _instance; set => _instance = value; }
 }";
         SetSource(code, "Registry.cs");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Registry.cs"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Registry.cs"));
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 

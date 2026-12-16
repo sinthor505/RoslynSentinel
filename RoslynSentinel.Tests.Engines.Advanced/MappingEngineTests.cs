@@ -189,7 +189,7 @@ public class TargetModel
 }", "NoOp.cs");
 
         // Lines 5-5 contain "return a + b;" -> no assignment expressions
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("NoOp.cs", 5, 5));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -206,7 +206,7 @@ public class TargetModel
     }
 }", "NoOp.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("NoOp.cs", "return a + b", null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -223,7 +223,7 @@ public class TargetModel
     }
 }", "SyncerMiss.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("SyncerMiss.cs", "no such text anywhere", null, null));
 
         Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -234,7 +234,7 @@ public class TargetModel
     public async Task GenerateMapping_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateMappingAsync("Missing.cs", "SourceDto", "DestEntity"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.GenerateMappingAsync("Missing.cs", "SourceDto", "DestEntity"));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -242,7 +242,7 @@ public class TargetModel
     public async Task InvertAssignments_MissingFile_ThrowsNotFound()
     {
         SetSource("public class C { }");
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.InvertAssignmentsAsync("Missing.cs", 5, 6));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.InvertAssignmentsAsync("Missing.cs", 5, 6));
         Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
@@ -255,7 +255,7 @@ namespace B { public class Dto { public string Name { get; set; } } }
 public class Target { public string Name { get; set; } }
 ", "Models.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => _engine.GenerateMappingAsync("Models.cs", "Dto", "Target"));
+        var ex = await Assert.ThrowsAsync<AmbiguousTargetException>(() => _engine.GenerateMappingAsync("Models.cs", "Dto", "Target"));
 
         Assert.That(ex!.Message, Does.Contain("A.Dto").And.Contain("B.Dto"),
             "the ambiguity message must list both candidate display strings");
@@ -287,7 +287,7 @@ public class Target { public string Name { get; set; } }
     }
 }", "NoOp.cs");
 
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("NoOp.cs", "return a + b", null, null));
 
         Assert.That(ex!.Message, Does.Contain("no assignment expression is there"));

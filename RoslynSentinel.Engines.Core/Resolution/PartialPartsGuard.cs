@@ -10,7 +10,7 @@ namespace RoslynSentinel.Engines.Core.Resolution;
 public static class PartialPartsGuard
 {
     /// <summary>
-    /// Returns the match's node when all its parts share one file (or there is no match); throws ToolAmbiguousMatchException,
+    /// Returns the match's node when all its parts share one file (or there is no match); throws AmbiguousTargetException,
     /// one row per part, when the parts are in two or more files.
     /// </summary>
     public static T? RequireOneFile<T>(PartialMatch<T>? match, string kind, string name) where T : SyntaxNode
@@ -24,7 +24,7 @@ public static class PartialPartsGuard
         return match.Node;
     }
 
-    /// <summary>Throws ToolAmbiguousMatchException, one row per node, when <paramref name="parts"/> are in two or more files.</summary>
+    /// <summary>Throws AmbiguousTargetException, one row per node, when <paramref name="parts"/> are in two or more files.</summary>
     public static void RequireOneFile<T>(System.Collections.Generic.IReadOnlyList<T> parts, string kind, string name) where T : SyntaxNode
     {
         var files = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
@@ -46,6 +46,6 @@ public static class PartialPartsGuard
         }
 
         var candidates = SyntaxTargetResolver.BuildDeclarationRows(declarations, System.Linq.Enumerable.Range(0, System.Math.Min(10, declarations.Count)).ToList());
-        throw new ToolAmbiguousMatchException($"{kind} '{name}' is a partial type declared in {files.Count} files ({parts.Count} parts).", candidates);
+        throw new AmbiguousTargetException($"{kind} '{name}' is a partial type declared in {files.Count} files ({parts.Count} parts).", candidates);
     }
 }

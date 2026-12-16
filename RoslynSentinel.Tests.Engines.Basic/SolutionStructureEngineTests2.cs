@@ -31,14 +31,14 @@ public class SolutionStructureEngineTests2
     [Test]
     public async Task FixMismatchedNamespaces_UnknownFile_ThrowsFileNotFound()
     {
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.FixMismatchedNamespacesAsync("NoSuchFile.cs"));
     }
 
     [Test]
     public async Task FindStructuralSmells_UnknownFile_Throws_ToolNotFound()
     {
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FindStructuralSmellsAsync(filePath: "NoSuchFile.cs"));
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _engine.FindStructuralSmellsAsync(filePath: "NoSuchFile.cs"));
     }
 
     [Test]

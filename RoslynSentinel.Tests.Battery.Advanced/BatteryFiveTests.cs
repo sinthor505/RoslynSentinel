@@ -106,7 +106,7 @@ public class Converter
     {
         SetSource("public class C { }", "Test.cs");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
+        await Assert.ThrowsAsync<NotFoundException>(async () =>
             await _engine.FindUnsafeTypeCastsAsync("NonExistent.cs"));
     }
 
@@ -378,7 +378,7 @@ public class MetricsService
     {
         SetSource(@"public class C { public void Existing() { } }");
 
-        await Assert.ThrowsAsync<ToolNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             async () => await _engine.AddTryCatchToMethodAsync("Test.cs", "NonExistentMethod"));
     }
 

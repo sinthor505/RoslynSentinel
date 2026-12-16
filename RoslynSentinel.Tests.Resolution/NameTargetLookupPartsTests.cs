@@ -63,7 +63,7 @@ public sealed class NameTargetLookupPartsTests
             ("A.cs", "namespace A { class C { } }"),
             ("B.cs", "namespace B { class C { } }"));
 
-        var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingleWithParts(classes, "Type", "C"));
+        var ex = Assert.Throws<AmbiguousTargetException>(() => NameTargetLookup.RequireSingleWithParts(classes, "Type", "C"));
 
         Assert.That(ex!.Candidates, Has.Count.EqualTo(2));
     }

@@ -65,8 +65,8 @@ public sealed class PreviewInstanceMoveOverloadRefusalTests
         var engine = CreateEngine(workspace);
         var path = workspace.PathOf("ContosoOrders.Core/PreviewMoveClassA.cs");
 
-        var previewRefusal = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => engine.PreviewInstanceMoveCallSitesAsync(path, "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB"));
-        var moveRefusal = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => engine.MoveMemberAsync(path, "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB"));
+        var previewRefusal = await Assert.ThrowsAsync<AmbiguousTargetException>(() => engine.PreviewInstanceMoveCallSitesAsync(path, "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB"));
+        var moveRefusal = await Assert.ThrowsAsync<AmbiguousTargetException>(() => engine.MoveMemberAsync(path, "PreviewMoveClassA", ["Foo"], "PreviewMoveClassB"));
 
         Assert.That(previewRefusal!.Message, Is.EqualTo(moveRefusal!.Message), "The dry run must refuse with the same message as the real move.");
         Assert.That(previewRefusal.Message, Does.Contain("Foo(int)"));

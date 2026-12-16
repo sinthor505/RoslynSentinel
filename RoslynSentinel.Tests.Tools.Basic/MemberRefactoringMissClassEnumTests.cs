@@ -306,7 +306,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMoveEngine(workspace).PreviewInstanceMoveCallSitesAsync(workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMoveEngine(workspace).PreviewInstanceMoveCallSitesAsync(workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target"));
         AssertCandidate(ex!.Message, "OrderPricingCalculator", "className");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("OrderPricingCalculater"));
@@ -318,7 +318,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     public async Task PreviewInstanceMoveCallSites_NoSimilarClass_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateMoveEngine(workspace).PreviewInstanceMoveCallSitesAsync(workspace.PathOf(FileName), AlienName, ["Total"], "Target"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateMoveEngine(workspace).PreviewInstanceMoveCallSitesAsync(workspace.PathOf(FileName), AlienName, ["Total"], "Target"));
         AssertNoCandidate(ex!.Message, ex.Facts, workspace.PathOf(FileName));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
     }
@@ -331,7 +331,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateModifierEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped"));
         AssertCandidate(ex!.Message, "Shipped", "memberName");
         Assert.That(ex.Message, Does.Contain("Declared in enum 'OrderStatus': Pending, Shipped, Delivered."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
@@ -345,7 +345,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     public async Task RemoveEnumMember_NoSimilarMember_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateModifierEngine(workspace).RemoveEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName));
         AssertNoCandidate(ex!.Message, null, workspace.PathOf(FileName));
         Assert.That(ex.Message, Does.Contain($"'{AlienName}' is not among them, so it does not exist in enum 'OrderStatus'."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
@@ -357,7 +357,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped", "Dispatched"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateModifierEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", "Shiped", "Dispatched"));
         AssertCandidate(ex!.Message, "Shipped", "memberName");
         Assert.That(ex.Message, Does.Contain("Declared in enum 'OrderStatus': Pending, Shipped, Delivered."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
@@ -370,7 +370,7 @@ public sealed class MemberRefactoringMissClassEnumTests
     public async Task ReplaceEnumMember_NoSimilarMember_ThrowsNotFoundWithTheNoCandidateFact()
     {
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
-        var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => CreateModifierEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName, "Dispatched"));
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => CreateModifierEngine(workspace).ReplaceEnumMemberAsync(workspace.PathOf(FileName), "OrderStatus", AlienName, "Dispatched"));
         AssertNoCandidate(ex!.Message, null, workspace.PathOf(FileName));
         Assert.That(ex.Message, Does.Contain($"'{AlienName}' is not among them, so it does not exist in enum 'OrderStatus'."));
         Assert.That(ex.MissingTargetKind, Is.EqualTo("enum member"));
