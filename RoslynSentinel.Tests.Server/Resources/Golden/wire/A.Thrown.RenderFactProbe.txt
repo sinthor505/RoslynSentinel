@@ -1,2 +1,2 @@
 isError=true
-{"isError":true,"errorData":{"errorCode":"InvalidArgument","message":"RenderFactProbe failed: the method has no block body"},"hints":[{"kind":"NextCall","text":"to see the method as declared.","tool":"GetMethodSource","arguments":{"filePath":"Order.cs","methodName":"Total"}}],"workspaceVersion":1}
+{"isError":true,"errorData":{"errorCode":"InvalidArgument","message":"the method has no block body"},"hints":[{"kind":"NextCall","text":"to see the method as declared.","tool":"GetMethodSource","arguments":{"filePath":"Order.cs","methodName":"Total"}}],"workspaceVersion":1}

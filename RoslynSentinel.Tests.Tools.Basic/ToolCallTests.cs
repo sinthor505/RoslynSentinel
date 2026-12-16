@@ -82,15 +82,23 @@ public class ToolCallTests
 
     private sealed record HintedPayload(IReadOnlyList<ResponseHint>? ResponseHints) : RoslynSentinel.Common.EngineHints.IHasResponseHints;
 
+    private sealed record LogEntry(Microsoft.Extensions.Logging.LogLevel Level, Exception? Thrown, IReadOnlyDictionary<string, object?> State);
+
     private sealed class RecordingLogger : Microsoft.Extensions.Logging.ILogger
     {
         public List<Microsoft.Extensions.Logging.LogLevel> Levels { get; } = [];
+
+        public List<LogEntry> Entries { get; } = [];
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
 
-        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Levels.Add(logLevel);
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) {
+            Levels.Add(logLevel);
+            var pairs = state as IReadOnlyList<KeyValuePair<string, object?>> ?? Array.Empty<KeyValuePair<string, object?>>();
+            Entries.Add(new LogEntry(logLevel, exception, pairs.ToDictionary(p => p.Key, p => p.Value)));
+        }
     }
 
     [Test]
@@ -154,5 +162,63 @@ public class ToolCallTests
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.Hints, Is.SameAs(hints));
+    }
+
+    private static async Task InvokeEntryPointAsync(string entryPoint, Microsoft.Extensions.Logging.ILogger logger, Exception toThrow)
+    {
+        switch (entryPoint)
+        {
+            case "RunAsync":
+                await ToolCall.RunAsync<string>("test_tool", logger, () => throw toThrow);
+                break;
+            case "Run":
+                ToolCall.Run<string>("test_tool", logger, () => throw toThrow);
+                break;
+            case "RunPagedAsync":
+                await ToolCall.RunPagedAsync<string>("test_tool", logger, () => throw toThrow);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(entryPoint), entryPoint, null);
+        }
+    }
+
+    [Test]
+    [TestCase("RunAsync")]
+    [TestCase("Run")]
+    [TestCase("RunPagedAsync")]
+    [Description("An expected SentinelException-family failure is logged once at Information with the exception, the tool name and the throwing assembly as Source")]
+    public async Task FamilyError_LogsBelowErrorWithItsSource(string entryPoint)
+    {
+        var logger = new RecordingLogger();
+        var thrown = new NotFoundException("no such target");
+
+        await InvokeEntryPointAsync(entryPoint, logger, thrown);
+
+        Assert.That(logger.Entries, Has.Count.EqualTo(1));
+        var logged = logger.Entries[0];
+        Assert.That(logged.Level, Is.EqualTo(Microsoft.Extensions.Logging.LogLevel.Information));
+        Assert.That(logged.Thrown, Is.SameAs(thrown));
+        Assert.That(logged.State["Tool"], Is.EqualTo("test_tool"));
+        Assert.That(logged.State["Source"], Is.EqualTo(typeof(ToolCallTests).Assembly.GetName().Name));
+    }
+
+    [Test]
+    [TestCase("RunAsync")]
+    [TestCase("Run")]
+    [TestCase("RunPagedAsync")]
+    [Description("An unexpected exception is logged once at Error with the exception, the tool name and the throwing assembly as Source")]
+    public async Task UnexpectedException_LogsAtError(string entryPoint)
+    {
+        var logger = new RecordingLogger();
+        var thrown = new InvalidOperationException("unexpected");
+
+        await InvokeEntryPointAsync(entryPoint, logger, thrown);
+
+        Assert.That(logger.Entries, Has.Count.EqualTo(1));
+        var logged = logger.Entries[0];
+        Assert.That(logged.Level, Is.EqualTo(Microsoft.Extensions.Logging.LogLevel.Error));
+        Assert.That(logged.Thrown, Is.SameAs(thrown));
+        Assert.That(logged.State["Tool"], Is.EqualTo("test_tool"));
+        Assert.That(logged.State["Source"], Is.EqualTo(typeof(ToolCallTests).Assembly.GetName().Name));
     }
 }

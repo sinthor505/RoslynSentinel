@@ -183,6 +183,22 @@ public class ResultStatusTests
     }
 
     [Test]
+    [Category("MessageTextSubject")] // the unprefixed family message and the plain exception's label are the behaviour under test
+    public void ToResultError_FamilyError_KeepsTheMessageUnprefixed()
+    {
+        var family = new NotFoundException("Project 'X' was not found");
+        ResultError familyError = ToolErrorMapper.ToResultError(family, null!, "GetPublicApiSurface");
+
+        Assert.That(familyError.ErrorCode, Is.EqualTo(family.ErrorCode));
+        Assert.That(familyError.Message, Is.EqualTo(family.Message));
+
+        ResultError plain = ToolErrorMapper.ToResultError(new InvalidOperationException("boom"), null!, "GetPublicApiSurface");
+
+        Assert.That(plain.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(plain.Message, Does.StartWith("GetPublicApiSurface failed unexpectedly ("));
+    }
+
+    [Test]
     public void ToResultError_AmbiguousWithCandidates_CarriesCandidatesAsStructuredDetail()
     {
         var candidates = new[]
@@ -191,10 +207,11 @@ public class ResultStatusTests
             new AmbiguousCandidate("B.cs", 7, "Method", "void Run()", "B", "public void Run()", "// b", true),
         };
 
-        ResultError error = ToolErrorMapper.ToResultError(new AmbiguousTargetException("two matches", candidates), null!, "Op");
+        var ambiguous = new AmbiguousTargetException("two matches", candidates);
+        ResultError error = ToolErrorMapper.ToResultError(ambiguous, null!, "Op");
 
         Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
-        Assert.That(error.Message, Is.EqualTo("Op failed: two matches"));
+        Assert.That(error.Message, Is.EqualTo(ambiguous.Message));
         Assert.That(error.Detail, Is.Null, "Detail must not repeat the text Message already carries.");
         Assert.That(error.StructuredDetail, Is.Not.Null);
         Assert.That(error.StructuredDetail!, Has.Count.EqualTo(2));

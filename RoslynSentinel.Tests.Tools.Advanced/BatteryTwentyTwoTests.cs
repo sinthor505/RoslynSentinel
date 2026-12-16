@@ -379,7 +379,7 @@ public class BatteryTwentyTwoTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
         // Facts and options of ProjectNotFoundDetail (Step 5e): the miss, the loaded count, the no-similar-name fact and the project list.
-        Assert.That(result.ErrorData!.Message, Does.StartWith("GetPublicApiSurface failed: Project 'NoSuchProject' was not found among the "));
+        Assert.That(result.ErrorData!.Message, Does.StartWith("Project 'NoSuchProject' was not found among the "));
         Assert.That(result.ErrorData!.Message, Does.Contain("loaded project(s)"));
         ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "NoSuchProject");
         Assert.That(result.ErrorData!.Message, Does.Contain("has a similar name"));

@@ -11,7 +11,7 @@ public static class ToolCall
     /// <summary>
     /// Runs <paramref name="call"/> and returns its value as a success result. A
     /// <see cref="RoslynSentinel.Common.ErrorVocabulary.ResultErrorException"/> carries a finished error and is
-    /// returned as-is without logging. Any other exception (cancellation is rethrown) is logged and returned as a
+    /// returned as-is without logging. Any other exception (cancellation is rethrown) is logged by <see cref="LogFailure"/> and returned as a
     /// failure mapped by <see cref="ToolErrorMapper"/>. A payload that is a result envelope fails as an exception.
     /// </summary>
     public static async Task<SentinelCallToolResult<T>> RunAsync<T>(string toolName, ILogger logger, Func<Task<T>> call)
@@ -30,7 +30,7 @@ public static class ToolCall
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "{Tool} failed", toolName);
+            LogFailure(logger, toolName, ex);
             return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
         }
     }
@@ -54,7 +54,7 @@ public static class ToolCall
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "{Tool} failed", toolName);
+            LogFailure(logger, toolName, ex);
             return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
         }
     }
@@ -79,7 +79,7 @@ public static class ToolCall
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "{Tool} failed", toolName);
+            LogFailure(logger, toolName, ex);
             return SentinelCallToolResult<T>.Fail(ToolErrorMapper.ToResultError(ex, ErrorLabel(toolName)));
         }
     }
@@ -111,4 +111,14 @@ public static class ToolCall
         RoslynSentinel.Common.CallContext.ToolCallContext.Current?.ToolName == "Search" && !toolName.StartsWith("Search", StringComparison.Ordinal)
             ? "Search"
             : toolName;
+
+    /// <summary>
+    /// Logs an exception that escaped a tool body. An expected failure of the <see cref="RoslynSentinel.Common.ErrorVocabulary.SentinelException"/>
+    /// family is logged at Information; anything else at Error. Both carry the exception and the throwing assembly name.
+    /// </summary>
+    public static void LogFailure(ILogger logger, string toolName, Exception exception)
+    {
+        var level = exception is RoslynSentinel.Common.ErrorVocabulary.SentinelException ? LogLevel.Information : LogLevel.Error;
+        logger.Log(level, exception, "{Tool} failed in {Source}", toolName, exception.Source);
+    }
 }

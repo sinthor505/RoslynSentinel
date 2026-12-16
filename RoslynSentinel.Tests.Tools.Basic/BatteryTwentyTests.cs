@@ -1288,7 +1288,7 @@ public class Order
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.CreateProjectTool(reason: "test message", "NewTestProject");
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("CreateProject failed: Solution path not found: no solution file path is known"));
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("Solution path not found: no solution file path is known"));
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 

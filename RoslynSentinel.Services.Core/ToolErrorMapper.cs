@@ -23,16 +23,16 @@ public static class ToolErrorMapper
     /// Unused by the classification itself (callers now throw <see cref="SolutionNotLoadedException"/>
     /// directly instead of returning null from a chokepoint property); kept for call-site compatibility.
     /// </param>
-    /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
+    /// <param name="context">Short label for a message that is not a family error: prefixed to cancelled, timed-out and unexpected-exception messages; a family error keeps its own message</param>
     // The ISolutionProvider parameter is kept for call-site compatibility.
     public static ResultError ToResultError(Exception ex, ISolutionProvider workspaceManager, string context)
         => ToResultError(ex, context);
 
     /// <summary>
-    /// Maps a caught exception to a <see cref="ResultError"/>, prefixing the message with <paramref name="context"/>.
+    /// Maps a caught exception to a <see cref="ResultError"/>. The context label prefixes only cancelled, timed-out and unexpected-exception messages; a family error keeps its own message.
     /// </summary>
     /// <param name="ex">The caught exception.</param>
-    /// <param name="context">Short label prefixed to the message.</param>
+    /// <param name="context">Short label for a message that is not a family error: prefixed to cancelled, timed-out and unexpected-exception messages; a family error keeps its own message</param>
     public static ResultError ToResultError(Exception ex, string context)
     {
         // No sentence is rendered here: the facts travel on ResultError.Facts and the server's render points append it.

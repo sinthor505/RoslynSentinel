@@ -79,11 +79,20 @@ public static class CallToolFailureHandler
         // use that, and an internal JSON parse failure is a real fault). A JsonException thrown inside a tool
         // body also lands here; accepted as rare.
         // Idle restart resets on-demand toolsets while the client still lists their tools (2026-11-10); explain instead of "failed unexpectedly".
-                var error = ex is JsonException
-            ? new ResultError(FailureCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.")
-            : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
-                ? UnknownToolError(toolName, message, services)
-                : ToolErrorMapper.ToResultError(ex, null!, name);
+                ResultError error;
+        if (ex is JsonException)
+        {
+            error = new ResultError(FailureCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.");
+        }
+        else if (ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal))
+        {
+            error = UnknownToolError(toolName, message, services);
+        }
+        else
+        {
+            LogFailure(ex, name, services);
+            error = ToolErrorMapper.ToResultError(ex, null!, name);
+        }
         var hints = RenderFacts(error, name, services);
         FactRenderDispatcher.RecordGuidance(hints);
         LogTrace(error, name, services);
@@ -121,6 +130,27 @@ public static class CallToolFailureHandler
         catch (Exception logFailure)
         {
             Debug.WriteLine($"Trace logging failed in CallTool filter: {logFailure}");
+        }
+    }
+
+    // An escaped exception is logged through ToolCall.LogFailure; a ResultErrorException is a finished error and is not logged. A logging failure never replaces the error.
+    private static void LogFailure(Exception ex, string toolName, IServiceProvider? services)
+    {
+        if (ex is ResultErrorException)
+        {
+            return;
+        }
+
+        try
+        {
+            if (services?.GetService<ILoggerFactory>() is { } loggers)
+            {
+                RoslynSentinel.Tools.Core.ToolCall.LogFailure(loggers.CreateLogger(typeof(CallToolFailureHandler).FullName!), toolName, ex);
+            }
+        }
+        catch (Exception logFailure)
+        {
+            Debug.WriteLine($"Failure logging failed in CallTool filter: {logFailure}");
         }
     }
 

@@ -540,7 +540,8 @@ public class ScanService
         catch (NotFoundException ex) when (!persistBaseline)
         {
             // The engine's message already states the project miss with ranked candidates (ProjectNotFoundDetail); keep it.
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, $"GetPublicApiSurface failed: {ex.Message}"));
+            // TODO: Step 8 of plan_exception_taxonomy deletes this translating catch (the original NotFoundException passes through)
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, ex.Message));
         }
     }
 } // v2 -> async domain extracted from concurrency; blocking_calls_in and unawaited_dispose relocated

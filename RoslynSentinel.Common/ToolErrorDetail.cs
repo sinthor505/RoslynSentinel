@@ -31,7 +31,7 @@ public static class ToolErrorDetail
     /// The mapper in the Services layer adds hints on top of this kernel.
     /// </summary>
     /// <param name="ex">The caught exception.</param>
-    /// <param name="context">Short label prefixed to the message (e.g. "ApplyDiff diff apply for 'Foo.cs'").</param>
+    /// <param name="context">Short label for a message that is not a family error: prefixed to cancelled, timed-out and unexpected-exception messages; a family error keeps its own message</param>
     public static ResultError ToResultError(Exception ex, string context)
     {
         // A finished error carried by ResultErrorException goes to the wire unchanged: no prefix, no detail rebuild.
@@ -67,7 +67,7 @@ public static class ToolErrorDetail
     {
         if (ex is SentinelException toolEx)
         {
-            return (toolEx.ErrorCode, $"{context} failed: {toolEx.Message}");
+            return (toolEx.ErrorCode, toolEx.Message);
         }
 
         // Text of any other exception is not written for callers: only its sanitised first line goes out.

@@ -128,7 +128,7 @@ public sealed class SymbolNavigationMissTests
     public async Task FindReferencesImplementations_FilePinnedMisspeltName_OffersTheNearNameOnceAsync()
     {
         var message = await RunMissAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations, filePath: w.PathOf(FileName)));
-        Assert.That(message, Does.StartWith("FindReferences failed: FindImplementations: "), "The tool's error context precedes the engine text.");
+        Assert.That(message, Does.StartWith("FindImplementations: "), "The engine text is unprefixed: the family error keeps its own message.");
         Assert.That(message, Does.Contain("Did you mean 'IPriced'? Retry with symbolName: 'IPriced'."));
         Assert.That(message, Does.Contain("not a zero-implementations result"));
         Assert.That(message.Split("Did you mean 'IPriced'?").Length - 1, Is.EqualTo(1), "The pinned-file candidates are given once, not repeated by the solution-wide text.");
@@ -141,7 +141,7 @@ public sealed class SymbolNavigationMissTests
     public async Task FindReferencesImplementations_FilePinnedNoSimilarName_StatesTheNoCandidateFactAsync()
     {
         var (message, facts, filePath) = await RunMissWithFactsAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", AlienName, FindReferencesKind.implementations, filePath: w.PathOf(FileName)));
-        Assert.That(message, Does.StartWith("FindReferences failed: FindImplementations: "), "The tool's error context precedes the engine text.");
+        Assert.That(message, Does.StartWith("FindImplementations: "), "The engine text is unprefixed: the family error keeps its own message.");
         DeclarationNotFoundAssert.HasHint(facts, DeclarationNotFoundHintKey.NoSimilarName, filePath);
         Assert.That(message, Does.Not.Contain("Did you mean"));
         AssertFactsAndOptionsOnly(message);
@@ -152,7 +152,7 @@ public sealed class SymbolNavigationMissTests
     public async Task FindReferencesImplementations_SolutionWideMisspeltName_RanksTheNearSymbolWithAPrefilledCallAsync()
     {
         var message = await RunMissAsync(w => RelationshipTools(w).FindReferencesTool(reason: "test message", "IPricd", FindReferencesKind.implementations));
-        Assert.That(message, Does.StartWith("FindReferences failed: FindImplementations: symbolName 'IPricd' could not be resolved anywhere in the solution."));
+        Assert.That(message, Does.StartWith("FindImplementations: symbolName 'IPricd' could not be resolved anywhere in the solution."));
         Assert.That(message, Does.Contain("not a zero-implementations result"));
         Assert.That(message, Does.Contain("IPriced (type)"));
         Assert.That(message, Does.Contain("FindReferences("));

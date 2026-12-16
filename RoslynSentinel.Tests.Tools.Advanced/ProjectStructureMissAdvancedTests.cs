@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests.Tools.Advanced;
 // file text is compared before and after). The in-memory workspace names its only project "InMemoryProject".
 // Producers covered: FindUnusedReferencesAsync (RunScanDetector unused_references), DetectLayerViolationsAsync (RunScanDetector layer_violations),
 // SolutionStructureEngine.GetPublicApiSurfaceAsync (GetPublicApiSurface persistBaseline: true), DiscoveryEngine.GetPublicApiSurfaceAsync
-// (GetPublicApiSurface persistBaseline: false, the tool prefixes "GetPublicApiSurface failed: ").
+// (GetPublicApiSurface persistBaseline: false; the family error's own message is returned unprefixed).
 // The Tools.Basic project hosts are covered in Tests.Tools.Basic (ProjectStructureMissTests, DiscoveryMissTests).
 [TestFixture]
 [Parallelizable(ParallelScope.All)]
@@ -106,18 +106,18 @@ public sealed class ProjectStructureMissAdvancedTests
     // ---- GetPublicApiSurface persistBaseline: false: DiscoveryEngine.GetPublicApiSurfaceAsync ----
 
     [Test]
-    public async Task GetPublicApiSurface_MisspeltProject_OffersTheNearProjectAndKeepsTheToolPrefixAsync()
+    public async Task GetPublicApiSurface_MisspeltProject_OffersTheNearProjectAndKeepsTheMessageUnprefixedAsync()
     {
         var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "InMemoryProjct"));
-        Assert.That(message, Does.StartWith("GetPublicApiSurface failed: Project 'InMemoryProjct' was not found among the "));
+        Assert.That(message, Does.StartWith("Project 'InMemoryProjct' was not found among the "));
         AssertCandidate(message);
     }
 
     [Test]
-    public async Task GetPublicApiSurface_NoSimilarProject_StatesTheNoCandidateFactAndKeepsTheToolPrefixAsync()
+    public async Task GetPublicApiSurface_NoSimilarProject_StatesTheNoCandidateFactAndKeepsTheMessageUnprefixedAsync()
     {
         var message = await RunMissAsync(t => t.GetPublicApiSurfaceTool(reason: "test message", projectName: "Zzz.Missing"));
-        Assert.That(message, Does.StartWith("GetPublicApiSurface failed: Project 'Zzz.Missing' was not found among the "));
+        Assert.That(message, Does.StartWith("Project 'Zzz.Missing' was not found among the "));
         AssertNoCandidate(message, "Zzz.Missing");
     }
 }
