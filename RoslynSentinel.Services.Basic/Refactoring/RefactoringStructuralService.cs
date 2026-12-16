@@ -1554,11 +1554,7 @@ public class RefactoringStructuralService
             // byte-for-byte unchanged, so there is no new text to show beyond the summary.
             return writeTarget.WithFinding(AppliedChangeSummary.From(apply, [filePathResolved, newPath], $"Renamed '{Path.GetFileName(filePathResolved)}' to '{Path.GetFileName(newPath)}'.", validated: true));
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "SyncTypeAndFilename unexpected exception for '{FilePathWrapper}'", filePathResolved);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"SyncTypeAndFilename for '{filePathResolved}'"));

@@ -223,20 +223,16 @@ public class SymbolNavigationService
             }
             throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled aspect '{aspect}'."));
         }
-        catch (ResultErrorException)
+        catch (NotFoundException ex) when (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius)
         {
-            throw;
+            // The engine throws a snippet miss; the mapped text gets the same prefilled option as the info branch.
+            var mapped = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol");
+            // with: the structured detail, facts and trace of the mapped error stay.
+            throw new ResultErrorException(mapped with { Message = mapped.Message + " " + outlineOption });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "InspectSymbol ({Aspect}) failed in '{FilePathWrapper}'", aspect, filePathResolved);
-            if (ex is NotFoundException && (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius))
-            {
-                // The engine throws a snippet miss; the mapped text gets the same prefilled option as the info branch.
-                var mapped = ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol");
-                // with: the structured detail, facts and trace of the mapped error stay.
-                throw new ResultErrorException(mapped with { Message = mapped.Message + " " + outlineOption });
-            }
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "InspectSymbol"));
         }
     }

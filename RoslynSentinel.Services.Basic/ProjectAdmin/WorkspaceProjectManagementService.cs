@@ -110,11 +110,7 @@ public class WorkspaceProjectManagementService
                 var files = project.Documents.Select(d => d.FilePath ?? d.Name).Where(p => !p.Contains($"{sep}obj{sep}", StringComparison.OrdinalIgnoreCase) && !p.Contains($"{sep}bin{sep}", StringComparison.OrdinalIgnoreCase)).ToList();
                 return files;
             }
-            catch (ResultErrorException)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not SentinelException)
             {
                 _logger.LogError(ex, "List files unexpected exception for project '{ProjectName}'", projectName);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"List files for project '{projectName}'"));
@@ -211,7 +207,6 @@ public class WorkspaceProjectManagementService
             throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported."));
         }
 
-        try
         {
             var files = new List<SolutionFileInfo>();
             foreach (var pattern in new[] { "*.sln", "*.slnx" })
@@ -229,19 +224,6 @@ public class WorkspaceProjectManagementService
 
             files.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
             return files;
-        }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "ListWorkspaceSolutions failed for '{WorkspacePath}'", workspacePath);
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"ListWorkspaceSolutions failed unexpectedly ({ex.GetType().Name}) while scanning '{workspacePath}'. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 
