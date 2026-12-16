@@ -120,7 +120,9 @@ public class CallToolFailureFilterTests
         Assert.That(body["isError"]!.GetValue<bool>(), Is.True);
         var errorData = body["errorData"]!.AsObject();
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.NotFound));
-        Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("FailureProbe").And.Contain("snippet not found"));
+        var message = errorData["message"]!.GetValue<string>();
+        Assert.That(message, Does.Contain("snippet not found"));
+        Assert.That(message, Does.Not.Contain("FailureProbe failed"));
         var structuredDetail = errorData["structuredDetail"]!.AsArray();
         Assert.That(structuredDetail, Has.Count.EqualTo(1));
         Assert.That(structuredDetail[0]!["outcome"]!.GetValue<string>(), Is.EqualTo("NoMatch"));
