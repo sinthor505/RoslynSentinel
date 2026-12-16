@@ -257,9 +257,11 @@ public class AdminToolsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
+        // The mapper appends the not-found fallback fact after the tool's own facts.
+        Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(2));
         Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.BuildTest.TestInstanceHint>());
         Assert.That(((RoslynSentinel.Engines.BuildTest.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.TestInstanceHintKey.InstanceNotTracked));
+        Assert.That(result.ErrorData!.Facts[1], Is.InstanceOf<RoslynSentinel.Common.NotFound.TargetNotFoundHint>());
     }
 
     [Test]
