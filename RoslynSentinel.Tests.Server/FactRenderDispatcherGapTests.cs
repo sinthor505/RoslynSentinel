@@ -122,6 +122,8 @@ public class FactRenderDispatcherGapTests
     }
 
     [Test]
+    // The reason text is the behaviour under test: the pending reason is passed through verbatim.
+    [Category("MessageTextSubject")]
     public void PendingMarker_RecordsReason()
     {
         var recorder = new HintGapRecorder();
@@ -170,6 +172,8 @@ public class FactRenderDispatcherGapTests
     }
 
     [Test]
+    // The reason text is the behaviour under test: the render-failure reason format is specified by the plan.
+    [Category("MessageTextSubject")]
     public void ExtraRenderThrows_RecordsRenderFailed()
     {
         var recorder = new HintGapRecorder();
