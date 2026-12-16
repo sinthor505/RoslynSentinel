@@ -194,22 +194,7 @@ public static class MemberRefactoringNotFound
     public static ToolNotFoundException Unresolved(string missingTargetKind, string name, string fact, string? filePath = null)
         => new(string.IsNullOrEmpty(filePath) ? fact : $"{fact} To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))}.", missingTargetKind, name);
 
-    // ---- Message factories: sites that build a BatchEditFailure or a result message instead of throwing ----
-
-    /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>). Obsolete: use <see cref="DeclarationDetail"/>, which gives the same text with its facts.</summary>
-    [Obsolete("Use DeclarationDetail")]
-    public static string DeclarationMessage(string kindLabel, string wanted, string paramName, IEnumerable<string> declaredNames, string filePath)
-        => DeclarationDetail(kindLabel, wanted, paramName, declaredNames, filePath).Message;
-
-    /// <summary>
-    /// The message of a <see cref="BatchEditFailure"/> for a target that did not resolve: the item index and name, then the declaration miss
-    /// with the retry parameter rendered as <c>batchEdits[i].paramName</c>. Obsolete: use <see cref="BatchDetail"/>, which gives the same text with its facts.
-    /// </summary>
-    [Obsolete("Use BatchDetail")]
-    public static string BatchMessage(int index, string wanted, string kindLabel, string paramName, IEnumerable<string> declaredNames, string filePath)
-        => BatchDetail(index, wanted, kindLabel, paramName, declaredNames, filePath).Message;
-
-    /// <summary>The typed-fact twin of <see cref="DeclarationMessage"/>: the text of a file-wide declaration miss with the facts it was built from.</summary>
+    /// <summary>The text of a file-wide declaration miss (see <see cref="Declaration"/>) with the facts it was built from.</summary>
     /// <param name="kindLabel">The kind of declaration looked up, for example "method".</param>
     /// <param name="wanted">The name the caller asked for.</param>
     /// <param name="paramName">The parameter a retry should set.</param>
@@ -225,7 +210,7 @@ public static class MemberRefactoringNotFound
         return new DeclarationNotFoundText($"{Capitalize(kindLabel)} '{wanted}' was not found in '{filePath}'. {text.Message}", text.Facts);
     }
 
-    /// <summary>The typed-fact twin of <see cref="BatchMessage"/>: the item index and name, then the declaration miss with its facts.</summary>
+    /// <summary>The item index and name, then the declaration miss with its facts, for a <see cref="BatchEditFailure"/> target that did not resolve.</summary>
     /// <param name="index">The batch item index.</param>
     /// <param name="wanted">The name the caller asked for.</param>
     /// <param name="kindLabel">The kind of declaration looked up, for example "declaration".</param>

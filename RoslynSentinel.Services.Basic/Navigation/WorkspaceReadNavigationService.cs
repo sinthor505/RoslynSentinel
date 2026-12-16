@@ -132,8 +132,7 @@ public class WorkspaceReadNavigationService
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile
     // call, says plainly when no loaded file has a similar name, and offers to report the file as
     // non-existent. Searching by file name turns most wrong-path retries into a one-shot redirect.
-    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
-    internal static ResultError BuildFileNotFoundError(Solution solution, string normalizedPath, Func<string, bool>? isCallable = null)
+    internal static ResultError BuildFileNotFoundError(Solution solution, string normalizedPath)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
@@ -407,7 +406,7 @@ public class WorkspaceReadNavigationService
             var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
             if (bare is null)
             {
-                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, CallableCheck));
+                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
             }
 
             filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
@@ -584,7 +583,7 @@ public class WorkspaceReadNavigationService
             var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
             if (bare is null)
             {
-                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, CallableCheck));
+                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
             }
 
             filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);

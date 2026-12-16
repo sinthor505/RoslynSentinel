@@ -691,10 +691,8 @@ public class WorkspaceFileEditService
         return EolUtilities.NormalizeEol(withoutBom, "\n");
     }
 
-    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
-    /// <summary>FileNotFound for ReadFile. <paramref name="isCallable"/> says whether a tool name can be called on this
-    /// server (null = every tool can); ListSolutionItems is named only when it can.</summary>
-    internal static ResultError BuildFileNotFoundError(Microsoft.CodeAnalysis.Solution solution, string normalizedPath, Func<string, bool>? isCallable = null)
+    /// <summary>FileNotFound for ReadFile: built from <see cref="FileNotFoundMessage.Compose"/>, carrying the facts it was built from.</summary>
+    internal static ResultError BuildFileNotFoundError(Microsoft.CodeAnalysis.Solution solution, string normalizedPath)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
@@ -837,7 +835,7 @@ public class WorkspaceFileEditService
                 var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
                 if (bare is null)
                 {
-                    throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath, _activeToolSurface is null ? null : _activeToolSurface.IsCallable));
+                    throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
                 }
 
                 filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);

@@ -305,3 +305,19 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
   `WorkingDirectoryLeakDetector` fails a fixture that leaks instead.
 - Bring back if: a test cannot redirect where a tool writes bare relative paths.
 - Last commit containing it: ac862f41
+
+### DeclarationNotFoundDetail
+- Removed: 2026-12-15
+- Was: `RoslynSentinel.Engines.Basic/DeclarationNotFoundDetail.cs`
+- Did: Built the free-text "declaration not found" detail (names the searched scope and nearby declarations, with tool-call hints inline).
+- Why removed: replaced by the typed `Engines.Core.NotFound.DeclarationNotFound` facts; no callers (plan_shared_text_builders_typed_facts Step 41).
+- Bring back if: a caller needs the hint text built inside the engine rather than rendered from facts.
+- Last commit containing it: the commit before the one that removed it (see git log for the file).
+
+### FileNotFoundMessage.Build / BuildCore (text builders)
+- Removed: 2026-12-15
+- Was: `RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs` (both `Build` overloads, `BuildCore`, and the private helpers `TryDiskBranch`, `OutsideSolutionText`, `NoMatchFactsAndOptions`, `Callable`, tuple-typed `DeclaringTypeSentence`)
+- Did: Built the complete not-found text for a path, including `ToolCallHint` tool-call sentences filtered by an `isCallable` predicate.
+- Why removed: replaced by `FileNotFoundMessage.Compose` (diagnosis text plus typed `FileNotFoundHint` facts) and the Rendering hint renderers; no callers (plan_shared_text_builders_typed_facts Step 41). The `isCallable` parameters of `DocumentLookupResult.Describe/GetDocumentOrThrow/ToResultError` went with them.
+- Bring back if: a layer without access to the Rendering hint renderers must emit tool-call hint text directly.
+- Last commit containing it: the commit before the one that removed it (see git log for the file).

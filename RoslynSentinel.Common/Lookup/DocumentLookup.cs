@@ -75,8 +75,7 @@ public sealed record DocumentLookupResult(
     /// Returns the document, or throws <see cref="ToolNotFoundException"/> /
     /// <see cref="ToolAmbiguousMatchException"/> carrying <see cref="Describe"/> as its message.
     /// </summary>
-    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
-    public Document GetDocumentOrThrow(Func<string, bool>? isCallable = null)
+    public Document GetDocumentOrThrow()
     {
         if (TryGetDocument(out var document))
         {
@@ -95,10 +94,9 @@ public sealed record DocumentLookupResult(
     /// <summary>
     /// Agent-facing explanation of a failed lookup: names the closest real paths (not found) or the
     /// candidates (ambiguous), and says casing is not the cause. Empty string when found. Text only; the
-    /// facts behind the next steps come from <see cref="DescribeWithFacts"/>. <paramref name="isCallable"/> is ignored.
+    /// facts behind the next steps come from <see cref="DescribeWithFacts"/>.
     /// </summary>
-    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
-    public string Describe(Func<string, bool>? isCallable = null) => DescribeWithFacts().Message;
+    public string Describe() => DescribeWithFacts().Message;
 
     /// <summary>The ambiguous-match text: names the candidate paths and asks for the full path. It names no tool, so it carries no facts.</summary>
     private string AmbiguousText()
@@ -133,8 +131,7 @@ public sealed record DocumentLookupResult(
     /// <see cref="ToolErrorCode.Ambiguous"/>, with <see cref="Describe"/> as the message. Only call
     /// when <see cref="IsFound"/> is false.
     /// </summary>
-    // TODO: remove with the isCallable parameters (plan_shared_text_builders_typed_facts Step 41)
-    public ResultError ToResultError(Func<string, bool>? isCallable = null)
+    public ResultError ToResultError()
     {
         // error-policy side channel (plan_error_policy_pointer Step 12); text-neutral
         if (Status == DocumentLookupStatus.NotFound)
