@@ -1,6 +1,6 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** APPROVED 2026-12-16. Dead-end checks for rendered hints plus a generic not-found fallback hint; runs after Phase 5.3 closes.
+**Status:** APPROVED 2026-12-16. Dead-end checks for rendered hints plus a generic not-found fallback hint; Phase 5.3 closed, run starting (Batched, owner away).
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
@@ -72,7 +72,7 @@ Owner-confirmed 2026-12-16.
   [plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md) is APPROVED 2026-12-15 with kinds `NotFoundException`,
   `InvalidArgumentException`, `AmbiguousTargetException`, `TargetIneligibleException`; every new `NotFoundException` passes a
   `MissingTargetKinds` constant (enforced by `ErrorPolicyKindRatchetTests`). `MissingTargetKinds` (`Common/NotFound/MissingTargetKinds.cs`)
-  groups its 32 constants into `FileKinds`, `SymbolKinds` (includes `GitTarget`) and `UnmappedKinds` (statement, snippet, expression
+  groups its constants (35 at 2026-12-16; `Directory`, `StoredResult`, `Operation` are in `UnmappedKinds`, so they map to key `Other`) into `FileKinds`, `SymbolKinds` (includes `GitTarget`) and `UnmappedKinds` (statement, snippet, expression
   and similar). The error policy (`Server.Advanced/ErrorPolicyFilter.cs`) appends prompt-rule text, not tool calls; it is not a hint
   source.
 - **2026-12-16, Q6, scenario 1 for errors with no fact:** detection plus a generic not-found fallback hint in `Rendering`. A
@@ -151,12 +151,11 @@ Owner-confirmed 2026-12-16.
   - **One key helper:** `FactKeys` in `Rendering` (`KeyOf(IEngineHint)` and `SampleKeys(Type factType)`: the enum values of the
     fact's `Key` property minus members named `None`, reflection cached per type). The dispatcher, `SharedFactSurfaceCheck`, T1 and
     T2 all use it. A fact type with no `Key` enum property (test fakes) is recorded with its type name as the key.
-  - **No copied test helpers:** the generated-file helpers of `ArchitectureDocFreshnessTests` (`UpdateEnvVar`, `RegenerateHint`,
-    `GetRepoRoot`, `IsUpdateMode`, `NormalizeLineEndings`, `Clip`, `DescribeDifferences`, `RegenerateWhenRequested`,
-    `AssertCommittedFileIsFresh`, `ShippedToolsetNames`, `ResolvedToolsetNames`) change from `private` to `internal` in place and the
-    new tests call them qualified. Probed 2026-12-16: moving them with `MoveMember` (dryRun, 11 members to a new `GeneratedDocFile`
-    class) fails, the source class's unqualified calls and `nameof(...)` are not rewritten even with `callSiteFixups {"*": ...}`
-    (CS0103; INBOX line 2026-12-16). The logging assert uses the existing top-level `CapturingLogger`
+  - **No copied test helpers:** the new tests call the generated-file helpers qualified. Superseded 2026-12-16 (staleness review at
+    run start): the helpers were already moved to `GeneratedDocFile` (`Tests.Server/GeneratedDocFile.cs`, commit b10db9d22, after
+    the MoveMember fixes), so the new tests call `GeneratedDocFile.*` (not `ArchitectureDocFreshnessTests.*`); only `GetRepoRoot`
+    (`private static`, needed by `BaselineFile.ReadSet`) is widened to `internal`; `DescribeDifferences`, `RegenerateWhenRequested`,
+    `AssertCommittedFileIsFresh`, `ShippedToolsetNames`, `ResolvedToolsetNames` are already `internal static`. The logging assert uses the existing top-level `CapturingLogger`
     (`Tests.Server/ToolTelemetryFlusherTests.cs:344`) through a new generic `CapturingLogger<T>` beside it. The shrink-only baseline
     reader is one new `internal static class BaselineFile` (`ReadSet(string repoRelativePath)`) in `Tests.Server`.
     `scripts/Generate-ArchitectureMap.ps1` gains one more `dotnet test` block for `FullSurfaceHintTests`, in the same form as its
@@ -174,6 +173,9 @@ Owner-confirmed 2026-12-16.
   - **Overlap:** the overnight orchestrator session ("Overnight Orchestrator 12-16") runs Phase 5.3 and then this plan; 5.3 Step 5
     edits `ToolErrorMapper.cs`, `CallToolFailureHandler.cs`, `ToolCall.cs` and wire goldens. Steps edit by member, never by line, and
     Step 7 re-checks the names first. This session holds no files.
+- **2026-12-16, run start (implement-plan), owner rulings:** presence Away; mode Batched, no worktree, commits to master. Staleness
+  review after Phase 5.3 closed (dc7723d96): the anchors hold; `CallToolFailureHandler.ToFailureResult` now calls the mapper at
+  `:94` (not `:86`); the test-helper change above. Decided and reported, no owner question.
 - **2026-12-16, Readiness (plan-design): independent review clean at 19ff88a0d** (round 1 fresh reviewer; rounds 2-4 a second fresh
   reviewer, resumed: 17 of 17 findings and 7 follow-ups fixed, no blocker or fix left). Final direction check: the design moved from
   the original intent only where the owner accepted it (the generic not-found fallback, direction check after Q6); the interim
@@ -213,8 +215,7 @@ Run mode: Batched (orchestrator per batch) - 17 slices across `Common`, `Service
 - New DTOs carry a `NEW-DTO:` block in the creating call's `reason` (Step 2 gives both).
 - Tool error and hint text rules (plan-design, "Tool authoring rules"): the fallback's purpose strings and the marker reasons state
   facts and options only, no policy words; each purpose string is one `const`.
-- Tool routes: only `CreateFile`, `Member`, `ReplaceSnippet` and `Build`/`RunTest`. `MoveMember` was probed for the test-helper
-  extraction and failed (Decision, readiness round 2), so no step uses it.
+- Tool routes: only `CreateFile`, `Member`, `ReplaceSnippet` and `Build`/`RunTest`; no step moves members.
 - Schema budget: no tool description or parameter changes; `McpServerStatus` has no output schema
   (`Common/SentinelToolFactory.cs:243-247`), so `ClaudeLeanSchemaBudgetTests` is unaffected.
 - Hot path: the dispatcher adds one count check per rendered fact; the recording and full-surface renders run only for a fact that
@@ -251,8 +252,8 @@ Commits: one per step, except 6a-6d (one commit after 6d, since 6a's tests fail 
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | `FactRendererSampleTests.EveryRendererSamplesCoverEveryKey` (new) | Rendering, `Tests.Server` | Q5, design review | `new ServiceCollection().AddRendering()` as in `FactRendererCoverageTests.cs:35` | per renderer, the set of sample keys equals `FactKeys.SampleKeys(FactType)` | all 10 renderers |
 | T2 | `FullSurfaceHintTests.EverySampleRendersAHintOrIsMarked` (new) | Rendering, `Tests.Server` | Q5, Q13 | same | per sample with `IsCallable = _ => true` and an `OnPending` sink: hints > 0 xor a pending reason was reported | no unmarked zero-hint key, no marked key with hints |
-| T2b | `FullSurfaceHintTests.GapFile_WhenUpdateEnvVarSet_RegeneratesFile` and `FullSurfaceHintTests.GapFile_WhenCommittedFileExists_MatchesRegeneratedContent` (new) | Rendering, `Tests.Server` | Q13 | calls `ArchitectureDocFreshnessTests.RegenerateWhenRequested` / `AssertCommittedFileIsFresh` (made `internal`) | `docs/generated/hint_gaps.md` equals the text built from the observed markers (one line per fact type, key, reason, sorted) | equal |
-| T3 | `SharedFactSurfaceTests.SharedFactsRenderOnEveryPrimaryToolset` (new, 7 cases) | Rendering + toolsets, `Tests.Server` | Q2, Q8, Q9 | `ArchitectureDocFreshnessTests.ResolvedToolsetNames(name)` (made `internal`) | gaps from `SharedFactSurfaceCheck.Check` per toolset are a subset of `BaselineFile.ReadSet("docs/known-hint-surface-gaps.txt")`, and every baseline line is still a gap | both |
+| T2b | `FullSurfaceHintTests.GapFile_WhenUpdateEnvVarSet_RegeneratesFile` and `FullSurfaceHintTests.GapFile_WhenCommittedFileExists_MatchesRegeneratedContent` (new) | Rendering, `Tests.Server` | Q13 | calls `GeneratedDocFile.RegenerateWhenRequested` / `AssertCommittedFileIsFresh` (already `internal`) | `docs/generated/hint_gaps.md` equals the text built from the observed markers (one line per fact type, key, reason, sorted) | equal |
+| T3 | `SharedFactSurfaceTests.SharedFactsRenderOnEveryPrimaryToolset` (new, 7 cases) | Rendering + toolsets, `Tests.Server` | Q2, Q8, Q9 | `GeneratedDocFile.ResolvedToolsetNames(name)` (already `internal`) | gaps from `SharedFactSurfaceCheck.Check` per toolset are a subset of `BaselineFile.ReadSet("docs/known-hint-surface-gaps.txt")`, and every baseline line is still a gap | both |
 | T4 | `TargetNotFoundHintRendererTests` (new): `SymbolKey_RendersSearchSymbolWithName`, `FileKey_RendersListAll`, `FileKey_ListAllNotCallable_RendersListSolutionItems`, `SymbolKey_NullName_ReportsPending`, `GitTargetKey_ReportsPending`, `EveryMissingTargetKind_MapsToAKey` | Rendering, `Tests.Server` | Q6, readiness rounds 1-2 | in-process `RenderContext` | hint `Tool` and argument values against the renderer's `const` values; pending reason reported; the last iterates the `const string` fields of `MissingTargetKinds` by reflection (as `ErrorPolicyKindRatchetTests` does) and checks `TargetNotFoundHint.From` maps each to the key of its group | all |
 | T5 | `HintGapRecorderTests` (new): `Record_RepeatedGap_IncrementsCountLogsOnce`, `SetPredicted_ReplacesPreviousPredictions` | Rendering, `Tests.Server` | Q7 | `HintGapRecorder` with `CapturingLogger<HintGapRecorder>` | `Count`; `WarningCount == 1`; snapshot contents | both |
 | T5b | `FactRenderDispatcherGapTests` (new): `ZeroOnActive_HintOnFull_RecordsSurfaceGap`, `ZeroOnFull_RecordsMissingHint`, `PendingMarker_RecordsReason`, `FallbackFact_SuppressedWhenAnotherFactRendered`, `ExtraRenderThrows_RecordsRenderFailed`, `NoRecorder_RendersAsBefore` | Rendering, `Tests.Server` | Q5, Q6, Q12, readiness round 2 | fake renderers + `HintGapRecorder` | `HintGap.Kind`, `Reason`, `Tools`; hint list | all |
@@ -398,14 +399,14 @@ against a number.
 ### Step 6a - Full-surface and shared-facts tests and their helpers
 - Files: tests `RoslynSentinel.Tests.Server/FactRendererSampleTests.cs` (new), `RoslynSentinel.Tests.Server/FullSurfaceHintTests.cs`
   (new), `RoslynSentinel.Tests.Server/SharedFactSurfaceTests.cs` (new); helpers `RoslynSentinel.Tests.Server/BaselineFile.cs` (new),
-  `RoslynSentinel.Tests.Server/ArchitectureDocFreshnessTests.cs` (the 11 helper members named in the Decision, `private` to
-  `internal`, nothing else); `scripts/Generate-ArchitectureMap.ps1` (after the `ArchitectureDocFreshness` block, add
+  `RoslynSentinel.Tests.Server/GeneratedDocFile.cs` (`GetRepoRoot` only, `private` to `internal`, nothing else);
+  `scripts/Generate-ArchitectureMap.ps1` (after the `ArchitectureDocFreshness` block, add
   `dotnet test "$repoRoot\RoslynSentinel.Tests.Server" --filter FullSurfaceHintTests -v minimal` with the same `$LASTEXITCODE`
   check, and name `docs/generated/hint_gaps.md` in the `.DESCRIPTION`)
 - Depends on: Steps 3, 4b, 5
 - Effect: text-neutral (tests only; T2 and T3 fail until 6c and 6d, so 6a-6d land as one commit after 6d, never alone).
 - Change: write T1, T2, T2b, T3 and `BaselineFile.ReadSet` (one line per entry, `#` comments and blank lines skipped, repo-relative
-  path through `ArchitectureDocFreshnessTests.GetRepoRoot`). T3 turns `ResolvedToolsetNames(name)` (one `\n`-joined string) into a
+  path through `GeneratedDocFile.GetRepoRoot`). T3 turns `ResolvedToolsetNames(name)` (one `\n`-joined string) into a
   set by splitting on `\n` and uses `set.Contains` as `isCallable`.
 - Done when: `Build` 0 errors; `FactRendererSampleTests` and `ArchitectureDocFreshnessTests` pass.
 - Defaults: primary toolsets are one `static readonly string[]` in `SharedFactSurfaceTests` (`claude`, `claude-lean`, `subagent`,
@@ -530,7 +531,6 @@ against a number.
 - Fixing individual gaps the checks find (beyond the pending markers Step 6c adds).
 - A cross-run gap file under the scratch root (Q7 follow-up, only if needed).
 - A fallback for errors carried by `ResultErrorException` (Phase 5.3 converts the inline ones to typed throws).
-- Fixing the `MoveMember` static-move defect found by the probe (INBOX line 2026-12-16).
 
 ## Risks and open decisions
 
