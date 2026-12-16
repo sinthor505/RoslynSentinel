@@ -1,6 +1,6 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-6 done (f4c3ef503, df02fa9ca, a508e142c, ef05826ab, 006aa19c4, c71c52c6e, e95fb695b, a10a3be44). One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-8 done (see each step's Done line); paused by the owner after Step 8 until the MoveMember static fix by another session lands. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
@@ -381,6 +381,7 @@ baseline is measured in Step 14.
   catches that return a result (`QualifyCrefsService`, `WorkspaceHealthMiscService`, `RefactoringSignatureService`), and catches already
   filtered to named .NET types.
 - Lane: `implementer` for a to e, `implementer-senior` for f. Effort: M
+- Done: a aed12018a; b 988c3f077, 567569070; c 7027a430c; d cc9995569; e 3e497f45c; f d1d18a401; T12 and T2 list 679fce458. Deviations: the dead `if (ex is SentinelException)` branch was dropped in the `WorkspaceFileEditService` broad catches and `TraceVariableLifetimeTool`; `TraceVariableLifetimeTool` and `InspectSymbol` keep their ready-option text as a typed `NotFoundException` clause; where a whole catch ladder went (`Build`, `RunTest`, `ListWorkspaceSolutions`, 2 sites in `AsyncifyService`) a bare `{ }` block is left (INBOX line).
 
 ### Step 8 - Delete the catches that only translate, and `MigrationErrorCode`
 - Files and sites:
@@ -402,6 +403,7 @@ baseline is measured in Step 14.
 - Defaults: the catches in `ToolCall` (3) and `EngineResultGuards` (1) stay until `ResultErrorException` is gone. A translation that
   adds a fact the original lacks is kept, throwing the same kind with the original as inner exception.
 - Lane: `implementer-senior` for a, `implementer` for b and c, then `test-writer` for T6. Effort: M
+- Done: a 85b09e9d6; b f0d7c340f; c cb1108fbe; T6 a5fa42ce6 (passes with no allow-list; not mutation-tested). `MessageTextRatchetTests.LongMessagePins_NeverExceedTheBaseline` failed after the Step 5 follow-up; fixed in 497982d72 (prefix assertion split into a `[Category("MessageTextSubject")]` test, `ResultStatusTests` pin 14 to 13 in `docs/known-long-message-pins.txt`). `LoadSolution` keeps a `// TODO:` for Phase 5 (advice into facts). Message text changed where a service replaced the engine's message (`TestRunEngine`, `LoadSolution` timeout, Asyncify sites); codes did not.
 
 ### Step 9 - Convert the inline errors by script
 - Files: slice a: `Services.Advanced` (8 files, 50 sites); slice b: `Services.Basic/Refactoring` (4 files, 64 sites); slice c: the
