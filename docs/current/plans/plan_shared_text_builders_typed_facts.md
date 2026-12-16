@@ -344,6 +344,25 @@ table), this plan (before/after table of each next step). Done: `LayeringRatchet
 Assert structured fields, not sentences. Each renderer sentence is pinned once against its constant,
 `[Category("MessageTextSubject")]`. No out-of-process work. No tool description or parameter changes: schema budget delta 0.
 
+## Before and after
+
+Old sentences are quoted shortly from the removed `FileNotFoundMessage.Build`/`BuildCore` and `DeclarationNotFoundDetail` (6bde8866b) and
+the removed `SnippetErrorFormatter` sentences (5f4a1973b). The message keeps the diagnosis; the hint comes from `Rendering` and is omitted when the tool is not callable.
+
+| Path | Message before (named the tool) | Now: fact -> hint |
+|---|---|---|
+| File miss, `IsDirectory` | "'{path}' is a directory, not a file. ... To list the files of the loaded solution call ListSolutionItems(kind: all)." | `FileNotFoundHint(IsDirectory)` -> `ListSolutionItems(kind: all)` |
+| File miss, `NoSimilarName` | "No file in the solution has a similar name. A file read earlier ... may since have been renamed or moved. ListSolutionItems(kind: all) lists every file in the solution. A file not in that list does not exist in this solution." | `FileNotFoundHint(NoSimilarName)` -> `ListSolutionItems(kind: all)`, says a file not in that list does not exist |
+| File miss, `OutsideSolution` | "'{path}' exists on disk but is outside the loaded solution... load the project that contains it with LoadSolution(solutionPath: ...) (this replaces the currently loaded solution)." | `FileNotFoundHint(OutsideSolution, Path = target)` -> `LoadSolution(solutionPath)`, says it replaces the loaded solution |
+| File miss, `MovedByServer` | "File '{path}' was moved to '{new}' by an earlier {tool} call ... -> ReadFile(filePath: '{new}')" | `FileNotFoundHint(MovedByServer, Path = new)` -> `ReadFile(filePath)` |
+| File miss, `Candidate` | "Did you mean one of these? - {path} -> ReadFile(filePath: '{path}') ..." per candidate | one `FileNotFoundHint(Candidate, Path)` per candidate -> `ReadFile(filePath)`; the candidate lines stay in the message as "  - {path}" |
+| Declaration miss, `NoSimilarName` | "No {kind} declared in '{file}' has a similar name to '{wanted}'. To see what the file declares, call GetFileOutline(filePath: ...)." | `DeclarationNotFoundHint(NoSimilarName, FilePath)` -> `GetFileOutline(filePath)`; none with `includeOutlineCall: false` |
+| Declaration miss, `NoneDeclared` | "No {kind} is declared in '{file}'. To see what the file declares, call GetFileOutline(filePath: ...)." | `DeclarationNotFoundHint(NoneDeclared, FilePath)` -> `GetFileOutline(filePath)` |
+| Snippet, `EditContentNoMatch` | "Routes that need no text match: Member(operation: replace) replaces a whole member from its new source, and Member(operation: remove) deletes one." (only when the label is oldContent) | `SnippetHint(EditContentNoMatch)` -> `Member(replace)` and `Member(remove)` |
+| Snippet, `CandidateTruncated` | "(N more line(s) of this candidate not shown; ReadFile returns the rest)" | "(N more line(s) of this candidate not shown)" + `SnippetHint(CandidateTruncated)` -> `ReadFile` with no arguments |
+| String-only and per-item paths (Q9, Q20) | the same sentences inside `ex.Message` copied to a DTO field or summary string | `Facts` carried on the result, summary or `ResultError` (steps 8-19); Rendering writes the hint on the envelope |
+| Advice kept outside the builders | tool names in leads and other texts (Q21 migration flags, no-solution `LoadSolution` text in the Advanced services, `DeleteFileMissTextAsync`, `MemberRefactoringNotFound` leads) | unchanged; `// TODO:` at each spot |
+
 ## Out of scope
 
 Concentrated engine files (roadmap Appendix A), Phase 5.0, the rest of `Common`, tool schema changes, ready retry calls,

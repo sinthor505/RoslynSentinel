@@ -9,7 +9,6 @@
 RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 RoslynSentinel.Common/Lookup/DocumentLookup.cs
 RoslynSentinel.Common/WorkspaceManagement/DriftMessages.cs
-RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs
 RoslynSentinel.Common/CallGuards/HaltInfo.cs
 RoslynSentinel.Common/LargeResultHints.cs
 RoslynSentinel.Common/Lifecycle/LaunchBuildMarker.cs
@@ -40,7 +39,6 @@ RoslynSentinel.Engines.Basic/CallBindingCheck.cs
 RoslynSentinel.Engines.Basic/ChangeSignatureWrapper.cs
 RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs
 RoslynSentinel.Engines.Basic/ConstructionReplacer.cs
-RoslynSentinel.Engines.Basic/DeclarationNotFoundDetail.cs
 RoslynSentinel.Engines.Basic/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/InvocationReplacer.cs
