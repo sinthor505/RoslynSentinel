@@ -1,6 +1,6 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84). One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Step 4 production done (f4c3ef503), T2 pending; Step 5 production edits uncommitted in the tree, tests pending. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
@@ -314,6 +314,7 @@ baseline is measured in Step 14.
 - Done when: `Build` 0 errors; T2 passes, with `SubAgentLaunchException` not yet in its list.
 - Defaults: a type whose code is computed (`MoveSetRefusedException`) keeps computing it in its override.
 - Lane: `implementer`, then `test-writer` for T2. Effort: S
+- Done: f4c3ef503 (production types only; T2 `ExceptionFamilyShapeTests` still to write)
 
 ### Step 5 - Drop the mapper's prefix and log expected failures below Error
 - Files: slice a: `RoslynSentinel.Common/ToolErrorDetail.cs`, `RoslynSentinel.Services.Core/ToolErrorMapper.cs`; slice b:
