@@ -466,6 +466,29 @@ public class SubAgentLaunchTests
         }
     }
 
+    [Test]
+    public void LaunchException_IsInTheFamily_AndKeepsItsDetail()
+    {
+        var inner = new InvalidOperationException("inner cause");
+        var ex = new SubAgentLaunchException(FailureCode.Exception, "launch failed", "build log tail", inner);
+
+        Assert.That(ex, Is.InstanceOf<RoslynSentinel.Common.ErrorVocabulary.SentinelException>());
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(ex.InnerException, Is.SameAs(inner));
+        Assert.That(ex.StructuredDetail, Is.Not.Null);
+        Assert.That(ex.StructuredDetail, Has.Count.EqualTo(1));
+        Assert.That(ex.StructuredDetail![0], Is.EqualTo("build log tail"));
+
+        var error = RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(ex, "Launch");
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Exception));
+
+        var wire = System.Text.Json.Nodes.JsonNode.Parse(
+            System.Text.Json.JsonSerializer.Serialize(error, SentinelToolFactory.WireSerializerOptions))!.AsObject();
+        var structured = wire["structuredDetail"]!.AsArray();
+        Assert.That(structured, Has.Count.EqualTo(1));
+        Assert.That(structured[0]!.GetValue<string>(), Is.EqualTo("build log tail"));
+    }
+
     /// <summary>Records every log entry so a test can assert on level, text and exception.</summary>
     private sealed class CapturingLogger : ILogger
     {

@@ -12,8 +12,7 @@ namespace RoslynSentinel.Tests.Server;
 [TestFixture]
 public class ExceptionFamilyShapeTests
 {
-    // The nine kinds plus the direct children that are not kinds. SubAgentLaunchException joins this list in the
-    // later step that moves it into the family (it is a plain Exception today).
+    // The nine kinds plus the direct children that are not kinds.
     private static readonly string[] DirectChildNames =
     {
         "NotFoundException",
@@ -30,6 +29,7 @@ public class ExceptionFamilyShapeTests
         "TestRunNotRunException",
         "TestInstanceException",
         "ResultErrorException",
+        "SubAgentLaunchException",
     };
 
     // (child, parent) rows from the design table of plan_exception_taxonomy.md.
