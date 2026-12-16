@@ -81,11 +81,12 @@ public sealed class MoveMemberCompanionRefusalTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.Message, Does.Contain("[\"A\"]"));
-        Assert.That(result.ErrorData?.Message, Does.Not.Contain("\"B\""));
         Assert.That(result.ErrorData?.Message, Does.Contain("also used by members that stay in 'Source'"));
-        Assert.That(result.ErrorData?.Message, Does.Contain("move the staying users too: [B]"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original));
+
+        // B is static, so moving it with the others is a valid retry: the staying user Other is requalified and B widened.
+        var retry = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Run", "A", "B"], "Target");
+        Assert.That(retry.IsError, Is.False, retry.ErrorData?.Message);
     }
 
     [Test]

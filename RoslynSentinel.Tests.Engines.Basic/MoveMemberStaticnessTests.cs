@@ -638,4 +638,45 @@ public class MoveMemberStaticnessTests
         Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.A + Helpers.B"), "Every declarator's references are requalified");
         await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
     }
+
+    [Test]
+    public async Task StaticCompanionUsedByStayingMember_IsRefusedWithTheFullRetryListAndTheReplayWorksAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private const string Env = \"X\";", "    public static string Root() => Env + \"r\";", "    public string Run() => Env;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await MoveAsync(engine, workspace, ["Root"], "Helpers"));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        var retry = error.StructuredDetail!.OfType<MoveMemberCompanionRetry>().Single();
+        Assert.That(retry.MemberNames, Is.EqualTo(new[] { "Root", "Env" }), "The suggested list is the requested member plus its companion");
+        AssertNothingWritten(workspace, files);
+
+        // The retry the refusal names: the same call with exactly that list. The staying user is requalified and the companion widened.
+        var result = await MoveAsync(engine, workspace, retry.MemberNames.ToArray(), "Helpers");
+        Assert.That(result.MovedMembers!.Where(m => m.WidenedTo != null).Select(m => (m.MemberName, m.WidenedTo)), Is.EquivalentTo(new[] { ("Env", "internal") }));
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.Env"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task InstanceCompanionUsedByStayingMember_IsRefusedWithoutARetryListAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private int _n;", "    public int Add(int v) => _n + v;", "    public int Get() => _n;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await MoveAsync(engine, workspace, ["Add"], "Helpers"));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(error.StructuredDetail ?? [], Has.None.InstanceOf<MoveMemberCompanionRetry>(), "No retry list is offered: the staying member would lose its field");
+        AssertNothingWritten(workspace, files);
+    }
 }

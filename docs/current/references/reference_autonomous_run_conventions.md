@@ -192,6 +192,13 @@ The one statement of the test-run policy; skills and agents link here. `fast` sk
   `scripts/Invoke-WorktreeTests.ps1 -Filter ...` without `-Suite`, which keeps OutOfProcess tests when a
   filter is given. The dispatcher starts it after committing the slice, never an implementer
   (`dispatch-implementer`, "Tests and test runs").
+- **A slice that changes a tool signature or description, or any tool-visible error, hint or refusal text,**
+  also runs, before its commit: `Tests.Server` with `FullyQualifiedName~SchemaBudget|FullyQualifiedName~ArchitectureDocFreshness|TestCategory=Ratchet`
+  (schema budget, `ToolHintRatchetTests`, doc freshness) and the golden surface tests in `Tests.Harness`
+  (`ToolSurface|ToolsetSurfaceParity|ToolManifest`) and `Tests.ModelEval` (`EvalToolSurfaceParity|EvalToolsetParity`).
+  Regenerate a golden with `ROSLYNSENTINEL_UPDATE_TOOL_SURFACE_GOLDEN=1` (RunTest `environment`; that run writes
+  the files then fails), then rerun plain. A touched-class filter alone misses these (2026-12-16: four hand-written
+  hints reached master over four commits).
 - **Per batch (or Direct step that changed code) and at plan close:**
   `RunTest(scope: project, scopeName: <test project>, suite: fast)` for each test project covering a changed
   production project (usually the one named after it). To run them detached, so the next batch is not

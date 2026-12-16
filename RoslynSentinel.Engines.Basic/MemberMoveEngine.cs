@@ -414,7 +414,7 @@ public class MemberMoveEngine
         if (classSymbol != null && semanticModel != null)
         {
             ValidateFieldMap(classSymbol, semanticModel, membersToMove, className, targetClassName, targetIsBaseType, targetClassSymbol, fieldMap);
-            alreadySatisfiedFields = RequireNoUnmovedDependencies(classSymbol, semanticModel, membersToMove, MovedSymbolsOf(membersToMove, semanticModel, cancellationToken), className, targetClassName, targetClassSymbol, fieldMap);
+            alreadySatisfiedFields = RequireNoUnmovedDependencies(classSymbol, semanticModel, membersToMove, MovedSymbolsOf(membersToMove, semanticModel, cancellationToken), className, targetClassName, targetClassSymbol, fieldMap, stayingUsersRequalified: oldMember == MoveMemberOldMember.remove && !targetIsBaseType);
             RequireCtorAssignedFieldsNotMoved(classNode, classSymbol, semanticModel, membersToMove, alreadySatisfiedFields, className);
         }
 
@@ -861,7 +861,7 @@ public class MemberMoveEngine
     /// only fails to compile afterward, as an unexplained CS0246/CS0103 pointing at the target file
     /// rather than at the real cause (an un-moved dependency back in the source class).
     /// </summary>
-    private static HashSet<string> RequireNoUnmovedDependencies(INamedTypeSymbol classSymbol, SemanticModel semanticModel, List<MemberDeclarationSyntax> membersToMove, HashSet<ISymbol> movedSymbols, string className, string targetClassName, INamedTypeSymbol? targetClassSymbol, IReadOnlyDictionary<string, string>? fieldMap)
+    private static HashSet<string> RequireNoUnmovedDependencies(INamedTypeSymbol classSymbol, SemanticModel semanticModel, List<MemberDeclarationSyntax> membersToMove, HashSet<ISymbol> movedSymbols, string className, string targetClassName, INamedTypeSymbol? targetClassSymbol, IReadOnlyDictionary<string, string>? fieldMap, bool stayingUsersRequalified)
     {
         var alreadySatisfiedFields = new HashSet<string>(StringComparer.Ordinal);
         var siblingsByName = classSymbol.GetMembers().Where(s => s.DeclaredAccessibility is Accessibility.Private or Accessibility.Internal or Accessibility.NotApplicable).Where(s => !movedSymbols.Contains(s.OriginalDefinition)).ToLookup(s => s.Name, StringComparer.Ordinal);
@@ -943,18 +943,36 @@ public class MemberMoveEngine
             var shared = companions.Where(c => c.Shared).Select(c => CompanionDisplayName(c.Symbol, classSymbol)).OrderBy(n => n, StringComparer.Ordinal).ToList();
             var allNames = movedOnly.Concat(shared).OrderBy(n => n, StringComparer.Ordinal);
             var message = $"Cannot move the requested member(s) out of '{className}': their bodies reference private/internal " + $"member(s) [{string.Join(", ", allNames)}] of '{className}' that are not included in this move " + $"and would no longer be reachable from '{targetClassName}'. ";
-            if (movedOnly.Count > 0)
+            // The one-call retry moves the requested members and every companion. A companion that staying members also use is safe to move only when those
+            // users can be requalified: a receiver-free companion (static, const, nested type) on a remove-mode move to a class other than a base type, where the
+            // static routes rewrite the staying references and widen the companion. Otherwise the staying users would break, and the refusal says why.
+            var sharedUsers = companions.Where(c => c.Shared).Select(c => (Name: CompanionDisplayName(c.Symbol, classSymbol), Receiverless: c.Symbol is INamedTypeSymbol || c.Symbol.IsStatic, Users: classSymbol.GetMembers().Where(m => !movedSymbols.Contains(m) && !companions.Any(o => SymbolEqualityComparer.Default.Equals(o.Symbol, m)) && SymbolsReferencedBy(m, semanticModel).Any(r => SymbolEqualityComparer.Default.Equals(r, c.Symbol))).Select(m => m.Name).Distinct().ToList())).ToList();
+            var blocked = sharedUsers.Where(s => !s.Receiverless || !stayingUsersRequalified).ToList();
+            if (blocked.Count == 0)
             {
-                var quoted = movedOnly.Select(n => "\"" + n + "\"");
-                message += $"Companions used only by the moved members (directly or through each other) - add them to memberNames: [{string.Join(",", quoted)}]. ";
+                var retryNames = membersToMove.SelectMany(MoveMemberStaticness.RetryNames).Concat(allNames).Distinct(StringComparer.Ordinal).ToList();
+                if (movedOnly.Count > 0 && shared.Count == 0)
+                {
+                    var quoted = movedOnly.Select(n => "\"" + n + "\"");
+                    message += $"Companions used only by the moved members (directly or through each other) - add them to memberNames: [{string.Join(",", quoted)}]. ";
+                }
+
+                if (shared.Count > 0)
+                {
+                    message += $"Companions also used by members that stay in '{className}': [{string.Join(", ", shared)}]; the staying users are requalified to the new location and the companions widened where they stay referenced. ";
+                }
+
+                message += $"Retry: {ToolCallHint.Call("MoveMember", ("memberNames", "[" + string.Join(", ", retryNames.Select(n => "\"" + n + "\"")) + "]"))} (the placeholders stand for the arguments already passed; the list is the requested members plus every companion). Or leave the referencing member(s) behind.";
+                throw new InvalidArgumentException(message)
+                {
+                    StructuredDetail = new List<object> { new MoveMemberCompanionRetry(retryNames) },
+                };
             }
 
-            if (shared.Count > 0)
-            {
-                message += $"Companions also used by members that stay in '{className}' - moving them would break those members; widen their accessibility, or move the staying users too: [{string.Join(", ", shared)}]. ";
-            }
-
-            message += "Or leave the referencing member(s) behind.";
+            var reasons = blocked.Select(b => $"'{b.Name}' is used by staying member(s) [{string.Join(", ", b.Users)}] of '{className}' and " + (!stayingUsersRequalified
+                ? "this move leaves staying callers untouched (keep mode or base-type pull-up), so they cannot be requalified"
+                : "it is an instance member, so the staying members would need a receiver for it that MoveMember does not insert"));
+            message += $"Companions also used by members that stay in '{className}' cannot move with them: {string.Join("; ", reasons)}. Options: widen the companion(s) in '{className}' by hand, or leave the referencing member(s) behind.";
             throw new InvalidArgumentException(message);
         }
 

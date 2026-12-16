@@ -265,3 +265,5 @@ internal static class MoveMemberAccessibility
         return new TextChange(new TextSpan(first.SpanStart, 0), newAccessibility + " ");
     }
 }
+/// <summary>The full memberNames list a MoveMember refusal suggests retrying with: the requested members plus every companion that has to move with them.</summary>
+public record MoveMemberCompanionRetry(IReadOnlyList<string> MemberNames);
