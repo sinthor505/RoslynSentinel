@@ -10,7 +10,9 @@ public static class SharedFactSurfaceCheck
     /// <returns>True when the fact type is shared.</returns>
     public static bool IsSharedFact(Type factType)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 4b)
+        var assemblyName = factType.Assembly.GetName().Name;
+        return string.Equals(assemblyName, "RoslynSentinel.Common", StringComparison.Ordinal)
+            || string.Equals(assemblyName, "RoslynSentinel.Engines.Core", StringComparison.Ordinal);
     }
 
     /// <summary>Renders each renderer's sample facts and reports the hints that name a tool for which <paramref name="isCallable"/> is false.</summary>
@@ -19,6 +21,30 @@ public static class SharedFactSurfaceCheck
     /// <returns>The predicted gaps; empty when there are none.</returns>
     public static IReadOnlyList<HintGap> Check(IEnumerable<IFactRenderer> renderers, Func<string, bool> isCallable)
     {
-        throw new NotImplementedException(); // TODO: implement (Step 4b)
+        var gaps = new List<HintGap>();
+        foreach (var renderer in renderers)
+        {
+            if (!IsSharedFact(renderer.FactType))
+            {
+                continue;
+            }
+
+            foreach (var sample in renderer.Samples)
+            {
+                var context = new RenderContext(null, isCallable);
+                if (renderer.Render(sample, context).Count > 0)
+                {
+                    continue;
+                }
+
+                var probe = FactRenderDispatcher.ProbeZeroHintFact(renderer, sample, context);
+                if (probe.Kind == HintGapKind.SurfaceGap)
+                {
+                    gaps.Add(new HintGap(renderer.FactType.Name, FactKeys.KeyOf(sample), HintGapKind.SurfaceGap, probe.Tools, null, 0));
+                }
+            }
+        }
+
+        return gaps;
     }
 }
