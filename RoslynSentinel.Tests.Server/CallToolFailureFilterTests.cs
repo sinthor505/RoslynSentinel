@@ -120,12 +120,23 @@ public class CallToolFailureFilterTests
         Assert.That(body["isError"]!.GetValue<bool>(), Is.True);
         var errorData = body["errorData"]!.AsObject();
         Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.NotFound));
-        var message = errorData["message"]!.GetValue<string>();
-        Assert.That(message, Does.Contain("snippet not found"));
-        Assert.That(message, Does.Not.Contain("FailureProbe failed"));
         var structuredDetail = errorData["structuredDetail"]!.AsArray();
         Assert.That(structuredDetail, Has.Count.EqualTo(1));
         Assert.That(structuredDetail[0]!["outcome"]!.GetValue<string>(), Is.EqualTo("NoMatch"));
+    }
+
+    // Subject is the message prefix: a family error keeps its own message without the tool name in front of it (Step 5).
+    [Test]
+    [Category("MessageTextSubject")]
+    public async Task ToolNotFoundException_WithSnippet_MessageIsNotPrefixedWithToolName()
+    {
+        var thrown = new NotFoundException("snippet not found", "snippet", "Foo()", SnippetDetail());
+
+        var result = await RunAsync(thrown);
+
+        var message = ErrorDataOf(result)["message"]!.GetValue<string>();
+        Assert.That(message, Does.Contain("snippet not found"));
+        Assert.That(message, Does.Not.Contain("FailureProbe failed"));
     }
 
     [Test]
