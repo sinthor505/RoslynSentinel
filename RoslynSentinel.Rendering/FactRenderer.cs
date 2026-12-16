@@ -8,6 +8,9 @@ public interface IFactRenderer
     /// <summary>The fact type this renderer handles.</summary>
     Type FactType { get; }
 
+    /// <summary>One sample fact per key of <see cref="FactType"/>; empty when the renderer declares none.</summary>
+    IReadOnlyList<IEngineHint> Samples { get; }
+
     /// <summary>Renders the fact for the given call context into zero or more hints; empty, never null, when no hint applies.</summary>
     /// <param name="fact">The fact to render; must be of <see cref="FactType"/>.</param>
     /// <param name="context">Per-call render inputs.</param>
@@ -22,6 +25,12 @@ public abstract class FactRenderer<TFact> : IFactRenderer
 {
     /// <inheritdoc />
     public Type FactType => typeof(TFact);
+
+    /// <summary>One sample fact per key of the handled fact type; empty when the renderer declares none.</summary>
+    protected virtual IReadOnlyList<TFact> SampleFacts => [];
+
+    /// <inheritdoc />
+    IReadOnlyList<IEngineHint> IFactRenderer.Samples => SampleFacts.Cast<IEngineHint>().ToList();
 
     /// <inheritdoc />
     IReadOnlyList<ResponseHint> IFactRenderer.Render(IEngineHint fact, RenderContext context) => Render((TFact)fact, context);
