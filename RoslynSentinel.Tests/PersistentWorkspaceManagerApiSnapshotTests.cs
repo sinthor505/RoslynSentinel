@@ -171,6 +171,7 @@ new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_Opening
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetDocumentTextAsync", "RoslynSentinel.Common.Paths.FilePathWrapper, RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetDocumentTextAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetDocumentsAsync", "RoslynSentinel.Common.Lookup.DocumentScope, RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetDocumentsAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "GetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "GetSolutionAsync"),
+        new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReader", "TryGetSolutionAsync", "RoslynSentinel.Common.WorkspaceManagement.ReadSource, System.Threading.CancellationToken", "TryGetSolutionAsync"),
         new("RoslynSentinel.Common.WorkspaceManagement.IWorkspaceReloadFailureProvider", "get_ReloadFailure", "", "get_ReloadFailure"),
         new("System.IDisposable", "Dispose", "", "Dispose"),
     ];
@@ -236,7 +237,12 @@ new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "get_Opening
             for (int i = 0; i < map.InterfaceMethods.Length; i++)
             {
                 MethodInfo target = map.TargetMethods[i];
-                Assert.That(target.DeclaringType, Is.EqualTo(manager));
+                // A default interface method the manager does not override reports the interface method as its target.
+                bool defaultImplementation = target.DeclaringType == iface && !map.InterfaceMethods[i].IsAbstract;
+                if (!defaultImplementation)
+                {
+                    Assert.That(target.DeclaringType, Is.EqualTo(manager));
+                }
                 maps.Add(new MapEntry(
                     TypeName(iface),
                     map.InterfaceMethods[i].Name,
