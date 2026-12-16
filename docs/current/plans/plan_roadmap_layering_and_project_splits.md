@@ -1,7 +1,7 @@
 # Plan: Roadmap for the layering fix and the project splits (Common, engines, tool layer)
 
-**Status:** DRAFT 2026-11-27, updated 2026-12-14. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
-commits are in each phase under "Steps".
+**Status:** DRAFT 2026-11-27, updated 2026-12-15. Master plan: it orders sub-plans and holds no implementation steps of its own. Details and
+commits are in each phase under "Steps". Read "Target state" before designing any phase.
 
 - Done: Phases 0.1, 1, 2, 3, 4.0, 4.1, 4.1b, 4.1r (2026-12-04, last code 3760249e), 4.1c (2026-12-05, last code 751170d5), 5.1 and 5.2 (closed 2026-12-03); Phase 4.0b for the easy and medium families (155 files remain in the root namespace for a
   hub plan after PWM P1, and for Phase 6). Phase 0.2 dropped. Phase 4.1e (result envelope) steps 0-4 (2026-12-07).
@@ -25,13 +25,90 @@ commits are in each phase under "Steps".
 | Phase 4.3: Build/RunTest move ([plan](closed/plan_isolate_build_test_area_into_own_project.md)) | done 2026-12-13 (commits 4f0e890d..c410751b) | M |
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
-| Phase 5: shared text builders, engine areas by tier | open; first plan (shared text builders, [plan](plan_shared_text_builders_typed_facts.md)) IN PROGRESS 2026-12-15, Steps 1-6 (group A) done, groups B-D open | M (several plans) |
+| Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](plan_shared_text_builders_typed_facts.md)) IN PROGRESS 2026-12-15, Steps 1-6 (group A) done, groups B-D open | L (several plans) |
 | Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
+| Phase 5.3: exception taxonomy | open; scope review first, then the owner sets the order against Phase 5 | S review, then DS |
+| Phase 5.4: tool boundary design (what a tool is, where the response is built) | open, after the Phase 5.3 design | DS |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
-| Phase 7: `ToolException` family rename | deferred, after Phase 6 | M |
+| Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
+
+## Target state
+
+Owner, 2026-12-15. This section is the end state every plan under this roadmap works toward. A plan or question that builds
+something else says it is interim and names the phase that replaces it. Where a dated Decision entry or a sub-plan disagrees
+with this section, this section wins. Only the owner changes it.
+
+**Principle: the engines and services are a library.** Any .NET application could use them; the MCP server is one user of that
+library, not its owner. So nothing at or below `Services.*` knows about MCP, tools, tool parameters, hints or the JSON on the wire.
+
+### Layers
+
+| Layer | Owns | Never does |
+| --- | --- | --- |
+| `Common` | configuration, paths, small shared helpers and DTOs, shared error types, the result contract, workspace interfaces | reference the MCP SDK, name a tool, hold significant functionality |
+| `Git`, `Engines.*` | the work itself, and typed facts about what went wrong | name a tool, check what is callable, write next-step advice |
+| `Services.*` | one complete operation built from engines; the main test surface | the same, and never build a response envelope |
+| `Tools.*` | thin MCP wrappers: parameters, descriptions, one service call; tests check MCP correctness only | hold logic |
+| `Rendering` | the only place that turns facts into tool calls and advice, for Basic and Advanced | decide outcomes |
+| `Server.*` | response building, stamps, size limits, paging, JSON layout | hold tool logic |
+
+### Dependencies
+
+- References point one way, down the table.
+- No Advanced or Experimental project references a Basic engine, service or tool project, and Basic never references Advanced.
+- Code is organized vertically, by area (`Engines.BuildTest` is the model). New and moved code goes into its area's project where
+  one fits, and into `Engines.Core` only when several areas use it.
+- Splitting existing tools and engines into smaller area projects is mostly mechanical and gets its own roadmap after this one.
+
+### How a result travels
+
+```
+engine     returns a result record with Facts  | throws a typed exception (code, typed details, Facts)
+service    returns a DTO with Facts            | throws
+tool       calls one service
+Rendering  Facts -> hints
+Server     builds the response, limits its size, adds stamps, writes the JSON
+```
+
+- A failure that still has a result (a red build) returns that result with `IsError` true. It is not an exception.
+- A failure with no result throws. A response never holds both a result and an error.
+- A named target that does not exist throws. A query that finds nothing succeeds with an empty result.
+- The JSON layout is a server-only choice. Intended default: a single `data` key holding only the result, with error fields at
+  the top level. Today's `successData`/`errorData` layout is interim.
+
+```
+success        {"isError":false, "data":{...}, "hints":[...]}
+failed result  {"isError":true, "errorCode":"BuildFailed", "data":{...}}
+error only     {"isError":true, "errorCode":"NotFound", "message":"...", "hints":[...]}
+```
+
+### Interim today
+
+| Today (measured 2026-12-15) | Target | Phase |
+| --- | --- | --- |
+| About 160 lines in `Engines.*` and 120 in `Services.*` use `ToolCallHint` | facts | 5 |
+| `EngineError` beside the exception family | one exception family | 5 or 5.3 |
+| `CandidateCallRenderer` in `Common` renders retry calls | `Rendering` | 5 |
+| `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` reference `Engines.Basic` | no reference | 5 |
+| `ResultErrorException` carries a ready-made `ResultError` out of services and a few engines | typed exceptions | 5.3 |
+| 25 exception types derive from `ToolException`, a name that describes the server | neutral taxonomy | 5.3 |
+| The tool method builds `SentinelCallToolResult<T>` through `ToolCall.RunAsync` | to be designed (open point 1) | 5.4 |
+| Thrown errors skip path shortening and the size limit | one route for results and errors | 5.4 |
+| Engines, Git and services read and write `ToolCallContext` (12 files): caller identity, edit effects, write state | a neutral per-operation context; only `Rendering` and `Server` see tool-call data | 6 |
+| `Services.Advanced` runs sub-agents through `AgentLoop` | above the library, behind an interface | 6 |
+| Envelope, marshaller, tool surface and the MCP SDK reference in `Common` | `Server`, `Rendering` or `Tools.Core` | 6 |
+| 59 files in the root `RoslynSentinel.Common` namespace | an area namespace, or a higher layer | 6 |
+
+### Open points
+
+1. **What a tool is, and where the response is built (Phase 5.4).** Services now return a result or throw, so the envelope's two
+   slots exist only because the tool method catches the exception. Direction (owner leans this way, not decided): the tool returns
+   the plain result or lets the exception through, and the server builds the response. It needs a definition of "tool" first.
+2. **Exception taxonomy (Phase 5.3).** One shared base or one per layer, which kinds are shared, and the order against the rest
+   of Phase 5.
 
 ## Problem
 
@@ -96,7 +173,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - **2026-12-03, render point at the top (owner; Git plan D16, D18, D19, D20).** Hints render in a new project
   `RoslynSentinel.Rendering` between `Tools.*` and `Server.*` (Phase 4.1r, before 4.1c); typed `<Tool>CallArgs` types sit beside their
   tools. Amends the layering proposal (its last Decision entry lists what is superseded).
-- **2026-12-04, result envelope (owner).** `SentinelCallToolResult` predates most of the server's current design. Engine/service
+- **2026-12-04, result envelope (owner). The "one flat object" layout below is superseded: see "Target state".** `SentinelCallToolResult` predates most of the server's current design. Engine/service
   (domain) fields and tool/wire (transport) fields have become mixed: payload DTOs repeat envelope fields and the two can disagree.
   Decide which layer owns each field, then the marshaller branches on `isError` and emits one flat object (no `successData` /
   `errorData` nesting). Build and RunTest get DTOs that carry their own failure data instead of filling both envelope slots. Union
@@ -110,6 +187,19 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   error code, diagnosis facts and next steps, with wording free. The plan pins the new text and shows before and after once, with
   no per-sentence approval. Anything else a caller would notice (a fact or next step added or dropped, an error code, a wire key
   or shape, the tool surface) is an owner decision recorded in that plan's Decision log.
+- **2026-12-15, target state (owner).** "Target state" is added and takes precedence over earlier entries. What it settles or changes:
+  - Engines and services are a library any .NET application could use. This reason was not written down before.
+  - Services follow the engine rule: they report facts and never name a tool. Phase 5 covers them too.
+  - No Advanced or Experimental project references `Engines.Basic`. This extends layering proposal D-Q43, which covered
+    `Engines.Advanced` only. The rule for new code is vertical, by area; further splits get their own roadmap.
+  - `ResultErrorException` is interim. An exception taxonomy replaces the Phase 7 rename. Its scope review comes first; the order
+    against the rest of Phase 5 is decided on that review (Phase 5.3).
+  - `Common` stays, limited to small shared helpers, DTOs and contracts. No kernel project (closes layering proposal D-Q106).
+  - The single `data` layout is the intended default; where the response is built is designed in Phase 5.4. This may replace
+    envelope proposal D60, whose wrapper in the tool method let services convert one at a time (that conversion is done).
+  - Tool roles and the fallback ladder are dropped (layering proposal D-Q52, D-Q63, D-Q102, D-Q113, Q97, Q98). They were never
+    built, and a call to an uncallable tool already renders no hint.
+  - The roadmap grows: at least two design sessions and many test edits. Accepted for a smaller blast radius and visible coupling.
 
 ## Execution rules
 
@@ -356,19 +446,21 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   survey; rule: not found throws, found may be empty), and a redesign of
   [plan_central_engine_throw_and_lookup_helpers](./plan_central_engine_throw_and_lookup_helpers.md) on the shared lookups plan 4
   leaves in `Engines.Core` (`SyntaxTargetResolver`, `NameTargetLookup`, `TypeNameLookup`).
-- Done when: no `ToolCallHint` use and no callable check in `Engines.*` and `Git`; in `Common` only the tool-layer code that Phase 6 moves
-  still names tools (for example `AppliedChangeSummary.Note`, D-Q54); the strict dead-end test of Phase 5.0 passes; `Engines.Advanced` no
-  longer references `Engines.Basic` (helpers in `Engines.Core`, hubs behind interfaces, layering proposal D-Q43); `EngineError` folded into
-  the exception family (D-Q57).
-- Effort: a few M plans
+- Done when: no `ToolCallHint` use and no callable check in `Engines.*`, `Git` and `Services.*`; in `Common` only the tool-layer code that
+  Phase 6 moves still names tools (for example `AppliedChangeSummary.Note`, D-Q54); candidate retry calls render in `Rendering`; the strict
+  dead-end test of Phase 5.0 passes; no Advanced or Experimental project references `Engines.Basic` (shared code goes to its area's project,
+  or to `Engines.Core` when several areas use it; hubs behind interfaces); `EngineError` folded into the exception family (D-Q57, unless
+  Phase 5.3 takes it over).
+- Effort: L (was a few M plans), to be re-estimated: services and the extra Advanced references were added 2026-12-15, and the
+  references are not measured.
 
 ### Phase 5.0 - Dead-end checks (layering proposal, group 6, DEFERRED)
 - Doc: a design session (Q93-Q96 of the layering proposal), held before Phase 5 ends.
 - Depends on: Phase 4.1b for the first facts; R8 (runtime-enabled tools counted as not callable) for the check after toolset enablement.
 - Effect: behaviour-changing only in logs and `McpServerStatus` (a gap list); no wire text change.
-- Change (sketch, not decided): a generated "tool can emit hint key" map; a test that no exposed tool can emit a role with no callable tool
-  (shrink-only from Phase 4.1b, strict at the end of Phase 5); a live check at startup and on every `McpToolsetControl` change that logs gaps.
-  Guardrails already in force: fact keys are enum literals at construction, renderers name tools only through roles (proposal Q97, Q98).
+- Change (sketch, not decided; reworded 2026-12-15 because tool roles are dropped): a generated "tool can emit hint key" map; a test that
+  no exposed tool can emit a fact whose renderer names only uncallable tools (strict at the end of Phase 5); a live check at startup and on
+  every `McpToolsetControl` change that logs gaps. Guardrail already in force: fact keys are enum literals at construction (proposal Q97).
 - Done when: the strict test passes and the live check reports no gap on the shipped modes.
 - Effort: M
 
@@ -413,6 +505,32 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   `ContosoOrdersInMemory`), and the `Tests.Git` files.
 - Effort: DS
 
+### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
+- Doc: to be written; starts from
+  [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md) and
+  [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
+- Depends on: the shared text builders plan of Phase 5 closing (it edits many throw sites).
+- Effect: the review changes nothing; the migration may change error codes, as owner decisions.
+- Change: (a) scope review: inventory exceptions and throw sites per layer, with an effort estimate; the owner then decides the order
+  against the rest of Phase 5, which edits many of the same sites; (b) design: one neutral base or one per layer, which kinds are
+  shared, which live with their area, names that do not mention tools; (c) migrate, including `ResultErrorException`.
+- Input to the design: rewrapping at a layer boundary loses details (the busy-build error lost its typed slots that way, Phase 4.2 Q23).
+- Done when: no `ResultErrorException` in `Services.*` or `Engines.*`, and every exception follows the taxonomy.
+- Effort: S for the review, DS for the rest
+
+### Phase 5.4 - Tool boundary design (owner, 2026-12-15)
+- Doc: to be written (a `plan-design` session).
+- Depends on: Phase 5.3 design (what a service can throw); before the result-delivery part of Phase 6.
+- Effect: design only.
+- Change: settle (a) what a tool is, now that its body is a service: a thin MCP wrapper; (b) whether the tool returns the plain result and
+  the server builds the response; (c) one route for results and thrown errors, so both get path shortening and the size limit; (d) the
+  default JSON layout and when today's layout is deleted; (e) which tests move to services and what stays as an MCP correctness check
+  (with Phase 5.2b).
+- Known size: about 140 tool methods return the envelope type, and about 3,800 test lines read `.SuccessData` or `.ErrorData`
+  (measured for [plan_result_envelope_step8.md](closed/plan_result_envelope_step8.md)).
+- Done when: the design is APPROVED and Phase 6 names the project for each envelope and delivery type.
+- Effort: DS
+
 ### Phase 6 - Rest of Common
 - Doc: several plans, written after Phase 5 shows which inbound uses are gone.
 - Depends on: Phase 3 for the homes; Phase 5 for `ToolCallHint`.
@@ -420,17 +538,20 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Change: tool-layer code moves up (result delivery 17 files, in the shape Phase 4.1e sets; tool surface 18 files: Common no longer references the MCP SDK; hint rendering last);
   hosting pieces, migration support, line-ending policy, single-consumer DTOs and the telemetry slice move to their users. Not in this phase:
   `PersistentWorkspaceManager` was moved whole into `Engines.Workspace` ahead of it (plan_move_persistent_workspace_manager_into_own_project);
-  taking it apart stays with the composition-facade proposal. Option still to weigh (layering proposal D-Q106): a
-  kernel project below `Common` (exception base, `IEngineHint`, result contract), so `Common` dissolves instead of shrinking to a kernel.
+  taking it apart stays with the composition-facade proposal. `Common` stays as the small shared core; the kernel-project option
+  (layering proposal D-Q106) is closed (owner, 2026-12-15). Added 2026-12-15: a neutral per-operation context replaces
+  `ToolCallContext` in `Engines.*`, `Git` and `Services.*` (12 files; caller identity, edit effects, write state), and sub-agents
+  leave the library layers.
   AgentLoop placement (owner, 2026-12-13, plan_result_envelope_step8 S8-D18; design not started, DS): AgentLoop is a client of the
   server but `Services.Advanced` references it (SubAgent) and it keeps namespace `RoslynSentinel.Common.AgentLoop`. Direction to
   design: `Services.Advanced` owns a small runner interface, AgentLoop implements it, `Server.Advanced` composes them; AgentLoop
   reads responses only through the client wire reader (plan 3 of Phase 4.1e step 8, D49), not through server key constants.
   The envelope family and `WireKeys` move up with result delivery here.
-- Done when: Common holds the shared kernel only (configuration, result contract, error types, paths, DTOs).
+- Done when: `Common` holds only what "Target state" lists for it, no longer references the MCP SDK, and nothing at or below `Services.*`
+  uses `ToolCallContext` or `AgentLoop`.
 - Effort: L (several plans)
 
-### Phase 7 - `ToolException` family rename (deferred, layering proposal D-Q59)
+### Phase 7 - `ToolException` family rename (replaced 2026-12-15 by Phase 5.3)
 - Doc: to be written after Phase 6, if still wanted.
 - Depends on: Phase 6
 - Effect: text-neutral (no wire pin on type names; `ErrorPolicyKindRatchetTests.cs:115-120` matches a literal).
@@ -439,8 +560,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ## Out of scope
 
-- Splitting the Advanced engines and tools into vertical clusters (`proposal_usage_based_core_split.md`); it is tracked on its own and only ordered
-  against Phase 4.2 where it edits `BuildEngine`.
+- Splitting existing engines and tools into smaller area projects (`proposal_usage_based_core_split.md`): mostly mechanical, in its own
+  roadmap after this one (owner, 2026-12-15). The vertical rule for new and moved code applies now ("Target state", Dependencies).
 - Any change to DTO properties or tool schemas, except the result envelope and the Build/RunTest DTOs (Phases 4.1e and 4.2b,
   owner 2026-12-04). Wire text: see the 2026-12-14 Decision entry (same information, wording free).
 - Numeric error codes (`proposal_tool_error_code_taxonomy.md` recommends against them).

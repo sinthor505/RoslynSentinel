@@ -416,8 +416,10 @@ Dated entries; later entries do not override earlier ones unless they say so.
 ## Current design
 
 - Built: see "Proposal" (D1-D65). Of the typed pipeline (D47), step 8 built the response slot (plan 1) and the typed
-  stages with an emit stage (plan 2), with no writer class; serialization stays inside the tool invocation. Plan 3 is open
-  and the `data` slot (D44) is a later trial shape.
+  stages with an emit stage (plan 2), with no writer class; serialization stays inside the tool invocation. Plan 3
+  (implemented 2026-12-14) added the single `data` layout (D44) behind `--wire-shape single-data`; the nested layout is still the default.
+- Next (owner, 2026-12-15): single `data` is the intended default, and where the response is built is reopened, which may replace D60.
+  See "Target state" and Phase 5.4 in [plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md).
 - Left out: loop-latch and breaker behaviour changes (D8; D52 changes only the refusal body); `ErrorClass` (D36, moves to
   the latch redesign); success-versus-error unions (D2); pre-existing versus new test failures (D9); the workspace-changed
   flag (D24); named DTOs for list and string payloads (D53).

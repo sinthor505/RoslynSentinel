@@ -662,7 +662,18 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 
 ## Current design
 
-- **Built:**
+**Partly superseded.** The end state is "Target state" in
+[plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md) (owner, 2026-12-15); it wins where
+this section differs. No longer true below:
+
+- `ApplyHints`, `HintsRendered`, `IHasEngineHints` and rendering in `Services.*`: hints are rendered by `RoslynSentinel.Rendering` (amended
+  2026-12-03), and results carry facts through `IHasFacts`.
+- Tool roles and the fallback ladder (D-Q52, D-Q63, D-Q102, D-Q113, Q97, Q98): never built, dropped.
+- Identical text on the full surface (D-Q92): text, wire and golden changes toward the target state are fine, and are listed.
+- The kernel project below `Common` (D-Q106): closed, `Common` stays.
+- The `ToolException` rename after Phase 6 (D-Q59): replaced by the exception taxonomy, Phase 5.3.
+
+- **Built (read with the note above):**
   - Engines keep their diagnosis sentences and stop naming tools (D-Q75); parameter labels stay, wording passed into engines goes (D-Q76).
   - Next steps travel as per-area fact records on one kernel slot (`IEngineHint`, D-Q86), on the one existing exception family and on results (D-Q37, D-Q48); the
     types are public, the carrier is in `Common`, area records sit beside their emitter (D-Q65).
