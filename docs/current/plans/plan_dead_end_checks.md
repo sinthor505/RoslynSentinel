@@ -1,6 +1,6 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6); Batched, owner away.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-5 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626); Batched, owner away.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
@@ -341,6 +341,7 @@ against a number.
 - Effort: S each. Lane: implementer.
 
 ### Step 4a - Recorder
+- Done: 8828950bd
 - Files: `RoslynSentinel.Rendering/HintGapRecorder.cs`; test helper `RoslynSentinel.Tests.Server/ToolTelemetryFlusherTests.cs` (add
   `internal sealed class CapturingLogger<T> : ILogger<T>` beside `CapturingLogger`, delegating to one); test
   `RoslynSentinel.Tests.Server/HintGapRecorderTests.cs` (new)
@@ -356,6 +357,7 @@ against a number.
 - Effort: S. Lane: implementer, then test-writer.
 
 ### Step 4b - Gap classification in the dispatcher, key helper, shared-fact check
+- Done: fa573c626 (adds an internal `GapProbe` record shared by the dispatcher and `SharedFactSurfaceCheck`)
 - Files: `RoslynSentinel.Rendering/FactRenderDispatcher.cs`, `RoslynSentinel.Rendering/FactKeys.cs`,
   `RoslynSentinel.Rendering/SharedFactSurfaceCheck.cs`; tests `RoslynSentinel.Tests.Server/FactRenderDispatcherGapTests.cs` (new),
   `RoslynSentinel.Tests.Server/SharedFactSurfaceCheckTests.cs` (new)
@@ -382,6 +384,7 @@ against a number.
 - Effort: M. Lane: implementer, then test-writer.
 
 ### Step 5 - The not-found fallback fact and its renderer
+- Done: ed4c87e40
 - Files: `RoslynSentinel.Common/NotFound/TargetNotFoundHint.cs`, `RoslynSentinel.Rendering/TargetNotFoundHintRenderer.cs`; test
   `RoslynSentinel.Tests.Server/TargetNotFoundHintRendererTests.cs` (new)
 - Depends on: Steps 1, 2. Pairs with: Step 4a.
