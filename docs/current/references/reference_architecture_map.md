@@ -142,9 +142,12 @@ Ground truth for "does this tool exist / is it gated": `McpServerStatus(toolList
   schemas per snapshot instance, so a toolset toggle or a second host in the same process never sees a stale
   schema and tests need no reset. `ToolCallHint` reads hidden parameters from its own catalog (`ToolSignatureCatalog`,
   built from the same patched schemas). There is no static hidden-name registry any more.
-- `ActiveToolSurface` is bound to the live snapshot (`WithLiveSnapshot`), but `IsCallable` still answers from
-  startup configuration: counting runtime-toolset tools as callable is held for an owner decision (SubAgent child
-  servers are eval surfaces; stage E plan R8).
+- `ActiveToolSurface` is bound to the live snapshot (`WithLiveSnapshot`), and `IsCallable` counts runtime-enabled
+  toolset tools as callable (R8 fixed 2026-11-24, e622f7cb, b4661b98).
+- Hint dead-end checks (roadmap Phase 5.0, [plan](../plans/closed/plan_dead_end_checks.md)): `FactRenderDispatcher` classifies a
+  fact that renders zero hints as a surface gap or a missing hint (`IHintGapRecorder`, `McpServerStatus` `toolSurface.hintGaps`);
+  `NextSteps.Pending` marks known gaps in renderers (`docs/generated/hint_gaps.md`); `SharedFactSurfaceCheck` runs at startup and on
+  toolset change (`ToolSurfaceStartup`); `TargetNotFoundHint` (attached in `ToolErrorMapper`) is the generic not-found fallback.
 - Not yet on the snapshot: the live per-host hint catalog, `WriteToolAdviceHelper.IsExposed` (a second
   startup-only rule) and population of the collection by the controller (stage F); see
   [proposal_tool_surface_controller.md](../proposals/proposal_tool_surface_controller.md).

@@ -16,8 +16,8 @@ namespace RoslynSentinel.Tests.ModelEval;
 /// Pins the callability rule for the in-process eval hosts: no runtime toolset is registered, and
 /// ActiveToolSurface.IsCallable on the DI instance matches an unbound copy of the startup rule.
 /// Each host is built and its DI container read; it is never started, so no LM Studio, network or model is needed.
-/// Assertions (a) and (b) are the real pins. Assertion (c) passes vacuously until the callability switch lands
-/// (IsCallable does not read the live snapshot yet). The per-case "exposed vs callable" lines are measurements
+/// Assertions (a) and (b) are the real pins. Assertion (c) passes vacuously while no runtime toolset is registered
+/// (IsCallable reads the live snapshot since R8 was fixed, 2026-11-24). The per-case "exposed vs callable" lines are measurements
 /// written to TestContext.Out, not assertions. Covers in-process eval hosts only, not SubAgent child servers.
 /// </summary>
 [TestFixture]

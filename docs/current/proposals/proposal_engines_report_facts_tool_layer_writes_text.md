@@ -79,8 +79,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     (facts/options reference).
   - C7 ratchets are shrink-only: growth fails, a decrease passes with a message (house rule D10).
   - C8 `Engines.Core` admission rule (Q46) and the CLAUDE.md wording (Q47).
-- **2026-11-27, Q72 (investigation, done):** the three callable rules are INBOX lines of 2026-11-24. R8: `ActiveToolSurface.IsCallable` does not
-  count runtime-toolset tools (held, options in `plans/closed/plan_tool_surface_controller_stage_e.md`). R10: `WriteToolAdviceHelper.IsExposed` is
+- **2026-11-27, Q72 (investigation, done):** the three callable rules are INBOX lines of 2026-11-24. R8: `ActiveToolSurface.IsCallable` did not
+  count runtime-toolset tools (held, options in `plans/closed/plan_tool_surface_controller_stage_e.md`; fixed 2026-11-24, e622f7cb, b4661b98). R10: `WriteToolAdviceHelper.IsExposed` is
   a second startup-only rule. R11: `CallToolFailureHandler.UnknownToolError` names two tools with no surface check.
 - **2026-11-27, Q74 (investigation, done):** the S1-S24 site table is not in the on-hold Build/RunTest draft; only the Q34 channel summary is
   (`plan_isolate_build_test_area_into_own_project.md:169-176`). The Phase 4.2 plan re-derives the sites.
@@ -335,8 +335,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - **D-Q63: ladder, then omit.** The renderer tries the role's tools in table order and, if none is callable, omits the next-step sentence and
     keeps the diagnosis. Matches today's `BuildEngine` ladder (`ListAll` -> `ListSolutionItems` -> dropped) and the role proposal. Rejected: B
     (generic wording), C (omit without a ladder).
-  - **D-Q64: `ActiveToolSurface.IsCallable` as it is.** Keeps the migration text-neutral; R8 (runtime-toolset tools count as not callable)
-    stays its own item and becomes a one-place fix once all rendering uses the rule. Rejected: B (R8 first).
+  - **D-Q64: `ActiveToolSurface.IsCallable` as it is.** Keeps the migration text-neutral; R8 (runtime-toolset tools counted as not callable)
+    stayed its own item (fixed 2026-11-24, e622f7cb, b4661b98, in the one rule). Rejected: B (R8 first).
   - Consequence, verified: engine sites that name a tool with no callable check today (`RequireDocument`, `SnippetErrorFormatter`,
     `DeclarationNotFoundDetail`) change text when the tool is not callable (a C6 defect today); pins run on the full surface. Whether that
     counts as text-neutral is Q55.
@@ -454,7 +454,8 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   belongs to its "Done when"). Nothing decided so far depends on them. Two guardrails keep them buildable, stated as implementer defaults Q97
   and Q98. Planner sketch for the later session (not decided): a generated emitter map from a Roslyn call-graph pass, a co-location rule
   (a tool of role R is exposed whenever a tool that can emit R is), a shrink-only ratchet from Phase 4.1b, the live check logging gaps and
-  listing them in `McpServerStatus`, R8 fixed first.
+  listing them in `McpServerStatus`, R8 fixed first. **Superseded 2026-12-16:** designed and built as
+  [plan_dead_end_checks.md](../plans/closed/plan_dead_end_checks.md) (no emitter map, no roles; R8 was already fixed; Q97 and Q98 dropped; Q96 stays out of scope).
 
 - **2026-11-28, design review (plan-design phase 5).** Items 1-7 checked; result: items 3, 5, 7 pass; item 1 gap (renderer contract and
   result slot unnamed, default Q103); item 2 gaps (Git hints, Q101; the role table beside the existing lists, Q102; the scanned assembly list,
@@ -717,7 +718,7 @@ this section differs. No longer true below:
     sweep after Phase 4.0, starting with a family map (D-Q91).
   - Text-neutral means identical output on the full surface; a restricted surface may switch or drop a sentence naming an uncallable tool
     (D-Q92).
-  - Facts carry their key as an enum literal at construction; renderers name tools only through roles (Q97, Q98).
+  - Facts carry their key as an enum literal at construction; renderers name tools only through roles (Q97, Q98; both dropped, roles were never built).
   - The proposal settles mechanisms; phase plans settle names, files, tests and site lists (D-Q116).
 - **Left out:** moving every sentence to the tool layer; a second exception hierarchy; a branch that severs the Advanced projects; `*Service`
   extraction as a prerequisite; an interface per engine; a text-search ratchet as the main ledger.
@@ -757,7 +758,7 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
   D-Q108). Every serializer options object that carries tool results (known: `SentinelToolFactory.WireSerializerOptions`) drops both members
   from every type, so a forgotten `[JsonIgnore]` cannot leak them (D-Q125).
 - **Fact records.** Public, per area, beside the code that emits them (D-Q65). Each area has a key enum named for the situation, never for a
-  tool (D-Q37); a fact is built with its key as an enum literal at the construction site (Q97). One test checks that no fact type is reachable
+  tool (D-Q37); a fact is built with its key as an enum literal at the construction site (Q97, dropped: no static emitter analysis). One test checks that no fact type is reachable
   from a wire schema (D-Q65).
 - **Diagnosis text.** Stays in the engine, with no tool name, toolset, mode or call syntax; an engine may name its own parameters and echo a
   label the caller passes; hint strings and message-building functions passed into engines go (D-Q75, D-Q76).
@@ -805,7 +806,7 @@ tool of the role is callable, the sentence is left out (D-Q52, D-Q63, D-Q100). O
 - **`FromException`** of `plan_shared_tool_execution_pipeline.md`, if built, calls the mapper; the 134 tool-level catches stay (D-Q51).
 - **Render context:** an `AsyncLocal` ambient in `Services.Core` (default name `HintRenderContext.Current`) holding the callable check, set per
   call by the server beside `ToolCallContext` (`AgentIdentityCapture.cs:87`); no context means everything is callable, which is how
-  tests run (D-Q62, D-Q99). The callable rule is `ActiveToolSurface.IsCallable` as it is (D-Q64; R8 stays its own item).
+  tests run (D-Q62, D-Q99). The callable rule is `ActiveToolSurface.IsCallable` as it is (D-Q64; R8 was its own item, fixed 2026-11-24).
 - **Discovery:** renderers implement `IEngineHintRenderer<TFact>` (one method returning the sentence or null) and are found by a lazy, cached
   reflection scan of one constant list of `Services.*` assemblies (D-Q61, Q103, Q105). A coverage test asserts that every `IEngineHint` record
   type has exactly one renderer. No reflection per call (Q104). A fact with no renderer at run time is omitted with a logged warning, never a
@@ -935,7 +936,7 @@ Follows from the measured size (Motivation). No item is pending any more (items 
 | A render member on the fact | Same as above: puts wording below the layer | C5, D-Q61 |
 | Area renderers naming tools directly | Each tool name in many places (item 2) | D-Q52 |
 | Generic wording when no tool of a role is callable; omit without a ladder | Loses today's `BuildEngine` ladder; generic text carries no option | D-Q63 |
-| Fix R8 (runtime toolsets callable) first | Not needed for a text-neutral migration; a one-place fix once all rendering uses one rule | D-Q64 |
+| Fix R8 (runtime toolsets callable) first | Not needed for a text-neutral migration; a one-place fix once all rendering uses one rule (done 2026-11-24) | D-Q64 |
 | An explicit render-context parameter | 146 static call sites and the tool-constructor constraint | D-Q62 |
 | Render context on `ToolCallContext` in `Common` | Adds tool-surface code to `Common` | D-Q99 |
 | Renderers registered in a static slot at DI time | About 29 test sites build `*Service` with `new` and would lose rendering | D-Q61 |
@@ -991,7 +992,7 @@ Group 6, dead-end checks (owner request 2026-11-28; DEFERRED 2026-11-28, owner, 
 - **Q93:** where the "which tool can emit which hint key" data comes from (static call-graph analysis into a generated map, declared per
   tool, or recorded at run time).
 - **Q94:** the rule the end-state test enforces (enumerate surfaces, or a co-location rule per tool and role) and when it becomes strict.
-- **Q95:** the live check: when it runs, where it reports, and how it treats R8 (runtime-enabled tools counted as not callable).
+- **Q95:** the live check: when it runs, where it reports, and how it treats R8 (runtime-enabled tools counted as not callable; fixed 2026-11-24, so no special case).
 - **Q96:** whether tool-layer code may still name a tool directly (`ToolCallHint.Call` with a literal) once the rollout ends, or all
   tool naming goes through roles so the check sees it.
 
@@ -1009,9 +1010,9 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
 - **Q58:** an exception that wraps another carries the inner facts forward (today `BuildEngine.cs:333-336` and `TestRunEngine.cs:223-226` drop them).
 - **Q68:** replaced by D-Q83 and D-Q82: the ledger is the reference count to marked members, and a `using` of an `Service` namespace below the
   layer is the file-level check. The existing `ToolHintRatchetTests` keeps covering call text written into string literals.
-- **Q97 (guardrail for group 6):** every fact is constructed with its key as an enum literal at the construction site
+- **Q97 (guardrail for group 6; dropped 2026-12-16, no static emitter analysis, see plan_dead_end_checks.md):** every fact is constructed with its key as an enum literal at the construction site
   (`new BuildHint(BuildHintKey.SolutionNotBuilt)`), never computed or passed through variables, so a static emitter map stays possible.
-- **Q98 (guardrail for group 6):** fact renderers name tools only through roles (D-Q52), never with a direct `ToolCallHint.Call` and a literal
+- **Q98 (guardrail for group 6; roles dropped 2026-12-15):** fact renderers name tools only through roles (D-Q52), never with a direct `ToolCallHint.Call` and a literal
   tool name. Existing direct naming in the tool layer (the `*Service` classes) stays until Q96 is settled; Git's exemption ends with Phase 4.1c
   (D-Q112).
 - **Q103 (item 1):** renderer contract `IEngineHintRenderer<TFact> where TFact : IEngineHint`, one method returning the sentence or null
@@ -1058,8 +1059,8 @@ D-Q107, D-Q108). Readiness review round 1 (Q109-Q116): settled 2026-11-29 (D-Q10
   warnings (CS0618) during the migration (D-Q81, D-Q83); Advanced projects on shims until their pass (D-Q78).
 - **Hypotheses the plans must check.** The mapper's two `Common` callers can be cut (D-Q38, 4.1b); per site, the role resolves on the full
   surface to today's tool (D-Q92); the hub interfaces of D-Q43 are small enough (Phase 5 measures).
-- **Deferred.** The dead-end checks (Q93-Q96) must be designed and built before Phase 5 ends; R8 stays open, so runtime-enabled tools count as
-  not callable in rendered hints until it is fixed.
+- **Deferred.** The dead-end checks (Q93-Q96) must be designed and built before Phase 5 ends (designed in plan_dead_end_checks.md; R8 was fixed 2026-11-24, so
+  runtime-enabled tools count as callable in rendered hints).
 - **Makes harder.** A new hint is an edit in two layers (accepted, D-Q37; owner-approved item-5 exception, D-Q115); each new role is a table row plus a check of the hand-kept lists
   (D-Q102).
 

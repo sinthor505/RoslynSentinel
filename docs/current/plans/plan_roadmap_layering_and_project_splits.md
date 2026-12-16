@@ -26,7 +26,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); the remaining shared builders (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`) and the engine areas by tier stay open | L (several plans) |
-| Phase 5.0: dead-end checks ([plan](plan_dead_end_checks.md)) | APPROVED 2026-12-16; Phase 5.3 closed, next | M |
+| Phase 5.0: dead-end checks ([plan](closed/plan_dead_end_checks.md)) | done 2026-12-16 (commits 5f462dc39..dc87cbdf4 plus a step 10 docs commit; Closes dead_end_checks) | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); 187 passed-on `ResultErrorException` sites in 30 files convert inside Phase 5 | L |
@@ -472,7 +472,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   references are not measured.
 
 ### Phase 5.0 - Dead-end checks (layering proposal, group 6)
-- Doc: [plan_dead_end_checks.md](plan_dead_end_checks.md) (APPROVED 2026-12-16; settles Q93-Q96 of the layering proposal).
+- Doc: [plan_dead_end_checks.md](closed/plan_dead_end_checks.md) (IMPLEMENTED 2026-12-16; settles Q93-Q96 of the layering proposal).
 - Depends on: Phase 5.3 closed (the plan uses its exception names). R8 is fixed (e622f7cb, b4661b98), not a dependency.
 - Effect: behaviour-changing: a generic not-found fallback hint (`Search` for symbols, the `ListAll`/`ListSolutionItems` ladder for
   files) on not-found errors with no specific hint, and `McpServerStatus` `toolSurface.hintGaps`; gaps logged.

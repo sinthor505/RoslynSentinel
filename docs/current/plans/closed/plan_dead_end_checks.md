@@ -1,15 +1,15 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-7 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626, 31c464e2c, e7d61be46, 8209d40e6); Batched, owner away.
+**Status:** IMPLEMENTED 2026-12-16. 5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626, 31c464e2c, e7d61be46, 8209d40e6, bf45e84c0, dc87cbdf4, 4a0e6e13e; Step 10 in the closing commit. One open owner question (the `subagent` toolset's 11 baselined gaps) is in `docs/known-hint-surface-gaps.txt`.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
 ## Problem
 
 Roadmap Phase 5.0 (sketch, not decided) asks for a generated "tool can emit hint key" map, a test that no exposed tool can emit a
 fact whose renderer names only uncallable tools (strict at the end of Phase 5), and a live check at startup and on every
 `McpToolsetControl` change that logs gaps. Origin: layering proposal group 6, Q93-Q96
-([proposal_engines_report_facts_tool_layer_writes_text.md](../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)).
+([proposal_engines_report_facts_tool_layer_writes_text.md](../../proposals/proposal_engines_report_facts_tool_layer_writes_text.md)).
 
 Grounding (2026-12-16, explore-tier2):
 - Nothing for Phase 5.0 exists in code.
@@ -33,7 +33,7 @@ Grounding (2026-12-16, explore-tier2):
 - A text search finds about 380 `ToolCallHint` matches in about 100 production files (2026-12-16); Phase 5 converts them; a
   fact-based check cannot see them.
 - Phase 5 still adds fact types (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`); Phase 5.3
-  ([plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md)) organizes exceptions by kind of failure.
+  ([plan_exception_taxonomy.md](plan_exception_taxonomy.md)) organizes exceptions by kind of failure.
 
 ## Original intent
 
@@ -69,7 +69,7 @@ Owner-confirmed 2026-12-16.
   target; only a small set of lookup tools is named by most hints.
 - **2026-12-16, Q10, enum-literal guardrail (layering Q97):** stays dropped; settled by Q5 (no static emitter analysis).
 - **2026-12-16, Q11, are the Phase 5.3 kinds the categories of scenario 1 (investigation, done):** yes.
-  [plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md) is APPROVED 2026-12-15 with kinds `NotFoundException`,
+  [plan_exception_taxonomy.md](plan_exception_taxonomy.md) is APPROVED 2026-12-15 with kinds `NotFoundException`,
   `InvalidArgumentException`, `AmbiguousTargetException`, `TargetIneligibleException`; every new `NotFoundException` passes a
   `MissingTargetKinds` constant (enforced by `ErrorPolicyKindRatchetTests`). `MissingTargetKinds` (`Common/NotFound/MissingTargetKinds.cs`)
   groups its constants (35 at 2026-12-16; `Directory`, `StoredResult`, `Operation` are in `UnmappedKinds`, so they map to key `Other`) into `FileKinds`, `SymbolKinds` (includes `GitTarget`) and `UnmappedKinds` (statement, snippet, expression
@@ -205,7 +205,7 @@ Owner-confirmed 2026-12-16.
 Run mode: Batched (orchestrator per batch) - 17 slices across `Common`, `Services.Core`, `Rendering`, `Server.Advanced`,
 `Tools.Basic`, tests and docs.
 
-- **Starts after Phase 5.3 closes** ([plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md)); the overnight orchestrator runs 5.3
+- **Starts after Phase 5.3 closes** ([plan_exception_taxonomy.md](plan_exception_taxonomy.md)); the overnight orchestrator runs 5.3
   first. Exception names follow the 5.3 rename table (`NotFoundException` with `MissingTargetKind` and `MissingTargetName`). At the
   start of Step 7, confirm those names and that `ToolErrorMapper.ToResultError` is still the mapping point used by `ToolCall` and
   `CallToolFailureHandler.ToFailureResult`; if 5.3 moved it, attach the fact at the new single mapping point and say so in the report.
@@ -491,6 +491,7 @@ against a number.
 - Effort: S. Lane: test-writer.
 
 ### Step 8 - Shared-facts check at startup and on toolset change
+- Done: bf45e84c0
 - Files: `RoslynSentinel.Server.Advanced/ToolSurfaceStartup.cs`; test `RoslynSentinel.Tests.Server/McpToolsetControlTests.cs` (new
   method T9)
 - Depends on: Steps 4a, 4b, 7a
@@ -510,6 +511,7 @@ against a number.
 - Effort: S. Lane: implementer, then test-writer.
 
 ### Step 9 - `hintGaps` in `McpServerStatus`
+- Done: dc87cbdf4; follow-up 4a0e6e13e updated `AdminToolsTests.McpServerControl_StopTestInstanceUnknownPid_MapsIsErrorJsonToErrorEnvelope`, which pinned one fact and now sees the appended `TargetNotFoundHint` (Step 7a effect)
 - Files: `RoslynSentinel.Tools.Basic/ServerStatusTools.cs`; test `RoslynSentinel.Tests.Tools.Basic/McpServerStatusHintGapsTests.cs` (new)
 - Depends on: Step 2. Pairs with: Step 8.
 - Effect: behaviour-changing: `McpServerStatus` output gains `toolSurface.hintGaps` when any gap is recorded.
@@ -522,6 +524,7 @@ against a number.
 - Effort: S. Lane: implementer, then test-writer.
 
 ### Step 10 - Stale text, roadmap, stub check
+- Done: the closing commit (this Status line carries its hash). The proposal's R8/Q97 mentions got dated notes rather than rewrites; the stub search over `Rendering` and `Common` returns no `NotImplementedException`.
 - Files: `docs/current/plans/plan_roadmap_layering_and_project_splits.md` (Phase 5.0 entry and Progress row: rewritten at approval;
   set them to done with the commit range), `docs/current/proposals/proposal_engines_report_facts_tool_layer_writes_text.md` (every R8 and Q97 mention, by content),
   `docs/current/TODO.md` (the Phase 5.0 line), `docs/current/references/reference_architecture_map.md` (the R8 lines),

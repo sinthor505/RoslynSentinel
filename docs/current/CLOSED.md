@@ -8,6 +8,18 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Dead-end checks for rendered hints (parked entry) - resolved (2026-12-16)
+
+Dead-end checks for rendered hints (2026-11-28) - test and live check that no exposed tool can emit a hint naming a tool that is not callable; deferred by the owner until the first facts exist, must be designed before roadmap Phase 5 ends (needs R8); effort M - [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md), [roadmap](plans/plan_roadmap_layering_and_project_splits.md)
+
+Evidence: superseded by the Phase 5.0 plan dead_end_checks, IMPLEMENTED 2026-12-16
+
+## Phase 5.0 dead-end checks - resolved (2026-12-16)
+
+Phase 5.0 dead-end checks (2026-12-16) - full-surface and primary-toolset hint tests, in-code pending markers, gap list in McpServerStatus and a generic not-found fallback hint; runs after Phase 5.3; effort M - [plan](plans/plan_dead_end_checks.md)
+
+Evidence: plan dead_end_checks IMPLEMENTED 2026-12-16 (5f462dc39..4a0e6e13e and the closing commit); closed/plan_dead_end_checks.md
+
 ## Exception taxonomy (roadmap Phase 5.3) - resolved (2026-12-16)
 
 Exception taxonomy, roadmap Phase 5.3 (2026-12-15) - rename the `ToolException` family and `ToolErrorCode`, organize the family by kind of failure, convert the inline `ResultErrorException` errors, fold five codes and `EngineError`; 14 steps, runs before the rest of Phase 5; effort L - [plan](plans/closed/plan_exception_taxonomy.md)

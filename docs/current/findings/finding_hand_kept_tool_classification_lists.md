@@ -123,7 +123,7 @@ Not decided; for the review session (TODO.md), together with Q89 of the layering
 ## Out of scope
 
 - Moving these tables out of `Common`: roadmap Phase 6 (tool surface role).
-- R8 (runtime-toolset tools counted as not callable): its own item (`plans/closed/plan_tool_surface_controller_stage_e.md`).
+- R8 (runtime-toolset tools counted as not callable): fixed 2026-11-24 (e622f7cb, b4661b98; `plans/closed/plan_tool_surface_controller_stage_e.md`).
 - Not checked by the survey: other readers of `[Produces]` beyond `BuildToolGraph` (the attribute search paged at 131); whether the guard tests
   pass today; `ToolsetService`/`ToolSurfaceController` runtime state; tool names in `AgentSystemPrompts` (flagged unverified by the role-attribute
   proposal).
