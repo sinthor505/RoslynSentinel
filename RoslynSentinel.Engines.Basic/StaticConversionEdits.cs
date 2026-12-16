@@ -329,7 +329,9 @@ public sealed class StaticConversionReferenceCollector
     /// and when it moves, only bare references inside the moved members themselves are skipped
     /// (<paramref name="isInsideMovedMember"/>) because those members travel together.
     /// </summary>
-    public async Task AddReferencesAsync(ISymbol symbol, INamedTypeSymbol qualifierType, bool skipAllBareReferences, Func<DocumentId, TextSpan, bool>? isInsideMovedMember, CancellationToken cancellationToken)
+    public async Task AddReferencesAsync(ISymbol symbol, INamedTypeSymbol qualifierType, bool skipAllBareReferences, Func<DocumentId, TextSpan, bool>? isInsideMovedMember, CancellationToken cancellationToken,
+        // Deliberate deviation from the token-last rule: an optional callback appended after the token so existing callers stay unchanged.
+        Func<Document, SyntaxNode, TextSpan, Task>? onOutsideReference = null)
     {
         var references = await SymbolFinder.FindReferencesAsync(symbol, _solution, cancellationToken);
         foreach (var location in references.SelectMany(r => r.Locations).Where(l => !l.IsCandidateLocation && l.Document.FilePath != null))
@@ -351,6 +353,11 @@ public sealed class StaticConversionReferenceCollector
             }
 
             var insideMoved = isInsideMovedMember?.Invoke(document.Id, span) ?? false;
+            if (!insideMoved && onOutsideReference != null)
+            {
+                await onOutsideReference(document, root, span);
+            }
+
             var qualifier = insideMoved ? qualifierType.Name : qualifierType.ToMinimalDisplayString(model, span.Start);
             var site = $"{Path.GetFileName(root.SyntaxTree.FilePath)}:{StaticConversionEdits.LineOf(root.SyntaxTree, span)}";
             if (name.Parent is MemberBindingExpressionSyntax binding)

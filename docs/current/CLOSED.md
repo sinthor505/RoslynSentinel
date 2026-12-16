@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## MoveMember: optional `createStaticTarget` for a brand-new destination - resolved (2026-12-16)
+
+Moving stateless instance members into a new static class took two calls because the static-conversion route needs an existing static target; `createStaticTarget: true` emits the new class as `static` and runs the conversion route, and the `DestinationNotCreatedYet` refusal names that exact retry when the members are convertible.
+
+Evidence: the follow-up commit (createStaticTarget, widening on the instance and static-conversion routes, every declarator of a multi-variable field); MoveMemberStaticnessTests green
+
 ## MoveMember static batch with a const misrouted to the instance path - resolved (2026-12-16)
 
 MoveMember of private static members (plus `const` fields) to a new static class left unqualified calls and `nameof(...)` in the source class unrewritten (CS0103), even with `callSiteFixups`; the batch took the instance route because five places detected static-ness by the `static` keyword and a `const` has none.

@@ -492,4 +492,150 @@ public class MoveMemberStaticnessTests
         Assert.That(TextOf(result, "Source.cs"), Does.Contain("[TestCaseSource(typeof(Example.GeneratedDocFile), nameof(Example.GeneratedDocFile.FindModes))]"));
         await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("GeneratedDocFile.cs", string.Empty)).ToArray(), result);
     }
+
+    private static Task<MoveMemberResult> MoveWithStaticTargetAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string[] memberNames, string targetClassName, bool createStaticTarget)
+        => engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Source", memberNames, targetClassName, workspace.PathOf(targetClassName + ".cs"), CancellationToken.None, createStaticTarget: createStaticTarget);
+
+    [Test]
+    public async Task CreateStaticTarget_StatelessInstanceMethodAndStaticHelper_EmitStaticClassConvertAndRewriteCallersAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "    internal static int Helper(int v) => v + 1;", "    public int Run() => Twice(3) + Helper(1);", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2) + Source.Helper(1);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveWithStaticTargetAsync(engine, workspace, ["Twice", "Helper"], "Helpers", createStaticTarget: true);
+
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.IsStatic, m.Route)), Is.EquivalentTo(new[]
+        {
+            ("Twice", false, MoveMemberRoute.StaticTargetConversion),
+            ("Helper", true, MoveMemberRoute.StaticDirectRewrite),
+        }));
+        Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty, "Every caller is rewritten, none is left unresolved");
+        var helpers = TextOf(result, "Helpers.cs");
+        Assert.That(helpers, Does.Contain("public static class Helpers"));
+        Assert.That(helpers, Does.Contain("public static int Twice"), "The instance member gets the static modifier");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Helpers.Twice(2)").And.Contain("Helpers.Helper(1)"));
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.Twice(3)"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task CreateStaticTarget_InstanceMemberUsingInstanceState_IsRefusedWithRowsAndTheNamedRetryWorksAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private int _n;", "    public int Add(int v) => _n + v;", "    public int Twice(int v) => v * 2;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveWithStaticTargetAsync(engine, workspace, ["Add", "Twice"], "Helpers", createStaticTarget: true));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        Assert.That(error.AttachedDetail.OfType<MovedMemberClassification>().Select(m => (m.MemberName, m.IsStatic)), Is.EquivalentTo(new[] { ("Add", false), ("Twice", false) }), "The refusal carries the per-member classification");
+        AssertNothingWritten(workspace, files);
+
+        // The retry the refusal names: the same call without the member that uses instance state.
+        var retry = await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Helpers", createStaticTarget: true);
+        Assert.That(retry.MovedMembers!.Single().Route, Is.EqualTo(MoveMemberRoute.StaticTargetConversion));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), retry);
+    }
+
+    [Test]
+    public async Task CreateStaticTarget_WithAnExistingTargetClass_IsRefusedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", "}")),
+            ("Helpers.cs", Lines("namespace Example;", "", "public class Helpers", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Helpers", createStaticTarget: true));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
+    public async Task DestinationNotCreatedYetRow_NamesCreateStaticTarget_AndReplayingThatCallSucceedsAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var refused = await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Fresh", createStaticTarget: false);
+        var row = refused.PendingLedgerEntries!.Single();
+        Assert.That(row.Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet));
+        // The call text comes from ToolCallHint, whose parameter list depends on the tool catalog loaded in this process, so only the tool name is asserted here; the replay below is the behavioural check.
+        Assert.That(row.SuggestedFix, Does.Contain("MoveMember"), "The row names the MoveMember retry");
+
+        // The named retry: the same call with createStaticTarget true.
+        var replay = await MoveWithStaticTargetAsync(engine, workspace, ["Twice"], "Fresh", createStaticTarget: true);
+        Assert.That(replay.PendingLedgerEntries, Is.Null.Or.Empty);
+        Assert.That(replay.MovedMembers!.Single().Route, Is.EqualTo(MoveMemberRoute.StaticTargetConversion));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Fresh.cs", string.Empty)).ToArray(), replay);
+    }
+
+    [Test]
+    public async Task PrivateInstanceMethodUsedByStayingCode_ToExistingStaticClass_IsMadeStaticAndWidenedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private int Twice(int v) => v * 2;", "    public int Run() => Twice(3);", "}")),
+            ("Helpers.cs", Lines("namespace Example;", "", "public static class Helpers", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+
+        Assert.That(result.MovedMembers!.Single(), Is.EqualTo(new MovedMemberClassification("Twice", false, MoveMemberRoute.StaticTargetConversion, "private", "internal")));
+        Assert.That(TextOf(result, "Helpers.cs"), Does.Contain("internal static int Twice"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task PrivateInstanceMethodUsedByStayingCode_ToExistingInstanceClass_IsWidenedToInternalAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private readonly Target _target = new Target();", "    private int Twice(int v) => v * 2;", "    public int Run() => Twice(3);", "}")),
+            ("Target.cs", Lines("namespace Example;", "", "public class Target", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Target");
+
+        Assert.That(result.MovedMembers!.Single().WidenedTo, Is.EqualTo("internal"));
+        Assert.That(TextOf(result, "Target.cs"), Does.Contain("internal int Twice"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, result);
+    }
+
+    [Test]
+    public async Task MultiVariableConstField_UsedOutsideByTheSecondVariable_IsRequalifiedAndWidenedForEveryVariableAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    private const string A = \"a\", B = \"b\";", "    public string Run() => A + B;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["A", "B"], "Helpers");
+
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.WidenedTo)), Is.EquivalentTo(new[] { ("A", "internal"), ("B", "internal") }));
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.A + Helpers.B"), "Every declarator's references are requalified");
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
 }

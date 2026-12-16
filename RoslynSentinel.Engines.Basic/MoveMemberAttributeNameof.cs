@@ -125,7 +125,7 @@ internal static class MoveMemberAttributeNameof
         var alongOption = along.Count == scan.Refusals.Select(s => s.RetryMemberName).Distinct().Count() && scan.Refusals.All(s => s.RetryMemberName != null)
             ? $" Option: add the attributed member(s) {string.Join(", ", along)} to memberNames, so the attribute moves with the member and its bare nameof still resolves."
             : " At least one site sits on a type, which cannot move along with the members: that attribute has to be edited by hand.";
-        throw new TargetIneligibleException($"Cannot move to '{qualifiedTargetName}': {scan.Refusals.Count} attribute argument(s) use nameof on a moved member and MoveMember rewrites that only for [TestCaseSource] and [ValueSource] with one string argument. A '{qualifiedTargetName}'-qualified nameof compiles but the attribute then looks the member up on its own type. Sites (corrected text where the attribute takes a type first): {sites}.{alongOption} Nothing was written.")
+        throw new TargetIneligibleException($"Cannot move to '{qualifiedTargetName}': {scan.Refusals.Count} attribute argument(s) use nameof on a moved member; MoveMember rewrites that only for [TestCaseSource] and [ValueSource] with one string argument. A '{qualifiedTargetName}'-qualified nameof compiles but the attribute then looks the member up on its own type. Sites (corrected text where the attribute takes a type first): {sites}.{alongOption} Nothing was written.")
         {
             StructuredDetail = scan.Refusals.Cast<object>().ToList(),
         };

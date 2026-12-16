@@ -379,7 +379,7 @@ public static class MoveMemberTextEdits
     /// text to preserve, so the file is written directly: the source file's usings, the source namespace (file-scoped
     /// or block-scoped as in the source), four-space indentation, <paramref name = "eol"/> line endings and a final line break.
     /// </summary>
-    public static string BuildNewClassFileText(IReadOnlyList<string> usingLines, string? namespaceName, bool fileScopedNamespace, string className, SourceText sourceText, IReadOnlyList<MemberDeclarationSyntax> members, IReadOnlyList<TextChange> insideMovedMemberEdits, string eol)
+    public static string BuildNewClassFileText(IReadOnlyList<string> usingLines, string? namespaceName, bool fileScopedNamespace, string className, SourceText sourceText, IReadOnlyList<MemberDeclarationSyntax> members, IReadOnlyList<TextChange> insideMovedMemberEdits, string eol, bool isStatic = false)
     {
         var blockNamespace = namespaceName != null && !fileScopedNamespace;
         var classIndent = blockNamespace ? "    " : string.Empty;
@@ -408,7 +408,7 @@ public static class MoveMemberTextEdits
         }
 
         var blocks = members.Select(m => BuildMovedMemberText(sourceText, m, insideMovedMemberEdits.Where(e => m.FullSpan.Contains(e.Span)).ToList(), GetMemberIndentation(sourceText, m), memberIndent, eol)).ToList();
-        sb.Append(classIndent).Append("public class ").Append(className).Append(eol);
+        sb.Append(classIndent).Append(isStatic ? "public static class " : "public class ").Append(className).Append(eol);
         sb.Append(classIndent).Append('{').Append(eol);
         sb.Append(JoinMovedMembers(members, blocks, eol)).Append(eol);
         sb.Append(classIndent).Append('}').Append(eol);

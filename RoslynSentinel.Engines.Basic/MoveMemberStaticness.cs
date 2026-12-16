@@ -71,6 +71,44 @@ internal static class MoveMemberStaticness
         _ => [member.Kind().ToString()],
     };
 
+    /// <summary>
+    /// The memberNames entries that select a member again: its declared name(s), and for a method whose name is declared more than once in its type the
+    /// signature form (<c>Save(int)</c>), because a bare overloaded name is refused.
+    /// </summary>
+    public static IEnumerable<string> RetryNames(MemberDeclarationSyntax member)
+    {
+        if (member is MethodDeclarationSyntax method && member.Parent is TypeDeclarationSyntax type && type.Members.OfType<MethodDeclarationSyntax>().Count(m => m.Identifier.Text == method.Identifier.Text) > 1)
+        {
+            return [$"{method.Identifier.Text}({string.Join(", ", method.ParameterList.Parameters.Select(p => p.Type?.ToString() ?? string.Empty))})"];
+        }
+
+        return Names(member);
+    }
+
+    /// <summary>The symbols of the moved members: one per variable of a field declaration, else the member's own symbol. A member that does not resolve is skipped.</summary>
+    public static List<ISymbol> DeclaredSymbols(IEnumerable<MemberDeclarationSyntax> membersToMove, SemanticModel? semanticModel, CancellationToken cancellationToken = default)
+    {
+        var symbols = new List<ISymbol>();
+        if (semanticModel == null)
+        {
+            return symbols;
+        }
+
+        foreach (var member in membersToMove)
+        {
+            if (member is BaseFieldDeclarationSyntax field)
+            {
+                symbols.AddRange(field.Declaration.Variables.Select(v => semanticModel.GetDeclaredSymbol(v, cancellationToken)).OfType<ISymbol>());
+            }
+            else if (semanticModel.GetDeclaredSymbol(member, cancellationToken) is { } symbol)
+            {
+                symbols.Add(symbol);
+            }
+        }
+
+        return symbols;
+    }
+
     /// <summary>One classification row per moved member name (a multi-variable field gives one row per variable).</summary>
     public static List<MovedMemberClassification> Classify(IEnumerable<MemberDeclarationSyntax> membersToMove, SemanticModel? semanticModel, Func<MemberDeclarationSyntax, bool, MoveMemberRoute> routeOf, CancellationToken cancellationToken = default)
     {
@@ -134,6 +172,62 @@ internal static class MoveMemberAccessibility
         }
 
         return plan;
+    }
+
+    /// <summary>
+    /// Records, in <paramref name="outsideReferences"/>, the symbol(s) the identifier at <paramref name="span"/> binds to and the referencing project.
+    /// The caller has already decided the reference is outside the moved members. A cref is not an access and is skipped.
+    /// </summary>
+    public static async Task NoteReferenceAsync(Document document, SyntaxNode documentRoot, TextSpan span, Dictionary<ISymbol, HashSet<ProjectId>> outsideReferences, CancellationToken cancellationToken)
+    {
+        var token = documentRoot.FindToken(span.Start, findInsideTrivia: true);
+        if (token.Parent == null || token.Parent.AncestorsAndSelf().Any(n => n is DocumentationCommentTriviaSyntax))
+        {
+            return;
+        }
+
+        var info = (await document.GetSemanticModelAsync(cancellationToken))?.GetSymbolInfo(token.Parent, cancellationToken);
+        if (info == null)
+        {
+            return;
+        }
+
+        var bound = info.Value.Symbol != null ? [info.Value.Symbol] : info.Value.CandidateSymbols;
+        foreach (var symbol in bound)
+        {
+            if (!outsideReferences.TryGetValue(symbol.OriginalDefinition, out var projects))
+            {
+                outsideReferences[symbol.OriginalDefinition] = projects = new HashSet<ProjectId>();
+            }
+
+            projects.Add(document.Project.Id);
+        }
+    }
+
+    /// <summary>
+    /// Plans the widenings for <paramref name="outsideReferences"/>, adds each edit to <paramref name="sourceEdits"/> (the source document's edit list, spans in its original text)
+    /// and records the member names with their from and to accessibility in <paramref name="widenings"/>. A zero-length insertion that lands on the same position as an edit
+    /// already in the list (the <c>static</c> modifier a converted member gets) is merged into one insertion, so neither is dropped.
+    /// </summary>
+    public static async Task ApplyAsync(Solution solution, Project targetProject, IReadOnlyList<MemberDeclarationSyntax> membersToMove, Dictionary<ISymbol, HashSet<ProjectId>> outsideReferences, List<TextChange> sourceEdits, Dictionary<string, (string From, string To)> widenings, CancellationToken cancellationToken)
+    {
+        foreach (var widening in await PlanAsync(solution, targetProject, membersToMove, outsideReferences, cancellationToken))
+        {
+            var clash = widening.Edit.Span.Length == 0 ? sourceEdits.FindIndex(e => e.Span == widening.Edit.Span) : -1;
+            if (clash >= 0)
+            {
+                sourceEdits[clash] = new TextChange(widening.Edit.Span, widening.Edit.NewText + sourceEdits[clash].NewText);
+            }
+            else
+            {
+                sourceEdits.Add(widening.Edit);
+            }
+
+            foreach (var name in widening.Names)
+            {
+                widenings[name] = (widening.From, widening.To);
+            }
+        }
     }
 
     /// <summary>True when a referencing project other than the target's cannot see the target assembly's internal members (no InternalsVisibleTo).</summary>
