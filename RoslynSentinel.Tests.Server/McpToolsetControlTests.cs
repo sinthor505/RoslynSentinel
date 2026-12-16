@@ -633,6 +633,35 @@ public class McpToolsetControlTests
     }
 
     [Test]
+    public async Task EnablingAToolset_ReplacesPredictedGaps()
+    {
+        await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
+        var recorder = live.Host.Services.GetRequiredService<IHintGapRecorder>();
+        var renderers = live.Host.Services.GetRequiredService<IEnumerable<RoslynSentinel.Rendering.IFactRenderer>>();
+        var activeSurface = live.Host.Services.GetRequiredService<ActiveToolSurface>();
+
+        // Seeded after startup, so the only thing that can remove this entry is the RuntimeNamesChanged handler in ToolSurfaceStartup.
+        recorder.SetPredicted([new HintGap("Sentinel", "Sentinel", HintGapKind.SurfaceGap, [], null, 0)]);
+
+        var result = await live.ToggleAsync("GetWorkspaceHealth", enabled: true);
+        Assert.That(result.IsError, Is.Not.True, LiveServer.Text(result));
+
+        var snapshot = recorder.Snapshot();
+        Assert.That(snapshot.Where(g => g.FactType == "Sentinel"), Is.Empty);
+
+        var expected = RoslynSentinel.Rendering.SharedFactSurfaceCheck.Check(renderers, activeSurface.IsCallable)
+            .Select(g => (g.FactType, g.Key, g.Kind))
+            .Distinct()
+            .ToArray();
+        var actual = snapshot
+            .Where(g => g.Count == 0 && (g.Kind == HintGapKind.SurfaceGap || g.Kind == HintGapKind.MissingHint))
+            .Select(g => (g.FactType, g.Key, g.Kind))
+            .Distinct()
+            .ToArray();
+        Assert.That(actual, Is.EquivalentTo(expected));
+    }
+
+    [Test]
     public async Task Enable_StatusMessage_TellsNonRefreshingClientsToReconnect()
     {
         await using var live = await LiveServer.StartAsync(advanced: true, "claude-lean");
