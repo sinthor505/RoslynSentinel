@@ -1,8 +1,8 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-10 done (see each step's Done line); Steps 11-14 next. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IMPLEMENTED 2026-12-16. Steps 1-14 done, 1e0ae8267..5ea22c018 (see each step's Done line); the errors passed on from another result (187 sites) wait for Phase 5. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
-**Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
+**Part of:** [plan_roadmap_layering_and_project_splits.md](../plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
 
 ## Problem
@@ -10,8 +10,8 @@
 Failures below the tool layer travel on exceptions whose family is named after the server (`ToolException`), and
 `ResultErrorException` carries a ready-made tool error out of services and a few engines. Both contradict the roadmap's
 target state. Source docs:
-[proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
-and [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
+[proposal_throw_typed_exceptions_not_failure_results.md](../../proposals/proposal_throw_typed_exceptions_not_failure_results.md)
+and [plan_central_engine_throw_and_lookup_helpers.md](../plan_central_engine_throw_and_lookup_helpers.md).
 
 ### Scope review numbers (2026-12-15, at 15b443ade)
 
@@ -55,7 +55,7 @@ Confirmed by the owner 2026-12-15.
   (before, inside or after), from measured numbers: exception types, throw and catch sites per layer,
   `ResultErrorException` sites, effort.
 - **Why:** engines and services are a library any .NET application could use.
-- **Parent's target state** ([roadmap](plan_roadmap_layering_and_project_splits.md), "Target state"): an engine throws a
+- **Parent's target state** ([roadmap](../plan_roadmap_layering_and_project_splits.md), "Target state"): an engine throws a
   typed exception (code, typed details, facts), services let it through, and only `Rendering` and `Server` turn it into
   hints and JSON.
 - **Hard requirements:** nothing at or below `Services.*` throws a `ResultErrorException`; exception names do not mention
@@ -480,6 +480,7 @@ baseline is measured in Step 14.
   variant must match the code in its recorded transcript, and those were recorded with the old code. A new recording has the code
   `NotFound` and goes into the existing `NotFound` folder; say so in the comment header of `roslynsentinel-errorvariants.ps1`.
 - Lane: `implementer-senior`, then `test-writer`. Effort: M
+- Done: e393be7f1 (nine wire goldens differ only in the code; the undo miss uses the new unmapped kind `Operation`; the `ErrorVariants` folder stays on the old code, with the recording note in the header of `scripts/roslynsentinel-errorvariants.ps1`).
 
 ### Step 12 - Fold `EngineError` into the family
 - Files: `RoslynSentinel.Common/ErrorVocabulary/EngineError.cs` (deleted with `DeleteFile`), `SymbolWireResolver.cs`,
@@ -497,6 +498,7 @@ baseline is measured in Step 14.
 - Defaults: log the deletion in `docs/current/references/reference_removed_code.md`. A caller that uses the unresolved result as an
   answer keeps doing so with a typed catch.
 - Lane: `implementer-senior`. Effort: S
+- Done: 53116f480 (deletion logged in `reference_removed_code.md`; `ToResultError_OtherCode_RecordsNothing` dropped with no replacement, its enum is gone). Also f0cc70a6c: `PersistentWorkspaceManagerApiSnapshotTests.InterfaceMaps_MatchBaseline` had been red since Step 6 (default interface method on `IWorkspaceReader`); baseline updated, production untouched.
 
 ### Step 13 - Replace three .NET exceptions that callers see
 - Files: `RoslynSentinel.Engines.Basic/CsprojEdgeWriter.cs`, `RoslynSentinel.Engines.Basic/MemberEditEngine.cs`,
@@ -510,6 +512,7 @@ baseline is measured in Step 14.
 - Done when: `Build` 0 errors; T11 passes.
 - Defaults: every other .NET throw stays (Decision, "Plain .NET exceptions").
 - Lane: `implementer`, then `test-writer`. Effort: S
+- Done: 62bab3c85 (T11 has one case per site; the base-directory error no longer sets `ParamName`).
 
 ### Step 14 - Ratchet, docs and close
 - Files: T7 and its baseline `docs/known-result-error-exceptions.txt` (new); `reference_exception_wire_routes.md`,
@@ -524,6 +527,7 @@ baseline is measured in Step 14.
 - Done when: T1 to T12 pass; `Build` 0 errors with no warning beyond `docs/known-build-warnings.*.txt`.
 - Defaults: closed and archived docs are not touched.
 - Lane: `test-writer`, then the dispatcher. Effort: M
+- Done: T7 eb5d9a1a1 (baseline `docs/known-result-error-exceptions.txt`: 187 `new ResultErrorException` sites in 30 product files; not comparable to the 428 above, which counted before Steps 9-10; target-typed `new(...)` is not counted); docs and roadmap 5ea22c018. Final fast suites: Engines.Basic 3706, Server 1443, Services.Basic 404, Tools.Basic 1839, Asyncify 160, RoslynSentinel.Tests 1427, Tools.Advanced 237, Harness surface and T12 135, ModelEval surface 16; 0 failures. Build 0 errors, 74 warnings (baseline file lists 71; the 3 extra are `CS0618` on obsolete `AddRoslynSentinelTools*` overloads in Tests.Server).
 
 ## Out of scope
 

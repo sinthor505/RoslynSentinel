@@ -33,7 +33,7 @@ Grounding (2026-12-16, explore-tier2):
 - A text search finds about 380 `ToolCallHint` matches in about 100 production files (2026-12-16); Phase 5 converts them; a
   fact-based check cannot see them.
 - Phase 5 still adds fact types (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`); Phase 5.3
-  ([plan_exception_taxonomy.md](plan_exception_taxonomy.md)) organizes exceptions by kind of failure.
+  ([plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md)) organizes exceptions by kind of failure.
 
 ## Original intent
 
@@ -69,7 +69,7 @@ Owner-confirmed 2026-12-16.
   target; only a small set of lookup tools is named by most hints.
 - **2026-12-16, Q10, enum-literal guardrail (layering Q97):** stays dropped; settled by Q5 (no static emitter analysis).
 - **2026-12-16, Q11, are the Phase 5.3 kinds the categories of scenario 1 (investigation, done):** yes.
-  [plan_exception_taxonomy.md](plan_exception_taxonomy.md) is APPROVED 2026-12-15 with kinds `NotFoundException`,
+  [plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md) is APPROVED 2026-12-15 with kinds `NotFoundException`,
   `InvalidArgumentException`, `AmbiguousTargetException`, `TargetIneligibleException`; every new `NotFoundException` passes a
   `MissingTargetKinds` constant (enforced by `ErrorPolicyKindRatchetTests`). `MissingTargetKinds` (`Common/NotFound/MissingTargetKinds.cs`)
   groups its 32 constants into `FileKinds`, `SymbolKinds` (includes `GitTarget`) and `UnmappedKinds` (statement, snippet, expression
@@ -203,7 +203,7 @@ Owner-confirmed 2026-12-16.
 Run mode: Batched (orchestrator per batch) - 17 slices across `Common`, `Services.Core`, `Rendering`, `Server.Advanced`,
 `Tools.Basic`, tests and docs.
 
-- **Starts after Phase 5.3 closes** ([plan_exception_taxonomy.md](plan_exception_taxonomy.md)); the overnight orchestrator runs 5.3
+- **Starts after Phase 5.3 closes** ([plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md)); the overnight orchestrator runs 5.3
   first. Exception names follow the 5.3 rename table (`NotFoundException` with `MissingTargetKind` and `MissingTargetName`). At the
   start of Step 7, confirm those names and that `ToolErrorMapper.ToResultError` is still the mapping point used by `ToolCall` and
   `CallToolFailureHandler.ToFailureResult`; if 5.3 moved it, attach the fact at the new single mapping point and say so in the report.

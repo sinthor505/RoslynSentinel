@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Exception taxonomy (roadmap Phase 5.3) - resolved (2026-12-16)
+
+Exception taxonomy, roadmap Phase 5.3 (2026-12-15) - rename the `ToolException` family and `ToolErrorCode`, organize the family by kind of failure, convert the inline `ResultErrorException` errors, fold five codes and `EngineError`; 14 steps, runs before the rest of Phase 5; effort L - [plan](plans/closed/plan_exception_taxonomy.md)
+
+Evidence: plan_exception_taxonomy IMPLEMENTED; commits 1e0ae8267..5ea22c018; T1-T12 pass; ratchet baseline 187 ResultErrorException sites for Phase 5
+
 ## MoveMember: optional `createStaticTarget` for a brand-new destination - resolved (2026-12-16)
 
 Moving stateless instance members into a new static class took two calls because the static-conversion route needs an existing static target; `createStaticTarget: true` emits the new class as `static` and runs the conversion route, and the `DestinationNotCreatedYet` refusal names that exact retry when the members are convertible.

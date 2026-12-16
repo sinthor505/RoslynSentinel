@@ -26,10 +26,10 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); the remaining shared builders (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`) and the engine areas by tier stay open | L (several plans) |
-| Phase 5.0: dead-end checks ([plan](plan_dead_end_checks.md)) | APPROVED 2026-12-16; runs after Phase 5.3 | M |
+| Phase 5.0: dead-end checks ([plan](plan_dead_end_checks.md)) | APPROVED 2026-12-16; Phase 5.3 closed, next | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
-| Phase 5.3: exception taxonomy ([plan](plan_exception_taxonomy.md)) | approved 2026-12-15, not started; runs before the rest of Phase 5, except the passed-on errors that convert inside Phase 5 | L |
+| Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); 187 passed-on `ResultErrorException` sites in 30 files convert inside Phase 5 | L |
 | Phase 5.4: tool boundary design (what a tool is, where the response is built) | open, after the Phase 5.3 design | DS |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
@@ -202,7 +202,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   - Tool roles and the fallback ladder are dropped (layering proposal D-Q52, D-Q63, D-Q102, D-Q113, Q97, Q98). They were never
     built, and a call to an uncallable tool already renders no hint.
   - The roadmap grows: at least two design sessions and many test edits. Accepted for a smaller blast radius and visible coupling.
-- **2026-12-15, Phase 5.3 order and shape (owner; numbers in [plan_exception_taxonomy](plan_exception_taxonomy.md)).** One exception
+- **2026-12-15, Phase 5.3 order and shape (owner; numbers in [plan_exception_taxonomy](closed/plan_exception_taxonomy.md)).** One exception
   family organized by kind of failure, with area-specific types under a kind (confirms D-Q48). The design, the rename and the 252
   inline `ResultErrorException` errors run before the rest of Phase 5; the 176 errors that pass on another call's error
   convert inside Phase 5, each with the engine area that produces them. Measured: 428 `ResultErrorException` sites, 402 in
@@ -525,7 +525,7 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: DS
 
 ### Phase 5.3 - Exception taxonomy: scope review, then design (owner, 2026-12-15)
-- Doc: [plan_exception_taxonomy.md](plan_exception_taxonomy.md) (scope review and design done 2026-12-15); it started from
+- Doc: [plan_exception_taxonomy.md](closed/plan_exception_taxonomy.md) (scope review and design done 2026-12-15); it started from
   [proposal_throw_typed_exceptions_not_failure_results.md](../proposals/proposal_throw_typed_exceptions_not_failure_results.md) and
   [plan_central_engine_throw_and_lookup_helpers.md](plan_central_engine_throw_and_lookup_helpers.md).
 - Depends on: the shared text builders plan of Phase 5 (closed).
