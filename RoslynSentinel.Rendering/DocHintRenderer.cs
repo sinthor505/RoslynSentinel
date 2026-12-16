@@ -13,6 +13,14 @@ public sealed class DocHintRenderer : FactRenderer<DocHint>
     /// <summary>Purpose text for hints that point at the docs.</summary>
     public const string DocsPurpose = "to list the docs.";
 
+    /// <summary>One sample fact per <see cref="DocHintKey"/> member, listed by hand so a new key fails until it has a sample.</summary>
+    protected override IReadOnlyList<DocHint> SampleFacts =>
+    [
+        new(DocHintKey.InvalidDocId),
+        new(DocHintKey.IdNotFound),
+        new(DocHintKey.CloseIdNotFound),
+    ];
+
     /// <summary>Renders the doc hint for its key; empty when no hint applies.</summary>
     /// <param name="fact">The doc hint fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>

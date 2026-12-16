@@ -8,6 +8,14 @@ namespace RoslynSentinel.Rendering;
 /// <summary>Renders Build facts into the next-call hints for their situation.</summary>
 public sealed class BuildHintRenderer : FactRenderer<BuildHint>
 {
+    /// <summary>One sample fact per <see cref="BuildHintKey"/> member, listed by hand so a new key fails until it has a sample.</summary>
+    protected override IReadOnlyList<BuildHint> SampleFacts =>
+    [
+        new(BuildHintKey.ScopeResolvedNothing),
+        new(BuildHintKey.SolutionHasNoProjects),
+        new(BuildHintKey.FixBuildErrors),
+    ];
+
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
     /// <param name="fact">The Build fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>

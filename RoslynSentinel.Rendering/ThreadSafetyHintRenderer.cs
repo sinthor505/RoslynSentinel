@@ -9,6 +9,12 @@ public sealed class ThreadSafetyHintRenderer : FactRenderer<ThreadSafetyHint>
     /// <summary>Purpose text for the hint that shows the method as declared.</summary>
     public const string Purpose = "to see the method as declared.";
 
+    /// <summary>One sample fact per <see cref="ThreadSafetyHintKey"/> member, listed by hand so a new key fails until it has a sample.</summary>
+    protected override IReadOnlyList<ThreadSafetyHint> SampleFacts =>
+    [
+        new(ThreadSafetyHintKey.MethodHasNoBlockBody, "Sample.cs", "Sample"),
+    ];
+
     /// <summary>Renders the thread-safety hint for its key; empty when no hint applies.</summary>
     /// <param name="fact">The thread-safety fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
