@@ -22,6 +22,16 @@ public sealed class FileNotFoundHintRenderer : FactRenderer<FileNotFoundHint>
     /// <summary>Purpose text for the hint that reads a similarly named candidate file.</summary>
     public const string CandidatePurpose = "to read this candidate file.";
 
+    /// <summary>One sample fact per FileNotFoundHintKey member, listed explicitly so a new key fails until a sample is added.</summary>
+    protected override IReadOnlyList<FileNotFoundHint> SampleFacts =>
+    [
+        new(FileNotFoundHintKey.IsDirectory, "Sample.cs"),
+    new(FileNotFoundHintKey.OutsideSolution, "Sample.cs"),
+    new(FileNotFoundHintKey.MovedByServer, "Sample.cs"),
+    new(FileNotFoundHintKey.Candidate, "Sample.cs"),
+    new(FileNotFoundHintKey.NoSimilarName, "Sample.cs"),
+];
+
     /// <summary>Renders the hint for the fact's key; empty when no hint applies.</summary>
     /// <param name="fact">The file-not-found fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>

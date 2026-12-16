@@ -16,6 +16,13 @@ public sealed class SnippetHintRenderer : FactRenderer<SnippetHint>
     /// <summary>Purpose text for the hint that reads the part of a truncated candidate list.</summary>
     public const string ReadRemainderPurpose = "to read the part of the candidate that is not shown.";
 
+    /// <summary>One sample fact per SnippetHintKey member, listed explicitly so a new key fails until a sample is added.</summary>
+    protected override IReadOnlyList<SnippetHint> SampleFacts =>
+    [
+        new(SnippetHintKey.EditContentNoMatch),
+    new(SnippetHintKey.CandidateTruncated),
+];
+
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
     /// <param name="fact">The snippet-match fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
