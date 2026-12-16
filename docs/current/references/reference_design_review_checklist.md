@@ -93,7 +93,11 @@ covered, fixture, asserts, pass criterion, justification if heavy (items 9-10).
 
 14. **Moves toward the target state.** The design matches the parent plan's target state, or says it is interim
     and names the phase that replaces it. Wire, text, golden and behaviour changes in that direction need no
-    justification, only a list. Pass: no unexplained difference from the plan's "Original intent".
+    justification, only a list. Related growth (improvements, bugs, functionality the design touches anyway) is
+    fine; unrelated functionality is split out. Pass: no unexplained difference from the plan's "Original intent".
+15. **Generated, not hand-maintained.** Any list, inventory, baseline, ID or tracking record the design adds is
+    produced by a test, script, analyzer or reflection, unless the design says why it cannot be. Pass: each such
+    record names its generator, or its reason for being kept by hand.
 
 ## Gotchas
 

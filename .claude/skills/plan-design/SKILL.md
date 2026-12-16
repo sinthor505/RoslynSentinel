@@ -136,8 +136,10 @@ phase 4 settles one group per round.
   left out, exceptions, still open) and post it in the chat, so the owner sees the end result of the
   answers so far.
 - **Direction check after each load-bearing group.** An answer is load-bearing when it changes a layer
-  boundary, a shared DTO or wire shape, the scope, or another plan. Post the check with "Design so far". On
-  drift, settle it before the next group.
+  boundary, a shared DTO or wire shape, the scope, or another plan. Post the check with "Design so far", and
+  in the same message as any question that changes a shared type, wire code or earlier decision. Related
+  growth (improvements, bugs, functionality the design touches anyway) is listed, not asked. On drift, settle
+  it before the next group.
 - **Step back** when the questions stop converging (the reference lists the triggers). A simpler goal or a
   dropped aim is a good outcome.
 - **Probes:**
@@ -169,7 +171,7 @@ phase 4 settles one group per round.
 
 ## 5. Design review
 
-Once the main questions are settled, check the design against checklist items 1-7 and 14 and write the
+Once the main questions are settled, check the design against checklist items 1-7, 14 and 15 and write the
 result in the chat, one line per item: pass, or the problem with evidence. Each failure becomes a new
 numbered question back in phase 4, usually one of:
 - change the design (a named type instead of a tuple, a shared constant, a typed exception, a
@@ -253,14 +255,16 @@ path only (not this chat or the decisions' reasoning). Brief:
 - run the checklist in `.claude/skills/implement-plan/SKILL.md`, phase 1 (status, well-formed, rules,
   size, parallel-ready, contract skeleton, open questions).
 
-Each question or failure it returns goes back into phase 3 as a new numbered question. Repeat the
+Each question or failure it returns goes back into phase 3 as a new numbered question. Several rounds are
+fine: settle each finding yourself, and ask the owner only when a fix is an owner decision. A finding that needs
+no owner input is not a question; it is cheaper than the same issue surfacing in implementation. Repeat the
 gate after fixes until it returns none (or only items the owner explicitly accepts). A repeat round
 after a list of fixes may resume the same reviewer (`SendMessage`), asking for each finding to be
 marked fixed or not plus any new ones; after a structural rewrite, use a fresh reviewer.
 
 ## 9. Finalize
 
-- **Final direction check** over the whole session, posted in the chat. Accepted drift updates the parent
+- **Final direction check** over the whole session, posted in the chat before the commit. Accepted drift updates the parent
   plan in the same commit. The plan is not APPROVED with unsettled drift.
 - Add a dated Decision entry `Readiness (plan-design): independent review clean at <HEAD hash>`.
   `/implement-plan` reads this to skip re-settling.

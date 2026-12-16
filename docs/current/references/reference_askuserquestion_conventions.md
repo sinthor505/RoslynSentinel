@@ -28,8 +28,11 @@ Ask when:
 - **Evidence first.** Use real output, the real shape and, for a tool route, a probe. Never ask about an
   effect you could have observed.
 - **Look for the missing option.** Include the cleanest design whatever its size, and any change that would
-  make the question unnecessary. Recommend the cleanest one unless you can say what it costs that is not
-  just call sites or test edits.
+  make the question unnecessary. Also include a hybrid of two options or of two earlier owner choices
+  (for example "keep both, generate one from the other"). Recommend the cleanest one unless you can say
+  what it costs that is not just call sites or test edits.
+- **Generated, not hand-maintained.** For every list, baseline, inventory, ID or tracking record an option
+  adds, ask whether a test, script, analyzer or reflection can produce it, and prefer that to upkeep by hand.
 
 ### Question format
 
@@ -50,7 +53,8 @@ Recommend:   <option and why; if it is not the cleanest, why not>
 - **State.** When a larger plan replaces the result later, say so and name the phase, so an interim
   compromise is not judged as a final design.
 - **Where, Today and the shape after** are required for every DTO, plumbing or wire question: show the
-  fields, not only the type names.
+  fields, not only the type names. A question that names a type, a hierarchy or a table of kinds shows the
+  base type, the key fields and how a value is built or set. A compact group of questions still carries them.
 - **Consequences.** Say whether information is gone for good, moved, or supplied by a later phase.
 - **No bare labels.** Never write "Q8 (affects D3)". Write "Q8, which search results list first. Relates to
   the decision that services never name tools (D3)".
@@ -96,7 +100,16 @@ way forward.
 ### Direction check
 
 Compare the decisions so far with the plan's "Original intent" and the parent's target state. When to run it
-is in the skill that uses it. No drift gets one line ("Direction check: no change of direction"). Otherwise:
+is in the skill that uses it.
+
+- **Timing.** Post it in the same message as any question that changes a shared type, a wire code or an
+  earlier decision, so the owner answers both together. The final one comes before the plan is approved or
+  committed, never after.
+- **Growth is not drift** when it is related work: improvements, bugs or functionality the design touches
+  anyway. List it and continue. Drift is unrelated functionality, or a design that loses its focus: recommend
+  a split.
+
+No drift gets one line ("Direction check: no change of direction"). Otherwise:
 
 ```
 Direction check: the design has moved from the original intent.
