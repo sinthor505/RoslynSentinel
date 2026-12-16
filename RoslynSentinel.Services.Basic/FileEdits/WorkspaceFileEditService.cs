@@ -1685,16 +1685,9 @@ public class WorkspaceFileEditService
                     enableNearMissCorrection: true, enableRenameLift: true,
                     [((string)targetPath, oldContent, newContent!, reindent.InsertedTexts[0])], cancellationToken, extraFindings: namespaceFindings);
             }
-            catch (ResultErrorException)
+            catch (Exception ex) when (ex is not SentinelException)
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                if (ex is SentinelException toolEx)
-                    _logger.LogInformation("ReplaceSnippet {Action} refused for '{FilePathWrapper}': {Message}", action, filePathResolved, toolEx.Message);
-                else
-                    _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
+                _logger.LogError(ex, "ReplaceSnippet {Action} unexpected exception for '{FilePathWrapper}'", action, filePathResolved);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet {action} for '{filePathResolved}'"));
             }
         }
@@ -1897,16 +1890,9 @@ public class WorkspaceFileEditService
                 [rangeNote, lastResolvedNote, indentNote], validateOnApply: true, returnDiff: false,
                 enableNearMissCorrection: false, enableRenameLift: false, editMemory: null, cancellationToken, extraFindings: namespaceFindings);
         }
-        catch (ResultErrorException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            if (ex is SentinelException toolEx)
-                _logger.LogInformation("ReplaceRange refused for '{FilePath}': {Message}", filePath, toolEx.Message);
-            else
-                _logger.LogError(ex, "ReplaceRange unexpected exception for '{FilePath}'", filePath);
+            _logger.LogError(ex, "ReplaceRange unexpected exception for '{FilePath}'", filePath);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceRange for '{filePath}'"));
         }
     }
@@ -2288,16 +2274,9 @@ public class WorkspaceFileEditService
                 selectorNotes, validateOnApply, returnDiff,
                 enableNearMissCorrection: true, enableRenameLift: true, batchEditKeys, cancellationToken, batchItemSpans, namespaceFindings);
         }
-        catch (ResultErrorException)
+        catch (Exception ex) when (ex is not SentinelException)
         {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            if (ex is SentinelException toolEx)
-                _logger.LogInformation("ReplaceSnippet batch ({Action}) refused for {Count} file(s): {Message}", action, finalContents.Count, toolEx.Message);
-            else
-                _logger.LogError(ex, "ReplaceSnippet batch ({Action}) unexpected exception for {Count} file(s)", action, finalContents.Count);
+            _logger.LogError(ex, "ReplaceSnippet batch ({Action}) unexpected exception for {Count} file(s)", action, finalContents.Count);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ReplaceSnippet batch {action} for {finalContents.Count} file(s)"));
         }
     }
