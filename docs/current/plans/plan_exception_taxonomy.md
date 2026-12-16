@@ -1,6 +1,6 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Step 4 production done (f4c3ef503), T2 pending; Step 5 production edits uncommitted in the tree, tests pending. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-6 done (f4c3ef503, df02fa9ca, a508e142c, ef05826ab, 006aa19c4, c71c52c6e, e95fb695b, a10a3be44). One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
@@ -314,7 +314,7 @@ baseline is measured in Step 14.
 - Done when: `Build` 0 errors; T2 passes, with `SubAgentLaunchException` not yet in its list.
 - Defaults: a type whose code is computed (`MoveSetRefusedException`) keeps computing it in its override.
 - Lane: `implementer`, then `test-writer` for T2. Effort: S
-- Done: f4c3ef503 (production types only; T2 `ExceptionFamilyShapeTests` still to write)
+- Done: f4c3ef503, T2 df02fa9ca
 
 ### Step 5 - Drop the mapper's prefix and log expected failures below Error
 - Files: slice a: `RoslynSentinel.Common/ToolErrorDetail.cs`, `RoslynSentinel.Services.Core/ToolErrorMapper.cs`; slice b:
@@ -334,6 +334,7 @@ baseline is measured in Step 14.
 - Defaults: `ResultErrorException` stays unlogged (interim). A label that carries a path is dropped too, because the caller sent that
   path. Exception: a label naming one item of several (`AsyncifyLoop iteration {n}`): there the catch site builds the text itself.
 - Lane: `implementer`, then `test-writer`. Effort: M
+- Done: a508e142c, follow-up ef05826ab. `ScanService.GetPublicApiSurfaceTool` built its own "GetPublicApiSurface failed: " prefix inline (not in the plan); dropped at that site with a `// TODO:` (Step 8 deletes the catch). `A.ReplaceSnippet.notFound.txt` also lost its `solutionRoot` field (the removed label carried an absolute path; likely cause, not traced).
 
 ### Step 6 - Add `TryGetSolutionAsync` and use it
 - Files: slice a: `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceReader.cs`, `RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs`
@@ -349,6 +350,7 @@ baseline is measured in Step 14.
 - Done when: `Build` 0 errors; T5 passes; none of the 10 sites catches `SolutionNotLoadedException`.
 - Defaults: a site whose catch does more than set null or false stays, and is listed in the report.
 - Lane: `implementer`. Effort: M
+- Done: 006aa19c4, c71c52c6e, e95fb695b, T5 a10a3be44. Seven of the 10 sites use it. `WholeFileWriteService.MoveFileTool`, `GenerationService.GenerateHttpClientTool` and `InterpolateStringSafeTool` stay (their catch builds an error). Also catching `SolutionNotLoadedException`, outside the plan's 10, and left: `AdvancedRefactoringService`, `CoreRefactoringService`, `CommentingService`, `TestRunEngine`.
 
 ### Step 7 - Broad catches skip the family
 - Files and sites (each is one edit: filter the `catch (Exception)`, delete the `catch (ResultErrorException) { throw; }` above it):
