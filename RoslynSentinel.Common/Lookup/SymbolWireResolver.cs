@@ -13,8 +13,9 @@ namespace RoslynSentinel.Common.Lookup;
 /// PreviewRenameImpact). <see cref="ResolveAsync"/> resolves the id; when it does not resolve it tries, in order: the shape
 /// check (an id without a kind prefix can never resolve), the missing-parameter-list fallback
 /// (<see cref="MissingParameterListResolver"/>: one method of that name is used and the resolution carries a note; several
-/// overloads give an unresolved result with <see cref="EngineErrorCode.MissingParameterListOverloads"/> and their full ids),
-/// and finally <see cref="SymbolNotFoundDetail.BuildAsync"/> over the named project (plan_not_found_error_orientation Step 4c).
+/// overloads throw <see cref="InvalidArgumentException"/> listing their full ids),
+/// and finally <see cref="SymbolNotFoundDetail.BuildAsync"/> over the named project (plan_not_found_error_orientation Step 4c). An id that does not
+/// resolve throws <see cref="NotFoundException"/> (kind <see cref="MissingTargetKinds.Symbol"/>, the id as name); a returned resolution is always resolved.
 /// Both <c>PersistentWorkspaceManager</c> and the test fake call this so they cannot disagree.
 /// </summary>
 public static class SymbolWireResolver
@@ -50,14 +51,7 @@ public static class SymbolWireResolver
         // "may have been renamed". An ID without a kind prefix can never resolve, so say what the shape is instead.
         if (!Regex.IsMatch(docCommentId ?? "", @"^[NTFPEM]:\S"))
         {
-            return new SymbolResolution
-            {
-                Handle = handle,
-                Error = new EngineError(
-                    EngineErrorCode.SymbolNotResolved,
-                    NotADocCommentIdText(docCommentId),
-                    DataTag.SymbolHandle)
-            };
+            throw new NotFoundException(NotADocCommentIdText(docCommentId), MissingTargetKinds.Symbol, docCommentId);
         }
 
         var solution = await getCommittedSolution(cancellationToken);
@@ -81,52 +75,15 @@ public static class SymbolWireResolver
         }
         else if (overloadIds.Count > 1)
         {
-            return new SymbolResolution
-            {
-                Handle = handle,
-                Error = new EngineError(
-                    EngineErrorCode.MissingParameterListOverloads,
-                    $"docCommentId '{docCommentId}' is missing its parameter list, and '{docCommentId![(docCommentId!.LastIndexOf('.') + 1)..]}' has {overloadIds.Count} overloads. Pass the full docCommentId of the one you mean:\n"
-                    + string.Join("\n", overloadIds.Select(id => "  " + id)),
-                    DataTag.SymbolHandle)
-            };
+            throw new InvalidArgumentException(
+                $"docCommentId '{docCommentId}' is missing its parameter list, and '{docCommentId![(docCommentId!.LastIndexOf('.') + 1)..]}' has {overloadIds.Count} overloads. Pass the full docCommentId of the one you mean:\n"
+                + string.Join("\n", overloadIds.Select(id => "  " + id)));
         }
 
-        return new SymbolResolution
-        {
-            Handle = handle,
-            Error = new EngineError(
-                EngineErrorCode.SymbolNotResolved,
-                await BuildNotFoundTextAsync(solution, projectName, docCommentId!, retryCall, isCallable, cancellationToken),
-                DataTag.SymbolHandle)
-        };
-    }
-
-    /// <summary>
-    /// The tool-level error code for an unresolved <see cref="SymbolResolution"/>: a symbol that is not there is NotFound; a
-    /// method id with several overloads is InvalidArgument (the caller must pass one full id); anything else is Exception.
-    /// </summary>
-    // error-policy: this mapping stays pure; the missing-target kind is recorded by ToResultError.
-    public static string ToToolErrorCode(EngineError error) => error.Code switch
-    {
-        EngineErrorCode.SymbolNotResolved => FailureCode.NotFound,
-        EngineErrorCode.MissingParameterListOverloads => FailureCode.InvalidArgument,
-        _ => FailureCode.Exception,
-    };
-
-    /// <summary>
-    /// The structured tool error for an unresolved <see cref="SymbolResolution"/>: the code from <see cref="ToToolErrorCode"/>
-    /// and the engine's message. A symbol that is not there also records the missing-target kind on the call context.
-    /// </summary>
-    public static ResultError ToResultError(EngineError error)
-    {
-        if (error.Code == EngineErrorCode.SymbolNotResolved)
-        {
-            // error-policy side channel (plan_error_policy_pointer Step 12); text-neutral
-            ToolCallContext.Current?.RecordMissingTarget("symbol");
-        }
-
-        return new ResultError(ToToolErrorCode(error), error.Message);
+        throw new NotFoundException(
+            await BuildNotFoundTextAsync(solution, projectName, docCommentId!, retryCall, isCallable, cancellationToken),
+            MissingTargetKinds.Symbol,
+            docCommentId);
     }
 
     private static string NotADocCommentIdText(string? docCommentId)

@@ -155,11 +155,6 @@ public class RefactoringSignatureService
             // TODO: migrate to Hints (typed hints slot)
             docCommentIdNote = resolution.Note;
 
-            if (!resolution.Resolved)
-            {
-                throw new ResultErrorException(SymbolWireResolver.ToResultError(resolution.Error!));
-            }
-
             symbol = resolution.Symbol!;
             handle = resolution.Handle;
         }

@@ -245,7 +245,7 @@ public class EditImpactAnalyzerTests
         using var workspaceManager = FakeWorkspaceManager.ReadWrite();
         workspaceManager.SetTestSolution(Baseline());
         var resolution = await workspaceManager.ResolveFromWireAsync(call.Groups[1].Value, call.Groups[2].Value, CancellationToken.None);
-        Assert.That(resolution.Resolved, Is.True, resolution.Error?.Message);
+        Assert.That(resolution.Symbol, Is.Not.Null);
         Assert.That(resolution.Symbol!.Name, Is.EqualTo("CalcDisc"));
     }
 

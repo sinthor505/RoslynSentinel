@@ -921,11 +921,6 @@ public class WorkspaceProjectManagementService
             // ActiveToolSurface). The delegate runs at render time only.
             SymbolResolution resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken,
                 candidateId => ToolCallHint.Call("DeleteUnusedSymbol", ("filePath", filePath), ("projectName", projectName), ("docCommentId", candidateId)));
-            if (!resolution.Resolved)
-            {
-                throw new ResultErrorException(SymbolWireResolver.ToResultError(resolution.Error!));
-            }
-
             var result = await _structuralRefinementEngine.SafeDeleteSymbolAsync(filePathResolved, resolution.Symbol!, cancellationToken);
             return await ApplyAndRespondAsync(result, resolution.Note);
         }

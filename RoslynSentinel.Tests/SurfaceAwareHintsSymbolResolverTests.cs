@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.CodeAnalysis;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Services.Core.Hints;
@@ -26,14 +27,15 @@ public class SurfaceAwareHintsSymbolResolverTests
     private static async Task<string?> NotFoundTextAsync(Func<string, bool>? isCallable = null)
     {
         var solution = BuildSolution();
-        var result = await SymbolWireResolver.ResolveAsync(
+        var ex = await Assert.ThrowsAsync<NotFoundException>(async () => await SymbolWireResolver.ResolveAsync(
             (handle, ct) => Task.FromResult<ISymbol?>(null),
             ct => Task.FromResult(solution),
             ProjectName,
             MissingId,
             CancellationToken.None,
-            isCallable: isCallable);
-        return result.Error?.Message;
+            isCallable: isCallable));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+        return ex.Message;
     }
 
     [Test]

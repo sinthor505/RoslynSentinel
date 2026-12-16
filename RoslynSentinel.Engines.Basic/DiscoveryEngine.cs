@@ -550,16 +550,6 @@ public class DiscoveryEngine
             }
 
             var resolution = await _workspaceManager.ResolveFromWireAsync(projectName, docCommentId, cancellationToken, retryCall);
-            if (!resolution.Resolved)
-            {
-                throw resolution.Error!.Code switch
-                {
-                    EngineErrorCode.SymbolNotResolved => new NotFoundException(resolution.Error.Message, MissingTargetKinds.Symbol, docCommentId),
-                    EngineErrorCode.MissingParameterListOverloads => new InvalidArgumentException(resolution.Error.Message),
-                    _ => new InvalidOperationException(resolution.Error.Message),
-                };
-            }
-
             symbol = resolution.Symbol!;
             resolvedSymbolName = symbol.Name;
             if (resolution.Note is not null)

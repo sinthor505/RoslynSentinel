@@ -1,63 +1,63 @@
+using Microsoft.CodeAnalysis;
+
 using RoslynSentinel.Common;
-using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Common.NotFound;
+using RoslynSentinel.Tests.Support.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
+/// <summary>
+/// T9 (plan_exception_taxonomy Step 12): <see cref="SymbolWireResolver.ResolveAsync"/> throws family exceptions, so the pipeline
+/// records the missing-target kind from the exception type.
+/// </summary>
 public class ErrorPolicySymbolWireResolverRouteTests
 {
-    [TearDown]
-    public void TearDown() => ToolCallContext.Set(null);
+    private const string ProjectName = "TestProj";
 
-    [Test]
-    public void ToResultError_SymbolNotResolved_RecordsSymbolKind()
+    private const string Source = "namespace Demo { public class Target { public void Run(int a) { } public void Run(string b) { } } }";
+
+    private static Solution BuildSolution() =>
+        TestSolutionBuilder.CreateSolutionWithProject(ProjectName, new[] { ("Target.cs", Source) });
+
+    private static Task<SymbolResolution> ResolveAsync(string docCommentId)
     {
-        var ctx = new ToolCallContext(null, null, "RenameSymbol", null, 0);
-        ToolCallContext.Set(ctx);
-        var error = new EngineError(EngineErrorCode.SymbolNotResolved, "No symbol named Foo.");
-
-        var result = SymbolWireResolver.ToResultError(error);
-
-        Assert.That(ctx.MissingTargetKind, Is.EqualTo("symbol"));
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
-        Assert.That(result.Message, Is.EqualTo(error.Message));
+        var solution = BuildSolution();
+        return SymbolWireResolver.ResolveAsync(
+            (handle, ct) => Task.FromResult<ISymbol?>(null),
+            ct => Task.FromResult(solution),
+            ProjectName,
+            docCommentId,
+            CancellationToken.None);
     }
 
     [Test]
-    public void ToResultError_MissingParameterListOverloads_RecordsNothing()
+    public async Task ResolveAsync_UnknownId_ThrowsNotFoundWithSymbolKind()
     {
-        var ctx = new ToolCallContext(null, null, "RenameSymbol", null, 0);
-        ToolCallContext.Set(ctx);
-        var error = new EngineError(EngineErrorCode.MissingParameterListOverloads, "Overloads: M(int), M(string).");
+        const string id = "M:Missing.Nope.DoThing";
 
-        var result = SymbolWireResolver.ToResultError(error);
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => ResolveAsync(id));
 
-        Assert.That(ctx.MissingTargetKind, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
-    }
-
-    [TestCase(EngineErrorCode.General)]
-    [TestCase(EngineErrorCode.StaleSession)]
-    [TestCase(EngineErrorCode.BuildNotRun)]
-    public void ToResultError_OtherCode_RecordsNothing(EngineErrorCode code)
-    {
-        var ctx = new ToolCallContext(null, null, "RenameSymbol", null, 0);
-        ToolCallContext.Set(ctx);
-        var error = new EngineError(code, "Engine failure.");
-
-        var result = SymbolWireResolver.ToResultError(error);
-
-        Assert.That(ctx.MissingTargetKind, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Exception));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+        Assert.That(ex.MissingTargetName, Is.EqualTo(id));
     }
 
     [Test]
-    public void ToResultError_NoAmbientContext_DoesNotThrow()
+    public async Task ResolveAsync_IdWithoutKindPrefix_ThrowsNotFoundWithSymbolKind()
     {
-        ToolCallContext.Set(null);
-        var error = new EngineError(EngineErrorCode.SymbolNotResolved, "No symbol named Foo.");
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => ResolveAsync("0cbca485@2026"));
 
-        Assert.DoesNotThrow(() => SymbolWireResolver.ToResultError(error));
+        Assert.That(ex!.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
+    }
+
+    [Test]
+    public async Task ResolveAsync_SeveralOverloads_ThrowsInvalidArgument()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidArgumentException>(() => ResolveAsync("M:Demo.Target.Run"));
+
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex, Is.Not.InstanceOf<NotFoundException>());
     }
 }

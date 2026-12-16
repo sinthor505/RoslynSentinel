@@ -32,6 +32,14 @@ To read removed code: `Git(operation: log, paths: "<file>")` gives the removing 
 
 ## Entries
 
+### EngineError and EngineErrorCode
+- Removed: 2026-12-16
+- Was: `RoslynSentinel.Common/ErrorVocabulary/EngineError.cs` (class `EngineError`, enum `EngineErrorCode`); `SymbolResolution.Error` / `Resolved`; `SymbolWireResolver.ToToolErrorCode` / `ToResultError`
+- Did: A code-plus-message error value the symbol resolver returned inside `SymbolResolution` (SymbolNotResolved, MissingParameterListOverloads and others), which each reader mapped to a tool error code.
+- Why removed: folded into the SentinelException family (plan_exception_taxonomy Step 12): `SymbolWireResolver.ResolveAsync` now throws `NotFoundException` (kind Symbol) or `InvalidArgumentException`.
+- Bring back if: a resolver must return an unresolved result as a value instead of throwing.
+- Last commit containing it: (this step's commit)
+
 ### ToolHints (OnSuccess / OnMissingInput stubs)
 - Removed: 2026-12-15
 - Was: `RoslynSentinel.Common/ToolGraph.cs` (static class `ToolHints`, beside `ToolGraph`)

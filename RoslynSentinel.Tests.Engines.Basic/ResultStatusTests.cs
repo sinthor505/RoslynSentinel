@@ -362,15 +362,6 @@ public class ResultStatusTests
     }
 
     [Test]
-    public void EngineError_ToToolResponse_EmitsIsErrorAndNoSuccessField()
-    {
-        using var doc = JsonDocument.Parse(new EngineError("boom").ToToolResponse());
-
-        Assert.That(doc.RootElement.GetProperty("isError").GetBoolean(), Is.True);
-        Assert.That(doc.RootElement.TryGetProperty("success", out _), Is.False);
-    }
-
-    [Test]
     public void ImpactReport_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
     {
         IOperationResult ok = new ImpactReport("s", "k", new List<ReferenceInfo>(), 0, 0, null);
