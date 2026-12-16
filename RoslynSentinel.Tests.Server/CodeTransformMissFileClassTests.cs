@@ -92,7 +92,9 @@ public class CodeTransformMissFileClassTests
         Assert.That(message, Does.Contain("was not found in the loaded solution"));
         Assert.That(message, Does.Contain("Did you mean one of these?"));
         Assert.That(message, Does.Contain("Calc.cs"));
-        Assert.That(error?.Facts, Is.EqualTo(new IEngineHint[] { new FileNotFoundHint(FileNotFoundHintKey.Candidate, candidatePath) }));
+        Assert.That(error?.Facts, Has.Count.EqualTo(2));
+        Assert.That(error?.Facts?[0], Is.EqualTo(new FileNotFoundHint(FileNotFoundHintKey.Candidate, candidatePath)));
+        Assert.That((error?.Facts?[1] as TargetNotFoundHint)?.Key, Is.EqualTo(TargetNotFoundHintKey.File));
         AssertFactsAndOptionsOnly(message);
     }
 

@@ -38,7 +38,10 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
     {
         var marshaller = new RenderingResultMarshaller(
             new PassThroughMarshaller(),
-            new FactRenderDispatcher(new IFactRenderer[] { new ThreadSafetyHintRenderer(), new DocHintRenderer() }),
+            new FactRenderDispatcher(new IFactRenderer[]
+            {
+                new ThreadSafetyHintRenderer(), new DocHintRenderer(), new DeclarationNotFoundHintRenderer(), new TargetNotFoundHintRenderer(),
+            }),
             null);
         var rendered = await marshaller.MarshalAsync(
             "ApplyMethodCodeTransform", null!, miss, typeof(SentinelCallToolResult<object>), SentinelToolFactory.WireSerializerOptions, CancellationToken.None);
@@ -64,7 +67,9 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
-        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the only hint is the fallback Search: no declaration or thread-safety fact renders on this miss");
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("Search"));
+        Assert.That(rendered.Hints[0].Arguments!["query"], Is.EqualTo("Incrment"), "the search query is the missing name");
     }
 
     [Test]
@@ -79,7 +84,9 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
         DeclarationNotFoundAssert.HasHint(miss.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
-        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the declaration fact renders its GetFileOutline hint, which suppresses the fallback Search");
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("GetFileOutline"));
+        Assert.That(rendered.Hints.Select(h => h.Tool), Has.None.EqualTo("Search"), "no fallback Search duplicate");
     }
 
     [Test]
@@ -94,7 +101,9 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Method 'Incrment' was not found in"));
         Assert.That(rendered.ErrorData?.Message, Does.Contain("Did you mean 'Increment'? Retry with methodName: 'Increment'."));
-        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the only hint is the fallback Search: no declaration or thread-safety fact renders on this miss");
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("Search"));
+        Assert.That(rendered.Hints[0].Arguments!["query"], Is.EqualTo("Incrment"), "the search query is the missing name");
     }
 
     [Test]
@@ -109,7 +118,9 @@ public class ThreadSafetyEngineMissTests : CodeTransformMissFixtureBase
         Assert.That(rendered.ErrorData?.Message, Is.EqualTo(engineMessage), "the engine message is not rewritten");
         Assert.That(rendered.ErrorData?.Message, Does.Contain("has a similar name to 'Qzxvbnm'"));
         DeclarationNotFoundAssert.HasHint(miss.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
-        Assert.That(rendered.Hints, Is.Null.Or.Empty, "no thread-safety fact on this miss, so no next-call hint");
+        Assert.That(rendered.Hints, Has.Count.EqualTo(1), "the declaration fact renders its GetFileOutline hint, which suppresses the fallback Search");
+        Assert.That(rendered.Hints![0].Tool, Is.EqualTo("GetFileOutline"));
+        Assert.That(rendered.Hints.Select(h => h.Tool), Has.None.EqualTo("Search"), "no fallback Search duplicate");
     }
 
     [Test]

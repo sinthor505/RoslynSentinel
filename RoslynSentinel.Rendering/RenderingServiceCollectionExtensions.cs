@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using RoslynSentinel.Common.ToolSurface;
 
 namespace RoslynSentinel.Rendering;
 
@@ -21,6 +22,7 @@ public static class RenderingServiceCollectionExtensions
             services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(IFactRenderer), type));
         }
 
+        services.TryAddSingleton<IHintGapRecorder, HintGapRecorder>();
         services.TryAddSingleton<FactRenderDispatcher>();
         return services;
     }

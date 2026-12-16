@@ -46,7 +46,11 @@ public static class ToolErrorMapper
             NotFoundException notFound => notFound.Trace,
             _ => null,
         };
-        return result with { Facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [], Trace = trace };
+        var facts = ex is RoslynSentinel.Common.EngineHints.IHasFacts h ? h.Facts : [];
+        // The fallback fact travels with the facts so both render sites see it; interim until Phase 5.4.
+        if (ex is NotFoundException { MissingTargetKind: { } kind } nf)
+            facts = [.. facts, RoslynSentinel.Common.NotFound.TargetNotFoundHint.From(kind, nf.MissingTargetName)];
+        return result with { Facts = facts, Trace = trace };
     }
 
     /// <summary>
