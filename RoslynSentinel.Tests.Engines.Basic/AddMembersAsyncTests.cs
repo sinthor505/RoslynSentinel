@@ -234,6 +234,18 @@ public class AddMembersAsyncTests
     }
 
     [Test]
+    public async Task ConstFieldWithoutInitializer_RefusedAsInvalidArgumentAndNothingWrittenAsync()
+    {
+        var source = BaseSource();
+        SetFiles(("Svc.cs", source));
+
+        var error = await Assert.ThrowsAsync<InvalidArgumentException>(async () => await _memberEditEngine.AddFieldAsync("Svc.cs", "Svc", "k", "int", isConst: true));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(await CurrentTextAsync("Svc.cs"), Is.EqualTo(source), "The document must be unchanged after a refused add");
+    }
+
+    [Test]
     public async Task TypedPropertyNameWithTwoDeclarations_RefusedAndNothingWrittenAsync()
     {
         var source = BaseSource();

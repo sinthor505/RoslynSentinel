@@ -132,14 +132,15 @@ public class SolutionPathResolverTests
                  + "solutionPath - but to an unintended sibling directory, with no error raised to "
                  + "signal the mismatch. A nonexistent baseRepoDir must fail fast and say so, not "
                  + "be silently discarded.")]
-    public void Resolve_BaseRepoDirDoesNotExist_ThrowsArgumentExceptionInsteadOfSilentlyFallingThroughAsync()
+    public void Resolve_BaseRepoDirDoesNotExist_ThrowsInvalidArgumentInsteadOfSilentlyFallingThroughAsync()
     {
         var nonexistentBaseRepoDir = Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid());
 
-        var ex = Assert.Throws<ArgumentException>(
+        var ex = Assert.Throws<InvalidArgumentException>(
             () => SolutionPathResolver.ResolveSolutionPath("Samples/Foo/Foo.sln", nonexistentBaseRepoDir, null));
 
-        Assert.That(ex!.Message, Does.Contain(nonexistentBaseRepoDir),
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(ex.Message, Does.Contain(nonexistentBaseRepoDir),
             "ErrorData must name the specific nonexistent baseRepoDir that was rejected.");
         Assert.That(ex.Message, Does.Contain("omit baseRepoDir").IgnoreCase.Or.Contain("do not guess").IgnoreCase,
             "ErrorData must steer the caller toward omitting baseRepoDir rather than guessing another value.");

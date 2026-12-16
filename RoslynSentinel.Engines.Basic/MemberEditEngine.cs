@@ -183,7 +183,7 @@ public class MemberEditEngine
             // const fields are implicitly static and need a compile-time initializer, so isStatic/isReadonly are ignored here and refused by the tool layer.
             if (string.IsNullOrWhiteSpace(initializer))
             {
-                throw new ArgumentException("A const field needs an initializer.");
+                throw new InvalidArgumentException("A const field needs an initializer.");
             }
 
             var constSource = $"{accessibility} const {fieldType} {fieldName} = {initializer};";

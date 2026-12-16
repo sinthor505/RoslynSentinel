@@ -1,5 +1,6 @@
 using System.Text;
 
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -92,5 +93,16 @@ public sealed class CsprojEdgeWriterTests
 
         Assert.That(withoutMapper, Does.Contain(InternalsVisibleToItem));
         Assert.That(CsprojEdgeWriter.Splice(bytes, Edges, internalsVisibleToName: project => project), Is.EqualTo(withoutMapper));
+    }
+
+    [Test]
+    public void Splice_NoClosingProjectTag_ThrowsTargetIneligible()
+    {
+        // Pins: a csproj without a closing </Project> tag is refused as TargetIneligible instead of being spliced into.
+        var truncated = Csproj.Replace("</Project>\r\n", string.Empty);
+
+        var error = Assert.Throws<TargetIneligibleException>(() => CsprojEdgeWriter.Splice(Encoding.UTF8.GetBytes(truncated), Edges));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 }

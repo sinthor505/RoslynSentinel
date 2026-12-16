@@ -45,11 +45,11 @@ internal static class SolutionPathResolver
 
         if (!string.IsNullOrWhiteSpace(baseRepoDirOverride) && !Directory.Exists(baseRepoDirOverride))
         {
-            throw new ArgumentException(
+            throw new InvalidArgumentException(
                 $"baseRepoDir '{baseRepoDirOverride}' does not exist on this host. If you don't know " +
                 "the exact repo root, omit baseRepoDir entirely - LoadSolution resolves a relative " +
                 "solutionPath against the server's configured base directory automatically. Do not " +
-                "guess or fabricate a path.", nameof(baseRepoDirOverride));
+                "guess or fabricate a path.");
         }
 
         var candidates = new List<string> { Path.GetFullPath(solutionPath) };

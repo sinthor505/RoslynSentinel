@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using RoslynSentinel.Common.ErrorVocabulary;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>Splices the needed project edges into a project file's bytes.</summary>
@@ -50,7 +52,7 @@ public static class CsprojEdgeWriter
         var closeIndex = text.LastIndexOf("</Project>", StringComparison.Ordinal);
         if (closeIndex < 0)
         {
-            throw new ArgumentException("The project file has no closing </Project> tag, so the edges cannot be added.");
+            throw new TargetIneligibleException("The project file has no closing </Project> tag, so the edges cannot be added.");
         }
 
         var lineStart = closeIndex == 0 ? 0 : text.LastIndexOf('\n', closeIndex - 1) + 1;
