@@ -1,6 +1,6 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-8 done (see each step's Done line); paused by the owner after Step 8 until the MoveMember static fix by another session lands. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84); Steps 4-10 done (see each step's Done line); Steps 11-14 next. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
@@ -424,6 +424,7 @@ baseline is measured in Step 14.
 - Defaults: a site the script does not recognise is left for Step 10. A test that asserts `ResultErrorException` by type
   (`ErrorPolicyGuardRouteTests`, `RefactoringToolHelpersTests`) is changed only if its site was converted.
 - Lane: `implementer-senior`. Effort: M
+- Done: a d2b8a1bc5; b 1bb138d8f; c b8fae8ac9 (31 + 64 + 71 sites by script, 8 `NotFound` sites by hand; `StoredResult` added to `UnmappedKinds`; rerun of `gen-diff.ps1` reports 0 convertible sites). `ConstructorParameterCallSiteFixupTests` now asserts the site and line on `StructuredDetail` instead of the removed one-line `Detail` copy (not weaker).
 
 ### Step 10 - Convert the errors that need a decision per site
 - Files and mapping (25 sites):
@@ -452,6 +453,7 @@ baseline is measured in Step 14.
   x2, one each in `AsyncifyService`, `AdvancedRefactoringService`, `RefactoringSignatureService`, `QualifyCrefsService`,
   `TestCategoryTaggingService`, `WorkspaceFileEditService`): they are passed-on errors and stay for Phase 5.
 - Lane: `implementer-senior`. Effort: M
+- Done: a bec0983b0; b 942558088; c e15bebbbe; d f55cc4763; T10 `WholeFileWriteServiceRefusalTests` be1fe176a. `Directory` added to `UnmappedKinds`. `RemoveMemberSetAsync` now throws a `NotFoundException` with kind `Member`. Validate paths other than `ApplyUnifiedDiffTool` keep compile diagnostics in the message text, as before.
 
 ### Step 11 - Fold five codes into their kind
 - Files: `WorkspaceFileEditService.cs`, `WorkspaceReadNavigationService.cs`, `RoslynSentinel.Common/ErrorPolicy/ErrorPolicyClassifier.cs`,
