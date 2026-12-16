@@ -406,3 +406,18 @@ internal sealed class WriteCountingClock : TimeProvider
         return DateTimeOffset.UtcNow;
     }
 }
+/// <summary>Typed <see cref="ILogger{T}"/> over one <see cref="CapturingLogger"/>; exposes its warning count.</summary>
+internal sealed class CapturingLogger<T> : ILogger<T>
+{
+    private readonly CapturingLogger _inner = new();
+
+    public int WarningCount => _inner.WarningCount;
+
+    public IDisposable? BeginScope<TState>(TState state)
+        where TState : notnull => _inner.BeginScope(state);
+
+    public bool IsEnabled(LogLevel logLevel) => _inner.IsEnabled(logLevel);
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        => _inner.Log(logLevel, eventId, state, exception, formatter);
+}
