@@ -41,7 +41,7 @@ public record MemberExtractionResult(DocumentChangeSet Changes, IReadOnlyList<Ex
 
 public sealed record ExtractionRefusalDetail(ExtractionRefusalReason Reason, string Detail);
 
-public sealed class ExtractionRefusedException : SentinelException
+public sealed class ExtractionRefusedException : TargetIneligibleException
 {
     private readonly string _detail;
 
@@ -52,8 +52,6 @@ public sealed class ExtractionRefusedException : SentinelException
     }
 
     public ExtractionRefusalReason Reason { get; }
-
-    public override string ErrorCode => FailureCode.TargetIneligible;
 
     public override IReadOnlyList<object>? StructuredDetail => new object[] { new ExtractionRefusalDetail(Reason, _detail) };
 

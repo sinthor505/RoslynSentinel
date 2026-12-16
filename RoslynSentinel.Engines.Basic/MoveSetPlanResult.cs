@@ -101,9 +101,10 @@ public sealed record MoveSetEdgeAnalysis(IReadOnlyList<NeededProjectEdge> Accept
 public sealed record MoveSetErrorGroup(string FilePath, string? SourcePath, bool OutsideSet, IReadOnlyList<string> Diagnostics);
 
 /// <summary>A move set was refused; carries each refused member in <see cref="Offenders"/>.</summary>
-public sealed class MoveSetRefusedException : SentinelException
+public sealed class MoveSetRefusedException : EditRefusedException
 {
-    public MoveSetRefusedException(string message, IReadOnlyList<MoveOffender> offenders) : base(message)
+    // placeholder: ErrorCode is computed from Offenders, set after the base constructor
+    public MoveSetRefusedException(string message, IReadOnlyList<MoveOffender> offenders) : base(FailureCode.InvalidArgument, message)
     {
         Offenders = offenders;
     }

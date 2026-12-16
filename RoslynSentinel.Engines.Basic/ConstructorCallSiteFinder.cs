@@ -59,9 +59,9 @@ public sealed record UnresolvedConstructorCallSite(string FilePath, int Line, st
 /// One or more call sites of the target constructor have no callSiteFixups entry and no defaultValue/nullDefault,
 /// so nothing was changed. Carries every such site in <see cref="Sites"/>.
 /// </summary>
-public sealed class UnresolvedCallSitesException : SentinelException
+public sealed class UnresolvedCallSitesException : EditRefusedException
 {
-    public UnresolvedCallSitesException(string message, IReadOnlyList<UnresolvedConstructorCallSite> sites) : base(message)
+    public UnresolvedCallSitesException(string message, IReadOnlyList<UnresolvedConstructorCallSite> sites) : base(FailureCode.UnresolvedCallSites, message)
     {
         Sites = sites;
     }

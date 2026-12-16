@@ -20,7 +20,7 @@ public enum AsyncBridgePreconditionKind
 /// An asyncify bridge precondition was not met. The target exists, but this bridge cannot be built for it.
 /// Maps to <see cref="FailureCode.TargetIneligible"/>.
 /// </summary>
-public sealed class AsyncBridgePreconditionException : SentinelException
+public sealed class AsyncBridgePreconditionException : TargetIneligibleException
 {
     public AsyncBridgePreconditionException(AsyncBridgePreconditionKind kind, string message) : base(message)
     {
@@ -29,6 +29,4 @@ public sealed class AsyncBridgePreconditionException : SentinelException
 
     /// <summary>Which precondition failed.</summary>
     public AsyncBridgePreconditionKind Kind { get; }
-
-    public override string ErrorCode => FailureCode.TargetIneligible;
 }
