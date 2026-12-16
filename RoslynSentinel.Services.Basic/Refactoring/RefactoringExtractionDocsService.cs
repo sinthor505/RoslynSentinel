@@ -296,7 +296,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(result.UpdatedContent))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"ExtractMethod: no change produced for '{filePathResolved}'."));
+            throw new TargetIneligibleException($"ExtractMethod: no change produced for '{filePathResolved}'.");
         }
 
         // Not wired into MemberChangedContentResult: the extracted method's body isn't caller-

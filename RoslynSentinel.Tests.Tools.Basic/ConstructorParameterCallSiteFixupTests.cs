@@ -361,7 +361,9 @@ public class Caller
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites));
-        Assert.That(result.ErrorData?.Detail, Does.Contain($"Caller.cs:{LineOf(SimpleCaller, "new Svc(1)")}"));
+        Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null.And.Not.Empty);
+        var sites = result.ErrorData!.StructuredDetail!.Cast<UnresolvedConstructorCallSite>().ToList();
+        Assert.That(sites.Select(s => (FileName: System.IO.Path.GetFileName(s.FilePath), s.Line)), Does.Contain(("Caller.cs", LineOf(SimpleCaller, "new Svc(1)"))));
     }
 
     [Test]

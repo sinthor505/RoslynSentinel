@@ -684,17 +684,7 @@ public class RefactoringSignatureService
         {
             if (callSiteFixups is { Count: > 0 })
             {
-                try
-                {
-                    cascade = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
-                }
-                catch (UnresolvedCallSitesException ex)
-                {
-                    // Detail echoes the full path verbatim: "{FilePath}:{Line}" is the literal callSiteFixups key.
-                    var unresolvedDetail = string.Join("; ", ex.Sites.Select(s => $"{s.FilePath}:{s.Line} [{s.CallText}]" + (s.Note != null ? $" (cannot be fixed with callSiteFixups: {s.Note})" : string.Empty)));
-                    throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, ex.Message, unresolvedDetail, ex.Sites.Cast<object>().ToList()));
-                }
-
+                cascade = await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync(filePathResolved, className, paramName, paramType!, callSiteFixups, fieldName, contextSnippet, lineBefore, lineAfter, defaultValue, nullDefault, cancellationToken);
                 updated = cascade.ClassEdit;
             }
             else

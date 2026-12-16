@@ -513,7 +513,13 @@ public class RefactoringStructuralService
         {
             // An all-remove batch that matched nothing is a missing target, same as the single-edit remove route.
             var allRemoves = edits.Count > 0 && edits.All(edit => edit.Action == AttributeModifyAction.remove);
-            throw new ResultErrorException(new ResultError(allRemoves ? FailureCode.NotFound : FailureCode.InvalidArgument, "ModifyAttribute batch changed nothing; every file is exactly as you last read it. No effect: " + string.Join(", ", noEffect) + ". For action 'remove' this means the attribute is not present on the target."));
+            var noChangeMessage = "ModifyAttribute batch changed nothing; every file is exactly as you last read it. No effect: " + string.Join(", ", noEffect) + ". For action 'remove' this means the attribute is not present on the target.";
+            if (allRemoves)
+            {
+                throw new NotFoundException(noChangeMessage, RoslynSentinel.Common.NotFound.MissingTargetKinds.Attribute);
+            }
+
+            throw new InvalidArgumentException(noChangeMessage);
         }
 
         var apply = await ValidateAndApplyAsync(finalContents, $"Batch-modified {appliedIndexes.Count} attribute edit(s) across {touchedFiles.Count} file(s).", "ModifyAttribute", dryRun, returnDiff, cancellationToken: cancellationToken);
@@ -843,12 +849,14 @@ public class RefactoringStructuralService
                 var offerText = offer is null
                     ? string.Empty
                     : $" One using static method takes these calls: {offer.Factory}. This call points the callers at it: {offer.ReplaceCall} ; this call then removes the local copy: {offer.RemoveCall}";
-                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible,
+                throw new TargetIneligibleException(
                     $"Member: '{memberName}' has {string.Join(" and ", parts)} - refusing to remove. " +
                     "skipPrecheck: true skips only this caller/implementation precheck; the engine still refuses a member with usages in the solution (semantic references, doc-comment crefs included). Resolve the callers/implementations first, or pass skipPrecheck: true to reach the engine check. " +
                     $"Callers: {SerializeCapped(callers)}. " +
-                    $"Implementations: {SerializeCapped(implementations)}." + offerText,
-                    StructuredDetail: offer is null ? null : [offer]));
+                    $"Implementations: {SerializeCapped(implementations)}." + offerText)
+                {
+                    StructuredDetail = offer is null ? null : [offer]
+                };
             }
         }
 

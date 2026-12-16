@@ -1188,12 +1188,19 @@ public class MemberEditEngine
                 return;
             }
 
-            var code = blockers.Any(b => b.Cause == MemberRemovalCause.NotFound) ? FailureCode.NotFound
-                : blockers.Any(b => b.Cause == MemberRemovalCause.Ambiguous) ? FailureCode.Ambiguous
-                : FailureCode.TargetIneligible;
-            throw new ResultErrorException(new ResultError(code,
-                $"Member: nothing was removed. {string.Join(" ", facts)}",
-                StructuredDetail: blockers.Cast<object>().ToList()));
+            var message = $"Member: nothing was removed. {string.Join(" ", facts)}";
+            var detail = blockers.Cast<object>().ToList();
+            if (blockers.Any(b => b.Cause == MemberRemovalCause.NotFound))
+            {
+                throw new NotFoundException(message, MissingTargetKinds.Member) { StructuredDetail = detail };
+            }
+
+            if (blockers.Any(b => b.Cause == MemberRemovalCause.Ambiguous))
+            {
+                throw new AmbiguousTargetException(message) { StructuredDetail = detail };
+            }
+
+            throw new TargetIneligibleException(message) { StructuredDetail = detail };
         }
     }
 
