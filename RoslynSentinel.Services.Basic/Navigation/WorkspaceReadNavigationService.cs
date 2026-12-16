@@ -1544,7 +1544,7 @@ public class WorkspaceReadNavigationService
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
         if (blobPath == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
+            throw new InvalidArgumentException($"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept).");
         }
 
         var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
@@ -1564,7 +1564,7 @@ public class WorkspaceReadNavigationService
                 var outcome = ResolveOutcomeFilter(filter);
                 if (outcome is null)
                 {
-                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items."));
+                    throw new InvalidArgumentException($"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items.");
                 }
 
                 filtered = allItems.Where(r => r.Outcome == outcome.Value);

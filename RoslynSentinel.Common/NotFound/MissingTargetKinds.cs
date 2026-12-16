@@ -107,6 +107,9 @@ public static class MissingTargetKinds
     /// <summary>Unmapped kind: the build output a launch needs.</summary>
     public const string BuildOutput = "build output";
 
+    /// <summary>Unmapped kind: an offloaded large result stored under the solution root.</summary>
+    public const string StoredResult = "stored result";
+
     /// <summary>Kinds that map to <see cref="ErrorPolicyTargetKind.File"/>.</summary>
     public static readonly IReadOnlySet<string> FileKinds =
         new HashSet<string>(new[] { Document, File }, StringComparer.OrdinalIgnoreCase);
@@ -125,7 +128,7 @@ public static class MissingTargetKinds
         new[]
         {
             Project, Statement, Statements, Expression, Snippet, Block, MethodBody, SwitchStatement,
-            TestInstance, BuildOutput,
+            TestInstance, BuildOutput, StoredResult,
         },
         StringComparer.OrdinalIgnoreCase);
 }

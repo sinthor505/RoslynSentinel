@@ -174,7 +174,7 @@ public class SymbolNavigationService
             if (!filePathResolved.Validated
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved."));
+                throw new InvalidArgumentException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved.");
             }
             var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
             if (!lookup.TryGetDocument(out _))
@@ -221,7 +221,7 @@ public class SymbolNavigationService
 
                 return result;
             }
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled aspect '{aspect}'."));
+            throw new InvalidArgumentException($"Unhandled aspect '{aspect}'.");
         }
         catch (NotFoundException ex) when (aspect == InspectSymbolAspect.info || aspect == InspectSymbolAspect.blastRadius)
         {
@@ -268,6 +268,6 @@ public class SymbolNavigationService
         {
             return new TypeInfoResult(hierarchy!, members!.Items) { Selection = hierarchy!.Selection };
         }
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled include '{include}'."));
+        throw new InvalidArgumentException($"Unhandled include '{include}'.");
     }
 }

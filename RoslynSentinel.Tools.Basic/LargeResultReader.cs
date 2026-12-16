@@ -181,14 +181,13 @@ public class LargeResultReader
         string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstInOrderOrDefault() : path.Trim();
         if (effectivePath is null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound,
-                "The stored result has no array or multi-line string to page. It was stored whole; re-run the tool with narrower arguments."));
+            throw new NotFoundException("The stored result has no array or multi-line string to page. It was stored whole; re-run the tool with narrower arguments.", MissingTargetKinds.StoredResult);
         }
 
         JsonNode? node = ResultPager.SelectNode(root, effectivePath);
         if (node is null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, DescribeMissingPagePath(effectivePath, available, availableText, FetchHint)));
+            throw new NotFoundException(DescribeMissingPagePath(effectivePath, available, availableText, FetchHint), MissingTargetKinds.StoredResult);
         }
 
         JsonArray? array = node as JsonArray;
@@ -196,8 +195,7 @@ public class LargeResultReader
         if (array is null && text is null)
         {
             var children = node is JsonObject obj ? $" Its properties: {string.Join(", ", obj.Select(p => WirePaths.ToWire(effectivePath + "." + p.Key)))}." : string.Empty;
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                $"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}."));
+            throw new InvalidArgumentException($"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}.");
         }
 
         List<string>? lines = text is null ? null : ResultPager.SplitLines(text);
@@ -384,11 +382,10 @@ public class LargeResultReader
         {
             if (string.IsNullOrEmpty(solutionRoot))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded,
-                    SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults."));
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults.");
             }
 
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId)));
+            throw new NotFoundException(DescribeLargeResultMiss(solutionRoot, resultId), MissingTargetKinds.StoredResult);
         }
 
         try

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -214,7 +215,7 @@ public class WorkspaceReadNavigationTools
     }
 
     private Task<SentinelCallToolResult<object>> RefuseSearch(string message) =>
-        ToolCall.RunAsync<object>("Search", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(new ResultError(FailureCode.InvalidArgument, message)));
+        ToolCall.RunAsync<object>("Search", _logger, () => throw new InvalidArgumentException(message));
 
     private async Task<SentinelCallToolResult<object>> DispatchSearch(
     ToolCallReason reason, SearchMode mode, string? query, string? fileGlob, int maxResults,

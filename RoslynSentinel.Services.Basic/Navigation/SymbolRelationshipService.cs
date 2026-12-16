@@ -105,7 +105,7 @@ public class SymbolRelationshipService
             if (resolved.Count > 0 && resolved.All(s => MemberSymbolKinds.Contains(s.SymbolKind)))
             {
                 var kindsFound = string.Join(", ", resolved.Select(s => s.SymbolKind).Distinct());
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + $"returning anything for a member name. Use {ToolCallHint.Call("Search", ("mode", "callers"), ("query", name))} " + $"to find call sites, or {ToolCallHint.Call("Search", ("mode", "implementations"), ("query", name))} for overrides."));
+                throw new InvalidArgumentException($"'{name}' resolves to a {kindsFound} ({resolved.Count} declaration(s) found), not a type - " + "objectCreations only matches 'new TypeName(...)' expressions and is structurally incapable of " + $"returning anything for a member name. Use {ToolCallHint.Call("Search", ("mode", "callers"), ("query", name))} " + $"to find call sites, or {ToolCallHint.Call("Search", ("mode", "implementations"), ("query", name))} for overrides.");
             }
         }
 
@@ -198,9 +198,8 @@ public class SymbolRelationshipService
         if (string.IsNullOrWhiteSpace(filePath) && string.IsNullOrWhiteSpace(docCommentId))
         {
             var search = RoslynSentinel.Services.Core.Hints.ToolCallHint.Call("Search", ("mode", "symbol"), ("query", symbolName ?? "<name>"));
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                $"PreviewRenameImpact needs filePath (the file that declares '{symbolName}') or docCommentId plus projectName; " +
-                $"symbolName alone cannot locate the symbol. Get the declaring file from {search}, then retry with filePath. Nothing was run."));
+            throw new InvalidArgumentException($"PreviewRenameImpact needs filePath (the file that declares '{symbolName}') or docCommentId plus projectName; " +
+                $"symbolName alone cannot locate the symbol. Get the declaring file from {search}, then retry with filePath. Nothing was run.");
         }
 
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -414,6 +413,6 @@ public class SymbolRelationshipService
             };
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled kind '{kind}'."));
+        throw new InvalidArgumentException($"Unhandled kind '{kind}'.");
     }
 }

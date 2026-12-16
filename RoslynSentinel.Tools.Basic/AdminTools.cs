@@ -506,7 +506,7 @@ public class AdminTools
                     }, TestInstanceJson));
 
                 default:
-                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown operation '{operation}'."));
+                    throw new InvalidArgumentException($"Unknown operation '{operation}'.");
             }
         }
         catch (OperationCanceledException)
@@ -572,7 +572,7 @@ public class AdminTools
         }
         catch (System.Text.Json.JsonException)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, text));
+            throw new InvalidArgumentException(text);
         }
 
         using (document)
@@ -658,7 +658,7 @@ public class AdminTools
                 var unknown = ex.Problems
                     .Select(p => p.Candidates.Count > 0 ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})" : $"'{p.Name}'")
                     .ToList();
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."));
+                throw new InvalidArgumentException($"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped.");
             }
             catch (InvalidOperationException)
             {

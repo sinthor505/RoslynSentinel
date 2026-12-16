@@ -55,7 +55,7 @@ public class WorkspaceBuildTestService
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scopeName (filePath) is required when scope=file."));
+                throw new InvalidArgumentException("scopeName (filePath) is required when scope=file.");
             }
 
             // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
@@ -68,7 +68,7 @@ public class WorkspaceBuildTestService
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scopeName (projectName) is required when scope=project."));
+                throw new InvalidArgumentException("scopeName (projectName) is required when scope=project.");
             }
 
             summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
@@ -343,7 +343,7 @@ public class WorkspaceBuildTestService
         var listing = CallableCheck is null || CallableCheck("GitRemote")
             ? " Worktrees of this repository: " + ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")) + "."
             : string.Empty;
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, error + listing));
+        throw new InvalidArgumentException(error + listing);
     }
 
     public async Task<object> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
@@ -362,7 +362,7 @@ public class WorkspaceBuildTestService
 
             if (!string.IsNullOrWhiteSpace(repoPath) && !isFullBuild)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath."));
+                throw new InvalidArgumentException($"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath.");
             }
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);

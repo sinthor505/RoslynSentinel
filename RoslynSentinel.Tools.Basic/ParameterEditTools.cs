@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 
@@ -149,6 +150,5 @@ public class ParameterEditTools
     }
 
     private Task<SentinelCallToolResult<object>> InvalidArgument(string message) =>
-        ToolCall.RunAsync<object>("ParameterEdit", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
-            new ResultError(FailureCode.InvalidArgument, $"ParameterEdit: {message}")));
+        ToolCall.RunAsync<object>("ParameterEdit", _logger, () => throw new InvalidArgumentException($"ParameterEdit: {message}"));
 }

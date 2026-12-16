@@ -79,7 +79,7 @@ public class WorkspaceProjectManagementService
             var solutionRoot = _workspaceManager.GetSolutionRoot();
             if (solutionRoot is null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.Plain));
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.Plain);
             }
 
             var items = _workspaceManager.GetSolutionFolderItems().Select(i => new SolutionItemFile(new FilePathWrapper(Path.GetFullPath(Path.Combine(solutionRoot, i.RelativePath)), solutionRoot), i.SolutionFolder)).ToList();
@@ -103,7 +103,7 @@ public class WorkspaceProjectManagementService
                 if (project == null)
                 {
                     // hint-ok: the prefix names the call that failed, it does not suggest a call
-                    throw new ResultErrorException(new ResultError(FailureCode.NotFound, "ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList())));
+                    throw new NotFoundException("ListSolutionItems(kind: files): " + ProjectNotFoundDetail.Build(projectName, solution.Projects.Select(p => p.Name).ToList()), MissingTargetKinds.Project);
                 }
 
                 var sep = Path.DirectorySeparatorChar;
@@ -176,7 +176,7 @@ public class WorkspaceProjectManagementService
             return combined;
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}." + " " + ToolCallHint.Next("ListSolutionItems", "with one of the valid kinds.", ("kind", "projects"))));
+        throw new InvalidArgumentException($"Unknown kind '{kind}'. Valid values: {string.Join(", ", Enum.GetNames<SolutionItemsKind>())}." + " " + ToolCallHint.Next("ListSolutionItems", "with one of the valid kinds.", ("kind", "projects")));
     }
 
     // A project's documents without the obj/bin build output, each path once.
@@ -204,7 +204,7 @@ public class WorkspaceProjectManagementService
                 pathRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported."));
+            throw new InvalidArgumentException($"workspacePath '{workspacePath}' resolves to the drive root '{pathRoot}'. Pass a real project/repo directory instead - scanning an entire drive is not supported.");
         }
 
         {
@@ -217,7 +217,7 @@ public class WorkspaceProjectManagementService
                     files.Add(new SolutionFileInfo(Path: path, Format: Path.GetExtension(path).TrimStart('.').ToLowerInvariant()));
                     if (files.Count > ListWorkspaceSolutionsMaxFilesWalked)
                     {
-                        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead."));
+                        throw new InvalidArgumentException($"workspacePath '{workspacePath}' contains more than {ListWorkspaceSolutionsMaxFilesWalked} matching files - this looks like too broad a root. Pass a narrower project/repo directory instead.");
                     }
                 }
             }
@@ -763,13 +763,13 @@ public class WorkspaceProjectManagementService
         {
             if (timeoutSeconds < 1 || timeoutSeconds > 3600)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}." + " " + ToolCallHint.Next("LoadSolution", "with timeoutSeconds between 1 and 3600.", ("solutionPath", solutionPath))));
+                throw new InvalidArgumentException($"LoadSolution: timeoutSeconds must be between 1 and 3600 (default 30); got {timeoutSeconds}." + " " + ToolCallHint.Next("LoadSolution", "with timeoutSeconds between 1 and 3600.", ("solutionPath", solutionPath)));
             }
             var timeout = TimeSpan.FromSeconds(timeoutSeconds);
             if (_workspaceManager.SolutionLoadStatus == SolutionLoadStatus.Loading
                 && await _workspaceManager.WaitForLoadAsync(timeout, cancellationToken) == SolutionLoadStatus.Loading)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.SolutionLoadTimeout, "LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout)));
+                throw new SolutionLoadTimeoutException("LoadSolution timed out: " + SolutionNotLoadedMessage.LoadWaitTimedOutFor(_backgroundReloadSource, timeout));
             }
             var wasAlreadyLoaded = IsAlreadyLoadedPath(solutionPath, out var currentPath);
             if (!forceReload && wasAlreadyLoaded)
@@ -939,6 +939,6 @@ public class WorkspaceProjectManagementService
             return await ApplyAndRespondAsync(result);
         }
 
-        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, await DescribeMissingParameterAsync(filePathResolved, projectName, docCommentId, line, column, cancellationToken) ?? "DeleteUnusedSymbol requires one of: (projectName, docCommentId) for handle-based resolution, (symbolName, optionally with contextSnippet/lineBefore/lineAfter) for name-based resolution, or (line, column) for legacy line/column-based resolution."));
+        throw new InvalidArgumentException(await DescribeMissingParameterAsync(filePathResolved, projectName, docCommentId, line, column, cancellationToken) ?? "DeleteUnusedSymbol requires one of: (projectName, docCommentId) for handle-based resolution, (symbolName, optionally with contextSnippet/lineBefore/lineAfter) for name-based resolution, or (line, column) for legacy line/column-based resolution.");
     }
 }

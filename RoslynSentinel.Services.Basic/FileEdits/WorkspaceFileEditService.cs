@@ -382,7 +382,7 @@ public class WorkspaceFileEditService
             var newerWriters = UndoLastOnlyGuard.FindNewerWriters(solutionRoot, blobPath, changeId, targetPaths);
             if (newerWriters is not null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.PreconditionNotMet, newerWriters));
+                throw new PreconditionNotMetException(newerWriters);
             }
         }
         // An item is revertable with its pre-image (restore) or when the blob recorded it as created (delete); a null pre-image alone is not enough, it can also mean the pre-image read failed.
@@ -727,7 +727,7 @@ public class WorkspaceFileEditService
             }
             if (from > totalLines || from > to)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
+                throw new InvalidArgumentException($"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file.");
             }
 
             // instance ResolveFromWire yields an empty path while no solution is loaded
@@ -792,11 +792,11 @@ public class WorkspaceFileEditService
         {
             if (startLine.HasValue || endLine.HasValue)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range."));
+                throw new InvalidArgumentException("ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range.");
             }
             if (showLineEndings != LineEndingDisplay.None)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range)."));
+                throw new InvalidArgumentException($"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range).");
             }
             // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
             await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
@@ -861,7 +861,7 @@ public class WorkspaceFileEditService
             }
             if (from > totalLines || from > to)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
+                throw new InvalidArgumentException($"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file.");
             }
 
             _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
@@ -1487,9 +1487,8 @@ public class WorkspaceFileEditService
                     (lineBefore is not null, "lineBefore"), (lineAfter is not null, "lineAfter")
                 }.Where(p => p.Item1).Select(p => p.Item2);
                 var missing = string.IsNullOrEmpty(oldContent) ? "oldContent" : "newContent";
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                    $"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
-                    + "Options: pass oldContent and newContent together (they count as one more batch item), move the edit into batchEdits, or drop batchEdits."));
+                throw new InvalidArgumentException($"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
+                    + "Options: pass oldContent and newContent together (they count as one more batch item), move the edit into batchEdits, or drop batchEdits.");
             }
 
             batchEdits = [.. batchEdits!, new SnippetEdit
@@ -1508,7 +1507,7 @@ public class WorkspaceFileEditService
         {
             if (batchEdits!.Count == 0)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'batchEdits' was supplied but is empty."));
+                throw new InvalidArgumentException("ReplaceSnippet: 'batchEdits' was supplied but is empty.");
             }
 
             if (filePath is not null)
@@ -1527,8 +1526,7 @@ public class WorkspaceFileEditService
 
         if (filePath is null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                "ReplaceSnippet: 'filePath' is required (it names the single file oldContent/newContent applies to), unless 'batchEdits' is supplied instead."));
+            throw new InvalidArgumentException("ReplaceSnippet: 'filePath' is required (it names the single file oldContent/newContent applies to), unless 'batchEdits' is supplied instead.");
         }
 
         FilePathWrapper filePathResolved = _workspaceManager.ResolveFromWire(filePath);
@@ -1551,12 +1549,12 @@ public class WorkspaceFileEditService
 
         if (string.IsNullOrEmpty(oldContent))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'oldContent' is required."));
+            throw new InvalidArgumentException("ReplaceSnippet: 'oldContent' is required.");
         }
 
         if (newContent == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion)."));
+            throw new InvalidArgumentException("ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion).");
         }
 
         // Each bound is reported separately, with the actual value against the limit: run
@@ -1571,8 +1569,7 @@ public class WorkspaceFileEditService
             // The shape lets the advice stop recommending Member(replace) for content that holds several
             // members or usings.
             var advice = _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), RejectedContentClassifier.Classify(newContent));
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                $"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence));
+            throw new InvalidArgumentException($"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence);
         }
 
         if (action == ProposedChangeAction.apply || action == ProposedChangeAction.validate)
@@ -1592,7 +1589,7 @@ public class WorkspaceFileEditService
                 var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
                 if (leakedMarkup is not null)
                 {
-                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: " + leakedMarkup));
+                    throw new InvalidArgumentException("ReplaceSnippet: " + leakedMarkup);
                 }
 
                 // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
@@ -1644,7 +1641,7 @@ public class WorkspaceFileEditService
                 var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
                 if (noTypeLeft is not null)
                 {
-                    throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, noTypeLeft));
+                    throw new TargetIneligibleException(noTypeLeft);
                 }
                 IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
@@ -2006,8 +2003,7 @@ public class WorkspaceFileEditService
     {
         if (batchEdits.Count > MaxSnippetEditsPerBatch)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                $"ReplaceSnippet: batchEdits has {batchEdits.Count} entries (limit {MaxSnippetEditsPerBatch}). Split into multiple calls."));
+            throw new InvalidArgumentException($"ReplaceSnippet: batchEdits has {batchEdits.Count} entries (limit {MaxSnippetEditsPerBatch}). Split into multiple calls.");
         }
 
         var perEditErrors = new List<string>();
@@ -2072,7 +2068,7 @@ public class WorkspaceFileEditService
             var sizeAdvice = anySizeBoundExceeded
                 ? "\n" + _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), oversizedShape).Sentence
                 : "";
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice));
+            throw new InvalidArgumentException("ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice);
         }
 
         var failureCodes = new List<string>();
@@ -2220,7 +2216,7 @@ public class WorkspaceFileEditService
             var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet", _activeToolSurface);
             if (noTypeLeft is not null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, noTypeLeft));
+                throw new TargetIneligibleException(noTypeLeft);
             }
             if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), originalString, normalizedSpliced) is { } movedToGlobal)
                 namespaceFindings.Add(movedToGlobal);
@@ -2302,19 +2298,19 @@ public class WorkspaceFileEditService
         var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
         if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file."));
+            throw new InvalidArgumentException($"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file.");
         }
 
         bool hasSeedArguments = typeKind != null || !string.IsNullOrWhiteSpace(typeName) || !string.IsNullOrWhiteSpace(namespaceName);
         if (content != null && hasSeedArguments)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both."));
+            throw new InvalidArgumentException("CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both.");
         }
 
         bool isCSharpFile = filePathResolved.Absolute.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
         if (isCSharpFile && content == null && (typeKind == null || string.IsNullOrWhiteSpace(typeName)))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call."));
+            throw new InvalidArgumentException($"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call.");
         }
 
         string body;

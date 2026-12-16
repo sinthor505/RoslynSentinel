@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.CallContext;
+using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Services.Basic.Refactoring;
@@ -209,6 +210,5 @@ public class DeclarationTools
     }
 
     private Task<SentinelCallToolResult<AppliedChangeSummary>> InvalidArgument(string message) =>
-        ToolCall.RunAsync<AppliedChangeSummary>("Declaration", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
-            new ResultError(FailureCode.InvalidArgument, $"Declaration: {message}")));
+        ToolCall.RunAsync<AppliedChangeSummary>("Declaration", _logger, () => throw new InvalidArgumentException($"Declaration: {message}"));
 }

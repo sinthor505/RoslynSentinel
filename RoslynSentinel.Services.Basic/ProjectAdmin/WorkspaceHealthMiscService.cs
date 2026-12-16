@@ -100,8 +100,7 @@ public class WorkspaceHealthMiscService
 
         if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
-                "AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
+            throw new InvalidArgumentException("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule.");
         }
 
         // Validate before touching the config so an unknown name applies nothing.
@@ -120,7 +119,7 @@ public class WorkspaceHealthMiscService
             AnalyzerRulesAction.list => _config.GetRuleStatuses(),
             AnalyzerRulesAction.get => _config.GetRuleStatuses(names),
             AnalyzerRulesAction.update => UpdateRulesInternal(enabled ?? []),
-            _ => throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown action '{action}'. Valid values: list, get, update."))
+            _ => throw new InvalidArgumentException($"Unknown action '{action}'. Valid values: list, get, update.")
         };
     }
 

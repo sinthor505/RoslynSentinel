@@ -63,7 +63,7 @@ public class WholeFileWriteService
             bool exists = File.Exists(filePathResolved);
             if (operation is WriteFileOperation.CreateFile or WriteFileOperation.Create && exists)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file."));
+                throw new InvalidArgumentException($"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file.");
             }
 
             var directory = Path.GetDirectoryName((string)filePathResolved);
@@ -140,7 +140,7 @@ public class WholeFileWriteService
             if (status == NonProjectFileStatus.OutsideSolutionRoot)
             {
                 var notFound = FileNotFoundMessage.Compose((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0);
-                throw new ResultErrorException(new ResultError(FailureCode.NotFound, notFound.Message) { Facts = notFound.Facts });
+                throw new NotFoundException(notFound.Message, MissingTargetKinds.File) { Facts = notFound.Facts };
             }
 
             await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
@@ -1130,7 +1130,7 @@ public class WholeFileWriteService
         {
             if (changes == null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "changes is required when changesetFormat=files."));
+                throw new InvalidArgumentException("changes is required when changesetFormat=files.");
             }
 
             // MCP wire type is Dictionary<string,string>: a Dictionary<FilePathWrapper,...> tool
@@ -1260,22 +1260,22 @@ public class WholeFileWriteService
         {
             if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState)));
+                throw new SolutionNotLoadedException(SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState));
             }
 
             if (!filePathResolved.Validated && string.IsNullOrWhiteSpace(filePath) && string.IsNullOrEmpty(unifiedDiff))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff."));
+                throw new InvalidArgumentException("ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff.");
             }
 
             if (!filePathResolved.Validated)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+                throw new InvalidArgumentException(string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path.");
             }
 
             if (string.IsNullOrEmpty(unifiedDiff))
             {
-                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff."));
+                throw new InvalidArgumentException("ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff.");
             }
 
             if (action == ProposedChangeAction.apply)
@@ -1372,7 +1372,7 @@ public class WholeFileWriteService
 
         if (string.IsNullOrEmpty(unifiedDiff))
         {
-            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyUnifiedDiff: 'unifiedDiff' is required."));
+            throw new InvalidArgumentException("ApplyUnifiedDiff: 'unifiedDiff' is required.");
         }
 
         if (action == ProposedChangeAction.apply)
