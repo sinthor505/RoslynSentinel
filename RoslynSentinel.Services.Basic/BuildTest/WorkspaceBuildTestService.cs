@@ -79,7 +79,7 @@ public class WorkspaceBuildTestService
         }
         else
         {
-            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled scope '{scope}'."));
+            throw new System.Diagnostics.UnreachableException($"Unhandled scope '{scope}'.");
         }
 
         BuildResult? buildVerification = null;
@@ -355,7 +355,7 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("Build", 10);
             if (rateLimitError is not null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.RateLimited, rateLimitError));
+                throw new OperationBlockedException(FailureCode.RateLimited, rateLimitError);
             }
 
             var isFullBuild = level is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway;
@@ -420,7 +420,7 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("RunTest", 10);
             if (rateLimitError is not null)
             {
-                throw new ResultErrorException(new ResultError(FailureCode.RateLimited, rateLimitError));
+                throw new OperationBlockedException(FailureCode.RateLimited, rateLimitError);
             }
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);

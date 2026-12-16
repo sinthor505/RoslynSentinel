@@ -194,7 +194,10 @@ public class WorkspaceProjectManagementService
         workspacePath = FilePathWrapper.NormalizeWirePath(workspacePath);
         if (!Directory.Exists(workspacePath))
         {
-            throw new ResultErrorException(new ResultError(File.Exists(workspacePath) ? FailureCode.InvalidArgument : FailureCode.NotFound, $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path).")));
+            var notDirectoryMessage = $"workspacePath '{workspacePath}' is not an existing directory" + (File.Exists(workspacePath) ? " ('" + workspacePath + "' is a file)." : " (nothing exists at that path).");
+            if (File.Exists(workspacePath))
+                throw new InvalidArgumentException(notDirectoryMessage);
+            throw new NotFoundException(notDirectoryMessage, MissingTargetKinds.Directory);
         }
 
         var fullWorkspacePath = Path.GetFullPath(workspacePath);
@@ -799,7 +802,7 @@ public class WorkspaceProjectManagementService
             }
             else
             {
-                throw new ResultErrorException(new ResultError(FailureCode.Exception, $"LoadSolution failed: Workspace root is null after loading '{solutionPath}'."));
+                throw new System.Diagnostics.UnreachableException($"LoadSolution failed: Workspace root is null after loading '{solutionPath}'.");
             }
         }
         catch (NotFoundException ex)
@@ -899,7 +902,7 @@ public class WorkspaceProjectManagementService
             {
                 if (WriteRefusal.TryMap("DeleteUnusedSymbol", apply, out var refusal, WriteRefusal.LedgerOf(_editAttributionLedgerProvider)))
                     throw new ResultErrorException(refusal);
-                throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}"));
+                throw new EditRefusedException(FailureCode.ValidationFailed, $"DeleteUnusedSymbol introduces new compiler errors - change not applied. Fix diagnostics and retry: {apply.ValidationResult!.Diagnostics.ToJson()}");
             }
 
             var changeId = Guid.NewGuid().ToString("n")[..8];
