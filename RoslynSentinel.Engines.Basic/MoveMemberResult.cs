@@ -11,5 +11,6 @@ namespace RoslynSentinel.Engines.Basic;
 /// produce the proposed text (the write chokepoint passes them on as its collateral-change tripwire input, see
 /// CollateralChangeGuard). A file with no entry is unchecked; a brand-new file (new-class route) has no original text
 /// and so never has an entry. Null when a producer does not report edits.
+/// <paramref name = "MovedMembers"/> says, per moved member, whether it was detected as static or instance and which route handled it.
 /// </summary>
-public record MoveMemberResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<CallSiteLedgerEntry>? PendingLedgerEntries = null, string? PendingLedgerOperationName = null, List<AppliedCallSiteFixup>? AppliedFixups = null, IReadOnlyList<string>? Notes = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? AppliedEdits = null, List<RewrittenCallSite>? RewrittenCallSites = null);
+public record MoveMemberResult(DocumentChangeSet Changes, List<SkippedCallSite> SkippedCallSites, List<CallSiteLedgerEntry>? PendingLedgerEntries = null, string? PendingLedgerOperationName = null, List<AppliedCallSiteFixup>? AppliedFixups = null, IReadOnlyList<string>? Notes = null, IReadOnlyDictionary<FilePathWrapper, IReadOnlyList<TextChange>>? AppliedEdits = null, List<RewrittenCallSite>? RewrittenCallSites = null, IReadOnlyList<MovedMemberClassification>? MovedMembers = null);

@@ -1,0 +1,209 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Common;
+using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Common.OperationLedger;
+using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Tests.Fakes;
+
+namespace RoslynSentinel.Tests.Engines.Basic;
+
+/// <summary>
+/// MoveMember decides static versus instance by symbol in one place (MoveMemberStaticness): a batch of static helpers plus a const
+/// field moves to a brand-new class by the static direct rewrite (bare references and nameof included), a nameof in an attribute
+/// argument is refused with a typed signal, and a genuine instance member moved to a not-yet-existing class gets the typed
+/// DestinationNotCreatedYet status. Assertions are on typed fields and codes, not message text.
+/// </summary>
+[TestFixture]
+[Category("MemberRefactoringEngine")]
+[Category("MoveMemberStaticness")]
+public class MoveMemberStaticnessTests
+{
+    private const string Eol = "\r\n";
+
+    private static string Lines(params string[] lines) => string.Join(Eol, lines) + Eol;
+
+    private static (MemberMoveEngine Engine, ValidationEngine Validation) CreateEngine(InMemoryWorkspace workspace)
+    {
+        var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        return (provider.GetRequiredService<MemberMoveEngine>(), provider.GetRequiredService<ValidationEngine>());
+    }
+
+    private static string FileName(FilePathWrapper path) => Path.GetFileName(path.ToString());
+
+    private static string TextOf(MoveMemberResult result, string fileName) => result.Changes.Single(c => FileName(c.Key) == fileName).Value;
+
+    private static Task<MoveMemberResult> MoveAsync(MemberMoveEngine engine, InMemoryWorkspace workspace, string[] memberNames, string targetClassName, Dictionary<string, string>? callSiteFixups = null)
+        => engine.MoveMemberAsync(workspace.PathOf("Source.cs"), "Source", memberNames, targetClassName, workspace.PathOf(targetClassName + ".cs"), CancellationToken.None, callSiteFixups: callSiteFixups);
+
+    /// <summary>Replays the recorded edits on the originals, then runs the real apply through the compile gate and collateral guard.</summary>
+    private static async Task AssertAppliesCleanlyAsync(InMemoryWorkspace workspace, ValidationEngine validation, (string Name, string Content)[] originals, MoveMemberResult result)
+    {
+        Assert.That(result.AppliedEdits, Is.Not.Null, "The route must report the edits it applied");
+        foreach (var (path, edits) in result.AppliedEdits!)
+        {
+            var original = originals.Single(f => f.Name == FileName(path)).Content;
+            Assert.That(CollateralChangeGuard.ApplyEdits(original, edits), Is.EqualTo(result.Changes[path]), $"Replaying the recorded edits on {FileName(path)} must reproduce the engine's text");
+        }
+
+        var outcome = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(validation, workspace.Manager, NullLogger.Instance, result.Changes, "MoveMember", dryRun: false, expectedEdits: result.AppliedEdits);
+        Assert.That(outcome.Error, Is.Null, outcome.Error?.Message);
+    }
+
+    private static void AssertNothingWritten(InMemoryWorkspace workspace, (string Name, string Content)[] originals)
+    {
+        foreach (var (name, content) in originals)
+        {
+            Assert.That(workspace.ReadText(name), Is.EqualTo(content), $"{name} must be unchanged after a refused move");
+        }
+    }
+
+    [Test]
+    public async Task StaticHelpersAndConstField_ToNewClass_UseTheStaticRouteAndRewriteEverySiteAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    internal const string Prefix = \"p-\";", "    internal static int Twice(int v) => v * 2;", "    internal static string Tag(int v) => Prefix + Twice(v);", "    public string Name => nameof(Twice);", "    public int Run() => Twice(3) + Prefix.Length + Tag(1).Length;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run() => Source.Twice(2) + Source.Prefix.Length;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Prefix", "Twice", "Tag"], "Helpers");
+
+        Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty, "A static move leaves no unresolved call site");
+        Assert.That(result.SkippedCallSites, Is.Empty);
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.IsStatic, m.Route)), Is.EquivalentTo(new[]
+        {
+            ("Prefix", true, MoveMemberRoute.StaticDirectRewrite),
+            ("Twice", true, MoveMemberRoute.StaticDirectRewrite),
+            ("Tag", true, MoveMemberRoute.StaticDirectRewrite),
+        }), "The const field counts as static, and every member takes the static direct rewrite");
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.Twice(3)"), "A bare call in the source class is qualified");
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.Prefix.Length"), "A bare const reference in the source class is qualified");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Helpers.Twice(2)"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task BareNameofOfMovedStaticMethod_IsQualifiedAndCompilesAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", "    public string Name => nameof(Twice);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("nameof(Helpers.Twice)"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task NameofInAttributeArgument_IsRefusedWithTheSiteAndNothingWrittenAsync()
+    {
+        const string attributeLine = "    [CaseSource(nameof(Twice))]";
+        var sourceLines = new[] { "namespace Example;", "", "public sealed class CaseSourceAttribute : System.Attribute", "{", "    public CaseSourceAttribute(string name) { }", "}", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", attributeLine, "    public void Check() { }", "}" };
+        var files = new (string Name, string Content)[] { ("Source.cs", Lines(sourceLines)) };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["Twice"], "Helpers"));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var site = error.StructuredDetail!.Cast<SkippedCallSite>().Single();
+        Assert.That(site.LineNumber, Is.EqualTo(Array.IndexOf(sourceLines, attributeLine) + 1), "The refusal names the attribute line");
+        Assert.That(FileName(site.FilePath), Is.EqualTo("Source.cs"));
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
+    public async Task InstanceMethod_ToNewClass_ReportsInstanceAndDestinationNotCreatedYetAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+
+        var member = result.MovedMembers!.Single();
+        Assert.That((member.MemberName, member.IsStatic, member.Route), Is.EqualTo(("Twice", false, MoveMemberRoute.InstanceCallSiteRewrite)));
+        var entry = result.PendingLedgerEntries!.Single();
+        Assert.That(entry.Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet), "The call site is blocked because its destination class does not exist yet");
+        Assert.That(entry.SuggestedFix, Is.Not.Null.And.Contain("Caller.cs:5"), "The retry names the concrete callSiteFixups key");
+    }
+
+    [Test]
+    public async Task InstanceMethod_ToNewClass_RetryWithNewFixupAppliesCleanlyAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        // The suggested retry: one callSiteFixups entry keyed "FilePath:Line" with the value "new".
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Helpers", new Dictionary<string, string> { [$"{workspace.PathOf("Caller.cs")}:5"] = "new" });
+
+        Assert.That(result.PendingLedgerEntries, Is.Null.Or.Empty, "The fixup resolves the only call site");
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("new Helpers().Twice(2)"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public void IsStatic_ClassifiesBySymbolForEveryMemberKind()
+    {
+        const string code = """
+            using System;
+            public class C
+            {
+                public const int K = 1;
+                public static int S;
+                public int I;
+                public static void SM() { }
+                public void IM() { }
+                public int this[int i] => i;
+                public static event Action? SE;
+                public event Action? IE;
+                public static C operator +(C a, C b) => a;
+                public delegate void D();
+                public enum E { A }
+            }
+            """;
+        var tree = CSharpSyntaxTree.ParseText(code);
+        var compilation = CSharpCompilation.Create("t", [tree], [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), MetadataReference.CreateFromFile(typeof(Action).Assembly.Location)], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var model = compilation.GetSemanticModel(tree);
+        var members = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().Single().Members;
+
+        bool IsStatic(Func<MemberDeclarationSyntax, bool> pick) => MoveMemberStaticness.IsStatic(members.Single(pick), model);
+        bool Named(MemberDeclarationSyntax m, string name) => MoveMemberStaticness.Names(m).Contains(name);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(IsStatic(m => Named(m, "K")), Is.True, "const has no static keyword but is static");
+            Assert.That(IsStatic(m => Named(m, "S")), Is.True);
+            Assert.That(IsStatic(m => Named(m, "I")), Is.False);
+            Assert.That(IsStatic(m => Named(m, "SM")), Is.True);
+            Assert.That(IsStatic(m => Named(m, "IM")), Is.False);
+            Assert.That(IsStatic(m => m is IndexerDeclarationSyntax), Is.False, "An indexer is an instance member");
+            Assert.That(IsStatic(m => Named(m, "SE")), Is.True, "A static event field");
+            Assert.That(IsStatic(m => Named(m, "IE")), Is.False, "An instance event field");
+            Assert.That(IsStatic(m => m is OperatorDeclarationSyntax), Is.True, "An operator has no receiver");
+            Assert.That(IsStatic(m => m is DelegateDeclarationSyntax), Is.True, "A delegate type has no receiver");
+            Assert.That(IsStatic(m => m is EnumDeclarationSyntax), Is.True, "A nested type has no receiver");
+        });
+    }
+}

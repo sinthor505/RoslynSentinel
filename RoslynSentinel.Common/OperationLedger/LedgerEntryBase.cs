@@ -33,7 +33,10 @@ public enum CallSiteStatus
     Ambiguous,
     NoCandidateIntroducible,
     NoCandidateBlocked,
-    MoveOrderDependent
+    MoveOrderDependent,
+
+    /// <summary>The destination class is one this very call would create, so no receiver of its type can exist at the site yet.</summary>
+    DestinationNotCreatedYet
 }
 
 public sealed record CallSiteLedgerEntry : LedgerEntryBase
