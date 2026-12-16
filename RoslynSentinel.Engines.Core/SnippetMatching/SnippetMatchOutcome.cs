@@ -7,7 +7,7 @@ namespace RoslynSentinel.Engines.Core.SnippetMatching;
 /// (<see cref="Matched"/>) or why it failed to resolve to exactly one match, so
 /// the shared error builder can pick the right exception type and wording instead of
 /// each call site hand-rolling its own message. Scoped narrowly to context-snippet/text-anchor
-/// errors only -> does not introduce a parallel <see cref="ToolErrorCode"/> taxonomy.
+/// errors only -> does not introduce a parallel <see cref="FailureCode"/> taxonomy.
 /// <see cref="Matched"/> is the one non-error member: the error builder rejects it.
 /// </summary>
 public enum SnippetMatchOutcome

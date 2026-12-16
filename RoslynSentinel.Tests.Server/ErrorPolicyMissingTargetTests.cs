@@ -33,7 +33,7 @@ public class ErrorPolicyMissingTargetTests
         var result = ToolErrorMapper.ToResultError(new ToolNotFoundException("m", "method", "Foo"), null!, "Probe");
 
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("method"));
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Message, Is.EqualTo(baselineMessage));
     }
 

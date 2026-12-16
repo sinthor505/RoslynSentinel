@@ -58,7 +58,7 @@ public class NamedArgumentsMissTests
             literalArgumentsOnly: false, SemanticReplaceMode.apply);
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A refused lookup must not write the file.");
         return result.ErrorData!.Message;
     }

@@ -180,9 +180,9 @@ public class ReplaceRangeTests
         var partial = await RangeAsync(workspace, "public int Old", "// END-OLD", "");
 
         Assert.That(missing.IsError, Is.True);
-        Assert.That(missing.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(missing.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(missing.ErrorData.Message, Does.Contain("firstLineText matches 0 lines"));
-        Assert.That(partial.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(partial.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(partial.ErrorData.Message, Does.Contain("7: public int Old1() => 10;").And.Contain("8: public int Old2() => 20;"),
             "a zero-match refusal lists the nearby lines that contain the anchor text");
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
@@ -197,7 +197,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "Run();", "// END-OLD", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 2 lines").And.Contain("lines 14, 19"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -249,7 +249,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "{\n        Run();", "// END-OLD", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 2 blocks").And.Contain("lines 13-14, 18-19"),
             "both blocks are listed by their line spans");
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
@@ -264,7 +264,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "// BEGIN-OLD\npublic int Wrong() => 1;", "// END-OLD", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("firstLineText matches 0 blocks")
             .And.Contain("starts at line 6").And.Contain("agrees for 1 of 2 lines")
             .And.Contain("'public int Wrong() => 1;'").And.Contain("'public int Old1() => 10;'"));
@@ -280,7 +280,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "Run();", "}", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("lastLineText matches 3 lines").And.Contain("lines 15, 20, 23")
             .And.Contain("15: }").And.Contain("23: }"), "each candidate carries its line number and text");
     }
@@ -335,7 +335,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "private void Run() { }", "Run();", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("lastLineText matches 2 places").And.Contain("lines 14, 19").And.Contain("none starts at or after line 22"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -349,7 +349,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "// END-OLD", "// BEGIN-OLD", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("line 9").And.Contain("line 6"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -363,7 +363,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "   ", "// END-OLD", "");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before));
     }
 
@@ -376,7 +376,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "// BEGIN-OLD", "// END-OLD", "    public int Bad() => MissingSymbol();");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData.Message, Does.Contain("ReplaceRange").And.Contain("introduces new compiler errors"));
         Assert.That(workspace.ReadText(TargetRelativePath), Is.EqualTo(before), "a rejected range must not write");
     }
@@ -391,7 +391,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "public void A()", "}", "    public int Bad() => MissingSymbol();");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData.Message,
             Does.Contain("introduces new compiler errors")
                 .And.Contain("the range was lines 12-15")
@@ -409,7 +409,7 @@ public class ReplaceRangeTests
         var result = await RangeAsync(workspace, "public class OnlyType", "}", "// gone", OnlyTypeRelativePath);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData.Message, Does.Contain("ReplaceRange").And.Contain("no type declaration"));
         Assert.That(workspace.ReadText(OnlyTypeRelativePath), Is.EqualTo(before), "a refused range must not write");
     }
@@ -488,7 +488,7 @@ public class ReplaceRangeTests
                 firstLineText: "public int X() => 1;", lastLineText: "public int X() => 1;", newContent: "    public int X() => 2;");
 
             Assert.That(result.IsError, Is.True, "a stale target must be refused");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead), result.ErrorData.Message);
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
             Assert.That(result.ErrorData.Message, Does.Contain(Path.GetFileName(file)).And.Contain("ReadFile"));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(external), "the externally written disk text must be left untouched");
         }

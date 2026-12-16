@@ -77,7 +77,7 @@ public class FindReferencesAmbiguityToolTests
             kind: FindReferencesKind.all));
 
         Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var message = ambiguous.ErrorData.Message;
         Assert.That(message, Does.Not.Contain("FindCallers:"));
         Assert.That(ambiguous.ErrorData.StructuredDetail, Is.Not.Null);

@@ -72,7 +72,7 @@ public class CancellationPropagationTests
     {
         var ex = await Assert.ThrowsAsync<SolutionNotLoadedException>(async () => await _asyncOptimizationEngine.ConvertToAsyncEnumerableAsync("C.cs", "GetNames"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 
     [Test]
@@ -108,6 +108,6 @@ public class CancellationPropagationTests
     {
         var ex = await Assert.ThrowsAsync<SolutionNotLoadedException>(async () => await _logicOptimizationEngine.ReduceBlockDepthAsync("C.cs", "M"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 }

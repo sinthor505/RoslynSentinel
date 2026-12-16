@@ -220,7 +220,7 @@ public class BatteryTwentyFourTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.ConvertToNullCoalescingAsync("NonExistent.cs"));
         // DEFERRED (accepted 2026-10-22, finding #24): engines return the text "// Document not found." as a result string instead of throwing a typed not-found exception; it is emitted at ~36 engine sites and is migrated with the throw-migration work.
         // Left as-is on purpose until scheduled; do not re-raise in reviews.
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ConvertToSwitch ---
@@ -244,7 +244,7 @@ public class BatteryTwentyFourTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.ConvertToSwitchAsync("NonExistent.cs"));
         // DEFERRED (accepted 2026-10-22, finding #24): engines return the text "// Document not found." as a result string instead of throwing a typed not-found exception; it is emitted at ~36 engine sites and is migrated with the throw-migration work.
         // Left as-is on purpose until scheduled; do not re-raise in reviews.
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ConvertToPattern ---
@@ -267,6 +267,6 @@ public class BatteryTwentyFourTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _modernizationEngine.ConvertToPatternAsync("NonExistent.cs"));
         // DEFERRED (accepted 2026-10-22, finding #24): engines return the text "// Document not found." as a result string instead of throwing a typed not-found exception; it is emitted at ~36 engine sites and is migrated with the throw-migration work.
         // Left as-is on purpose until scheduled; do not re-raise in reviews.
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

@@ -492,7 +492,7 @@ public class SemanticFindReplaceConstructionTests
         var result = await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateFactory, "NoSuchProject");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("projectFilter"));
         Assert.That(result.ErrorData.Message, Does.Contain("ContosoOrders.Core"));
         AssertSeedUnchanged();
@@ -507,7 +507,7 @@ public class SemanticFindReplaceConstructionTests
         var result = await RunAsync(SemanticReplaceMode.apply, WidgetType, CreateObjectFactory);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData.Message, Does.Contain("factory:"));
         Assert.That(result.ErrorData.Message, Does.Contain("not implicitly assignable"));
         Assert.That(result.ErrorData.Message, Does.Contain(CreateFactory), "The message offers a correct factory id");
@@ -551,7 +551,7 @@ public class SemanticFindReplaceConstructionTests
         var result = await RunAsync(SemanticReplaceMode.apply, listType, GizmoCreate);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData.Message, Does.Contain("neither"));
         Assert.That(ReadSeeded(GizmoConsumersPath), Is.EqualTo(consumers));
         AssertNothingApplied();
@@ -581,7 +581,7 @@ public class SemanticFindReplaceConstructionTests
         var result = await RunAsync(SemanticReplaceMode.preview, "T:Cf.Nope", CreateFactory);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("symbol:"));
     }
 
@@ -596,7 +596,7 @@ public class SemanticFindReplaceConstructionTests
             SemanticReplaceOperation.replaceConstruction,
             WidgetType,
             SemanticReplaceMode.preview);
-        Assert.That(noFactory.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(noFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noFactory.ErrorData.Message, Does.Contain("factory"));
 
         var noNewName = await _tool.SemanticFindReplaceTool(
@@ -604,7 +604,7 @@ public class SemanticFindReplaceConstructionTests
             SemanticReplaceOperation.invertBoolean,
             "P:C.IsSuccess",
             SemanticReplaceMode.preview);
-        Assert.That(noNewName.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(noNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(noNewName.ErrorData.Message, Does.Contain("newName"));
     }
 
@@ -874,7 +874,7 @@ public class SemanticFindReplaceConstructionTests
         var result = await RunInvocationAsync(SemanticReplaceMode.apply, "M:Inv.Lib.Old." + source, "M:Inv.Lib.Mismatch." + target);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(ReadSeeded(CallersPath), Is.EqualTo(callers));
         AssertNothingApplied();
     }
@@ -889,15 +889,15 @@ public class SemanticFindReplaceConstructionTests
 
         var result = await RunInvocationAsync(SemanticReplaceMode.preview, "M:Inv.Lib.Mismatch." + source, "M:Inv.Lib.Mismatch." + target);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
     [Description("A missing, unresolved, non-method or identical target is refused with the matching code")]
-    [TestCase(null, ToolErrorCode.InvalidArgument)]
-    [TestCase("M:Inv.Lib.New.Missing", ToolErrorCode.NotFound)]
-    [TestCase("T:Inv.Lib.New", ToolErrorCode.InvalidArgument)]
-    [TestCase(OldAdd, ToolErrorCode.InvalidArgument)]
+    [TestCase(null, FailureCode.InvalidArgument)]
+    [TestCase("M:Inv.Lib.New.Missing", FailureCode.NotFound)]
+    [TestCase("T:Inv.Lib.New", FailureCode.InvalidArgument)]
+    [TestCase(OldAdd, FailureCode.InvalidArgument)]
     public async Task ReplaceInvocation_BadTargetId_IsRefused(string? target, string expectedCode)
     {
         await SeedInvocationAsync(CallersFile());
@@ -1000,7 +1000,7 @@ public class SemanticFindReplaceConstructionTests
 
         var result = await RunInvocationAsync(SemanticReplaceMode.apply, source, target);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var rows = result.ErrorData!.StructuredDetail!.Cast<SemanticReplaceSite>().ToList();
         Assert.That(rows.Where(row => row.UnsupportedReason is null).Select(row => row.Before), Is.EqualTo(compatible));
         Assert.That(rows.Where(row => row.UnsupportedReason is not null).Select(row => row.Before), Is.EqualTo(incompatible));

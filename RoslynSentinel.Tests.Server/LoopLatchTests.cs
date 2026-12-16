@@ -38,11 +38,11 @@ public class LoopLatchTests
     {
         var latch = new ToolLoopLatch();
 
-        var first = latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "no match");
+        var first = latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "no match");
         Assert.That(first, Is.False);
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Null, "one failure does not latch");
 
-        var second = latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "no match");
+        var second = latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "no match");
         Assert.That(second, Is.True);
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Does.StartWith("ReplaceSnippet is DISABLED until another tool succeeds"));
         Assert.That(latch.TryRefuse("a", "ReadFile"), Is.Null, "only the looping tool is restricted");
@@ -53,8 +53,8 @@ public class LoopLatchTests
     {
         var latch = new ToolLoopLatch();
 
-        latch.RecordOutcome(null, "ReplaceSnippet", false, ToolErrorCode.InvalidArgument, "'oldContent' is required");
-        latch.RecordOutcome(null, "ReplaceSnippet", false, ToolErrorCode.InvalidArgument, "'newContent' is required");
+        latch.RecordOutcome(null, "ReplaceSnippet", false, FailureCode.InvalidArgument, "'oldContent' is required");
+        latch.RecordOutcome(null, "ReplaceSnippet", false, FailureCode.InvalidArgument, "'newContent' is required");
 
         Assert.That(latch.TryRefuse(null, "ReplaceSnippet"), Is.Not.Null);
     }
@@ -64,8 +64,8 @@ public class LoopLatchTests
     {
         var latch = new ToolLoopLatch();
 
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.InvalidArgument, "y");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.InvalidArgument, "y");
 
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Null);
         Assert.That(latch.Snapshot(), Is.Empty);
@@ -75,30 +75,30 @@ public class LoopLatchTests
     public void CompileGateRejections_AreTheSameWayOnlyWithTheSameFirstDiagnosticId()
     {
         var differentIds = new ToolLoopLatch();
-        differentIds.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist");
-        differentIds.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.ValidationFailed, "ReplaceSnippet validate failed: CS1002 ; expected");
+        differentIds.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist");
+        differentIds.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.ValidationFailed, "ReplaceSnippet validate failed: CS1002 ; expected");
         Assert.That(differentIds.TryRefuse("a", "ReplaceSnippet"), Is.Null);
 
         var sameId = new ToolLoopLatch();
-        sameId.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist in Foo");
-        sameId.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist in Bar");
+        sameId.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist in Foo");
+        sameId.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.ValidationFailed, "ReplaceSnippet validate failed: CS0103 name does not exist in Bar");
         Assert.That(sameId.TryRefuse("a", "ReplaceSnippet"), Is.Not.Null);
 
-        Assert.That(ToolLoopLatch.FirstDiagnosticId(ToolErrorCode.NotFound, "CS0103 here"), Is.Null, "only compile-gate rejections key on a diagnostic id");
+        Assert.That(ToolLoopLatch.FirstDiagnosticId(FailureCode.NotFound, "CS0103 here"), Is.Null, "only compile-gate rejections key on a diagnostic id");
     }
 
     [Test]
     public void SuccessOfAnotherTool_ReleasesTheLatch_AndClearsTheFailureStreak()
     {
         var latch = new ToolLoopLatch();
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
         Assume.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Not.Null);
 
         latch.RecordOutcome("a", "ReadFile", true, null, null);
 
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Null);
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Null, "the earlier failures no longer count once a success intervened");
     }
 
@@ -106,10 +106,10 @@ public class LoopLatchTests
     public void FailureOfAnotherTool_DoesNotReleaseTheLatch()
     {
         var latch = new ToolLoopLatch();
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
 
-        latch.RecordOutcome("a", "ReadFile", false, ToolErrorCode.NotFound, "no file");
+        latch.RecordOutcome("a", "ReadFile", false, FailureCode.NotFound, "no file");
 
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.Not.Null);
     }
@@ -118,8 +118,8 @@ public class LoopLatchTests
     public void LatchIsPerAgent_OneAgentsLoopDoesNotBlockAnother_AndNoIdSharesTheDefaultKey()
     {
         var latch = new ToolLoopLatch();
-        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
-        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
+        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
+        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
 
         Assert.That(latch.TryRefuse("agent-a", "ReplaceSnippet"), Is.Not.Null);
         Assert.That(latch.TryRefuse("agent-b", "ReplaceSnippet"), Is.Null, "agent B is not latched by agent A's loop");
@@ -129,8 +129,8 @@ public class LoopLatchTests
         latch.RecordOutcome("agent-b", "ReadFile", true, null, null);
         Assert.That(latch.TryRefuse("agent-a", "ReplaceSnippet"), Is.Not.Null);
 
-        latch.RecordOutcome(null, "Build", false, ToolErrorCode.BuildFailed, "x");
-        latch.RecordOutcome("  ", "Build", false, ToolErrorCode.BuildFailed, "x");
+        latch.RecordOutcome(null, "Build", false, FailureCode.BuildFailed, "x");
+        latch.RecordOutcome("  ", "Build", false, FailureCode.BuildFailed, "x");
         Assert.That(latch.TryRefuse(null, "Build"), Is.Not.Null, "null and blank ids share the default key");
         Assert.That(latch.Snapshot().Select(s => (s.AgentId, s.Tool)),
             Is.EqualTo(new[] { ("agent-a", "ReplaceSnippet"), (ToolLoopLatch.DefaultAgentKey, "Build") }.OrderBy(t => t.Item1, StringComparer.Ordinal)));
@@ -141,8 +141,8 @@ public class LoopLatchTests
     {
         var latch = new ToolLoopLatch();
         var message = "ReplaceSnippet: no match for the snippet.\nNext step: " + NextStepSentence + "\nMore detail.";
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, message);
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, message);
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, message);
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, message);
 
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.EqualTo(
             "ReplaceSnippet is DISABLED until another tool succeeds: it failed the same way 2 times. Next step from its last failure: " + NextStepSentence));
@@ -153,8 +153,8 @@ public class LoopLatchTests
     {
         var latch = new ToolLoopLatch();
         var message = "ReplaceSnippet: no match.\nNext step: widen oldContent and call ReplaceSnippet again.";
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, message);
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, message);
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, message);
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, message);
 
         var refusal = latch.TryRefuse("a", "ReplaceSnippet");
         Assert.That(refusal, Is.EqualTo(
@@ -167,8 +167,8 @@ public class LoopLatchTests
     public void Refusal_WithoutANextStep_PointsAtTheCallableReadTools_AndNamesNoOther()
     {
         var latch = new ToolLoopLatch();
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "no match");
-        latch.RecordOutcome("a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "no match");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "no match");
+        latch.RecordOutcome("a", "ReplaceSnippet", false, FailureCode.NotFound, "no match");
 
         Assert.That(latch.TryRefuse("a", "ReplaceSnippet"), Is.EqualTo(
             "ReplaceSnippet is DISABLED until another tool succeeds: it failed the same way 2 times. "
@@ -201,7 +201,7 @@ public class LoopLatchTests
         ValueTask<CallToolResult> Failing()
         {
             runs++;
-            return ValueTask.FromResult(ErrorBody(ToolErrorCode.NotFound, "ReplaceSnippet: nothing matched. Next step: " + NextStepSentence));
+            return ValueTask.FromResult(ErrorBody(FailureCode.NotFound, "ReplaceSnippet: nothing matched. Next step: " + NextStepSentence));
         }
 
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, Failing);
@@ -210,7 +210,7 @@ public class LoopLatchTests
 
         Assert.That(runs, Is.EqualTo(2), "the refused call must not execute");
         Assert.That(refused.IsError, Is.True);
-        Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ToolTelemetryRecorder.ExtractErrorCode(refused), Is.EqualTo(FailureCode.TargetIneligible));
         var text = ((TextContentBlock)refused.Content![0]).Text;
         Assert.That(ToolLoopLatch.RefusalMessage("ReplaceSnippet", text), Does.EndWith("Next step from its last failure: " + NextStepSentence));
         Assert.That(ToolLoopLatch.IsRefusalBody("Search", text), Is.False, "a refusal belongs to one tool");
@@ -220,7 +220,7 @@ public class LoopLatchTests
     public async Task Filter_AnotherToolSucceeding_LiftsTheRefusal()
     {
         var latch = new ToolLoopLatch();
-        var failing = () => ValueTask.FromResult(ErrorBody(ToolErrorCode.NotFound, "x"));
+        var failing = () => ValueTask.FromResult(ErrorBody(FailureCode.NotFound, "x"));
         var ok = () => ValueTask.FromResult(new CallToolResult { IsError = false });
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
@@ -264,7 +264,7 @@ public class LoopLatchTests
         ValueTask<CallToolResult> Failing()
         {
             runs++;
-            return ValueTask.FromResult(ErrorBody(ToolErrorCode.NotFound, "x"));
+            return ValueTask.FromResult(ErrorBody(FailureCode.NotFound, "x"));
         }
 
         for (var i = 0; i < 4; i++)
@@ -282,7 +282,7 @@ public class LoopLatchTests
     public async Task Filter_ReadOnlyCallOfTheLatchedTool_IsRefusedToo()
     {
         var latch = new ToolLoopLatch();
-        var failing = () => ValueTask.FromResult(ErrorBody(ToolErrorCode.NotFound, "x"));
+        var failing = () => ValueTask.FromResult(ErrorBody(FailureCode.NotFound, "x"));
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
         await LoopLatchFilter.InvokeAsync(latch, "a", "ReplaceSnippet", null, failing);
 
@@ -334,12 +334,12 @@ public class LoopLatchTests
     {
         using var manager = FakeWorkspaceManager.ReadWrite();
         var latch = new ToolLoopLatch();
-        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
-        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, ToolErrorCode.NotFound, "x");
+        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
+        latch.RecordOutcome("agent-a", "ReplaceSnippet", false, FailureCode.NotFound, "x");
 
         var on = StatusFor(manager, latch).LoopLatch;
         Assert.That(on, Is.Not.Null);
-        Assert.That(on!.Single(), Is.EqualTo(new LoopLatchAgentState("agent-a", "ReplaceSnippet", 2, ToolErrorCode.NotFound)));
+        Assert.That(on!.Single(), Is.EqualTo(new LoopLatchAgentState("agent-a", "ReplaceSnippet", 2, FailureCode.NotFound)));
 
         LoopLatchOptions.Configure([]);
         Assume.That(LoopLatchOptions.Enabled, Is.False);

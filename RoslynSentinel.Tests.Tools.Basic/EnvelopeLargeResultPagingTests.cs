@@ -189,7 +189,7 @@ public class EnvelopeLargeResultPagingTests
         var result = await PageAsync(resultId, "successData.nope");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("successData.nope"));
         foreach (var part in omitted)
         {
@@ -211,7 +211,7 @@ public class EnvelopeLargeResultPagingTests
             var result = await PageAsync(resultId, path);
 
             Assert.That(result.IsError, Is.True, path);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), path);
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), path);
             Assert.That(result.ErrorData.Message, Does.Contain("successData.matches"), path);
         }
     }

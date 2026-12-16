@@ -103,7 +103,7 @@ public class MoveMemberToolMultiAgentRefusalTests
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
 
         Assert.That(result.IsError, Is.True, "MultiAgent mode must refuse a real move that leaves call sites unresolved");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.UnresolvedCallSites), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain(MultiAgentMarker), "The refusal must name the MultiAgent mode");
         Assert.That(System.IO.File.Exists(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), FileName)), Is.False,
             "A refused move must not write Refactor.cs to disk");

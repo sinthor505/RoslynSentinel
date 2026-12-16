@@ -63,7 +63,7 @@ public class Worker {
 
         Assert.That(result, Is.Not.Null);
         Assert.That(result!.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Message, Does.Contain("but no symbol is there"));
     }
 

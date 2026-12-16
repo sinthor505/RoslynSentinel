@@ -56,7 +56,7 @@ public class ConstructorSelectionTests
             await EngineFor(workspace).AddConstructorParameterAsync(workspace.PathOf(FilePath), "Svc", "config", "Config");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates!.Select(c => c.Kind), Is.All.EqualTo("constructor"));
@@ -97,7 +97,7 @@ public class ConstructorSelectionTests
             await EngineFor(workspace).AddConstructorParameterAsync(workspace.PathOf(FilePath), "Svc", "config", "Config", contextSnippet: "static Svc() { }");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class ConstructorSelectionTests
             await EngineFor(workspace).AddConstructorParameterWithCallSitesAsync(workspace.PathOf(FilePath), "Svc", "config", "Config", new() { ["*"] = "cfg" });
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!, Has.Count.EqualTo(2));
     }

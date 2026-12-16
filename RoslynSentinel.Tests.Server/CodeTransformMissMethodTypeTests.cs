@@ -95,7 +95,7 @@ public class CodeTransformMissMethodTypeTests
         var result = await _tools.ApplyMethodCodeTransform("miss text test", path, "ComputeTotl", "make_method_static");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "ComputeTotal", "methodName");
     }
 
@@ -106,7 +106,7 @@ public class CodeTransformMissMethodTypeTests
         var result = await _tools.ApplyMethodCodeTransform("miss text test", path, AlienName, "make_method_static");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData, path);
     }
 
@@ -119,7 +119,7 @@ public class CodeTransformMissMethodTypeTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", path, "OrderPricingCalculater", "sort_members");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
     }
 
@@ -130,7 +130,7 @@ public class CodeTransformMissMethodTypeTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", path, AlienName, "sort_members");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData, path);
     }
 }

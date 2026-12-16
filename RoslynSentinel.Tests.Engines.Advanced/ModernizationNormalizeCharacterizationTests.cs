@@ -378,7 +378,7 @@ public class ModernizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ClassToRecordAsync("Missing.cs", "Person"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -386,7 +386,7 @@ public class ModernizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertMethodToExpressionBodyAsync("Missing.cs", "Twice"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -394,6 +394,6 @@ public class ModernizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseSpanForParsingAsync("Missing.cs", "Cut"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

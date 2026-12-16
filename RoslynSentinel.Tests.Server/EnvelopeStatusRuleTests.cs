@@ -29,13 +29,13 @@ public sealed class EnvelopeStatusRuleTests
         {
             IsError = false,
             SuccessData = "payload",
-            ErrorData = new ResultError(ToolErrorCode.NotFound, "missing"),
+            ErrorData = new ResultError(FailureCode.NotFound, "missing"),
         };
 
         Assert.Multiple(() =>
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.Code, Is.EqualTo(FailureCode.NotFound));
         });
     }
 
@@ -45,7 +45,7 @@ public sealed class EnvelopeStatusRuleTests
         var failingPayload = new SentinelCallToolResult<OperationPayload>
         {
             IsError = false,
-            SuccessData = new OperationPayload(ResultStatus.Failed, ToolErrorCode.NotFound),
+            SuccessData = new OperationPayload(ResultStatus.Failed, FailureCode.NotFound),
         };
         var succeedingPayload = new SentinelCallToolResult<OperationPayload>
         {
@@ -56,7 +56,7 @@ public sealed class EnvelopeStatusRuleTests
         Assert.Multiple(() =>
         {
             Assert.That(failingPayload.IsError, Is.True);
-            Assert.That(failingPayload.Code, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(failingPayload.Code, Is.EqualTo(FailureCode.NotFound));
             Assert.That(succeedingPayload.IsError, Is.False);
             Assert.That(succeedingPayload.Code, Is.Null);
         });
@@ -71,7 +71,7 @@ public sealed class EnvelopeStatusRuleTests
         Assert.Multiple(() =>
         {
             Assert.That(failed.IsError, Is.True);
-            Assert.That(failed.Code, Is.EqualTo(ToolErrorCode.UnknownError));
+            Assert.That(failed.Code, Is.EqualTo(FailureCode.UnknownError));
             Assert.That(succeeded.IsError, Is.False);
             Assert.That(succeeded.Code, Is.Null);
         });
@@ -91,11 +91,11 @@ public sealed class EnvelopeStatusRuleTests
         Assert.Multiple(() =>
         {
             Assert.That(flagOnlyFalse.IsError, Is.True);
-            Assert.That(flagOnlyFalse.Code, Is.EqualTo(ToolErrorCode.UnknownError));
+            Assert.That(flagOnlyFalse.Code, Is.EqualTo(FailureCode.UnknownError));
             Assert.That(neitherSet.IsError, Is.True);
-            Assert.That(neitherSet.Code, Is.EqualTo(ToolErrorCode.UnknownError));
+            Assert.That(neitherSet.Code, Is.EqualTo(FailureCode.UnknownError));
             Assert.That(failingPayloadWithoutCode.IsError, Is.True);
-            Assert.That(failingPayloadWithoutCode.Code, Is.EqualTo(ToolErrorCode.UnknownError));
+            Assert.That(failingPayloadWithoutCode.Code, Is.EqualTo(FailureCode.UnknownError));
         });
     }
 
@@ -106,7 +106,7 @@ public sealed class EnvelopeStatusRuleTests
         var failedWithErrorData = new SentinelCallToolResult<string>
         {
             IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.NotFound, "missing"),
+            ErrorData = new ResultError(FailureCode.NotFound, "missing"),
         };
         var succeeded = new SentinelCallToolResult<string> { IsError = false, SuccessData = "text" };
 
@@ -117,7 +117,7 @@ public sealed class EnvelopeStatusRuleTests
         Assert.Multiple(() =>
         {
             Assert.That(withoutErrorData.RootElement.TryGetProperty("errorCode", out var code), Is.True);
-            Assert.That(code.GetString(), Is.EqualTo(ToolErrorCode.UnknownError));
+            Assert.That(code.GetString(), Is.EqualTo(FailureCode.UnknownError));
             Assert.That(withErrorData.RootElement.TryGetProperty("errorCode", out _), Is.False);
             Assert.That(success.RootElement.TryGetProperty("errorCode", out _), Is.False);
         });
@@ -137,7 +137,7 @@ public sealed class EnvelopeStatusRuleTests
             IsError = false,
             SuccessData = new TestScaffoldResult("Order", "OrderTests", "Shop.Tests", source, "bad name")
             {
-                ErrorCode = ToolErrorCode.InvalidArgument,
+                ErrorCode = FailureCode.InvalidArgument,
             },
         };
         var succeeded = new SentinelCallToolResult<object>
@@ -149,9 +149,9 @@ public sealed class EnvelopeStatusRuleTests
         Assert.Multiple(() =>
         {
             Assert.That(failed.IsError, Is.True);
-            Assert.That(failed.Code, Is.EqualTo(ToolErrorCode.Exception));
+            Assert.That(failed.Code, Is.EqualTo(FailureCode.Exception));
             Assert.That(failed.Code, Is.Not.EqualTo(source));
-            Assert.That(failedWithCode.Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(failedWithCode.Code, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(succeeded.IsError, Is.False);
             Assert.That(succeeded.Code, Is.Null);
         });
@@ -164,7 +164,7 @@ public sealed class EnvelopeStatusRuleTests
         var envelope = new SentinelCallToolResult<object>
         {
             IsError = false,
-            SuccessData = new OperationPayload(ResultStatus.Failed, ToolErrorCode.NotFound, [fact]),
+            SuccessData = new OperationPayload(ResultStatus.Failed, FailureCode.NotFound, [fact]),
         };
         var marshaller = new RenderingResultMarshaller(
             new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance),

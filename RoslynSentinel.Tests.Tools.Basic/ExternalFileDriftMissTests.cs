@@ -46,7 +46,7 @@ public sealed class ExternalFileDriftMissTests
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "OrderServise.cs");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.StartWith("Nothing cleared: 'OrderServise.cs' match no tracked change"));
         Assert.That(message, Does.Contain("Did you mean 'OrderService.cs'? Retry with files: 'OrderService.cs'."));
@@ -64,7 +64,7 @@ public sealed class ExternalFileDriftMissTests
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "Zzz.cs");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No tracked change has a name similar to 'Zzz.cs'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -102,7 +102,7 @@ public sealed class ExternalFileDriftMissTests
         var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, "entry-alpa");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.StartWith("Nothing changed: unknown entry id(s) entry-alpa"));
         Assert.That(message, Does.Contain("Did you mean 'entry-alpha'? Retry with entryIds: 'entry-alpha'."));
@@ -121,7 +121,7 @@ public sealed class ExternalFileDriftMissTests
         var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, "zzz");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No ledger entry has an id similar to 'zzz'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));

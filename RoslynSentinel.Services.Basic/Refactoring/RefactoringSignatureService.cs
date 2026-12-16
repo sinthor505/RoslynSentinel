@@ -113,7 +113,7 @@ public class RefactoringSignatureService
                 : null;
         if (selectorError is not null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, selectorError));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, selectorError));
         }
 
         ProgressToken progressToken = requestParams?.Params?.ProgressToken ?? new ProgressToken();
@@ -184,18 +184,18 @@ public class RefactoringSignatureService
         {
             if (nsSymbol.IsGlobalNamespace)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "The global namespace cannot be renamed. Pass docCommentId 'N:<Namespace.Name>' of a named namespace."));
             }
 
             if (newName.Contains('.'))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                     $"newName '{newName}' contains '.'. A namespace rename replaces only the last segment: pass the new last segment only, e.g. 'Advanced' to turn A.B.Basic into A.B.Advanced. To move a namespace elsewhere, rename it segment by segment."));
             }
 
             if (!Microsoft.CodeAnalysis.CSharp.SyntaxFacts.IsValidIdentifier(newName))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"newName '{newName}' is not a valid C# identifier; pass the new last segment of the namespace."));
             }
         }
 
@@ -219,7 +219,7 @@ public class RefactoringSignatureService
 
         if (result.PendingChanges.Count == 0)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible,
+            throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible,
                 $"RenameSymbol produced no file changes for '{result.OldName}' -> '{result.NewName}'."));
         }
 
@@ -539,7 +539,7 @@ public class RefactoringSignatureService
             : null;
         if (argumentError != null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, argumentError));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, argumentError));
         }
 
         DocumentChangeSet changes;
@@ -648,7 +648,7 @@ public class RefactoringSignatureService
     {
         if (callSiteFixups is { Count: > 0 } && operation != AddRemoveViewAction.add)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: callSiteFixups is only valid for operation 'add', not '{operation}'."));
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -661,22 +661,22 @@ public class RefactoringSignatureService
 
         if (string.IsNullOrEmpty(paramName))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: paramName is required for operation '{operation}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: paramName is required for operation '{operation}'."));
         }
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(paramType))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: paramType is required for operation 'add'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ConstructorParameter: paramType is required for operation 'add'."));
         }
 
         if (nullDefault && defaultValue != null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ConstructorParameter: nullDefault and defaultValue are mutually exclusive - pass only one."));
         }
 
         if (nullDefault && operation != AddRemoveViewAction.add)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ConstructorParameter: nullDefault is only valid for operation 'add', not '{operation}'."));
         }
 
         DocumentEditResult updated;
@@ -694,7 +694,7 @@ public class RefactoringSignatureService
                 {
                     // Detail echoes the full path verbatim: "{FilePath}:{Line}" is the literal callSiteFixups key.
                     var unresolvedDetail = string.Join("; ", ex.Sites.Select(s => $"{s.FilePath}:{s.Line} [{s.CallText}]" + (s.Note != null ? $" (cannot be fixed with callSiteFixups: {s.Note})" : string.Empty)));
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.UnresolvedCallSites, ex.Message, unresolvedDetail, ex.Sites.Cast<object>().ToList()));
+                    throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, ex.Message, unresolvedDetail, ex.Sites.Cast<object>().ToList()));
                 }
 
                 updated = cascade.ClassEdit;

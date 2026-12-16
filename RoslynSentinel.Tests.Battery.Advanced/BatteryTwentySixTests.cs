@@ -677,7 +677,7 @@ public class ImmutabilityGotchaTests
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("Real.cs", "NonExistent"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Class not found."));
     }
 

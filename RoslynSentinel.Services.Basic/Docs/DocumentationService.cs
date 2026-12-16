@@ -136,7 +136,7 @@ public class DocumentationService
             {
                 Found = false,
                 Filename = filename,
-                ErrorCode = ToolErrorCode.NotFound,
+                ErrorCode = FailureCode.NotFound,
                 Error = ignoreDocType
                     ? $"'{filename}' was not found under the testing doc root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted. " + DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel)
                     : $"'{filename}' was not found under docType='{docType}', nor at that path relative to the docs root. Names containing a directory separator are treated as explicit relative paths, so no basename fallback was attempted, and a same-named file in a different directory is not substituted. " + DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel)
@@ -164,7 +164,7 @@ public class DocumentationService
             {
                 Found = false,
                 Filename = filename,
-                ErrorCode = ToolErrorCode.Ambiguous,
+                ErrorCode = FailureCode.Ambiguous,
                 Error = $"'{filename}' is ambiguous. Did you mean: {string.Join(", ", matches)}"
             };
         }
@@ -193,7 +193,7 @@ public class DocumentationService
                 {
                     Found = false,
                     Filename = filename,
-                    ErrorCode = ToolErrorCode.Ambiguous,
+                    ErrorCode = FailureCode.Ambiguous,
                     Error = $"'{filename}' is ambiguous. Did you mean: {string.Join(", ", rootMatches)}"
                 };
             }
@@ -205,7 +205,7 @@ public class DocumentationService
                 ? $"No file matching '{stem}' (with or without extension) was found anywhere under the testing doc root. " + DocMissFacts(filename, docType, docsRoot, null, TestingDocsLabel)
                 : $"No file matching '{stem}' (with or without extension) was found under docType='{docType}', or anywhere else under docs/. " + DocMissFacts(filename, docType, docsRoot, subdir, ProductionDocsLabel)
             : guardError;
-        return new DocReadResult { Found = false, Filename = filename, ErrorCode = ok ? ToolErrorCode.NotFound : ToolErrorCode.InvalidArgument, Error = notFoundError };
+        return new DocReadResult { Found = false, Filename = filename, ErrorCode = ok ? FailureCode.NotFound : FailureCode.InvalidArgument, Error = notFoundError };
     }
 
     private const string ProductionDocsLabel = "docs/";
@@ -294,7 +294,7 @@ public class DocumentationService
         var (ok, fullPath, guardError) = DocPathGuard.ResolveSafe(subdir, filename);
         if (!ok)
         {
-            return new DocWriteResult { IsError = true, Filename = filename, ErrorCode = ToolErrorCode.InvalidArgument, Error = guardError };
+            return new DocWriteResult { IsError = true, Filename = filename, ErrorCode = FailureCode.InvalidArgument, Error = guardError };
         }
 
         int bytes = Encoding.UTF8.GetByteCount(content);
@@ -304,7 +304,7 @@ public class DocumentationService
             {
                 IsError = true,
                 Filename = filename,
-                ErrorCode = ToolErrorCode.InvalidArgument,
+                ErrorCode = FailureCode.InvalidArgument,
                 Error = $"Content exceeds {MaxDocBytes} bytes. Documentation files should be concise."
             };
         }
@@ -317,7 +317,7 @@ public class DocumentationService
         string? refusal = EolFileWriter.WriteAllTextResolvedAsync(fullPath, text, existing).GetAwaiter().GetResult();
         if (refusal is not null)
         {
-            return new DocWriteResult { IsError = true, Filename = filename, ErrorCode = ToolErrorCode.EolChangeRefused, Error = refusal };
+            return new DocWriteResult { IsError = true, Filename = filename, ErrorCode = FailureCode.EolChangeRefused, Error = refusal };
         }
 
         return new DocWriteResult
@@ -349,16 +349,16 @@ public class DocumentationService
             if (rateLimitError is not null)
             {
                 return action == DocAction.read || action == DocAction.list
-                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = ToolErrorCode.RateLimited, Error = rateLimitError }
-                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = ToolErrorCode.RateLimited, Error = rateLimitError };
+                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = FailureCode.RateLimited, Error = rateLimitError }
+                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = FailureCode.RateLimited, Error = rateLimitError };
             }
 
             var docsRoot = TryGetDocsRoot(out var error);
             if (docsRoot is null)
             {
                 return action == DocAction.read || action == DocAction.list
-                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = ToolErrorCode.SolutionNotLoaded, Error = error }
-                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = ToolErrorCode.SolutionNotLoaded, Error = error };
+                    ? new DocReadResult { Found = false, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error }
+                    : new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = FailureCode.SolutionNotLoaded, Error = error };
             }
 
             // trailers / validate / close: reconcile docs with Plan:/Closes: commit trailers (DocTrailerEngine).
@@ -366,7 +366,7 @@ public class DocumentationService
             {
                 if (IsTestingMode)
                 {
-                    return new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = ToolErrorCode.InvalidArgument, Error = $"action={action} is not available in testing mode." };
+                    return new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = FailureCode.InvalidArgument, Error = $"action={action} is not available in testing mode." };
                 }
 
                 var repoRoot = _workspaceManager.GetSolutionRoot()!;
@@ -378,7 +378,7 @@ public class DocumentationService
 
                 if (name is null)
                 {
-                    return new DocWriteResult { IsError = true, Filename = "", ErrorCode = ToolErrorCode.InvalidArgument, Error = "name is required (doc ID, the file name without extension)." };
+                    return new DocWriteResult { IsError = true, Filename = "", ErrorCode = FailureCode.InvalidArgument, Error = "name is required (doc ID, the file name without extension)." };
                 }
 
                 if (action == DocAction.validate)
@@ -388,7 +388,7 @@ public class DocumentationService
 
                 if (content is null)
                 {
-                    return new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = "content is required for action=close (the new Status text)." };
+                    return new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = "content is required for action=close (the new Status text)." };
                 }
 
                 return DocTrailerEngine.CloseDoc(repoRoot, name, content, timeout);
@@ -423,7 +423,7 @@ public class DocumentationService
                         {
                             Found = false,
                             Filename = "migration-state.yaml",
-                            ErrorCode = ToolErrorCode.NotFound,
+                            ErrorCode = FailureCode.NotFound,
                             Error = $"'migration-state.yaml' (docType state) does not exist at {stateLabel}migration-state.yaml; the path is fixed and name is ignored for docType state. " + DocMissFacts("migration-state.yaml", DocType.documentation, docsRoot, null, stateLabel)
                         };
                     }
@@ -434,13 +434,13 @@ public class DocumentationService
                 {
                     if (content is null)
                     {
-                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = ToolErrorCode.InvalidArgument, Error = "content is required for action=write." };
+                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = FailureCode.InvalidArgument, Error = "content is required for action=write." };
                     }
 
                     int bytes = System.Text.Encoding.UTF8.GetByteCount(content);
                     if (bytes > MaxDocBytes)
                     {
-                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = ToolErrorCode.InvalidArgument, Error = $"Content exceeds {MaxDocBytes} bytes." };
+                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = FailureCode.InvalidArgument, Error = $"Content exceeds {MaxDocBytes} bytes." };
                     }
 
                     var stateDir = Path.Combine(docsRoot);
@@ -451,19 +451,19 @@ public class DocumentationService
                     string? stateRefusal = EolFileWriter.WriteAllTextResolvedAsync(statePath, content, stateExisting, cancellationToken).GetAwaiter().GetResult();
                     if (stateRefusal is not null)
                     {
-                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = ToolErrorCode.EolChangeRefused, Error = stateRefusal };
+                        return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = FailureCode.EolChangeRefused, Error = stateRefusal };
                     }
                     return new DocWriteResult { IsError = false, Filename = "migration-state.yaml", FullPath = statePath, BytesWritten = bytes };
                 }
-                return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = ToolErrorCode.InvalidArgument, Error = $"action='{action}' is not valid for docType=state. Valid: read, write." };
+                return new DocWriteResult { IsError = true, Filename = "migration-state.yaml", ErrorCode = FailureCode.InvalidArgument, Error = $"action='{action}' is not valid for docType=state. Valid: read, write." };
             }
 
             // ── file-based doc types ───────────────────────────────────────────────
             if (name is null)
             {
                 return action == DocAction.read
-                    ? (object)new DocReadResult { Found = false, Filename = "", ErrorCode = ToolErrorCode.InvalidArgument, Error = "name is required for file-based operations." }
-                    : new DocWriteResult { IsError = true, Filename = "", ErrorCode = ToolErrorCode.InvalidArgument, Error = "name is required for file-based operations." };
+                    ? (object)new DocReadResult { Found = false, Filename = "", ErrorCode = FailureCode.InvalidArgument, Error = "name is required for file-based operations." }
+                    : new DocWriteResult { IsError = true, Filename = "", ErrorCode = FailureCode.InvalidArgument, Error = "name is required for file-based operations." };
             }
 
             var docTypeSubdirRoot = GetDocTypeSubdirRoot(docsRoot);
@@ -479,18 +479,18 @@ public class DocumentationService
             if (subdir is null)
             {
                 return action == DocAction.read
-                    ? (object)new DocReadResult { Found = false, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = $"Unhandled docType '{docType}'." }
-                    : new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = $"Unhandled docType '{docType}'." };
+                    ? (object)new DocReadResult { Found = false, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = $"Unhandled docType '{docType}'." }
+                    : new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = $"Unhandled docType '{docType}'." };
             }
 
             if (action == DocAction.write && content is null)
             {
-                return new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = "content is required for action=write." };
+                return new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = "content is required for action=write." };
             }
 
             if (action == DocAction.append && content is null)
             {
-                return new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = "content is required for action=append." };
+                return new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = "content is required for action=append." };
             }
 
             return action switch
@@ -499,8 +499,8 @@ public class DocumentationService
                 DocAction.write => WriteFile(subdir, name, content!),
                 DocAction.append => docType == DocType.completed_work
                     ? WriteFile(subdir, name, content!, append: true)
-                    : (object)new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = "action=append is only valid for docType=completed_work." },
-                _ => (object)new DocWriteResult { IsError = true, Filename = name, ErrorCode = ToolErrorCode.InvalidArgument, Error = $"Unhandled action '{action}'." }
+                    : (object)new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = "action=append is only valid for docType=completed_work." },
+                _ => (object)new DocWriteResult { IsError = true, Filename = name, ErrorCode = FailureCode.InvalidArgument, Error = $"Unhandled action '{action}'." }
             };
         }
         catch (Exception ex)
@@ -510,7 +510,7 @@ public class DocumentationService
             var errorCode = ex switch
             {
                 RoslynSentinel.Common.ErrorVocabulary.ToolException toolEx => toolEx.ErrorCode,
-                IOException or UnauthorizedAccessException when action is DocAction.write or DocAction.append or DocAction.close => ToolErrorCode.WriteFailed,
+                IOException or UnauthorizedAccessException when action is DocAction.write or DocAction.append or DocAction.close => FailureCode.WriteFailed,
                 _ => null,
             };
             return new DocWriteResult { IsError = true, Filename = name ?? "", ErrorCode = errorCode, Error = $"ProjectDoc failed unexpectedly ({ex.GetType().Name}). Check the server log for details." };
@@ -548,14 +548,14 @@ public class DocumentationService
             DocReadResult r => r.IsError ? ToError(r.Code, r.Message) : null,
             DocWriteResult w => w.IsError ? ToError(w.Code, w.Message) : null,
             DocListResult l => l.IsError ? ToError(l.Code, l.Message) : null,
-            DocTrailerScanResult t => t.Error is not null ? ToError(ToolErrorCode.InvalidArgument, t.Error) : null,
-            DocTrailerIdResult t => t.Error is not null ? ToError(ToolErrorCode.InvalidArgument, t.Error) : null,
-            DocCloseResult c => c.Error is not null ? ToError(ToolErrorCode.InvalidArgument, c.Error) : null,
-            _ => ToError(ToolErrorCode.Exception, "ProjectDoc returned an unrecognized result."),
+            DocTrailerScanResult t => t.Error is not null ? ToError(FailureCode.InvalidArgument, t.Error) : null,
+            DocTrailerIdResult t => t.Error is not null ? ToError(FailureCode.InvalidArgument, t.Error) : null,
+            DocCloseResult c => c.Error is not null ? ToError(FailureCode.InvalidArgument, c.Error) : null,
+            _ => ToError(FailureCode.Exception, "ProjectDoc returned an unrecognized result."),
         };
         return error is null ? null : error with { Facts = (core as RoslynSentinel.Common.EngineHints.IHasFacts)?.Facts ?? [] };
 
         static ResultError ToError(string? code, string? message)
-            => new(code ?? ToolErrorCode.Exception, message ?? "ProjectDoc failed.");
+            => new(code ?? FailureCode.Exception, message ?? "ProjectDoc failed.");
     }
 }

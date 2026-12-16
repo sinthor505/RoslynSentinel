@@ -124,7 +124,7 @@ public class ReplaceSnippetLooserTierTests
             newContent: Replacement);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("Closest windows in the file"));
         Assert.That(result.ErrorData.Message, Does.Contain(FileLineOne).And.Contain(FileLineTwo),
             "the closest window must be the file's own text");
@@ -146,7 +146,7 @@ public class ReplaceSnippetLooserTierTests
             ]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("Closest windows in the file"));
         Assert.That(h.Text, Is.EqualTo(Source));
 
@@ -233,7 +233,7 @@ public class ReplaceSnippetLooserTierTests
             newContent: Replacement);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MatchedLooserThanRequested));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MatchedLooserThanRequested));
         Assert.That(h.Text, Is.EqualTo(Source));
     }
 
@@ -251,7 +251,7 @@ public class ReplaceSnippetLooserTierTests
             newContent: "string Text() => \"changed\";");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MatchedLooserThanRequested));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MatchedLooserThanRequested));
         Assert.That(workspace.ReadText(VerbatimPath), Is.EqualTo(VerbatimSource));
     }
 

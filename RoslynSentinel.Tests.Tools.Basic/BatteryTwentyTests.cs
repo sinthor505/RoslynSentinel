@@ -123,7 +123,7 @@ public class BatteryTwentyTests
     {
         var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string>());
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Is.EqualTo("AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
     }
 
@@ -148,7 +148,7 @@ public class BatteryTwentyTests
     {
         var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.get, names: new List<string> { "NoSuchRule" });
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
         Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("must"));
@@ -161,7 +161,7 @@ public class BatteryTwentyTests
         var updates = new List<KeyValuePair<string, bool>> { new("LargeTypes", false), new("NoSuchRule", true) };
         var result = await _workspaceTools.AnalyzerRulesTool(reason: "test message", AnalyzerRulesAction.update, enabled: updates);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("'NoSuchRule'"));
         Assert.That(result.ErrorData.Message, Does.Contain(ToolCallHint.Call("AnalyzerRules", ("action", "list"))));
 
@@ -207,7 +207,7 @@ public class BatteryTwentyTests
         // Tools no longer throw: they return SentinelCallToolResult with IsSuccess=false and a ResultError.
         var result = await _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.projects);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 
@@ -243,7 +243,7 @@ public class BatteryTwentyTests
     {
         var result = await _workspaceTools.ListSolutionItemsTool(reason: "test message", SolutionItemsKind.solutionItems);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 
@@ -562,7 +562,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.SearchSolutionTool(reason: "test message", mode: SearchMode.callers, query: "Run", containerName: "Nope");
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain("ignores:"));
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Exception));
     }
 
 
@@ -705,7 +705,7 @@ public class BatteryTwentyTests
             fileGlob: "{Foo,Bar");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("{"));
     }
 
@@ -898,7 +898,7 @@ public class BatteryTwentyTests
         var result = await _workspaceTools.LoadSolutionTool(reason: "test message", "fake_path.sln");
         Assert.That(!result.IsError, Is.False, "nonexistent solution path should not succeed");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty, "should carry an error message");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ListWorkspaceSolutionsTool ---
@@ -932,7 +932,7 @@ public class BatteryTwentyTests
         var result = _workspaceTools.ListWorkspaceSolutionsTool(reason: "test message", Path.Combine(Path.GetTempPath(), "RoslynSentinelTests_DoesNotExist_" + Guid.NewGuid()));
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -995,7 +995,7 @@ public class BatteryTwentyTests
         var result = await _wholeFileWriteTools.ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
     }
 
@@ -1009,7 +1009,7 @@ public class BatteryTwentyTests
         var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.validate, filePath: "Test.cs", unifiedDiff: AddNameDiff);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' ('Test.cs') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
     }
 
@@ -1041,7 +1041,7 @@ public class BatteryTwentyTests
         var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyDiffTool(reason: "test message", ChangesetFormat.diff, ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource));
     }
 
@@ -1069,7 +1069,7 @@ public class BatteryTwentyTests
         var result = await _wholeFileWriteTools.ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: "", unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)."));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -1081,7 +1081,7 @@ public class BatteryTwentyTests
         var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("Test.cs"), unifiedDiff: "");
 
         Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.Message, Is.EqualTo("ApplyUnifiedDiff: 'unifiedDiff' is required."));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -1093,7 +1093,7 @@ public class BatteryTwentyTests
         var result = await BuildInMemoryWholeFileWriteTools(workspace.Manager).ApplyUnifiedDiffTool(reason: "test message", ProposedChangeAction.apply, filePath: workspace.PathOf("NonExistent.cs"), unifiedDiff: "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(workspace.ReadText("Test.cs"), Is.EqualTo(SimpleSource));
     }
 
@@ -1115,7 +1115,7 @@ public class BatteryTwentyTests
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.RetryFailedChangesTool(reason: "test message");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- GetDiagnosticsTool (consolidated: file, project, solution) ---
@@ -1137,7 +1137,7 @@ public class BatteryTwentyTests
         // TODO: position at a non-symbol resolves to the enclosing namespace; SafeDelete should say "no symbol at position"
         var result = await _workspaceTools.DeleteUnusedSymbolTool(reason: "test message", "Test.cs", projectName: "", docCommentId: "", line: 1, column: 1);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     private const string DeadMethodSource = @"
@@ -1223,7 +1223,7 @@ public class Order
         var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), docCommentId: "M:TestProj.Order.BuildInternalDebugLabel");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("projectName is required with docCommentId").And.Contain("InMemoryProject"));
         Assert.That(workspace.ReadText("TestProj/Test.cs"), Does.Contain("BuildInternalDebugLabel"));
     }
@@ -1237,7 +1237,7 @@ public class Order
         var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), projectName: "InMemoryProject");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("docCommentId is required with projectName"));
     }
 
@@ -1250,7 +1250,7 @@ public class Order
         var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), line: 5);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("column is required with line"));
     }
 
@@ -1263,7 +1263,7 @@ public class Order
         var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"), column: 5);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("line is required with column"));
     }
 
@@ -1276,7 +1276,7 @@ public class Order
         var result = await tools.DeleteUnusedSymbolTool(reason: "test message", workspace.PathOf("TestProj/Test.cs"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("requires one of"));
     }
 
@@ -1288,7 +1288,7 @@ public class Order
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.CreateProjectTool(reason: "test message", "NewTestProject");
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("CreateProject failed: Solution path not found: no solution file path is known"));
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet)); Assert.That(result.ErrorData!.Message, Does.StartWith("CreateProject failed: Solution path not found: no solution file path is known"));
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 
@@ -1391,7 +1391,7 @@ public class Order
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NoProjects));
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
         Assert.That(((RoslynSentinel.Engines.BuildTest.BuildHint)result.ErrorData!.Facts[0]).Key,
             Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.ScopeResolvedNothing));
@@ -1431,7 +1431,7 @@ public class Order
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.quickBuild);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
     }
 
     [Test]
@@ -1457,7 +1457,7 @@ public class Order
         SetSource(SimpleSource, "Test.cs");
         var result = await _workspaceTools.BuildTool(reason: "test message", BuildVerifyLevel.fullBuild);
 
-        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
+        Assert.That(result.IsError, Is.True); Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded)); // NOTE: engine: message embeds the server start time, so only the code is pinned
         Assert.That(result.ErrorData, Is.Not.Null);
     }
     // --- SplitProjectByFolderTool ---
@@ -1470,7 +1470,7 @@ public class Order
 
         // The tool is a declared stub: it refuses before creating the target project instead of reporting a simulated move.
         Assert.That(result.IsError, Is.True);
-        RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, ToolErrorCode.NotImplemented, "is not implemented");
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, FailureCode.NotImplemented, "is not implemented");
         Assert.That(result.ErrorData, Is.Not.Null);
     }
 }

@@ -146,7 +146,7 @@ public sealed class MoveFileSetTests
 
         var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.ValidationFailed);
+        AssertRefused(result, FailureCode.ValidationFailed);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -171,7 +171,7 @@ public sealed class MoveFileSetTests
         var result = await MoveSetAsync(BuildTools(seeded.Manager), pairs, MoveFileNamespaceHandling.keep);
 
         // Two distinct reasons among the offenders (not found, not text), so the set reports the shared ineligible code.
-        AssertRefused(result, ToolErrorCode.TargetIneligible);
+        AssertRefused(result, FailureCode.TargetIneligible);
         var offenders = result.ErrorData!.StructuredDetail!.OfType<MoveOffender>().ToList();
         Assert.That(offenders, Has.Count.EqualTo(3), "Every offender is listed, and the good file is not one of them.");
         Assert.That(offenders.Select(offender => Path.GetFileName(offender.Path)), Is.EquivalentTo(new[] { "Missing.txt", "Binary.txt", "NotUtf8.txt" }));
@@ -188,7 +188,7 @@ public sealed class MoveFileSetTests
 
         var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "LoadSolution");
+        AssertRefused(result, FailureCode.InvalidArgument, "LoadSolution");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -379,7 +379,7 @@ public sealed class MoveFileSetTests
             [(first, seeded.PathOf("ContosoOrders.Core/Moved/TwoA.cs")), (second, seeded.PathOf("ContosoOrders.Core/Moved/TwoB.cs"))],
             MoveFileNamespaceHandling.copyAndObsolete);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument);
+        AssertRefused(result, FailureCode.InvalidArgument);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -442,7 +442,7 @@ public sealed class MoveFileSetTests
             [(first, seeded.PathOf("ContosoOrders.Core/MovedA/SplitA.cs")), (second, seeded.PathOf("ContosoOrders.Core/MovedB/SplitB.cs"))],
             MoveFileNamespaceHandling.update);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "2 different namespaces", "ContosoOrders.Core.MovedA", "ContosoOrders.Core.MovedB");
+        AssertRefused(result, FailureCode.InvalidArgument, "2 different namespaces", "ContosoOrders.Core.MovedA", "ContosoOrders.Core.MovedB");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was moved.");
     }
 

@@ -15,7 +15,7 @@ public class SolutionLoadTimeoutExceptionTests
 
         var result = ToolErrorMapper.ToResultError(ex, fake, "ctx");
 
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionLoadTimeout));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.SolutionLoadTimeout));
         Assert.That(result.Message, Does.Contain("x"));
     }
 }

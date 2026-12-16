@@ -38,9 +38,9 @@ public sealed record TestCategoryProjectOutcome(
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsError => Status == "failed";
 
-    /// <summary>ToolErrorCode from ErrorCode, or Exception when missing; null when not an error.</summary>
+    /// <summary>FailureCode from ErrorCode, or Exception when missing; null when not an error.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? (ErrorCode ?? ToolErrorCode.Exception) : null;
+    public string? Code => IsError ? (ErrorCode ?? FailureCode.Exception) : null;
 
     /// <summary>Error text when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -105,9 +105,9 @@ public sealed record TestCategoryAppliedSummary(
         ? ResultStatusExtensions.FromFailureCount(Projects.Count(p => p.IsError), Projects.Count(p => !p.IsError))
         : Status == "no_changes" ? ResultStatus.AlreadyInState : ResultStatus.Success;
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" over the per-project outcomes when any failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

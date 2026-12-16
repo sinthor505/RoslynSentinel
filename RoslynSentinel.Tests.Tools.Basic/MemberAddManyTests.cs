@@ -275,7 +275,7 @@ public class MemberAddManyTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an unparsable source must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain(expectedMessage));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("member declarations"));
         }

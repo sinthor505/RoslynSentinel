@@ -1,6 +1,6 @@
-# ToolErrorCode.Exception member-access uses per source file in the product projects (not the Tests projects).
+# FailureCode.Exception member-access uses per source file in the product projects (not the Tests projects).
 # Counted by ExceptionCodeUseRatchetTests: member-access expressions only, so comments and doc crefs do not count.
-# Growth fails: use a specific ToolErrorCode, adding one if the failure has none. A decrease passes with a warning.
+# Growth fails: use a specific FailureCode, adding one if the failure has none. A decrease passes with a warning.
 # Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
 # ExceptionCodeUseRatchetTests.ExceptionCodeUses_NeverExceedTheBaseline.
 # Line format: <File.cs> | <count> (file name, not path; equal names are summed)

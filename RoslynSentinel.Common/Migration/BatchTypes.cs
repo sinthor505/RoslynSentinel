@@ -162,9 +162,9 @@ public record BatchResultSummary : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Failed, Succeeded);
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -209,9 +209,9 @@ public record AsyncifyLoopResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(TotalFailed, TotalSucceeded);
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -442,9 +442,9 @@ public class BridgeAsyncMethodsResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -478,9 +478,9 @@ public class UpliftCallersResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Summary.Failed, Summary.Succeeded);
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

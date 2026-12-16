@@ -54,7 +54,7 @@ public class QualifyCrefsService
     {
         if (scope != ToolScope.solution && string.IsNullOrWhiteSpace(scopeName))
         {
-            throw new ResultErrorException(Error(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(Error(FailureCode.InvalidArgument,
                 $"scopeName is required when scope is '{scope}'. Pass a file path for scope: file or a project name for scope: project. Use scope: solution to cover the whole solution."));
         }
 
@@ -106,7 +106,7 @@ public class QualifyCrefsService
                     : "No project's batch could be applied; every file is unchanged. ")
                 + string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
             throw new ResultErrorException(new ResultError(
-                failures[0].ErrorCode ?? ToolErrorCode.Exception,
+                failures[0].ErrorCode ?? FailureCode.Exception,
                 $"{ToolName}: {message}",
                 StructuredDetail: failures.Cast<object>().ToList()));
         }

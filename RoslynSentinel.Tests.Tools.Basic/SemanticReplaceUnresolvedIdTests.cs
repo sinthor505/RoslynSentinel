@@ -54,7 +54,7 @@ public class SemanticReplaceUnresolvedIdTests
         var result = await tools.SemanticFindReplaceTool(new ToolCallReason("testing an unresolved id"), operation, symbol, SemanticReplaceMode.apply, newName: newName, factory: factory);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         return (result.ErrorData!.Message, workspace.ReadText(FixtureRelativePath));
     }
 

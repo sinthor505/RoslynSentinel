@@ -52,7 +52,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _asyncEngine.OptimizeIndependentAwaitsAsync("Test.cs", "Missing"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Not.Contain("not found or"));
     }
 
@@ -64,7 +64,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
             async () => await _asyncEngine.OptimizeIndependentAwaitsAsync("Test.cs", "M"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _logicEngine.ReduceBlockDepthAsync("Test.cs", "Missing"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Not.Contain("not found or"));
     }
 
@@ -87,7 +87,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
             async () => await _logicEngine.ReduceBlockDepthAsync("Test.cs", "M"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -98,7 +98,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("Test.cs", "Missing"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Not.Contain("not found or"));
     }
 
@@ -110,7 +110,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
             async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("Test.cs", "M"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -121,7 +121,7 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Missing"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Not.Contain("not found or"));
     }
 
@@ -133,6 +133,6 @@ public class ErrorCodeFollowsCauseEngineTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
             async () => await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "M"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 }

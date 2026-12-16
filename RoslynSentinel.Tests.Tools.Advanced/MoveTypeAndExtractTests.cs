@@ -38,7 +38,7 @@ public sealed class MoveTypeAndExtractTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Dog.cs"), "Dog", ExtractAsType.superclass, "AnimalBase");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotImplemented));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
         Assert.That(result.ErrorData?.Message, Does.Contain("not implemented"));
         Assert.That(AllText(workspace), Does.Not.Contain("AnimalBase"));
     }

@@ -27,7 +27,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", InlineKind.method);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.StructuredDetail, Has.Count.EqualTo(2), "Both declarations are listed as typed candidates.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -41,7 +41,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Refactor.cs"), "_value", InlineKind.field);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("_value"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -56,7 +56,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Refactor.cs"), "IService", SyncInterfaceAction.sync, className: "Impl");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("IService"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -71,7 +71,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.MoveTypeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Dto", "ownFile");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Dto"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -85,7 +85,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.SyncInterfaceTool(reason: "test message", workspace.PathOf("Refactor.cs"), "IHandler", SyncInterfaceAction.implement, className: "Worker");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Worker"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -102,7 +102,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", direction);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(rows, Has.Count.EqualTo(2), "One row per overload.");
         Assert.That(rows.SelectMany(r => r.Selections!).Select(s => s.ContextSnippet), Has.Some.StartsWith("public int Run(int a)"), "The row for this overload must offer its declaration line.");
@@ -148,7 +148,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "tree", contextSnippet: "public int Run(double d)");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
     }
 
@@ -161,7 +161,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "NoSuchMethod99", "tree");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -173,7 +173,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.PreviewMoveFileToNamespaceFolderTool(reason: "test message", workspace.PathOf("Missing.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.Exception));
     }
 
     [Test]
@@ -222,7 +222,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.MoveTypeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Dto", "sideways");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -235,7 +235,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", "sideways");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -248,7 +248,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.IntroduceParameterObjectTool(reason: "test message", workspace.PathOf("Missing.cs"), "Run");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -260,7 +260,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "missing", 5);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("missing"));
         Assert.That(result.ErrorData?.Message, Does.Contain("GetFileOutline"));
     }
@@ -274,7 +274,7 @@ public sealed class AmbiguousNameTargetToolTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf("Refactor.cs"), "total", 999);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("999"));
     }
 }

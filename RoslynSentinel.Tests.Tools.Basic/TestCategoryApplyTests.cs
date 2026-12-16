@@ -201,7 +201,7 @@ namespace FixturesBad
         var good = result.Projects.Single(p => p.ProjectName == "FixturesGood");
 
         Assert.That(bad.Error, Is.Not.Null);
-        Assert.That(bad.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(bad.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(bad.Failed, Is.EqualTo(plan.Projects.Single(p => p.ProjectName == "FixturesBad").Edits.Count));
         Assert.That(bad.AffectedFiles, Is.Empty);
         Assert.That(await TextAsync(BadPath), Is.EqualTo(BadSource), "the failed project's file is unchanged");
@@ -231,7 +231,7 @@ namespace FixturesBad
 
         var projects = json.GetProperty("projects").EnumerateArray().ToDictionary(p => p.GetProperty("project").GetString()!);
         Assert.That(projects["FixturesBad"].GetProperty("status").GetString(), Is.EqualTo("failed"));
-        Assert.That(projects["FixturesBad"].GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(projects["FixturesBad"].GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(projects["FixturesGood"].GetProperty("status").GetString(), Is.EqualTo("applied"));
         Assert.That(projects["FixturesGood"].GetProperty("classLevelAdded").GetInt32(), Is.EqualTo(1));
         Assert.That(projects["FixturesGood"].GetProperty("methodLevelAdded").GetInt32(), Is.EqualTo(1));
@@ -257,7 +257,7 @@ namespace FixturesBad
             TestCategoryFramework.Auto, dryRun: false);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData.Message, Does.Contain("FixturesBad"));
         Assert.That(await TextAsync(BadPath), Is.EqualTo(BadSource));
     }
@@ -283,7 +283,7 @@ namespace FixturesBad
         var projects = summary.Projects.ToDictionary(p => p.Project);
         Assert.That(projects["FixturesGood"].Status, Is.EqualTo("no_changes"));
         Assert.That(projects["FixturesBad"].Status, Is.EqualTo("failed"));
-        Assert.That(projects["FixturesBad"].ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(projects["FixturesBad"].ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     [Test]
@@ -299,7 +299,7 @@ namespace FixturesBad
             TestCategoryFramework.Auto, dryRun: false);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SessionHalted));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
         Assert.That(result.ErrorData.Message, Does.Contain("external file drift"));
     }
 }

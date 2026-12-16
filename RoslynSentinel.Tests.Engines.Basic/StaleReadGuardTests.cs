@@ -82,7 +82,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(result.Summary, Does.StartWith("StaleRead:"));
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
@@ -113,7 +113,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original));
         }
@@ -142,7 +142,7 @@ public class StaleReadGuardTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -196,7 +196,7 @@ public class StaleReadGuardTests
                 exactRestore: true, staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.StaleRead));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -255,7 +255,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "The externally written disk text must be left untouched.");
@@ -318,7 +318,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
 
             // The agent re-reads: fold the disk change into memory, then record the current disk text as observed.
             await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
@@ -415,7 +415,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(writeA.IsError, Is.True, writeA.Summary);
-            Assert.That(writeA.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(writeA.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(writeA.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
         }
         finally
@@ -445,7 +445,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(stale)), Is.True);
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(fresh)), Is.False,
                 "Only the stale file is named; the fresh file is refused by the batch, not by its own check.");
@@ -626,7 +626,7 @@ public class StaleReadGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
                 "The externally written disk text must be left untouched.");
@@ -717,7 +717,7 @@ public class StaleReadGuardTests
             staleReadPolicy: StaleReadPolicy.RefuseIfObservedStaleQuiet);
 
         Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(result.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
         Assert.That(result.SucceededFiles, Is.Empty);
     }

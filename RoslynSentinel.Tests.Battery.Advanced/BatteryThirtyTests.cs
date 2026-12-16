@@ -342,7 +342,7 @@ public class Counter {
         // File not in workspace must surface as a typed NotFound, not a result string.
         SetSource("public class Dummy {}", "Dummy.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("NonExistentFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -357,7 +357,7 @@ public class Simple {
 }";
         SetSource(code, "Simple.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Simple.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -425,7 +425,7 @@ public class Auto {
 }";
         SetSource(code, "Auto.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Auto.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -441,7 +441,7 @@ public class Immutable {
 }";
         SetSource(code, "Immutable.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Immutable.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -456,7 +456,7 @@ public class Registry {
 }";
         SetSource(code, "Registry.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _suEngine.UseFieldBackedPropertiesAsync("Registry.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // =========================================================================

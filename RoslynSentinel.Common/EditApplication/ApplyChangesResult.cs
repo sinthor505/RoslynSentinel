@@ -61,9 +61,9 @@ public record ApplyChangesResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsCompileRejection => IsError && RefusalCode is null && ValidationResult is { IsError: true };
 
-    /// <summary>Failure code: <see cref="RefusalCode"/> when the write chokepoint refused, <see cref="ToolErrorCode.ValidationFailed"/> when <see cref="IsCompileRejection"/> holds, else <see cref="ToolErrorCode.WriteFailed"/> (the OS refused a write or delete). Null on success.</summary>
+    /// <summary>Failure code: <see cref="RefusalCode"/> when the write chokepoint refused, <see cref="FailureCode.ValidationFailed"/> when <see cref="IsCompileRejection"/> holds, else <see cref="FailureCode.WriteFailed"/> (the OS refused a write or delete). Null on success.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? RefusalCode ?? (IsCompileRejection ? ToolErrorCode.ValidationFailed : ToolErrorCode.WriteFailed) : null;
+    public string? Code => IsError ? RefusalCode ?? (IsCompileRejection ? FailureCode.ValidationFailed : FailureCode.WriteFailed) : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => IsError ? Summary : null;

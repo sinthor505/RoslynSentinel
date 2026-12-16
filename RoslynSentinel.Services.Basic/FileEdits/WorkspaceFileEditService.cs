@@ -361,7 +361,7 @@ public class WorkspaceFileEditService
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
         if (blobPath == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NoOperationBlobFound,
+            throw new ResultErrorException(new ResultError(FailureCode.NoOperationBlobFound,
                 $"No operation blob found for changeId '{changeId}' under .roslynsentinel/operations/. " +
                 "This does not mean the change failed - it may well be on disk. It means no undo record " +
                 "exists for that id here. Check the id against the value the applying tool returned, and " +
@@ -382,14 +382,14 @@ public class WorkspaceFileEditService
             var newerWriters = UndoLastOnlyGuard.FindNewerWriters(solutionRoot, blobPath, changeId, targetPaths);
             if (newerWriters is not null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.PreconditionNotMet, newerWriters));
+                throw new ResultErrorException(new ResultError(FailureCode.PreconditionNotMet, newerWriters));
             }
         }
         // An item is revertable with its pre-image (restore) or when the blob recorded it as created (delete); a null pre-image alone is not enough, it can also mean the pre-image read failed.
         var revertable = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded && (r.BeforeSource != null || r.Created)).ToList();
         if (revertable.Count == 0)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NoReversibleItems,
+            throw new ResultErrorException(new ResultError(FailureCode.NoReversibleItems,
                 $"The operation blob for changeId '{changeId}' was found, but none of its items carry the " +
                 "original file contents needed to revert. The change itself completed - this is a gap in " +
                 "what was recorded, not a failed apply, and it is most common for operations that renamed " +
@@ -400,13 +400,13 @@ public class WorkspaceFileEditService
         var undoConflict = UndoConcurrentEditConflict(revertable);
         if (undoConflict is not null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.ConcurrentEditRefused, undoConflict));
+            throw new ResultErrorException(new ResultError(FailureCode.ConcurrentEditRefused, undoConflict));
         }
 
         var diskDrift = UndoDiskDriftConflict(revertable, solutionRoot, changeId);
         if (diskDrift is not null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.ConcurrentEditRefused, diskDrift));
+            throw new ResultErrorException(new ResultError(FailureCode.ConcurrentEditRefused, diskDrift));
         }
 
         var failed = new List<string>();
@@ -531,7 +531,7 @@ public class WorkspaceFileEditService
     }
 
     /// <summary>
-    /// The <see cref="ToolErrorCode.ValidationFailed"/> error of an undo whose restored tree (restored pre-images plus the removal of created files) fails the compile gate.
+    /// The <see cref="FailureCode.ValidationFailed"/> error of an undo whose restored tree (restored pre-images plus the removal of created files) fails the compile gate.
     /// Nothing was written. Facts and options only: the new compiler errors (with the edit-impact attribution when one applies), then what can be done about them.
     /// </summary>
     private async Task<ResultError> ComposeUndoValidationRefusalAsync(
@@ -697,7 +697,7 @@ public class WorkspaceFileEditService
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
         var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
-        return new ResultError(ToolErrorCode.FileNotFound, text.Message) { Facts = text.Facts };
+        return new ResultError(FailureCode.FileNotFound, text.Message) { Facts = text.Facts };
     }
 
     private async Task<object> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
@@ -705,7 +705,7 @@ public class WorkspaceFileEditService
         var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
         if (diskContent == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}"));
+            throw new ResultErrorException(new ResultError(FailureCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}"));
         }
 
         var sourceText = SourceText.From(diskContent);
@@ -727,7 +727,7 @@ public class WorkspaceFileEditService
             }
             if (from > totalLines || from > to)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
             }
 
             // instance ResolveFromWire yields an empty path while no solution is loaded
@@ -778,7 +778,7 @@ public class WorkspaceFileEditService
 
     private static ResultError InvertedRangeError(int from, int to)
     {
-        return new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: the range is inverted: startLine {from} is greater than endLine {to}. Options: startLine {to}, endLine {from} reads lines {to}-{from}.");
+        return new ResultError(FailureCode.InvalidArgument, $"ReadFile: the range is inverted: startLine {from} is greater than endLine {to}. Options: startLine {to}, endLine {from} reads lines {to}-{from}.");
     }
 
     private Task RecordWholeFileObservedAsync(FilePathWrapper path, CancellationToken cancellationToken) =>
@@ -792,11 +792,11 @@ public class WorkspaceFileEditService
         {
             if (startLine.HasValue || endLine.HasValue)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReadFile: memberName cannot be combined with startLine/endLine. Pass either memberName (optionally containerName) or a line range."));
             }
             if (showLineEndings != LineEndingDisplay.None)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range)."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: showLineEndings cannot be combined with memberName. Read the file by startLine/endLine instead (use {ToolCallHint.Call("GetFileOutline")} or {ToolCallHint.Call("Search")} for the line range)."));
             }
             // fold queued/differing disk text first so the read and its recorded hash match disk (plan_stale_read_guard_followups 9e/9f-2)
             await _workspaceManager.FlushPendingFoldsAsync(cancellationToken);
@@ -861,7 +861,7 @@ public class WorkspaceFileEditService
             }
             if (from > totalLines || from > to)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file."));
             }
 
             _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
@@ -1024,9 +1024,9 @@ public class WorkspaceFileEditService
             var projectName = SolutionProjectLocator.FindContainingProject(solution, path.Absolute)!.Name;
             var cause = $"'{DisplayPath(path)}' is in the folder of project '{projectName}' but is not one of its documents";
             throw new ResultErrorException(reloadFailure is null
-                ? new ResultError(ToolErrorCode.TargetIneligible,
+                ? new ResultError(FailureCode.TargetIneligible,
                     $"{cause} (for example removed by <Compile Remove>). Such a file is not edited as text, because the server would compile it as part of that project. Nothing was written.")
-                : new ResultError(ToolErrorCode.WorkspaceStale,
+                : new ResultError(FailureCode.WorkspaceStale,
                     $"{cause}, and the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery} Nothing was written."));
         }
 
@@ -1296,7 +1296,7 @@ public class WorkspaceFileEditService
     }
 
     /// <summary>
-    /// The <see cref="ToolErrorCode.ValidationFailed"/> error of a ReplaceSnippet whose edit matched but whose resulting code fails the compile gate, shared by
+    /// The <see cref="FailureCode.ValidationFailed"/> error of a ReplaceSnippet whose edit matched but whose resulting code fails the compile gate, shared by
     /// apply and validate, single and batch alike (a validate that said only "validate failed: &lt;diagnostics&gt;" gave no file:line, no impact verdict, no
     /// RenameSymbol redirect and no compiler-error hint; eval 20261112-151531-550 T3, T4/T13, T28). Runs the edit-impact analysis for
     /// <paramref name="changes"/> (the files as they would have been written), then composes <paramref name="headline"/>, the repeat note, the lift note, the
@@ -1323,7 +1323,7 @@ public class WorkspaceFileEditService
         var nearMisses = await EditImpactGate.DetectNearMissesAsync(_workspaceManager, changes, validation.Diagnostics, cancellationToken);
         // A CS0103 for a name the edit renamed away is explained by the impact attribution, so the typo/closest-name text is dropped for it.
         var renamedAwayNames = impact?.Changes.Where(c => c.Kind == SymbolChangeKind.Renamed).Select(c => c.OldName).Distinct(StringComparer.Ordinal).ToList();
-        return new ResultError(ToolErrorCode.ValidationFailed,
+        return new ResultError(FailureCode.ValidationFailed,
             headline +
             repeatNote +
             (liftText is null ? "" : liftText + " ") +
@@ -1487,7 +1487,7 @@ public class WorkspaceFileEditService
                     (lineBefore is not null, "lineBefore"), (lineAfter is not null, "lineAfter")
                 }.Where(p => p.Item1).Select(p => p.Item2);
                 var missing = string.IsNullOrEmpty(oldContent) ? "oldContent" : "newContent";
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                     $"ReplaceSnippet: top-level {string.Join("/", given)} beside batchEdits cannot form an edit because {missing} is not set. "
                     + "Options: pass oldContent and newContent together (they count as one more batch item), move the edit into batchEdits, or drop batchEdits."));
             }
@@ -1508,7 +1508,7 @@ public class WorkspaceFileEditService
         {
             if (batchEdits!.Count == 0)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'batchEdits' was supplied but is empty."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'batchEdits' was supplied but is empty."));
             }
 
             if (filePath is not null)
@@ -1527,7 +1527,7 @@ public class WorkspaceFileEditService
 
         if (filePath is null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                 "ReplaceSnippet: 'filePath' is required (it names the single file oldContent/newContent applies to), unless 'batchEdits' is supplied instead."));
         }
 
@@ -1538,25 +1538,25 @@ public class WorkspaceFileEditService
             && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
-                : new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved."));
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceSnippet", _workspaceManager.LoadState))
+                : new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'filePath' could not be resolved."));
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
         var emptyLookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
         if (emptyLookup.TryGetDocument(out var emptyDocument) && string.IsNullOrWhiteSpace((await emptyDocument.GetTextAsync(cancellationToken)).ToString()))
         {
-            throw new ResultErrorException(new ResultError(string.IsNullOrEmpty(oldContent) ? ToolErrorCode.InvalidArgument : ToolErrorCode.NotFound, DescribeEmptyFile(DisplayPath(filePathResolved))));
+            throw new ResultErrorException(new ResultError(string.IsNullOrEmpty(oldContent) ? FailureCode.InvalidArgument : FailureCode.NotFound, DescribeEmptyFile(DisplayPath(filePathResolved))));
         }
 
         if (string.IsNullOrEmpty(oldContent))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'oldContent' is required."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'oldContent' is required."));
         }
 
         if (newContent == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion)."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: 'newContent' is required (pass an empty string for a pure deletion)."));
         }
 
         // Each bound is reported separately, with the actual value against the limit: run
@@ -1571,7 +1571,7 @@ public class WorkspaceFileEditService
             // The shape lets the advice stop recommending Member(replace) for content that holds several
             // members or usings.
             var advice = _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), RejectedContentClassifier.Classify(newContent));
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                 $"ReplaceSnippet: {string.Join("; ", exceeded)}. " + advice.Sentence));
         }
 
@@ -1592,7 +1592,7 @@ public class WorkspaceFileEditService
                 var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
                 if (leakedMarkup is not null)
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet: " + leakedMarkup));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet: " + leakedMarkup));
                 }
 
                 // ResolveEditMatch caps the tier at IgnoreLineEndings, so it never uses a
@@ -1644,7 +1644,7 @@ public class WorkspaceFileEditService
                 var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent, batch: false, "ReplaceSnippet", _activeToolSurface);
                 if (noTypeLeft is not null)
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft));
+                    throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, noTypeLeft));
                 }
                 IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldText.ToString(), normalizedContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
@@ -1699,7 +1699,7 @@ public class WorkspaceFileEditService
             }
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'."));
+        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled action '{action}'."));
     }
 
     // Zero-match anchor hints list at most this many nearby lines that contain the anchor text.
@@ -1731,18 +1731,18 @@ public class WorkspaceFileEditService
         {
             if (string.IsNullOrWhiteSpace(filePath))
             {
-                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'filePath' is required.");
+                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'filePath' is required.");
             }
 
             if (string.IsNullOrWhiteSpace(firstLineText) || string.IsNullOrWhiteSpace(lastLineText))
             {
-                throw Refuse(ToolErrorCode.InvalidArgument,
+                throw Refuse(FailureCode.InvalidArgument,
                     "ReplaceRange: 'firstLineText' and 'lastLineText' are required and must not be blank (a blank line matches many lines).");
             }
 
             if (newContent is null)
             {
-                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
+                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'newContent' is required (pass an empty string to delete the range).");
             }
 
             // Anchor comparison ignores leading/trailing whitespace of each line (so a model that drops indentation still matches) and the line ending.
@@ -1756,8 +1756,8 @@ public class WorkspaceFileEditService
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
                 throw filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                    ? Refuse(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState))
-                    : Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: 'filePath' could not be resolved.");
+                    ? Refuse(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ReplaceRange", _workspaceManager.LoadState))
+                    : Refuse(FailureCode.InvalidArgument, "ReplaceRange: 'filePath' could not be resolved.");
             }
 
             var (document, nonProjectText, lookup) = await ResolveEditTargetAsync(filePathResolved, cancellationToken);
@@ -1770,13 +1770,13 @@ public class WorkspaceFileEditService
             var oldText = nonProjectText ?? await document!.GetTextAsync(cancellationToken: cancellationToken);
             if (string.IsNullOrWhiteSpace(oldText.ToString()))
             {
-                throw Refuse(ToolErrorCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"));
+                throw Refuse(FailureCode.InvalidArgument, DescribeEmptyFile(DisplayPath(filePathResolved), "ReplaceRange"));
             }
 
             var leakedMarkup = DescribeLeakedNewContentMarkup(newContent, () => oldText.ToString());
             if (leakedMarkup is not null)
             {
-                throw Refuse(ToolErrorCode.InvalidArgument, "ReplaceRange: " + leakedMarkup);
+                throw Refuse(FailureCode.InvalidArgument, "ReplaceRange: " + leakedMarkup);
             }
 
             // firstLineText must match exactly one line/block in the whole file (owner rule). A lastLineText that matches several places resolves to the
@@ -1794,7 +1794,7 @@ public class WorkspaceFileEditService
                 var firstAfterFirst = lastCandidates.FindIndex(hit => hit.Start >= firstEnd);
                 if (firstAfterFirst < 0)
                 {
-                    throw Refuse(ToolErrorCode.InvalidArgument,
+                    throw Refuse(FailureCode.InvalidArgument,
                         $"ReplaceRange: lastLineText matches {lastCandidates.Count} places of '{DisplayPath(filePathResolved)}' (lines {lastSpans}); none starts at or after line {firstEnd + 1}, where firstLineText ends. Nothing was written.");
                 }
 
@@ -1825,7 +1825,7 @@ public class WorkspaceFileEditService
             var lastLine = lastHits[0].End;
             if (lastLine < firstLine)
             {
-                throw Refuse(ToolErrorCode.InvalidArgument,
+                throw Refuse(FailureCode.InvalidArgument,
                     $"ReplaceRange: lastLineText is on line {lastLine + 1} but firstLineText is on line {firstLine + 1}; the range runs from the first line down to the last. Nothing was written.");
             }
 
@@ -1864,7 +1864,7 @@ public class WorkspaceFileEditService
             var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), oldTextString, newFileContent, batch: false, "ReplaceRange", _activeToolSurface);
             if (noTypeLeft is not null)
             {
-                throw Refuse(ToolErrorCode.TargetIneligible, noTypeLeft);
+                throw Refuse(FailureCode.TargetIneligible, noTypeLeft);
             }
             IReadOnlyList<OtherDataItem> namespaceFindings = TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), oldTextString, newFileContent) is { } movedToGlobal ? [movedToGlobal] : [];
 
@@ -1973,14 +1973,14 @@ public class WorkspaceFileEditService
             var matchesText = multiLine
                 ? $"matches {hits.Count} blocks of {anchorLines.Length} lines of '{displayPath}' (lines {spans})"
                 : $"matches {hits.Count} lines of '{displayPath}' (lines {spans})";
-            return (ToolErrorCode.Ambiguous,
+            return (FailureCode.Ambiguous,
                 $"{parameterName} {matchesText}. Candidates (first line of each): {candidates}{more}."
                 + $" A {parameterName} that also includes the neighbouring lines matches one contiguous block, which narrows the match.");
         }
 
         if (!multiLine)
         {
-            return (ToolErrorCode.NotFound, $"{parameterName} matches 0 lines of '{displayPath}'.{DescribeLinesContaining(text, anchorLines[0])}");
+            return (FailureCode.NotFound, $"{parameterName} matches 0 lines of '{displayPath}'.{DescribeLinesContaining(text, anchorLines[0])}");
         }
 
         // Several lines: report the start whose block agrees with the most leading anchor lines, and the first line where it differs.
@@ -2008,7 +2008,7 @@ public class WorkspaceFileEditService
             closest = $" The closest block starts at line {best.Start + 1} and agrees for {best.Matched} of {anchorLines.Length} lines; anchor line {best.Matched + 1} is '{anchorLines[best.Matched]}' but {fileSide}.";
         }
 
-        return (ToolErrorCode.NotFound, $"{parameterName} matches 0 blocks of {anchorLines.Length} consecutive lines of '{displayPath}'.{closest}");
+        return (FailureCode.NotFound, $"{parameterName} matches 0 blocks of {anchorLines.Length} consecutive lines of '{displayPath}'.{closest}");
     }
 
     private async Task<ReplaceSnippetResult> ReplaceSnippetBatch(
@@ -2020,7 +2020,7 @@ public class WorkspaceFileEditService
     {
         if (batchEdits.Count > MaxSnippetEditsPerBatch)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                 $"ReplaceSnippet: batchEdits has {batchEdits.Count} entries (limit {MaxSnippetEditsPerBatch}). Split into multiple calls."));
         }
 
@@ -2086,7 +2086,7 @@ public class WorkspaceFileEditService
             var sizeAdvice = anySizeBoundExceeded
                 ? "\n" + _writeAdvice.AdviseForOversizedEdit(CallableSnippetTool(), oversizedShape).Sentence
                 : "";
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ReplaceSnippet batch rejected before anchoring:\n" + string.Join("\n", perEditErrors) + sizeAdvice));
         }
 
         var failureCodes = new List<string>();
@@ -2127,7 +2127,7 @@ public class WorkspaceFileEditService
                         batchFacts.Add(fact);
                     }
                 }
-                failureCodes.Add(lookup.Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound);
+                failureCodes.Add(lookup.Status == DocumentLookupStatus.Ambiguous ? FailureCode.Ambiguous : FailureCode.NotFound);
                 continue;
             }
 
@@ -2159,7 +2159,7 @@ public class WorkspaceFileEditService
                 if (leakedMarkup is not null)
                 {
                     perEditErrors.Add($"batchEdits[{index}] ({filePathResolved}): {leakedMarkup}");
-                    failureCodes.Add(ToolErrorCode.InvalidArgument);
+                    failureCodes.Add(FailureCode.InvalidArgument);
                     continue;
                 }
 
@@ -2234,7 +2234,7 @@ public class WorkspaceFileEditService
             var noTypeLeft = TypeDeclarationEditGuard.DescribeNoTypeLeft(DisplayPath(filePathResolved), originalString, normalizedSpliced, batch: true, "ReplaceSnippet", _activeToolSurface);
             if (noTypeLeft is not null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, noTypeLeft));
+                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, noTypeLeft));
             }
             if (TypeDeclarationEditGuard.DescribeMovedToGlobalNamespace(DisplayPath(filePathResolved), originalString, normalizedSpliced) is { } movedToGlobal)
                 namespaceFindings.Add(movedToGlobal);
@@ -2251,8 +2251,8 @@ public class WorkspaceFileEditService
             // When every rejection carries its own code (a failed path lookup, or a snippet match that was
             // ambiguous/missing), report that code so a caller can branch on it. Mixes of NotFound, Ambiguous and MatchedLooserThanRequested report Ambiguous; any other mix or unattributed rejection stays InvalidArgument.
             var errorCode = failureCodes.Count > 0 && failureCodes.Count == perEditErrors.Count
-                ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == ToolErrorCode.Ambiguous || c == ToolErrorCode.NotFound || c == ToolErrorCode.MatchedLooserThanRequested) ? ToolErrorCode.Ambiguous : ToolErrorCode.InvalidArgument)
-                : ToolErrorCode.InvalidArgument;
+                ? (failureCodes.Distinct().Count() == 1 ? failureCodes[0] : failureCodes.All(c => c == FailureCode.Ambiguous || c == FailureCode.NotFound || c == FailureCode.MatchedLooserThanRequested) ? FailureCode.Ambiguous : FailureCode.InvalidArgument)
+                : FailureCode.InvalidArgument;
             throw new ResultErrorException(new ResultError(errorCode, BatchFailureMessage.Compose("ReplaceSnippet batch rejected - nothing was changed; every file is exactly as you last read it:", perEditErrors),
                 StructuredDetail: snippetMisses.Count > 0 ? snippetMisses.Cast<object>().ToList() : null) { Facts = batchFacts });
         }
@@ -2315,27 +2315,27 @@ public class WorkspaceFileEditService
         if (!filePathResolved.Validated)
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
-                : new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: 'filePath' is required."));
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("CreateFile", _workspaceManager.LoadState))
+                : new ResultError(FailureCode.InvalidArgument, "CreateFile: 'filePath' is required."));
         }
 
         // 10-chain batch E run R2 (2026-11-10): after a file was emptied, ReplaceSnippet and CreateFile both refused and the model never recovered.
         var existedEmpty = File.Exists(filePathResolved.Absolute) && string.IsNullOrWhiteSpace(await File.ReadAllTextAsync(filePathResolved.Absolute, cancellationToken));
         if (File.Exists(filePathResolved.Absolute) && !existedEmpty)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"CreateFile: '{filePathResolved}' already exists. CreateFile never overwrites - use {string.Join("/", ExistingFileEditToolHints())} to edit an existing file."));
         }
 
         bool hasSeedArguments = typeKind != null || !string.IsNullOrWhiteSpace(typeName) || !string.IsNullOrWhiteSpace(namespaceName);
         if (content != null && hasSeedArguments)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "CreateFile: pass either 'content' (the full file body) or 'typeKind' and 'typeName' (an empty seeded type), not both."));
         }
 
         bool isCSharpFile = filePathResolved.Absolute.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
         if (isCSharpFile && content == null && (typeKind == null || string.IsNullOrWhiteSpace(typeName)))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"CreateFile: 'typeKind' and 'typeName' are both required for a .cs file, so the new file starts with an empty top-level type that {ToolCallHint.Call("Member", ("operation", "addMember"))} can populate members into. Or pass 'content' to write the whole file in one call."));
         }
 
         string body;

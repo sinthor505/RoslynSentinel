@@ -29,12 +29,12 @@ public static class ErrorPolicyClassifier
     /// </summary>
     public static ErrorPolicyTargetKind? MapKind(string? errorCode, string? missingTargetKind)
     {
-        if (string.Equals(errorCode, ToolErrorCode.FileNotFound, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(errorCode, FailureCode.FileNotFound, StringComparison.OrdinalIgnoreCase))
         {
             return ErrorPolicyTargetKind.File;
         }
 
-        if (string.Equals(errorCode, ToolErrorCode.MethodNotFound, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(errorCode, FailureCode.MethodNotFound, StringComparison.OrdinalIgnoreCase))
         {
             return ErrorPolicyTargetKind.Symbol;
         }
@@ -49,7 +49,7 @@ public static class ErrorPolicyClassifier
             return ErrorPolicyTargetKind.Symbol;
         }
 
-        if (!string.Equals(errorCode, ToolErrorCode.NotFound, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(errorCode, FailureCode.NotFound, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }

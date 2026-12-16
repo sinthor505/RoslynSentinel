@@ -75,7 +75,7 @@ public static class ServerBuildInfo
 }
 
 // ── ErrorData codes ───────────────────────────────────────────────────────────────
-public static class ToolErrorCode
+public static class FailureCode
 {
     public const string SolutionNotLoaded = "SolutionNotLoaded";
     public const string SolutionLoadTimeout = "SolutionLoadTimeout";
@@ -383,12 +383,12 @@ public record SentinelCallToolResult<TSuccess> : IOperationResult, IErrorItemsEn
 
     /// <summary>
     /// <see cref="IOperationResult.Code"/>: the <see cref="ResultError.ErrorCode"/> when <see cref="ErrorData"/> is a
-    /// <see cref="ResultError"/>; for any other failure the payload's code, else <see cref="ToolErrorCode.UnknownError"/>;
+    /// <see cref="ResultError"/>; for any other failure the payload's code, else <see cref="FailureCode.UnknownError"/>;
     /// null on success. Not serialized (see <see cref="ErrorCode"/>).
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => (ErrorData as ResultError)?.ErrorCode
-        ?? (IsError ? (SuccessData as IOperationResult)?.Code ?? ToolErrorCode.UnknownError : null);
+        ?? (IsError ? (SuccessData as IOperationResult)?.Code ?? FailureCode.UnknownError : null);
 
     /// <summary><see cref="Message"/>: the <see cref="ResultError.Message"/> when <see cref="ErrorData"/> is a <see cref="ResultError"/>, else null. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

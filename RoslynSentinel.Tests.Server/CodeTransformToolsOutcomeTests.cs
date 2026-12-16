@@ -72,7 +72,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Missing", "convert_method_to_indexer");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), "the engine's code, not the generic Exception");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), "the engine's code, not the generic Exception");
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("Method 'Missing' not found in Counter.cs."));
         Assert.That(message, Does.Not.Contain("private int _n"), "the engine puts the whole file in Message; it must not reach the agent");
@@ -87,7 +87,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Add", "convert_method_to_indexer");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "the engine throws TargetIneligible for a wrong parameter count, not NotFound");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "the engine throws TargetIneligible for a wrong parameter count, not NotFound");
         Assert.That(result.ErrorData!.Message, Does.Contain("exactly one parameter (has 2)"));
     }
 
@@ -103,7 +103,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Work", "optimize_to_value_task");
 
         Assert.That(result.IsError, Is.True, "the warning-prefixed whole file must not be returned as the transformed source");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("Cannot safely convert to ValueTask: method has 2 await expressions."));
         Assert.That(message, Does.Not.Contain("public class Svc"));
@@ -118,7 +118,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Plain", "optimize_to_value_task");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("method does not return Task."));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("public class Svc"), "this engine puts the whole file after the warning line");
     }
@@ -132,7 +132,7 @@ public class Counter
 
         // The engine throws ToolTargetIneligibleException; the tool maps it to an IsError result.
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("The method must be static and have at least one parameter to become the 'this' parameter."));
     }
 
@@ -145,7 +145,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Missing", "add_guard_clauses");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Method or body not found"));
     }
 
@@ -157,7 +157,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Missing", "optimize_independent_awaits");
 
         Assert.That(result.IsError, Is.True, "a missing method must be an error, not a success message");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("Method 'Missing' not found"));
         Assert.That(message, Does.Not.Contain("public class Counter"), "the error must not echo the file source");
@@ -173,7 +173,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Increment", "convert_lock_to_semaphore_slim");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("No lock statement found in method"));
     }
 
@@ -215,7 +215,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Missing", "convert_lock_to_semaphore_slim");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Missing"));
     }
 
@@ -227,7 +227,7 @@ public class Counter
         var result = await _tools.Generate(CodeTransformKind.generate_constructor, "outcome test", path, className: "Missing");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Class 'Missing' not found"));
     }
 
@@ -239,7 +239,7 @@ public class Counter
         var result = await _tools.Generate(CodeTransformKind.generate_fluent_builder, "outcome test", path, className: "Missing");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Missing"));
         DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, path);
     }
@@ -252,7 +252,7 @@ public class Counter
         var result = await _tools.Generate(CodeTransformKind.generate_fluent_builder, "outcome test", path, className: "Service");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("No settable public properties"));
     }
 
@@ -264,7 +264,7 @@ public class Counter
         var result = await _tools.Generate(CodeTransformKind.generate_test_scaffold, "outcome test", path, className: "Missing");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Missing"));
     }
 
@@ -360,7 +360,7 @@ public class Counter
         var result = await _tools.ApplyClassCodeTransform("outcome test", path, "W", "convert_to_background_service");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("already derives from 'Foo'"));
         Assert.That(result.ErrorData.Message, Does.Contain("Convert it manually or remove the base class first"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("   at "), "no stack trace in the tool result");
@@ -429,7 +429,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Other", "no_such_transform");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // An unmatched contextSnippet on an otherwise unambiguous member is a warning, not a refusal: the engine still
@@ -459,7 +459,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Missing", "convert_out_params_to_value_tuple");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -470,7 +470,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "TryGet", "convert_out_params_to_value_tuple");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -481,7 +481,7 @@ public class Counter
         var result = await _tools.ApplyMethodCodeTransform("outcome test", path, "Parse", "convert_out_params_to_value_tuple");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = result.ErrorData?.StructuredDetail?.OfType<AmbiguousCandidate>().ToList() ?? [];
         Assert.That(rows, Has.Count.GreaterThanOrEqualTo(2));
         Assert.That(result.ErrorData?.StructuredDetail?.Count, Is.EqualTo(rows.Count));

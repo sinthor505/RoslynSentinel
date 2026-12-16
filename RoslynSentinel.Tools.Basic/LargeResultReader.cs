@@ -181,14 +181,14 @@ public class LargeResultReader
         string? effectivePath = string.IsNullOrWhiteSpace(path) ? available.FirstInOrderOrDefault() : path.Trim();
         if (effectivePath is null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound,
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound,
                 "The stored result has no array or multi-line string to page. It was stored whole; re-run the tool with narrower arguments."));
         }
 
         JsonNode? node = ResultPager.SelectNode(root, effectivePath);
         if (node is null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, DescribeMissingPagePath(effectivePath, available, availableText, FetchHint)));
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, DescribeMissingPagePath(effectivePath, available, availableText, FetchHint)));
         }
 
         JsonArray? array = node as JsonArray;
@@ -196,7 +196,7 @@ public class LargeResultReader
         if (array is null && text is null)
         {
             var children = node is JsonObject obj ? $" Its properties: {string.Join(", ", obj.Select(p => WirePaths.ToWire(effectivePath + "." + p.Key)))}." : string.Empty;
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                 $"Path '{WirePaths.ToWire(effectivePath)}' is a {node.GetValueKind().ToString().ToLowerInvariant()}, and only arrays and strings can be paged.{children} Pageable paths: {availableText}."));
         }
 
@@ -345,7 +345,7 @@ public class LargeResultReader
         "This stored result was written by an older server version and cannot be paged; repeat the original call.";
 
     private static ResultErrorException StoredResultFromOlderServer() =>
-        new(new ResultError(ToolErrorCode.NotFound, StoredResultFromOlderServerMessage));
+        new(new ResultError(FailureCode.NotFound, StoredResultFromOlderServerMessage));
 
     public Task<SentinelCallToolResult<object>> GetLargeResult(
         ToolCallReason reason,
@@ -384,11 +384,11 @@ public class LargeResultReader
         {
             if (string.IsNullOrEmpty(solutionRoot))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded,
+                throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded,
                     SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) + " Offloaded results are stored under the solution root, so they cannot be located until a solution is loaded; the file itself is still on disk under .roslynsentinel/largeresults."));
             }
 
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId)));
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, DescribeLargeResultMiss(solutionRoot, resultId)));
         }
 
         try
@@ -398,7 +398,7 @@ public class LargeResultReader
 
             if (all.Data == null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, "Result file has no SuccessData payload - it may be corrupt."));
+                throw new ResultErrorException(new ResultError(FailureCode.Exception, "Result file has no SuccessData payload - it may be corrupt."));
             }
 
             // Only Envelope files are written now. A numeric Type that names no member is the one old file that deserializes without a
@@ -430,7 +430,7 @@ public class LargeResultReader
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "GetLargeResult failed to read stored result {ResultId}", resultId);
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception,
+            throw new ResultErrorException(new ResultError(FailureCode.Exception,
                 "Failed to read the stored result file. See the server log for details."));
         }
     }

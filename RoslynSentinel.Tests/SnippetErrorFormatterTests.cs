@@ -242,7 +242,7 @@ public class SnippetErrorFormatterTests
 
         Assert.That(ex, Is.InstanceOf<ToolMatchedLooserTierException>());
         Assert.That(ex, Is.Not.InstanceOf<ToolNotFoundException>());
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.MatchedLooserThanRequested));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.MatchedLooserThanRequested));
         Assert.That(ex.ErrorCode, Is.EqualTo("MatchedLooserThanRequested"));
         Assert.That(ex.Message, Does.Contain("matches at IgnoreIndentation"));
         Assert.That(ex.Message, Does.Contain("this call requires Exact"));
@@ -824,21 +824,21 @@ public class SnippetErrorFormatterTests
         var cases = new (SnippetMatchOutcome Outcome, string Source, string Snippet, SnippetMatchResult Result, Type ExceptionType, string ErrorCode)[]
         {
             (SnippetMatchOutcome.NoMatch, QwenSource, "qqqq zzzz\nwwww jjjj", Resolve(QwenSource, "qqqq zzzz\nwwww jjjj"),
-                typeof(ToolNotFoundException), ToolErrorCode.NotFound),
+                typeof(ToolNotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.MatchedLooserThanRequested, QwenSource, QwenSnippet, Resolve(QwenSource, QwenSnippet),
-                typeof(ToolMatchedLooserTierException), ToolErrorCode.MatchedLooserThanRequested),
+                typeof(ToolMatchedLooserTierException), FailureCode.MatchedLooserThanRequested),
             (SnippetMatchOutcome.Ambiguous, twice, "x();", Resolve(twice, "x();"),
-                typeof(ToolAmbiguousMatchException), ToolErrorCode.Ambiguous),
+                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.StillAmbiguous, SelectorSource, SelectorSnippet, ResolveSelectors(new SnippetSelectors(WithinMember: "B")),
-                typeof(ToolAmbiguousMatchException), ToolErrorCode.Ambiguous),
+                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.TrueTie, "x();\nx();", "x();", tie,
-                typeof(ToolAmbiguousMatchException), ToolErrorCode.Ambiguous),
+                typeof(ToolAmbiguousMatchException), FailureCode.Ambiguous),
             (SnippetMatchOutcome.SelectorMismatch, SelectorSource, SelectorSnippet, ResolveSelectors(new SnippetSelectors(MatchLine: 99)),
-                typeof(ToolNotFoundException), ToolErrorCode.NotFound),
+                typeof(ToolNotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.AdjacentLineMismatch, twice, "x();", Resolve(twice, "x();", selectors: new SnippetSelectors(LineBefore: "nonexistent();")),
-                typeof(ToolNotFoundException), ToolErrorCode.NotFound),
+                typeof(ToolNotFoundException), FailureCode.NotFound),
             (SnippetMatchOutcome.InvalidDisambiguator, twice, "x();", Resolve(twice, "x();", selectors: new SnippetSelectors(LineBefore: "a();\nb();")),
-                typeof(ToolNotFoundException), ToolErrorCode.NotFound),
+                typeof(ToolNotFoundException), FailureCode.NotFound),
         };
 
         foreach (var (outcome, source, snippet, result, exceptionType, errorCode) in cases)

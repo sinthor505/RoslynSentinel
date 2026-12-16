@@ -106,13 +106,13 @@ public class ErrorPolicyFilterTests
     // ---- Part A: logic-level tests ----------------------------------------------------------------------------
 
     [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", "FileNotFound", null, null)]
-    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", ToolErrorCode.NotFound, "document", null)]
-    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundLookup, "Search", ToolErrorCode.NotFound, "symbol", "symbol")]
-    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", ToolErrorCode.NotFound, "method", null)]
+    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", FailureCode.NotFound, "document", null)]
+    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundLookup, "Search", FailureCode.NotFound, "symbol", "symbol")]
+    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", FailureCode.NotFound, "method", null)]
     [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", "FileNotFound", null, null)]
-    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", ToolErrorCode.NotFound, "document", null)]
-    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundLookup, "Search", ToolErrorCode.NotFound, "symbol", "symbol")]
-    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", ToolErrorCode.NotFound, "method", null)]
+    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", FailureCode.NotFound, "document", null)]
+    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundLookup, "Search", FailureCode.NotFound, "symbol", "symbol")]
+    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", FailureCode.NotFound, "method", null)]
     public async Task NotFoundError_ClassifiesToKey_AndAppendsOneTrailingBlock(
         ErrorPolicyMode mode,
         ErrorPolicyKey key,
@@ -172,7 +172,7 @@ public class ErrorPolicyFilterTests
     [Test]
     public async Task NonNotFoundError_IsUnchanged()
     {
-        var input = ErrorResult(ToolErrorCode.InvalidArgument);
+        var input = ErrorResult(FailureCode.InvalidArgument);
 
         var result = await InvokeAsync(ErrorPolicyMode.Pointer, null, "ReadFile", Args(null), input);
 
@@ -184,7 +184,7 @@ public class ErrorPolicyFilterTests
     public async Task UnclassifiedNotFound_IsUnchanged()
     {
         // FailureProbe is not in the intent table and carries no missing-target kind, so no key applies.
-        var input = ErrorResult(ToolErrorCode.NotFound);
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Pointer, null, "FailureProbe", Args(null), input);
 
@@ -197,7 +197,7 @@ public class ErrorPolicyFilterTests
     {
         // RenameSymbol with kind "method" classifies to SymbolNotFound.Edit, which this document does not contain.
         var document = ErrorPolicyDocument.Parse("### FileNotFound.Lookup\nOnly this section is present.\n");
-        var input = ErrorResult(ToolErrorCode.NotFound);
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Inline, document, "RenameSymbol", Args(null), input, "method");
 
@@ -209,7 +209,7 @@ public class ErrorPolicyFilterTests
     public async Task EditEffectFact_Pointer_AppendsNoBlock()
     {
         // RenameSymbol with kind "method" classifies to SymbolNotFound.Edit; an edit effect from this session explains the miss, so no block.
-        var input = ErrorResult(ToolErrorCode.NotFound);
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Pointer, null, "RenameSymbol", Args(null), input, "method", hasEditEffectFact: true);
 
@@ -222,7 +222,7 @@ public class ErrorPolicyFilterTests
     {
         // Same call as the Inline row of NotFoundError_ClassifiesToKey; the document does hold SymbolNotFound.Edit, so only the flag stops the block.
         var document = ErrorPolicyDocument.Parse(FourSections);
-        var input = ErrorResult(ToolErrorCode.NotFound);
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Inline, document, "RenameSymbol", Args(null), input, "method", hasEditEffectFact: true);
 
@@ -234,14 +234,14 @@ public class ErrorPolicyFilterTests
     public async Task EditEffectFact_False_StillAppendsPointerBlock()
     {
         // Same expectations as the Pointer row of NotFoundError_ClassifiesToKey for SymbolNotFound.Edit.
-        var input = ErrorResult(ToolErrorCode.NotFound);
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Pointer, null, "RenameSymbol", Args(null), input, "method", hasEditEffectFact: false);
 
         Assert.That(result, Is.SameAs(input));
         Assert.That(result.Content, Has.Count.EqualTo(2));
         var texts = TextBlocks(result);
-        Assert.That(texts[0], Is.EqualTo(TextBlocks(ErrorResult(ToolErrorCode.NotFound)).Single()), "The first block must never be modified.");
+        Assert.That(texts[0], Is.EqualTo(TextBlocks(ErrorResult(FailureCode.NotFound)).Single()), "The first block must never be modified.");
         Assert.That(texts[1], Is.EqualTo(ErrorPolicyFilter.PointerText(ErrorPolicyKey.SymbolNotFoundEdit)));
         Assert.That(texts[1], Does.Contain("Error handling: " + ErrorPolicyKeys.ToWireName(ErrorPolicyKey.SymbolNotFoundEdit)));
     }

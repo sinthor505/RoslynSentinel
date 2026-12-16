@@ -30,7 +30,7 @@ public class ToolErrorMapperFactsTests
     {
         var fact = new ThreadSafetyHint(ThreadSafetyHintKey.MethodHasNoBlockBody, "Order.cs", "Total");
         var trace = new ResolutionTrace("Resolver", "Path", "Criteria", 2, "Outcome", null, []);
-        var error = new ResultError(ToolErrorCode.NotFound, "carried error message") { Facts = [fact], Trace = trace };
+        var error = new ResultError(FailureCode.NotFound, "carried error message") { Facts = [fact], Trace = trace };
 
         var result = ToolErrorMapper.ToResultError(new ResultErrorException(error), "ctx");
 

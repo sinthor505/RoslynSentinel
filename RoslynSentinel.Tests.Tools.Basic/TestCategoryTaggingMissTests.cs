@@ -119,7 +119,7 @@ public class TestCategoryTaggingMissTests
             reportProject: null);
 
         Assert.That(result.IsError, Is.True, "a testScope miss must be an error");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         var after = await _workspaceManager.GetDocumentTextAsync(@"C:\fake\Fixtures\Tests.cs", ReadSource.Committed, CancellationToken.None);
         Assert.That(after, Is.EqualTo(before), "A refused lookup must not write the test file.");
         return result.ErrorData!.Message;

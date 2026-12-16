@@ -161,7 +161,7 @@ public class QualityClass
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _logicOptimizationEngine.AddGuardClausesAsync("NonExistent.cs", "Process"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- AddBenchmarkStub ---
@@ -180,7 +180,7 @@ public class QualityClass
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _testingEngine.AddBenchmarkStubAsync("NonExistent.cs", "C", "M"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- AddConfigureAwaitFalse ---
@@ -245,7 +245,7 @@ public class QualityClass
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _threadSafetyEngine.ConvertLockToSemaphoreSlimAsync("NonExistent.cs", "MethodWithLock"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), "error code should be NotFound");
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 
     // --- ConvertToAsyncEnumerable---
@@ -266,7 +266,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.ConvertToAsyncEnumerableAsync("NonExistent.cs", "GetData"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- AddCancellationTokenToMethod---
@@ -285,7 +285,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _asyncOptimizationEngine.AddCancellationTokenToMethodAsync("NonExistent.cs", "WorkAsync"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- MakeMethodThreadSafe---
@@ -304,7 +304,7 @@ public class Streamer { public IEnumerable<int> GetData() { yield return 1; yiel
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _threadSafetyEngine.MakeMethodThreadSafeAsync("NonExistent.cs", "SyncMethod"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), "error code should be NotFound");
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error code should be NotFound");
     }
 
     // ===================== NON-THROW METHODS =====================

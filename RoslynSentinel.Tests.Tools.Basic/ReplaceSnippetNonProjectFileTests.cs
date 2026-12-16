@@ -144,14 +144,14 @@ public class ReplaceSnippetNonProjectFileTests
             var edit = await tools.ReplaceSnippetTool(reason: "edit a file outside the root", ProposedChangeAction.apply, filePath: outsidePath, oldContent: "beta", newContent: "BETA");
 
             Assert.That(edit.IsError, Is.True);
-            Assert.That(edit.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(edit.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(edit.ErrorData.Message, Does.Contain("outside the loaded solution"));
             Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
 
             // Both tools refuse and agree (owner ruling E1): DeleteFile uses the same NonProjectFile.Classify rule as the text edit tools.
             var delete = await writer.DeleteFileTool(reason: "delete a file outside the root", outsidePath);
             Assert.That(delete.IsError, Is.True);
-            Assert.That(delete.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(delete.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(delete.ErrorData.Message, Does.Contain("outside the loaded solution"));
             Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero);
             Assert.That(File.Exists(outsidePath), Is.True);
@@ -208,7 +208,7 @@ public class ReplaceSnippetNonProjectFileTests
         var result = await h.Tools.ReplaceSnippetTool(reason: "edit an excluded cs file", ProposedChangeAction.apply, filePath: excluded, oldContent: "=> 1", newContent: "=> 2");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(await File.ReadAllTextAsync(excluded), Is.EqualTo(CodeText));
     }
 
@@ -226,7 +226,7 @@ public class ReplaceSnippetNonProjectFileTests
         var result = await h.Tools.ReplaceSnippetTool(reason: "edit a file of a failed project", ProposedChangeAction.apply, filePath: probe, oldContent: "=> 1", newContent: "=> 2");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WorkspaceStale));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(await File.ReadAllTextAsync(probe), Is.EqualTo(CodeText));
     }
 
@@ -239,7 +239,7 @@ public class ReplaceSnippetNonProjectFileTests
         var result = await TestTools.WorkspaceTools(seeded.Manager).ReplaceSnippetTool(reason: "edit a missing md", ProposedChangeAction.apply, filePath: missing, oldContent: "beta", newContent: "BETA");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "nothing is created");
     }
 }

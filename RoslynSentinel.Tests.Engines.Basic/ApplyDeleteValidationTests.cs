@@ -75,7 +75,7 @@ public class ApplyDeleteValidationTests
             deletePaths: new List<FilePathWrapper> { a });
 
         Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(File.Exists(a), Is.True);
         Assert.That(File.ReadAllText(a), Is.EqualTo(ASource));
     }

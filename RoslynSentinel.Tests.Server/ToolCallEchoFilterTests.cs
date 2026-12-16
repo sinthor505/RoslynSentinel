@@ -202,7 +202,7 @@ public class ToolCallEchoFilterTests
 
         var body = JsonNode.Parse(text)!.AsObject();
         Assert.That(body.ContainsKey("toolCall"), Is.True, "The echo must add a toolCall property.");
-        Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.InvalidArgument));
         var echoedArgs = body["toolCall"]!["arguments"]!.AsObject();
         Assert.That(echoedArgs.ContainsKey("filepath"), Is.True, "The echo must show the argument name as sent.");
         Assert.That(echoedArgs.ContainsKey("filePath"), Is.False, "The echo must be taken before case normalization.");

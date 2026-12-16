@@ -144,7 +144,7 @@ public class OrientationBreakerFilterTests
         var text = string.Join(" ", blocked.Content.OfType<TextContentBlock>().Select(b => b.Text));
         var refusalBody = System.Text.Json.Nodes.JsonNode.Parse(text)!;
         Assert.That(refusalBody["isError"]!.GetValue<bool>(), Is.True, $"The refusal body must be an error envelope. Got: {text}");
-        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
+        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
         Assert.That(text, Does.Contain("Search(mode: text) is DISABLED"));
     }
     [Test]
@@ -271,7 +271,7 @@ public class OrientationBreakerFilterTests
         Assert.That(blocked.IsError, Is.True, "A returned failure from an allowlisted tool must not reset the breaker.");
         var text = string.Join(" ", blocked.Content.OfType<TextContentBlock>().Select(b => b.Text));
         var refusalBody = System.Text.Json.Nodes.JsonNode.Parse(text)!;
-        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
+        Assert.That(refusalBody["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
     }
 
     [Test]

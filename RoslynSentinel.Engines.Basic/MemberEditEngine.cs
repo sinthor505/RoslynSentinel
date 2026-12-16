@@ -1188,9 +1188,9 @@ public class MemberEditEngine
                 return;
             }
 
-            var code = blockers.Any(b => b.Cause == MemberRemovalCause.NotFound) ? ToolErrorCode.NotFound
-                : blockers.Any(b => b.Cause == MemberRemovalCause.Ambiguous) ? ToolErrorCode.Ambiguous
-                : ToolErrorCode.TargetIneligible;
+            var code = blockers.Any(b => b.Cause == MemberRemovalCause.NotFound) ? FailureCode.NotFound
+                : blockers.Any(b => b.Cause == MemberRemovalCause.Ambiguous) ? FailureCode.Ambiguous
+                : FailureCode.TargetIneligible;
             throw new ResultErrorException(new ResultError(code,
                 $"Member: nothing was removed. {string.Join(" ", facts)}",
                 StructuredDetail: blockers.Cast<object>().ToList()));

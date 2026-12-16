@@ -92,7 +92,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(namespaceName))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"UsingDirective: namespaceName is required for operation '{operation}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"UsingDirective: namespaceName is required for operation '{operation}'."));
         }
 
         DocumentEditResult updated;
@@ -176,7 +176,7 @@ public class RefactoringExtractionDocsService
 
         if (operation == AddRemoveViewAction.add && string.IsNullOrEmpty(summaryText))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "SummaryComment: summaryText is required for operation 'add'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "SummaryComment: summaryText is required for operation 'add'."));
         }
 
         var updated = operation == AddRemoveViewAction.add
@@ -282,8 +282,8 @@ public class RefactoringExtractionDocsService
         if (result is null || result.IsError)
         {
             throw new ResultErrorException(result is null
-                ? new ResultError(ToolErrorCode.InvalidArgument, argumentError!)
-                : new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, $"ExtractMethod: {result.Error}") { Facts = result.Facts });
+                ? new ResultError(FailureCode.InvalidArgument, argumentError!)
+                : new ResultError(result.ErrorCode ?? FailureCode.Exception, $"ExtractMethod: {result.Error}") { Facts = result.Facts });
         }
 
         if (!autoStage)
@@ -296,7 +296,7 @@ public class RefactoringExtractionDocsService
 
         if (string.IsNullOrEmpty(result.UpdatedContent))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"ExtractMethod: no change produced for '{filePathResolved}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"ExtractMethod: no change produced for '{filePathResolved}'."));
         }
 
         // Not wired into MemberChangedContentResult: the extracted method's body isn't caller-

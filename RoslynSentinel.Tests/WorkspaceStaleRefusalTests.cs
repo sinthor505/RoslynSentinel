@@ -50,7 +50,7 @@ public class WorkspaceStaleRefusalTests
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target));
 
         Assert.That(result.IsError, Is.True, "a .cs write against a stale workspace must be refused");
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
         Assert.That(File.Exists(target), Is.False, "a refused write must not touch disk");
         Assert.That(Manager.ReloadFailure, Is.Not.Null, "the latch stays set until a reload succeeds");
@@ -73,7 +73,7 @@ public class WorkspaceStaleRefusalTests
         var result = await Manager.ApplyProposedChangesAsync(changes);
 
         Assert.That(result.IsError, Is.True, "a batch containing a .cs target must be refused as a whole");
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(csTarget) }), "only the non-structural .cs target is listed");
         Assert.That(File.Exists(csTarget), Is.False, "the .cs target must not be written");
         Assert.That(File.Exists(projTarget), Is.False, "the .csproj target must not be written when the batch is refused");
@@ -122,7 +122,7 @@ public class WorkspaceStaleRefusalTests
         var result = await Manager.ApplyProposedChangesAsync(NewFileChange(target), exactRestore: true);
 
         Assert.That(result.IsError, Is.True, "undo writes are refused while the exemption is off");
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale), "a stale refusal carries the WorkspaceStale code");
         Assert.That(result.FailedFiles.Keys, Is.EquivalentTo(new[] { new FilePathWrapper(target) }), "the refusal lists exactly the refused target");
         Assert.That(File.Exists(target), Is.False, "a refused undo write must not touch disk");
     }

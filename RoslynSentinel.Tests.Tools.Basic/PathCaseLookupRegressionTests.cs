@@ -205,7 +205,7 @@ public class PathCaseLookupRegressionTests
             ]);
 
         Assert.That(result.IsError, Is.True, "a bare name and a full path to one file must be refused");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(await File.ReadAllTextAsync(real), Is.EqualTo(original), "a refused batch must not write anything");
     }
 
@@ -222,7 +222,7 @@ public class PathCaseLookupRegressionTests
             newContent: "Pending = 0 // must-not-land");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("ContosoOrders.Tests").And.Contain("ContosoOrders.Core"),
             "the error must name the candidate files so the caller can retry with a full path");
         Assert.That(h.Manager.WorkspaceVersion, Is.Zero);
@@ -341,7 +341,7 @@ public class PathCaseLookupRegressionTests
             contextSnippet: "public enum OrderStatus"));
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound),
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound),
             "a file missing from the solution is a NotFound, not a raw 'Exception'");
     }
 

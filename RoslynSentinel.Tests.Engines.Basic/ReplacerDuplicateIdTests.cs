@@ -150,7 +150,7 @@ public sealed class ReplacerDuplicateIdTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             () => ConstructionReplacer.PlanAsync(solution, WidgetTypeId, CreateFactoryId, null, CancellationToken.None));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
@@ -180,7 +180,7 @@ public sealed class ReplacerDuplicateIdTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             () => InvocationReplacer.PlanAsync(solution, OldMethodId, NewMethodId, null, "Pass a method id.", (symbol, factory) => $"{symbol}->{factory}", CancellationToken.None));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
@@ -193,7 +193,7 @@ public sealed class ReplacerDuplicateIdTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             () => NullForgivingRemover.PlanAsync(solution, HolderMemberNameId, null, null, CancellationToken.None));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 
@@ -221,7 +221,7 @@ public sealed class ReplacerDuplicateIdTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             () => engine.InvertBooleanAndRenameAsync(HolderFlagId, "IsOff"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(CandidateProjects(ex), Is.EquivalentTo(new[] { ProjectA, ProjectB }));
     }
 

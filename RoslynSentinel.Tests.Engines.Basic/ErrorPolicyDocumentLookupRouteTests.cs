@@ -21,7 +21,7 @@ public class ErrorPolicyDocumentLookupRouteTests
         var error = result.ToResultError();
 
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("file"));
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -34,7 +34,7 @@ public class ErrorPolicyDocumentLookupRouteTests
         var error = result.ToResultError();
 
         Assert.That(ctx.MissingTargetKind, Is.Null);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -55,7 +55,7 @@ public class ErrorPolicyDocumentLookupRouteTests
 
         var error = result.ToResultError();
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 }

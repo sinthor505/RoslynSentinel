@@ -172,7 +172,7 @@ public class Usage
         // Assert NotFound error
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -209,7 +209,7 @@ public class Usage
         // Assert failure with proper error code
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
 
         // Verify error message contains the file name and line number (line 11 is the |= line)
         var message = result.ErrorData.Message;
@@ -257,7 +257,7 @@ public class Usage
             newName: "HasSucceeded",
             mode: SemanticReplaceMode.preview);
         Assert.That(!refused.IsError, Is.False);
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(refused.ErrorData.Message, Does.Contain("alias retarget"));
         Assert.That(refused.ErrorData.Message, Does.Contain("'IsError'"));
 
@@ -344,7 +344,7 @@ public class Usage
             mode: SemanticReplaceMode.apply);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData.StructuredDetail, Has.Count.EqualTo(1));
         Assert.That(result.ErrorData.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "without the describer the items are the bare diagnostics");
         Assert.That(() => System.Text.Json.JsonDocument.Parse(result.ErrorData.Detail!), Throws.InstanceOf<System.Text.Json.JsonException>(), "without the describer the detail is the diagnostics as JSON");
@@ -370,7 +370,7 @@ public class Usage
             "Test",
             describeValidationFailure: (_, _) => Task.FromResult(CallerText));
 
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(outcome.Error.Detail, Is.EqualTo(CallerText));
         Assert.That(outcome.Error.StructuredDetail![0], Is.TypeOf<EditImpactDetail>(), "the delegate left null is still defaulted");
     }

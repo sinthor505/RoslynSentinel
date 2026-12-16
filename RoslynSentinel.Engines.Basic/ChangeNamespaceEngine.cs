@@ -50,7 +50,7 @@ public static class ChangeNamespaceEngine
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument, hasNamespace
+            return CallerRewriteResult.Refused(FailureCode.InvalidArgument, hasNamespace
                 ? "Both newNamespace and matchFolder were given, and they name two different targets. Options: pass newNamespace for one fixed namespace, or matchFolder for the namespace each file's folder gives."
                 : "Neither newNamespace nor matchFolder was given, so the target namespace is unknown. Options: pass newNamespace for one fixed namespace, or matchFolder for the namespace each file's folder gives.");
         }
@@ -77,7 +77,7 @@ public static class ChangeNamespaceEngine
                     continue;
                 }
 
-                return CallerRewriteResult.Refused(ToolErrorCode.TargetIneligible,
+                return CallerRewriteResult.Refused(FailureCode.TargetIneligible,
                     $"'{filePath.Absolute}' declares no top-level type (class, struct, interface, enum, record or delegate), so there is no namespace to change. Options: name a file that declares one, or a folder.");
             }
 
@@ -96,7 +96,7 @@ public static class ChangeNamespaceEngine
             var target = matchFolder ? FolderNamespace.Expected(document.Project, filePath) : newNamespace!.Trim();
             if (target is null)
             {
-                return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+                return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                     $"Project '{document.Project.Name}' has no project file path, so the namespace its folders give '{filePath.Absolute}' cannot be derived. Options: pass newNamespace instead of matchFolder.");
             }
 
@@ -105,7 +105,7 @@ public static class ChangeNamespaceEngine
 
         if (moves.Count == 0 && globalFiles.Count > 0)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                 $"No file under '{path.Absolute}' was changed: {globalFiles.Count} file(s) declare their types in the global namespace, which a folder run leaves there ({Listed(globalFiles)}), and no other file declares a top-level type. Options: name one of those files itself to move it into a namespace.");
         }
 
@@ -116,7 +116,7 @@ public static class ChangeNamespaceEngine
 
         if (moves.Count == 0)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                 $"None of the {documents.Count} file(s) under '{path.Absolute}' declares a top-level type, so there is no namespace to change. Options: name a folder that holds types.");
         }
 
@@ -129,7 +129,7 @@ public static class ChangeNamespaceEngine
         var invalid = moves.Select(move => move.NewNamespace).Where(ns => ns.Length > 0 && !IsValidNamespaceName(ns)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         if (invalid.Count > 0)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
+            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
                 $"The new namespace {Listed(invalid)} is not a valid namespace name: every dot-separated segment must be a C# identifier (a folder name with a space, a dash or a leading digit does not give one). Options: pass newNamespace with a valid name, or rename the folder.");
         }
 
@@ -137,7 +137,7 @@ public static class ChangeNamespaceEngine
         if (targets.Count > 1)
         {
             var described = targets.Select(group => $"'{group.Key}' ({group.Count()} file(s), for example '{group.OrderBy(move => move.FilePath).FirstInOrder().FilePath.Absolute}')");
-            return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
+            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
                 $"The files expect {targets.Count} different namespaces: {string.Join(", ", described.Take(MaxNamed))}{(targets.Count > MaxNamed ? $" and {targets.Count - MaxNamed} more" : string.Empty)}. One call changes the files to one namespace. Options: call once per target namespace (one folder at a time), or pass newNamespace to give every file the same one.");
         }
 
@@ -241,7 +241,7 @@ public static class ChangeNamespaceEngine
     }
 
     private static ResultError MultiNamespaceRefusal(FilePathWrapper file, IReadOnlyList<string> found)
-        => new(ToolErrorCode.TargetIneligible,
+        => new(FailureCode.TargetIneligible,
             $"'{file.Absolute}' declares its top-level types in {found.Count} namespaces ({string.Join(", ", found.Select(ns => ns.Length == 0 ? "the global namespace" : $"'{ns}'"))}), and a namespace change gives all of a file's types one namespace. Options: split the file so each part sits in one namespace, or leave the file out of the namespace change.");
 
     // A partial type that moves needs every one of its parts in the set: the parts must share one namespace.
@@ -280,7 +280,7 @@ public static class ChangeNamespaceEngine
 
         var types = missing.Select(entry => entry.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var parts = missing.Select(entry => entry.Part).Distinct(PathComparison.Comparer).Order(PathComparison.Comparer).ToList();
-        return new ResultError(ToolErrorCode.TargetIneligible,
+        return new ResultError(FailureCode.TargetIneligible,
             $"The partial type(s) {Listed(types)} have {parts.Count} part(s) outside the namespace change: {Listed(parts)}. A partial type's parts must all sit in one namespace, so moving some of them cannot compile. Options: include the missing parts (name their common folder), or leave the files that hold the other parts out as well.");
     }
 

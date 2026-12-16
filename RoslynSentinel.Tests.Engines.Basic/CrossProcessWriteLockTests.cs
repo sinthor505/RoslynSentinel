@@ -175,11 +175,11 @@ public class CrossProcessWriteLockTests
             SucceededFiles: new List<string>(),
             FailedFiles: new Dictionary<FilePathWrapper, string>(),
             Summary: "WriteLockBusy",
-            RefusalCode: ToolErrorCode.WriteLockBusy);
+            RefusalCode: FailureCode.WriteLockBusy);
 
         var mapped = WriteRefusal.TryMap("WriteFile", result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.WriteLockBusy));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.WriteLockBusy));
     }
 }

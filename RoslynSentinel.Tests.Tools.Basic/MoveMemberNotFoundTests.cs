@@ -21,7 +21,7 @@ public sealed class MoveMemberNotFoundTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["CalcDsc"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean 'CalcDisc'"), "The nearest member name is suggested.");
         Assert.That(message, Does.Contain("MoveMember("), "The prefilled retry names the tool.");
@@ -38,7 +38,7 @@ public sealed class MoveMemberNotFoundTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["ApplyLoyaltyBonus"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("has a similar name"), "The no-candidate sentence is present.");
         Assert.That(message, Does.Contain("does not exist in 'Src'"), "The does-not-exist fact is present.");
@@ -57,7 +57,7 @@ public sealed class MoveMemberNotFoundTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Src", ["CalcDisc", "ApplyLoyaltyBonus"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("were not found"), "The partial-match branch is taken.");
         Assert.That(message, Does.Contain("Nothing was moved"), "The partial-match branch still says nothing was moved.");

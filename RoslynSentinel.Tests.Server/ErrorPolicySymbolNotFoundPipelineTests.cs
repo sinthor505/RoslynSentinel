@@ -78,7 +78,7 @@ public class ErrorPolicySymbolNotFoundPipelineTests
         Assert.That(textBlocks, Has.Count.EqualTo(2));
 
         using var first = JsonDocument.Parse(textBlocks[0].Text);
-        Assert.That(first.RootElement.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(first.RootElement.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.NotFound));
 
         Assert.That(
             textBlocks[1].Text,
@@ -99,7 +99,7 @@ public class ErrorPolicySymbolNotFoundPipelineTests
 
         // The error must be the real symbol miss, not some other failure that also yields one block.
         using var body = JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text);
-        Assert.That(body.RootElement.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(body.RootElement.GetProperty("errorData").GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.NotFound));
     }
 
     private async Task StartHostAsync(string errorPolicyMode)

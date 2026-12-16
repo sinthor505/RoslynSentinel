@@ -129,7 +129,7 @@ public class Second
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(result.ErrorData.StructuredDetail?.OfType<AmbiguousCandidate>().Select(c => c.ContainingType), Is.EquivalentTo(new[] { "First", "Second" }));
             Assert.That(await ReadWorkspaceTextAsync(path), Is.EqualTo(TwoSameNamedSource));
         }

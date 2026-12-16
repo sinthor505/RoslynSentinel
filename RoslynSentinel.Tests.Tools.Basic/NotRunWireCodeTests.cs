@@ -21,7 +21,7 @@ public sealed class NotRunWireCodeTests
         var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.project);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (projectName) is required"));
     }
 
@@ -32,7 +32,7 @@ public sealed class NotRunWireCodeTests
         var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).BuildTool(reason: "test message", BuildVerifyLevel.quickBuild, scope: ToolScope.file);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (filePath) is required"));
     }
 
@@ -43,7 +43,7 @@ public sealed class NotRunWireCodeTests
         var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.project);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("scopeName (projectName) is required"));
     }
 
@@ -54,7 +54,7 @@ public sealed class NotRunWireCodeTests
         var result = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).RunTestTool(reason: "test message", scope: ToolScope.solution);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NoProjects));
         Assert.That(result.ErrorData!.Message, Does.Contain("No test projects"));
     }
 }

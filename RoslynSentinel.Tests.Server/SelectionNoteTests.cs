@@ -101,7 +101,7 @@ public class SelectionNoteTests
     {
         StartCall();
         var logger = new CapturingLogger<ToolResultMarshaller>();
-        var error = new ResultError(ToolErrorCode.Ambiguous, "two") { Trace = Fact().Trace };
+        var error = new ResultError(FailureCode.Ambiguous, "two") { Trace = Fact().Trace };
 
         var wire = (string)(await MarshalAsync(logger, SentinelCallToolResult<object>.Fail(error)))!;
 

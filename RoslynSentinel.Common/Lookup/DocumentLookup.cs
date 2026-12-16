@@ -51,7 +51,7 @@ public sealed record DocumentLookupResult(
 
     /// <summary>Error code for a failed lookup: Ambiguous or NotFound; null when found.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsFound ? null : Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound;
+    public string? Code => IsFound ? null : Status == DocumentLookupStatus.Ambiguous ? FailureCode.Ambiguous : FailureCode.NotFound;
 
     /// <summary>Failure text for a failed lookup; null when found.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -127,8 +127,8 @@ public sealed record DocumentLookupResult(
     }
 
     /// <summary>
-    /// Builds the structured tool error for a failed lookup: <see cref="ToolErrorCode.NotFound"/> or
-    /// <see cref="ToolErrorCode.Ambiguous"/>, with <see cref="Describe"/> as the message. Only call
+    /// Builds the structured tool error for a failed lookup: <see cref="FailureCode.NotFound"/> or
+    /// <see cref="FailureCode.Ambiguous"/>, with <see cref="Describe"/> as the message. Only call
     /// when <see cref="IsFound"/> is false.
     /// </summary>
     public ResultError ToResultError()
@@ -140,7 +140,7 @@ public sealed record DocumentLookupResult(
         }
 
         var text = DescribeWithFacts();
-        return new(Status == DocumentLookupStatus.Ambiguous ? ToolErrorCode.Ambiguous : ToolErrorCode.NotFound, text.Message) { Facts = text.Facts };
+        return new(Status == DocumentLookupStatus.Ambiguous ? FailureCode.Ambiguous : FailureCode.NotFound, text.Message) { Facts = text.Facts };
     }
 }
 

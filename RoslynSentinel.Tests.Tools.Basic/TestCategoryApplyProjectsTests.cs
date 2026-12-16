@@ -242,7 +242,7 @@ namespace FixturesP
         var result = await CallAsync(dryRun: dryRun, applyProjects: "FixturesP, NoSuchProject");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("applyProjects 'NoSuchProject'"));
         Assert.That(result.ErrorData.Message, Does.Contain("FixturesP").And.Contain("FixturesQ"));
         Assert.That(await TextAsync(PPath), Is.EqualTo(PSource));
@@ -266,7 +266,7 @@ namespace FixturesP
         var outside = await CallAsync(reportProject: "FixturesQ", applyProjects: "FixturesP");
 
         Assert.That(outside.IsError, Is.True);
-        Assert.That(outside.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(outside.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(outside.ErrorData.Message, Does.Contain("outside applyProjects").And.Contain("FixturesP"));
 
         var inside = ToJson(await CallAsync(reportProject: "fixturesp", applyProjects: "FixturesP"));

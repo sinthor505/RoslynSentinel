@@ -47,7 +47,7 @@ public class MemberOutcomeFollowsCauseTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a SourceInvalid engine outcome must be an error even with autoStage false");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }
@@ -87,7 +87,7 @@ public class MemberOutcomeFollowsCauseTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a CannotEdit engine outcome must be an error, not a success");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed replace must not write");
     }
@@ -109,7 +109,7 @@ public class MemberOutcomeFollowsCauseTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a DocumentNotFound engine outcome must be an error even with autoStage false");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "the existing fixture must be untouched");
     }
@@ -173,7 +173,7 @@ public class MemberOutcomeFollowsCauseTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an unparsable member source must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a failed add must not write");
     }

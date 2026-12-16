@@ -383,7 +383,7 @@ public class SemanticFindReplaceNullForgivingTests
         var result = await RunAsync(SemanticReplaceMode.apply, "P:Nf.Person.Nick");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData.Message, Does.Contain("Nick"));
         AssertSeedUnchanged();
     }
@@ -397,7 +397,7 @@ public class SemanticFindReplaceNullForgivingTests
         var result = await RunAsync(SemanticReplaceMode.apply, "M:Nf.Person.Len");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("symbol"));
         AssertSeedUnchanged();
     }
@@ -411,7 +411,7 @@ public class SemanticFindReplaceNullForgivingTests
         var result = await RunAsync(SemanticReplaceMode.preview, "P:Nf.Person.Nope");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("symbol"));
         AssertSeedUnchanged();
     }
@@ -425,7 +425,7 @@ public class SemanticFindReplaceNullForgivingTests
         var result = await RunAsync(SemanticReplaceMode.apply, PersonName, projectFilter: "NoSuchProject");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("projectFilter"));
         Assert.That(result.ErrorData.Message, Does.Contain(CoreProject));
         AssertSeedUnchanged();
@@ -439,17 +439,17 @@ public class SemanticFindReplaceNullForgivingTests
 
         var withNewName = await RunAsync(SemanticReplaceMode.preview, PersonName, newName: "Other");
         Assert.That(withNewName.IsError, Is.True);
-        Assert.That(withNewName.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(withNewName.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(withNewName.ErrorData.Message, Does.Contain("newName"));
 
         var withFactory = await RunAsync(SemanticReplaceMode.preview, PersonName, factory: "M:Nf.Factories.Create");
         Assert.That(withFactory.IsError, Is.True);
-        Assert.That(withFactory.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(withFactory.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(withFactory.ErrorData.Message, Does.Contain("factory"));
 
         var withoutSymbol = await RunAsync(SemanticReplaceMode.preview, "");
         Assert.That(withoutSymbol.IsError, Is.True);
-        Assert.That(withoutSymbol.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(withoutSymbol.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(withoutSymbol.ErrorData.Message, Does.Contain("symbol"));
     }
 }

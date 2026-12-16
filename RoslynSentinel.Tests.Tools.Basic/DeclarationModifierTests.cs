@@ -108,7 +108,7 @@ public sealed class DeclarationModifierTests
         var tools = BuildStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.replace, memberName: "GetStatus", newMemberSource: "public string GetStatus() => \"Active\";", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE", dryRun: true);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // A mismatching snippet is an error now (D11), so there is no Member warning item; nothing is written.
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
 

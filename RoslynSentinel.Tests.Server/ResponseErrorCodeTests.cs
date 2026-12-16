@@ -49,10 +49,10 @@ public class ResponseErrorCodeTests
         var body = new JsonObject
         {
             ["isError"] = true,
-            ["errorData"] = new JsonObject { ["errorCode"] = ToolErrorCode.NotFound, ["message"] = "gone" },
+            ["errorData"] = new JsonObject { ["errorCode"] = FailureCode.NotFound, ["message"] = "gone" },
         };
 
-        Assert.That(ReadCode(body), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ReadCode(body), Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -61,11 +61,11 @@ public class ResponseErrorCodeTests
         var body = new JsonObject
         {
             ["isError"] = true,
-            ["errorCode"] = ToolErrorCode.InvalidArgument,
+            ["errorCode"] = FailureCode.InvalidArgument,
             ["successData"] = new JsonObject(),
         };
 
-        Assert.That(ReadCode(body), Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ReadCode(body), Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -74,11 +74,11 @@ public class ResponseErrorCodeTests
         var body = new JsonObject
         {
             ["isError"] = true,
-            ["errorCode"] = ToolErrorCode.InvalidArgument,
-            ["errorData"] = new JsonObject { ["errorCode"] = ToolErrorCode.NotFound },
+            ["errorCode"] = FailureCode.InvalidArgument,
+            ["errorData"] = new JsonObject { ["errorCode"] = FailureCode.NotFound },
         };
 
-        Assert.That(ReadCode(body), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ReadCode(body), Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -87,11 +87,11 @@ public class ResponseErrorCodeTests
         var body = new JsonObject
         {
             ["isError"] = true,
-            ["errorCode"] = ToolErrorCode.InvalidArgument,
+            ["errorCode"] = FailureCode.InvalidArgument,
             ["errorData"] = new JsonObject { ["errorCode"] = "   " },
         };
 
-        Assert.That(ReadCode(body), Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ReadCode(body), Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -109,7 +109,7 @@ public class ResponseErrorCodeTests
     [Test]
     public void Read_NonObjectBody_ReturnsNull()
     {
-        var array = new JsonArray(new JsonObject { ["errorCode"] = ToolErrorCode.NotFound });
+        var array = new JsonArray(new JsonObject { ["errorCode"] = FailureCode.NotFound });
 
         Assert.That(ReadCode(array), Is.Null);
         Assert.That(ReadCode(JsonValue.Create(42)), Is.Null);
@@ -121,7 +121,7 @@ public class ResponseErrorCodeTests
         var body = BodyOfLength(WholeThreshold + 1000, pad => new JsonObject
         {
             ["isError"] = true,
-            ["errorCode"] = ToolErrorCode.InvalidArgument,
+            ["errorCode"] = FailureCode.InvalidArgument,
             ["successData"] = pad,
         });
 
@@ -129,7 +129,7 @@ public class ResponseErrorCodeTests
 
         var pointer = ParsePointer(result);
         Assert.That(pointer.Offloaded, Is.True);
-        Assert.That(pointer.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(pointer.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(pointer.ErrorData, Is.Null);
     }
 
@@ -139,7 +139,7 @@ public class ResponseErrorCodeTests
         var body = BodyOfLength(WholeThreshold + 1000, pad => new JsonObject
         {
             ["isError"] = true,
-            ["errorData"] = new JsonObject { ["errorCode"] = ToolErrorCode.NotFound, ["message"] = "gone" },
+            ["errorData"] = new JsonObject { ["errorCode"] = FailureCode.NotFound, ["message"] = "gone" },
             ["successData"] = pad,
         });
 
@@ -147,7 +147,7 @@ public class ResponseErrorCodeTests
 
         var pointer = ParsePointer(result);
         Assert.That(pointer.Offloaded, Is.True);
-        Assert.That(pointer.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(pointer.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(pointer.ErrorData, Is.Null);
     }
 
@@ -157,7 +157,7 @@ public class ResponseErrorCodeTests
         var body = BodyOfLength(WholeThreshold + 1000, pad => new JsonObject
         {
             ["isError"] = true,
-            ["errorData"] = new JsonObject { ["errorCode"] = ToolErrorCode.NotFound, ["message"] = "gone" },
+            ["errorData"] = new JsonObject { ["errorCode"] = FailureCode.NotFound, ["message"] = "gone" },
             ["detail"] = pad,
         });
 
@@ -166,7 +166,7 @@ public class ResponseErrorCodeTests
         var pointer = ParsePointer(result);
         Assert.That(pointer.Offloaded, Is.True);
         Assert.That(pointer.ErrorData, Is.Not.Null);
-        Assert.That(pointer.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(pointer.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(pointer.ErrorCode, Is.Null);
     }
 

@@ -36,14 +36,14 @@ internal static class NullForgivingRemover
     {
         if (string.IsNullOrWhiteSpace(symbolDocCommentId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
         }
 
         var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+            return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
         // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
@@ -52,7 +52,7 @@ internal static class NullForgivingRemover
         if (targetDecl is null || targetSymbol is null)
         {
             var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, symbolDocCommentId, retryId => RetryCall(retryId, projectFilter, fileFilter), ct);
-            return Fail(ToolErrorCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {detail}");
+            return Fail(FailureCode.NotFound, $"symbol: docCommentId '{symbolDocCommentId}' resolves to no symbol in any project of the loaded solution. {detail}");
         }
 
         var memberType = targetSymbol switch
@@ -63,13 +63,13 @@ internal static class NullForgivingRemover
         };
         if (memberType is null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolDocCommentId}' resolves to a {targetSymbol.Kind.ToString().ToLowerInvariant()}, not a property or field. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolDocCommentId}' resolves to a {targetSymbol.Kind.ToString().ToLowerInvariant()}, not a property or field. {SymbolHint}");
         }
 
         var refusal = GetRedundancyRefusal(targetSymbol, memberType);
         if (refusal is not null)
         {
-            return Fail(ToolErrorCode.TargetIneligible, $"symbol: '{targetSymbol.ToDisplayString()}' {refusal} Nothing was changed. Pass a member whose declared type is non-nullable, or remove the '!' by hand where it really is redundant.");
+            return Fail(FailureCode.TargetIneligible, $"symbol: '{targetSymbol.ToDisplayString()}' {refusal} Nothing was changed. Pass a member whose declared type is non-nullable, or remove the '!' by hand where it really is redundant.");
         }
 
         var targetId = targetSymbol.OriginalDefinition.GetDocumentationCommentId() ?? symbolDocCommentId;
@@ -86,7 +86,7 @@ internal static class NullForgivingRemover
             }
             catch (ArgumentException)
             {
-                return Fail(ToolErrorCode.InvalidArgument, $"fileFilter: '{fileFilter}' is not a usable glob. Use '*', '**' and '?' on the solution-relative path, for example 'RoslynSentinel.Tests.Basic/Foo*.cs' or 'Foo.cs'.");
+                return Fail(FailureCode.InvalidArgument, $"fileFilter: '{fileFilter}' is not a usable glob. Use '*', '**' and '?' on the solution-relative path, for example 'RoslynSentinel.Tests.Basic/Foo*.cs' or 'Foo.cs'.");
             }
         }
 

@@ -196,7 +196,7 @@ public class Plain
             await _memberEditEngine.ReplaceMemberAsync("Plain.cs", "Plain", "public struct Plain { }");
         });
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(await CurrentTextAsync("Plain.cs"), Is.EqualTo(before));
     }
 
@@ -212,7 +212,7 @@ public class Plain
             await _memberEditEngine.RemoveMemberAsync("Holder.cs", name);
         });
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(await CurrentTextAsync("Holder.cs"), Is.EqualTo(before));
     }
 
@@ -436,7 +436,7 @@ public enum ToolScope
         SetSource("public class Holder { public int A; }", "MemberSourceMissing.cs");
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceMissing.cs", "DoesNotExist"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -453,7 +453,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceOverload.cs");
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceOverload.cs", "Run"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 
@@ -471,7 +471,7 @@ public enum ToolScope
         SetSource(source, "MemberSourceSink.cs");
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSink.cs", "Run"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         Assert.That(ex.Candidates.All(c => c.Counted), Is.True);
         Assert.That(ex.Candidates.All(c => !string.IsNullOrEmpty(c.ContextSnippet)), Is.True);
@@ -495,7 +495,7 @@ public class C
                 contextSnippet: "public void Foo(");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         var candidateSignatures = string.Join("|", ex.Candidates!.Select(c => c.Signature));
         Assert.That(candidateSignatures, Does.Contain("int").And.Contain("string"));
@@ -563,7 +563,7 @@ public class C
             await _declarationModifierEngine.AddModifierAsync("RunAmbiguous.cs", "Run", "static", contextSnippet: "public void Run(");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Message, Does.Contain("ambiguous").IgnoreCase);
     }
 
@@ -577,7 +577,7 @@ public class C
             await _declarationModifierEngine.AddModifierAsync("RunNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -591,7 +591,7 @@ public class C
             await _declarationModifierEngine.RemoveModifierAsync("RunRemoveNotFound.cs", "Run", "static", contextSnippet: "public void Run(double d)");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -605,7 +605,7 @@ public class C
             await _declarationModifierEngine.AddAttributeAsync("RunAddAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -619,7 +619,7 @@ public class C
             await _declarationModifierEngine.ReplaceAttributeAsync("RunReplaceAttrNotFound.cs", "Run", "Obsolete", "[Obsolete(\"x\")]", contextSnippet: "public void Run(double d)");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -633,7 +633,7 @@ public class C
             await _declarationModifierEngine.RemoveAttributeAsync("RunRemoveAttrNotFound.cs", "Run", "Obsolete", contextSnippet: "public void Run(double d)");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -655,7 +655,7 @@ public class C
             await _memberEditEngine.InsertMemberAfterAsync("HolderNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -677,7 +677,7 @@ public class C
             await _declarationModifierEngine.RemoveBaseTypeAsync("HolderRemoveBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -699,7 +699,7 @@ public class C
             await _declarationModifierEngine.AddBaseTypeAsync("HolderAddBaseNotFound.cs", "Holder", "IFoo", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -721,7 +721,7 @@ public class C
             await _memberEditEngine.RemoveMemberAsync("HolderRemoveNotFound.cs", "Run", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -743,7 +743,7 @@ public class C
             await _memberEditEngine.AddMembersAsync("HolderAddNotFound.cs", "Holder", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -755,7 +755,7 @@ public class C
             await _declarationModifierEngine.AddModifierAsync("MissingFileForNotFoundPin.cs", "Holder", "static");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -766,7 +766,7 @@ public class C
             await _declarationModifierEngine.RemoveAttributeAsync("MissingFileForNotFoundPin.cs", "Holder", "Obsolete");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -777,7 +777,7 @@ public class C
             await _memberEditEngine.AddMembersAsync("MissingFileForNotFoundPin.cs", "Holder", "public void Added() { }");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -788,7 +788,7 @@ public class C
             await _memberEditEngine.RemoveMemberAsync("MissingFileForNotFoundPin.cs", "Run");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -799,7 +799,7 @@ public class C
             await _memberEditEngine.ReplaceMemberAsync("MissingFileForNotFoundPin.cs", "Run", "public void Run(int x) { }");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -810,7 +810,7 @@ public class C
             await _declarationModifierEngine.AddBaseTypeAsync("MissingFileForNotFoundPin.cs", "Holder", "IFoo");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -821,7 +821,7 @@ public class C
             await _signatureEditEngine.ChangeAccessibilityAsync("MissingFileForNotFoundPin.cs", "Run", AccessibilityLevel.@public);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -832,7 +832,7 @@ public class C
             await _memberEditEngine.SortMembersAsync("MissingFileForNotFoundPin.cs", "Holder");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -853,7 +853,7 @@ public class C
             await _memberEditEngine.InsertMemberBeforeAsync("HolderBeforeNotFound.cs", "Holder", "Run", "public void Added() { }", contextSnippet: "public class Missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -869,9 +869,9 @@ public class C
                 [new(0, "Run", "static", AddRemoveAction.add, "public void Run(double d)", null, null)]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -904,7 +904,7 @@ public class C
                 ]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Failures.Select(f => f.ErrorCode).Distinct().Count(), Is.GreaterThan(1), "The failures must carry more than one kind, so the batch proves mixing.");
     }
 
@@ -920,9 +920,9 @@ public class C
                 [new(0, "NoSuchMember", "Obsolete", AttributeModifyAction.add, null, null, null, null)]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -955,7 +955,7 @@ public class C
                 ]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Failures.Select(f => f.ErrorCode).Distinct().Count(), Is.GreaterThan(1), "The failures must carry more than one kind, so the batch proves mixing.");
     }
 
@@ -976,9 +976,9 @@ public class C
                 [new(0, "NoSuchType", "IDisposable", AddRemoveAction.add, null, null, null)]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -993,9 +993,9 @@ public class C
                 [new(0, "Dup", "IDisposable", AddRemoveAction.add, "public class Dup", null, null)]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -1013,7 +1013,7 @@ public class C
                 ]);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Failures.Select(f => f.ErrorCode).Distinct().Count(), Is.GreaterThan(1), "The failures must carry more than one kind, so the batch proves mixing.");
     }
 
@@ -1056,7 +1056,7 @@ public class C
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInTryCatchAsync("WrapTryCatchMiss.cs", "no such text anywhere", null, null));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -1068,7 +1068,7 @@ public class C
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _basicRefactoringEngine.WrapInRegionAsync("WrapRegionMiss.cs", "no such text anywhere", null, null, "R"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -1081,7 +1081,7 @@ public class C
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingMiss.cs", "no such text anywhere", null, null, "d"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -1094,7 +1094,7 @@ public class C
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await refinementEngine.SafeDeleteSymbolAsync("SafeDeleteMiss.cs", "Dup", "no such text anywhere", null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -1105,7 +1105,7 @@ public class C
         var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractMethodSafeAsync("ExtractMethodMiss.cs", "Extracted", "no such text anywhere"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -1118,7 +1118,7 @@ public class C
             var augmentEngine = Support.Basic.TestEngines.MsToolAugmentEngine(_workspaceManager);
 
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await augmentEngine.ExtractConstantSafeAsync(path, "no such text anywhere", "MyConst"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
         finally
         {
@@ -1133,7 +1133,7 @@ public class C
         SetSource(OverloadedRunSource, "MemberSourceSnippetMiss.cs");
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetMemberSourceAsync("MemberSourceSnippetMiss.cs", "Run", contextSnippet: "public void Run(double d)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -1154,7 +1154,7 @@ public class C
         SetSource("namespace A { public class Dup { } }\nnamespace B { public enum Dup { X } }\n", "DupContainersMembers.cs");
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _symbolNavigationEngine.GetContainerMembersAsync("DupContainersMembers.cs", "Dup", contextSnippet: "no such text anywhere"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -2040,7 +2040,7 @@ public class Bar
             await _declarationModifierEngine.RemoveAttributeAsync("Bar.cs", "Run", "Obsolete");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // Observed flaky 2026-08-25: failed under a full-suite/parallel run, passed in isolation and
@@ -2090,7 +2090,7 @@ public class Outer2
         });
 
         Assert.That(ex.Snippet, Is.Not.Null);
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Nested", 2)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 8 }));
         Assert.That(ex.Candidates!.All(c => c.Counted), Is.True);
@@ -2578,7 +2578,7 @@ public class Calc
             await _signatureEditEngine.ChangeAccessibilityAsync("Calc.cs", "Add", AccessibilityLevel.@private, contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3074,7 +3074,7 @@ public class C
         {
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }");
         });
-        Assert.That(noSnippetEx.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(noSnippetEx.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(noSnippetEx.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
         Assert.That(noSnippetEx.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5 }));
 
@@ -3085,7 +3085,7 @@ public class C
             await _memberEditEngine.ReplaceMemberAsync("C.cs", "Foo", "public void Foo(bool x) { }",
                 contextSnippet: "this text does not appear anywhere in the file");
         });
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
         // Every real candidate is listed on the rows, not just the nearest one.
         Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 2)));
@@ -3107,7 +3107,7 @@ public class C
         {
             await _memberEditEngine.RemoveMemberAsync("C.cs", "Foo");
         });
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
 
         var result = await _memberEditEngine.RemoveMemberAsync("C.cs", "Foo", contextSnippet: "public void Foo(string x) { }");
         Assert.That(result.UpdatedText, Does.Not.Contain("Foo(string x)"));
@@ -3128,7 +3128,7 @@ public class C
         {
             await _signatureEditEngine.ChangeAccessibilityAsync("C.cs", "Foo", AccessibilityLevel.@private);
         });
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -3166,7 +3166,7 @@ public class C
                 contextSnippet: "this text does not appear anywhere in the file");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Foo", 3)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 4, 5, 6 }));
         Assert.That(ex.Candidates!.All(c => c.Counted), Is.True);
@@ -3423,7 +3423,7 @@ public class Service
             await _signatureEditEngine.AddConstructorParameterAsync("Service.cs", "Service", "limit", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3442,7 +3442,7 @@ public class Service
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string>(), defaultValue: "0", nullDefault: true);
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Message, Does.Contain("mutually exclusive"));
     }
 
@@ -3461,7 +3461,7 @@ public class Service
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs:5"] = "(((" });
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Message, Does.Contain("not a valid C# argument expression"));
     }
 
@@ -3480,7 +3480,7 @@ public class Service
             await _signatureEditEngine.AddConstructorParameterWithCallSitesAsync("Service.cs", "Service", "limit", "int", new Dictionary<string, string> { ["Service.cs"] = "this" });
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(ex.Message, Does.Contain("unusable"));
     }
 
@@ -3504,7 +3504,7 @@ public class Service
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3533,7 +3533,7 @@ public class Service
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Message, Does.EndWith(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("count", 2)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 6, 11 }));
         var snippets = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.ContextSnippet).ToList();
@@ -3624,7 +3624,7 @@ public class Service
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "count", contextSnippet: "public int Total => _count;");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Constructors declaring 'count' start at line"));
         Assert.That(ex.Message, Does.Contain("ReadFile"));
     }
@@ -3649,7 +3649,7 @@ public class Service
             await _signatureEditEngine.RemoveConstructorParameterAsync("Service.cs", "Service", "missing");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("'missing'"));
     }
 
@@ -3673,7 +3673,7 @@ public class Service
             await _signatureEditEngine.GetConstructorParametersAsync("Service.cs", "Service", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3693,7 +3693,7 @@ public enum Color
             await _declarationModifierEngine.ModifyEnumAsync("Color.cs", "Color", "Red, Green", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3712,7 +3712,7 @@ public class Calc
             await _signatureEditEngine.GetMethodParametersAsync("Calc.cs", "Add", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3731,7 +3731,7 @@ public class Calc
             await _signatureEditEngine.AddMethodParameterAsync("Calc.cs", "Add", "c", "int", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3750,7 +3750,7 @@ public class Calc
             await _signatureEditEngine.RemoveMethodParameterAsync("Calc.cs", "Add", "b", contextSnippet: "NoSuchSnippetAnywhere");
         });
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -3771,7 +3771,7 @@ public class Calc
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
             await _symbolNavigationEngine.FindCallersAsync("CallersOverloads.cs", "Do"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 2)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
         var names = ex.Candidates!.SelectMany(c => c.Selections!).Select(s => s.Name).ToList();
@@ -3841,7 +3841,7 @@ public class Calc
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
             await _symbolNavigationEngine.FindImplementationsForMemberAsync("ImplOverloads.cs", "Do"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         // The non-virtual implementers cannot have implementations, so only the interface declarations compete.
         Assert.That(ex.Message, Is.EqualTo(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Do", 2)));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
@@ -3928,7 +3928,7 @@ public class Calc
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
             await _symbolNavigationEngine.FindCallersAsync("GenericArity.cs", "Do"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -4025,6 +4025,6 @@ public class Calc
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () =>
             await semanticEngine.WrapInUsingAsync("WrapUsingRange.cs", startLine, endLine, "d"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

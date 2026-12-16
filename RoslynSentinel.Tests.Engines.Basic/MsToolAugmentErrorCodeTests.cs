@@ -47,7 +47,7 @@ public class MsToolAugmentErrorCodeTests
         var result = await _engine.ExtractConstantSafeAsync("Entity.cs", "\"hello\"", "1bad");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -58,7 +58,7 @@ public class MsToolAugmentErrorCodeTests
         var result = await _engine.ExtractMethodSafeAsync("Entity.cs", "Extracted", "Missing", extractEntireBody: true);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -69,7 +69,7 @@ public class MsToolAugmentErrorCodeTests
         var result = await _engine.ExtractMethodSafeAsync("Entity.cs", "Extracted", "Noop", extractEntireBody: true);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -80,6 +80,6 @@ public class MsToolAugmentErrorCodeTests
         var result = await _engine.ExtractMethodSafeAsync("Entity.cs", "Extracted", "Run", extractEntireBody: true);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 }

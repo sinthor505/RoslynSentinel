@@ -81,7 +81,7 @@ public class LoadSolutionWaitTests
 
         Assert.That(result.IsError, Is.True, "an out-of-range timeoutSeconds must be refused");
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("timeoutSeconds").And.Contain("1 and 3600"));
     }
 

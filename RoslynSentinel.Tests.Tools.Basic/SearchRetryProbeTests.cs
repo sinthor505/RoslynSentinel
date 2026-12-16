@@ -100,7 +100,7 @@ public class SearchRetryProbeTests
             contextLines: 3);
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(result.ErrorData!.Message, Does.Match(@"Search\([^)]*""SearchModeProbeImpl"""),
             "the example call must carry the caller's own query");
         Assert.That(result.ErrorData.Message, Does.Not.Contain("MyType"),
@@ -119,7 +119,7 @@ public class SearchRetryProbeTests
             query: "SearchModeProbeImpl",
             contextLines: 3);
 
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain(VerifiedRetriesMarker));
 
@@ -173,7 +173,7 @@ public class SearchRetryProbeTests
             contextLines: 3);
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(result.ErrorData!.Message, Does.Not.Contain(VerifiedRetriesMarker));
     }
 
@@ -271,7 +271,7 @@ public class SearchRetryProbeTests
             query: "SearchModeProbeImpl",
             contextLines: 3);
 
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         var message = result.ErrorData!.Message;
         var start = message.IndexOf(VerifiedRetriesMarker, StringComparison.Ordinal);
         Assert.That(start, Is.GreaterThanOrEqualTo(0), "the message must list verified retries");

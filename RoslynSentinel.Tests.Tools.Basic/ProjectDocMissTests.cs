@@ -80,7 +80,7 @@ public sealed class ProjectDocMissTests
         var result = Read(DocType.plan, "order-pricing-plam.md");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No file matching 'order-pricing-plam' (with or without extension) was found under docType='plan'"));
         var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", "plan"), ("name", "current/plans/order-pricing-plan.md"));
@@ -103,7 +103,7 @@ public sealed class ProjectDocMissTests
         var result = Read(DocType.plan, "zzz-unrelated.md");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No file under docs/ has a name similar to 'zzz-unrelated' (1 file(s) searched)."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -123,7 +123,7 @@ public sealed class ProjectDocMissTests
         var result = Read(DocType.plan, "plans/order-pricing-plam.md");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("'plans/order-pricing-plam.md' was not found under docType='plan', nor at that path relative to the docs root"));
         Assert.That(message, Does.Contain("no basename fallback was attempted"));
@@ -162,7 +162,7 @@ public sealed class ProjectDocMissTests
         var result = Read(DocType.state, null);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("'migration-state.yaml' (docType state) does not exist at docs/migration-state.yaml; the path is fixed and name is ignored for docType state."));
         var retry = ToolCallHint.Call("ProjectDoc", ("action", "read"), ("docType", "documentation"), ("name", "migration-state.yml"));

@@ -307,7 +307,7 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("Missing.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -315,6 +315,6 @@ public class SyntaxUpgradeNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UpgradeToPrimaryConstructorAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

@@ -167,12 +167,12 @@ public class ToolsBasicResultStatusTests
     [Test]
     public void TestCategoryProjectOutcome_Failed_IsFailedWithErrorCodeAndMessage()
     {
-        TestCategoryProjectOutcome outcome = MakeOutcome("failed", ToolErrorCode.Exception, "boom");
+        TestCategoryProjectOutcome outcome = MakeOutcome("failed", FailureCode.Exception, "boom");
         IOperationResult view = outcome;
 
         Assert.That(outcome.IsError, Is.True);
         Assert.That(view.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(outcome.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(outcome.Code, Is.EqualTo(FailureCode.Exception));
         Assert.That(outcome.Message, Is.EqualTo("boom"));
         Assert.That(outcome.Status, Is.EqualTo("failed"));
     }
@@ -215,7 +215,7 @@ public class ToolsBasicResultStatusTests
 
         Assert.That(view.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(summary.IsError, Is.True);
-        Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(summary.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]

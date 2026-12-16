@@ -23,7 +23,7 @@ namespace RoslynSentinel.Common.EditApplication;
 /// </param>
 /// <param name="Validation">
 /// The compile-gate report, populated only when <paramref name="Error"/> is a
-/// <see cref="ToolErrorCode.ValidationFailed"/> rejection. Lets a caller correlate the structured
+/// <see cref="FailureCode.ValidationFailed"/> rejection. Lets a caller correlate the structured
 /// diagnostics with its own inputs (e.g. MoveMember matching diagnostic lines against the call-site
 /// lines it rewrote from callSiteFixups) instead of re-parsing the error message text.
 /// </param>

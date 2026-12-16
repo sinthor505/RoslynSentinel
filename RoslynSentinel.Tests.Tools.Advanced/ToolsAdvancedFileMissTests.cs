@@ -30,7 +30,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(tool, workspace, workspace.PathOf("OrderPricingCalculater.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean"));
         Assert.That(message, Does.Contain("OrderPricingCalculator.cs"));
@@ -45,7 +45,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(tool, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No file in the solution has a similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -60,7 +60,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "InMemoryProjct");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'"));
         Assert.That(message, Does.Contain("projectName"));
@@ -72,7 +72,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await BatteryToolFactory.CreateGenerationTools(workspace.Manager).GenerateDefaultConfigJsonTool(reason: "test message", "Zzz.Missing");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'"));
         Assert.That(message, Does.Contain("Loaded projects:"));
@@ -88,7 +88,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(FileMissTool.GenerateHttpClient, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 
@@ -99,7 +99,7 @@ public sealed class ToolsAdvancedFileMissTests
         using var workspace = InMemoryWorkspace.Create(("OrderPricingCalculator.cs", Fixture));
         var result = await CallAsync(FileMissTool.IntroduceParameterObject, workspace, workspace.PathOf("ShippingLabelPrinter.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<FileNotFoundHint>().Select(h => h.Key), Does.Contain(FileNotFoundHintKey.NoSimilarName));
     }
 

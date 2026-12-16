@@ -13,7 +13,7 @@ public static class ErrorAssert
 {
     /// <summary>
     /// Asserts that <paramref name="error"/> is not null, that its ErrorCode equals <paramref name="expectedCode"/>
-    /// (use the <see cref="ToolErrorCode"/> constants), and, when <paramref name="distinguishingFragment"/> is given,
+    /// (use the <see cref="FailureCode"/> constants), and, when <paramref name="distinguishingFragment"/> is given,
     /// that its Message contains it (ordinal comparison). Omit the fragment in new tests: it is a message-text check
     /// (counted by MessageTextRatchetTests) and stays only for existing callers and for tests whose subject is the wording.
     /// </summary>

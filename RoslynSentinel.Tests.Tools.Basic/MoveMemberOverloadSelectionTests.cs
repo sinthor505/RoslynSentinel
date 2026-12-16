@@ -56,7 +56,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -69,7 +69,7 @@ public sealed class MoveMemberOverloadSelectionTests
         using var workspace = InMemoryWorkspace.Create(("Refactor.cs", SaveFixture()));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var refusal = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save"], "Target");
-        Assert.That(refusal.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(refusal.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var message = refusal.ErrorData?.Message ?? string.Empty;
         var example = QuotedExample(message);
         Assert.That(PrintedSignatures(message), Does.Contain(example));
@@ -173,7 +173,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save(long)"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(long)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -188,7 +188,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save(int)", "Save(long)"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(long)"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "The valid half must not move when the other half is unmatched.");
     }
@@ -218,7 +218,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save(System.Int32)"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -231,7 +231,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(nonNullWorkspace.Manager);
         var nonNull = await tools.MoveMemberTool(reason: "test message", nonNullWorkspace.PathOf("Refactor.cs"), "Source", ["Save(string)"], "Target");
         Assert.That(nonNull.IsError, Is.True);
-        Assert.That(nonNull.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(nonNull.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(nonNullWorkspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
 
         using var nullableWorkspace = InMemoryWorkspace.Create(("Refactor.cs", original));
@@ -250,7 +250,7 @@ public sealed class MoveMemberOverloadSelectionTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Save", "Save(int)"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 }

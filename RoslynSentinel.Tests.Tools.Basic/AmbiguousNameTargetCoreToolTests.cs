@@ -23,7 +23,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Get"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Target"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -38,7 +38,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Run"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -54,7 +54,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Calc", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Calc"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -96,7 +96,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(rows, Has.Count.EqualTo(2), "One row per overload.");
         Assert.That(rows.SelectMany(r => r.Selections!).Select(s => s.ContextSnippet), Has.Some.StartsWith("public int Run(int a, int b)"), "The row for this overload must offer its declaration line.");
@@ -113,7 +113,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0)], contextSnippet: "public int Run(double d, double e)");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
@@ -173,7 +173,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Worker");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -186,7 +186,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0), new ChangeSignatureParameterInput(Name: "t", Type: "int", DefaultValue: "0")]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.StructuredDetail, Is.Not.Null);
         Assert.That(result.ErrorData!.StructuredDetail!, Has.Count.EqualTo(2), "Both declared Run overloads must be listed as candidates.");
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -231,7 +231,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Box(int)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText("Refactor.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 
@@ -260,7 +260,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)], containerName: "Second");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("ChangeSignature(").And.Contain("containerName: \"Second\"").And.Contain("methodName: \"Run(string)\""), "The retry must keep the container and name the Second overload.");
         Assert.That(message, Does.Not.Contain("methodName: \"Run(int)\""), "The retry must not offer the First overload.");
@@ -277,7 +277,7 @@ public sealed class AmbiguousNameTargetCoreToolTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Run(double)", [new ChangeSignatureParameterInput(OriginalIndex: 0)]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("ChangeSignature("), "The retry must still be a ChangeSignature call.");
         Assert.That(message, Does.Not.Contain("methodName: \"Run(int)\""), "A signature shared by two declarations must not be offered.");

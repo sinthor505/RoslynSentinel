@@ -86,7 +86,7 @@ internal static class MoveFileCopyAndObsolete
 
         if (apply.Error is { } error)
         {
-            var refusal = error.ErrorCode == ToolErrorCode.ValidationFailed
+            var refusal = error.ErrorCode == FailureCode.ValidationFailed
                 ? error with
                 {
                     Message = $"MoveFile: copying '{sourceDisplay}' to '{destinationDisplay}' (copyAndObsolete) would break the build; nothing was written. {error.Message}"

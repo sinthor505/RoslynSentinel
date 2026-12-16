@@ -329,7 +329,7 @@ public sealed class MoveFileProjectEdgeTests
         var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
         Assert.That(result.IsError, Is.True, "The duplicate type breaks the build.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0101"), "The refusal names the duplicate definition.");
         Assert.That(DetailText(result), Does.Not.Contain("CS0246"), "OrderLine resolved, so the compile ran with the edge added.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
@@ -358,7 +358,7 @@ public sealed class MoveFileProjectEdgeTests
         var result = await MoveAsync(tools, source, destination, addProjectReferences: true);
 
         Assert.That(result.IsError, Is.True, "The new reference makes Dup ambiguous in Tests.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(DetailText(result), Does.Contain("CS0433"), "The refusal names the ambiguity the edge causes.");
         Assert.That(workspace.Manager.WorkspaceVersion, Is.Zero, "Nothing is applied when the gate fails.");
         Assert.That(workspace.HasDocument(workspace.PathOf(TestsFolder, TestsFolder + ".csproj")), Is.False, "The Tests project file is unchanged.");
@@ -435,7 +435,7 @@ public sealed class MoveFileProjectEdgeTests
         Assert.That(seamCalls, Is.EqualTo(2), "The gate tries exactly twice.");
         Assert.That(foreignResults.Select(foreign => foreign.IsError), Is.All.False, "Both foreign writes landed.");
         Assert.That(result.IsError, Is.True, "A second miss is refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal comes from the apply that saw a moved workspace.");
         Assert.That(result.ErrorData.OtherData!.Any(finding => finding.Source == "MoveFile" && finding.Severity == FindingSeverity.Warning), Is.True, "The refusal carries a MoveFile warning for the window miss.");
         // TODO: SIGNAL-GAP: WholeFileWriteService.LiftMoveFacts drops MoveFact.Kind; WorkspaceChangedDuringGate is told apart from other MoveFile warnings only by message text.
         Assert.That(FindingTexts(result), Has.Some.Contain(WorkspaceChangedFragment), "The WorkspaceChangedDuringGate fact is a finding on the refusal.");

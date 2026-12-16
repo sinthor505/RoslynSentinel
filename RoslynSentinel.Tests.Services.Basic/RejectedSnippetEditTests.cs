@@ -179,7 +179,7 @@ public class RejectedSnippetEditTests
         Assert.That(second.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(second.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), second.ErrorData.Message);
+            Assert.That(second.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), second.ErrorData.Message);
             Assert.That(second.ErrorData.Message, Does.Contain(RejectedOriginNote));
             Assert.That(second.ErrorData.Message, Does.Contain("read it again before editing"));
         }
@@ -261,7 +261,7 @@ public class RejectedSnippetEditTests
         var typo = await ReplaceAsync(impl, workspace, "public decimal CalcDicc(decimal a) => a;", "public decimal CalcDisc(decimal a) => a * 2;");
 
         Assert.That(typo.IsError, Is.True);
-        Assert.That(typo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), typo.ErrorData.Message);
+        Assert.That(typo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), typo.ErrorData.Message);
         Assert.That(typo.ErrorData.Message, Does.Not.Contain(RejectedOriginNote));
     }
 

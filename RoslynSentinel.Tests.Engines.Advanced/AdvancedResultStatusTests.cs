@@ -57,20 +57,20 @@ public class AdvancedResultStatusTests
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(bad.IsError, Is.True);
         Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(bad.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.Exception)));
+        Assert.That(bad.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.Exception)));
 
         // A coded instance reports the status its ErrorCode maps to.
-        var codedConcrete = new TestScaffoldResult("c", "tc", "ns", "code", "boom") { ErrorCode = ToolErrorCode.NotFound };
+        var codedConcrete = new TestScaffoldResult("c", "tc", "ns", "code", "boom") { ErrorCode = FailureCode.NotFound };
         IOperationResult coded = codedConcrete;
         Assert.That(coded.IsError, Is.True);
-        Assert.That(coded.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.NotFound)));
+        Assert.That(coded.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.NotFound)));
 
         // SourceCode is the generated test source and is on the wire; Code is the error code and is not.
         var concrete = (TestScaffoldResult)bad;
         Assert.That(concrete.SourceCode, Is.EqualTo("code"));
         Assert.That(((TestScaffoldResult)ok).Code, Is.Null);
-        Assert.That(concrete.Code, Is.EqualTo(ToolErrorCode.Exception));
-        Assert.That(codedConcrete.Code, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(concrete.Code, Is.EqualTo(FailureCode.Exception));
+        Assert.That(codedConcrete.Code, Is.EqualTo(FailureCode.NotFound));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(concrete));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -95,14 +95,14 @@ public class AdvancedResultStatusTests
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(bad.IsError, Is.True);
         Assert.That(bad.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(bad.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.Exception)));
+        Assert.That(bad.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.Exception)));
 
         // A coded instance reports the status its ErrorCode maps to, and Code carries the code.
-        var codedConcrete = new FluentBuilderResult("b", "c", "u", "boom") { ErrorCode = ToolErrorCode.NotFound };
+        var codedConcrete = new FluentBuilderResult("b", "c", "u", "boom") { ErrorCode = FailureCode.NotFound };
         IOperationResult coded = codedConcrete;
         Assert.That(coded.IsError, Is.True);
-        Assert.That(coded.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.NotFound)));
-        Assert.That(codedConcrete.Code, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(coded.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.NotFound)));
+        Assert.That(codedConcrete.Code, Is.EqualTo(FailureCode.NotFound));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((FluentBuilderResult)bad));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -209,7 +209,7 @@ public class AdvancedResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.Exception));
         Assert.That(result.Message, Is.EqualTo("1 of 1 failed"));
     }
 
@@ -249,7 +249,7 @@ public class AdvancedResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]
@@ -259,7 +259,7 @@ public class AdvancedResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]
@@ -311,7 +311,7 @@ public class AdvancedResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
         Assert.That(result.Message, Is.EqualTo("1 of 1 failed"));
     }
 

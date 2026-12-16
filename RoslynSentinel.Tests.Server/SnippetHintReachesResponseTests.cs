@@ -82,7 +82,7 @@ public class SnippetHintReachesResponseTests
         var rendered = await RenderedReturnedAsync(result);
 
         Assert.That(rendered.IsError, Is.True);
-        Assert.That(rendered.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(rendered.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var hints = rendered.Hints;
         Assert.That(hints, Is.Not.Null);
         Assert.That(hints!, Has.Count.EqualTo(2));

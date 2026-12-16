@@ -268,7 +268,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.NotFound, "does not exist on disk", source);
+        AssertRefused(result, FailureCode.NotFound, "does not exist on disk", source);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -301,7 +301,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.TargetIneligible, "NUL byte", "binary");
+        AssertRefused(result, FailureCode.TargetIneligible, "NUL byte", "binary");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -314,7 +314,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "already exists as a file", destination);
+        AssertRefused(result, FailureCode.InvalidArgument, "already exists as a file", destination);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -327,7 +327,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "already exists as a directory");
+        AssertRefused(result, FailureCode.InvalidArgument, "already exists as a directory");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -339,7 +339,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, source, MoveFileNamespaceHandling.keep);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "resolve to the same path");
+        AssertRefused(result, FailureCode.InvalidArgument, "resolve to the same path");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -353,7 +353,7 @@ public sealed class MoveFileTests
 
         var result = await MoveAsync(BuildTools(seeded.Manager), source, destination, handling);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "not a .cs file", "only 'keep'", handling.ToString());
+        AssertRefused(result, FailureCode.InvalidArgument, "not a .cs file", "only 'keep'", handling.ToString());
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 }

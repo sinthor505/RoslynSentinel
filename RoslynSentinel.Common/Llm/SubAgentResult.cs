@@ -52,7 +52,7 @@ public sealed record SubAgentResult : IOperationResult, IOtherDataResult
 
     /// <summary><see cref="Code"/>: NotConverged when not converged; null otherwise. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.NotConverged : null;
+    public string? Code => IsError ? FailureCode.NotConverged : null;
 
     /// <summary><see cref="Message"/>: names the stop reason when not converged; null otherwise. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

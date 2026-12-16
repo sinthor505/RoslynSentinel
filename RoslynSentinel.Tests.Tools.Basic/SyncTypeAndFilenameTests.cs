@@ -56,7 +56,7 @@ public sealed class SyncTypeAndFilenameTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Mismatched.cs"));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
         Assert.That(candidates.Select(c => c.Line), Is.EquivalentTo(new[] { 3, 8 }));
@@ -111,7 +111,7 @@ public sealed class SyncTypeAndFilenameTests
             var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
             var result = await tools.SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf("Wrong.cs"));
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData!.Message, Does.Contain("refusing to overwrite"));
             Assert.That(result.ErrorData!.Message, Does.Contain("targetTypeName"));
             Assert.That(File.ReadAllText(rightPath), Is.EqualTo("existing content"), "The existing file must not be overwritten.");

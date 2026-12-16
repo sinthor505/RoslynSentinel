@@ -124,7 +124,7 @@ public class CompileGateRejectionSizeTests
     {
         var report = new DiagnosticReport(true, diagnostics);
         var text = await CompilerErrorLookupHelper.DescribeAsync(report, _symbolNavigationEngine, solutionRoot: solutionRoot);
-        return new ResultError(ToolErrorCode.ValidationFailed, Prefix + text, StructuredDetail: EditImpactGate.BuildDetail(null, diagnostics, solutionRoot: solutionRoot));
+        return new ResultError(FailureCode.ValidationFailed, Prefix + text, StructuredDetail: EditImpactGate.BuildDetail(null, diagnostics, solutionRoot: solutionRoot));
     }
 
     // The marshaller's own serialization of a typed result: the SDK's default options with the relaxed encoder (SentinelToolFactory.CreateWireOptions).

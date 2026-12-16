@@ -30,7 +30,7 @@ public sealed class MoveMemberExistingFileTests
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 
@@ -48,7 +48,7 @@ public sealed class MoveMemberExistingFileTests
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 }

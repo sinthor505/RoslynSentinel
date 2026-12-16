@@ -41,7 +41,7 @@ public static class SubAgentRunNaming
         }
         catch (InvalidOperationException ex)
         {
-            throw new SubAgentLaunchException(ToolErrorCode.InvalidArgument, ex.Message, inner: ex);
+            throw new SubAgentLaunchException(FailureCode.InvalidArgument, ex.Message, inner: ex);
         }
     }
 
@@ -79,7 +79,7 @@ public sealed class SubAgentLaunchException : Exception
         Detail = detail;
     }
 
-    /// <summary>A <see cref="ToolErrorCode"/> value.</summary>
+    /// <summary>A <see cref="FailureCode"/> value.</summary>
     public string ErrorCode { get; }
 
     /// <summary>Extra context for the caller, already trimmed; null when there is none.</summary>

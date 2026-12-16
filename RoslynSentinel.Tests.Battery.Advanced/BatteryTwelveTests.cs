@@ -61,7 +61,7 @@ public class CodeStyleEngineTests
         _workspaceManager.SetTestSolution(solution);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertPropertyToMethodsAsync("DoesNotExist.cs", "Name"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -74,7 +74,7 @@ public class CodeStyleEngineTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _engine.ConvertPropertyToMethodsAsync("IService.cs", "Name"));
 
         // The engine throws ToolTargetIneligibleException when the property is not in a class (e.g. interface)
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "Property in interface should throw TargetIneligible");
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Property in interface should throw TargetIneligible");
         Assert.That(ex.Message, Does.Contain("must be in a class"));
     }
 }
@@ -123,7 +123,7 @@ public class ModernizationEngineTests
         _workspaceManager.SetTestSolution(solution);
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ClassToRecordAsync("DoesNotExist.cs", "Point"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class ModernizationEngineTests
         // An unknown class is a typed NotFound failure, not a returned result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.ClassToRecordAsync("Dto.cs", "NoSuchClass"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Class 'NoSuchClass' not found."));
     }
 }

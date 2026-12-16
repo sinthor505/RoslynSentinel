@@ -84,7 +84,7 @@ public class SnippetMissFactsAndOptionsTests
         var result = await ReplaceAsync(h, "   ");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("empty or whitespace only"));
         Assert.That(message, Does.Contain("nothing was searched"));
@@ -102,7 +102,7 @@ public class SnippetMissFactsAndOptionsTests
         var result = await ReplaceAsync(h, NearMissBlock);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Closest windows in the file, best first (the file's own text, as written in the file):"));
         Assert.That(message, Does.Contain(FileLineOne).And.Contain(FileLineTwo));
@@ -119,7 +119,7 @@ public class SnippetMissFactsAndOptionsTests
         var result = await ReplaceAsync(h, UnrelatedBlock);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No candidates: no window of the file reaches a similarity of 0.50"));
         Assert.That(message, Does.Contain("The text does not appear in the file that was searched."));
@@ -137,7 +137,7 @@ public class SnippetMissFactsAndOptionsTests
         var result = await ReplaceAsync(h, DuplicatedBlock, matchLine: 2);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("but not at the matchLine you supplied"));
         Assert.That(message, Does.Contain("Candidates in file order (the file's own text, with the matchLine/withinMember values that select each):"));

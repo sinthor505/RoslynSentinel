@@ -11,7 +11,7 @@ public record VariableLifetimeReport : IOperationResult
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
 
     // Cause of Error when it is not an internal fault; null means Exception.
     [System.Text.Json.Serialization.JsonIgnore]

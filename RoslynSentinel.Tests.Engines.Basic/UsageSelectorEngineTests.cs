@@ -230,7 +230,7 @@ public class UsageSelectorEngineTests
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run", signatureEntry: Entry("Run(double)")));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
         await AssertRowsSelectOnRetryAsync(h, filePath, "Run", ex.Candidates!);

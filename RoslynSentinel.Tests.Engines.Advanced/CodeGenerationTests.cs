@@ -884,7 +884,7 @@ public class SomeClass { }", "SomeClass.cs");
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.GenerateConstructorAsync("Missing.cs", "Widget"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -892,7 +892,7 @@ public class SomeClass { }", "SomeClass.cs");
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.ImplementInterfaceAsync("Missing.cs", "Widget", "IWidget"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -900,7 +900,7 @@ public class SomeClass { }", "SomeClass.cs");
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.InterpolateStringAsync("Missing.cs", "string.Format(\"x\", 1)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

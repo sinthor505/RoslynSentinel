@@ -30,7 +30,7 @@ public sealed class ExtractInterfaceNotFoundTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "OrderPricingCalculater", ExtractAsType.@interface, newTypeName: "IOrderPricingCalculator");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("'OrderPricingCalculator'"));
         Assert.That(result.ErrorData?.Message, Does.Contain("className"));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
@@ -45,7 +45,7 @@ public sealed class ExtractInterfaceNotFoundTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "ShippingLabelPrinter", ExtractAsType.@interface, newTypeName: "IShippingLabelPrinter");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Source.cs"));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("has a similar name"));

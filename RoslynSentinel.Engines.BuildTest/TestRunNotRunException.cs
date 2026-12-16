@@ -5,11 +5,11 @@ namespace RoslynSentinel.Engines.BuildTest;
 
 /// <summary>
 /// The test run did not start: no project file or worktree mapping failed (a busy build gate is <see cref="BuildGateBusyException"/>). A run that ran and had failing tests is a
-/// TestRunResult, not this exception. Maps to <see cref="ToolErrorCode.TestRunNotRun"/>.
+/// TestRunResult, not this exception. Maps to <see cref="FailureCode.TestRunNotRun"/>.
 /// </summary>
 public sealed class TestRunNotRunException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.TestRunNotRun;
+    public override string ErrorCode => FailureCode.TestRunNotRun;
 
     private readonly IReadOnlyList<object>? _structuredDetail;
 

@@ -88,7 +88,7 @@ public class CreateFileDeleteFileTests
         var result = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.CreateFile, existingFile, "replacement content");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }
@@ -125,7 +125,7 @@ public class CreateFileDeleteFileTests
 
         var again = await wholeFileWriteTools.WriteFileTool(reason: "test message", WriteFileOperation.Create, newFile, "public class Other { }");
         Assert.That(!again.IsError, Is.False);
-        Assert.That(again.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(again.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(File.ReadAllText(newFile), Is.EqualTo("public class ViaCreateAlias { }"));
     }
 
@@ -248,7 +248,7 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, typeKind: NewTypeKind.@class, typeName: "Foo", content: "public class Foo { }\n");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("pass either 'content'"));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
@@ -299,7 +299,7 @@ public class CreateFileDeleteFileTests
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData!.Message, Does.Contain("this content would introduce new compiler errors"));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "a compile-gate rejection is recoverable, not an internal Exception");
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -346,7 +346,7 @@ public class CreateFileDeleteFileTests
         var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", missingFile);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("does not exist"));
         Assert.That(result.ErrorData!.Message, Does.Contain("Search"));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
@@ -422,7 +422,7 @@ public class CreateFileDeleteFileTests
             var result = await wholeFileWriteTools.DeleteFileTool(reason: "test message", targetFile);
 
             Assert.That(result.IsError, Is.True, "Deleting a file the agent read and that then changed must be refused.");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
             Assert.That(File.Exists(targetFile), Is.True);
             Assert.That(workspaceManager.IsSessionHalted(), Is.False, "A stale read is non-latching.");
         }
@@ -780,7 +780,7 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.CreateFileTool(reason: "test message", newFile, namespaceName: "MyApp.Bad", typeKind: typeKind, typeName: typeName);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(newFile), Is.Null);
     }
@@ -797,7 +797,7 @@ public class CreateFileDeleteFileTests
         var result = await workspaceTools.CreateFileTool(reason: "test message", existingFile, namespaceName: "MyApp.Whatever", typeKind: NewTypeKind.@class, typeName: "Whatever");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(solution.Manager.WorkspaceVersion, Is.Zero);
         Assert.That(await solution.Manager.ReadCommittedTextAsync(existingFile), Is.EqualTo(originalContent));
     }

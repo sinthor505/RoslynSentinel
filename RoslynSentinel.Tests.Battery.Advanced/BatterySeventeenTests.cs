@@ -40,7 +40,7 @@ public class LogicOptimizationEngineTests
     public async Task ConvertToNullCoalescing_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertToNullCoalescingAsync("NoSuchFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -71,14 +71,14 @@ public class Guard
     public async Task AddGuardClauses_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddGuardClausesAsync("NoSuchFile.cs", "DoWork"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task SimplifyBooleanExpressions_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SimplifyBooleanExpressionsAsync("NoSuchFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }
 

@@ -53,7 +53,7 @@ public record SymbolHoverInfo(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -448,7 +448,7 @@ public class SymbolNavigationEngine
             if (root != null)
             {
                 // The snippet matched, but at a node that is not a symbol: word it like the other wrong-node-kind sites.
-                return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"), ToolErrorCode.NotFound);
+                return ErrorHoverInfo(SnippetNodeKindError.Describe(text, root, snippetMatch, "symbol", "includes the identifier directly (e.g. the method name or property name)"), FailureCode.NotFound);
             }
 
             return ErrorHoverInfo($"No symbol found at snippet '{contextSnippet}'. " +
@@ -1863,7 +1863,7 @@ public class SymbolNavigationEngine
         var text = await document.GetTextAsync(cancellationToken);
         if (lineNumber < 1 || lineNumber > text.Lines.Count)
         {
-            return new VariableLifetimeReport { Error = $"Line {lineNumber} is out of range.", ErrorCode = ToolErrorCode.InvalidArgument };
+            return new VariableLifetimeReport { Error = $"Line {lineNumber} is out of range.", ErrorCode = FailureCode.InvalidArgument };
         }
 
         var chosen = SelectVariableDeclaration(root, semanticModel, text, variableName, lineNumber, contextSnippet, filePath.ToString(), cancellationToken);

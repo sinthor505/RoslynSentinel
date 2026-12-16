@@ -692,7 +692,7 @@ public class ToolResultMarshallerOnModeTests
         string errorEnvelope = FullText(new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.NotFound, "snippet not found", "detail", ["one", "two"]),
+            ErrorData = new ResultError(FailureCode.NotFound, "snippet not found", "detail", ["one", "two"]),
         });
         var stored = await LargeResultHelper.StoreEnvelopeAsync(errorEnvelope, _root, CancellationToken.None);
         Assert.That(stored.offloaded, Is.True);
@@ -768,7 +768,7 @@ public class ToolResultMarshallerOnModeTests
     // An error-only result (IsError, no SuccessData) whose wire text is exactly targetChars long.
     private static SentinelCallToolResult<object> ErrorOfWireLength(int targetChars)
     {
-        SentinelCallToolResult<object> Make(string pad) => new() { IsError = true, ErrorData = new ResultError(ToolErrorCode.Exception, pad) };
+        SentinelCallToolResult<object> Make(string pad) => new() { IsError = true, ErrorData = new ResultError(FailureCode.Exception, pad) };
         return Make(new string('x', targetChars - FullText(Make(string.Empty)).Length));
     }
 
@@ -794,7 +794,7 @@ public class ToolResultMarshallerOnModeTests
         {
             IsError = true,
             ErrorData = new ResultError(
-                ToolErrorCode.Exception,
+                FailureCode.Exception,
                 "short error",
                 StructuredDetail: Enumerable.Range(1, count).Select(_ => (object)new { path = "RoslynSentinel.Common/Detail.cs", note = new string('n', 200) }).ToList()),
         });

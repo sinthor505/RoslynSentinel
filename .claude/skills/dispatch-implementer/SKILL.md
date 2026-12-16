@@ -103,7 +103,7 @@ Implementers never run tests; dispatchers run them in the background so no slice
 - **Code and its tests in one dispatch** when the test file fits in the tier's `Files:` limit: list the
   test file and name the tests to add/invert in `Symbols:`. A separate `test-writer` dispatch only when
   the tests would exceed the limit or need new fixture design.
-- **Name the signal, not the wording.** For each failure test, give the expected `ToolErrorCode` or typed
+- **Name the signal, not the wording.** For each failure test, give the expected `FailureCode` or typed
   field in the brief, never a message fragment. Rule: "What to assert" in
   `docs/current/references/reference_nunit5_test_conventions.md`. If you cannot name one, the slice needs a signal first.
 - **Pipeline a separate test dispatch.** Once slice N is committed, pair its `test-writer` with the next
@@ -182,9 +182,9 @@ Put two more lines in the brief:
 | `ESCALATE:` | design decision or tool defect | `implementer-senior` (tool defect: blocker workflow) |
 | `SIGNAL-GAP:` (line in a report, also from `test-writer`) | a failure has no code or typed field a test can assert | see below; not a failure of the dispatch |
 
-**`SIGNAL-GAP:` handling.** Check the claim against `ToolErrorCode` and the result type first. If an existing
+**`SIGNAL-GAP:` handling.** Check the claim against `FailureCode` and the result type first. If an existing
 code fits or the missing field is a small additive change, dispatch it in the same batch, then the test that
-asserts it. A new `ToolErrorCode`, a wire-shape change or anything that needs design: append one
+asserts it. A new `FailureCode`, a wire-shape change or anything that needs design: append one
 `docs/current/INBOX.md` line starting `SIGNAL-GAP` with the production `file:line` and the suggested signal,
 and continue. Never answer a gap by telling the agent to pin the message text.
 

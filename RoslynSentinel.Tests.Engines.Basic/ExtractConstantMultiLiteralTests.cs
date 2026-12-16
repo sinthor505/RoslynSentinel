@@ -71,7 +71,7 @@ public class ExtractConstantMultiLiteralTests
                 async () => await _engine.ExtractConstantSafeAsync(
                     tempFile, "System.Console.WriteLine(\"a\" + \"b\");", "Greeting"));
 
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Candidates, Has.Count.EqualTo(2));
             Assert.That(await File.ReadAllTextAsync(tempFile), Is.EqualTo(source));
         }

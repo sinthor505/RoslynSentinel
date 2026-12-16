@@ -125,7 +125,7 @@ public class MemberReplaceTypeTests
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => _engine.ReplaceMemberWithAdditionsAsync("Test.cs", "Box", newSource));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [TestCase("public record Box { }", "public class Box { }")]
@@ -139,6 +139,6 @@ public class MemberReplaceTypeTests
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _engine.ReplaceMemberAsync("Test.cs", "Box", newSource));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 }

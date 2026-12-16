@@ -45,7 +45,7 @@ public static class RunnerServerLaunch
 
     /// <summary>
     /// Waits for the child's --solution load: <paramref name="call"/> lists the solution's projects and is
-    /// repeated while it reports <see cref="ToolErrorCode.SolutionLoadTimeout"/> and <paramref name="limit"/>
+    /// repeated while it reports <see cref="FailureCode.SolutionLoadTimeout"/> and <paramref name="limit"/>
     /// has not passed. True only for a non-empty project list; a load that failed answers with an empty one.
     /// </summary>
     public static async Task<bool> WaitForProjectsAsync(
@@ -65,7 +65,7 @@ public static class RunnerServerLaunch
                 return true;
             }
 
-            if (errorCode != ToolErrorCode.SolutionLoadTimeout || elapsed.Elapsed >= limit)
+            if (errorCode != FailureCode.SolutionLoadTimeout || elapsed.Elapsed >= limit)
             {
                 return false;
             }

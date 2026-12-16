@@ -214,7 +214,7 @@ public class WorkspaceReadNavigationTools
     }
 
     private Task<SentinelCallToolResult<object>> RefuseSearch(string message) =>
-        ToolCall.RunAsync<object>("Search", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, message)));
+        ToolCall.RunAsync<object>("Search", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(new ResultError(FailureCode.InvalidArgument, message)));
 
     private async Task<SentinelCallToolResult<object>> DispatchSearch(
     ToolCallReason reason, SearchMode mode, string? query, string? fileGlob, int maxResults,

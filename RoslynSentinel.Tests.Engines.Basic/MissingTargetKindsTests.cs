@@ -71,7 +71,7 @@ public class MissingTargetKindsTests
         var offenders = new List<string>();
         foreach (var kind in MissingTargetKinds.FileKinds)
         {
-            var actual = ErrorPolicyClassifier.MapKind(ToolErrorCode.NotFound, kind);
+            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
             if (actual != ErrorPolicyTargetKind.File)
             {
                 offenders.Add($"FileKinds '{kind}' mapped to {(actual?.ToString() ?? "null")}, expected File");
@@ -80,7 +80,7 @@ public class MissingTargetKindsTests
 
         foreach (var kind in MissingTargetKinds.SymbolKinds)
         {
-            var actual = ErrorPolicyClassifier.MapKind(ToolErrorCode.NotFound, kind);
+            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
             if (actual != ErrorPolicyTargetKind.Symbol)
             {
                 offenders.Add($"SymbolKinds '{kind}' mapped to {(actual?.ToString() ?? "null")}, expected Symbol");
@@ -89,7 +89,7 @@ public class MissingTargetKindsTests
 
         foreach (var kind in MissingTargetKinds.UnmappedKinds)
         {
-            var actual = ErrorPolicyClassifier.MapKind(ToolErrorCode.NotFound, kind);
+            var actual = ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind);
             if (actual is not null)
             {
                 offenders.Add($"UnmappedKinds '{kind}' mapped to {actual}, expected null");

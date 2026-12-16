@@ -52,7 +52,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         var before = workspace.ReadText(FileName);
         var result = await call(BatteryToolFactory.CreateIntelligenceTools(workspace.Manager), workspace);
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return result.ErrorData?.Message ?? string.Empty;
     }
@@ -77,7 +77,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         var tools = BatteryToolFactory.CreateIntelligenceTools(workspace.Manager);
         var result = await tools.GetCallGraphTool(reason: "test message", workspace.PathOf(FileName), AlienName, direction);
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
         var message = result.ErrorData?.Message ?? string.Empty;
@@ -121,7 +121,7 @@ public sealed class SymbolNavigationMissAdvancedTests
         var refused = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6);
         var traced = await tools.TraceVariableLifetimeTool(reason: "test message", workspace.PathOf(FileName), "x", 6, "Where(x => x > 0)");
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(traced.IsError, Is.False, traced.ErrorData?.Message);
     }
 }

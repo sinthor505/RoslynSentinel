@@ -53,7 +53,7 @@ public sealed class ExtractionRefusedException : ToolException
 
     public ExtractionRefusalReason Reason { get; }
 
-    public override string ErrorCode => ToolErrorCode.TargetIneligible;
+    public override string ErrorCode => FailureCode.TargetIneligible;
 
     public override IReadOnlyList<object>? StructuredDetail => new object[] { new ExtractionRefusalDetail(Reason, _detail) };
 

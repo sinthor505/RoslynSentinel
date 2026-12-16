@@ -80,7 +80,7 @@ public class SemanticReplaceEngineTests
         var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync("T:UnknownType");
 
         Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -94,7 +94,7 @@ public class SemanticReplaceEngineTests
         var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
 
         Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class SemanticReplaceEngineTests
         var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
 
         Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class SemanticReplaceEngineTests
         var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
 
         Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class SemanticReplaceEngineTests
         var (resolvedSymbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
 
         Assert.That(resolvedSymbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -288,7 +288,7 @@ public class SemanticReplaceEngineTests
         else
         {
             Assert.That(error, Is.Not.Null);
-            Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(error.Message, Does.Contain(expectedErrorContent));
         }
     }
@@ -518,7 +518,7 @@ public class SemanticReplaceEngineTests
 
         var (_, edits, error) = await engine.CollectSitesAsync(symbol, "IsError");
 
-        Assert.That(error?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(edits, Is.Empty);
     }
 
@@ -605,7 +605,7 @@ public class SemanticReplaceEngineTests
 
         Assert.That(edits, Is.Empty);
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain("Test0.cs:7 - "));
         Assert.That(error.Message, Does.Contain("Test0.cs:8 - assignment used as a value is not supported"));
         Assert.That(sites.Count(s => s.UnsupportedReason is not null), Is.EqualTo(2));
@@ -679,7 +679,7 @@ public class SemanticReplaceEngineTests
 
         Assert.That(sites, Is.Empty);
         Assert.That(edits, Is.Empty);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(error.Message, Does.Contain("collides"));
     }
 
@@ -781,7 +781,7 @@ public class SemanticReplaceEngineTests
         var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(changes, Is.Empty);
     }
 
@@ -799,7 +799,7 @@ public class SemanticReplaceEngineTests
         var (sites, changes, error) = await engine.PlanInvertBooleanAsync(symbol, "IsError");
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(changes, Is.Empty);
     }
 
@@ -861,7 +861,7 @@ public class SemanticReplaceEngineTests
         var outcome = await engine.InvertBooleanAndRenameAsync("T:Unknown", "IsError");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(outcome.Sites, Is.Empty);
         Assert.That(outcome.Changes, Is.Empty);
     }
@@ -880,7 +880,7 @@ public class SemanticReplaceEngineTests
         var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "NewValue");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(outcome.Sites, Is.Empty);
         Assert.That(outcome.Changes, Is.Empty);
     }
@@ -1043,7 +1043,7 @@ public class SemanticReplaceEngineTests
         var outcome = await engine.InvertBooleanAndRenameAsync(docCommentId!, "IsError");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:13 - "));
         Assert.That(outcome.Changes, Is.Empty);
     }
@@ -1091,7 +1091,7 @@ public class SemanticReplaceEngineTests
         var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!);
 
         Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain("alias retarget"));
         Assert.That(error.Message, Does.Contain("'IsError'"));
     }
@@ -1110,7 +1110,7 @@ public class SemanticReplaceEngineTests
         var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, newName);
 
         Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain(expectedFragment));
         Assert.That(error.Message, Does.Contain("alias retarget"));
     }
@@ -1138,7 +1138,7 @@ public class SemanticReplaceEngineTests
         var (symbol, error) = await engine.ResolveBoolMemberAsync(docCommentId!, "Other");
 
         Assert.That(symbol, Is.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain("'_isError'"));
         Assert.That(error.Message, Does.Contain("'IsError'"));
     }
@@ -1154,7 +1154,7 @@ public class SemanticReplaceEngineTests
 
         Assert.That(sites, Is.Empty);
         Assert.That(edits, Is.Empty);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(error.Message, Does.Contain("collides"));
     }
 
@@ -1196,7 +1196,7 @@ public class SemanticReplaceEngineTests
         Assert.That(sites, Is.Not.Empty);
         Assert.That(edits, Is.Empty);
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain("Cannot retarget"));
         Assert.That(error.Message, Does.Contain("_isError"));
         Assert.That(error.Message, Does.Contain("not accessible"));
@@ -1231,7 +1231,7 @@ public class SemanticReplaceEngineTests
         Assert.That(sites, Is.Not.Empty);
         Assert.That(edits, Is.Empty);
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(error.Message, Does.Contain("Cannot retarget"));
         Assert.That(error.Message, Does.Contain("_isError"));
         Assert.That(error.Message, Does.Contain("not accessible"));
@@ -1412,7 +1412,7 @@ public class SemanticReplaceEngineTests
         var outcome = await engine.InvertBooleanAndRenameAsync("P:Test.R.Success", "IsError");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(outcome.Error.Message, Does.Contain("2 unsupported site(s)"));
         Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:6 - deconstruction of 'R'"));
         Assert.That(outcome.Error.Message, Does.Contain("Test0.cs:7 - deconstruction of 'R'"));

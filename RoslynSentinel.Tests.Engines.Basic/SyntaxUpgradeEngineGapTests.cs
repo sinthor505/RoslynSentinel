@@ -44,7 +44,7 @@ public class Router {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Router.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotImplementedException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("Router.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotImplemented));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotImplemented));
     }
 
     [Test]
@@ -53,7 +53,7 @@ public class Router {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertSwitchExpressionToStatementAsync("NoFile.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class Router {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Entity.cs", source)]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("Entity.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -73,6 +73,6 @@ public class Router {
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.UseFieldBackedPropertiesAsync("NoFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

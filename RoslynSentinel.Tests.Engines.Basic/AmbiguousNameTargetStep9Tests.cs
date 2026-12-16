@@ -98,7 +98,7 @@ public class Calculator
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _semanticRefactoringEngine.InlineVariableAsync("Test.cs", "tmp"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 

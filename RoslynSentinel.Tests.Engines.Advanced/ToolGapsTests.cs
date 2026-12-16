@@ -117,7 +117,7 @@ public class ToolGapsTests
         // Deliberately no SetSource: GetSolutionAsync throws SolutionNotLoadedException.
         var ex = await Assert.ThrowsAsync<SolutionNotLoadedException>(async () =>
             await _threadSafetyEngine.MakeMethodThreadSafeAsync("C.cs", "DoWork"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 
     // ──────────────────────────────────────────────────────────────────────────

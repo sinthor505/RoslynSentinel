@@ -75,14 +75,14 @@ public static class ToolErrorDetail
 
         if (ex is OperationCanceledException)
         {
-            return (ToolErrorCode.Cancelled, $"{context} was cancelled before it finished. Data: {cause}");
+            return (FailureCode.Cancelled, $"{context} was cancelled before it finished. Data: {cause}");
         }
 
         if (ex is TimeoutException)
         {
-            return (ToolErrorCode.TimedOut, $"{context} timed out before it finished. Data: {cause}");
+            return (FailureCode.TimedOut, $"{context} timed out before it finished. Data: {cause}");
         }
 
-        return (ToolErrorCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {cause}");
+        return (FailureCode.Exception, $"{context} failed unexpectedly ({ex.GetType().Name}). Data: {cause}");
     }
 }

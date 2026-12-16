@@ -18,7 +18,7 @@ public enum AsyncBridgePreconditionKind
 
 /// <summary>
 /// An asyncify bridge precondition was not met. The target exists, but this bridge cannot be built for it.
-/// Maps to <see cref="ToolErrorCode.TargetIneligible"/>.
+/// Maps to <see cref="FailureCode.TargetIneligible"/>.
 /// </summary>
 public sealed class AsyncBridgePreconditionException : ToolException
 {
@@ -30,5 +30,5 @@ public sealed class AsyncBridgePreconditionException : ToolException
     /// <summary>Which precondition failed.</summary>
     public AsyncBridgePreconditionKind Kind { get; }
 
-    public override string ErrorCode => ToolErrorCode.TargetIneligible;
+    public override string ErrorCode => FailureCode.TargetIneligible;
 }

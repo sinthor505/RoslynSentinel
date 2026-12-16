@@ -92,7 +92,7 @@ public class GetLargeResultTests
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("No stored result matches resultId '00000000000000000000000000000000'."));
     }
 
@@ -114,7 +114,7 @@ public class GetLargeResultTests
 
             Assert.That(result.IsError, Is.True);
             Assert.That(result.ErrorData, Is.Not.Null);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
             Assert.That(result.ErrorData!.Message, Does.Contain("No solution is loaded"));
             Assert.That(result.ErrorData!.Message, Does.Not.Contain("No stored result matches"));
         }
@@ -233,7 +233,7 @@ public class GetLargeResultTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Is.EqualTo(
             "This stored result was written by an older server version and cannot be paged; repeat the original call."));
         Assert.That(result.ErrorData!.Detail, Is.Null.Or.Empty, "No raw exception text may reach the caller.");

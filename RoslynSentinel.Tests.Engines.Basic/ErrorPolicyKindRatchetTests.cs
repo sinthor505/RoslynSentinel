@@ -183,7 +183,7 @@ public class ErrorPolicyKindRatchetTests
             $"The scan found {sites.Count} missing-target kind sites (literal or MissingTargetKinds constant); expected at least {MinimumKindSites}. The scan is probably not matching the throw sites.");
 
         var offenders = sites
-            .Where(site => !DeliberatelyUnmappedKinds.Contains(site.Kind) && ErrorPolicyClassifier.MapKind(ToolErrorCode.NotFound, site.Kind) is null)
+            .Where(site => !DeliberatelyUnmappedKinds.Contains(site.Kind) && ErrorPolicyClassifier.MapKind(FailureCode.NotFound, site.Kind) is null)
             .OrderBy(site => site.Site, StringComparer.Ordinal)
             .Select(site => $"  '{site.Kind}' at {site.Site}")
             .ToList();
@@ -246,7 +246,7 @@ public class ErrorPolicyKindRatchetTests
     public void DeliberatelyUnmappedKinds_MapToNull()
     {
         var mapped = DeliberatelyUnmappedKinds
-            .Where(kind => ErrorPolicyClassifier.MapKind(ToolErrorCode.NotFound, kind) is not null)
+            .Where(kind => ErrorPolicyClassifier.MapKind(FailureCode.NotFound, kind) is not null)
             .Order(StringComparer.Ordinal)
             .ToList();
 

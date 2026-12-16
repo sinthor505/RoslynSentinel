@@ -228,7 +228,7 @@ public class ReplaceSnippetBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no filePath"));
             Assert.That(result.ErrorData.Message, Does.Contain("set filePath on batchEdits[0]"));
             Assert.That(result.ErrorData.Message, Does.Contain("top-level filePath"));
@@ -255,7 +255,7 @@ public class ReplaceSnippetBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("top-level oldContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("newContent is not set"));
             Assert.That(result.ErrorData.Message, Does.Contain("move the edit into batchEdits"));
@@ -281,7 +281,7 @@ public class ReplaceSnippetBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no newContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("valid pure deletion"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("appears to contain the start of the next key"));
@@ -323,7 +323,7 @@ public class ReplaceSnippetBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[0] has no newContent"));
             Assert.That(result.ErrorData.Message, Does.Contain("start of the next key"));
             Assert.That(result.ErrorData.Message, Does.Contain("escape every quote"));

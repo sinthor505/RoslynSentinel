@@ -40,7 +40,7 @@ public class ResultStatusSubAgentEvalTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotConverged));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.NotConverged));
         Assert.That(result.Message, Is.EqualTo("Did not converge: end_turn"));
     }
 
@@ -51,7 +51,7 @@ public class ResultStatusSubAgentEvalTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
         Assert.That(result.Message, Is.EqualTo("Build failed with 3 error(s)"));
     }
 
@@ -62,7 +62,7 @@ public class ResultStatusSubAgentEvalTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.TestRunFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.TestRunFailed));
         Assert.That(result.Message, Is.EqualTo("2 test(s) failed"));
     }
 

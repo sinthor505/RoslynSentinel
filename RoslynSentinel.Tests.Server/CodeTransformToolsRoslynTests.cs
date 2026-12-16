@@ -106,6 +106,6 @@ public class CodeTransformToolsRoslynTests
         var result = await _tools.ApplyFileCodeTransform("roslyn features test", path, CodeTransformCatalogues.UseIndexFromEndRoslyn);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
     }
 }

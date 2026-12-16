@@ -31,16 +31,16 @@ public class ResultStatusTests
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Success));
     }
 
-    [TestCase(ToolErrorCode.NotFound, ResultStatus.NotFound)]
-    [TestCase(ToolErrorCode.NoMatches, ResultStatus.NotFound)]
-    [TestCase(ToolErrorCode.Ambiguous, ResultStatus.Ambiguous)]
-    [TestCase(ToolErrorCode.InvalidArgument, ResultStatus.InvalidInput)]
-    [TestCase(ToolErrorCode.TargetIneligible, ResultStatus.NotApplicable)]
-    [TestCase(ToolErrorCode.PreconditionNotMet, ResultStatus.NotApplicable)]
-    [TestCase(ToolErrorCode.Cancelled, ResultStatus.Cancelled)]
-    [TestCase(ToolErrorCode.TimedOut, ResultStatus.TimedOut)]
-    [TestCase(ToolErrorCode.SolutionLoadTimeout, ResultStatus.TimedOut)]
-    [TestCase(ToolErrorCode.Exception, ResultStatus.Failed)]
+    [TestCase(FailureCode.NotFound, ResultStatus.NotFound)]
+    [TestCase(FailureCode.NoMatches, ResultStatus.NotFound)]
+    [TestCase(FailureCode.Ambiguous, ResultStatus.Ambiguous)]
+    [TestCase(FailureCode.InvalidArgument, ResultStatus.InvalidInput)]
+    [TestCase(FailureCode.TargetIneligible, ResultStatus.NotApplicable)]
+    [TestCase(FailureCode.PreconditionNotMet, ResultStatus.NotApplicable)]
+    [TestCase(FailureCode.Cancelled, ResultStatus.Cancelled)]
+    [TestCase(FailureCode.TimedOut, ResultStatus.TimedOut)]
+    [TestCase(FailureCode.SolutionLoadTimeout, ResultStatus.TimedOut)]
+    [TestCase(FailureCode.Exception, ResultStatus.Failed)]
     [TestCase("SomeUnknownCode", ResultStatus.Failed)]
     public void Envelope_Failure_MapsErrorCodeToStatus_AndIsError(string code, ResultStatus expected)
     {
@@ -111,8 +111,8 @@ public class ResultStatusTests
 
     [TestCase(EditOutcome.Modified, ResultStatus.Success, null)]
     [TestCase(EditOutcome.AlreadyInTargetState, ResultStatus.AlreadyInState, null)]
-    [TestCase(EditOutcome.NoCandidatesFound, ResultStatus.NotFound, ToolErrorCode.NotFound)]
-    [TestCase((EditOutcome)0, ResultStatus.Failed, ToolErrorCode.Exception)]
+    [TestCase(EditOutcome.NoCandidatesFound, ResultStatus.NotFound, FailureCode.NotFound)]
+    [TestCase((EditOutcome)0, ResultStatus.Failed, FailureCode.Exception)]
     public void EditOutcome_MapsToStatusAndCode_AndResultAgrees(EditOutcome outcome, ResultStatus expectedStatus, string? expectedCode)
     {
         Assert.That(outcome.ToResultStatus(), Is.EqualTo(expectedStatus));
@@ -144,12 +144,12 @@ public class ResultStatusTests
     {
         ResultError error = ToolErrorMapper.ToResultError(new OperationCanceledException("c"), null!, "Op");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.Cancelled));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Cancelled));
         Assert.That(ResultStatusExtensions.FromErrorCode(error.ErrorCode), Is.EqualTo(ResultStatus.Cancelled));
 
         ResultError taskCanceled = ToolErrorMapper.ToResultError(new System.Threading.Tasks.TaskCanceledException("t"), null!, "Op");
 
-        Assert.That(taskCanceled.ErrorCode, Is.EqualTo(ToolErrorCode.Cancelled));
+        Assert.That(taskCanceled.ErrorCode, Is.EqualTo(FailureCode.Cancelled));
         Assert.That(ResultStatusExtensions.FromErrorCode(taskCanceled.ErrorCode), Is.EqualTo(ResultStatus.Cancelled));
     }
 
@@ -158,7 +158,7 @@ public class ResultStatusTests
     {
         ResultError error = ToolErrorMapper.ToResultError(new TimeoutException("t"), null!, "Op");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.TimedOut));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.TimedOut));
         Assert.That(ResultStatusExtensions.FromErrorCode(error.ErrorCode), Is.EqualTo(ResultStatus.TimedOut));
     }
 
@@ -167,7 +167,7 @@ public class ResultStatusTests
     {
         ResultError error = ToolErrorMapper.ToResultError(new ToolPreconditionException("no solution path"), null!, "Op");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(ResultStatusExtensions.FromErrorCode(error.ErrorCode), Is.EqualTo(ResultStatus.NotApplicable));
         Assert.That(ErrorPolicyClassifier.MapKind(error.ErrorCode, null), Is.Null);
     }
@@ -178,8 +178,8 @@ public class ResultStatusTests
         ResultError notFound = ToolErrorMapper.ToResultError(new ToolNotFoundException("missing"), null!, "Op");
         ResultError plain = ToolErrorMapper.ToResultError(new InvalidOperationException("boom"), null!, "Op");
 
-        Assert.That(notFound.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(plain.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(notFound.ErrorCode, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(plain.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     [Test]
@@ -193,7 +193,7 @@ public class ResultStatusTests
 
         ResultError error = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("two matches", candidates), null!, "Op");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(error.Message, Is.EqualTo("Op failed: two matches"));
         Assert.That(error.Detail, Is.Null, "Detail must not repeat the text Message already carries.");
         Assert.That(error.StructuredDetail, Is.Not.Null);
@@ -212,18 +212,18 @@ public class ResultStatusTests
         ResultError noList = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("no list"), null!, "Op");
         ResultError emptyList = ToolErrorMapper.ToResultError(new ToolAmbiguousMatchException("empty", Array.Empty<AmbiguousCandidate>()), null!, "Op");
 
-        Assert.That(noList.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(noList.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(noList.StructuredDetail, Is.Null);
-        Assert.That(emptyList.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(emptyList.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(emptyList.StructuredDetail, Is.Null);
     }
 
     [Test]
     public void FromFlag_NotError_IsSuccess_AndErrorWithoutOrNonErrorCode_IsFailed()
     {
-        Assert.That(ResultStatusExtensions.FromFlag(false, ToolErrorCode.NotFound), Is.EqualTo(ResultStatus.Success));
+        Assert.That(ResultStatusExtensions.FromFlag(false, FailureCode.NotFound), Is.EqualTo(ResultStatus.Success));
         Assert.That(ResultStatusExtensions.FromFlag(true, null), Is.EqualTo(ResultStatus.Failed));
-        Assert.That(ResultStatusExtensions.FromFlag(true, ToolErrorCode.NotFound), Is.EqualTo(ResultStatus.NotFound));
+        Assert.That(ResultStatusExtensions.FromFlag(true, FailureCode.NotFound), Is.EqualTo(ResultStatus.NotFound));
     }
 
     [Test]
@@ -231,7 +231,7 @@ public class ResultStatusTests
     {
         IOperationResult ok = new ApplyChangesResult(false, [], [], "wrote 1 file");
         IOperationResult failed = new ApplyChangesResult(true, [], [], "write failed");
-        IOperationResult refused = new ApplyChangesResult(true, [], [], "eol refused", RefusalCode: ToolErrorCode.EolChangeRefused);
+        IOperationResult refused = new ApplyChangesResult(true, [], [], "eol refused", RefusalCode: FailureCode.EolChangeRefused);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
@@ -249,8 +249,8 @@ public class ResultStatusTests
         var validation = new DiagnosticReport(true, [new DiagnosticInfo("CS0103", "Error", "m", "C.cs", 1, 1, 1, 2)]);
         var result = new ApplyChangesResult(true, [], [], "compile gate rejected", ValidationResult: validation);
 
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.ValidationFailed));
-        Assert.That(result.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.ValidationFailed)));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.ValidationFailed));
+        Assert.That(result.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.ValidationFailed)));
         Assert.That(result.Status.IsErrorStatus(), Is.True);
     }
 
@@ -259,7 +259,7 @@ public class ResultStatusTests
     {
         var result = new ApplyChangesResult(true, [], [], "write failed");
 
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WriteFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WriteFailed));
         Assert.That(result.Status.IsErrorStatus(), Is.True);
     }
 
@@ -270,15 +270,15 @@ public class ResultStatusTests
         var result = new ApplyChangesResult(true, [], [], "write failed", ValidationResult: passing);
 
         Assert.That(result.IsCompileRejection, Is.False);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WriteFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WriteFailed));
     }
 
     [Test]
     public void ApplyChangesResult_RefusedWorkspaceStale_CodeIsWorkspaceStale_AndStatusIsError()
     {
-        var result = new ApplyChangesResult(true, [], [], "refused: workspace stale", RefusalCode: ToolErrorCode.WorkspaceStale);
+        var result = new ApplyChangesResult(true, [], [], "refused: workspace stale", RefusalCode: FailureCode.WorkspaceStale);
 
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.WorkspaceStale));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(result.Status.IsErrorStatus(), Is.True);
     }
 
@@ -311,13 +311,13 @@ public class ResultStatusTests
     public void MsAugmentResult_StatusAgreesWithIsError_AndExplicitErrorCodeWins()
     {
         IOperationResult ok = MsAugmentResult.Ok("text");
-        IOperationResult plain = MsAugmentResult.Fail("boom", ToolErrorCode.Exception);
-        IOperationResult coded = MsAugmentResult.Fail("nope", ToolErrorCode.TargetIneligible);
+        IOperationResult plain = MsAugmentResult.Fail("boom", FailureCode.Exception);
+        IOperationResult coded = MsAugmentResult.Fail("nope", FailureCode.TargetIneligible);
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(plain.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(((MsAugmentResult)plain).ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(((MsAugmentResult)plain).ErrorCode, Is.EqualTo(FailureCode.Exception));
         Assert.That(coded.Status, Is.EqualTo(ResultStatus.NotApplicable));
     }
 
@@ -325,7 +325,7 @@ public class ResultStatusTests
     public void MsAugmentResult_SerializationHasNoStatusFields_AndKeepsWireFields()
     {
         MsAugmentResult ok = MsAugmentResult.Ok("text");
-        MsAugmentResult bad = MsAugmentResult.Fail("nope", ToolErrorCode.TargetIneligible);
+        MsAugmentResult bad = MsAugmentResult.Fail("nope", FailureCode.TargetIneligible);
 
         foreach (MsAugmentResult result in new[] { ok, bad })
         {
@@ -341,7 +341,7 @@ public class ResultStatusTests
             Assert.That(root.TryGetProperty("ErrorCode", out _), Is.False);
         }
 
-        Assert.That(bad.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(bad.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -405,14 +405,14 @@ public class ResultStatusTests
         Assert.That(rootProperties, Does.Not.Contain("Code"));
         Assert.That(rootProperties, Does.Not.Contain("Message"));
 
-        Assert.That(((VariableLifetimeReport)bad).Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(((VariableLifetimeReport)bad).Code, Is.EqualTo(FailureCode.Exception));
 
-        var notFound = new VariableLifetimeReport { Error = "x", ErrorCode = ToolErrorCode.NotFound };
-        var invalid = new VariableLifetimeReport { Error = "x", ErrorCode = ToolErrorCode.InvalidArgument };
-        Assert.That(notFound.Code, Is.EqualTo(ToolErrorCode.NotFound));
-        Assert.That(notFound.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.NotFound)));
-        Assert.That(invalid.Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
-        Assert.That(invalid.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.InvalidArgument)));
+        var notFound = new VariableLifetimeReport { Error = "x", ErrorCode = FailureCode.NotFound };
+        var invalid = new VariableLifetimeReport { Error = "x", ErrorCode = FailureCode.InvalidArgument };
+        Assert.That(notFound.Code, Is.EqualTo(FailureCode.NotFound));
+        Assert.That(notFound.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.NotFound)));
+        Assert.That(invalid.Code, Is.EqualTo(FailureCode.InvalidArgument));
+        Assert.That(invalid.Status, Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.InvalidArgument)));
 
         using JsonDocument codedDoc = JsonDocument.Parse(JsonSerializer.Serialize(notFound));
         string[] codedRootProperties = codedDoc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -449,7 +449,7 @@ public class ResultStatusTests
         Assert.That(bad.IsError, Is.True);
         // Every ChangeSignatureResult error is a refusal, so the code is TargetIneligible and the status NotApplicable.
         Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotApplicable));
-        Assert.That(((ChangeSignatureResult)bad).Code, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(((ChangeSignatureResult)bad).Code, Is.EqualTo(FailureCode.TargetIneligible));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((ChangeSignatureResult)bad));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -469,7 +469,7 @@ public class ResultStatusTests
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
         Assert.That(bad.IsError, Is.True);
         Assert.That(bad.Status, Is.EqualTo(ResultStatus.NotApplicable));
-        Assert.That(((RenameSymbolResult)bad).Code, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(((RenameSymbolResult)bad).Code, Is.EqualTo(FailureCode.TargetIneligible));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize((RenameSymbolResult)bad));
         string[] rootProperties = doc.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
@@ -520,7 +520,7 @@ public class ResultStatusTests
     public void NamedArgumentsOutcome_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
     {
         IOperationResult ok = new NamedArgumentsOutcome(new DocumentChangeSet(), [], null);
-        IOperationResult bad = new NamedArgumentsOutcome(new DocumentChangeSet(), [], new ResultError(ToolErrorCode.NotFound, "gone"));
+        IOperationResult bad = new NamedArgumentsOutcome(new DocumentChangeSet(), [], new ResultError(FailureCode.NotFound, "gone"));
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
@@ -539,7 +539,7 @@ public class ResultStatusTests
     public void SemanticReplaceOutcome_StatusAgreesWithIsError_AndSerializationHasNoStatusFields()
     {
         IOperationResult ok = new SemanticReplaceOutcome([], new DocumentChangeSet(), null);
-        IOperationResult bad = new SemanticReplaceOutcome([], new DocumentChangeSet(), new ResultError(ToolErrorCode.NotFound, "gone"));
+        IOperationResult bad = new SemanticReplaceOutcome([], new DocumentChangeSet(), new ResultError(FailureCode.NotFound, "gone"));
 
         Assert.That(ok.IsError, Is.False);
         Assert.That(ok.Status, Is.EqualTo(ResultStatus.Success));
@@ -567,7 +567,7 @@ public class ResultStatusTests
 
         IOperationResult amb = ambiguous;
         Assert.That(amb.IsError, Is.True);
-        Assert.That(amb.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(true, ToolErrorCode.Ambiguous)));
+        Assert.That(amb.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(true, FailureCode.Ambiguous)));
 
         // Found with no Document is not a usable result, so it reads as an error (IsFound is false).
         IOperationResult found = foundWithoutDocument;
@@ -599,8 +599,8 @@ public class ResultStatusTests
         Assert.That(ok.Message, Is.Null);
 
         Assert.That(failed.IsError, Is.True);
-        Assert.That(failed.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(true, ToolErrorCode.BuildFailed)));
-        Assert.That(failed.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That(failed.Status, Is.EqualTo(ResultStatusExtensions.FromFlag(true, FailureCode.BuildFailed)));
+        Assert.That(failed.Code, Is.EqualTo(FailureCode.BuildFailed));
         Assert.That(failed.Message, Is.EqualTo("compile broke"));
 
         using JsonDocument doc = JsonDocument.Parse(JsonSerializer.Serialize(failed));
@@ -675,7 +675,7 @@ public class ResultStatusTests
         Assert.That(summary.Outcome, Is.EqualTo(OperationOutcome.NoProgress));
         Assert.That(summary.IsError, Is.True);
         Assert.That(summary.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(summary.Code, Is.EqualTo(FailureCode.AllItemsFailed));
         Assert.That(summary.Message, Is.EqualTo("2 of 2 failed"));
     }
 
@@ -740,13 +740,13 @@ public class ResultStatusTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [TestCase(0, 0, ResultStatus.Success, false, null)]
     [TestCase(4, 0, ResultStatus.Success, false, null)]
     [TestCase(3, 2, ResultStatus.PartialSuccess, false, null)]
-    [TestCase(0, 2, ResultStatus.Failed, true, ToolErrorCode.AllItemsFailed)]
+    [TestCase(0, 2, ResultStatus.Failed, true, FailureCode.AllItemsFailed)]
     public void BatchResultSummary_Counts_MapToStatusAndCode(int succeeded, int failed, ResultStatus status, bool isError, string? code)
     {
         var summary = new BatchResultSummary { Succeeded = succeeded, Failed = failed };
@@ -758,8 +758,8 @@ public class ResultStatusTests
     }
 
     [TestCase(null, ResultStatus.Success, false)]
-    [TestCase(ToolErrorCode.AllItemsFailed, ResultStatus.Failed, true)]
-    [TestCase(ToolErrorCode.ValidationFailed, ResultStatus.Failed, true)]
+    [TestCase(FailureCode.AllItemsFailed, ResultStatus.Failed, true)]
+    [TestCase(FailureCode.ValidationFailed, ResultStatus.Failed, true)]
     public void CommentingResult_FailureCode_DrivesStatusAndCode(string? failureCode, ResultStatus status, bool isError)
     {
         var result = new CommentingResult { FailureCode = failureCode };
@@ -815,7 +815,7 @@ public class ResultStatusTests
         var result = new BridgeAsyncMethodsResult { Summary = new BatchResultSummary { Succeeded = 0, Failed = 2 } };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]
@@ -847,7 +847,7 @@ public class ResultStatusTests
         var result = new UpliftCallersResult { Summary = new BatchResultSummary { Succeeded = 0, Failed = 2 } };
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]
@@ -880,17 +880,17 @@ public class ResultStatusTests
 
         Assert.That(summary.IsError, Is.True);
         Assert.That(summary.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(summary.Code, Is.EqualTo(ToolErrorCode.TestRunFailed));
+        Assert.That(summary.Code, Is.EqualTo(FailureCode.TestRunFailed));
         Assert.That(summary.Message, Is.EqualTo("boom"));
     }
 
     // One row per TestRunOutcome value (Passed, TestsFailed, NoTestsMatched, TimedOut, RunError, BuildFailed).
-    [TestCase(TestRunOutcome.BuildFailed, true, ToolErrorCode.BuildFailed, ResultStatus.Failed)]
+    [TestCase(TestRunOutcome.BuildFailed, true, FailureCode.BuildFailed, ResultStatus.Failed)]
     [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success)]
-    [TestCase(TestRunOutcome.TestsFailed, true, ToolErrorCode.TestRunFailed, ResultStatus.Failed)]
+    [TestCase(TestRunOutcome.TestsFailed, true, FailureCode.TestRunFailed, ResultStatus.Failed)]
     [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success)]
-    [TestCase(TestRunOutcome.TimedOut, true, ToolErrorCode.TestRunIncomplete, ResultStatus.Failed)]
-    [TestCase(TestRunOutcome.RunError, true, ToolErrorCode.TestRunIncomplete, ResultStatus.Failed)]
+    [TestCase(TestRunOutcome.TimedOut, true, FailureCode.TestRunIncomplete, ResultStatus.Failed)]
+    [TestCase(TestRunOutcome.RunError, true, FailureCode.TestRunIncomplete, ResultStatus.Failed)]
     public void ProjectTestSummary_EveryOutcome_MapsToIsErrorCodeAndStatus(TestRunOutcome outcome, bool isError, string? code, ResultStatus status)
     {
         var summary = new ProjectTestSummary("P", outcome, 3, 3, 0, 0, null);
@@ -915,12 +915,12 @@ public class ResultStatusTests
         new List<GroupedCountSummary>(), new List<TestCaseResult>(), null, null, TimeSpan.Zero);
 
     // One row per TestRunOutcome value; RanToCompletion is false only for TimedOut, RunError and BuildFailed.
-    [TestCase(TestRunOutcome.BuildFailed, true, ToolErrorCode.BuildFailed, ResultStatus.Failed, false)]
+    [TestCase(TestRunOutcome.BuildFailed, true, FailureCode.BuildFailed, ResultStatus.Failed, false)]
     [TestCase(TestRunOutcome.Passed, false, null, ResultStatus.Success, true)]
-    [TestCase(TestRunOutcome.TestsFailed, true, ToolErrorCode.TestRunFailed, ResultStatus.Failed, true)]
+    [TestCase(TestRunOutcome.TestsFailed, true, FailureCode.TestRunFailed, ResultStatus.Failed, true)]
     [TestCase(TestRunOutcome.NoTestsMatched, false, null, ResultStatus.Success, true)]
-    [TestCase(TestRunOutcome.TimedOut, true, ToolErrorCode.TestRunIncomplete, ResultStatus.Failed, false)]
-    [TestCase(TestRunOutcome.RunError, true, ToolErrorCode.TestRunIncomplete, ResultStatus.Failed, false)]
+    [TestCase(TestRunOutcome.TimedOut, true, FailureCode.TestRunIncomplete, ResultStatus.Failed, false)]
+    [TestCase(TestRunOutcome.RunError, true, FailureCode.TestRunIncomplete, ResultStatus.Failed, false)]
     public void TestRunResult_EveryOutcome_MapsToIsErrorCodeStatusAndCompletion(TestRunOutcome outcome, bool isError, string? code, ResultStatus status, bool ranToCompletion)
     {
         TestRunResult run = MakeRun(outcome, 0);
@@ -949,7 +949,7 @@ public class ResultStatusTests
 
         Assert.That(run.IsError, Is.True);
         Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(run.Code, Is.EqualTo(ToolErrorCode.TestRunFailed));
+        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunFailed));
         Assert.That(run.Message, Is.EqualTo("2 of 5 tests failed"));
     }
 
@@ -960,7 +960,7 @@ public class ResultStatusTests
 
         Assert.That(run.IsError, Is.True);
         Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(run.Code, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
+        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunIncomplete));
         Assert.That(run.Message, Is.EqualTo("Test run did not complete"));
     }
 
@@ -969,7 +969,7 @@ public class ResultStatusTests
     {
         TestRunResult run = MakeRun(TestRunOutcome.TimedOut, 2);
 
-        Assert.That(run.Code, Is.EqualTo(ToolErrorCode.TestRunIncomplete));
+        Assert.That(run.Code, Is.EqualTo(FailureCode.TestRunIncomplete));
         Assert.That(run.Status, Is.EqualTo(ResultStatus.Failed));
     }
 
@@ -1002,11 +1002,11 @@ public class ResultStatusTests
     [Test]
     public void TestCategoryProjectApplyResult_Rejected_CarriesErrorCodeAndMessage()
     {
-        TestCategoryProjectApplyResult result = MakeProjectApply(new ResultError(ToolErrorCode.Exception, "compile errors"));
+        TestCategoryProjectApplyResult result = MakeProjectApply(new ResultError(FailureCode.Exception, "compile errors"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.Exception));
         Assert.That(result.Message, Is.EqualTo("compile errors"));
     }
 
@@ -1027,7 +1027,7 @@ public class ResultStatusTests
         var result = new TestCategoryApplyResult(new[]
         {
             MakeProjectApply(null),
-            MakeProjectApply(new ResultError(ToolErrorCode.Exception, "boom")),
+            MakeProjectApply(new ResultError(FailureCode.Exception, "boom")),
         });
 
         Assert.That(result.IsError, Is.False);
@@ -1039,11 +1039,11 @@ public class ResultStatusTests
     [Test]
     public void TestCategoryApplyResult_AllProjectsRejected_IsAllItemsFailed()
     {
-        var result = new TestCategoryApplyResult(new[] { MakeProjectApply(new ResultError(ToolErrorCode.Exception, "boom")) });
+        var result = new TestCategoryApplyResult(new[] { MakeProjectApply(new ResultError(FailureCode.Exception, "boom")) });
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.AllItemsFailed));
     }
 
     [Test]
@@ -1101,7 +1101,7 @@ public class ResultStatusTests
 
         Assert.That(result.Status, Is.EqualTo(ResultStatus.Failed));
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotConverged));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.NotConverged));
         Assert.That(result.Message, Is.EqualTo("Sub-agent stopped without converging: max_turns"));
     }
 
@@ -1175,7 +1175,7 @@ public class ResultStatusTests
         const string message = "no projects to build";
         var ex = new BuildNotRunException(message);
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.BuildNotRun));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
         Assert.That(ex.Category, Is.EqualTo(ResultStatus.Failed));
         Assert.That(ex.Message, Is.EqualTo(message));
     }
@@ -1186,7 +1186,7 @@ public class ResultStatusTests
         const string message = "test gate busy";
         var ex = new TestRunNotRunException(message);
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TestRunNotRun));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TestRunNotRun));
         Assert.That(ex.Category, Is.EqualTo(ResultStatus.Failed));
         Assert.That(ex.Message, Is.EqualTo(message));
     }
@@ -1197,7 +1197,7 @@ public class ResultStatusTests
         const string message = "operation exceeded its time limit";
         var ex = new ToolTimedOutException(message);
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TimedOut));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TimedOut));
         Assert.That(ex.Category, Is.EqualTo(ResultStatus.TimedOut));
         Assert.That(ex.Message, Is.EqualTo(message));
     }
@@ -1208,7 +1208,7 @@ public class ResultStatusTests
         const string message = "scope holds no project";
         var ex = new NoProjectsException(message);
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NoProjects));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NoProjects));
         Assert.That(ex.Category, Is.EqualTo(ResultStatus.Failed));
         Assert.That(ex.Message, Is.EqualTo(message));
     }

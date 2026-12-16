@@ -178,7 +178,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Run", showLineEndings: LineEndingDisplay.Summary);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("startLine/endLine"));
     }
 
@@ -188,7 +188,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 100, endLine: 200);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -585,7 +585,7 @@ public class ReadFileTests
         var result = await toolsWithoutSolution.ReadFileTool(reason: "test message", "Foo.cs");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
     }
 
     [Test]
@@ -675,7 +675,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, startLine: 1, memberName: "Keep");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -701,7 +701,7 @@ public class ReadFileTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("Second"));
         Assert.That(message, Does.Contain("declares no member named 'Value'"));
@@ -816,7 +816,7 @@ public class ReadFileTests
         // Container matching is case-sensitive: a wrong-case container matches nothing.
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -827,7 +827,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Run", containerName: "A");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [Test]
@@ -857,7 +857,7 @@ public class ReadFileTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Types declared here"));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
@@ -874,7 +874,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Value");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     private static string WriteOnDiskTextFile(string content)
@@ -991,7 +991,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", _documentPath, memberName: "Order", preferredTarget: PreferredTarget.constructor);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain(RoslynSentinel.Engines.Core.Resolution.SyntaxTargetResolver.AmbiguityMessage("Order", 2)));
         Assert.That(message, Does.Contain("preferredTarget: class"));

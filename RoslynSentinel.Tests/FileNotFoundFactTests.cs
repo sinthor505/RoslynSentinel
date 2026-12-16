@@ -172,7 +172,7 @@ public class FileNotFoundFactTests
 
         var error = lookup.ToResultError();
 
-        ErrorAssert.Is(error, ToolErrorCode.NotFound);
+        ErrorAssert.Is(error, FailureCode.NotFound);
         Assert.That(error.Facts.Cast<FileNotFoundHint>().Select(h => h.Key), Is.EqualTo(new[] { FileNotFoundHintKey.NoSimilarName }));
     }
 

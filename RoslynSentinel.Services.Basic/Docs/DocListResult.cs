@@ -9,7 +9,7 @@ public class DocListResult : IOperationResult
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? ErrorCode

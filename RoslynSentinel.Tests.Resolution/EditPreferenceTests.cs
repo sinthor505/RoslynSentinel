@@ -135,7 +135,7 @@ public sealed class EditPreferenceTests
                 [new(0, "Foo", "Serializable", AttributeModifyAction.add)]));
 
         Assert.That(ex!.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Failures[0].Index, Is.EqualTo(0));
     }
 }

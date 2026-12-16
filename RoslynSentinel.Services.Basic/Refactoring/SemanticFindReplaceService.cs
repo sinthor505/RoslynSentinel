@@ -268,5 +268,5 @@ public class SemanticFindReplaceService
     }
 
     private static ResultErrorException InvalidArgument(string message) =>
-        new(new ResultError(ToolErrorCode.InvalidArgument, $"SemanticFindReplace: {message}"));
+        new(new ResultError(FailureCode.InvalidArgument, $"SemanticFindReplace: {message}"));
 }

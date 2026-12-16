@@ -458,15 +458,15 @@ namespace Fixtures
     public async Task InvalidOptions_ReturnStructuredErrors()
     {
         var empty = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions(" , "));
-        Assert.That(empty.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(empty.Error?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(empty.Error!.Message, Does.Contain("targets"));
 
         var badShare = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", MaxTestShare: 1.5));
-        Assert.That(badShare.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(badShare.Error?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(badShare.Error!.Message, Does.Contain("maxTestShare"));
 
         var badScope = await PlanAsync(BasicTargets, "namespace Fixtures { }", new TestCategoryPlanOptions("Targets", TestScope: "NoSuchProject"));
-        Assert.That(badScope.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(badScope.Error?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(badScope.Error!.Message, Does.Contain("NoSuchProject"));
     }
 }

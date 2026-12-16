@@ -141,7 +141,7 @@ public class UndoChangeConcurrentEditTests
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refusal under concurrent edit"), changeId));
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(undo.ErrorData.Message, Does.Contain("Undo refused"));
         Assert.That(undo.ErrorData.Message, Does.Contain("agent-b"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
@@ -289,7 +289,7 @@ public class UndoChangeConcurrentEditTests
         var undo = await TestCall.Run(() => editImpl.UndoChange(new ToolCallReason("testing undo refused by open ledger"), changeId));
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
         Assert.That(ReadSeeded(ConsumersPath), Is.Not.EqualTo(ConsumersSource));
         Assert.That(ledger.GetOpenEntries().Single(e => e.EntryId == "entry-1").IsFixed, Is.True);
     }
@@ -330,7 +330,7 @@ public class UndoChangeConcurrentEditTests
 
         // The ledger guard ("was changed after agent") needs an agent id and stays silent; the identity-free disk-text guard refuses.
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(undo.ErrorData.Message, Does.Not.Contain("was changed after agent"));
         Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(agentBText));
@@ -375,7 +375,7 @@ public class UndoChangeConcurrentEditTests
         var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a later edit by the same agent"), changeId));
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change").And.Contain("Consumers.cs"));
         Assert.That(undo.ErrorData.Message, Does.Contain("Last write the server recorded").And.Contain("agent-a"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(diskAfterLaterEdit));
@@ -395,7 +395,7 @@ public class UndoChangeConcurrentEditTests
         var undo = await TestCall.Run(() => NewEditService().UndoChange(new ToolCallReason("testing undo refusal after a raw disk edit"), changeId));
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(undo.ErrorData.Message, Does.Contain("differs from what change").And.Contain("GetOperationDetail"));
         Assert.That(ReadSeeded(ConsumersPath), Is.EqualTo(rawText));
     }

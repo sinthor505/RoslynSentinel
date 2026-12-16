@@ -2078,7 +2078,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (staleBlocked.Count > 0)
             {
                 return Refuse(
-                    ToolErrorCode.WorkspaceStale,
+                    FailureCode.WorkspaceStale,
                     $"Refused - the workspace is stale. {WorkspaceStaleText.Reason(reloadFailure)} {WorkspaceStaleText.Recovery}",
                     staleBlocked.ToDictionary(f => f, _ => "Workspace is stale after a failed reload."));
             }
@@ -2088,7 +2088,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         if (!exactRestore && ScopedLedgerOpenerConflict() is { } openerConflict)
         {
             return Refuse(
-                ToolErrorCode.ScopedLedgerBlocked,
+                FailureCode.ScopedLedgerBlocked,
                 $"Refused - {openerConflict}",
                 changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => openerConflict));
         }
@@ -2103,7 +2103,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (_ledger.IsBlocked(target, out var ledgerBlockReason))
             {
                 return Refuse(
-                    ToolErrorCode.ScopedLedgerBlocked,
+                    FailureCode.ScopedLedgerBlocked,
                     $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
                     new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." });
             }
@@ -2113,7 +2113,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         {
             var overlap = changes.Keys.Where(deletePaths.Contains).ToList();
             return Refuse(
-                ToolErrorCode.InvalidArgument,
+                FailureCode.InvalidArgument,
                 $"Refused - {overlap.Count} path(s) appear in both changes and deletePaths: " +
                 $"{string.Join(", ", overlap.Select(f => Path.GetFileName(f)))}.",
                 overlap.ToDictionary(f => f, _ => "Path given as both a write and a delete target."));
@@ -2194,8 +2194,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     var busy = lockAcquired.BusyMessage();
                     return Refuse(
-                        ToolErrorCode.WriteLockBusy,
-                        $"{ToolErrorCode.WriteLockBusy}: {busy}",
+                        FailureCode.WriteLockBusy,
+                        $"{FailureCode.WriteLockBusy}: {busy}",
                         changes.Keys.Concat(deletePaths).Distinct().ToDictionary(t => t, _ => busy));
                 }
                 writeLease = lockAcquired.Lease;
@@ -2277,8 +2277,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
                 {
                     var firstStale = staleFiles.Keys.FirstInOrder();
                     return Refuse(
-                        ToolErrorCode.StaleRead,
-                        $"{ToolErrorCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)firstStale))}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",
+                        FailureCode.StaleRead,
+                        $"{FailureCode.StaleRead}: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read with {ToolCallHint.Call("ReadFile", ("filePath", (string)firstStale))}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).",
                         staleFiles,
                         workspaceInSync: true,
                         workspaceVersion: _workspaceVersion,
@@ -2305,8 +2305,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             if (prePass.Refusal is not null)
             {
                 return Refuse(
-                    ToolErrorCode.EolChangeRefused,
-                    $"{ToolErrorCode.EolChangeRefused}: {prePass.Refusal}",
+                    FailureCode.EolChangeRefused,
+                    $"{FailureCode.EolChangeRefused}: {prePass.Refusal}",
                     new Dictionary<FilePathWrapper, string> { [(FilePathWrapper)prePass.RefusalFile!] = prePass.Refusal },
                     workspaceInSync: true,
                     workspaceVersion: _workspaceVersion,
@@ -2727,7 +2727,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
             var writers = string.Join("; ", conflicts.Values);
             return Refuse(
-                ToolErrorCode.ConcurrentEditRefused,
+                FailureCode.ConcurrentEditRefused,
                 $"Refused - {conflicts.Count} target file(s) were changed by another agent after this call started; nothing was written. " +
                 $"{writers}. Next: re-read the file with {ToolCallHint.Call("ReadFile", ("filePath", firstPath))}, check that your change still applies, then retry. " +
                 "If your change conflicts with the other agent's slice, stop and report to your dispatcher with a line starting MULTI-AGENT: and the writer named above.",
@@ -2783,7 +2783,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
             var first = report.Diagnostics[0];
             var why = $"{DescribeWriter(writer)} wrote while this call was running";
             return Refuse(
-                ToolErrorCode.ConcurrentEditRefused,
+                FailureCode.ConcurrentEditRefused,
                 $"Refused - this change passed its compile check, but {why}, and it now introduces {report.Diagnostics.Count} new compiler error(s); nothing was written. " +
                 $"First: {first.Id} in {Path.GetFileName((string)first.FilePath)}:{first.StartLine}: {first.Message} " +
                 "Next: re-read the files involved, update your change, then retry. " +
@@ -2974,8 +2974,8 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
         }
 
         return Refuse(
-            ToolErrorCode.FoldPending,
-            $"{ToolErrorCode.FoldPending}: {refused.Count} target file(s) are changing on disk; nothing was written. Next: retry the same call in a moment.",
+            FailureCode.FoldPending,
+            $"{FailureCode.FoldPending}: {refused.Count} target file(s) are changing on disk; nothing was written. Next: retry the same call in a moment.",
             refused,
             workspaceInSync: true,
             workspaceVersion: _workspaceVersion,
@@ -3299,7 +3299,7 @@ public class PersistentWorkspaceManager : IDisposable, IWorkspaceManager, ISolut
 
         if (toRetry.Count == 0)
         {
-            return new ApplyChangesResult(true, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry. Nothing was written.", RefusalCode: ToolErrorCode.NotFound);
+            return new ApplyChangesResult(true, new List<string>(), new Dictionary<FilePathWrapper, string>(), "No matching failed changes found in cache to retry. Nothing was written.", RefusalCode: FailureCode.NotFound);
         }
 
         return await ApplyProposedChangesAsync(toRetry, retryCount, staleReadPolicy: StaleReadPolicy.None);

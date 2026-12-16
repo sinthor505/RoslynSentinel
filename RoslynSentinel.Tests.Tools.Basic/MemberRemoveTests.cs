@@ -264,7 +264,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An overridden member's implementation must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "Default refusal must come from the tool-level precheck, which refuses with InvalidArgument.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "Default refusal must come from the tool-level precheck, which refuses with InvalidArgument.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public virtual string Greet()"));
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "BaseGreeter", memberName: "Greet", skipPrecheck: true);
@@ -295,7 +295,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "Greeter", memberName: "Greet");
         Assert.That(result.IsError, Is.True, "Removing an interface's sole implementation still breaks compilation - compile validation must refuse it.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "The refusal must come from compile validation.");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "The refusal must come from compile validation.");
         Assert.That(result.ErrorData!.Detail, Does.Contain("CS0535"), "The compiler diagnostic CS0535 (does not implement interface member) must be carried in .Detail.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("public string Greet()"));
     }
@@ -323,7 +323,7 @@ public sealed class MemberRemoveTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet");
         Assert.That(refused.IsError, Is.True, "An implemented interface member must be caught by the default precheck.");
-        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), "The refusal must come from the tool-level precheck.");
+        Assert.That(refused.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), "The refusal must come from the tool-level precheck.");
         Assert.That(workspace.ReadText("Greeter.cs"), Does.Contain("string Greet();"));
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Greeter.cs"), MemberAction.remove, containerName: "IGreeter", memberName: "Greet", skipPrecheck: true);
@@ -451,7 +451,7 @@ public sealed class MemberRemoveTests
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Foo.cs"), MemberAction.remove, memberName: "Foo");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(AllText(workspace), Is.EqualTo(before));
     }
 
@@ -534,7 +534,7 @@ public sealed class MemberRemoveTests
         var result = await workspaceTools.DeleteUnusedSymbolTool(reason: "test message", filePath: workspace.PathOf("Legacy.cs"), projectName: "", docCommentId: "", line: 1, column: 1);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("namespace"));
         Assert.That(workspace.ReadText("Legacy.cs"), Is.EqualTo(before));
     }

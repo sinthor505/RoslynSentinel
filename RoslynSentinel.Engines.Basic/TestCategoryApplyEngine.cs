@@ -62,9 +62,9 @@ public sealed record TestCategoryApplyResult(IReadOnlyList<TestCategoryProjectAp
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Projects.Count(p => p.IsError), Projects.Count(p => !p.IsError));
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when projects failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

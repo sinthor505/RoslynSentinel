@@ -32,7 +32,7 @@ public record CollateralChangeViolation(
 /// exactly the pre-image with those edits applied. Any other difference is collateral damage from a step that ran
 /// after the edits were built (a whole-file reformat or normalize, for example). It cannot catch a wrong edit set,
 /// because the proposed text and the edits come from the same producer; it catches post-processing only.
-/// Pure: no I/O, no logging. The caller decides how to refuse (see <see cref="ToolErrorCode.CollateralChangeRefused"/>).
+/// Pure: no I/O, no logging. The caller decides how to refuse (see <see cref="FailureCode.CollateralChangeRefused"/>).
 /// </summary>
 public static class CollateralChangeGuard
 {

@@ -75,9 +75,9 @@ public sealed class OperationSummary : IOperationResult
         : Outcome == OperationOutcome.NothingToDo && Attempted > 0 ? ResultStatus.AlreadyInState
         : ResultStatus.Success;
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when items failed; "No progress was made" for an error without a count; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -165,7 +165,7 @@ public static class EditImpactGate
         var existingText = await describeExistingText(renamedAwayNames);
         var text = impact is null ? existingText : impact.Text + "\n" + existingText;
         var nearMisses = await DetectNearMissesAsync(workspaceManager, changes, report.Diagnostics, cancellationToken);
-        return new ResultError(ToolErrorCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
+        return new ResultError(FailureCode.ValidationFailed, messagePrefix + text, StructuredDetail: BuildDetail(impact, report.Diagnostics, nearMisses: nearMisses, solutionRoot: workspaceManager.GetSolutionRoot()));
     }
 
     /// <summary>The analyzer's report for a rejected edit, or null when no error in an unedited file can be attributed.</summary>

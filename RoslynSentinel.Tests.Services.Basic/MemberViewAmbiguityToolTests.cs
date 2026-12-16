@@ -49,7 +49,7 @@ public class MemberViewAmbiguityToolTests
             memberName: "Run"));
 
         Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ambiguous.ErrorData.StructuredDetail, Is.Not.Null);
         Assert.That(ambiguous.ErrorData.StructuredDetail!, Has.Count.EqualTo(2));
         Assert.That(ambiguous.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);

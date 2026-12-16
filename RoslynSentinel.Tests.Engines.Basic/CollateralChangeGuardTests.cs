@@ -202,9 +202,9 @@ public class CollateralChangeGuardTests
     [Test]
     public void ErrorCode_IsDistinctAndMapsToFailed()
     {
-        Assert.That(ToolErrorCode.CollateralChangeRefused, Is.EqualTo("CollateralChangeRefused"));
-        Assert.That(ToolErrorCode.CollateralChangeRefused, Is.Not.EqualTo(ToolErrorCode.EolChangeRefused));
-        Assert.That(ResultStatusExtensions.FromErrorCode(ToolErrorCode.CollateralChangeRefused), Is.EqualTo(ResultStatus.Failed));
+        Assert.That(FailureCode.CollateralChangeRefused, Is.EqualTo("CollateralChangeRefused"));
+        Assert.That(FailureCode.CollateralChangeRefused, Is.Not.EqualTo(FailureCode.EolChangeRefused));
+        Assert.That(ResultStatusExtensions.FromErrorCode(FailureCode.CollateralChangeRefused), Is.EqualTo(ResultStatus.Failed));
     }
 
     // The guard must agree with the engine on how edits combine, or it would refuse the engine's own output.

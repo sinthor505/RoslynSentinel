@@ -21,12 +21,12 @@ public sealed class DocumentationResultMappingTests
     [Test]
     public void Fold_DocReadResult_Error()
     {
-        var result = new DocReadResult { Found = true, Error = "boom", ErrorCode = ToolErrorCode.InvalidArgument };
+        var result = new DocReadResult { Found = true, Error = "boom", ErrorCode = FailureCode.InvalidArgument };
 
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -39,7 +39,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -53,12 +53,12 @@ public sealed class DocumentationResultMappingTests
     [Test]
     public void Fold_DocWriteResult_Error()
     {
-        var result = new DocWriteResult { IsError = true, ErrorCode = ToolErrorCode.InvalidArgument, Error = "boom" };
+        var result = new DocWriteResult { IsError = true, ErrorCode = FailureCode.InvalidArgument, Error = "boom" };
 
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -72,12 +72,12 @@ public sealed class DocumentationResultMappingTests
     [Test]
     public void Fold_DocListResult_Error()
     {
-        var result = new DocListResult { Error = "boom", ErrorCode = ToolErrorCode.InvalidArgument };
+        var result = new DocListResult { Error = "boom", ErrorCode = FailureCode.InvalidArgument };
 
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -96,7 +96,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -115,7 +115,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -128,7 +128,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -147,7 +147,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(result);
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -156,7 +156,7 @@ public sealed class DocumentationResultMappingTests
         var error = DocumentationService.Fold(new object());
 
         Assert.That(error, Is.Not.Null);
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     [Test]

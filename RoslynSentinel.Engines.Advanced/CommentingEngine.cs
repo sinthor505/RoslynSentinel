@@ -284,7 +284,7 @@ public class CommentingEngine
         public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
         [System.Text.Json.Serialization.JsonIgnore]
-        public string? Code => IsError ? ToolErrorCode.Exception : null;
+        public string? Code => IsError ? FailureCode.Exception : null;
 
         [System.Text.Json.Serialization.JsonIgnore]
         public string? Message => IsError ? FailureReason : null;

@@ -215,8 +215,8 @@ public class WorkspaceDebounceReloadTests
 
         var second = await manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [new FilePathWrapper(path)] = original + "\n// fold failure test\n// second\n" });
         Assert.That(second.Summary, Does.StartWith("Refused - the workspace is stale"), second.Summary);
-        Assert.That(second.RefusalCode, Is.EqualTo(ToolErrorCode.WorkspaceStale));
-        Assert.That(second.Code, Is.EqualTo(ToolErrorCode.WorkspaceStale));
+        Assert.That(second.RefusalCode, Is.EqualTo(FailureCode.WorkspaceStale));
+        Assert.That(second.Code, Is.EqualTo(FailureCode.WorkspaceStale));
         Assert.That(foldCalls, Is.EqualTo(1));
     }
 
@@ -340,7 +340,7 @@ public class WorkspaceDebounceReloadTests
             deletePaths: [target]);
 
         Assert.That(result.IsError, Is.True, result.Summary);
-        Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Summary, Does.StartWith("Refused - 1 path(s) appear in both changes and deletePaths"), result.Summary);
         Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
     }

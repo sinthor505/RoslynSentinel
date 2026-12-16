@@ -137,7 +137,7 @@ public class WorkspaceReadNavigationService
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
         var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
-        return new ResultError(ToolErrorCode.FileNotFound, text.Message) { Facts = text.Facts };
+        return new ResultError(FailureCode.FileNotFound, text.Message) { Facts = text.Facts };
     }
 
     /// <summary>
@@ -273,7 +273,7 @@ public class WorkspaceReadNavigationService
             ? "This file declares no methods or constructors."
             : "Methods and constructors in this file: " + string.Join(", ", fileMethodNames.Take(12)) + (fileMethodNames.Count > 12 ? $" (+{fileMethodNames.Count - 12} more)" : ""));
 
-        return new ResultError(ToolErrorCode.MethodNotFound, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(rows.Take(candidateCap).ToList()));
+        return new ResultError(FailureCode.MethodNotFound, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(rows.Take(candidateCap).ToList()));
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
@@ -325,7 +325,7 @@ public class WorkspaceReadNavigationService
             message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, firstDeclared, containerName)}.";
         }
 
-        return new ResultError(ToolErrorCode.MethodNotFound, message, null, ToolErrorDetail.ToStructuredDetail(BuildCandidateRows(named, requestedFilePath)));
+        return new ResultError(FailureCode.MethodNotFound, message, null, ToolErrorDetail.ToStructuredDetail(BuildCandidateRows(named, requestedFilePath)));
     }
 
     /// <summary>
@@ -379,7 +379,7 @@ public class WorkspaceReadNavigationService
             parts.Add($"To retry with that signature, {BuildSignatureRetry(requestedFilePath, firstEntry, containerName)}.");
         }
 
-        return new ResultError(ToolErrorCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
+        return new ResultError(FailureCode.Ambiguous, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(candidates));
     }
 
     public async Task<MethodSourceResult> GetMethodSource(
@@ -419,7 +419,7 @@ public class WorkspaceReadNavigationService
         var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
         if (root == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found."));
+            throw new ResultErrorException(new ResultError(FailureCode.SyntaxRootNotFound, "Syntax root not found."));
         }
 
         // Constructors are ConstructorDeclarationSyntax, not MethodDeclarationSyntax, but callers
@@ -511,7 +511,7 @@ public class WorkspaceReadNavigationService
                 };
             }).ToList();
             var candidateRows = caseRows.Concat(missCandidates).ToList();
-            throw new ResultErrorException(new ResultError(ToolErrorCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows)));
+            throw new ResultErrorException(new ResultError(FailureCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows)));
         }
 
         var methodSource = method.ToFullString();
@@ -594,7 +594,7 @@ public class WorkspaceReadNavigationService
         var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
         if (root == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.SyntaxRootNotFound, "Syntax root not found."));
+            throw new ResultErrorException(new ResultError(FailureCode.SyntaxRootNotFound, "Syntax root not found."));
         }
 
         var declarations = OutlineWalker.ExtractDeclarations(root);
@@ -1544,7 +1544,7 @@ public class WorkspaceReadNavigationService
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
         if (blobPath == null)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"No operation blob found for changeId '{changeId}'. Verify the changeId, or check that a solution is loaded. Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
         }
 
         var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
@@ -1564,7 +1564,7 @@ public class WorkspaceReadNavigationService
                 var outcome = ResolveOutcomeFilter(filter);
                 if (outcome is null)
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown filter \"{filter}\". Accepted prefixes: fail/err -> failures, warn/skip -> skipped, ok/pass/info/success -> succeeded, roll/revert/undo -> rolledback. Use file:<path> to filter by path, or omit for all items."));
                 }
 
                 filtered = allItems.Where(r => r.Outcome == outcome.Value);

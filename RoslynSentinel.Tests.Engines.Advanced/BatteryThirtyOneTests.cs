@@ -157,7 +157,7 @@ public class Target {}";
         const string src = "public class Existing {}";
         SetSource(src, "File.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _advancedStructuralEngine.InlineClassAsync("File.cs", "File.cs", "NonExistent"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("NonExistent"), "Exception message should mention the missing class");
     }
 
@@ -166,7 +166,7 @@ public class Target {}";
     {
         SetSource("public class Existing {}", "File.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _advancedStructuralEngine.InlineClassAsync("doesnotexist.cs", "File.cs", "Anything"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -174,7 +174,7 @@ public class Target {}";
     {
         SetSource("public class Src {}", "Source.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _advancedStructuralEngine.InlineClassAsync("Source.cs", "doesnotexist.cs", "Src"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -183,7 +183,7 @@ public class Target {}";
         const string src = "public class LoneClass { public int X; }";
         SetSource(src, "Lone.cs");
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.InlineClassAsync("Lone.cs", "Lone.cs", "LoneClass"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -206,7 +206,7 @@ public class Recipient { public int Existing; }";
     {
         SetMultiFile(("Source.cs", "namespace App; public class Helper { public int Value; }"), ("Target.cs", "namespace App;\npublic class Alpha {}\npublic class Beta {}\n"));
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _advancedStructuralEngine.InlineClassAsync("Source.cs", "Target.cs", "Helper"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Any(c => c.Signature.Contains("Alpha")), Is.True, "Alpha is a typed candidate");
         Assert.That(ex.Candidates!.Any(c => c.Signature.Contains("Beta")), Is.True, "Beta is a typed candidate");
@@ -255,7 +255,7 @@ public class Recipient { public int Existing; }";
         SetSource(src, "C.cs");
         // Regression: was silently returning original content with no indication of failure
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "NoSuchMethod"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("NoSuchMethod"), "the message should name the missing method");
     }
 
@@ -265,7 +265,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public int GetValue() => 42; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "GetValue"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible), "Zero-param method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Zero-param method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("exactly one parameter"), "the message should give the parameter-count reason");
     }
 
@@ -275,7 +275,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public int Get(int row, int col) => row + col; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible), "Two-param method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Two-param method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("exactly one parameter (has 2)"), "the message should give the engine's specific reason");
     }
 
@@ -285,7 +285,7 @@ public class Recipient { public int Existing; }";
         const string src = "public class MyClass { public static int Get(int i) => i; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible), "Static method cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Static method cannot become indexer");
         Assert.That(ex.Message, Does.Contain("static indexers"), "the message should explain that C# has no static indexers");
     }
 
@@ -295,7 +295,7 @@ public class Recipient { public int Existing; }";
         const string src = "public abstract class Base { public abstract int Get(int i); }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible), "Abstract method with no body cannot become indexer");
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible), "Abstract method with no body cannot become indexer");
         Assert.That(ex.Message, Does.Contain("has no body"), "the message should explain that the method has no body");
     }
 
@@ -333,7 +333,7 @@ public class MyList {
     {
         SetSource("public class X {}", "Known.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("unknown_file.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -357,7 +357,7 @@ public class Lookup {
         const string src = "public class C { public int Compute(int x) => x; }";
         SetSource(src, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await _advancedStructuralEngine.ConvertMethodToIndexerAsync("C.cs", "NotAMethod"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("NotAMethod"), "the message should name the missing method");
     }
 }

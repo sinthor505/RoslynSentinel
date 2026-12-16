@@ -211,7 +211,7 @@ public class Config
 
         var result = await _engine.GenerateToStringSafeAsync("Foo.cs", "NonExistentType");
 
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Facts.OfType<DeclarationNotFoundHint>().Select(h => h.Key), Does.Contain(DeclarationNotFoundHintKey.NoSimilarName));
     }
 
@@ -259,7 +259,7 @@ public class InternalOnly
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateToStringSafeAsync(
             @"C:\does\not\exist.cs", "SomeType"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -434,7 +434,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
             "C.cs", "ExtractedMethod", "this snippet does not exist anywhere"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -445,7 +445,7 @@ public class C
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtractMethodSafeAsync(
             @"C:\not\in\solution.cs", "NewMethod", "some code"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

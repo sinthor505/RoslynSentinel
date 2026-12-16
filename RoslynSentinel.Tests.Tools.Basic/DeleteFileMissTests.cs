@@ -64,7 +64,7 @@ public sealed class DeleteFileMissTests
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain($"DeleteFile: '{requested}' does not exist on disk."));
         Assert.That(message, Does.Contain("Searched 1 loaded project(s) by exact path, bare file name and similar file name"));
@@ -87,7 +87,7 @@ public sealed class DeleteFileMissTests
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: requested);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain($"DeleteFile: '{requested}' does not exist on disk."));
         Assert.That(message, Does.Contain("No existing file in the solution has a similar name."));
@@ -129,7 +129,7 @@ public sealed class DeleteFileMissTests
         var result = await BuildTools(manager).DeleteFileTool(reason: "test message", filePath: existing);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain($"DeleteFile: no solution is loaded, so '{existing}' was not resolved to a path and no file was checked."));
         Assert.That(message, Does.Not.Contain("Did you mean"));

@@ -54,7 +54,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.EncapsulateFieldSafeAsync("NonExistent.cs", "OrderId"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -70,7 +70,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.AnalyzeSwitchForPatternConversionAsync("NonExistent.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ConvertSwitchToPatternSafe ---
@@ -88,7 +88,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ConvertSwitchToPatternSafeAsync("NonExistent.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ConvertStringFormatToInterpolatedSmart ---
@@ -106,7 +106,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ConvertStringFormatToInterpolatedSmartAsync("NonExistent.cs", "string.Format"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- SortAndDeduplicateUsings ---
@@ -126,7 +126,7 @@ public class BatteryEighteenTests
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             () => _msEngine.SortAndDeduplicateUsingsAsync("NonExistent.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- FormatDocumentSafe ---
@@ -148,7 +148,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.FormatDocumentSafeAsync("NonExistent.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- AnalyzeForeachForLinqConversion ---
@@ -170,7 +170,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.AnalyzeForeachForLinqConversionAsync("NonExistent.cs", "foreach"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- PreviewAddMissingUsings ---
@@ -188,7 +188,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.PreviewAddMissingUsingsAsync("NonExistent.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ExtractConstantSafe ---
@@ -211,7 +211,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ExtractConstantSafeAsync("NonExistent.cs", @"""hello""", "HelloLabel"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- GenerateToStringSafe ---
@@ -229,7 +229,7 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.GenerateToStringSafeAsync("NonExistent.cs", "Order"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ExtractMethodTool ---
@@ -247,6 +247,6 @@ public class BatteryEighteenTests
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _msEngine.ExtractMethodSafeAsync("NonExistent.cs", "NewMethod", "some code"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

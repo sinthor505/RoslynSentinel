@@ -39,7 +39,7 @@ public class TransformRefusalTests
 
         var ex = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await engine.ConvertExpressionBodyAsync("Test.cs", "M", "Sideways"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [TestCase("public interface IThing { event System.Action Changed; }")]
@@ -54,6 +54,6 @@ public class TransformRefusalTests
 
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await engine.GenerateDecoratorClassAsync("IThing"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 }

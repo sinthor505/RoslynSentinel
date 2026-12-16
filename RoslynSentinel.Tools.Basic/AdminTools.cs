@@ -79,7 +79,7 @@ public class AdminTools
 
         if (operation != ExternalFileDriftOperation.LedgerFix && !string.IsNullOrWhiteSpace(entryIds))
         {
-            return Refused(ToolErrorCode.InvalidArgument, "entryIds is only used with operation: LedgerFix; nothing changed.");
+            return Refused(FailureCode.InvalidArgument, "entryIds is only used with operation: LedgerFix; nothing changed.");
         }
 
         if (operation == ExternalFileDriftOperation.Acknowledge)
@@ -89,7 +89,7 @@ public class AdminTools
 
         if (!string.IsNullOrWhiteSpace(files) || acknowledgeScope == ExternalFileDriftAcknowledgeScope.ConfirmAll)
         {
-            return Refused(ToolErrorCode.InvalidArgument, "files and acknowledgeScope are only used with operation: Acknowledge; nothing changed.");
+            return Refused(FailureCode.InvalidArgument, "files and acknowledgeScope are only used with operation: Acknowledge; nothing changed.");
         }
 
         if (operation is ExternalFileDriftOperation.LedgerList or ExternalFileDriftOperation.LedgerFix or ExternalFileDriftOperation.LedgerRelease)
@@ -114,7 +114,7 @@ public class AdminTools
                 : string.Join(Environment.NewLine, current));
         }
 
-        return Refused(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'. Valid operations: Status, List, Acknowledge, LedgerList, LedgerFix, LedgerRelease.");
+        return Refused(FailureCode.InvalidArgument, $"Unknown operation '{operation}'. Valid operations: Status, List, Acknowledge, LedgerList, LedgerFix, LedgerRelease.");
     }
 
     private static SentinelCallToolResult<string> Ok(string text) => new() { IsError = false, SuccessData = text };
@@ -135,7 +135,7 @@ public class AdminTools
         {
             if (hasFiles)
             {
-                return Refused(ToolErrorCode.InvalidArgument, "Nothing cleared: acknowledgeScope ConfirmAll clears every tracked external change and cannot be combined with files. Either omit files (to clear all) or pass files with acknowledgeScope ConfirmWithListedFiles (to clear only those).");
+                return Refused(FailureCode.InvalidArgument, "Nothing cleared: acknowledgeScope ConfirmAll clears every tracked external change and cannot be combined with files. Either omit files (to clear all) or pass files with acknowledgeScope ConfirmWithListedFiles (to clear only those).");
             }
 
             var all = new List<string>(health.GetExternalFileChanges());
@@ -154,19 +154,19 @@ public class AdminTools
         if (!hasFiles)
         {
             var tracked = health.GetExternalFileChanges();
-            return Refused(ToolErrorCode.InvalidArgument, $"Nothing cleared: operation Acknowledge needs one of two things. (1) files = the files you reviewed with {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))}, keeping acknowledgeScope at its default ConfirmWithListedFiles, to clear only those files; or (2) acknowledgeScope = ConfirmAll with no files, to clear every tracked change. "
+            return Refused(FailureCode.InvalidArgument, $"Nothing cleared: operation Acknowledge needs one of two things. (1) files = the files you reviewed with {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))}, keeping acknowledgeScope at its default ConfirmWithListedFiles, to clear only those files; or (2) acknowledgeScope = ConfirmAll with no files, to clear every tracked change. "
                 + $"Tracked changes: {DriftMessages.SummarizeFiles(tracked)}.");
         }
 
         var requested = DelimitedListParser.ParseStringOrJsonArrayToList(files, out var parseError);
         if (parseError != null)
         {
-            return Refused(ToolErrorCode.InvalidArgument, parseError);
+            return Refused(FailureCode.InvalidArgument, parseError);
         }
 
         if (requested == null)
         {
-            return Refused(ToolErrorCode.InvalidArgument, parseError ?? "Failed to parse files list.");
+            return Refused(FailureCode.InvalidArgument, parseError ?? "Failed to parse files list.");
         }
 
         var current = health.GetExternalFileChanges();
@@ -174,12 +174,12 @@ public class AdminTools
 
         if (matched.Count == 0 && unmatched.Count > 0)
         {
-            return Refused(ToolErrorCode.NotFound, UnmatchedDriftNamesText(unmatched, current, partial: false));
+            return Refused(FailureCode.NotFound, UnmatchedDriftNamesText(unmatched, current, partial: false));
         }
 
         if (matched.Count == 0)
         {
-            return Refused(ToolErrorCode.NotFound, $"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}. {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.");
+            return Refused(FailureCode.NotFound, $"Nothing cleared: files named no entries (the list held only blank names). Tracked changes: {DriftMessages.SummarizeFiles(current)}. {ToolCallHint.Call("ExternalFileDrift", ("operation", "List"))} lists the full paths.");
         }
 
         health.ClearExternalFileChanges(matched);
@@ -272,7 +272,7 @@ public class AdminTools
     {
         if (ledger is null)
         {
-            return Refused(ToolErrorCode.InvalidArgument, "ledger not available on this workspace manager; nothing changed.");
+            return Refused(FailureCode.InvalidArgument, "ledger not available on this workspace manager; nothing changed.");
         }
 
         return operation switch
@@ -280,7 +280,7 @@ public class AdminTools
             ExternalFileDriftOperation.LedgerList => LedgerListResult(ledger),
             ExternalFileDriftOperation.LedgerFix => LedgerFixResult(ledger, entryIds),
             ExternalFileDriftOperation.LedgerRelease => LedgerReleaseResult(ledger),
-            _ => Refused(ToolErrorCode.InvalidArgument, $"'{operation}' is not a ledger operation; nothing changed.")
+            _ => Refused(FailureCode.InvalidArgument, $"'{operation}' is not a ledger operation; nothing changed.")
         };
     }
 
@@ -342,19 +342,19 @@ public class AdminTools
         var listCall = LedgerMessages.ListCall();
         if (string.IsNullOrWhiteSpace(entryIds))
         {
-            return Refused(ToolErrorCode.InvalidArgument, $"Nothing changed: operation LedgerFix needs entryIds (CSV or JSON array). Get them with {listCall}.");
+            return Refused(FailureCode.InvalidArgument, $"Nothing changed: operation LedgerFix needs entryIds (CSV or JSON array). Get them with {listCall}.");
         }
 
         var requested = DelimitedListParser.ParseStringOrJsonArrayToList(entryIds, out var parseError);
         if (parseError != null || requested == null)
         {
-            return Refused(ToolErrorCode.InvalidArgument, parseError ?? "Failed to parse entryIds list.");
+            return Refused(FailureCode.InvalidArgument, parseError ?? "Failed to parse entryIds list.");
         }
 
         var entries = ledger.GetOpenEntries();
         if (entries.Count == 0)
         {
-            return Refused(ToolErrorCode.NotFound, "Nothing changed: no ledger is open.");
+            return Refused(FailureCode.NotFound, "Nothing changed: no ledger is open.");
         }
 
         var known = entries.ToDictionary(e => e.EntryId, e => e.EntryId, StringComparer.OrdinalIgnoreCase);
@@ -374,12 +374,12 @@ public class AdminTools
 
         if (unknown.Count > 0)
         {
-            return Refused(ToolErrorCode.NotFound, UnknownLedgerIdsText(unknown, entries, listCall));
+            return Refused(FailureCode.NotFound, UnknownLedgerIdsText(unknown, entries, listCall));
         }
 
         if (resolved.Count == 0)
         {
-            return Refused(ToolErrorCode.InvalidArgument, $"Nothing changed: entryIds named no entries. Get them with {listCall}.");
+            return Refused(FailureCode.InvalidArgument, $"Nothing changed: entryIds named no entries. Get them with {listCall}.");
         }
 
         ledger.RecordFix(resolved, "operator");
@@ -506,7 +506,7 @@ public class AdminTools
                     }, TestInstanceJson));
 
                 default:
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown operation '{operation}'."));
             }
         }
         catch (OperationCanceledException)
@@ -524,7 +524,7 @@ public class AdminTools
         catch (Exception ex)
         {
             // Never leak the raw exception text or a stack trace: name the type only.
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details."));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"McpServerControl {operation} failed unexpectedly ({ex.GetType().Name}). Check the server log for details."));
         }
     }
 
@@ -541,7 +541,7 @@ public class AdminTools
 
         if (!string.IsNullOrWhiteSpace(tools))
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 "Pass 'toolset' or 'tools', not both: 'toolset' names one shipped toolset, 'tools' lists tool or class names. Nothing was launched.");
         }
 
@@ -560,7 +560,7 @@ public class AdminTools
             message += $" Closest: {ToolCallHint.Call("McpServerControl", ("operation", "LaunchTestInstance"), ("toolset", closest[0]))}.";
         }
 
-        return new ResultError(ToolErrorCode.InvalidArgument, message,
+        return new ResultError(FailureCode.InvalidArgument, message,
             StructuredDetail: [new UnknownToolsetDetail(name, closest.Count > 0 ? closest : shipped)]);
     }
 
@@ -580,7 +580,7 @@ public class AdminTools
         }
         catch (System.Text.Json.JsonException)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, text));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, text));
         }
 
         using (document)
@@ -603,7 +603,7 @@ public class AdminTools
                     }
                 }
 
-                throw new ResultErrorException(error ?? new ResultError(ToolErrorCode.Exception, "McpServerControl returned an error that could not be read. Check the server log for details."));
+                throw new ResultErrorException(error ?? new ResultError(FailureCode.Exception, "McpServerControl returned an error that could not be read. Check the server log for details."));
             }
 
             return root.Clone();
@@ -666,7 +666,7 @@ public class AdminTools
                 var unknown = ex.Problems
                     .Select(p => p.Candidates.Count > 0 ? $"'{p.Name}' (closest: {string.Join(", ", p.Candidates)})" : $"'{p.Name}'")
                     .ToList();
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Not a tool, class or toolset name: {string.Join(", ", unknown)}. The server was not stopped."));
             }
             catch (InvalidOperationException)
             {
@@ -722,7 +722,7 @@ public class AdminTools
         {
             if (confirmServerStop != McpServerStopConfirmation.ConfirmServerStop)
             {
-                return Refused(ToolErrorCode.ConfirmationRequired, "Refused: operation=StopServer requires confirmServerStop=ConfirmServerStop. "
+                return Refused(FailureCode.ConfirmationRequired, "Refused: operation=StopServer requires confirmServerStop=ConfirmServerStop. "
                     + "Re-issue the call with that parameter to stop the server; nothing was stopped.");
             }
 
@@ -751,7 +751,7 @@ public class AdminTools
             return Ok(text);
         }
 
-        return Refused(ToolErrorCode.InvalidArgument, $"Unknown operation '{operation}'. Valid operations: GetServerStatus, StopServer, LaunchTestInstance, StopTestInstance, ListTestInstances.");
+        return Refused(FailureCode.InvalidArgument, $"Unknown operation '{operation}'. Valid operations: GetServerStatus, StopServer, LaunchTestInstance, StopTestInstance, ListTestInstances.");
     }
 
     /// <summary>

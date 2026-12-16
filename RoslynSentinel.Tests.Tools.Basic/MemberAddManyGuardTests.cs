@@ -63,7 +63,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a malformed second declaration must be refused");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("declaration 2"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a refused add must not write, including the valid first declaration");
@@ -104,7 +104,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("declaration 2"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "the valid first declaration must not be silently applied");
@@ -122,7 +122,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a body fragment after a valid declaration must not be silently dropped");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("newMemberSource is invalid:"));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("declaration 2"));
         }
@@ -141,7 +141,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("extra or unbalanced '}'"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected addMember must not write anything.");
@@ -159,7 +159,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("newMemberSource is invalid:"));
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("member declarations"));
         }
@@ -181,7 +181,7 @@ public class MemberAddManyGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an anchor naming a member being added must be refused");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain($"member '{anchorName}' ({anchorParam}) not found in container 'SingleDeclTarget'"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Anchors available:"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Alpha").And.Contains("Beta"));

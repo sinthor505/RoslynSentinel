@@ -85,7 +85,7 @@ public class ModernizationTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _modernEngine.RecordToClassAsync("Test.cs", "Point"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 8 }));
         Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
@@ -114,7 +114,7 @@ public class ModernizationTests
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _modernEngine.RecordToClassAsync("Test.cs", "Point", contextSnippet: "public class Other"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "record named 'Point'");
+        ErrorAssert.Is(ex, FailureCode.NotFound, "record named 'Point'");
     }
 
     [Test]
@@ -187,7 +187,7 @@ public class ModernizationTests
         // A multi-statement body is ineligible for expression-body conversion: typed TargetIneligible, not a no-op.
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await _modernEngine.ConvertMethodToExpressionBodyAsync("C.cs", "GetFullName"));
-        ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "expression body");
+        ErrorAssert.Is(ex, FailureCode.TargetIneligible, "expression body");
     }
 
     [Test]

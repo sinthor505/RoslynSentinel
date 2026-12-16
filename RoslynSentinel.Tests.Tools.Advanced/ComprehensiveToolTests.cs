@@ -134,7 +134,7 @@ public class ComprehensiveToolTests
         var result = await _workspaceTools.LoadSolutionTool(reason: "test message", "fake.sln");
         Assert.That(result.IsError, Is.True, "fake.sln does not exist");
         Assert.That(result.ErrorData?.Message, Is.Not.Null.And.Not.Empty);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

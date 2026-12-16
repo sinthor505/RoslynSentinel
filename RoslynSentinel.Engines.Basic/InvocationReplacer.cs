@@ -35,19 +35,19 @@ public static class InvocationReplacer
     {
         if (string.IsNullOrWhiteSpace(symbolId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {methodHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {methodHint}");
         }
 
         if (string.IsNullOrWhiteSpace(factoryId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
+            return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceInvocation. {methodHint}");
         }
 
         var filter = ConstructionReplacer.ParseProjectFilter(projectFilter);
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+            return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
         // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
@@ -55,13 +55,13 @@ public static class InvocationReplacer
         var sourceDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, symbolId, filter, ProjectRetry, ct);
         if (sourceDecl is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
+            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => retryCall(retryId, factoryId), ct));
         }
 
         var targetDecl = await ConstructionReplacer.ResolveDeclarationAsync(solution, factoryId, filter, ProjectRetry, ct);
         if (targetDecl is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
+            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => retryCall(symbolId, retryId), ct));
         }
 
         var sourceSymbol = sourceDecl.Symbol;
@@ -69,31 +69,31 @@ public static class InvocationReplacer
 
         if (sourceSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } source)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {ConstructionReplacer.DescribeKind(sourceSymbol)}, not a method. {methodHint}");
         }
 
         if (targetSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } target)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}");
+            return Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {ConstructionReplacer.DescribeKind(targetSymbol)}, not a method. {methodHint}");
         }
 
         var sourceId = source.OriginalDefinition.GetDocumentationCommentId();
         var targetId = target.OriginalDefinition.GetDocumentationCommentId();
         if (sourceId is null || targetId is null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol and factory must both have a documentation comment id. {methodHint}");
         }
 
         if (sourceId == targetId)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace.");
+            return Fail(FailureCode.InvalidArgument, $"symbol and factory both name '{source.ToDisplayString()}', so there is nothing to replace.");
         }
 
         foreach (var (parameter, method) in new[] { ("symbol", source), ("factory", target) })
         {
             if (!method.IsStatic || ConstructionReplacer.IsGenericContainer(method.ContainingType))
             {
-                return Fail(ToolErrorCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}");
+                return Fail(FailureCode.TargetIneligible, $"{parameter}: '{method.ToDisplayString()}' must be a static method on a non-generic type. {methodHint}");
             }
         }
 
@@ -101,7 +101,7 @@ public static class InvocationReplacer
         var difference = DescribeSignatureDifference(source, target);
         if (difference is not null)
         {
-            return Fail(ToolErrorCode.TargetIneligible,
+            return Fail(FailureCode.TargetIneligible,
                 $"factory: '{target.ToDisplayString()}' does not match '{source.ToDisplayString()}': {difference}, so no call site was rewritten. Pass a static method whose parameter list matches.");
         }
 
@@ -887,7 +887,7 @@ public static class InvocationReplacer
         return new SemanticReplaceOutcome(
             new List<SemanticReplaceSite>(),
             new DocumentChangeSet(),
-            new ResultError(ToolErrorCode.TargetIneligible, message, StructuredDetail: rows.Count == 0 ? null : rows));
+            new ResultError(FailureCode.TargetIneligible, message, StructuredDetail: rows.Count == 0 ? null : rows));
     }
 
     private static string? DescribeConstraintDifference(IMethodSymbol source, IMethodSymbol target)

@@ -16,7 +16,7 @@ using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.BuildTest;
 
-/// <summary>A launch/stop failure that names its own <see cref="ToolErrorCode"/>; the tool layer maps it to a ResultError.</summary>
+/// <summary>A launch/stop failure that names its own <see cref="FailureCode"/>; the tool layer maps it to a ResultError.</summary>
 public sealed class TestInstanceException(string errorCode, string message) : ToolException(message)
 {
     public override string ErrorCode { get; } = errorCode;
@@ -66,7 +66,7 @@ public sealed class TestInstanceLauncher
         var selectionProblem = ValidateToolSelection(additionalTools);
         if (selectionProblem is not null)
         {
-            throw new TestInstanceException(ToolErrorCode.InvalidArgument, selectionProblem);
+            throw new TestInstanceException(FailureCode.InvalidArgument, selectionProblem);
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -83,7 +83,7 @@ public sealed class TestInstanceLauncher
             await RebuildAsync(cancellationToken);
             if (!File.Exists(serverDll))
             {
-                throw new TestInstanceException(ToolErrorCode.BuildFailed,
+                throw new TestInstanceException(FailureCode.BuildFailed,
                     $"The build succeeded but produced no {ServerDllName} at '{Path.GetRelativePath(solutionDirectory, outputDirectory)}'. "
                     + "Check that the solution builds the RoslynSentinel.Server.Advanced project.");
             }
@@ -205,7 +205,7 @@ public sealed class TestInstanceLauncher
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
-                throw new TestInstanceException(ToolErrorCode.Exception,
+                throw new TestInstanceException(FailureCode.Exception,
                     $"Could not start '{Path.GetFileName(fileName)}' for the test instance: {ex.Message}");
             }
 
@@ -231,7 +231,7 @@ public sealed class TestInstanceLauncher
                 var problem = DescribeStartupProblems(startupProblems);
                 if (problem is not null)
                 {
-                    throw new TestInstanceException(ToolErrorCode.InvalidArgument,
+                    throw new TestInstanceException(FailureCode.InvalidArgument,
                         $"The test server started but rejected the tool selection and serves only McpServerStatus; it was stopped. {problem} {DescribeLogs(handle, logPaths)}");
                 }
             }
@@ -286,7 +286,7 @@ public sealed class TestInstanceLauncher
             throw EarlyExit(handle, logs, "before it printed its 'listening:' line");
         }
 
-        throw new TestInstanceException(ToolErrorCode.TimedOut,
+        throw new TestInstanceException(FailureCode.TimedOut,
             $"The test server did not print its 'listening:' line within {ListenTimeout.TotalSeconds:0} s and was stopped. {DescribeLogs(handle, logs)}");
     }
 
@@ -309,7 +309,7 @@ public sealed class TestInstanceLauncher
 
             if (elapsed.Elapsed >= ReadyTimeout)
             {
-                throw new TestInstanceException(ToolErrorCode.TimedOut,
+                throw new TestInstanceException(FailureCode.TimedOut,
                     $"The test server at {url} did not answer initialize with HTTP 200 within {ReadyTimeout.TotalSeconds:0} s and was stopped. {DescribeLogs(handle, logs)}");
             }
 
@@ -356,7 +356,7 @@ public sealed class TestInstanceLauncher
             // Process object not usable: report without an exit code.
         }
 
-        return new TestInstanceException(ToolErrorCode.Exception,
+        return new TestInstanceException(FailureCode.Exception,
             $"The test server exited (code {exitCode?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}) {when}. {DescribeLogs(handle, logs)}");
     }
 
@@ -380,7 +380,7 @@ public sealed class TestInstanceLauncher
         if (data.Outcome != BuildOutcome.Succeeded)
         {
             var first = string.Join("; ", data.Errors.Take(3).Select(e => $"{e.Id} {e.Message} [{e.Project}]"));
-            throw new TestInstanceException(ToolErrorCode.BuildFailed,
+            throw new TestInstanceException(FailureCode.BuildFailed,
                 $"The build needed for the test instance failed with {data.ErrorCount} error(s). First: {first}. "
                 + "Fix them.") { Facts = [new TestInstanceHint(TestInstanceHintKey.BuildFailed)] };
         }

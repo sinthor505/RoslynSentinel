@@ -61,14 +61,14 @@ public class ImpactAnalyzer
             {
                 var snippetMatch = SnippetLookup.ResolveOrThrow(sourceText, contextSnippet, lineBefore, lineAfter);
                 var token = syntaxRoot.FindToken(snippetMatch.Start);
-                return new ImpactReport("", "", [], 0, 0, Error: $"No symbol was found for the snippet matched at line {sourceText.Lines.GetLinePosition(snippetMatch.Start).Line + 1} of '{filePath}': the snippet matched there, but its innermost node ({token.Parent?.GetType().Name}) has no declared or referenced symbol. To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}. A snippet on a declaration, or one narrowed with lineBefore/lineAfter, resolves to a symbol.", ErrorCode: ToolErrorCode.NotFound);
+                return new ImpactReport("", "", [], 0, 0, Error: $"No symbol was found for the snippet matched at line {sourceText.Lines.GetLinePosition(snippetMatch.Start).Line + 1} of '{filePath}': the snippet matched there, but its innermost node ({token.Parent?.GetType().Name}) has no declared or referenced symbol. To see what the file declares, call {ToolCallHint.Call("GetFileOutline", ("filePath", filePath.ToString()))}. A snippet on a declaration, or one narrowed with lineBefore/lineAfter, resolves to a symbol.", ErrorCode: FailureCode.NotFound);
             }
 
             // Metadata (BCL/referenced) symbols have no source location; reporting their references would be a silent mis-resolution
             if (!symbol.Locations.Any(l => l.IsInSource))
             {
                 // TODO: offer ranked candidates (SymbolNotFoundDetail.FindCandidatesAsync over the solution's source symbols) next to this fact
-                return new ImpactReport("", "", [], 0, 0, Error: $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.", ErrorCode: ToolErrorCode.NotFound);
+                return new ImpactReport("", "", [], 0, 0, Error: $"The snippet resolved to '{symbol.ToDisplayString()}' ({symbol.Kind}), a referenced (metadata) symbol that is not declared in this solution, so it has no source references to report. A contextSnippet that starts at the member name resolves to that member.", ErrorCode: FailureCode.NotFound);
             }
 
             if (_logger.IsEnabled(LogLevel.Information))

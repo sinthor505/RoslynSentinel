@@ -159,7 +159,7 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void ReplaceSnippet_Apply_DocumentNotFound_IsFileEdit()
     {
-        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("action", "apply")), ToolErrorCode.NotFound, "document");
+        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("action", "apply")), FailureCode.NotFound, "document");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.FileNotFoundEdit));
     }
@@ -168,7 +168,7 @@ public class ErrorPolicyClassifyTests
     public void ReplaceSnippet_Validate_DocumentNotFound_IsFileLookup()
     {
         // validate never writes, so it takes the Lookup key.
-        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("action", "validate")), ToolErrorCode.NotFound, "document");
+        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("action", "validate")), FailureCode.NotFound, "document");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.FileNotFoundLookup));
     }
@@ -176,8 +176,8 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void Member_View_IsSymbolLookup_AndReplace_IsSymbolEdit()
     {
-        var view = ErrorPolicyClassifier.Classify("Member", Args(("operation", "view")), ToolErrorCode.NotFound, "method");
-        var replace = ErrorPolicyClassifier.Classify("Member", Args(("operation", "replace")), ToolErrorCode.NotFound, "method");
+        var view = ErrorPolicyClassifier.Classify("Member", Args(("operation", "view")), FailureCode.NotFound, "method");
+        var replace = ErrorPolicyClassifier.Classify("Member", Args(("operation", "replace")), FailureCode.NotFound, "method");
 
         Assert.That(view, Is.EqualTo(ErrorPolicyKey.SymbolNotFoundLookup));
         Assert.That(replace, Is.EqualTo(ErrorPolicyKey.SymbolNotFoundEdit));
@@ -186,7 +186,7 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void Search_SymbolMode_SymbolNotFound_IsSymbolLookup()
     {
-        var key = ErrorPolicyClassifier.Classify("Search", Args(("mode", "symbol")), ToolErrorCode.NotFound, "symbol");
+        var key = ErrorPolicyClassifier.Classify("Search", Args(("mode", "symbol")), FailureCode.NotFound, "symbol");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.SymbolNotFoundLookup));
     }
@@ -208,28 +208,28 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void NonNotFoundErrorCode_ReturnsNull()
     {
-        Assert.That(ErrorPolicyClassifier.Classify("ReadFile", null, ToolErrorCode.InvalidArgument, "document"), Is.Null);
+        Assert.That(ErrorPolicyClassifier.Classify("ReadFile", null, FailureCode.InvalidArgument, "document"), Is.Null);
     }
 
     [Test]
     public void NotFoundWithoutKind_ReturnsNull()
     {
-        Assert.That(ErrorPolicyClassifier.Classify("ReadFile", null, ToolErrorCode.NotFound, null), Is.Null);
+        Assert.That(ErrorPolicyClassifier.Classify("ReadFile", null, FailureCode.NotFound, null), Is.Null);
     }
 
     [Test]
     public void DispatchTool_MissingArguments_UsesTheToolDefault()
     {
         // Member and ReplaceSnippet default to Edit (they can mutate); Search defaults to Lookup (it cannot).
-        Assert.That(ErrorPolicyClassifier.Classify("Member", null, ToolErrorCode.NotFound, "member"), Is.EqualTo(ErrorPolicyKey.SymbolNotFoundEdit));
-        Assert.That(ErrorPolicyClassifier.Classify("ReplaceSnippet", new Dictionary<string, JsonElement>(), ToolErrorCode.NotFound, "document"), Is.EqualTo(ErrorPolicyKey.FileNotFoundEdit));
-        Assert.That(ErrorPolicyClassifier.Classify("Search", null, ToolErrorCode.NotFound, "symbol"), Is.EqualTo(ErrorPolicyKey.SymbolNotFoundLookup));
+        Assert.That(ErrorPolicyClassifier.Classify("Member", null, FailureCode.NotFound, "member"), Is.EqualTo(ErrorPolicyKey.SymbolNotFoundEdit));
+        Assert.That(ErrorPolicyClassifier.Classify("ReplaceSnippet", new Dictionary<string, JsonElement>(), FailureCode.NotFound, "document"), Is.EqualTo(ErrorPolicyKey.FileNotFoundEdit));
+        Assert.That(ErrorPolicyClassifier.Classify("Search", null, FailureCode.NotFound, "symbol"), Is.EqualTo(ErrorPolicyKey.SymbolNotFoundLookup));
     }
 
     [Test]
     public void DispatchTool_SelectorNameAndValueAreCaseInsensitive()
     {
-        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("Action", "VALIDATE")), ToolErrorCode.NotFound, "document");
+        var key = ErrorPolicyClassifier.Classify("ReplaceSnippet", Args(("Action", "VALIDATE")), FailureCode.NotFound, "document");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.FileNotFoundLookup));
     }

@@ -104,7 +104,7 @@ public class PlanStepRunnerSurfaceTests
     private static CallToolResult LoadTimeoutReply() => Reply(
         isError: true,
         WireKeys.ErrorData,
-        new Dictionary<string, object?> { [WireKeys.ErrorCode] = ToolErrorCode.SolutionLoadTimeout });
+        new Dictionary<string, object?> { [WireKeys.ErrorCode] = FailureCode.SolutionLoadTimeout });
 
     private static CallToolResult Reply(bool isError, string dataKey, object data) => new()
     {

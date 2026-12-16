@@ -148,7 +148,7 @@ public class TestInstanceLauncherTests
     {
         var ex = Assert.Throws<ToolNotFoundException>(() => TestInstanceLauncher.DecideRebuild(TestInstanceBuildMode.Skip, _dir));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.BuildOutput));
         Assert.That(ex.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.BuildOutputMissing }));
     }
@@ -324,7 +324,7 @@ public class TestInstanceLauncherTests
 
         Assert.That(json.GetProperty("isError").GetBoolean(), Is.True);
         var error = json.GetProperty("errorData");
-        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.SolutionNotLoaded));
         Assert.That(error.GetProperty("message").GetString(), Does.Contain("LoadSolution"));
         Assert.That(json.ToString(), Does.Not.Contain("   at "), "no stack trace on the wire");
     }
@@ -339,7 +339,7 @@ public class TestInstanceLauncherTests
             AdminTools.McpServerControlOperation.StopTestInstance, build: null, toolset: null, tools: null, pid: 99999991, CancellationToken.None);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Facts.OfType<TestInstanceHint>().Select(h => h.Key), Is.EqualTo(new[] { TestInstanceHintKey.InstanceNotTracked }));
     }
 
@@ -570,7 +570,7 @@ public class TestInstanceLauncherTests
             var surface = new TestInstanceSurface(TestInstanceSurfaceKind.Tools, "ReadFile,NoSuchToolXyz");
             var ex = await Assert.ThrowsAsync<TestInstanceException>(
                 () => launcher.LaunchFromOutputAsync(solutionPath, outputDirectory, surface, buildSource, CancellationToken.None));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(launcher.List(), Is.Empty, "a failed launch registers no instance");
         }
         finally

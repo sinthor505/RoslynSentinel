@@ -107,7 +107,7 @@ public class BatteryThirtyFiveTests
         const string src = "public class Global {}";
         SetSource(src, "Global.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToFileScopedNamespaceAsync("Global.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

@@ -54,7 +54,7 @@ public sealed class SnippetPickTests
 
         var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf(FileName), "return;");
 
-        Assert.That(report.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(report.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(report.SymbolName, Is.Empty);
     }
 

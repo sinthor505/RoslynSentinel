@@ -387,7 +387,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 7, 12 }));
         Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
@@ -416,7 +416,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "    private int _count;"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("not inside any method named 'Run'"));
     }
 
@@ -429,7 +429,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 contextSnippet: "no such line anywhere"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -441,7 +441,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "nope" }));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -453,7 +453,7 @@ public class AdvancedStructuralFormatCharacterizationTests
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Run",
                 parameterNames: new[] { "x", "nope" }));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // One file, interface declared BEFORE its implementing class: a bare name edits the class (never the first declaration).
@@ -1027,7 +1027,7 @@ public class AdvancedStructuralFormatCharacterizationTests
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(
             async () => await _engine.IntroduceParameterObjectAsync("Test.cs", "Compare"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "IComparer<T>.Compare");
+        ErrorAssert.Is(ex, FailureCode.TargetIneligible, "IComparer<T>.Compare");
         Assert.That(ex.Message, Does.Contain("Nothing was changed"));
     }
 

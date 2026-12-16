@@ -254,7 +254,7 @@ public class EditEffectMoveSignatureEmitterTests
         var result = await TestCall.Run(() => tools.DeleteFileTool(reason: "delete a file that is not there", workspace.PathOf("ContosoOrders.Core/Del/NoSuchFile.cs")));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(context.TakePendingEffects(), Is.Empty);
         Assert.That(workspace.Manager.WorkspaceVersion, Is.EqualTo(0), "nothing was applied");
     }

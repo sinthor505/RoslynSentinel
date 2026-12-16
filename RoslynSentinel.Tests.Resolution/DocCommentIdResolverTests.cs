@@ -77,7 +77,7 @@ public sealed class DocCommentIdResolverTests
 
         var ex = Assert.Throws<ToolAmbiguousMatchException>(() => result.RequireSingle("projectFilter", name => $"X(projectFilter: \"{name}\")"))!;
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count, Is.EqualTo(2));
         Assert.That(ex.Candidates[0].ProjectNames, Is.EqualTo(new[] { "A" }));
         Assert.That(ex.Candidates[1].ProjectNames, Is.EqualTo(new[] { "B" }));
@@ -107,7 +107,7 @@ public sealed class DocCommentIdResolverTests
 
         var ex = Assert.Throws<ToolNotFoundException>(() => result.RequireSingle("projectFilter", null))!;
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Declarations.Count, Is.EqualTo(0));
     }
 }

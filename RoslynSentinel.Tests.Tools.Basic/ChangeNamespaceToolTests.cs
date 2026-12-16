@@ -92,8 +92,8 @@ public sealed class ChangeNamespaceToolTests
         var both = await tools.ChangeNamespaceTool(reason: "test message", filePath: path, newNamespace: NewNamespace, matchFolder: true);
 
         Assert.That(neither.IsError, Is.True);
-        Assert.That(neither.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(neither.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(both.IsError, Is.True);
-        Assert.That(both.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(both.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

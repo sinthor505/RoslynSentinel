@@ -95,7 +95,7 @@ public class Second
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _structural.InlineFieldAsync("Test.cs", "_x"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 

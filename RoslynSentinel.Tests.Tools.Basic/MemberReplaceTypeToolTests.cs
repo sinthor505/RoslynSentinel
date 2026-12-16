@@ -58,7 +58,7 @@ public sealed class MemberReplaceTypeToolTests
 
         var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "Totals", newMemberSource: "public struct Totals { public int Count; }");
 
-        ErrorAssert.Is(refusal.ErrorData, ToolErrorCode.TargetIneligible);
+        ErrorAssert.Is(refusal.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Totals.cs"), Is.EqualTo(source));
         var call = System.Text.RegularExpressions.Regex.Match(refusal.ErrorData!.Message, @"oldContent:\s*\x22([^\x22]*)\x22.*matchLine:\s*(\d+)");
         Assert.That(call.Success, Is.True, "the refusal carries a ReplaceSnippet call with oldContent and matchLine");

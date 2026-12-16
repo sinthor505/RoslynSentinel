@@ -65,7 +65,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
             Assert.That(result.ErrorData?.Message, Does.Contain("no type declaration"));
         Assert.That(result.ErrorData?.Message, Does.Contain("memberName: "), "the Member remove hint must name memberName (eval run 20261111-061005-246)");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData?.Message, Does.Contain("IOrderPricingCalculator.cs"));
             Assert.That(result.ErrorData?.Message, Does.Contain("declares IOrderPricingCalculator"), "the refusal lists the declared type even when there is one");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("<TypeName>"));
@@ -91,7 +91,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an edit that leaves a type-less file must be refused");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(result.ErrorData?.Message, Does.Contain("declares First, Second"));
             Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"First\""), "each declared type gets its own Member remove hint");
             Assert.That(result.ErrorData?.Message, Does.Contain("memberName: \"Second\""), "each declared type gets its own Member remove hint");
@@ -167,7 +167,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an empty file has no text for oldContent to match");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("is empty"));
             Assert.That(result.ErrorData?.Message, Does.Contain("CreateFile"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Empty.cs"));
@@ -243,7 +243,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
         }
     }
@@ -264,7 +264,7 @@ public class ReplaceSnippetNoTypeLeftGuardTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
             Assert.That(workspace.ReadText(InterfaceRelativePath), Is.EqualTo(original));
         }
     }

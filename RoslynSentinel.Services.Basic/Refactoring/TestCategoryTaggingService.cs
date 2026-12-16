@@ -54,19 +54,19 @@ public class TestCategoryTaggingService
     {
         if (string.IsNullOrWhiteSpace(targets))
         {
-            throw Error(ToolErrorCode.InvalidArgument,
+            throw Error(FailureCode.InvalidArgument,
                 "targets is required. Pass a comma-separated list of project names or namespace prefixes whose types become categories, e.g. \"RoslynSentinel.Engines.Basic,RoslynSentinel.Common\".");
         }
 
         if (double.IsNaN(maxTestShare) || maxTestShare < 0 || maxTestShare > 1)
         {
-            throw Error(ToolErrorCode.InvalidArgument,
+            throw Error(FailureCode.InvalidArgument,
                 $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests, i.e. of the testScope set); got {maxTestShare}. Omit it for the default 0.25.");
         }
 
         if (double.IsNaN(classLevelThreshold) || classLevelThreshold < 0 || classLevelThreshold > 1)
         {
-            throw Error(ToolErrorCode.InvalidArgument,
+            throw Error(FailureCode.InvalidArgument,
                 $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's tests); got {classLevelThreshold}. Omit it for the default 0.5.");
         }
 
@@ -106,13 +106,13 @@ public class TestCategoryTaggingService
             var valid = plan.Projects.Count == 0
                 ? "none (no test project was scanned; check testScope and targets)"
                 : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-            throw Error(ToolErrorCode.InvalidArgument,
+            throw Error(FailureCode.InvalidArgument,
                 $"reportProject '{reportProject}' is not a scanned test project. Valid values: {valid}. Omit reportProject for the solution-wide summary.");
         }
 
         if (!selected.Contains(project))
         {
-            throw Error(ToolErrorCode.InvalidArgument,
+            throw Error(FailureCode.InvalidArgument,
                 $"reportProject '{reportProject}' is outside applyProjects ({string.Join(", ", selected.Select(p => p.ProjectName))}). Pass a project listed in applyProjects, or omit reportProject.");
         }
 
@@ -143,7 +143,7 @@ public class TestCategoryTaggingService
                 var valid = plan.Projects.Count == 0
                     ? "none (no test project was scanned; check testScope and targets)"
                     : string.Join(", ", plan.Projects.Select(p => p.ProjectName));
-                throw Error(ToolErrorCode.InvalidArgument,
+                throw Error(FailureCode.InvalidArgument,
                     $"applyProjects '{name}' is not a scanned test project. Valid values: {valid}. Omit applyProjects to apply to every scanned project.");
             }
 
@@ -167,7 +167,7 @@ public class TestCategoryTaggingService
             var message = "No test project's batch could be applied; every file is unchanged. " +
                 string.Join(" ", failures.Select(f => $"{f.Project}: {f.Error}"));
             throw new ResultErrorException(new ResultError(
-                failures[0].ErrorCode ?? ToolErrorCode.Exception,
+                failures[0].ErrorCode ?? FailureCode.Exception,
                 $"{ToolName}: {message}",
                 StructuredDetail: failures.Cast<object>().ToList()));
         }

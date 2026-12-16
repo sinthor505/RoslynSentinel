@@ -96,7 +96,7 @@ public class AdminToolsLedgerTests
         var result = AdminTools.LedgerResult(null, AdminTools.ExternalFileDriftOperation.LedgerList, null);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("nothing changed"));
     }
 
@@ -111,7 +111,7 @@ public class AdminToolsLedgerTests
         var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, "no-such-entry");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("no-such-entry"));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing changed"));
         using (Assert.EnterMultipleScope())
@@ -132,7 +132,7 @@ public class AdminToolsLedgerTests
         var result = AdminTools.LedgerResult(engine, AdminTools.ExternalFileDriftOperation.LedgerFix, entryIds);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("needs entryIds"));
         Assert.That(engine.GetOpenEntries().Single(e => e.EntryId == "entry-2").IsFixed, Is.False);
     }
@@ -224,7 +224,7 @@ public class AdminToolsLedgerTests
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: operation, entryIds: "entry-1");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("entryIds is only used with operation: LedgerFix"));
         Assert.That(result.ErrorData!.Message, Does.Contain("nothing changed"));
     }

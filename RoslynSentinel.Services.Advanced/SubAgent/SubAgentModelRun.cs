@@ -35,32 +35,32 @@ public static class SubAgentModelRun
     {
         if (string.IsNullOrWhiteSpace(prompt))
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 "prompt is empty. Pass the full task text for the dispatched model, inlined by value (never a file path).");
         }
 
         if (string.IsNullOrWhiteSpace(model))
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 "model is empty. Pass the name of a model already loaded on the model host, exactly as the host lists it.");
         }
 
         if (maxTokensPerTurn < 1)
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 $"maxTokensPerTurn is {maxTokensPerTurn}; it must be a positive per-turn output token ceiling. " +
                 "Size it for the prompt's expected reasoning load (a step needing substantial up-front reasoning needs more headroom).");
         }
 
         if (turnCap is < 1)
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 $"turnCap is {turnCap}; omit it for the default ({DefaultTurnCap}) or pass a positive number.");
         }
 
         if (wallClockCapMinutes is < 1)
         {
-            return new ResultError(ToolErrorCode.InvalidArgument,
+            return new ResultError(FailureCode.InvalidArgument,
                 $"wallClockCapMinutes is {wallClockCapMinutes}; omit it for the default ({DefaultWallClockCapMinutes}) or pass a positive number.");
         }
 
@@ -99,7 +99,7 @@ public static class SubAgentModelRun
             catch (InvalidOperationException)
             {
                 // The exception text names the file's full path; keep it out of the tool result.
-                return (baseUrl, new ResultError(ToolErrorCode.PreconditionNotMet,
+                return (baseUrl, new ResultError(FailureCode.PreconditionNotMet,
                     $"hostAlias '{hostAlias.Trim()}' could not be resolved: {EvalHostTable.FileName} is present but failed validation. " +
                     "The alias table is read from the file beside the server binary; omit hostAlias to use the process-wide host."));
             }
@@ -110,7 +110,7 @@ public static class SubAgentModelRun
                 var known = table.Count == 0
                     ? $"none ({EvalHostTable.FileName} was not found beside the server binary, or lists no hosts)"
                     : string.Join(", ", table.Select(h => h.Alias));
-                return (baseUrl, new ResultError(ToolErrorCode.InvalidArgument,
+                return (baseUrl, new ResultError(FailureCode.InvalidArgument,
                     $"hostAlias '{hostAlias.Trim()}' is not in {EvalHostTable.FileName}. Known aliases: {known}. " +
                     $"Omitting hostAlias uses the process-wide host {LlmOptions.BaseUrl}."));
             }
@@ -136,7 +136,7 @@ public static class SubAgentModelRun
             using var response = await http.GetAsync(modelsUrl, timeout.Token);
             if (!response.IsSuccessStatusCode)
             {
-                return new ResultError(ToolErrorCode.PreconditionNotMet,
+                return new ResultError(FailureCode.PreconditionNotMet,
                     $"The model host did not accept the pre-run check: GET {modelsUrl} answered {(int)response.StatusCode} {response.StatusCode}. Nothing was launched.");
             }
 
@@ -148,13 +148,13 @@ public static class SubAgentModelRun
         }
         catch (OperationCanceledException)
         {
-            return new ResultError(ToolErrorCode.PreconditionNotMet,
+            return new ResultError(FailureCode.PreconditionNotMet,
                 $"The model host is unreachable: GET {modelsUrl} did not answer within {HostCheckTimeout.TotalSeconds:0} s (TimeoutException). Nothing was launched.");
         }
         catch (Exception ex)
         {
             var kind = ex.InnerException is null ? ex.GetType().Name : $"{ex.GetType().Name} ({ex.InnerException.GetType().Name})";
-            return new ResultError(ToolErrorCode.PreconditionNotMet,
+            return new ResultError(FailureCode.PreconditionNotMet,
                 $"The model host is unreachable: GET {modelsUrl} failed with {kind}. Nothing was launched.");
         }
 
@@ -167,7 +167,7 @@ public static class SubAgentModelRun
         var present = listed.Count == 0
             ? "none (the host answered but listed no models)"
             : string.Join(", ", listed.Take(MaxListedModels).Select(m => m.Id)) + (listed.Count > MaxListedModels ? $" ... ({listed.Count} in total)" : "");
-        return new ResultError(ToolErrorCode.NotFound,
+        return new ResultError(FailureCode.NotFound,
             $"Model '{model}' is not in the model list of {modelsUrl}. Models present: {present}. Nothing was launched.");
     }
 
@@ -184,7 +184,7 @@ public static class SubAgentModelRun
 
         var status = await workspaceManager.WaitForLoadAsync(SolutionLoadWait.DefaultTimeout, cancellationToken);
         return status == SolutionLoadStatus.Loading
-            ? new ResultError(ToolErrorCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout))
+            ? new ResultError(FailureCode.SolutionLoadTimeout, SolutionNotLoadedMessage.LoadWaitTimedOutFor(reloadSource, SolutionLoadWait.DefaultTimeout))
             : null;
     }
 

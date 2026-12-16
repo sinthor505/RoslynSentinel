@@ -48,7 +48,7 @@ public sealed class MemberTargetToolTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, containerName: "Mode", memberName: "Run", newMemberSource: "public void Run(int x) { }");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(InterfaceAndImplementation));
@@ -62,7 +62,7 @@ public sealed class MemberTargetToolTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Run", newMemberSource: "public void Run(int x) { }");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null);
         Assert.That(result.ErrorData.StructuredDetail!.Count, Is.EqualTo(2));
         Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
@@ -91,7 +91,7 @@ public sealed class MemberTargetToolTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Name", newMemberSource: "public void Name(int x) { }");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null);
         Assert.That(result.ErrorData.StructuredDetail!.Count, Is.EqualTo(2));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(EnumAndClass));
@@ -136,7 +136,7 @@ public sealed class MemberTargetToolTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // The typed detail of a snippet miss: one SnippetFailureDetail with the NoMatch outcome (the member's own candidate rows may also be listed).
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
         var snippetDetail = result.ErrorData.StructuredDetail!.OfType<RoslynSentinel.Common.Snippets.SnippetFailureDetail>().Single();
@@ -152,7 +152,7 @@ public sealed class MemberTargetToolTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.replace, memberName: "Target", newMemberSource: "public int Target() { return 5; }", contextSnippet: "var marker = 2;");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(SingleTargetWithNeighbour));
@@ -219,7 +219,7 @@ public sealed class MemberTargetToolTests
     {
         var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.StructuredDetail, Is.Not.Null.And.Not.Empty);
         Assert.That(result.ErrorData.StructuredDetail!.All(d => d is AmbiguousCandidate), Is.True);
         Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
@@ -231,7 +231,7 @@ public sealed class MemberTargetToolTests
     {
         var (result, after) = await RemoveAsync(InterfaceAndImplementation, "Run", containerName: "Mode", skipPrecheck: true);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(after, Is.EqualTo(InterfaceAndImplementation));
     }
 
@@ -251,7 +251,7 @@ public sealed class MemberTargetToolTests
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Foo");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var kinds = result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>().Select(c => c.Kind).ToList();
         Assert.That(kinds, Is.EquivalentTo(new[] { "constructor", "class" }));
         Assert.That(after, Is.EqualTo(TypeAndConstructor));
@@ -369,7 +369,7 @@ public sealed class MemberTargetToolTests
     {
         var (result, after) = await RemoveAsync(TypeAndConstructor, "Other", preferredTarget: PreferredTarget.constructor);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(after, Is.EqualTo(TypeAndConstructor));
     }
 
@@ -448,7 +448,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "Foo", containerName: "A");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -468,7 +468,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "_a", containerName: "Counter");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 
@@ -514,7 +514,7 @@ public sealed class MemberTargetToolTests
             """);
         var (result, after) = await RemoveAsync(source, "Changed", containerName: "Notifier");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(after, Is.EqualTo(source));
     }
 }

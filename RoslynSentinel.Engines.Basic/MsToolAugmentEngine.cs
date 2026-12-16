@@ -27,7 +27,7 @@ public record MsAugmentResult([property: System.Text.Json.Serialization.JsonIgno
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => ErrorCode ?? (IsError ? ToolErrorCode.Exception : null);
+    public string? Code => ErrorCode ?? (IsError ? FailureCode.Exception : null);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -137,7 +137,7 @@ public class MsToolAugmentEngine
         var root = await doc.GetSyntaxRootAsync(cancellationToken);
         if (root == null)
         {
-            return MsAugmentResult.Fail("Could not parse syntax tree.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not parse syntax tree.", FailureCode.Exception);
         }
 
         var fieldMatches = root.DescendantNodes().OfType<FieldDeclarationSyntax>()
@@ -148,7 +148,7 @@ public class MsToolAugmentEngine
         {
             var declaredFields = root.DescendantNodes().OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).Select(v => v.Identifier.Text);
             var detail = MemberRefactoringNotFound.DeclarationDetail("field", fieldName, nameof(fieldName), declaredFields, filePath.Absolute);
-            return MsAugmentResult.Fail(detail.Message, ToolErrorCode.NotFound) with { Facts = detail.Facts };
+            return MsAugmentResult.Fail(detail.Message, FailureCode.NotFound) with { Facts = detail.Facts };
         }
 
         // ── Compute names ──
@@ -168,7 +168,7 @@ public class MsToolAugmentEngine
         // Validate: property name must differ from backing field name
         if (backingName == propertyName)
         {
-            return MsAugmentResult.Fail($"Computed names collide ('{backingName}'). Provide an overridePropertyName.", ToolErrorCode.InvalidArgument);
+            return MsAugmentResult.Fail($"Computed names collide ('{backingName}'). Provide an overridePropertyName.", FailureCode.InvalidArgument);
         }
 
         bool isReadOnly = field.Modifiers.Any(m => m.IsKind(SyntaxKind.ReadOnlyKeyword));
@@ -342,7 +342,7 @@ public class MsToolAugmentEngine
         var analysis = await AnalyzeSwitchForPatternConversionAsync(filePath, contextSnippet, lineBefore, lineAfter, cancellationToken);
         if (!analysis.IsSafeToConvert)
         {
-            return MsAugmentResult.Fail(analysis.BlockingReason ?? "Switch cannot be safely converted.", ToolErrorCode.TargetIneligible) with { Facts = analysis.Facts };
+            return MsAugmentResult.Fail(analysis.BlockingReason ?? "Switch cannot be safely converted.", FailureCode.TargetIneligible) with { Facts = analysis.Facts };
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -372,7 +372,7 @@ public class MsToolAugmentEngine
                 }
                 else if (targetVariable != lhs)
                 {
-                    return MsAugmentResult.Fail($"Cases assign to different variables ('{targetVariable}' vs '{lhs}'). Cannot build a single switch expression.", ToolErrorCode.TargetIneligible);
+                    return MsAugmentResult.Fail($"Cases assign to different variables ('{targetVariable}' vs '{lhs}'). Cannot build a single switch expression.", FailureCode.TargetIneligible);
                 }
             }
             else if (stmts.Count == 1 && stmts[0] is ReturnStatementSyntax)
@@ -388,7 +388,7 @@ public class MsToolAugmentEngine
             {
                 return MsAugmentResult.Fail(
                     $"Case '{section.Labels.First()}' has a complex body that cannot be expressed as a switch arm. " +
-                    "Refactor to a single expression, return, or throw first.", ToolErrorCode.TargetIneligible);
+                    "Refactor to a single expression, return, or throw first.", FailureCode.TargetIneligible);
             }
         }
 
@@ -452,7 +452,7 @@ public class MsToolAugmentEngine
         }
         else
         {
-            return MsAugmentResult.Fail("Could not determine replacement form (return/assignment). Manual conversion required.", ToolErrorCode.TargetIneligible);
+            return MsAugmentResult.Fail("Could not determine replacement form (return/assignment). Manual conversion required.", FailureCode.TargetIneligible);
         }
 
         return MsAugmentResult.Ok(await RoslynFormattingHelper.ReplaceNodeAndFormatReplacementAsync(doc, root, sw, replacement, await _workspaceManager.ResolveEolAsync(doc, cancellationToken), cancellationToken));
@@ -480,7 +480,7 @@ public class MsToolAugmentEngine
         var model = await doc.GetSemanticModelAsync(cancellationToken);
         if (root == null || model == null)
         {
-            return MsAugmentResult.Fail("Could not load document.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not load document.", FailureCode.Exception);
         }
 
         // Find the string.Format invocation
@@ -502,13 +502,13 @@ public class MsToolAugmentEngine
 
         if (invocation == null)
         {
-            return MsAugmentResult.Fail(SnippetNodeKindError.Describe(text, root, snippetMatch, "string.Format() call", "directly contains the string.Format() call"), ToolErrorCode.InvalidArgument);
+            return MsAugmentResult.Fail(SnippetNodeKindError.Describe(text, root, snippetMatch, "string.Format() call", "directly contains the string.Format() call"), FailureCode.InvalidArgument);
         }
 
         var args = invocation.ArgumentList.Arguments;
         if (args.Count < 1)
         {
-            return MsAugmentResult.Fail("string.Format() has no arguments.", ToolErrorCode.TargetIneligible);
+            return MsAugmentResult.Fail("string.Format() has no arguments.", FailureCode.TargetIneligible);
         }
 
         // ── Resolve the format string ──
@@ -533,7 +533,7 @@ public class MsToolAugmentEngine
         {
             return MsAugmentResult.Fail(
                 "Could not resolve format string to a compile-time constant. " +
-                "Only string literals and constant fields/properties are supported.", ToolErrorCode.TargetIneligible);
+                "Only string literals and constant fields/properties are supported.", FailureCode.TargetIneligible);
         }
 
         // ── Build the interpolated string ──
@@ -844,10 +844,10 @@ public class MsToolAugmentEngine
                     var writeRefusal = await EolFileWriter.WriteAllTextResolvedAsync(filePath, formatted, source, cancellationToken);
                     if (writeRefusal != null)
                     {
-                        return MsAugmentResult.Fail($"Could not write file '{filePath}': {writeRefusal}", ToolErrorCode.EolChangeRefused);
+                        return MsAugmentResult.Fail($"Could not write file '{filePath}': {writeRefusal}", FailureCode.EolChangeRefused);
                     }
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException) { return MsAugmentResult.Fail($"Could not write file '{filePath}': {ex.Message}", ToolErrorCode.Exception); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { return MsAugmentResult.Fail($"Could not write file '{filePath}': {ex.Message}", FailureCode.Exception); }
             }
         }
 
@@ -1158,7 +1158,7 @@ public class MsToolAugmentEngine
     {
         if (!SyntaxFacts.IsValidIdentifier(constantName))
         {
-            return MsAugmentResult.Fail($"'{constantName}' is not a valid C# identifier.", ToolErrorCode.InvalidArgument);
+            return MsAugmentResult.Fail($"'{constantName}' is not a valid C# identifier.", FailureCode.InvalidArgument);
         }
 
         var source = await ReadSourceAsync(filePath, cancellationToken);
@@ -1210,7 +1210,7 @@ public class MsToolAugmentEngine
         if (literal == null)
         {
             return MsAugmentResult.Fail(
-                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "literal expression", "directly contains the literal to extract"), ToolErrorCode.InvalidArgument);
+                SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "literal expression", "directly contains the literal to extract"), FailureCode.InvalidArgument);
         }
 
         if (!literal.IsKind(SyntaxKind.StringLiteralExpression) &&
@@ -1221,14 +1221,14 @@ public class MsToolAugmentEngine
         {
             return MsAugmentResult.Fail(
                 $"Unsupported literal kind: {literal.Kind()}. " +
-                "Only string, numeric, char, and bool literals can be extracted to constants.", ToolErrorCode.TargetIneligible);
+                "Only string, numeric, char, and bool literals can be extracted to constants.", FailureCode.TargetIneligible);
         }
 
         // Find the containing type -> needed to place the constant declaration
         var containingType = literal.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().FirstInOrderOrDefault();
         if (containingType == null)
         {
-            return MsAugmentResult.Fail("No containing type found - cannot place the constant declaration.", ToolErrorCode.TargetIneligible);
+            return MsAugmentResult.Fail("No containing type found - cannot place the constant declaration.", FailureCode.TargetIneligible);
         }
 
         // Determine the C# type keyword for the constant
@@ -1261,7 +1261,7 @@ public class MsToolAugmentEngine
         // Locate the containing type in the rewritten tree and prepend the constant
         if (replacedRoot.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
-            return MsAugmentResult.Fail("Could not locate containing type after literal replacement.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not locate containing type after literal replacement.", FailureCode.Exception);
         }
 
         // Build: private const <type> <name> = <value>;
@@ -1348,14 +1348,14 @@ public class MsToolAugmentEngine
         {
             // The names offered are every class, struct, interface and record declared in the file (the lookup above matches TypeDeclarationSyntax).
             var detail = MemberRefactoringNotFound.DeclarationDetail("type", typeName, nameof(typeName), root.DescendantNodes().OfType<TypeDeclarationSyntax>().Select(t => t.Identifier.Text), filePath.Absolute);
-            return MsAugmentResult.Fail(detail.Message, ToolErrorCode.NotFound) with { Facts = detail.Facts };
+            return MsAugmentResult.Fail(detail.Message, FailureCode.NotFound) with { Facts = detail.Facts };
         }
 
         if (typeDecl.Members.OfType<MethodDeclarationSyntax>()
             .Any(m => m.Identifier.Text == "ToString" && !m.ParameterList.Parameters.Any()))
         {
             return MsAugmentResult.Fail(
-                $"'{typeName}' already has a ToString() override. Remove it first.", ToolErrorCode.TargetIneligible);
+                $"'{typeName}' already has a ToString() override. Remove it first.", FailureCode.TargetIneligible);
         }
 
         // Collect members to include in the ToString output
@@ -1385,7 +1385,7 @@ public class MsToolAugmentEngine
         if (SelectedMembers.Count == 0)
         {
             return MsAugmentResult.Fail(
-                $"No public properties or fields found on '{typeName}'. Specify members explicitly.", ToolErrorCode.TargetIneligible);
+                $"No public properties or fields found on '{typeName}'. Specify members explicitly.", FailureCode.TargetIneligible);
         }
 
         // Build the interpolated string: $"TypeName {{ Prop1 = {Prop1}, Prop2 = {Prop2} }}"
@@ -1544,7 +1544,7 @@ public class MsToolAugmentEngine
     {
         if (!SyntaxFacts.IsValidIdentifier(newMethodName))
         {
-            return MsAugmentResult.Fail($"'{newMethodName}' is not a valid C# identifier.", ToolErrorCode.InvalidArgument);
+            return MsAugmentResult.Fail($"'{newMethodName}' is not a valid C# identifier.", FailureCode.InvalidArgument);
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
@@ -1555,7 +1555,7 @@ public class MsToolAugmentEngine
         var sourceText = await doc.GetTextAsync(cancellationToken);
         if (root == null || model == null)
         {
-            return MsAugmentResult.Fail("Could not load semantic model.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not load semantic model.", FailureCode.Exception);
         }
 
         BlockSyntax? block;
@@ -1578,7 +1578,7 @@ public class MsToolAugmentEngine
                     detail.Message
                     + (bodyNameIsSnippet
                         ? " With extractEntireBody: true, contextSnippet is read as the name of the method whose body is extracted."
-                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), ToolErrorCode.NotFound) with { Facts = detail.Facts };
+                        : $" {bodyNameParameter} matches method declarations only (not constructors, accessors or local functions)."), FailureCode.NotFound) with { Facts = detail.Facts };
             }
 
             if (candidates.Count > 1)
@@ -1589,7 +1589,7 @@ public class MsToolAugmentEngine
                     $"'{contextSnippet}' is declared {candidates.Count} times in this file: {listed}. " +
                     (bodyNameIsSnippet
                         ? "Use contextSnippet + lineBefore/lineAfter to identify the correct overload."
-                        : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), ToolErrorCode.Ambiguous);
+                        : $"{bodyNameParameter} takes a name only; exactSourceBlock (with lineBefore/lineAfter) selects statements inside one of them."), FailureCode.Ambiguous);
             }
 
             // Exactly one candidate here: the empty and the several-match cases returned above.
@@ -1599,7 +1599,7 @@ public class MsToolAugmentEngine
                 return MsAugmentResult.Fail(
                     sourceMethod.ExpressionBody != null
                         ? $"'{contextSnippet}' has an expression body (=> ...), so it has no statement block to extract."
-                        : $"'{contextSnippet}' is declared without a body, so there is nothing to extract.", ToolErrorCode.TargetIneligible);
+                        : $"'{contextSnippet}' is declared without a body, so there is nothing to extract.", FailureCode.TargetIneligible);
             }
 
             block = sourceMethod.Body;
@@ -1607,7 +1607,7 @@ public class MsToolAugmentEngine
 
             if (stmtsInSelection.Count == 0)
             {
-                return MsAugmentResult.Fail($"'{contextSnippet}' has an empty body; nothing to extract.", ToolErrorCode.TargetIneligible);
+                return MsAugmentResult.Fail($"'{contextSnippet}' has an empty body; nothing to extract.", FailureCode.TargetIneligible);
             }
         }
         else
@@ -1622,7 +1622,7 @@ public class MsToolAugmentEngine
             if (block == null)
             {
                 return MsAugmentResult.Fail(
-                    "Selection must be inside a method body (no enclosing block found).", ToolErrorCode.InvalidArgument);
+                    "Selection must be inside a method body (no enclosing block found).", FailureCode.InvalidArgument);
             }
 
             // Find statements that overlap the Selection
@@ -1641,7 +1641,7 @@ public class MsToolAugmentEngine
                 else
                 {
                     return MsAugmentResult.Fail(
-                        SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to extract") + " Try a broader snippet.", ToolErrorCode.InvalidArgument);
+                        SnippetNodeKindError.Describe(sourceText, root, snippetMatch, "statement", "directly contains the statement(s) to extract") + " Try a broader snippet.", FailureCode.InvalidArgument);
                 }
             }
 
@@ -1688,7 +1688,7 @@ public class MsToolAugmentEngine
                         "loop (and anything around it), widen contextSnippet to cover that whole span " +
                         "verbatim - e.g. from the first line before the loop through the loop's closing " +
                         "brace. If you really do mean just this one statement, use lineBefore/lineAfter " +
-                        "naming its immediate neighbors to confirm the narrower selection.", ToolErrorCode.InvalidArgument);
+                        "naming its immediate neighbors to confirm the narrower selection.", FailureCode.InvalidArgument);
                 }
             }
 
@@ -1741,7 +1741,7 @@ public class MsToolAugmentEngine
                             "together with the loop (and anything else around it), widen contextSnippet " +
                             "to cover that whole span verbatim. If you really do mean just this one " +
                             "statement, use lineBefore/lineAfter naming its immediate neighbors to " +
-                            "confirm the narrower selection.", ToolErrorCode.InvalidArgument);
+                            "confirm the narrower selection.", FailureCode.InvalidArgument);
                     }
                 }
             }
@@ -1855,7 +1855,7 @@ public class MsToolAugmentEngine
         if (containingType == null)
         {
             return MsAugmentResult.Fail(
-                "No containing type found - cannot place extracted method.", ToolErrorCode.TargetIneligible);
+                "No containing type found - cannot place extracted method.", FailureCode.TargetIneligible);
         }
 
         // Build the extracted method source text
@@ -1896,7 +1896,7 @@ public class MsToolAugmentEngine
         var newMethodDecl = SyntaxFactory.ParseMemberDeclaration(sb.ToString());
         if (newMethodDecl == null)
         {
-            return MsAugmentResult.Fail("Failed to parse the generated method declaration.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Failed to parse the generated method declaration.", FailureCode.Exception);
         }
 
         // Build the call-site replacement statement
@@ -1935,7 +1935,7 @@ public class MsToolAugmentEngine
         int firstIdx = stmtList.IndexOf(firstStmt);
         if (firstIdx < 0)
         {
-            return MsAugmentResult.Fail("Could not locate first statement in block (internal error).", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not locate first statement in block (internal error).", FailureCode.Exception);
         }
 
         var newStmts = new List<StatementSyntax>();
@@ -1955,7 +1955,7 @@ public class MsToolAugmentEngine
         // Locate the containing type in the modified tree and add the new method
         if (newRoot1.GetAnnotatedNodes(containingTypeAnnotation).OfType<TypeDeclarationSyntax>().ToList() is not [var newContainingType])
         {
-            return MsAugmentResult.Fail("Could not re-locate containing type after transformation.", ToolErrorCode.Exception);
+            return MsAugmentResult.Fail("Could not re-locate containing type after transformation.", FailureCode.Exception);
         }
 
         var methodWithTrivia = newMethodDecl

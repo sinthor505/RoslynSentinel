@@ -97,7 +97,7 @@ public sealed class ExtractClassWithForwardersToolTests
 
         var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Helpers.cs"), "Helpers", ["Get"], "HelpersImpl");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var details = result.ErrorData?.StructuredDetail?.OfType<ExtractionRefusalDetail>().ToList();
         Assert.That(details, Is.Not.Null.And.Count.EqualTo(1), "The refusal must carry exactly one ExtractionRefusalDetail.");
         Assert.That(details![0].Reason, Is.EqualTo(ExtractionRefusalReason.StaticSource));
@@ -169,7 +169,7 @@ public sealed class ExtractClassWithForwardersToolTests
         // The copy in SourceImpl passes SourceImpl where Sink.Use takes Source, so the compile gate rejects the whole change.
         var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Run"], "SourceImpl");
         Assert.That(result.IsError, Is.True, "A change whose Impl copy does not compile must be an error.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.TargetIneligible), "A compile-gate failure is not a refusal.");
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.TargetIneligible), "A compile-gate failure is not a refusal.");
         Assert.That(DocumentExists(workspace, "SourceImpl.cs"), Is.False, "A gate failure must not create the Impl file.");
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A gate failure must not write the source.");
     }

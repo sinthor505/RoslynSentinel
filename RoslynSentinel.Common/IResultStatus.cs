@@ -46,19 +46,19 @@ public static class ResultStatusExtensions
         status is not (ResultStatus.Success or ResultStatus.AlreadyInState or ResultStatus.PartialSuccess);
 
     /// <summary>
-    /// Maps a <see cref="ToolErrorCode"/> string to its canonical status. A null or empty code means no error was
+    /// Maps a <see cref="FailureCode"/> string to its canonical status. A null or empty code means no error was
     /// recorded, so <see cref="ResultStatus.Success"/>; an unrecognized code is <see cref="ResultStatus.Failed"/>.
     /// </summary>
     public static ResultStatus FromErrorCode(string? errorCode) => errorCode switch
     {
         null or "" => ResultStatus.Success,
-        ToolErrorCode.NotFound or ToolErrorCode.NoMatches => ResultStatus.NotFound,
-        ToolErrorCode.Ambiguous => ResultStatus.Ambiguous,
-        ToolErrorCode.InvalidArgument => ResultStatus.InvalidInput,
-        ToolErrorCode.TargetIneligible or ToolErrorCode.PreconditionNotMet or ToolErrorCode.ConfigurationInvalid => ResultStatus.NotApplicable,
-        ToolErrorCode.Cancelled => ResultStatus.Cancelled,
-        ToolErrorCode.TimedOut or ToolErrorCode.SolutionLoadTimeout => ResultStatus.TimedOut,
-        ToolErrorCode.ProviderFailed => ResultStatus.Failed,
+        FailureCode.NotFound or FailureCode.NoMatches => ResultStatus.NotFound,
+        FailureCode.Ambiguous => ResultStatus.Ambiguous,
+        FailureCode.InvalidArgument => ResultStatus.InvalidInput,
+        FailureCode.TargetIneligible or FailureCode.PreconditionNotMet or FailureCode.ConfigurationInvalid => ResultStatus.NotApplicable,
+        FailureCode.Cancelled => ResultStatus.Cancelled,
+        FailureCode.TimedOut or FailureCode.SolutionLoadTimeout => ResultStatus.TimedOut,
+        FailureCode.ProviderFailed => ResultStatus.Failed,
         _ => ResultStatus.Failed
     };
 

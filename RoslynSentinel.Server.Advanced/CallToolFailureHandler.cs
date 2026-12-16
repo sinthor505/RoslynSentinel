@@ -80,7 +80,7 @@ public static class CallToolFailureHandler
         // body also lands here; accepted as rare.
         // Idle restart resets on-demand toolsets while the client still lists their tools (2026-11-10); explain instead of "failed unexpectedly".
                 var error = ex is JsonException
-            ? new ResultError(ToolErrorCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.")
+            ? new ResultError(FailureCode.InvalidArgument, $"{name}: invalid arguments - {WorkspaceReloadCause.Sanitize(ex.Message)} Fix the argument and call again.")
             : ex is McpProtocolException { Message: var message } && message.StartsWith("Unknown tool", StringComparison.Ordinal)
                 ? UnknownToolError(toolName, message, services)
                 : ToolErrorMapper.ToResultError(ex, null!, name);
@@ -179,18 +179,18 @@ public static class CallToolFailureHandler
                 if (filter.IsEnabled(ToolSurfaceNames.ControlTool) && !filter.LockedToolNames.Contains(tool))
                 {
                     return new ResultError(
-                        ToolErrorCode.TargetIneligible,
+                        FailureCode.TargetIneligible,
                         prefix + "Option: " + ToolCallHint.Call(ToolSurfaceNames.ControlTool, ("names", $"[\"{tool}\"]")) + " enables it for this server instance, then the call can be retried.");
                 }
 
                 if (filter.IsEnabled(ToolSurfaceNames.StatusTool))
                 {
                     return new ResultError(
-                        ToolErrorCode.TargetIneligible,
+                        FailureCode.TargetIneligible,
                         prefix + "Option: " + ToolCallHint.Call(ToolSurfaceNames.StatusTool, ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.");
                 }
 
-                return ServedToolsError(ToolErrorCode.TargetIneligible, prefix + ServedListSentence, filter);
+                return ServedToolsError(FailureCode.TargetIneligible, prefix + ServedListSentence, filter);
             }
 
             var assemblies = AppDomain.CurrentDomain.GetAssemblies()
@@ -201,9 +201,9 @@ public static class CallToolFailureHandler
                 var lead = $"{tool} exists but is not enabled in this server's mode. ";
                 return filter is null || filter.IsEnabled(ToolSurfaceNames.StatusTool)
                     ? new ResultError(
-                        ToolErrorCode.TargetIneligible,
+                        FailureCode.TargetIneligible,
                         lead + ToolCallHint.Call("McpServerStatus", ("toolListing", "inactive"), ("toolNameFilter", tool)) + " shows how it is enabled.")
-                    : ServedToolsError(ToolErrorCode.TargetIneligible, lead + ServedListSentence, filter);
+                    : ServedToolsError(FailureCode.TargetIneligible, lead + ServedListSentence, filter);
             }
         }
         catch (Exception)
@@ -214,9 +214,9 @@ public static class CallToolFailureHandler
         var missing = $"There is no tool named '{tool}' on this server. Check the tool name; ";
         return filter is null || filter.IsEnabled(ToolSurfaceNames.StatusTool)
             ? new ResultError(
-                ToolErrorCode.NotFound,
+                FailureCode.NotFound,
                 missing + ToolCallHint.Call("McpServerStatus", ("toolListing", "all")) + " lists every tool.")
-            : ServedToolsError(ToolErrorCode.NotFound, missing + ServedListSentence, filter);
+            : ServedToolsError(FailureCode.NotFound, missing + ServedListSentence, filter);
     }
 
     // Names the served tools in the error's structuredDetail (ordinal order) for a surface with no status or control tool to point at.

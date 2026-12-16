@@ -132,7 +132,7 @@ public class MoveMemberToolCollateralRefusalTests
         var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
 
         Assert.That(result.IsError, Is.True, "The guard must refuse the normalized source text");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain(FileName), "The refusal must name the file it refused");
         Assert.That(await ReadCommittedRefactorText(), Is.EqualTo(OriginalText), "A refused move must not change the committed text");
     }
@@ -252,7 +252,7 @@ public class MoveMemberToolCollateralRefusalTests
         var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove);
 
         Assert.That(result.IsError, Is.True, "A local-receiver call site with no callSiteFixups must be refused");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.UnresolvedCallSites),
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites),
             $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain("callSiteFixups"), "The refusal must tell the caller to retry with callSiteFixups");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");
@@ -292,7 +292,7 @@ public class MoveMemberToolCollateralRefusalTests
 
         Assert.That(engine.LastResult?.SkippedCallSites.Count, Is.GreaterThan(0), "The engine must record the local-receiver call site as skipped for this test to pin the exemption");
         Assert.That(result.IsError, Is.True, "The guard must refuse the normalized source text");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused),
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused),
             $"A collateral refusal must not be replaced by UnresolvedCallSites: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         Assert.That(result.ErrorData?.Message, Does.Contain(FileName), "The refusal must name the file it refused");
         Assert.That(await ReadCommittedText(FileName), Is.EqualTo(InstanceSourceText), "A refused move must not change the committed source text");

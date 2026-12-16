@@ -568,7 +568,7 @@ public sealed class MoveMemberSuccessTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Foo"], "Target");
         Assert.That(result.IsError, Is.True, $"Observed: {result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData?.Detail, Does.Contain("CS0103").And.Contain("'Helper'").And.Contain("Source.Helper"));
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
     }
@@ -582,7 +582,7 @@ public sealed class MoveMemberSuccessTests
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Refactor.cs"), "Source", ["Foo"], "Target");
         Assert.That(result.IsError, Is.True, $"Observed: {result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("_count").And.Contain("memberNames"));
         AssertDocumentsUnchanged(before, await ReadAllDocumentsAsync(workspace));
     }

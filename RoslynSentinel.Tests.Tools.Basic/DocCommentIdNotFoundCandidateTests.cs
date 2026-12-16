@@ -70,7 +70,7 @@ public class DocCommentIdNotFoundCandidateTests
         var result = await RenameAsync("M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message;
         using (Assert.EnterMultipleScope())
         {
@@ -93,7 +93,7 @@ public class DocCommentIdNotFoundCandidateTests
         var result = await RenameAsync("M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message;
         using (Assert.EnterMultipleScope())
         {
@@ -113,7 +113,7 @@ public class DocCommentIdNotFoundCandidateTests
         var result = await PreviewAsync("M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message;
         using (Assert.EnterMultipleScope())
         {
@@ -152,7 +152,7 @@ public class DocCommentIdNotFoundCandidateTests
             projectName: "InMemoryProject", docCommentId: "M:Fixture.Overloaded.Get");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
@@ -173,7 +173,7 @@ public class DocCommentIdNotFoundCandidateTests
             projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.CalcDsc(System.Decimal,System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(result.ErrorData.Message, Does.Contain("CalcDisc"));
         Assert.That(workspace.ReadText(OrderPricingFixture.FileName), Does.Contain("CalcDisc"));
         var filePath = workspace.PathOf(OrderPricingFixture.FileName);
@@ -196,7 +196,7 @@ public class DocCommentIdNotFoundCandidateTests
             projectName: "InMemoryProject", docCommentId: "M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("No symbol in the solution has a similar name"));
@@ -213,7 +213,7 @@ public class DocCommentIdNotFoundCandidateTests
         var result = await PreviewAsync("M:Fixture.OrderPricingCalculator.ApplyLoyaltyBonus(System.Decimal)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message;
         using (Assert.EnterMultipleScope())
         {

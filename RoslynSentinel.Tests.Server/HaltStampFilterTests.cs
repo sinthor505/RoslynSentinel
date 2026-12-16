@@ -225,7 +225,7 @@ public class HaltStampFilterTests
         var body = ParseBody(text);
         AssertStampedAs(body, "unrecoverable");
         var errorData = body["errorData"]!.AsObject();
-        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(ToolErrorCode.SessionHalted));
+        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(FailureCode.SessionHalted));
         Assert.That(errorData["message"]?.GetValue<string>(), Is.EqualTo(refusal));
     }
 
@@ -297,7 +297,7 @@ public class HaltStampFilterTests
         AssertStampedAs(body, "orientation");
         Assert.That(body["sessionHaltRecovery"]!.GetValue<string>(), Is.EqualTo(stateMessage));
         var errorData = body["errorData"]!.AsObject();
-        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(ToolErrorCode.OrientationRequired));
+        Assert.That(errorData["errorCode"]?.GetValue<string>(), Is.EqualTo(FailureCode.OrientationRequired));
         Assert.That(errorData["message"]?.GetValue<string>(), Is.EqualTo(stateMessage));
     }
 }

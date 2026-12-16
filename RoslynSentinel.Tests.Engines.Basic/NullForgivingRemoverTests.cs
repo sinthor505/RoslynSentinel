@@ -288,11 +288,11 @@ public class NullForgivingRemoverTests
         Assert.That(ChangesByFileName(petOutcome)["Usage.cs"], Is.EqualTo(UsageSource.Replace("p.Name!", "p.Name")));
     }
 
-    [TestCase("P:Fx.Person.Nick", ToolErrorCode.TargetIneligible, TestName = "Plan_NullableAnnotatedTarget_IsRefused")]
-    [TestCase("M:Fx.Person.Len", ToolErrorCode.InvalidArgument, TestName = "Plan_MethodTarget_IsRefused")]
-    [TestCase("T:Fx.Person", ToolErrorCode.InvalidArgument, TestName = "Plan_TypeTarget_IsRefused")]
-    [TestCase("P:Fx.Person.NoSuchProperty", ToolErrorCode.NotFound, TestName = "Plan_UnknownDocCommentId_ReturnsNotFound")]
-    [TestCase("", ToolErrorCode.InvalidArgument, TestName = "Plan_EmptySymbol_IsRefused")]
+    [TestCase("P:Fx.Person.Nick", FailureCode.TargetIneligible, TestName = "Plan_NullableAnnotatedTarget_IsRefused")]
+    [TestCase("M:Fx.Person.Len", FailureCode.InvalidArgument, TestName = "Plan_MethodTarget_IsRefused")]
+    [TestCase("T:Fx.Person", FailureCode.InvalidArgument, TestName = "Plan_TypeTarget_IsRefused")]
+    [TestCase("P:Fx.Person.NoSuchProperty", FailureCode.NotFound, TestName = "Plan_UnknownDocCommentId_ReturnsNotFound")]
+    [TestCase("", FailureCode.InvalidArgument, TestName = "Plan_EmptySymbol_IsRefused")]
     public async Task Plan_IneligibleTarget_ReturnsErrorAndWritesNothing(string symbol, string expectedCode)
     {
         var outcome = await RunAsync(CreateLibSolution(), symbol);
@@ -352,7 +352,7 @@ public class NullForgivingRemoverTests
         var outcome = await RunAsync(CreateLibAndAppSolution(), PersonName, projectFilter: "NoSuchProject");
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(outcome.Error.Message, Does.Contain("projectFilter"));
         Assert.That(outcome.Changes, Is.Empty);
     }

@@ -85,7 +85,7 @@ public class ReplaceSnippetErrorCodeTests
             batchEdits: [new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "Run();", NewContent = "Run(1);" }]);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("oldContent is ambiguous").And.Not.Contain("contextSnippet"),
             "the message must name the parameter the caller actually passed");
         Assert.That(h.DupHolderText, Is.EqualTo(original), "a rejected batch must not write anything");
@@ -103,7 +103,7 @@ public class ReplaceSnippetErrorCodeTests
             filePath: h.DupHolderPath, oldContent: "void Run() { }", newContent: "void Run() { }</parameter>");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("newContent contains tool-call markup '</parameter>' that would be written into the code; remove it"));
         Assert.That(h.DupHolderText, Is.EqualTo(original), "a rejected edit must not write anything");
     }
@@ -124,7 +124,7 @@ public class ReplaceSnippetErrorCodeTests
             ]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("batchEdits[1]"));
         Assert.That(result.ErrorData.Message, Does.Contain("newContent contains tool-call markup '</invoke>' that would be written into the code; remove it"));
         Assert.That(h.DupHolderText, Is.EqualTo(original), "the valid first edit must not be applied either");
@@ -156,7 +156,7 @@ public class ReplaceSnippetErrorCodeTests
             batchEdits: [new SnippetEdit { FilePath = h.DupHolderPath, OldContent = "ThisTextIsNotInTheFile();", NewContent = "x" }]);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -174,7 +174,7 @@ public class ReplaceSnippetErrorCodeTests
             ]);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous),
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous),
             "when every rejection is a lookup-style failure the actionable one (disambiguate) wins");
     }
 
@@ -191,7 +191,7 @@ public class ReplaceSnippetErrorCodeTests
             newContent: "Run(1);");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("oldContent is ambiguous").And.Not.Contain("contextSnippet"));
     }
 
@@ -209,7 +209,7 @@ public class ReplaceSnippetErrorCodeTests
             newContent: "        Log(Compute());");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("in FirstMethod").And.Contain("in SecondMethod"));
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original), "a rejected edit must not write anything");
     }
@@ -234,7 +234,7 @@ public class ReplaceSnippetErrorCodeTests
             ]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.Message, Does.Contain("in FirstMethod").And.Contain("in SecondMethod"));
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original), "a rejected batch must not write anything");
     }
@@ -331,7 +331,7 @@ public class ReplaceSnippetErrorCodeTests
             matchLine: staleLine);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("but not at the matchLine you supplied").And.Match($@"matchLine={firstLine}\b"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("is ambiguous"), "a stale selector is a distinct error from an ambiguity");
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original), "a rejected edit must not write anything");
@@ -477,7 +477,7 @@ public class ReplaceSnippetErrorCodeTests
         foreach (var result in new[] { withMember, withLine })
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("oldContent is not set"));
         }
 
@@ -501,7 +501,7 @@ public class ReplaceSnippetErrorCodeTests
             newContent: replacement);
 
         Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var listed = System.Text.RegularExpressions.Regex.Match(
             ambiguous.ErrorData.Message, @"Candidate 2 of 2 \([^)]*\):\s+(?:withinMember=\""[^\""]*\""\s*)?matchLine=(\d+)\b");
         Assert.That(listed.Success, Is.True, ambiguous.ErrorData.Message);
@@ -538,7 +538,7 @@ public class ReplaceSnippetErrorCodeTests
             ]);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous),
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous),
             "a mix of MatchedLooserThanRequested and NotFound reports Ambiguous, not InvalidArgument");
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original),
             "a rejected batch must not write anything");
@@ -604,7 +604,7 @@ public class ReplaceSnippetErrorCodeTests
             matchLine: actualLine + 2);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(h.Workspace.ReadText(MemberDupRelativePath), Is.EqualTo(original), "a rejected edit must not write anything");
     }
 }

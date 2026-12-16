@@ -130,7 +130,7 @@ public class ErrorPolicyInspectSymbolRouteTests
             reason: "test error policy missing file text", missing, "public class Widget", InspectSymbolAspect.info));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
         Assert.That(result.ErrorData?.Message, Does.Contain("Missing.cs"));
     }
 

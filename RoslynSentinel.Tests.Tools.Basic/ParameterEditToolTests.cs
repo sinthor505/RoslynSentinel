@@ -292,14 +292,14 @@ public class ParameterEditToolTests
             reason: "params on ctor", operation: ParameterEditOperation.constructor, filePath: workspace.PathOf(FixtureRelativePath), action: action, className: "ParameterTarget");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(FixtureSource));
     }
 
     private static void AssertInvalidArgument(SentinelCallToolResult<object> result, string expectedMessagePart)
     {
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain(expectedMessagePart));
     }
 

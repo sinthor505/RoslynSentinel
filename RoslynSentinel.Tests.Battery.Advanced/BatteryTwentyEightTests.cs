@@ -395,7 +395,7 @@ public class Streamer {
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await TestEnginesAdvanced.LogicSimplificationEngine(_workspaceManager).ConvertWhileToForAsync("Streamer.cs", 4));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(ex.Message, Does.Contain("has no preceding statement"));
     }
 }

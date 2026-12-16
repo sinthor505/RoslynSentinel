@@ -136,7 +136,7 @@ public class AnalyzerRulesToolLevelTests
             enabled: updates);
 
         Assert.That(result.IsError, Is.True, "rejected: update with an unknown rule name must fail");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), "rejected: InvalidArgument");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), "rejected: InvalidArgument");
         Assert.That(_config.IsRuleEnabled("EmptyCatchBlocks"), Is.True,
             "rejected: EmptyCatchBlocks unchanged by the failed batch");
     }

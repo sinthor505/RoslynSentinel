@@ -297,7 +297,7 @@ public class BuildIsolationTests
 
         var busy = await Assert.ThrowsAsync<BuildGateBusyException>(async () => await gate.AcquireAsync(BuildGateOperation.RunTest, TimeSpan.FromMilliseconds(100)));
 
-        Assert.That(busy!.ErrorCode, Is.EqualTo(ToolErrorCode.BuildGateBusy));
+        Assert.That(busy!.ErrorCode, Is.EqualTo(FailureCode.BuildGateBusy));
         Assert.That(busy.Category, Is.EqualTo(ResultStatus.Failed));
         Assert.That(busy.StructuredDetail, Is.EqualTo(new object[] { GateBusyDetail.From(busy) }));
         Assert.That(busy.InFlightOperation, Is.EqualTo(BuildGateOperation.FullBuild));

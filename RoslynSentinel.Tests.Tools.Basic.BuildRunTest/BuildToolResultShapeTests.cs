@@ -170,7 +170,7 @@ public class BuildToolResultShapeTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
         var data = (BuildResult)result.SuccessData!;
         var fact = result.Facts.OfType<RoslynSentinel.Engines.BuildTest.BuildHint>().Single();
         Assert.That(fact.Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.BuildHintKey.FixBuildErrors));

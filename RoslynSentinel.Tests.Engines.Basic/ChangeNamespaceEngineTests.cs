@@ -358,7 +358,7 @@ public class ChangeNamespaceEngineTests
             Move("Models/Big1.cs", "Demo.Models", "Demo.Other"),
             Move("Models/Big2.cs", "Demo.Models", "Demo.Other"));
 
-        AssertRefused(result, ToolErrorCode.TargetIneligible);
+        AssertRefused(result, FailureCode.TargetIneligible);
     }
 
     [Test]
@@ -444,7 +444,7 @@ public class ChangeNamespaceEngineTests
 
         var result = await PlanAsync(solution, Move("Models/Two.cs", "Demo.A", "Demo.Other"));
 
-        AssertRefused(result, ToolErrorCode.TargetIneligible);
+        AssertRefused(result, FailureCode.TargetIneligible);
     }
 
     [Test]
@@ -465,7 +465,7 @@ public class ChangeNamespaceEngineTests
             [Move("Models/Foo.cs", "Demo.Models", "Alpha"), Move("Models/Bar.cs", "Demo.Models", "Beta")],
             cancellationToken: CancellationToken.None);
 
-        AssertRefused(result, ToolErrorCode.PreconditionNotMet);
+        AssertRefused(result, FailureCode.PreconditionNotMet);
         Assert.That(result.Refusal!.StructuredDetail, Has.Some.InstanceOf<EditOverlap>());
     }
 
@@ -480,7 +480,7 @@ public class ChangeNamespaceEngineTests
         Assert.That(CopyAndObsoleteEdits.Apply(text, edits), Is.EqualTo("01X6789"));
         Assert.That(CopyAndObsoleteEdits.ApplyStrict("file.cs", text, edits, overlaps), Is.Null);
         Assert.That(overlaps, Is.EqualTo(new[] { new EditOverlap("file.cs", 2, 4, 4, 0) }));
-        Assert.That(CopyAndObsoleteEdits.OverlapRefusal(overlaps).ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(CopyAndObsoleteEdits.OverlapRefusal(overlaps).ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
     }
 
     [Test]

@@ -49,15 +49,15 @@ public class ConfigurationHaltFilterTests
 
         using var doc = JsonDocument.Parse(text);
         var error = doc.RootElement.GetProperty("errorData");
-        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(ToolErrorCode.ConfigurationInvalid));
+        Assert.That(error.GetProperty("errorCode").GetString(), Is.EqualTo(FailureCode.ConfigurationInvalid));
         Assert.That(error.GetProperty("structuredDetail").GetArrayLength(), Is.EqualTo(report.Problems.Count),
             "StructuredDetail carries one entry per problem");
         Assert.That(error.GetProperty("message").GetString(), Does.Contain(report.Problems.Count.ToString()));
 
         // ResultError.Category is [JsonIgnore], so the mapped status is pinned on the mapping itself.
         Assert.That(
-            ResultStatusExtensions.FromErrorCode(ToolErrorCode.ConfigurationInvalid),
-            Is.EqualTo(ResultStatusExtensions.FromErrorCode(ToolErrorCode.PreconditionNotMet)));
+            ResultStatusExtensions.FromErrorCode(FailureCode.ConfigurationInvalid),
+            Is.EqualTo(ResultStatusExtensions.FromErrorCode(FailureCode.PreconditionNotMet)));
     }
 
     [Test]

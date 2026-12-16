@@ -47,7 +47,7 @@ public sealed class ImpactMissAdvancedTests
         var before = workspace.ReadText(FileName);
         var r = await Support.Basic.TestTools.SymbolNavigationTools(workspace.Manager).InspectSymbolTool(reason: "test message", workspace.PathOf(filePathRelative), snippet, InspectSymbolAspect.blastRadius);
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
-        Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), r.ErrorData?.Message);
+        Assert.That(r.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return r.ErrorData?.Message ?? string.Empty;
     }
@@ -129,7 +129,7 @@ public sealed class ImpactMissAdvancedTests
         var result = await TestCall.Run(() => service.InspectSymbol(reason: "test message", workspace.PathOf(FileName), "ComputeTotal", InspectSymbolAspect.blastRadius));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     private sealed class ThrowingInformationLogger : Microsoft.Extensions.Logging.ILogger<ImpactAnalyzer>
@@ -158,7 +158,7 @@ public sealed class ImpactMissAdvancedTests
         var report = await analyzer.AnalyzeImpactAsync(workspace.PathOf("Calcs.cs"), "ComputeTotal");
 
         Assert.That(report.IsError, Is.True);
-        Assert.That(report.Code, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(report.Code, Is.EqualTo(FailureCode.NotFound));
     }
 
     // ---- Engine-direct: no tool calls these three ----

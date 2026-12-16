@@ -48,7 +48,7 @@ public class ApiGenerationEngineTests
     public async Task AddValidationToPoco_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddValidationToPocoAsync("NoSuchFile.cs", "PersonDto"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
 
@@ -127,7 +127,7 @@ public class OrdersController
         SetSource("public class C { }", "Test.cs");
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateHttpClientForControllerAsync("Missing.cs", "MyController"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
 

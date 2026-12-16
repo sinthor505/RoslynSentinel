@@ -72,7 +72,7 @@ public class EditAttributionConflictRefusalTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(result.Summary, Does.Contain("MULTI-AGENT:"));
             Assert.That(result.Summary, Does.Contain("agent 'B'"));
             Assert.That(result.Summary, Does.Contain("via Member"));
@@ -157,7 +157,7 @@ public class EditAttributionConflictRefusalTests
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(context.LastWriteUtc, Is.Null);
         }
         finally
@@ -268,7 +268,7 @@ public class EditAttributionConflictRefusalTests
             ToolCallContext.Set(new ToolCallContext("A", "coder", "ReplaceSnippet", "undo", 0));
             var restore = await manager.ApplyProposedChangesAsync(
                 new() { [file] = CrlfSource }, retryCount: 0, validateChanges: false, exactRestore: true);
-            Assert.That(restore.RefusalCode, Is.Not.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+            Assert.That(restore.RefusalCode, Is.Not.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(restore.IsError, Is.False, restore.Summary);
         }
         finally
@@ -303,7 +303,7 @@ public class EditAttributionConflictRefusalTests
                 retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
             Assert.That(result.Summary, Does.Contain("2 target file(s)"));
             Assert.That(result.FailedFiles.Count, Is.EqualTo(2));
             Assert.That(result.FailedFiles.ContainsKey(file1), Is.True);

@@ -144,14 +144,14 @@ public sealed class NamedArgumentsEngine
             {
                 if (string.IsNullOrWhiteSpace(scopeName))
                 {
-                    return ([], new ResultError(ToolErrorCode.InvalidArgument, "scope 'project' requires scopeName = the project name."));
+                    return ([], new ResultError(FailureCode.InvalidArgument, "scope 'project' requires scopeName = the project name."));
                 }
 
                 var projects = solution.Projects.Where(p => string.Equals(p.Name, scopeName, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (projects.Count == 0)
                 {
                     // The retry names the parameter this tool takes the project in (scopeName), not the shared default.
-                    return ([], new ResultError(ToolErrorCode.NotFound, ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName))));
+                    return ([], new ResultError(FailureCode.NotFound, ProjectNotFoundDetail.Build(scopeName, solution.Projects.Select(p => p.Name).ToList(), nameof(scopeName))));
                 }
 
                 return (projects.SelectMany(p => p.Documents).ToList(), null);
@@ -161,7 +161,7 @@ public sealed class NamedArgumentsEngine
             {
                 if (string.IsNullOrWhiteSpace(scopeName))
                 {
-                    return ([], new ResultError(ToolErrorCode.InvalidArgument, "scope 'file' requires scopeName = the file path."));
+                    return ([], new ResultError(FailureCode.InvalidArgument, "scope 'file' requires scopeName = the file path."));
                 }
 
                 var wanted = new FilePathWrapper(scopeName);
@@ -170,7 +170,7 @@ public sealed class NamedArgumentsEngine
                 if (lookup.Status == DocumentLookupStatus.NotFound)
                 {
                         var missText = lookup.DescribeWithFacts();
-                        return ([], new ResultError(ToolErrorCode.NotFound, missText.Message) { Facts = missText.Facts });
+                        return ([], new ResultError(FailureCode.NotFound, missText.Message) { Facts = missText.Facts });
                 }
 
                 var found = lookup.GetDocumentOrThrow();
@@ -180,14 +180,14 @@ public sealed class NamedArgumentsEngine
                 // The document resolved but its path matches no document of any project: a state fact, no name to rank.
                 if (matches.Count == 0)
                 {
-                    return ([], new ResultError(ToolErrorCode.NotFound, $"File '{scopeName}' resolved to a document that has no file path, so no document of the loaded solution has that path."));
+                    return ([], new ResultError(FailureCode.NotFound, $"File '{scopeName}' resolved to a document that has no file path, so no document of the loaded solution has that path."));
                 }
 
                 return (matches, null);
             }
 
             default:
-                return ([], new ResultError(ToolErrorCode.InvalidArgument, $"Unknown scope '{scope}'. Use solution, project or file."));
+                return ([], new ResultError(FailureCode.InvalidArgument, $"Unknown scope '{scope}'. Use solution, project or file."));
         }
     }
 
@@ -232,7 +232,7 @@ public sealed class NamedArgumentsEngine
 
             if (symbol is not IMethodSymbol resolved)
             {
-                return (null, new ResultError(ToolErrorCode.InvalidArgument, $"targetSymbol must identify a method or constructor, but '{targetSymbol}' is a {symbol.Kind.ToString().ToLowerInvariant()}. Pass a docCommentId starting with 'M:'."));
+                return (null, new ResultError(FailureCode.InvalidArgument, $"targetSymbol must identify a method or constructor, but '{targetSymbol}' is a {symbol.Kind.ToString().ToLowerInvariant()}. Pass a docCommentId starting with 'M:'."));
             }
 
             // Distinct (path, span) pairs of the source locations; a metadata-only symbol yields an empty set.
@@ -253,12 +253,12 @@ public sealed class NamedArgumentsEngine
         if (method is null)
         {
             var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, targetSymbol, retryCall, cancellationToken);
-            return (null, new ResultError(ToolErrorCode.NotFound, $"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + detail));
+            return (null, new ResultError(FailureCode.NotFound, $"targetSymbol: docCommentId '{targetSymbol}' resolves to no symbol in any project of the loaded solution. " + detail));
         }
 
         if (locationSets.Count > 1)
         {
-            return (null, new ResultError(ToolErrorCode.Ambiguous, $"targetSymbol: docCommentId '{targetSymbol}' is declared at several distinct source locations (declaring projects: {string.Join(", ", declaringProjects)}). Nothing was converted."));
+            return (null, new ResultError(FailureCode.Ambiguous, $"targetSymbol: docCommentId '{targetSymbol}' is declared at several distinct source locations (declaring projects: {string.Join(", ", declaringProjects)}). Nothing was converted."));
         }
 
         return (DocumentationCommentId.CreateDeclarationId(method.OriginalDefinition), null);

@@ -90,7 +90,7 @@ public class MemberSingleDeclarationTests
         var message = result.ErrorData!.Message;
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(message, Does.Contain("2 member declarations"));
             Assert.That(message, Does.Contain("Method 'Alpha'"));
             Assert.That(message, Does.Not.Contain("not a valid member declaration"),
@@ -115,7 +115,7 @@ public class MemberSingleDeclarationTests
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("not a valid member declaration"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("member declarations ("));
         }
@@ -142,7 +142,7 @@ public class MemberSingleDeclarationTests
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
             Assert.That(result.ErrorData.Message, Does.Contain("closing brace of the enclosing type"));
             Assert.That(result.ErrorData.Message, Does.Not.Contain("not a valid member declaration"));
@@ -167,7 +167,7 @@ public class MemberSingleDeclarationTests
         Assert.That(!result.IsError, Is.False);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData.Message, Does.Contain("newMemberSource has an extra or unbalanced '}'"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "A rejected addMember must not write anything.");

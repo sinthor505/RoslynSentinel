@@ -65,7 +65,7 @@ public class EditImpactGateWiringTests
 
         Assert.That(result.IsError, Is.True, "a declaration-only rename must be rejected by the compile gate");
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), result.ErrorData.Message);
         var message = result.ErrorData.Message;
         using (Assert.EnterMultipleScope())
         {
@@ -145,7 +145,7 @@ public class EditImpactGateWiringTests
     private static EditImpactDetail DetailOf(ResultError? error)
     {
         Assert.That(error, Is.Not.Null, "the edit must be rejected");
-        Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), error.Message);
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), error.Message);
         var first = error.StructuredDetail?.FirstOrDefault();
         Assert.That(first, Is.TypeOf<EditImpactDetail>(), "errorData.structuredDetail[0] must be the EditImpactDetail");
         return (EditImpactDetail)first!;

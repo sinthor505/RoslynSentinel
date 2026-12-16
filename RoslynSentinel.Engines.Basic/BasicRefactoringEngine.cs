@@ -65,7 +65,7 @@ public record ChangeSignatureResult(DocumentChangeSet Changes, List<SkippedCallS
 
     // Every Error this engine sets is a refusal (interface member, unrewritable call sites), never an internal fault.
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.TargetIneligible : null;
+    public string? Code => IsError ? FailureCode.TargetIneligible : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -87,7 +87,7 @@ public record RenameSymbolResult(string OldName, string NewName, DocumentChangeS
 
     // The only Error the rename sets is a refusal (the symbol is not declared in editable source), never an internal fault.
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.TargetIneligible : null;
+    public string? Code => IsError ? FailureCode.TargetIneligible : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;

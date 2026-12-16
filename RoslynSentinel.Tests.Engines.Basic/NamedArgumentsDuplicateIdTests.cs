@@ -40,7 +40,7 @@ public class NamedArgumentsDuplicateIdTests
 
         var outcome = await engine.ConvertAsync(NamedArgumentsScope.solution, null, TargetSymbol, new NamedArgumentsOptions(), CancellationToken.None);
 
-        ErrorAssert.Is(outcome.Error, ToolErrorCode.Ambiguous);
+        ErrorAssert.Is(outcome.Error, FailureCode.Ambiguous);
         Assert.That(outcome.Changes, Has.Count.EqualTo(0));
     }
 

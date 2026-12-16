@@ -9,7 +9,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 namespace RoslynSentinel.Common.ErrorVocabulary;
 
 /// <summary>
-/// Base for exceptions that name their own <see cref="ToolErrorCode"/> at the throw site, where
+/// Base for exceptions that name their own <see cref="FailureCode"/> at the throw site, where
 /// the real cause is already known, instead of leaving the tool-layer catch block to guess it
 /// from the exception's runtime type or message text. Stock BCL exception types (the previous
 /// approach) don't work for this: many unrelated failures throw the same
@@ -42,11 +42,11 @@ public abstract class ToolException : Exception, IOperationError
 
 /// <summary>
 /// No solution is loaded (<see cref="ISolutionProvider.LoadState"/> says whether one ever was) where
-/// an operation requires one. Maps to <see cref="ToolErrorCode.SolutionNotLoaded"/>.
+/// an operation requires one. Maps to <see cref="FailureCode.SolutionNotLoaded"/>.
 /// </summary>
 public sealed class SolutionNotLoadedException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.SolutionNotLoaded;
+    public override string ErrorCode => FailureCode.SolutionNotLoaded;
 
     public SolutionNotLoadedException(string? message = null)
         : base(message ?? SolutionNotLoadedMessage.Plain)
@@ -58,11 +58,11 @@ public sealed class SolutionNotLoadedException : ToolException
 /// A call to <see cref="ISolutionProvider.WaitForLoadAsync"/> or
 /// <see cref="GetCurrentSolutionAsync"/> waited for the solution to load but exceeded the
 /// timeout limit before it completed. The load is still running on the server and may succeed;
-/// the caller should retry after a delay. Maps to <see cref="ToolErrorCode.SolutionLoadTimeout"/>.
+/// the caller should retry after a delay. Maps to <see cref="FailureCode.SolutionLoadTimeout"/>.
 /// </summary>
 public sealed class SolutionLoadTimeoutException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.SolutionLoadTimeout;
+    public override string ErrorCode => FailureCode.SolutionLoadTimeout;
 
     public SolutionLoadTimeoutException(string message) : base(message)
     {
@@ -72,11 +72,11 @@ public sealed class SolutionLoadTimeoutException : ToolException
 /// <summary>
 /// A named file, symbol, type, member, project, or context snippet does not exist where the
 /// caller said it would. Distinct from a confirmed "zero results" answer -> the lookup never ran
-/// because its input didn't resolve. Maps to <see cref="ToolErrorCode.NotFound"/>.
+/// because its input didn't resolve. Maps to <see cref="FailureCode.NotFound"/>.
 /// </summary>
 public sealed class ToolNotFoundException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.NotFound;
+    public override string ErrorCode => FailureCode.NotFound;
 
     /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
     public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace
@@ -136,11 +136,11 @@ public sealed class ToolNotFoundException : ToolException
 /// actual code it targets (e.g. a MoveMember callSiteFixups value of "new" against a type with no
 /// zero-argument constructor). Thrown from the engine layer, where the semantic facts are known,
 /// BEFORE any change set is built - so the refusal names the real cause instead of deferring it to
-/// a less specific compile-gate rejection. Maps to <see cref="ToolErrorCode.InvalidArgument"/>.
+/// a less specific compile-gate rejection. Maps to <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
 public sealed class ToolInvalidArgumentException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.InvalidArgument;
+    public override string ErrorCode => FailureCode.InvalidArgument;
 
     public ToolInvalidArgumentException(string message) : base(message)
     {
@@ -149,11 +149,11 @@ public sealed class ToolInvalidArgumentException : ToolException
 
 /// <summary>
 /// An operation exceeded its time limit and was stopped. Distinct from <see cref="SolutionLoadTimeoutException"/>,
-/// where the load keeps running. Maps to <see cref="ToolErrorCode.TimedOut"/>.
+/// where the load keeps running. Maps to <see cref="FailureCode.TimedOut"/>.
 /// </summary>
 public sealed class ToolTimedOutException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.TimedOut;
+    public override string ErrorCode => FailureCode.TimedOut;
 
     public ToolTimedOutException(string message) : base(message)
     {
@@ -162,11 +162,11 @@ public sealed class ToolTimedOutException : ToolException
 
 /// <summary>
 /// The scope holds no project to build or no test project to run. A named project or file that resolves to
-/// nothing is <see cref="ToolNotFoundException"/>. Maps to <see cref="ToolErrorCode.NoProjects"/>.
+/// nothing is <see cref="ToolNotFoundException"/>. Maps to <see cref="FailureCode.NoProjects"/>.
 /// </summary>
 public sealed class NoProjectsException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.NoProjects;
+    public override string ErrorCode => FailureCode.NoProjects;
 
     public NoProjectsException(string message) : base(message)
     {
@@ -177,11 +177,11 @@ public sealed class NoProjectsException : ToolException
 /// A caller-supplied name or snippet matches more than one candidate and needs a disambiguating
 /// argument (contextSnippet, lineBefore/lineAfter, containingType, etc.) -> distinct from
 /// <see cref="ToolNotFoundException"/> because the content DOES exist, just not uniquely. Maps to
-/// <see cref="ToolErrorCode.Ambiguous"/>.
+/// <see cref="FailureCode.Ambiguous"/>.
 /// </summary>
 public sealed class ToolAmbiguousMatchException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.Ambiguous;
+    public override string ErrorCode => FailureCode.Ambiguous;
 
     /// <summary>How the lookup ended up here, for the log; null when the throw site did not record it.</summary>
     public RoslynSentinel.Common.Resolution.ResolutionTrace? Trace
@@ -224,11 +224,11 @@ public sealed class ToolAmbiguousMatchException : ToolException
 /// The target was found and the arguments are well-formed, but the requested change or query
 /// CANNOT apply to it (e.g. asking a concrete, non-virtual method for its implementations). Distinct
 /// from <see cref="ToolNotFoundException"/> (fix the name) -> pick a different target. Maps to
-/// <see cref="ToolErrorCode.TargetIneligible"/>.
+/// <see cref="FailureCode.TargetIneligible"/>.
 /// </summary>
 public sealed class ToolTargetIneligibleException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.TargetIneligible;
+    public override string ErrorCode => FailureCode.TargetIneligible;
 
     public ToolTargetIneligibleException(string message) : base(message)
     {
@@ -240,11 +240,11 @@ public sealed class ToolTargetIneligibleException : ToolException
 /// present (for example no solution file path is known for the loaded workspace) -> nothing was read or changed.
 /// Distinct from <see cref="ToolNotFoundException"/> (a named target is missing) and
 /// <see cref="ToolTargetIneligibleException"/> (this target is the wrong kind). Carries no missing-target kind, so
-/// <see cref="ErrorPolicyClassifier.MapKind"/> returns null for it. Maps to <see cref="ToolErrorCode.PreconditionNotMet"/>.
+/// <see cref="ErrorPolicyClassifier.MapKind"/> returns null for it. Maps to <see cref="FailureCode.PreconditionNotMet"/>.
 /// </summary>
 public sealed class ToolPreconditionException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.PreconditionNotMet;
+    public override string ErrorCode => FailureCode.PreconditionNotMet;
 
     public ToolPreconditionException(string message) : base(message)
     {
@@ -256,11 +256,11 @@ public sealed class ToolPreconditionException : ToolException
 /// deliberate stub (e.g. always returns an empty change set) rather than something that ran and
 /// found nothing. Distinct from <see cref="ToolNotFoundException"/>: the caller's names may be
 /// perfectly valid, but the tool cannot act on them at all yet. Maps to
-/// <see cref="ToolErrorCode.NotImplemented"/>.
+/// <see cref="FailureCode.NotImplemented"/>.
 /// </summary>
 public sealed class ToolNotImplementedException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.NotImplemented;
+    public override string ErrorCode => FailureCode.NotImplemented;
 
     public ToolNotImplementedException(string message) : base(message)
     {
@@ -271,11 +271,11 @@ public sealed class ToolNotImplementedException : ToolException
 /// The session is halted. Only the unrecoverable breaker (see <see cref="IUnrecoverableBreaker"/>) trips this,
 /// and it has no reset. External file drift no longer halts the session: per-file StaleRead and FoldPending
 /// protection replaced that latch, and the drift-latch path in PersistentWorkspaceManager is dead (see the TODO there).
-/// Maps to <see cref="ToolErrorCode.SessionHalted"/>.
+/// Maps to <see cref="FailureCode.SessionHalted"/>.
 /// </summary>
 public sealed class SessionHaltedException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.SessionHalted;
+    public override string ErrorCode => FailureCode.SessionHalted;
 
     public SessionHaltedException(string message) : base(message)
     {
@@ -287,11 +287,11 @@ public sealed class SessionHaltedException : ToolException
 /// supported construct with malformed syntax (e.g. an unterminated <c>{</c> or <c>[</c>). Distinct
 /// from a search that matches nothing (which is a successful, empty result): the glob itself is rejected
 /// before it's ever matched against any file, rather than silently compiling to a pattern that matches nothing. Maps to
-/// <see cref="ToolErrorCode.InvalidArgument"/>.
+/// <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
 public sealed class GlobSyntaxException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.InvalidArgument;
+    public override string ErrorCode => FailureCode.InvalidArgument;
 
     public GlobSyntaxException(string message) : base(message)
     {
@@ -300,11 +300,11 @@ public sealed class GlobSyntaxException : ToolException
 
 /// <summary>
 /// A batch tool was refused at its start because the mutation breaker is open; the message is the breaker's directive.
-/// Maps to <see cref="ToolErrorCode.MutationBreakerOpen"/>.
+/// Maps to <see cref="FailureCode.MutationBreakerOpen"/>.
 /// </summary>
 public sealed class MutationBreakerOpenException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.MutationBreakerOpen;
+    public override string ErrorCode => FailureCode.MutationBreakerOpen;
 
     public MutationBreakerOpenException(string message) : base(message)
     {

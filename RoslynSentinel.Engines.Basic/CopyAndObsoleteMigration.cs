@@ -49,7 +49,7 @@ public static class CopyAndObsoleteMigration
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return CopyAndObsoleteMigrationResult.Refused(ToolErrorCode.Exception,
+            return CopyAndObsoleteMigrationResult.Refused(FailureCode.Exception,
                 $"copyAndObsolete: the migration of '{source.Absolute}' stopped on an unexpected {ex.GetType().Name}, and nothing was written. Options: retry the call, or use namespaceHandling keep to move the file as it is.");
         }
     }
@@ -66,7 +66,7 @@ public static class CopyAndObsoleteMigration
         var (baseErrors, _) = await ValidateSetAsync(baseline, baseSet, new Dictionary<FilePathWrapper, CallerFileRewrite>(), cancellationToken, validateBaseSet: true);
         if (baseErrors.Count > 0)
         {
-            return CopyAndObsoleteMigrationResult.Refused(ToolErrorCode.ValidationFailed, BaseSetRefusalMessage(source, destination, baseErrors));
+            return CopyAndObsoleteMigrationResult.Refused(FailureCode.ValidationFailed, BaseSetRefusalMessage(source, destination, baseErrors));
         }
 
         var forced = new Dictionary<FilePathWrapper, CallerRewriteMode>();

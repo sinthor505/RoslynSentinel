@@ -109,7 +109,7 @@ public class FoldPendingGuardTests
             SucceededFiles: new List<string>(),
             FailedFiles: failed,
             Summary: "FoldPending",
-            RefusalCode: ToolErrorCode.FoldPending);
+            RefusalCode: FailureCode.FoldPending);
     }
 
     [Test]
@@ -120,7 +120,7 @@ public class FoldPendingGuardTests
         var mapped = WriteRefusal.TryMap(ToolName, FoldPendingRefusal(file), out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         Assert.That(error.Message, Does.Contain(file));
         Assert.That(error.Message, Does.Contain("is changing on disk; retry in a moment"));
     }
@@ -133,7 +133,7 @@ public class FoldPendingGuardTests
         var mapped = WriteRefusal.TryMap(ToolName, FoldPendingRefusal(files), out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         for (var i = 0; i < 10; i++)
         {
             Assert.That(error.Message, Does.Contain(files[i]), $"first ten should be listed: {files[i]}");
@@ -162,7 +162,7 @@ public class FoldPendingGuardTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
             Assert.That(refused.Summary, Does.StartWith("FoldPending:"));
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)),
@@ -200,7 +200,7 @@ public class FoldPendingGuardTests
                 new() { [diverged] = Variant(2), [clean] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(diverged)), Is.True);
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(clean)), Is.False,
                 "Only the diverging file is named; the clean file is refused by the batch, not by its own check.");
@@ -229,7 +229,7 @@ public class FoldPendingGuardTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false, exactRestore: true);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -252,7 +252,7 @@ public class FoldPendingGuardTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -276,7 +276,7 @@ public class FoldPendingGuardTests
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
             Assert.That(result.IsError, Is.False, result.Summary);
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
         }
         finally
@@ -303,7 +303,7 @@ public class FoldPendingGuardTests
                 staleReadPolicy: StaleReadPolicy.RefuseIfObservedStale);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.StaleRead),
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.StaleRead),
                 "StaleRead wins over FoldPending for the same target.");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
@@ -385,7 +385,7 @@ public class FoldPendingGuardTests
                 staleReadPolicy: policy);
 
             Assert.That(result.IsError, Is.True, result.Summary);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.FoldPending));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(3)));
         }
         finally

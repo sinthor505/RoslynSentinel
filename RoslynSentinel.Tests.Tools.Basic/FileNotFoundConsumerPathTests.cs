@@ -96,7 +96,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
     }
 
     [Test]
@@ -105,7 +105,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
     }
 
     // ReadFile of a missing absolute path in a folder of the solution, with the workspace current (plan_error_policy_pointer Step 11g arm I: the folder list is always on). The symbol switch is forced per async flow to prove it does not matter; the ambient context is cleared in the finally.
@@ -153,7 +153,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.FileNotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
     }
 
     // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditService.ReplaceSnippet) ----
@@ -179,7 +179,7 @@ public class FileNotFoundConsumerPathTests
             newContent: "CalcDiscount");
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     [Test]
@@ -193,7 +193,7 @@ public class FileNotFoundConsumerPathTests
             newContent: "Cost");
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     // ---- ReplaceSnippet batch (batchEdits path in WorkspaceFileEditService.ReplaceSnippetBatch) ----
@@ -207,7 +207,7 @@ public class FileNotFoundConsumerPathTests
             batchEdits: [new SnippetEdit { FilePath = NearPath, OldContent = "CalcDisc", NewContent = "CalcDiscount" }]);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     [Test]
@@ -219,7 +219,7 @@ public class FileNotFoundConsumerPathTests
             batchEdits: [new SnippetEdit { FilePath = NonePath, OldContent = "Price", NewContent = "Cost" }]);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     // ---- Member (MemberRefactoringEngine.AddMemberAsync, DocumentLookup.RequireDocument at MemberRefactoringEngine.cs:2434) ----
@@ -235,7 +235,7 @@ public class FileNotFoundConsumerPathTests
             newMemberSource: "public void Noop() { }");
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     [Test]
@@ -249,6 +249,6 @@ public class FileNotFoundConsumerPathTests
             newMemberSource: "public void Noop() { }");
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(ToolErrorCode.NotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 }

@@ -37,14 +37,14 @@ public class ToolCallTests
             () => throw new ToolNotFoundException("no such target"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     [Description("A ResultErrorException thrown by the call carries its finished ResultError to the wire unchanged")]
     public async Task CarriedError_ReachesWireUnchanged()
     {
-        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+        var error = new ResultError(FailureCode.NotFound, "carried error message");
 
         var result = await ToolCall.RunAsync<string>(
             "test_tool",
@@ -53,7 +53,7 @@ public class ToolCallTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.SameAs(error));
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -66,7 +66,7 @@ public class ToolCallTests
             () => throw new InvalidOperationException("unexpected"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     [Test]
@@ -109,7 +109,7 @@ public class ToolCallTests
     [Description("Run of a call that throws a ResultErrorException returns the carried ResultError instance unchanged")]
     public void Run_CarriedError_ReturnsSameInstance()
     {
-        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+        var error = new ResultError(FailureCode.NotFound, "carried error message");
 
         var result = ToolCall.Run<string>("test_tool", NullLogger.Instance, () => throw new ResultErrorException(error));
 
@@ -122,7 +122,7 @@ public class ToolCallTests
     public async Task RunAsync_CarriedError_IsNotLoggedAsError()
     {
         var logger = new RecordingLogger();
-        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+        var error = new ResultError(FailureCode.NotFound, "carried error message");
 
         var result = await ToolCall.RunAsync<string>("test_tool", logger, () => throw new ResultErrorException(error));
 
@@ -140,7 +140,7 @@ public class ToolCallTests
             () => Task.FromResult(SentinelCallToolResult<string>.Ok("inner")));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     [Test]

@@ -20,7 +20,7 @@ public class ErrorPolicySymbolWireResolverRouteTests
         var result = SymbolWireResolver.ToResultError(error);
 
         Assert.That(ctx.MissingTargetKind, Is.EqualTo("symbol"));
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Message, Is.EqualTo(error.Message));
     }
 
@@ -34,7 +34,7 @@ public class ErrorPolicySymbolWireResolverRouteTests
         var result = SymbolWireResolver.ToResultError(error);
 
         Assert.That(ctx.MissingTargetKind, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [TestCase(EngineErrorCode.General)]
@@ -49,7 +49,7 @@ public class ErrorPolicySymbolWireResolverRouteTests
         var result = SymbolWireResolver.ToResultError(error);
 
         Assert.That(ctx.MissingTargetKind, Is.Null);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     [Test]

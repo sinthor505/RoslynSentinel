@@ -35,7 +35,7 @@ public sealed class DiagnosticMissTests
         var before = workspace.ReadText(FileName);
         var (isError, code, message) = await call(workspace);
         Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(ToolErrorCode.NotFound)), message);
+        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return message ?? string.Empty;
     }

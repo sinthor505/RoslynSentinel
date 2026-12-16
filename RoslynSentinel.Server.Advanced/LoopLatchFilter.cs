@@ -72,7 +72,7 @@ public static class LoopLatchFilter
     /// </summary>
     public static CallToolResult Refusal(string message)
     {
-        return BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.TargetIneligible, message));
+        return BreakerFilters.BuildErrorResult(new ResultError(FailureCode.TargetIneligible, message));
     }
 
     /// <summary>

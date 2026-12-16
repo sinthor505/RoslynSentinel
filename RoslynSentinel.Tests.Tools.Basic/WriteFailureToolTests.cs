@@ -128,7 +128,7 @@ public class WriteFailureToolTests
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.ScopedLedgerBlocked);
+            AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally
@@ -152,7 +152,7 @@ public class WriteFailureToolTests
                 reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
                 filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.ScopedLedgerBlocked);
+            AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally
@@ -176,7 +176,7 @@ public class WriteFailureToolTests
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 unifiedDiff: UnifiedDiffA, validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.ScopedLedgerBlocked);
+            AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally
@@ -200,7 +200,7 @@ public class WriteFailureToolTests
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
                 content: EditedA, validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.ScopedLedgerBlocked);
+            AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally
@@ -223,7 +223,7 @@ public class WriteFailureToolTests
 
             var result = await tools.CreateFileTool(reason: "test message", filePath: newFile, content: NewFileContent);
 
-            AssertErrorCode(result, ToolErrorCode.ScopedLedgerBlocked);
+            AssertErrorCode(result, FailureCode.ScopedLedgerBlocked);
             Assert.That(File.Exists(newFile), Is.False, "a refused create must not leave the new file behind");
         }
         finally
@@ -248,7 +248,7 @@ public class WriteFailureToolTests
                 reason: "test message", action: ProposedChangeAction.apply, filePath: fileA,
                 oldContent: "=> 1;", newContent: "=> 2;", validateOnApply: validateOnApply);
 
-            AssertErrorCode(result, ToolErrorCode.WriteFailed);
+            AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
             Assert.That(FileNamesIn(files, WriteFailureFileState.NotWritten), Is.EqualTo(new[] { "A.cs" }));
             Assert.That(files.Where(f => f.State != WriteFailureFileState.NotWritten), Is.Empty);
@@ -281,7 +281,7 @@ public class WriteFailureToolTests
                 ],
                 validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.WriteFailed);
+            AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
             Assert.That(FileNamesIn(files, WriteFailureFileState.NotWritten), Is.EqualTo(new[] { "B.cs" }));
             Assert.That(files.Where(f => f.State != WriteFailureFileState.NotWritten), Is.Empty, "no file may be reported written or unrestored");
@@ -309,7 +309,7 @@ public class WriteFailureToolTests
                 reason: "test message", changesetFormat: ChangesetFormat.files, action: ProposedChangeAction.apply,
                 changes: new Dictionary<string, string> { [fileA] = EditedA, [fileB] = EditedB }, validateOnApply: false);
 
-            AssertErrorCode(result, ToolErrorCode.WriteFailed);
+            AssertErrorCode(result, FailureCode.WriteFailed);
             var files = FailureFiles(result);
             Assert.That(FileNamesIn(files, WriteFailureFileState.NotWritten), Is.EqualTo(new[] { "B.cs" }));
             Assert.That(files.Where(f => f.State != WriteFailureFileState.NotWritten), Is.Empty, "no file may be reported written or unrestored");
@@ -343,7 +343,7 @@ public class WriteFailureToolTests
                     reason: "test message", changesetFormat: ChangesetFormat.diff, action: ProposedChangeAction.apply,
                     filePath: fileA, unifiedDiff: UnifiedDiffA, validateOnApply: false, returnDiff: true);
 
-            AssertErrorCode(result, ToolErrorCode.WriteFailed);
+            AssertErrorCode(result, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally
@@ -369,11 +369,11 @@ public class WriteFailureToolTests
             var write = await tools.WriteFileTool(
                 reason: "test message", operation: WriteFileOperation.ReplaceFile, filePath: fileA,
                 content: EditedA, validateOnApply: false);
-            AssertErrorCode(write, ToolErrorCode.WriteFailed);
+            AssertErrorCode(write, FailureCode.WriteFailed);
 
             var retry = await workspaceTools.RetryFailedChangesTool(reason: "test message");
 
-            AssertErrorCode(retry, ToolErrorCode.WriteFailed);
+            AssertErrorCode(retry, FailureCode.WriteFailed);
             Assert.That(await File.ReadAllTextAsync(fileA), Is.EqualTo(OriginalA));
         }
         finally

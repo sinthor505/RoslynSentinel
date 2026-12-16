@@ -193,7 +193,7 @@ public class AnalyzeForeachAdvancedTests
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(
             async () => await _engine.AnalyzeForeachForLinqConversionAsync(nonExistent, "foreach"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -330,7 +330,7 @@ public class SwitchConversionAdvancedTests
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AnalyzeSwitchForPatternConversionAsync(
             "NotInWorkspace.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -423,7 +423,7 @@ public class SwitchConversionAdvancedTests
 
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertSwitchToPatternSafeAsync(
             "NotInWorkspace.cs", "switch (x)"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

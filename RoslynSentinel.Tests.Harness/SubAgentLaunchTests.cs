@@ -132,7 +132,7 @@ public class SubAgentLaunchTests
 
             Assert.That(
                 () => SubAgentRunNaming.RunDirectory(repo, "run-1"),
-                Throws.TypeOf<SubAgentLaunchException>().With.Property("ErrorCode").EqualTo(ToolErrorCode.InvalidArgument));
+                Throws.TypeOf<SubAgentLaunchException>().With.Property("ErrorCode").EqualTo(FailureCode.InvalidArgument));
         }
         finally
         {
@@ -170,7 +170,7 @@ public class SubAgentLaunchTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(error, Is.Not.Null);
-            Assert.That(error!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(error.Message, Does.Contain(expectedParameter));
         }
     }
@@ -335,7 +335,7 @@ public class SubAgentLaunchTests
                 @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
                 (_, _, _, _) => throw new System.ComponentModel.Win32Exception("dotnet not found")));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.BuildNotRun));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
     }
 
     [Test]
@@ -347,7 +347,7 @@ public class SubAgentLaunchTests
                 @"C:\wt\RoslynSentinel.Server.Advanced\x.csproj", @"C:\out", CancellationToken.None,
                 (_, _, _, _) => throw new InvalidOperationException("no dotnet")));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.BuildNotRun));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
     }
 
     [Test]
@@ -361,7 +361,7 @@ public class SubAgentLaunchTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.BuildFailed));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.BuildFailed));
             Assert.That(ex.Detail, Does.Contain("stderr text"));
         }
     }

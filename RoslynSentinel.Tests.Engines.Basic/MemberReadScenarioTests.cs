@@ -141,7 +141,7 @@ public class MemberReadScenarioTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
             async () => await _engine.GetMemberSourceAsync(FileName, "Widget", preferredTarget: preferredTarget));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(rows));
     }
 }

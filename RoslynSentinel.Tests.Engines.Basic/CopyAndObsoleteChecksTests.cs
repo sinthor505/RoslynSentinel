@@ -160,7 +160,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CheckAsync("Models/Foo.cs", "namespace Demo.Models { public class Foo { } }", "Models/Foo2.cs");
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.OldNamespace, Is.EqualTo("Demo.Models"));
         Assert.That(result.NewNamespace, Is.EqualTo("Demo.Models"));
         Assert.That(result.Refusal.Message, Does.Contain("'Demo.Models'").And.Contain(destination).And.Contain("namespaceHandling keep"));
@@ -176,7 +176,7 @@ public class CopyAndObsoleteChecksTests
             ("Models/Foo.Part2.cs", "namespace Demo.Models { public partial class Foo { public int B; } }"));
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.Refusal.Message, Does.Contain("'Foo'").And.Contain("Foo.Part2.cs").And.Contain("partial"));
     }
 
@@ -188,7 +188,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CheckAsync("Models/Two.cs", source, "Other/Two.cs");
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.Refusal.Message, Does.Contain("2 namespaces").And.Contain("'Alpha'").And.Contain("'Beta'").And.Contain("'Demo.Other'"));
     }
 
@@ -198,7 +198,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CheckAsync("Models/Empty.cs", "namespace Demo.Models { }", "Other/Empty.cs");
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.Refusal.Message, Does.Contain("no top-level type"));
     }
 
@@ -210,7 +210,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CheckAsync("Models/Foo.cs", "namespace Demo.Models { public class Foo { } }", elsewhere);
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Refusal.Message, Does.Contain("inside no loaded project").And.Contain(elsewhere).And.Contain(ProjectDirectory).And.Contain("1 project folder(s)"));
     }
 
@@ -220,7 +220,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CheckAsync("Models/Foo.cs", "namespace Demo.Models { public class Foo { } }", "Other/Foo.txt");
 
         AssertFactsAndOptions(result);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.Refusal.Message, Does.Contain("Foo.txt").And.Contain(".cs file"));
     }
 
@@ -232,7 +232,7 @@ public class CopyAndObsoleteChecksTests
         var result = await CopyAndObsoleteChecks.CheckAsync(solution, Abs("Models/Missing.cs"), Abs("Other/Missing.cs"));
 
         Assert.That(result.IsRefusal, Is.True);
-        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Refusal!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Refusal.Message, Does.Contain("Missing.cs"));
     }
 }

@@ -37,7 +37,7 @@ public class SnippetFactTests
         var ex = Format(SmallFile, snippet, result, OldContentLabel);
 
         Assert.That(ex, Is.InstanceOf<ToolNotFoundException>());
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(HintKeys(ex), Does.Contain(SnippetHintKey.EditContentNoMatch));
     }
 
@@ -103,7 +103,7 @@ public class SnippetFactTests
         var ex = Assert.Throws<ToolNotFoundException>(() =>
             SnippetLookup.ResolveOrThrow(SourceText.From(SmallFile), "qqqq zzzz\nwwww jjjj", snippetLabel: OldContentLabel));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(HintKeys(ex), Does.Contain(SnippetHintKey.EditContentNoMatch));
     }
 }

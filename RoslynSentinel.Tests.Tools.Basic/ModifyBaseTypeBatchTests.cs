@@ -720,7 +720,7 @@ public class ModifyBaseTypeBatchTests
         Assert.That(result.IsError, Is.True);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(workspace.ReadText(IdempotencyFixtureRelativePath), Is.EqualTo(before));
         }
     }

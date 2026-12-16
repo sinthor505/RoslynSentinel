@@ -102,6 +102,6 @@ public class FindReferencesToolContainingTypeTests
             kind: FindReferencesKind.all);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 }

@@ -47,7 +47,7 @@ public sealed class ResponseSlotTests
         var response = ToolCallContext.Current!.Response;
         Assert.That(response, Is.Not.Null);
         Assert.That(response!.IsError, Is.True);
-        Assert.That(response.Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(response.Code, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -55,9 +55,9 @@ public sealed class ResponseSlotTests
     {
         SetFreshContext();
 
-        BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.TargetIneligible, "m"));
+        BreakerFilters.BuildErrorResult(new ResultError(FailureCode.TargetIneligible, "m"));
 
-        Assert.That(ToolCallContext.Current!.Response?.Code, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ToolCallContext.Current!.Response?.Code, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]

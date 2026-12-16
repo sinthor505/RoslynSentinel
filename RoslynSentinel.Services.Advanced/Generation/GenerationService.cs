@@ -75,7 +75,7 @@ public class GenerationService
             if (!lookup.IsFound)
             {
                 var missText = lookup.DescribeWithFacts();
-                fileMiss = new ResultError(ToolErrorCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts };
+                fileMiss = new ResultError(FailureCode.NotFound, "GenerateHttpClient: " + missText.Message) { Facts = missText.Facts };
             }
             else
             {
@@ -85,7 +85,7 @@ public class GenerationService
         catch (SolutionNotLoadedException)
         {
             // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            fileMiss = new ResultError(ToolErrorCode.NotFound, $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
+            fileMiss = new ResultError(FailureCode.NotFound, $"GenerateHttpClient: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
         if (fileMiss is not null)
             throw new ResultErrorException(fileMiss);
@@ -118,7 +118,7 @@ public class GenerationService
         }
         if (!projectExists)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound,
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound,
                 "GenerateDefaultConfigJson: " + ProjectNotFoundDetail.Build(projectName, loadedProjects)));
         }
 
@@ -147,7 +147,7 @@ public class GenerationService
             if (!lookup.IsFound)
             {
                 var missText = lookup.DescribeWithFacts();
-                interpFileMiss = new ResultError(ToolErrorCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts };
+                interpFileMiss = new ResultError(FailureCode.NotFound, "InterpolateStringSafe: " + missText.Message) { Facts = missText.Facts };
             }
             else
             {
@@ -157,7 +157,7 @@ public class GenerationService
         catch (SolutionNotLoadedException)
         {
             // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            interpFileMiss = new ResultError(ToolErrorCode.NotFound, $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
+            interpFileMiss = new ResultError(FailureCode.NotFound, $"InterpolateStringSafe: No solution is loaded, so file '{Path.GetFileName(resolvedFilePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
         if (interpFileMiss is not null)
             throw new ResultErrorException(interpFileMiss);

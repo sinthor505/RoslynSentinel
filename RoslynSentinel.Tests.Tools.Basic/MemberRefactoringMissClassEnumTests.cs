@@ -113,7 +113,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, "OrderPricingCalculater", "tax", "int");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -126,7 +126,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.add, AlienName, "tax", "int");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -141,7 +141,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculater", "rate");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -154,7 +154,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, AlienName, "rate");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -167,7 +167,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", "curency");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         AssertCandidate(message, "currency", "paramName");
         Assert.That(message, Does.Contain("Declared in the constructors of 'OrderPricingCalculator': rate, currency."));
@@ -183,7 +183,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", AlienName);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, null, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -197,7 +197,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.remove, "OrderPricingCalculator", "rate", contextSnippet: "public int Total => _rate;");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("contextSnippet is not inside any constructor of 'OrderPricingCalculator' that declares parameter 'rate'."));
         Assert.That(message, Does.Contain($"Constructors declaring 'rate' start at line {FixtureLineOf("public OrderPricingCalculator(int rate, string currency)")}, {FixtureLineOf("public OrderPricingCalculator(int rate)")}."));
@@ -216,7 +216,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, "OrderPricingCalculater");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         AssertCandidate(message, "OrderPricingCalculator", "className");
         Assert.That(message, Does.Contain("Searched class, interface, struct, record and enum declarations matching this name"));
@@ -231,7 +231,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var before = workspace.ReadText(FileName);
         var result = await SignatureTools(workspace).ConstructorParameterTool(reason: "test message", workspace.PathOf(FileName), AddRemoveViewAction.view, AlienName);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         AssertNoCandidate(message, result.Facts, workspace.PathOf(FileName));
         Assert.That(message, Does.Contain("Searched class, interface, struct, record and enum declarations matching this name"));
@@ -249,7 +249,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), "OrderStatu", "Pending,Shipped,Delivered");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderStatus", "enumName");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -263,7 +263,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var tools =Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.ModifyEnumTool(reason: "test message", workspace.PathOf(FileName), AlienName, "Pending");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused edit must not write the file.");
     }
@@ -279,7 +279,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused move must not write the file.");
     }
@@ -293,7 +293,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused move must not write the file.");
     }

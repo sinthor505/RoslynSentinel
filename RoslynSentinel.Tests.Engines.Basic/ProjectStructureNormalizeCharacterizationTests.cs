@@ -115,6 +115,6 @@ public class ProjectStructureNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.PreviewMoveFileToNamespaceFolderAsync("Missing.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

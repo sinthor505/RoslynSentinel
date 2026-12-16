@@ -159,7 +159,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, OldNamespace, "namespaceHandling keep");
+        AssertRefused(result, FailureCode.InvalidArgument, OldNamespace, "namespaceHandling keep");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -177,7 +177,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        AssertRefused(result, ToolErrorCode.TargetIneligible, "partial", "Split.Other.cs");
+        AssertRefused(result, FailureCode.TargetIneligible, "partial", "Split.Other.cs");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -193,7 +193,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        AssertRefused(result, ToolErrorCode.InvalidArgument, "already exists");
+        AssertRefused(result, FailureCode.InvalidArgument, "already exists");
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 
@@ -373,12 +373,12 @@ public sealed class MoveFileCopyAndObsoleteTests
         var moved = committed.Projects.First().AddDocument("Spacer.cs", "class Spacer { }").Project.Solution;
         var refused = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true, preValidatedAgainst: moved);
 
-        Assert.That(refused.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(refused.Error?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(spy.Compiles, Is.EqualTo(1));
 
         var unvouched = await Support.Basic.TestEngines.ValidateAndApplyService(manager).ValidateAndApplyAsync(spy, manager, NullLogger.Instance, broken, "spy_test", dryRun: true);
 
-        Assert.That(unvouched.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed), "Without the parameter every caller compiles as before.");
+        Assert.That(unvouched.Error?.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed), "Without the parameter every caller compiles as before.");
         Assert.That(spy.Compiles, Is.EqualTo(2));
     }
 
@@ -396,7 +396,7 @@ public sealed class MoveFileCopyAndObsoleteTests
 
         var result = await CopyAsync(tools, source, destination);
 
-        AssertRefused(result, ToolErrorCode.ValidationFailed);
+        AssertRefused(result, FailureCode.ValidationFailed);
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "Nothing was applied.");
     }
 }

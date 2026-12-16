@@ -48,7 +48,7 @@ public sealed class ProjectStructureMissTests
         var projectsBefore = workspace.Manager.CurrentSolution!.Projects.Count();
         var (isError, code, message) = await call(workspace);
         Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(ToolErrorCode.NotFound)), message);
+        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused call must not write the file.");
         Assert.That(workspace.Manager.CurrentSolution!.Projects.Count(), Is.EqualTo(projectsBefore), "A refused call must not add or remove a project.");
         return message ?? string.Empty;

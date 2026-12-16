@@ -98,7 +98,7 @@ public class EditAttributionRevalidationTests
         ToolCallContext.Set(caller);
         var result = await Manager.ApplyProposedChangesAsync(new Dictionary<FilePathWrapper, string> { [_bPath] = BCallsM });
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(result.Summary, Does.Contain("agent-a").And.Contain("MULTI-AGENT:"));
         Assert.That(File.ReadAllText(_bPath), Is.EqualTo(BOriginal));
     }

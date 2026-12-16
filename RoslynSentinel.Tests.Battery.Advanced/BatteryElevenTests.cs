@@ -57,7 +57,7 @@ public class ImmutabilityEngineTests
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class Other {}")]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).MakeClassImmutableAsync("DoesNotExist.cs", "Entity"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }
 

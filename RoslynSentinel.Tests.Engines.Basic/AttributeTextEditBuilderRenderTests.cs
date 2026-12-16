@@ -45,7 +45,7 @@ public class AttributeTextEditBuilderRenderTests
     {
         var ex = Assert.Throws<ToolInvalidArgumentException>(() => act());
         Assert.That(ex!.Message, Is.EqualTo(CommentsRejectedMessage));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     private static AttributeListSyntax? ParseList(string attributeSource) =>

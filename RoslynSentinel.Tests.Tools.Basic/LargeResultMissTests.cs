@@ -81,7 +81,7 @@ public sealed class LargeResultMissTests
         var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, path: "successData.matche");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Path 'successData.matche' was not found in the stored result"));
         Assert.That(message, Does.Contain($"Did you mean 'successData.matches'? Retry with {LargeResultHints.FetchCall(resultId, offset: null, path: "successData.matches")}."));
@@ -98,7 +98,7 @@ public sealed class LargeResultMissTests
         var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId, path: "zzz.qqq");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No pageable path has a name similar to 'zzz.qqq'."));
         Assert.That(message, Does.Not.Contain("Did you mean"));
@@ -118,7 +118,7 @@ public sealed class LargeResultMissTests
         var result = await _tools.GetLargeResultTool(reason: "test message", resultId: "00000000000000000000000000000000");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No stored result matches resultId '00000000000000000000000000000000'."));
         Assert.That(message, Does.Contain(StoredFileCountText(1)));
@@ -136,7 +136,7 @@ public sealed class LargeResultMissTests
         var result = await _tools.GetLargeResultTool(reason: "test message", resultId: resultId);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)));
     }
 
     [Test]

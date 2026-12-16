@@ -46,7 +46,7 @@ public sealed class InspectSymbolRowsTests
         var result = await InspectAsync("return left + right;", aspect);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData.StructuredDetail!.OfType<AmbiguousCandidate>().Count(), Is.EqualTo(2));
     }
 
@@ -57,7 +57,7 @@ public sealed class InspectSymbolRowsTests
         var result = await InspectAsync("return left * right;", aspect);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.StructuredDetail!.OfType<SnippetFailureDetail>(), Is.Not.Empty);
     }
 }

@@ -136,7 +136,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             {
                 logger.LogWarning("{OperationName} refused: edits do not explain the proposed text of {Count} file(s)", operationName, collateralViolations.Count);
                 return new ApplyOutcome(null, new ResultError(
-                    ToolErrorCode.CollateralChangeRefused,
+                    FailureCode.CollateralChangeRefused,
                     CollateralChangeGuard.BuildMessage(operationName, collateralViolations),
                     StructuredDetail: collateralViolations.Cast<object>().ToList()), dryRun);
             }
@@ -218,7 +218,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             // validateChanges is false on this write, so the error is never a compile rejection and TryMap always maps it.
             WriteRefusal.TryMap(operationName, applyResult, out var applyError, WriteRefusal.LedgerOf(_ledgers));
             // ConcurrentEditRefused's Summary already names the writer, so the lookup is skipped for it.
-            var refusedPaths = applyResult.RefusalCode == ToolErrorCode.ConcurrentEditRefused
+            var refusedPaths = applyResult.RefusalCode == FailureCode.ConcurrentEditRefused
                 ? Array.Empty<string>()
                 : applyResult.FailedFiles.Keys.Select(k => k.ToString());
             var refusalFindings = EditAttributionFindings.ForCurrentCaller(_ledgers, refusedPaths);
@@ -303,7 +303,7 @@ public class ValidateAndApplyService(IEditAttributionLedgerProvider? ledgers, IV
             ? await describeValidationFailure(validation, cancellationToken)
             : validation.Diagnostics.ToJson();
         var validationError = new ResultError(
-            ToolErrorCode.ValidationFailed,
+            FailureCode.ValidationFailed,
             $"{operationName}: the change was valid and matched its target(s), but introduces new compiler errors - change not applied. " +
             (impactText is null ? (untouchedText is null ? "" : untouchedText + " ") : impactText.TrimEnd()) +
             (impactText is null ? "Fix the issue(s) below and retry." : ""),

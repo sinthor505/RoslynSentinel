@@ -131,7 +131,7 @@ public class Calc
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.InlineSymbolTool(reason: "test message", workspace.PathOf("Calc.cs"), "amount", InlineKind.parameter, "Add");
         Assert.That(result.IsError, Is.True, "inline parameter must be refused until implemented");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotImplemented), $"error: {result.ErrorData?.Message}");
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotImplemented), $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(CrlfParameterSource));
     }
 

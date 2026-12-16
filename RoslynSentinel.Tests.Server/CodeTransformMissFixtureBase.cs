@@ -52,7 +52,7 @@ public abstract class CodeTransformMissFixtureBase
     protected static string AssertNotFound(SentinelCallToolResult<object> result)
     {
         Assert.That(result.IsError, Is.True, "a lookup miss must be an error, not a success message");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.SuccessData, Is.Null, "nothing was transformed or written");
         return result.ErrorData!.Message;
     }

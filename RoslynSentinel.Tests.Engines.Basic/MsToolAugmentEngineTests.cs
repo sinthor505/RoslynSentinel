@@ -33,28 +33,28 @@ public class MsToolAugmentEngineTests
     public async Task EncapsulateFieldSafe_UnknownFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.EncapsulateFieldSafeAsync("NoSuchFile.cs", "MyClass", "_field"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task FormatDocumentSafe_UnknownFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FormatDocumentSafeAsync("NoSuchFile.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task SortAndDeduplicateUsings_UnknownFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SortAndDeduplicateUsingsAsync("NoSuchFile.cs"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
     public async Task EncapsulateFieldSafeAsync_NonExistentFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.EncapsulateFieldSafeAsync("NonExistent.cs", "MyField"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), "error should be NotFound code");
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound), "error should be NotFound code");
     }
 
     [Test]

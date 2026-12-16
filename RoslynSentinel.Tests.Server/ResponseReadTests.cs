@@ -107,7 +107,7 @@ public class ResponseReadTests
     public void TypedRead_EqualsTextRead_ForRefusals()
     {
         var context = new ToolCallContext("agent-refusal", "test", "Search", "response read refusal test", 0);
-        var error = new ResultError(ToolErrorCode.ConfigurationInvalid, "refusal under test");
+        var error = new ResultError(FailureCode.ConfigurationInvalid, "refusal under test");
         ToolCallContext.Set(context);
         var refusal = BreakerFilters.BuildErrorResult(error);
         try
@@ -118,7 +118,7 @@ public class ResponseReadTests
             Assert.That(TextIsError(refusal), Is.True, "the refusal body does not report isError");
             Assert.That(ResponseRead.IsError(refusal), Is.EqualTo(TextIsError(refusal)));
             Assert.That(ResponseRead.ErrorCode(refusal), Is.EqualTo(ToolTelemetryRecorder.ExtractErrorCode(refusal)));
-            Assert.That(ResponseRead.ErrorCode(refusal), Is.EqualTo(ToolErrorCode.ConfigurationInvalid));
+            Assert.That(ResponseRead.ErrorCode(refusal), Is.EqualTo(FailureCode.ConfigurationInvalid));
         }
         finally
         {
@@ -129,7 +129,7 @@ public class ResponseReadTests
     [Test]
     public void EmptySlot_ReadsText()
     {
-        var failureBody = JsonSerializer.Serialize(new { isError = true, errorData = new { errorCode = ToolErrorCode.ConfigurationInvalid } });
+        var failureBody = JsonSerializer.Serialize(new { isError = true, errorData = new { errorCode = FailureCode.ConfigurationInvalid } });
         var failure = new CallToolResult
         {
             IsError = true,
@@ -146,7 +146,7 @@ public class ResponseReadTests
         // No context at all: the body text is the only source.
         Assert.That(ToolCallContext.Current, Is.Null, "a context leaked into this test");
         Assert.That(ResponseRead.IsError(failure), Is.True);
-        Assert.That(ResponseRead.ErrorCode(failure), Is.EqualTo(ToolErrorCode.ConfigurationInvalid));
+        Assert.That(ResponseRead.ErrorCode(failure), Is.EqualTo(FailureCode.ConfigurationInvalid));
         Assert.That(ResponseRead.IsError(success), Is.False);
 
         // A context whose slot is empty must read the text the same way.
@@ -156,7 +156,7 @@ public class ResponseReadTests
         {
             Assert.That(context.Response, Is.Null, "the slot should be empty for this case");
             Assert.That(ResponseRead.IsError(failure), Is.True);
-            Assert.That(ResponseRead.ErrorCode(failure), Is.EqualTo(ToolErrorCode.ConfigurationInvalid));
+            Assert.That(ResponseRead.ErrorCode(failure), Is.EqualTo(FailureCode.ConfigurationInvalid));
             Assert.That(ResponseRead.IsError(success), Is.False);
         }
         finally

@@ -27,7 +27,7 @@ public sealed class MoveMemberFileMissTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("OrderPricingCalculater.cs"), "OrderPricingCalculator", ["Price"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Did you mean"));
         Assert.That(message, Does.Contain("OrderPricingCalculator.cs"));
@@ -43,7 +43,7 @@ public sealed class MoveMemberFileMissTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("ShippingLabelPrinter.cs"), "OrderPricingCalculator", ["Price"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("No file in the solution has a similar name"));
         Assert.That(message, Does.Not.Contain("Did you mean"));

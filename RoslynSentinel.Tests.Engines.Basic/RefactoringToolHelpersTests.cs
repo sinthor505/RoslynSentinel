@@ -63,7 +63,7 @@ public class RefactoringToolHelpersTests
             "test",
             "X.cs"))!;
 
-        Assert.That(thrown.Error.ErrorCode, Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(thrown.Error.ErrorCode, Is.EqualTo(FailureCode.Exception));
     }
 
     // ---- CheckEngineResult: engines report facts, the tool passes every word of guidance -------------------
@@ -95,7 +95,7 @@ public class RefactoringToolHelpersTests
         Assert.That(asSuccess, Is.EqualTo(SuccessText));
 
         var asError = GuardError(Edit(EditOutcome.Modified), NoOpHandling.Error(ErrorLead));
-        Assert.That(asError.ErrorCode, Is.EqualTo(ToolErrorCode.Exception), "the old generic code, there is no engine code on a Modified result");
+        Assert.That(asError.ErrorCode, Is.EqualTo(FailureCode.Exception), "the old generic code, there is no engine code on a Modified result");
     }
 
     [Test]
@@ -122,7 +122,7 @@ public class RefactoringToolHelpersTests
         Assert.That(Guard(Edit(EditOutcome.NoCandidatesFound, "class C { }"), NoOpHandling.Success(SuccessText)), Is.Null);
     }
 
-    [TestCase(EditOutcome.NoCandidatesFound, ToolErrorCode.NotFound)]
+    [TestCase(EditOutcome.NoCandidatesFound, FailureCode.NotFound)]
     public void CheckEngineResult_NothingToDo_ErrorHandling_UsesEngineCodeAndToolWording(EditOutcome outcome, string expectedCode)
     {
         var error = GuardError(Edit(outcome, message: "// ERROR: Method 'M' not found in X.cs.\nclass Secret { }"), NoOpHandling.Error(ErrorLead));
@@ -139,7 +139,7 @@ public class RefactoringToolHelpersTests
         // ConvertStaticToExtension: NoCandidatesFound with the unchanged file as UpdatedText.
         var error = GuardError(Edit(EditOutcome.NoCandidatesFound, "// Copyright header\nclass Secret { }"), NoOpHandling.Error(ErrorLead));
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(error.Message, Is.EqualTo(ErrorLead + " " + Hint));
     }
 
@@ -149,11 +149,11 @@ public class RefactoringToolHelpersTests
         Assert.That(Guard(Edit(EditOutcome.NoCandidatesFound, "class C { }", "// Info: No fields."), NoOpHandling.ErrorUnlessText(ErrorLead)), Is.Null);
 
         var error = GuardError(Edit(EditOutcome.NoCandidatesFound, message: "// ErrorDetails: Class 'C' not found."), NoOpHandling.ErrorUnlessText(ErrorLead));
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(error.Message, Does.Contain("Engine detail: Class 'C' not found."));
     }
 
-    [TestCase((EditOutcome)0, ToolErrorCode.Exception)]
+    [TestCase((EditOutcome)0, FailureCode.Exception)]
     public void CheckEngineResult_GenuineFailure_UsesEngineCodeOneLineReasonAndToolHint(EditOutcome outcome, string expectedCode)
     {
         // A genuine failure is an error even when the tool's no-op handling is a success, and even when text came back.

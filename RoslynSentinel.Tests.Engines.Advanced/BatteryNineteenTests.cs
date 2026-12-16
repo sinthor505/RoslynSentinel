@@ -101,7 +101,7 @@ public interface IOrderRepository
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.GenerateConstructorAsync("NonExistent.cs", "Order"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- GenerateToString ---
@@ -196,7 +196,7 @@ public interface IOrderRepository
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _apiGenerationEngine.AddValidationToPocoAsync("NonExistent.cs", "Order"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // --- ImplementInterfaceSafe ---
@@ -234,7 +234,7 @@ public interface IOrderRepository
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.ImplementInterfaceAsync("NonExistent.cs", "Order", "IOrderRepository"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -252,7 +252,7 @@ public interface IOrderRepository
     {
         SetSource("public class C {}", "Test.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _codeGenerationEngine.ConvertPropertySafeAsync("NonExistent.cs", "OrderId", "ToFullProperty"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
 }

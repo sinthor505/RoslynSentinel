@@ -222,7 +222,7 @@ public class ModifyModifierBatchTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(originalContent));
         }
     }

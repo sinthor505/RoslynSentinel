@@ -44,7 +44,7 @@ public sealed class MoveFileSetErrorGroupTests
     private static void AssertValidationFailed(SentinelCallToolResult<AppliedChangeSummary> result)
     {
         Assert.That(result.IsError, Is.True, "The move should have been refused.");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     // The error groups ride on StructuredDetail as one extra item after any EditImpactDetail items, so the list is found by type, not by index.

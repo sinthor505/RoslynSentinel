@@ -43,7 +43,7 @@ namespace RoslynSentinel.Common.EditApplication
 
         public string Message { get; init; } = ""; // for error details in case of failure
 
-        /// <summary><see cref="Code"/>: the <see cref="ToolErrorCode"/> for <see cref="Outcome"/>; null when not an error. Not serialized.</summary>
+        /// <summary><see cref="Code"/>: the <see cref="FailureCode"/> for <see cref="Outcome"/>; null when not an error. Not serialized.</summary>
         [JsonIgnore]
         public string? Code => Outcome.ToErrorCode();
 

@@ -12,7 +12,7 @@ public enum StaleReadPolicy
     /// <summary>No stale-read check (default; every existing caller).</summary>
     None,
     /// <summary>
-    /// Refuses the whole batch, non-latching, with <c>ToolErrorCode.StaleRead</c> when a write or delete target has an
+    /// Refuses the whole batch, non-latching, with <c>FailureCode.StaleRead</c> when a write or delete target has an
     /// observed-content-ledger entry for the calling agent whose hash differs from the current in-memory text or the disk text.
     /// </summary>
     RefuseIfObservedStale,

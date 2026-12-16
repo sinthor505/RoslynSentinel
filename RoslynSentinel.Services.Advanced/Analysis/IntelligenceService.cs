@@ -102,7 +102,7 @@ public class IntelligenceService
             return result;
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown direction '{direction}'. Valid values: forward, reverse, tree."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown direction '{direction}'. Valid values: forward, reverse, tree."));
     }
 
     [Produces(DataTag.Report)]
@@ -114,7 +114,7 @@ public class IntelligenceService
         // NoCandidatesFound means the file is already in its namespace folder: an idempotent no-op, not an error.
         if (result.IsError && result.Outcome != EditOutcome.NoCandidatesFound)
         {
-            throw new ResultErrorException(new ResultError(result.Code ?? ToolErrorCode.Exception, result.Message ?? "PreviewMoveFileToNamespaceFolder failed."));
+            throw new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, result.Message ?? "PreviewMoveFileToNamespaceFolder failed."));
         }
 
         return result.ToJsonSummary();
@@ -131,7 +131,7 @@ public class IntelligenceService
             var result = await _symbolNavigationEngine.TraceVariableLifetimeAsync(resolvedFilePath, variableName, lineNumber, contextSnippet, cancellationToken);
             if (result.IsError)
             {
-                var hint = result.Code == ToolErrorCode.InvalidArgument
+                var hint = result.Code == FailureCode.InvalidArgument
                     ? $" lineNumber is 1-based; {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} shows the line ranges in the file."
                     : string.Empty;
                 throw new ResultErrorException(new ResultError(result.Code!, result.Error! + hint));

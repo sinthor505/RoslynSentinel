@@ -17,10 +17,10 @@ public static class FeatureResultErrors
                 or FeatureOutcome.PathAlreadyExists
                 or FeatureOutcome.CaseOnlyRename
                 or FeatureOutcome.DivergentLinkedTexts
-                or FeatureOutcome.MemberNotFound => ToolErrorCode.TargetIneligible,
-            FeatureOutcome.ProviderFailed => ToolErrorCode.ProviderFailed,
-            FeatureOutcome.SelectorAmbiguous => ToolErrorCode.Ambiguous,
-            FeatureOutcome.ProviderNotFound => ToolErrorCode.NotFound,
+                or FeatureOutcome.MemberNotFound => FailureCode.TargetIneligible,
+            FeatureOutcome.ProviderFailed => FailureCode.ProviderFailed,
+            FeatureOutcome.SelectorAmbiguous => FailureCode.Ambiguous,
+            FeatureOutcome.ProviderNotFound => FailureCode.NotFound,
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "Not a refusal outcome."),
         };
 

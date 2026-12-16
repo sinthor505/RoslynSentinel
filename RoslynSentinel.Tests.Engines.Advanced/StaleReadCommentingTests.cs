@@ -95,7 +95,7 @@ public class StaleReadCommentingTests
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(result.SuccessData, Is.Not.Null);
         var reasons = result.SuccessData!.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("seed_write_refused"),
@@ -103,7 +103,7 @@ public class StaleReadCommentingTests
         Assert.That(reasons, Has.Some.Contain("StaleRead"),
             "The abort reason must carry the StaleRead summary. Reasons: " + string.Join(" | ", reasons));
         Assert.That(result.SuccessData.Seeded, Is.Zero, "A refused seed phase must not count any seeded member.");
-        Assert.That(result.SuccessData.Code, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(result.SuccessData.Code, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(File.ReadAllText(path), Is.EqualTo(external),
             "A refused seed write must leave the externally written disk text untouched.");
     }
@@ -140,10 +140,10 @@ public class StaleReadCommentingTests
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
         Assert.That(result.IsError, Is.True, result.ErrorData?.ToString());
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.AllItemsFailed));
         Assert.That(result.SuccessData, Is.Not.Null);
         Assert.That(result.SuccessData!.Seeded, Is.Zero, "The seed phase must have nothing to write for this fixture.");
-        Assert.That(result.SuccessData.Code, Is.EqualTo(ToolErrorCode.AllItemsFailed));
+        Assert.That(result.SuccessData.Code, Is.EqualTo(FailureCode.AllItemsFailed));
         var reasons = result.SuccessData.SkippedByReason.Keys.ToList();
         Assert.That(reasons, Has.Some.Contain("write refused"),
             "The per-file write must be refused with a write-refused reason. Reasons: " + string.Join(" | ", reasons));
@@ -168,7 +168,7 @@ public class StaleReadCommentingTests
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.MutationBreakerOpen));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MutationBreakerOpen));
         Assert.That(File.ReadAllText(path), Is.EqualTo(source));
     }
 
@@ -201,9 +201,9 @@ public class StaleReadCommentingTests
             reason: "test message", scope: ToolScope.file, filePath: path, dryRun: false);
 
         Assert.That(first.IsError, Is.True, first.ErrorData?.ToString());
-        Assert.That(first.ErrorCode, Is.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(first.ErrorCode, Is.EqualTo(FailureCode.FoldPending));
         Assert.That(first.SuccessData, Is.Not.Null);
-        Assert.That(first.SuccessData!.Code, Is.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(first.SuccessData!.Code, Is.EqualTo(FailureCode.FoldPending));
         var firstReasons = first.SuccessData!.SkippedByReason.Keys.ToList();
         Assert.That(firstReasons, Has.Some.Contain("seed_write_refused"),
             "The first call must be refused once while memory differs from disk. Reasons: " + string.Join(" | ", firstReasons));

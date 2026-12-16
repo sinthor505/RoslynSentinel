@@ -85,7 +85,7 @@ public class UsageTargetSearchTests
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() => h.Engine.FindCallersWithTargetAsync(filePath, "Run"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Count(c => c.Counted), Is.EqualTo(2));
         foreach (var candidate in ex.Candidates!)
         {
@@ -297,7 +297,7 @@ public class UsageTargetSearchTests
 
         foreach (var ex in new[] { callers!, implementations! })
         {
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.MissingTargetKind, Is.EqualTo(MissingTargetKinds.Symbol));
         }
     }

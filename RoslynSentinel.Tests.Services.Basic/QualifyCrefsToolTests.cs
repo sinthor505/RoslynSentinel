@@ -242,7 +242,7 @@ public class QualifyCrefsToolTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("scopeName is required"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
@@ -275,7 +275,7 @@ public class QualifyCrefsToolTests
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
         // Observed: the lookup throws for an unknown project before the impl's own zero-match branch, so the mapper returns NotFound.
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("NoSuchProject"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
@@ -289,7 +289,7 @@ public class QualifyCrefsToolTests
         var result = await QualifyAsync(ToolScope.file, scopeName: @"C:\fake\Qualify\NoSuchFile.cs", dryRun: false);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("NoSuchFile.cs"));
         Assert.That(await TextAsync(AlphaPath), Is.EqualTo(before));
     }
@@ -364,7 +364,7 @@ public class QualifyCrefsToolTests
         var projects = summary.Projects.ToDictionary(p => p.Project);
         Assert.That(projects[OtherProject].Status, Is.EqualTo("no_changes"));
         Assert.That(projects[QualifyProject].Status, Is.EqualTo("failed"));
-        Assert.That(projects[QualifyProject].ErrorCode, Is.EqualTo(ToolErrorCode.SessionHalted));
+        Assert.That(projects[QualifyProject].ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
     }
 
     [Test]
@@ -378,6 +378,6 @@ public class QualifyCrefsToolTests
         var result = await QualifyAsync(ToolScope.solution, dryRun: false);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SessionHalted));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SessionHalted));
     }
 }

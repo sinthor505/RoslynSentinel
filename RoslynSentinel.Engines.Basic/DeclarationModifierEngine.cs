@@ -316,7 +316,7 @@ public class DeclarationModifierEngine
                 if (target == null)
                 {
                     var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString());
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = target;
@@ -340,7 +340,7 @@ public class DeclarationModifierEngine
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
                 var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TargetName;
-                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
+                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, FailureCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else
             {
@@ -367,7 +367,7 @@ public class DeclarationModifierEngine
             {
                 if (target.Modifiers.Any(m => m.IsKind(kind)))
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): modifier already exists."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): modifier already exists."));
                     continue;
                 }
                 var token = SyntaxFactory.Token(kind).WithTrailingTrivia(SyntaxFactory.Space);
@@ -377,7 +377,7 @@ public class DeclarationModifierEngine
             {
                 if (!target.Modifiers.Any(m => m.IsKind(kind)))
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): modifier not found."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): modifier not found."));
                     continue;
                 }
                 replacements[target] = target.WithModifiers(SyntaxFactory.TokenList(target.Modifiers.Where(m => !m.IsKind(kind))));
@@ -396,11 +396,11 @@ public class DeclarationModifierEngine
             // tool reported success for an edit that was never written. Name each affected edit and refuse to write.
             var unlocated = edits
                 .Where(e => resolvedTargets.TryGetValue(e.Index, out var node) && replaced.UnlocatedNodes.Contains(node))
-                .Select(e => new BatchEditFailure(e.Index, e.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{e.Index}] ({e.TargetName}): the target could not be located after other edits in this batch changed the tree (it is nested inside, or overlaps, another edit's target in '{filePath}'). Split these edits into separate calls."))
+                .Select(e => new BatchEditFailure(e.Index, e.TargetName, FailureCode.InvalidArgument, $"batchEdits[{e.Index}] ({e.TargetName}): the target could not be located after other edits in this batch changed the tree (it is nested inside, or overlaps, another edit's target in '{filePath}'). Split these edits into separate calls."))
                 .ToList();
             if (unlocated.Count == 0)
             {
-                unlocated.Add(new BatchEditFailure(-1, filePath.ToString(), ToolErrorCode.InvalidArgument, $"'{filePath}': {replaced.UnlocatedNodes.Count} edit(s) could not be applied because their targets could not be located. Split these edits into separate calls."));
+                unlocated.Add(new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, $"'{filePath}': {replaced.UnlocatedNodes.Count} edit(s) could not be applied because their targets could not be located. Split these edits into separate calls."));
             }
             throw new ToolBatchEditException(string.Join("\n", unlocated.Select(f => f.Message)), unlocated);
         }
@@ -454,7 +454,7 @@ public class DeclarationModifierEngine
                 if (targetNode == null)
                 {
                     var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TargetName, "declaration", "targetName", MemberRefactoringNotFound.MemberNames(root), filePath.ToString());
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = targetNode;
@@ -478,7 +478,7 @@ public class DeclarationModifierEngine
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
                 var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TargetName;
-                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] resolve to the same target in '{filePath}'. Split these into separate calls."));
+                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, FailureCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else
             {
@@ -504,7 +504,7 @@ public class DeclarationModifierEngine
                 var addLists = AttributeTextEditBuilder.ParseAttributeLists(edit.ExistingAttribute);
                 if (addLists.Count == 0)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid attribute source."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid attribute source."));
                     continue;
                 }
                 try
@@ -526,13 +526,13 @@ public class DeclarationModifierEngine
             {
                 if (string.IsNullOrEmpty(edit.NewAttribute))
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): newAttribute is required for action 'replace'."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): newAttribute is required for action 'replace'."));
                     continue;
                 }
                 var newAttributes = AttributeTextEditBuilder.ParseAttributeLists(edit.NewAttribute).SelectMany(l => l.Attributes).ToList();
                 if (newAttributes.Count == 0)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): invalid new attribute source."));
                     continue;
                 }
                 var matches = MatchExistingAttributes(targetNode, edit.ExistingAttribute);
@@ -545,7 +545,7 @@ public class DeclarationModifierEngine
 
                 if (matches is not [var oldAttr])
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): attribute '{edit.ExistingAttribute}' not found on target."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): attribute '{edit.ExistingAttribute}' not found on target."));
                     continue;
                 }
                 try
@@ -564,7 +564,7 @@ public class DeclarationModifierEngine
             {
                 if (targetNode is not MemberDeclarationSyntax memberTarget2)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): action 'remove' requires a declaration target."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TargetName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TargetName}): action 'remove' requires a declaration target."));
                     continue;
                 }
                 var removing = MatchExistingAttributes(memberTarget2, edit.ExistingAttribute);
@@ -587,7 +587,7 @@ public class DeclarationModifierEngine
         var updatedText = AttributeTextEditBuilder.TryApply(sourceText, textEdits, out var applyError);
         if (updatedText == null)
         {
-            var overlap = new BatchEditFailure(-1, filePath.ToString(), ToolErrorCode.InvalidArgument, applyError ?? "Attribute edits could not be applied.");
+            var overlap = new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, applyError ?? "Attribute edits could not be applied.");
             throw new ToolBatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
         }
 
@@ -1071,7 +1071,7 @@ public class DeclarationModifierEngine
                 if (container == null)
                 {
                     var detail = MemberRefactoringNotFound.BatchDetail(edit.Index, edit.TypeName, "type", "typeName", MemberRefactoringNotFound.TypeNames(root), filePath.ToString());
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.NotFound, detail.Message) { Facts = detail.Facts });
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, FailureCode.NotFound, detail.Message) { Facts = detail.Facts });
                     continue;
                 }
                 resolvedTargets[edit.Index] = container;
@@ -1093,7 +1093,7 @@ public class DeclarationModifierEngine
             if (seen.TryGetValue(kvp.Value, out var firstIndex))
             {
                 var laterTargetName = edits.FirstInOrder(e => e.Index == kvp.Key).TypeName;
-                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, ToolErrorCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
+                failures.Add(new BatchEditFailure(kvp.Key, laterTargetName, FailureCode.InvalidArgument, $"batchEdits[{firstIndex}] and batchEdits[{kvp.Key}] both resolve to the same target in '{filePath}'. Split these into separate calls."));
             }
             else
             {
@@ -1118,7 +1118,7 @@ public class DeclarationModifierEngine
             {
                 if (BaseTypeTextEditBuilder.IsAlreadyListed((await document.GetSemanticModelAsync(cancellationToken))!, container, edit.BaseTypeName))
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type already exists."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type already exists."));
                     continue;
                 }
                 textEdits.Add(BaseTypeTextEditBuilder.BuildAddEdit(edit.Index, container, edit.BaseTypeName));
@@ -1129,7 +1129,7 @@ public class DeclarationModifierEngine
                 var removeEdit = BaseTypeTextEditBuilder.BuildRemoveEdit(edit.Index, container, edit.BaseTypeName);
                 if (removeEdit is null)
                 {
-                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, ToolErrorCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type '{edit.BaseTypeName}' not found."));
+                    failures.Add(new BatchEditFailure(edit.Index, edit.TypeName, FailureCode.InvalidArgument, $"batchEdits[{edit.Index}] ({edit.TypeName}): base type '{edit.BaseTypeName}' not found."));
                     continue;
                 }
                 textEdits.Add(removeEdit.Value);
@@ -1145,7 +1145,7 @@ public class DeclarationModifierEngine
         var updatedText = AttributeTextEditBuilder.TryApply(sourceText, textEdits, out var overlapError);
         if (updatedText is null)
         {
-            var overlap = new BatchEditFailure(-1, filePath.ToString(), ToolErrorCode.InvalidArgument, overlapError ?? "Edits change overlapping source text. Split these into separate calls.");
+            var overlap = new BatchEditFailure(-1, filePath.ToString(), FailureCode.InvalidArgument, overlapError ?? "Edits change overlapping source text. Split these into separate calls.");
             throw new ToolBatchEditException(overlap.Message, new List<BatchEditFailure> { overlap });
         }
 

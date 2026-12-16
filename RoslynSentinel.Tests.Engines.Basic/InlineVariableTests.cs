@@ -413,6 +413,6 @@ public class NegativeTest
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _semanticRefactoringEngine.ConvertPropertyToMethodsAsync("Missing.cs", "Foo", "Name"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

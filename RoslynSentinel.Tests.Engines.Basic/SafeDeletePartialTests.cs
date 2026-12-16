@@ -78,7 +78,7 @@ public partial class Widget
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
             _engine.SafeDeleteSymbolAsync("Widget.cs", "Widget", null, null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!, Has.Count.EqualTo(2));
     }
 
@@ -133,7 +133,7 @@ public partial class Widget
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
             _memberEditEngine.RemoveMemberAsync("Widget.cs", "Widget"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!, Has.Count.EqualTo(2));
     }
 }

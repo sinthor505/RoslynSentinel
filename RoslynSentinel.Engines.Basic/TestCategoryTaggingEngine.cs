@@ -79,7 +79,7 @@ public sealed class TestCategoryTaggingEngine
         catch (Exception ex)
         {
             return TestCategoryPlan.Failed(new ResultError(
-                ToolErrorCode.Exception,
+                FailureCode.Exception,
                 $"Test category planning failed unexpectedly ({ex.GetType().Name}). Retry with a narrower targets/testScope; if it persists, report it as a defect."));
         }
     }
@@ -106,21 +106,21 @@ public sealed class TestCategoryTaggingEngine
         if (targets.Count == 0)
         {
             return TestCategoryPlan.Failed(new ResultError(
-                ToolErrorCode.InvalidArgument,
+                FailureCode.InvalidArgument,
                 "targets is required: pass a CSV of project names or namespace prefixes whose types become categories, e.g. 'MyApp.Engines,MyApp.Services'."));
         }
 
         if (double.IsNaN(options.MaxTestShare) || options.MaxTestShare < 0 || options.MaxTestShare > 1)
         {
             return TestCategoryPlan.Failed(new ResultError(
-                ToolErrorCode.InvalidArgument,
+                FailureCode.InvalidArgument,
                 $"maxTestShare must be between 0 and 1 (a fraction of all scanned tests), but was {options.MaxTestShare}. The default is 0.25."));
         }
 
         if (double.IsNaN(options.ClassLevelThreshold) || options.ClassLevelThreshold < 0 || options.ClassLevelThreshold > 1)
         {
             return TestCategoryPlan.Failed(new ResultError(
-                ToolErrorCode.InvalidArgument,
+                FailureCode.InvalidArgument,
                 $"classLevelThreshold must be between 0 and 1 (a fraction of a fixture's test methods), but was {options.ClassLevelThreshold}. The default is 0.5."));
         }
 
@@ -155,7 +155,7 @@ public sealed class TestCategoryTaggingEngine
                 {
                     // The names offered are every C# project of the solution (a test project is any of them with a test framework; the scope entry may also be an assembly name).
                     return TestCategoryPlan.Failed(new ResultError(
-                        ToolErrorCode.NotFound,
+                        FailureCode.NotFound,
                         ProjectNotFoundDetail.Build(entry, infos.Select(i => i.Project.Name).ToList(), "testScope")));
                 }
 

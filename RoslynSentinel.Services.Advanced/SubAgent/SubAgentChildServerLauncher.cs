@@ -69,7 +69,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         string solutionPath, string runId, string baseRef, string model, bool disposeWorktree, CancellationToken cancellationToken)
     {
         var solutionDirectory = Path.GetDirectoryName(solutionPath)
-            ?? throw new SubAgentLaunchException(ToolErrorCode.InvalidArgument, "The loaded solution path has no directory.");
+            ?? throw new SubAgentLaunchException(FailureCode.InvalidArgument, "The loaded solution path has no directory.");
 
         var repoRoot = await ResolveRepoRootAsync(solutionDirectory, cancellationToken);
         var solutionRelativePath = Path.GetRelativePath(repoRoot, solutionPath);
@@ -92,7 +92,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         {
             // GitWorktreeManager's messages are already written for a human/agent reader.
             throw new SubAgentLaunchException(
-                ToolErrorCode.Exception,
+                FailureCode.Exception,
                 $"Could not create the isolated worktree for this call (base ref '{baseRef}'): {FirstLine(ex.Message)}",
                 ex.Message, ex);
         }
@@ -113,7 +113,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
             if (!File.Exists(serverProject))
             {
                 throw new SubAgentLaunchException(
-                    ToolErrorCode.NotFound,
+                    FailureCode.NotFound,
                     "The worktree does not contain RoslynSentinel.Server.Advanced\\RoslynSentinel.Server.Advanced.csproj. " +
                     "SubAgent tools launch a child RoslynSentinel server built from the loaded repo, so the loaded solution " +
                     "must be the RoslynSentinel repo itself.");
@@ -146,7 +146,7 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
             if (!ChildToolResult.IsSuccess(loadResult, out var loadError))
             {
                 throw new SubAgentLaunchException(
-                    ToolErrorCode.SolutionNotLoaded,
+                    FailureCode.SolutionNotLoaded,
                     "The child server started but could not load the worktree's solution.",
                     loadError);
             }
@@ -186,13 +186,13 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             throw new SubAgentLaunchException(
-                ToolErrorCode.Exception, "Could not run git to locate the repository for the loaded solution.", ex.Message, ex);
+                FailureCode.Exception, "Could not run git to locate the repository for the loaded solution.", ex.Message, ex);
         }
 
         if (result.ExitCode != 0 || string.IsNullOrWhiteSpace(result.StdOut))
         {
             throw new SubAgentLaunchException(
-                ToolErrorCode.InvalidArgument,
+                FailureCode.InvalidArgument,
                 "The loaded solution is not inside a git repository, so there is nothing to create an isolated worktree from.",
                 result.StdErr.Trim());
         }
@@ -224,13 +224,13 @@ public sealed class SubAgentChildServerLauncher(ILogger logger)
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             throw new SubAgentLaunchException(
-                ToolErrorCode.BuildNotRun, "Could not run 'dotnet build' for the worktree's server.", ex.Message, ex);
+                FailureCode.BuildNotRun, "Could not run 'dotnet build' for the worktree's server.", ex.Message, ex);
         }
 
         if (result.ExitCode != 0)
         {
             throw new SubAgentLaunchException(
-                ToolErrorCode.BuildFailed,
+                FailureCode.BuildFailed,
                 $"Building the worktree's RoslynSentinel server failed (exit code {result.ExitCode}). " +
                 "The base ref may not compile; try a different baseBranch.",
                 Tail($"{result.StdOut}\n{result.StdErr}".Trim(), MaxBuildDetailChars));

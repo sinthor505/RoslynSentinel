@@ -39,7 +39,7 @@ public sealed class InventoryMissAdvancedTests
         var before = workspace.ReadText(FileName);
         var (isError, code, message) = await call(workspace);
         Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(ToolErrorCode.NotFound)), message);
+        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return message ?? string.Empty;
     }
@@ -90,7 +90,7 @@ public sealed class InventoryMissAdvancedTests
 
         Assert.That(ex!.Message, Does.Contain("Did you mean one of these?"));
         Assert.That(ex.Message, Does.Contain("Calc.cs"));
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "projectsLoaded=1");
+        ErrorAssert.Is(ex, FailureCode.NotFound, "projectsLoaded=1");
         Assert.That(ex.Message, Does.Contain("existsOnDisk=False"));
         AssertFactsAndOptionsOnly(ex.Message);
     }

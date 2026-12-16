@@ -136,9 +136,9 @@ public record UpliftBatchResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => IsError ? ResultStatus.Failed : ResultStatus.Success;
 
-    /// <summary>ToolErrorCode.Exception when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.Exception when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? FailureCode.Exception : null;
 
     /// <summary>"N of M failed" when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -189,7 +189,7 @@ public class UpliftBatchMultiMethodResult : IOperationResult
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? FailureCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -227,9 +227,9 @@ public class UpliftBatchMultiResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(PerMethod.Count(m => m.IsError), PerMethod.Count(m => !m.IsError));
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when methods failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -292,7 +292,7 @@ public class PropagateCtResult : IOperationResult
     public ResultStatus Status => !MethodFound && Error is null ? ResultStatus.NotFound : ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => !IsError ? null : (!MethodFound && Error is null ? ToolErrorCode.NotFound : ToolErrorCode.Exception);
+    public string? Code => !IsError ? null : (!MethodFound && Error is null ? FailureCode.NotFound : FailureCode.Exception);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error ?? (MethodFound ? null : "Method not found");
@@ -341,9 +341,9 @@ public class PropagateCtFileResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(PerMethod.Count(m => m.IsError), PerMethod.Count(m => !m.IsError));
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when methods failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -421,9 +421,9 @@ public class PropagateCtBatchResult : IOperationResult
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFailureCount(Failed.Count, Applied.Count);
 
-    /// <summary>ToolErrorCode.AllItemsFailed when IsError; null otherwise.</summary>
+    /// <summary>FailureCode.AllItemsFailed when IsError; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.AllItemsFailed : null;
+    public string? Code => IsError ? FailureCode.AllItemsFailed : null;
 
     /// <summary>"N of M failed" when files failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -107,7 +107,7 @@ public class MemberLocalFunctionViewTests
             memberName: "Helper"));
 
         Assert.That(ambiguous.IsError, Is.True);
-        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ambiguous.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = ambiguous.ErrorData.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(rows, Has.Count.EqualTo(2));
         Assert.That(rows[0].Selections!.Select(s => s.ContainerName), Has.Some.EndsWith("A"));

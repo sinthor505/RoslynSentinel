@@ -8,12 +8,12 @@ namespace RoslynSentinel.Common.EditApplication;
 
 /// <summary>
 /// Maps a failed write (a write-chokepoint refusal, <see cref="ApplyChangesResult.RefusalCode"/>, or a failed disk write) to the structured
-/// <see cref="ResultError"/> a tool returns, so every write tool words the same refusal the same way. A refusal keeps its own code; a failed write with no refusal code is ToolErrorCode.WriteFailed.
+/// <see cref="ResultError"/> a tool returns, so every write tool words the same refusal the same way. A refusal keeps its own code; a failed write with no refusal code is FailureCode.WriteFailed.
 /// </summary>
 public static class WriteRefusal
 {
     /// <summary>
-    /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, only for a result that is not an error or is a compile-gate rejection (<see cref="ApplyChangesResult.IsCompileRejection"/>). Every other failed write maps: a refusal keeps its own code, and a write with no refusal code maps to ToolErrorCode.WriteFailed.
+    /// Maps a refused write to its <see cref="ResultError"/>. Returns false, with <paramref name="error"/> null, only for a result that is not an error or is a compile-gate rejection (<see cref="ApplyChangesResult.IsCompileRejection"/>). Every other failed write maps: a refusal keeps its own code, and a write with no refusal code maps to FailureCode.WriteFailed.
     /// When <paramref name="ledger"/> is given (see <see cref="LedgerOf(IEditAttributionLedgerProvider)"/>), a StaleRead message names the last writer of each failed file; without it the message is unchanged.
     /// </summary>
     public static bool TryMap(string toolName, ApplyChangesResult result, out ResultError error, EditAttributionLedger? ledger = null)
@@ -32,13 +32,13 @@ public static class WriteRefusal
 
         switch (result.RefusalCode)
         {
-            case ToolErrorCode.StaleRead:
+            case FailureCode.StaleRead:
                 error = StaleReadError(toolName, result, ledger);
                 return true;
-            case ToolErrorCode.FoldPending:
+            case FailureCode.FoldPending:
                 error = FoldPendingError(toolName, result);
                 return true;
-            case ToolErrorCode.WriteLockBusy:
+            case FailureCode.WriteLockBusy:
                 error = WriteLockBusyError(toolName, result);
                 return true;
             default:
@@ -72,7 +72,7 @@ public static class WriteRefusal
             ? files.Select(f => (object)Entry(f)).ToList()
             : null;
         var message = $"{toolName}: {count} target file(s) changed after you last read them; nothing was written: {list}. Next: {reread}, then repeat the edit against the fresh content. If refused again, wait a moment (the server may still be syncing an external change).";
-        return new ResultError(ToolErrorCode.StaleRead, message, StructuredDetail: structuredDetail);
+        return new ResultError(FailureCode.StaleRead, message, StructuredDetail: structuredDetail);
     }
 
     /// <summary>
@@ -105,12 +105,12 @@ public static class WriteRefusal
             ? files.Select(f => (object)f.Key).ToList()
             : null;
         var message = $"{toolName}: {list} is changing on disk; retry in a moment. Nothing was written.";
-        return new ResultError(ToolErrorCode.FoldPending, message, StructuredDetail: structuredDetail);
+        return new ResultError(FailureCode.FoldPending, message, StructuredDetail: structuredDetail);
     }
 
     private static ResultError WriteLockBusyError(string toolName, ApplyChangesResult result)
     {
-        return new ResultError(ToolErrorCode.WriteLockBusy, $"{toolName}: {result.Summary}");
+        return new ResultError(FailureCode.WriteLockBusy, $"{toolName}: {result.Summary}");
     }
 
     /// <summary>
@@ -151,7 +151,7 @@ public static class WriteRefusal
                 : " Nothing was written.";
         IReadOnlyList<object> structuredDetail = entries.Cast<object>().ToList();
         var message = $"{toolName}: {count} file(s) could not be changed on disk: {list}.{tail}";
-        return new ResultError(ToolErrorCode.WriteFailed, message, StructuredDetail: structuredDetail);
+        return new ResultError(FailureCode.WriteFailed, message, StructuredDetail: structuredDetail);
     }
 }
 

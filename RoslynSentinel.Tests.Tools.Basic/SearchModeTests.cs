@@ -101,7 +101,7 @@ public class SearchModeTests
             SearchMode.callers);
 
         Assert.That(result.IsError, Is.True, "A blank query must be rejected for mode callers.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("query is required for mode"));
         Assert.That(result.ErrorData?.Message, Does.Contain("for example"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Search("));
@@ -119,7 +119,7 @@ public class SearchModeTests
             symbolKind: SymbolKindFilter.method);
 
         Assert.That(result.IsError, Is.True, "A symbol-only parameter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("symbolKind"));
     }
@@ -197,7 +197,7 @@ public class SearchModeTests
             contextLines: 2);
 
         Assert.That(result.IsError, Is.True, "A text-only parameter passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextLines"));
     }
@@ -271,7 +271,7 @@ public class SearchModeTests
             contextSnippet: "public void Invoke(ISearchModeProbe probe) { probe.Target(); }");
 
         Assert.That(result.IsError, Is.True, "A snippet resolving to a differently named symbol must return an error.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
 
         // Control: the same file and snippet do resolve when the query matches, so NotFound is the name mismatch.
         var control = await h.Tools.SearchSolutionTool(
@@ -400,7 +400,7 @@ public class SearchModeTests
             hasAttribute: "CoBar");
 
         Assert.That(result.IsError, Is.True, "An attribute-only parameter passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("hasAttribute"));
     }
@@ -458,7 +458,7 @@ public class SearchModeTests
 
         // fileGlob applies to text, symbol and declaration-kind modes; usage modes still refuse it (TODO in FindMisplacedSearchParameters).
         Assert.That(result.IsError, Is.True, "fileGlob passed to mode references must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("fileGlob"));
         Assert.That(result.ErrorData?.Message, Does.Contain("filePath"));
@@ -586,7 +586,7 @@ public class SearchModeTests
             query: "Target",
             maxResults: 5);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.InvalidArgument),
             "A text-only maxResults passed to mode references must be ignored, not rejected.");
     }
 
@@ -602,7 +602,7 @@ public class SearchModeTests
             containerName: "SearchModeProbeImpl");
 
         Assert.That(result.IsError, Is.True, "A symbol-only containerName passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain(RoslynSentinel.Common.Resolution.SelectorParameters.ContainerName));
     }
@@ -746,7 +746,7 @@ public class SearchModeTests
 
         Assert.That(matching.IsError, Is.Not.True, matching.ErrorData?.Message);
         Assert.That(rejected.IsError, Is.True, "no property is named Target");
-        Assert.That(rejected.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(rejected.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -761,7 +761,7 @@ public class SearchModeTests
             symbolKind: SymbolKindFilter.method);
 
         Assert.That(result.IsError, Is.True, "A symbolKind filter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("symbolKind"));
     }
 
@@ -777,7 +777,7 @@ public class SearchModeTests
             hasAttribute: "CoBar");
 
         Assert.That(result.IsError, Is.True, "An attribute-only parameter passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("hasAttribute"));
     }
@@ -794,7 +794,7 @@ public class SearchModeTests
             contextSnippet: "public class SearchModeProbeImpl");
 
         Assert.That(result.IsError, Is.True, "A references-only contextSnippet passed to mode symbol must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("contextSnippet"));
     }
@@ -811,7 +811,7 @@ public class SearchModeTests
             exactMatch: false);
 
         Assert.That(result.IsError, Is.True, "exactMatch false passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("exactMatch"));
     }
@@ -828,7 +828,7 @@ public class SearchModeTests
             filePath: ProbeFilePath(h));
 
         Assert.That(result.IsError, Is.True, "A symbol-only filePath passed to mode text must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("filePath"));
         Assert.That(result.ErrorData?.Message, Does.Contain("fileGlob"));
@@ -846,7 +846,7 @@ public class SearchModeTests
             projectName: "ContosoOrders.Core");
 
         Assert.That(result.IsError, Is.True, "projectName passed to mode references must be rejected.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("ignores"));
         Assert.That(result.ErrorData?.Message, Does.Contain("projectName"));
     }

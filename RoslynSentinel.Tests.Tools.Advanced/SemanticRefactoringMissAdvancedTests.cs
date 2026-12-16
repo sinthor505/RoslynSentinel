@@ -45,7 +45,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
         var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf(InvoiceFile), 5, 6, WrapRangeWrapper.@using, "resource");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No statements were found in lines 5-6 of"));
         Assert.That(message, Does.Match(@"which has \d+ line\(s\)"));

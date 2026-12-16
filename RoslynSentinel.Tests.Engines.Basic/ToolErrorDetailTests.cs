@@ -18,9 +18,9 @@ public class ToolErrorDetailTests
     private static IEnumerable<TestCaseData> NonToolExceptions()
     {
         const string message = "Could not open C:\\secret\\folder\\Widget.cs\r\nsecond line of detail";
-        yield return new TestCaseData(new InvalidOperationException(message), ToolErrorCode.Exception);
-        yield return new TestCaseData(new OperationCanceledException(message), ToolErrorCode.Cancelled);
-        yield return new TestCaseData(new TimeoutException(message), ToolErrorCode.TimedOut);
+        yield return new TestCaseData(new InvalidOperationException(message), FailureCode.Exception);
+        yield return new TestCaseData(new OperationCanceledException(message), FailureCode.Cancelled);
+        yield return new TestCaseData(new TimeoutException(message), FailureCode.TimedOut);
     }
 
     [Category("MessageTextSubject")] // what the message carries and leaves out is the behaviour under test
@@ -57,7 +57,7 @@ public class ToolErrorDetailTests
     [Test]
     public void CarriedError_ReturnsSameInstance()
     {
-        var error = new ResultError(ToolErrorCode.NotFound, "carried error message");
+        var error = new ResultError(FailureCode.NotFound, "carried error message");
         var exception = new ResultErrorException(error);
 
         Assert.That(ToolErrorDetail.ToResultError(exception, "ctx"), Is.SameAs(error));

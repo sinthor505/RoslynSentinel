@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Paths;
 namespace RoslynSentinel.Tests.Engines.Basic;
 
 // Ratchet for error-code checks written against a string literal in the test projects (RoslynSentinel.Tests*). A literal such
-// as "NotFound" is not tied to ToolErrorCode, so a renamed or mistyped code passes silently. Counts two forms, once per call:
+// as "NotFound" is not tied to FailureCode, so a renamed or mistyped code passes silently. Counts two forms, once per call:
 // Assert.That(actual, Is.EqualTo("Literal")) or Is.Not.EqualTo("Literal") where actual reads an error code (ErrorCode, Code,
 // FirstErrorCode, ["errorCode"], GetProperty("errorCode") or ErrorCodeOf(...)), and ErrorAssert.Is(error, "Literal").
 // Counts are kept per file name in docs/known-literal-error-codes.txt.
@@ -17,7 +17,7 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class LiteralErrorCodeRatchetTests
 {
     private const string BaselineRelativePath = "docs/known-literal-error-codes.txt";
-    private const string FailureAdvice = "Use a ToolErrorCode constant, adding one if the code has none.";
+    private const string FailureAdvice = "Use a FailureCode constant, adding one if the code has none.";
 
     private const string AssertName = "Assert";
     private const string ThatName = "That";
@@ -40,7 +40,7 @@ public class LiteralErrorCodeRatchetTests
     {
         "# Error-code checks written against a string literal in the test projects (RoslynSentinel.Tests*), per source file.",
         "# Counted by LiteralErrorCodeRatchetTests: Assert.That(error code, Is.EqualTo or Is.Not.EqualTo of a literal) and ErrorAssert.Is(error, literal).",
-        "# Growth fails: use a ToolErrorCode constant, adding one if the code has none. A decrease passes with a warning.",
+        "# Growth fails: use a FailureCode constant, adding one if the code has none. A decrease passes with a warning.",
         "# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run",
         "# LiteralErrorCodeRatchetTests.LiteralErrorCodeChecks_NeverExceedTheBaseline.",
         "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
@@ -75,7 +75,7 @@ public class LiteralErrorCodeRatchetTests
         Assert.That(CountIn(Parse(WrapInMethod(statement))), Is.EqualTo(1));
     }
 
-    [TestCase("Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));")]
+    [TestCase("Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));")]
     [TestCase("Assert.That(result.Name, Is.EqualTo(\"NotFound\"));")]
     [TestCase("Assert.That(result.Code, Is.EqualTo(\"two words\"));")]
     [TestCase("// Assert.That(result.Code, Is.EqualTo(\"NotFound\"));")]

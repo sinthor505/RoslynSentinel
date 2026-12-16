@@ -199,7 +199,7 @@ public class AttributeReplaceRemoveTests
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await ReplaceSingleAsync("Obsolete", "Serializable"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.Ambiguous);
+        ErrorAssert.Is(ex, FailureCode.Ambiguous);
     }
 
     // RED before Step 8: the batch route replaces the first same-named attribute instead of reporting Ambiguous.
@@ -210,9 +210,9 @@ public class AttributeReplaceRemoveTests
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () => await ReplaceBatchAsync("Obsolete", "Serializable"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.Ambiguous);
+        ErrorAssert.Is(ex, FailureCode.Ambiguous);
         Assert.That(ex.Failures, Has.Count.EqualTo(1));
-        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex.Failures[0].ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     // RED before Step 8: argument text is not read by the replace path, so it matches nothing today.
@@ -245,7 +245,7 @@ public class AttributeReplaceRemoveTests
 
         var ex = await Assert.CatchAsync<ToolException>(async () => await ReplaceSingleAsync("Obsolete(\"zzz\")", "Serializable"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound);
+        ErrorAssert.Is(ex, FailureCode.NotFound);
     }
 
     // GREEN: argument text that matches nothing fails with the batch failure code the batch route gives today.
@@ -256,7 +256,7 @@ public class AttributeReplaceRemoveTests
 
         var ex = await Assert.ThrowsAsync<ToolBatchEditException>(async () => await ReplaceBatchAsync("Obsolete(\"zzz\")", "Serializable"));
 
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // ---- Replace: existingAttribute forms (Q8, Q25) ----
@@ -458,7 +458,7 @@ public class AttributeReplaceRemoveTests
 
         var ex = await Assert.CatchAsync<ToolException>(async () => await RemoveSingleAsync("Serializable"));
 
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound);
+        ErrorAssert.Is(ex, FailureCode.NotFound);
     }
 
     // GREEN guard: a batch remove that matches nothing returns no rows and applies nothing.

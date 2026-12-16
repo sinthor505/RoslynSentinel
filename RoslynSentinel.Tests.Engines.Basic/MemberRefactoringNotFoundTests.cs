@@ -87,7 +87,7 @@ public sealed class MemberRefactoringNotFoundTests
         AssertCandidate(ex.Message, "OrderPricingCalculator", "className");
         Assert.That(ex.MissingTargetKind, Is.EqualTo("class"));
         Assert.That(ex.MissingTargetName, Is.EqualTo("OrderPricingCalculater"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

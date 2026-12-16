@@ -29,7 +29,7 @@ public sealed class WorkspaceLookupMissTests
         var before = workspace.ReadText(FileName);
         var r = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListSolutionItemsTool(reason: "test message", SolutionItemsKind.files, projectName);
         Assert.That(r.IsError, Is.True, r.ErrorData?.Message);
-        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), r.ErrorData.Message);
+        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), r.ErrorData.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused read must not write the file.");
         return r.ErrorData.Message;
     }
@@ -70,7 +70,7 @@ public sealed class WorkspaceLookupMissTests
         var r = Support.Basic.TestTools.WorkspaceTools(workspace.Manager).ListWorkspaceSolutionsTool(reason: "test message", missing);
 
         Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(r.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(r.ErrorData.Message, Does.Contain("is not an existing directory (nothing exists at that path)."));
         Assert.That(r.ErrorData.Message, Does.Not.Contain("Directory not found"));
         AssertFactsAndOptionsOnly(r.ErrorData.Message);

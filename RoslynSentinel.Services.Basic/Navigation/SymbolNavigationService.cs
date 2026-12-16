@@ -174,7 +174,7 @@ public class SymbolNavigationService
             if (!filePathResolved.Validated
                 && (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded || string.IsNullOrWhiteSpace(filePathResolved.Absolute)))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded ? SolutionNotLoadedMessage.Build(_workspaceManager.LoadState) : "path could not be resolved."));
             }
             var lookup = await _workspaceManager.GetDocumentAsync(filePathResolved, ReadSource.Committed, cancellationToken);
             if (!lookup.TryGetDocument(out _))
@@ -197,7 +197,7 @@ public class SymbolNavigationService
                         : symbolInfo!.Error + " " + outlineOption;
                     // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
                     ToolCallContext.Current?.RecordMissingTarget("symbol");
-                    throw new ResultErrorException(new ResultError(symbolInfo?.ErrorCode ?? ToolErrorCode.NotFound, errorMsg) { Facts = symbolInfo?.Facts ?? [] });
+                    throw new ResultErrorException(new ResultError(symbolInfo?.ErrorCode ?? FailureCode.NotFound, errorMsg) { Facts = symbolInfo?.Facts ?? [] });
                 }
                 // records the DECLARING file (metadata symbols have no DefinedInFile and record nothing)
                 if (!string.IsNullOrEmpty(symbolInfo.DefinedInFile))
@@ -215,13 +215,13 @@ public class SymbolNavigationService
                     // error-policy side channel (plan_error_policy_pointer Step 5); text-neutral
                     // Only a symbol-resolution miss (ErrorCode NotFound) counts; every lookup miss carries a code, and a null code is an
                     // internal failure (no syntax root, or an unexpected exception) that Code reports as Exception.
-                    if (result.ErrorCode == ToolErrorCode.NotFound) { ToolCallContext.Current?.RecordMissingTarget("symbol"); }
+                    if (result.ErrorCode == FailureCode.NotFound) { ToolCallContext.Current?.RecordMissingTarget("symbol"); }
                     throw new ResultErrorException(new ResultError(result.Code!, result.Error));
                 }
 
                 return result;
             }
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unhandled aspect '{aspect}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled aspect '{aspect}'."));
         }
         catch (ResultErrorException)
         {
@@ -272,6 +272,6 @@ public class SymbolNavigationService
         {
             return new TypeInfoResult(hierarchy!, members!.Items) { Selection = hierarchy!.Selection };
         }
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unhandled include '{include}'."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unhandled include '{include}'."));
     }
 }

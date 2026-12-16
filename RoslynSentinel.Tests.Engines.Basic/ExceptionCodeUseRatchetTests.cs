@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 
-// Ratchet for ToolErrorCode.Exception uses in the product projects (RoslynSentinel.* except the test projects). The generic
+// Ratchet for FailureCode.Exception uses in the product projects (RoslynSentinel.* except the test projects). The generic
 // code hides the cause of a failure, so a new use needs a specific code instead. Counts member-access expressions only, so
 // comments, doc crefs and other codes do not count; a namespace-qualified receiver counts too. Counts are kept per file name
 // in docs/known-exception-code-uses.txt.
@@ -15,15 +15,15 @@ namespace RoslynSentinel.Tests.Engines.Basic;
 public class ExceptionCodeUseRatchetTests
 {
     private const string BaselineRelativePath = "docs/known-exception-code-uses.txt";
-    private const string ReceiverName = "ToolErrorCode";
+    private const string ReceiverName = "FailureCode";
     private const string ExceptionName = "Exception";
-    private const string FailureAdvice = "Use a specific ToolErrorCode, adding one if the failure has none.";
+    private const string FailureAdvice = "Use a specific FailureCode, adding one if the failure has none.";
 
     private static readonly string[] HeaderLines =
     {
-        "# ToolErrorCode.Exception member-access uses per source file in the product projects (not the Tests projects).",
+        "# FailureCode.Exception member-access uses per source file in the product projects (not the Tests projects).",
         "# Counted by ExceptionCodeUseRatchetTests: member-access expressions only, so comments and doc crefs do not count.",
-        "# Growth fails: use a specific ToolErrorCode, adding one if the failure has none. A decrease passes with a warning.",
+        "# Growth fails: use a specific FailureCode, adding one if the failure has none. A decrease passes with a warning.",
         "# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run",
         "# ExceptionCodeUseRatchetTests.ExceptionCodeUses_NeverExceedTheBaseline.",
         "# Line format: <File.cs> | <count> (file name, not path; equal names are summed)",
@@ -39,7 +39,7 @@ public class ExceptionCodeUseRatchetTests
             TestContext.Out.WriteLine($"{name}: {count}");
         }
 
-        Assert.That(counts, Is.Not.Empty, "The scan found no ToolErrorCode.Exception uses; the scanner matches nothing.");
+        Assert.That(counts, Is.Not.Empty, "The scan found no FailureCode.Exception uses; the scanner matches nothing.");
         SourceCountBaseline.Verify(repo, BaselineRelativePath, counts, HeaderLines, FailureAdvice);
     }
 
@@ -49,8 +49,8 @@ public class ExceptionCodeUseRatchetTests
         var root = Parse(
             "class C\n{\n"
             + "    void M()\n    {\n"
-            + "        var a = ToolErrorCode.Exception;\n"
-            + "        var b = Acme.Tools.ToolErrorCode.Exception;\n    }\n}\n");
+            + "        var a = FailureCode.Exception;\n"
+            + "        var b = Acme.Tools.FailureCode.Exception;\n    }\n}\n");
 
         Assert.That(CountIn(root), Is.EqualTo(2));
     }
@@ -59,11 +59,11 @@ public class ExceptionCodeUseRatchetTests
     public void Scanner_IgnoresOtherCodesCommentsAndDocCrefs()
     {
         var root = Parse(
-            "/// <see cref=\"ToolErrorCode.Exception\"/>\n"
+            "/// <see cref=\"FailureCode.Exception\"/>\n"
             + "class C\n{\n"
-            + "    // ToolErrorCode.Exception in a comment\n"
+            + "    // FailureCode.Exception in a comment\n"
             + "    void M()\n    {\n"
-            + "        var a = ToolErrorCode.NotFound;\n    }\n}\n");
+            + "        var a = FailureCode.NotFound;\n    }\n}\n");
 
         Assert.That(CountIn(root), Is.Zero);
     }
@@ -91,7 +91,7 @@ public class ExceptionCodeUseRatchetTests
     private static bool IsExceptionCodeUse(MemberAccessExpressionSyntax access) =>
         access.Name.Identifier.ValueText == ExceptionName && LastIdentifier(access.Expression) == ReceiverName;
 
-    // The receiver's last identifier: "ToolErrorCode" in both "ToolErrorCode" and "Acme.Tools.ToolErrorCode".
+    // The receiver's last identifier: "FailureCode" in both "FailureCode" and "Acme.Tools.FailureCode".
     private static string LastIdentifier(ExpressionSyntax receiver) => receiver switch
     {
         IdentifierNameSyntax identifier => identifier.Identifier.ValueText,

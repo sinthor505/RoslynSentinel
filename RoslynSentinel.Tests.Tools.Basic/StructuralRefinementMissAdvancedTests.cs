@@ -91,7 +91,7 @@ public sealed class StructuralRefinementMissAdvancedTests
         var before = files.Select(f => workspace.ReadText(f.Name)).ToList();
         var (isError, code, message) = await call(workspace);
         Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(ToolErrorCode.NotFound)), message);
+        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(files.Select(f => workspace.ReadText(f.Name)).ToList(), Is.EqualTo(before), "A refused lookup must not write any file.");
         return message ?? string.Empty;
     }
@@ -152,7 +152,7 @@ public sealed class StructuralRefinementMissAdvancedTests
         var before = workspace.ReadText(Mismatched);
         var r = await Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager).SyncTypeAndFilenameTool(reason: "test message", workspace.PathOf(Mismatched), targetTypeName: "Zzzqqq");
         Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(Mismatched));
         Assert.That(message, Does.Contain("Top-level types declared in"));
@@ -211,7 +211,7 @@ public sealed class StructuralRefinementMissAdvancedTests
         var r = await Support.Basic.TestTools.WorkspaceTools(workspace.Manager).DeleteUnusedSymbolTool(
             reason: "test message", workspace.PathOf(OrderFile), projectName: "", docCommentId: "", symbolName: "Zzzqqq", contextSnippet: null, line: 0, column: 0);
         Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(OrderFile));
         Assert.That(message, Does.Not.Contain("Did you mean"));

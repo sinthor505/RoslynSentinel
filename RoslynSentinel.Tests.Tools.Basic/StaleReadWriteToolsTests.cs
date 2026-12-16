@@ -75,8 +75,8 @@ public class StaleReadWriteToolsTests
     {
         Assert.That(result.IsError, Is.True, "a stale target must be refused");
         Assert.That(result.ErrorData, Is.Not.Null, "a refusal must carry a ResultError");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead), result.ErrorData.Message);
-        Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(ToolErrorCode.Exception), "StaleRead must not be flattened to Exception");
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
+        Assert.That(result.ErrorData.ErrorCode, Is.Not.EqualTo(FailureCode.Exception), "StaleRead must not be flattened to Exception");
         Assert.That(result.ErrorData.Message, Does.Contain(fileName));
         Assert.That(result.ErrorData.Message, Does.Contain("ReadFile"));
         Assert.That(result.ErrorData.Message, Does.Contain("wait a moment"));

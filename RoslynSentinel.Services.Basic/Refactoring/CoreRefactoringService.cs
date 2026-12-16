@@ -100,7 +100,7 @@ public class CoreRefactoringService
     /// hints mask them. Public static (not internal) so tests can call it directly (kept public as when it lived in Tools.Advanced, which had no InternalsVisibleTo for its tests).
     /// </summary>
     public static bool IsRefusalThatMustNotBeMasked(string errorCode) =>
-        errorCode is ToolErrorCode.CollateralChangeRefused or ToolErrorCode.EolChangeRefused;
+        errorCode is FailureCode.CollateralChangeRefused or FailureCode.EolChangeRefused;
 
     /// <summary>
     /// Builds the UnresolvedCallSites refusal for a move whose call sites the engine could not rewrite.
@@ -112,7 +112,7 @@ public class CoreRefactoringService
         // literal callSiteFixups key MoveInstanceMembersAsync matches against
         // ("{row.FilePath}:{row.Line}") - a bare filename here would silently never match.
         var detail = string.Join("; ", unresolvedEntries.Select(e => $"{e.FilePath}:{e.Line} [{e.BrokenExpression}] {e.Status} ({e.BlockReason})" + (e.CandidatesInScope.Count > 0 ? $" - candidates in scope: {string.Join(", ", e.CandidatesInScope)}" : "") + (e.SuggestedFix != null ? $" - suggested fix: {e.SuggestedFix}" : "")));
-        return new ResultError(ToolErrorCode.UnresolvedCallSites, messagePrefix + $"{unresolvedEntries.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, unresolvedEntries.Cast<object>().ToList());
+        return new ResultError(FailureCode.UnresolvedCallSites, messagePrefix + $"{unresolvedEntries.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, unresolvedEntries.Cast<object>().ToList());
     }
 
     /// <summary>
@@ -235,7 +235,7 @@ public class CoreRefactoringService
                 continue;
             }
 
-            return new ResultError(ToolErrorCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type; entry {i} (0-based) has originalIndex {index} and asks for type {entry.Type}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
+            return new ResultError(FailureCode.InvalidArgument, $"ChangeSignature keeps an existing parameter's type; entry {i} (0-based) has originalIndex {index} and asks for type {entry.Type}, the existing parameter is {current.ParamType} {current.ParamName}. Options: edit the declaration and its uses in one ReplaceSnippet batchEdits call (one item per declaration or use); Member replace edits a single declaration.");
         }
 
         return null;
@@ -246,7 +246,7 @@ public class CoreRefactoringService
     {
         var isIdentity = entries.Count == parameterCount && entries.Select((entry, position) => entry.OriginalIndex == position).All(same => same);
         return isIdentity
-            ? new ResultError(ToolErrorCode.InvalidArgument, $"The requested parameter list equals the current one ({parameterCount} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
+            ? new ResultError(FailureCode.InvalidArgument, $"The requested parameter list equals the current one ({parameterCount} parameter(s), same order, none added or removed), so nothing would change. Option: pass the changed list - reorder the originalIndex entries, omit an originalIndex to remove that parameter, or add a {{name, type, defaultValue}} entry.")
             : null;
     }
 
@@ -263,7 +263,7 @@ public class CoreRefactoringService
             var trimmed = name.Trim();
             if (!SyntaxFacts.IsValidIdentifier(trimmed.StartsWith('@') ? trimmed[1..] : trimmed))
             {
-                return new ResultError(ToolErrorCode.InvalidArgument, ChangeSignatureToolMessages.InvalidName(i, index, trimmed));
+                return new ResultError(FailureCode.InvalidArgument, ChangeSignatureToolMessages.InvalidName(i, index, trimmed));
             }
         }
 
@@ -326,7 +326,7 @@ public class CoreRefactoringService
             }
             else
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "Each parameters entry must set either originalIndex (to keep an existing parameter), or all of name/type/defaultValue (to insert a new one)."));
             }
         }
 
@@ -352,14 +352,14 @@ public class CoreRefactoringService
             renameOnly = specs.Count == target!.Parameters.Count && specs.Select((spec, position) => spec is ExistingParameterSpec kept && kept.OriginalIndex == position).All(same => same);
             if (renameOnly && oldSignature == ChangeSignatureOldSignature.keepAsDeprecatedWrapper)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
+                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, ChangeSignatureToolMessages.WrapperOnRenameOnly(methodName)));
             }
 
             var removedIndexes = Enumerable.Range(0, target.Parameters.Count).Except(specs.OfType<ExistingParameterSpec>().Select(s => s.OriginalIndex)).ToHashSet();
             renameStage = await ChangeSignatureRenameStage.ApplyAsync(target, renames, removedIndexes, cancellationToken);
             if (renameStage.Error is not null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.TargetIneligible, renameStage.Error));
+                throw new ResultErrorException(new ResultError(FailureCode.TargetIneligible, renameStage.Error));
             }
         }
 
@@ -491,7 +491,7 @@ public class CoreRefactoringService
         {
             if (target is null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "target (file path) is required for scope=file."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "target (file path) is required for scope=file."));
             }
 
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in '{Path.GetFileName(target)}'", previewFiles: true, cancellationToken: cancellationToken);
@@ -501,7 +501,7 @@ public class CoreRefactoringService
         {
             if (target is null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "target (project name) is required for scope=project."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "target (project name) is required for scope=project."));
             }
 
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInProjectAsync(target, cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, $"Move all types to files in project '{target}'", previewFiles: false, cancellationToken: cancellationToken);
@@ -512,7 +512,7 @@ public class CoreRefactoringService
             return await MoveAllTypesToFilesCore(await _refactoringEngine.MoveAllTypesToFilesInSolutionAsync(cancellationToken: cancellationToken), autoStage, dryRun, returnDiff, "Move all types to files in solution", previewFiles: false, cancellationToken: cancellationToken);
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown scope '{scope}'. Valid: file, project, solution."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown scope '{scope}'. Valid: file, project, solution."));
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
@@ -520,14 +520,14 @@ public class CoreRefactoringService
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ChangeNamespace: {nameof(filePath)} is empty. Options: pass a .cs file path, or a folder path to change every .cs file under it. Nothing was changed."));
         }
 
         var hasNamespace = !string.IsNullOrWhiteSpace(newNamespace);
         if (hasNamespace == matchFolder)
         {
             var given = hasNamespace ? $"both {nameof(newNamespace)} and {nameof(matchFolder)} were given" : $"neither {nameof(newNamespace)} nor {nameof(matchFolder)} was given";
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"ChangeNamespace: {given}, and exactly one names the target namespace. Options: pass {nameof(newNamespace)} for one namespace for every file, or {nameof(matchFolder)} true for the namespace each file's folder path gives. Nothing was changed."));
         }
 
         var committed = default(Microsoft.CodeAnalysis.Solution);
@@ -537,7 +537,7 @@ public class CoreRefactoringService
         }
         catch (SolutionNotLoadedException)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded, "ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed."));
+            throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded, "ChangeNamespace: no solution is loaded, so the files could not be resolved and nothing was changed."));
         }
 
         var plan = await ChangeNamespaceEngine.PlanAsync(_workspaceManager.ResolveFromWire(filePath), newNamespace, matchFolder, committed, cancellationToken);
@@ -571,7 +571,7 @@ public class CoreRefactoringService
             describeEditImpact: EditImpactGate.Describer(_workspaceManager, changes, _activeToolSurface));
         if (apply.Error is { } error)
         {
-            var failure = error.ErrorCode == ToolErrorCode.ValidationFailed
+            var failure = error.ErrorCode == FailureCode.ValidationFailed
                 ? error with
                 {
                     Message = $"ChangeNamespace: changing the namespace of '{filePath}' would break the build; nothing was written. {error.Message}"
@@ -619,7 +619,7 @@ public class CoreRefactoringService
         FilePathWrapper resolvedSourceFilePath = sourceWriteTarget.Path;
         if (memberNames == null || memberNames.Length == 0)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required and must be non-empty."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "memberNames is required and must be non-empty."));
         }
 
         // A target that does not exist yet (a new class file) resolves to the requested path unchanged.
@@ -665,13 +665,13 @@ public class CoreRefactoringService
             if (result.SkippedCallSites.Count > 0)
             {
                 var detail = string.Join("; ", result.SkippedCallSites.Select(s => $"{s.FilePath}:{s.LineNumber} ({s.Reason})"));
-                throw new ResultErrorException(new ResultError(ToolErrorCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
+                throw new ResultErrorException(new ResultError(FailureCode.UnresolvedCallSites, $"{result.SkippedCallSites.Count} call site(s) could not be automatically rewritten, so the move was rejected. Retry with callSiteFixups keyed \"FilePath:Line\" (the full path shown below) for each site, or \"FilePath:*\" / \"*\" to apply one value to every unresolved site in a file / everywhere.", detail, result.SkippedCallSites.Cast<object>().ToList()) { OtherData = apply.Error.OtherData });
             }
 
             // Raw compile-gate rejection. If caller-supplied fixups were applied and the errors sit
             // on the very lines those fixups rewrote, say so up front - otherwise the dump reads as
             // a compiler problem, not as "your fixup value is wrong".
-            var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != ToolErrorCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
+            var rawError = callSiteFixups is { Count: > 0 } && apply.Error.ErrorCode != FailureCode.EolChangeRefused ? AttributeValidationErrorsToCallSiteFixups(apply.Error, apply.Validation, result.AppliedFixups, _workspaceManager.GetSolutionRoot()) : apply.Error;
             throw new ResultErrorException(rawError);
         }
 
@@ -714,7 +714,7 @@ public class CoreRefactoringService
         FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         if (methodNames == null || methodNames.Length == 0)
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "methodNames is required and must be non-empty."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "methodNames is required and must be non-empty."));
         }
 
         var extraction = await _extractionEngine.ExtractAsync(resolvedFilePath, className, methodNames, targetClassName, errorPolicy, cancellationToken, stripAttributes);

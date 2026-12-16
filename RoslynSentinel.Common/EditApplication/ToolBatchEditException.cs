@@ -5,14 +5,14 @@ namespace RoslynSentinel.Common.EditApplication;
 /// <summary>
 /// A batch of edits was rejected because one or more of its edits failed. Carries each failed edit in
 /// <see cref="Failures"/>. Maps to the shared failure code when every failed edit has the same one, otherwise
-/// <see cref="ToolErrorCode.InvalidArgument"/>.
+/// <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
 public sealed class ToolBatchEditException : ToolException
 {
     public override string ErrorCode
         => Failures.Count > 0 && Failures.Select(f => f.ErrorCode).Distinct().Count() == 1
             ? Failures[0].ErrorCode
-            : ToolErrorCode.InvalidArgument;
+            : FailureCode.InvalidArgument;
 
     public ToolBatchEditException(string message, IReadOnlyList<BatchEditFailure> failures) : base(message)
     {

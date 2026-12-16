@@ -67,7 +67,7 @@ New test file: CreateFile(filePath, content) with the complete fixture (usings, 
 Read `docs/current/references/reference_nunit5_test_conventions.md` before writing a test (NUnit 5: `await`
 every `Assert.ThrowsAsync`/`CatchAsync`/`DoesNotThrowAsync`). In short, assert in this order:
 
-1. The outcome: `ErrorAssert.Is(error, ToolErrorCode.X)` without a message fragment, or the status value.
+1. The outcome: `ErrorAssert.Is(error, FailureCode.X)` without a message fragment, or the status value.
    Never `IsError` alone for a failure.
 2. Typed fields that identify the cause or target (candidates, paths, counts).
 3. Effects: the exact resulting source, or files unchanged after a refusal.

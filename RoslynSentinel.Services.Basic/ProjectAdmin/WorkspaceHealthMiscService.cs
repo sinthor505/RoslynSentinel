@@ -85,7 +85,7 @@ public class WorkspaceHealthMiscService
         }
 
         var valid = string.Join(", ", AnalyzerRuleCatalog.All.Select(rule => rule.Name));
-        return new ResultError(ToolErrorCode.InvalidArgument,
+        return new ResultError(FailureCode.InvalidArgument,
             $"AnalyzerRules: unknown rule name(s) {string.Join(", ", unknown)}. Valid rule names: {valid}. Rule names are also returned by {ToolCallHint.Call("AnalyzerRules", ("action", "list"))}.");
     }
 
@@ -100,7 +100,7 @@ public class WorkspaceHealthMiscService
 
         if (action == AnalyzerRulesAction.get && (names is null || names.TrueForAll(string.IsNullOrWhiteSpace)))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument,
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                 "AnalyzerRules: 'names' is required for action=get (the rule names to look up). Use action=list to return every rule."));
         }
 
@@ -120,7 +120,7 @@ public class WorkspaceHealthMiscService
             AnalyzerRulesAction.list => _config.GetRuleStatuses(),
             AnalyzerRulesAction.get => _config.GetRuleStatuses(names),
             AnalyzerRulesAction.update => UpdateRulesInternal(enabled ?? []),
-            _ => throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: list, get, update."))
+            _ => throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown action '{action}'. Valid values: list, get, update."))
         };
     }
 

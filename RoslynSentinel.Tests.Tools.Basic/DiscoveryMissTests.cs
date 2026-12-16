@@ -53,7 +53,7 @@ public sealed class DiscoveryMissTests
         var before = workspace.ReadText(FileName);
         var error = await call(workspace);
         Assert.That(error, Is.Not.Null, "the call must be refused");
-        Assert.That(error!.ErrorCode, Is.EqualTo(nameof(ToolErrorCode.NotFound)));
+        Assert.That(error!.ErrorCode, Is.EqualTo(nameof(FailureCode.NotFound)));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return error;
     }
@@ -64,7 +64,7 @@ public sealed class DiscoveryMissTests
         var before = workspace.ReadText(FileName);
         var (isError, code, message) = await call(workspace);
         Assert.That(isError, Is.True, message);
-        Assert.That(code, Is.EqualTo(nameof(ToolErrorCode.NotFound)), message);
+        Assert.That(code, Is.EqualTo(nameof(FailureCode.NotFound)), message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return message ?? string.Empty;
     }
@@ -152,7 +152,7 @@ public sealed class DiscoveryMissTests
         var before = workspace.ReadText(FileName);
         var r = await RelationshipTools(workspace).GetBestInsertionPointTool(reason: "test message", workspace.PathOf(FileName), AlienName, InsertionMemberKind.method);
         Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(r.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = r.ErrorData?.Message ?? string.Empty;
         DeclarationNotFoundAssert.HasHint(r.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf(FileName));
         Assert.That(message, Does.Not.Contain("Did you mean"));

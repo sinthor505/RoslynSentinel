@@ -12,7 +12,7 @@ public class ResultErrorFactsTests
     public void Facts_AreNotSerialized()
     {
         var error = new ResultError(
-            ToolErrorCode.InvalidArgument,
+            FailureCode.InvalidArgument,
             "message text",
             "detail text",
             new List<object> { "candidate" })

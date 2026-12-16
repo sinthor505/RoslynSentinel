@@ -91,7 +91,7 @@ public sealed class RetargetForwarderCallersToolTests
         var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -104,7 +104,7 @@ public sealed class RetargetForwarderCallersToolTests
         var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Plain.cs"), Is.EqualTo(original), "A refused call must not write.");
     }
 

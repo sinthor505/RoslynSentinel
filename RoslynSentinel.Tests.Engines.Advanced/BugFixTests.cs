@@ -189,7 +189,7 @@ public class Svc { public void Foo() {} }";
         // A deliberate refusal of the target: thrown (maps to TargetIneligible) before anything is planned or written.
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(() => _signatureEditEngine.ChangeSignatureAsync("C.cs", "M", new SignatureParameterSpec[] { new NewParameterSpec("x", "int", "0") }));
         Assert.That(ex!.Message, Does.Contain("declares no parameters"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -1322,7 +1322,7 @@ public class Processor : IProcessor
             SetSource(src, "Processor.cs");
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(
                 async () => await _navigationEngine.GetCallGraphAsync("Processor.cs", "ProcessAsync", maxDepth: 2));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Candidates, Has.Count.EqualTo(2), "The interface member and the class method are both listed.");
         }
 
@@ -1438,7 +1438,7 @@ public class Consumer
 }";
             SetSource(src, "Standalone.cs");
             var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _navigationEngine.FindImplementationsForMemberAsync(null, "DoWork", contextSnippet: null));
-            ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "structurally incapable");
+            ErrorAssert.Is(ex, FailureCode.TargetIneligible, "structurally incapable");
             Assert.That(ex.Message, Does.Contain("DoWork"));
         }
 
@@ -1467,7 +1467,7 @@ public class Foo : IFoo
 public class Second { public void Run() { } }";
             SetSource(src, "Dup.cs");
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Message, Does.Contain("is ambiguous"));
         }
 
@@ -1479,10 +1479,10 @@ public class Second { public void Run() { } }";
                 ("First.cs", "public class First\r\n{\r\n    public void Run() { }\r\n}"),
                 ("Second.cs", "public class Second\r\n{\r\n    public void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Message, Does.StartWith("symbolName 'Run' is ambiguous"));
             Assert.That(ex.Message, Does.Not.Contain("FindCallers:"));
-            ErrorAssert.Is(ex, ToolErrorCode.Ambiguous, "Candidates (retry");
+            ErrorAssert.Is(ex, FailureCode.Ambiguous, "Candidates (retry");
             Assert.That(System.Text.RegularExpressions.Regex.Matches(ex.Message, "contextSnippet=\"").Count, Is.EqualTo(2));
         }
 
@@ -1509,7 +1509,7 @@ public class Second { public void Run() { } }";
                 ("Impl.cs", "public class Impl : IRunner\r\n{\r\n    public void Run() { }\r\n}"),
                 ("Other.cs", "public class Other\r\n{\r\n    public void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Run", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Candidates!.Where(c => c.Counted).Select(c => c.FilePath), Is.EquivalentTo(new[] { "IRunner.cs", "Impl.cs", "Other.cs" }));
             Assert.That(ex.Candidates!.Where(c => !c.Counted), Is.Empty);
         }
@@ -1546,7 +1546,7 @@ public class Second { public void Run() { } }";
                 ("Alpha.cs", "public class Alpha\r\n{\r\n    public virtual void Run() { }\r\n}"),
                 ("Beta.cs", "public class Beta\r\n{\r\n    public virtual void Run() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindImplementationsForMemberAsync(null, "Run", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Message, Does.Contain("is ambiguous"));
             Assert.That(ex.Message, Does.Contain("contextSnippet=\""));
             Assert.That(ex.Message, Does.Not.Contain("FindImplementations:"));
@@ -1619,7 +1619,7 @@ public class Second { public void Run() { } }";
             const string src = @"public class Only { public void Run() { } }";
             SetSource(src, "Only.cs");
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _navigationEngine.FindCallersAsync(null, "NoSuchMethodAnywhere", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         // -- 9j: by-name FindCallers whose contextSnippet matches several lines surfaces Ambiguous, not NotFound ---
@@ -1738,7 +1738,7 @@ public class Startup
 }";
             SetSource(src, "Service.cs");
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _syntaxUpgradeEngine.UpgradeToModernGuardsAsync("Service.cs"));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -1903,7 +1903,7 @@ public class Consumer
                 ("Widget.cs", "public class Widget\r\n{\r\n    public void Run() { }\r\n}"),
                 ("Other.cs", "public class Other\r\n{\r\n    public void Widget() { }\r\n}"));
             var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _navigationEngine.FindCallersAsync(null, "Widget", contextSnippet: null));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(ex.Candidates, Is.Not.Null);
             Assert.That(ex.Candidates!.Count, Is.EqualTo(2), "Both the type and the unrelated same-named method must be listed as candidates");
             Assert.That(ex.Candidates.Select(c => c.FilePath).ToList(), Is.EquivalentTo(new[] { "Widget.cs", "Other.cs" }));
@@ -1971,7 +1971,7 @@ public class Foo : IFoo
 }"));
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync("A.cs", "Missing", contextSnippet: null));
             Assert.That(ex!.Message, Does.Contain("was not found in 'A.cs'"), "The failure must be scoped to the file the caller named");
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "similar name to 'Missing'");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "similar name to 'Missing'");
             Assert.That(ex.Message, Does.Not.Contain("Did you mean"), "Nothing in A.cs is similar, and the other file's type is not offered");
         }
 
@@ -2030,7 +2030,7 @@ public class Foo : IFoo
             Assert.That(ex.Message, Does.Contain("symbolName: \"Run\""));
             Assert.That(ex.Message, Does.Contain("kind: callers"));
             Assert.That(ex.Message, Does.Contain("filePath:"));
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "public void Run()");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "public void Run()");
             Assert.That(ex.Message.TrimEnd(), Does.EndWith(")"));
         }
 
@@ -2045,7 +2045,7 @@ public class Foo : IFoo
             Assert.That(ex.Message, Does.Contain("kind: callers"));
             Assert.That(ex.Message, Does.Contain("filePath:"));
             Assert.That(ex.Message, Does.Contain("A.cs"));
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "public void Run()");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "public void Run()");
             Assert.That(ex.Message.TrimEnd(), Does.EndWith(")"));
         }
 
@@ -2127,7 +2127,7 @@ public record Person(string Name) : IHasName;", "Person.cs");
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _navigationEngine.FindImplementationsForMemberAsync("Person.cs", "Name", contextSnippet: "using System;"));
             Assert.That(ex!.Message, Does.Contain("WAS found declared at"), "The snippet miss must list the declarations named Name that exist in the file");
             Assert.That(ex.Message, Does.Contain("line 3"), "The positional record parameter sits on line 3 of the source");
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "record Person");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "record Person");
         }
 
         // -- Positional record parameter: DescribeNameOnlyCandidates lists the ParameterSyntax with its line --
@@ -2259,7 +2259,7 @@ public class TargetDto
             {
                 await _asyncEngine.OptimizeIndependentAwaitsAsync("MyService.cs", "NonExistentMethod");
             });
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "NonExistentMethod");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "NonExistentMethod");
         }
 
         [Test]
@@ -2295,7 +2295,7 @@ public class TargetDto
             {
                 await _asyncEngine.AddCancellationTokenToMethodAsync("Loader.cs", "NonExistentMethod");
             });
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "NonExistentMethod");
+            ErrorAssert.Is(ex, FailureCode.NotFound, "NonExistentMethod");
         }
 
         [Test]
@@ -2386,7 +2386,7 @@ public class TargetDto
 }";
             SetSource(code, "Service.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "_config"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
             Assert.That(ex.Message, Does.Contain("without initializer"), "Should explain the field has no initializer to inline");
         }
 
@@ -2403,7 +2403,7 @@ public class TargetDto
 }";
             SetSource(code, "Service.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", fieldName));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
         }
 
         [Test]
@@ -2434,7 +2434,7 @@ public class TargetDto
             const string code = @"public class Service { }";
             SetSource(code, "Service.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).InlineFieldAsync("Service.cs", "NonExistentField"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Field 'NonExistentField' not found"), "Should name the missing field");
         }
     }
@@ -2519,8 +2519,8 @@ public class OtherClass
 }";
             SetSource(src, "MyClass.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "NonExistentMethod", "ToExpressionBody"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
-            ErrorAssert.Is(ex, ToolErrorCode.NotFound, "NonExistentMethod");
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
+            ErrorAssert.Is(ex, FailureCode.NotFound, "NonExistentMethod");
         }
 
         // Bug: ConvertExpressionBody on multi-statement method -> now returns error string
@@ -2537,8 +2537,8 @@ public class OtherClass
 }";
             SetSource(src, "MyClass.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
-            ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "single-return methods");
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
+            ErrorAssert.Is(ex, FailureCode.TargetIneligible, "single-return methods");
         }
 
         // Bug: ConvertExpressionBody ToBlockBody on already-block-body -> now returns error string
@@ -2554,7 +2554,7 @@ public class OtherClass
 }";
             SetSource(src, "MyClass.cs");
             var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolTargetIneligibleException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToBlockBody"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.TargetIneligible));
+            Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.TargetIneligible));
             Assert.That(ex.Message, Does.Contain("has no expression body"), "Should explain the member is already a block body");
         }
 
@@ -2638,7 +2638,7 @@ public class OtherClass
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await engine.ConvertExpressionBodyAsync("MyClass.cs", "GetName", "ToExpressionBody", contextSnippet: "THIS_SNIPPET_DOES_NOT_EXIST_IN_FILE"));
 
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.Message, Is.Not.Empty);
         }
 
@@ -3057,7 +3057,7 @@ public class Processor
 
                     var documentPath = document!.FilePath!;
                     var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync(documentPath, "input", "text"));
-                    Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+                    Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
                     Assert.That(ex.Message, Does.Contain("ambiguous"), "The snippet matches two places, so the engine should ask for a disambiguating line");
                 }
             }
@@ -3115,7 +3115,7 @@ public class Processor
                 // NOTE: FormatDocumentAsync is dead code (no production caller; owner decision 2026-10-22). This test is kept as-is; do not re-investigate.
                 SetSource("");
                 var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _refactoringEngine.FormatDocumentAsync("Empty.cs"));
-                Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+                Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             }
 
             [Test]
@@ -3373,7 +3373,7 @@ public class Unrelated
                 var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
                     await _advancedStructuralEngine.IntroduceParameterObjectAsync("Test.cs", "Process"));
 
-                Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+                Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             }
 
             // ── Bug 57: IntroduceParameterObjectTool -> Interface + All Implementations ────
@@ -3942,7 +3942,7 @@ public class B
 }";
                 SetSource(code, "Pair.cs");
                 var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.InlineMethodAsync("Pair.cs", "Answer"));
-                ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "'_x'");
+                ErrorAssert.Is(ex, FailureCode.TargetIneligible, "'_x'");
                 Assert.That(ex.Message, Does.Contain("another instance"));
             }
 
@@ -3963,7 +3963,7 @@ public class A
 }";
                 SetSource(code, "A.cs");
                 var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _advancedStructuralEngine.InlineMethodAsync("A.cs", "Answer"));
-                ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "another instance");
+                ErrorAssert.Is(ex, FailureCode.TargetIneligible, "another instance");
             }
 
             [Test]
@@ -4235,7 +4235,7 @@ namespace MyApp
         {
             // Pins the typed throw (RequireDocument), not an empty result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddGuardClausesAsync("nonexistent.cs", "Foo"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4243,7 +4243,7 @@ namespace MyApp
         {
             // Engine throws the typed ToolNotFoundException directly; the tool layer does not convert it.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddGuardClausesAsync("nonexistent.cs", "Foo"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4253,7 +4253,7 @@ namespace MyApp
             // (ErrorCode NotFound) instead of returning a TargetNotFound result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await _engine.AddGuardClausesAsync("Stub.cs", "NonExistentMethod"));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Method or body not found"));
         }
 
@@ -4263,7 +4263,7 @@ namespace MyApp
             // The engine throws ToolNotFoundException (ErrorCode NotFound) when the target method is missing.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await _engine.AddGuardClausesAsync("Stub.cs", "NonExistentMethod"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Method or body not found"));
         }
     }
@@ -4296,14 +4296,14 @@ namespace MyApp
         public async Task AddBenchmarkStubAsync_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddBenchmarkStubAsync("nonexistent.cs", "MyClass", "MyMethod"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
         public async Task AddBenchmarkStub_Tool_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddBenchmarkStubAsync("nonexistent.cs", "MyClass", "MyMethod"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4353,14 +4353,14 @@ namespace MyApp
         public async Task MakeClassImmutableAsync_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
         public async Task MakeClassImmutable_Tool_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("nonexistent.cs", "MyClass"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4369,7 +4369,7 @@ namespace MyApp
             // A missing class in an existing file is a typed NotFound failure, not a no-op result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Class not found."));
         }
 
@@ -4379,7 +4379,7 @@ namespace MyApp
             // The engine throws a typed NotFound (not a no-op result) when the class is absent.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
                 await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.SyntaxModernizationEngine(_workspaceManager, _config).MakeClassImmutableAsync("Foo.cs", "NonExistentClass"));
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(ex.Message, Does.Contain("Class not found."));
         }
     }
@@ -4417,7 +4417,7 @@ namespace MyApp
         public async Task SyncInterfaceToImplementationAsync_MissingFile_ThrowsNotFound()
         {
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SyncInterfaceToImplementationAsync("nonexistent.cs", "Ghost", "IGhost"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4427,7 +4427,7 @@ namespace MyApp
             var tools = CreateAdvancedTools();
             var result = await tools.SyncInterfaceTool(reason: "test message", "nonexistent.cs", "IGhost", SyncInterfaceAction.sync, "Ghost");
             Assert.That(result.IsError, Is.True, "a file outside the solution is an error result");
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4435,7 +4435,7 @@ namespace MyApp
         {
             // Pins the typed throw (RequireDocument), not an empty result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
 
         [Test]
@@ -4443,7 +4443,7 @@ namespace MyApp
         {
             // Pins the typed throw (RequireDocument), not an empty result.
             var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).ConvertExpressionBodyAsync("nonexistent.cs", "MyMethod", "ToBlockBody"));
-            Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         }
     }
 }

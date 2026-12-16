@@ -112,7 +112,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyFileCodeTransform("miss text test", Path.Combine(Path.GetDirectoryName(path)!, "Calcs.cs"), "fix_mismatched_namespaces");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFileCandidate(result.ErrorData, path);
     }
 
@@ -123,7 +123,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyFileCodeTransform("miss text test", Path.Combine(Path.GetDirectoryName(path)!, "Zzzqqq.cs"), "fix_mismatched_namespaces");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFileNoCandidate(result.ErrorData?.Message ?? string.Empty);
     }
 
@@ -136,7 +136,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", Path.Combine(Path.GetDirectoryName(path)!, "Calcs.cs"), "OrderPricingCalculator", "convert_to_background_service");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFileCandidate(result.ErrorData, path);
     }
 
@@ -147,7 +147,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", Path.Combine(Path.GetDirectoryName(path)!, "Zzzqqq.cs"), "OrderPricingCalculator", "convert_to_background_service");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertFileNoCandidate(result.ErrorData?.Message ?? string.Empty);
     }
 
@@ -158,7 +158,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", path, "OrderPricingCalculater", "convert_to_background_service");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertClassCandidate(result.ErrorData?.Message ?? string.Empty);
     }
 
@@ -169,7 +169,7 @@ public class CodeTransformMissFileClassTests
         var result = await _tools.ApplyClassCodeTransform("miss text test", path, AlienName, "convert_to_background_service");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null, "A refused transform returns no source.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertClassNoCandidate(result.ErrorData, path);
     }
 }

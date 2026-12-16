@@ -58,7 +58,7 @@ public class ValidateAndApplyServiceTests
             validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
 
         Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.Error!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     [Test]
@@ -79,7 +79,7 @@ public class ValidateAndApplyServiceTests
             validation, manager, NullLogger.Instance, changes, "ValidateAndApplyServiceTest");
 
         Assert.That(result.Error, Is.Not.Null);
-        Assert.That(result.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(result.Error!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(result.Error.Facts, Has.Count.EqualTo(1));
         Assert.That(result.Error.Facts[0], Is.EqualTo(fact));
     }

@@ -99,7 +99,7 @@ public class CodeFlowEngineTests
     public async Task ReduceBlockDepth_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ReduceBlockDepthAsync("NoSuchFile.cs", "Process"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -138,7 +138,7 @@ public class Logger
         // The engine throws ToolTargetIneligibleException (ErrorCode TargetIneligible) when there is no nested if to flatten.
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await TestEnginesAdvanced.LogicSimplificationEngine(_mgr).ReduceBlockDepthAsync("Logger.cs", "Log"));
-        ErrorAssert.Is(ex, ToolErrorCode.TargetIneligible, "block depth reduced");
+        ErrorAssert.Is(ex, FailureCode.TargetIneligible, "block depth reduced");
     }
 }
 
@@ -166,7 +166,7 @@ public class CodeHealingEngineTests
     public async Task FixThreadSleep_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.FixThreadSleepAsync("NoSuchFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

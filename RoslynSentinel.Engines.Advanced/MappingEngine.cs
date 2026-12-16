@@ -131,7 +131,7 @@ public class MappingEngine
     /// one) and in the same folder as the source type's file. <see cref="DocumentEditResult.FilePath"/> is the new file's path
     /// and <see cref="DocumentEditResult.UpdatedText"/> its whole text. The class is public only when both types are public
     /// (otherwise the public mapping method would expose a less accessible type). Refuses with
-    /// <see cref="ToolErrorCode.InvalidArgument"/> when a document or file already exists at that path.
+    /// <see cref="FailureCode.InvalidArgument"/> when a document or file already exists at that path.
     /// </summary>
     public async Task<DocumentEditResult> GenerateMappingFileAsync(
         FilePathWrapper filePath,

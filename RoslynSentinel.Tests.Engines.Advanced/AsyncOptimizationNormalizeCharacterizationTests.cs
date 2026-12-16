@@ -741,7 +741,7 @@ public class AsyncOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.AddCancellationTokenToMethodAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -749,7 +749,7 @@ public class AsyncOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.RewriteObsoleteCallsInAsyncMethodAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -782,7 +782,7 @@ public class AsyncOptimizationNormalizeCharacterizationTests
             "}"));
 
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _engine.RewriteObsoleteCallsInAsyncMethodAsync("Test.cs", "RunAsync"));
-        ErrorAssert.Is(ex, ToolErrorCode.Ambiguous, "'RunAsync' matches 2");
+        ErrorAssert.Is(ex, FailureCode.Ambiguous, "'RunAsync' matches 2");
     }
 
     [Test]
@@ -790,6 +790,6 @@ public class AsyncOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertToAsyncEnumerableAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

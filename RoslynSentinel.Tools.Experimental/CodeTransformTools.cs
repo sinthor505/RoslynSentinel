@@ -228,7 +228,7 @@ public class CodeTransformTools
                     var result2 = await _msToolAugmentEngine.FormatDocumentSafeAsync(resolvedFilePath, preview, cancellationToken);
                     if (result2.IsError)
                     {
-                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result2.ErrorCode ?? ToolErrorCode.Exception, result2.Error ?? "format_document_safe failed") };
+                        return new SentinelCallToolResult<object>() { IsError = true, ErrorData = new ResultError(result2.ErrorCode ?? FailureCode.Exception, result2.Error ?? "format_document_safe failed") };
                     }
                     return new SentinelCallToolResult<object>()
                     {
@@ -460,7 +460,7 @@ public class CodeTransformTools
                     return new SentinelCallToolResult<object>()
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_braces, cleanup_implicit_spans, " + "convert_to_null_coalescing, convert_to_pattern, convert_to_switch, fix_mismatched_namespaces, " + "fix_thread_sleep, format_document_preview, format_document_safe, generate_xml_documentation_stubs, " + "optimize_task_wait, preview_add_missing_usings, add_configure_await_false, remove_configure_await_false, " + "simplify_boolean_expressions, simplify_member_access, simplify_verbosity, sort_and_deduplicate_usings, " + "upgrade_pattern_matching, upgrade_thread_safety, upgrade_to_file_scoped_namespace, " + "upgrade_to_modern_guards, use_field_backed_properties, use_index_from_end, " + $"{CodeTransformCatalogues.UseIndexFromEndRoslyn}, use_time_provider.")
+                        ErrorData = new ResultError(FailureCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_braces, cleanup_implicit_spans, " + "convert_to_null_coalescing, convert_to_pattern, convert_to_switch, fix_mismatched_namespaces, " + "fix_thread_sleep, format_document_preview, format_document_safe, generate_xml_documentation_stubs, " + "optimize_task_wait, preview_add_missing_usings, add_configure_await_false, remove_configure_await_false, " + "simplify_boolean_expressions, simplify_member_access, simplify_verbosity, sort_and_deduplicate_usings, " + "upgrade_pattern_matching, upgrade_thread_safety, upgrade_to_file_scoped_namespace, " + "upgrade_to_modern_guards, use_field_backed_properties, use_index_from_end, " + $"{CodeTransformCatalogues.UseIndexFromEndRoslyn}, use_time_provider.")
                     };
             }
         }
@@ -483,7 +483,7 @@ public class CodeTransformTools
             return new SentinelCallToolResult<object>()
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.PreconditionNotMet, $"Transform '{CodeTransformCatalogues.UseIndexFromEndRoslyn}' needs the Roslyn Features adapter, which is not registered in this server.")
+                ErrorData = new ResultError(FailureCode.PreconditionNotMet, $"Transform '{CodeTransformCatalogues.UseIndexFromEndRoslyn}' needs the Roslyn Features adapter, which is not registered in this server.")
             };
         }
 
@@ -553,7 +553,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>()
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "direction is required for convert_expression_body. Valid values: ToExpression, ToBlock.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "direction is required for convert_expression_body. Valid values: ToExpression, ToBlock.")
                             };
                         }
 
@@ -610,7 +610,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(ToolErrorCode.TargetIneligible, $"convert_method_to_property produced no changes for '{methodName}' in '{resolvedFilePath}'.")
+                                ErrorData = new ResultError(FailureCode.TargetIneligible, $"convert_method_to_property produced no changes for '{methodName}' in '{resolvedFilePath}'.")
                             };
                         }
 
@@ -641,7 +641,7 @@ public class CodeTransformTools
                                 return new SentinelCallToolResult<object>
                                 {
                                     IsError = true,
-                                    ErrorData = new ResultError(result?.Code ?? ToolErrorCode.Exception, $"convert_out_params_to_value_tuple failed for '{methodName}' in '{resolvedFilePath}'; nothing was written: {result?.Message}")
+                                    ErrorData = new ResultError(result?.Code ?? FailureCode.Exception, $"convert_out_params_to_value_tuple failed for '{methodName}' in '{resolvedFilePath}'; nothing was written: {result?.Message}")
                                 };
                             }
 
@@ -872,7 +872,7 @@ public class CodeTransformTools
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_guard_clauses, convert_expression_body, " + "convert_lock_to_semaphore_slim, convert_method_to_indexer, convert_method_to_property, convert_out_params_to_value_tuple, " + "convert_static_to_extension, convert_switch_to_expression, convert_to_async_enumerable, " + "extension_to_static, generate_async_overload, make_method_static, make_method_thread_safe, " + "optimize_independent_awaits, optimize_to_value_task, reduce_block_depth, " + "update_xml_docs_from_signature, use_exception_expressions.")
+                        ErrorData = new ResultError(FailureCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_guard_clauses, convert_expression_body, " + "convert_lock_to_semaphore_slim, convert_method_to_indexer, convert_method_to_property, convert_out_params_to_value_tuple, " + "convert_static_to_extension, convert_switch_to_expression, convert_to_async_enumerable, " + "extension_to_static, generate_async_overload, make_method_static, make_method_thread_safe, " + "optimize_independent_awaits, optimize_to_value_task, reduce_block_depth, " + "update_xml_docs_from_signature, use_exception_expressions.")
                     };
             }
         }
@@ -899,14 +899,14 @@ public class CodeTransformTools
     /// </summary>
     private ResultError BuildFilePathRequiredError(FilePathWrapper filePath, string kind)
     {
-        return filePath.FailureReason == FilePathFailureReason.NoSolutionLoaded ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath(kind, _workspaceManager.LoadState)) : new ResultError(ToolErrorCode.InvalidArgument, $"filePath is required for {kind}.");
+        return filePath.FailureReason == FilePathFailureReason.NoSolutionLoaded ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath(kind, _workspaceManager.LoadState)) : new ResultError(FailureCode.InvalidArgument, $"filePath is required for {kind}.");
     }
 
     private static SentinelCallToolResult<object> GeneratorFailure(string code, string error)
     {
         // NotFound is not produced here: the engines throw ToolNotFoundException and the tool boundary maps it (ToolErrorMapper), which also
         // records the missing kind. This method only carries coded results such as TargetIneligible.
-        var hint = code == ToolErrorCode.TargetIneligible
+        var hint = code == FailureCode.TargetIneligible
                 ? " Options: add a settable property or a primary constructor parameter, or pick another class."
                 : "";
         return new SentinelCallToolResult<object>()
@@ -1003,7 +1003,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "direction is required for convert_property_safe. Valid values: ToFullProperty, ToAutoProperty.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "direction is required for convert_property_safe. Valid values: ToFullProperty, ToAutoProperty.")
                             };
                         }
 
@@ -1155,7 +1155,7 @@ public class CodeTransformTools
                     return new SentinelCallToolResult<object>
                     {
                         IsError = true,
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_validation_to_poco, class_to_record, " + "convert_abstract_to_interface, convert_property_safe, convert_property_to_methods, " + "convert_to_background_service, convert_to_source_generated_logging, document_poco_fields, " + "make_class_immutable, record_to_class, replace_constructor_with_factory, sort_members, " + "upgrade_to_primary_constructor.")
+                        ErrorData = new ResultError(FailureCode.InvalidArgument, $"Unknown transform '{transform}'. Valid values: add_validation_to_poco, class_to_record, " + "convert_abstract_to_interface, convert_property_safe, convert_property_to_methods, " + "convert_to_background_service, convert_to_source_generated_logging, document_poco_fields, " + "make_class_immutable, record_to_class, replace_constructor_with_factory, sort_members, " + "upgrade_to_primary_constructor.")
                     };
             }
         }
@@ -1197,7 +1197,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for add_benchmark_stub.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for add_benchmark_stub.")
                             };
                         }
 
@@ -1205,7 +1205,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "methodName is required for add_benchmark_stub.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "methodName is required for add_benchmark_stub.")
                             };
                         }
 
@@ -1236,7 +1236,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_constructor.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_constructor.")
                             };
                         }
 
@@ -1261,7 +1261,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className (the interface name) is required for generate_decorator_class.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className (the interface name) is required for generate_decorator_class.")
                             };
                         }
 
@@ -1287,7 +1287,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_equality_overrides.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_equality_overrides.")
                             };
                         }
 
@@ -1318,7 +1318,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_fluent_builder.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_fluent_builder.")
                             };
                         }
 
@@ -1360,7 +1360,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "methodName is required for generate_path_driven_tests.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "methodName is required for generate_path_driven_tests.")
                             };
                         }
 
@@ -1386,7 +1386,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_repository_interface.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_repository_interface.")
                             };
                         }
 
@@ -1412,14 +1412,14 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_test_scaffold.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_test_scaffold.")
                             };
                         }
 
                         var result = await _testingEngine.GenerateTestScaffoldAsync(resolvedFilePath, className, framework, cancellationToken);
                         if (result.IsError)
                         {
-                            return GeneratorFailure(result.ErrorCode ?? ToolErrorCode.Exception, result.Error!);
+                            return GeneratorFailure(result.ErrorCode ?? FailureCode.Exception, result.Error!);
                         }
                         return new SentinelCallToolResult<object>()
                         {
@@ -1442,7 +1442,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className is required for generate_test_skeleton.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className is required for generate_test_skeleton.")
                             };
                         }
 
@@ -1468,7 +1468,7 @@ public class CodeTransformTools
                         {
                             return new SentinelCallToolResult<object>()
                             {
-                                ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "className (typeName) is required for generate_to_string_safe.")
+                                ErrorData = new ResultError(FailureCode.InvalidArgument, "className (typeName) is required for generate_to_string_safe.")
                             };
                         }
 
@@ -1479,7 +1479,7 @@ public class CodeTransformTools
                             return new SentinelCallToolResult<object>()
                             {
                                 IsError = true,
-                                ErrorData = new ResultError(result.ErrorCode ?? ToolErrorCode.Exception, result.Error ?? "generate_to_string_safe failed.") { Facts = result.Facts }
+                                ErrorData = new ResultError(result.ErrorCode ?? FailureCode.Exception, result.Error ?? "generate_to_string_safe failed.") { Facts = result.Facts }
                             };
                         }
                         return new SentinelCallToolResult<object>()
@@ -1492,7 +1492,7 @@ public class CodeTransformTools
                 default:
                     return new SentinelCallToolResult<object>()
                     {
-                        ErrorData = new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: add_benchmark_stub, generate_constructor, " + "generate_decorator_class, generate_equality_overrides, generate_fluent_builder, " + "generate_path_driven_tests, generate_repository_interface, generate_test_scaffold, " + "generate_test_skeleton, generate_to_string_safe.")
+                        ErrorData = new ResultError(FailureCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: add_benchmark_stub, generate_constructor, " + "generate_decorator_class, generate_equality_overrides, generate_fluent_builder, " + "generate_path_driven_tests, generate_repository_interface, generate_test_scaffold, " + "generate_test_skeleton, generate_to_string_safe.")
                     };
             }
         }

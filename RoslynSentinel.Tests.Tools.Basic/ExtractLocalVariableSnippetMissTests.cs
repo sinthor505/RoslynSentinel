@@ -26,7 +26,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
         var result = await tools.ExtractLocalVariableTool(reason: "snippet miss option test", workspace.PathOf("C.cs"), "Compute(99) + 1", "z");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("GetFileOutline(").And.Contain("C.cs"));
         Assert.That(message, Does.Contain("shows what the file declares; lineBefore/lineAfter (the single line immediately before/after) narrow a match to one place."));
@@ -46,7 +46,7 @@ public sealed class ExtractLocalVariableSnippetMissTests
             reason: "adjacent line mismatch test", workspace.PathOf("C.cs"), "Compute(7)", "z", lineBefore: "this line is not in the file");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("but not next to the lineBefore you supplied"));
         Assert.That(message, Does.Contain("with the lineBefore/lineAfter values that select each"));

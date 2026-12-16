@@ -145,5 +145,5 @@ public class NamedArgumentsService
     }
 
     private static ResultError InvalidArgument(string message) =>
-        new ResultError(ToolErrorCode.InvalidArgument, $"NamedArguments: {message}");
+        new ResultError(FailureCode.InvalidArgument, $"NamedArguments: {message}");
 }

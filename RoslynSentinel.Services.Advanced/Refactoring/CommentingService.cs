@@ -148,7 +148,7 @@ public class CommentingService
                     Severity = "halt",
                     BreakerOpen = _workspaceManager.GetBreakerStatus().Open,
                     DryRun = false,
-                    FailureCode = seedApply.RefusalCode ?? ToolErrorCode.ValidationFailed,
+                    FailureCode = seedApply.RefusalCode ?? FailureCode.ValidationFailed,
                 };
                 ApplySampling(abortResult, seedChanges.Keys.Select(path => new FailureDetail
                 {
@@ -353,7 +353,7 @@ public class CommentingService
             // Nothing landed although there was work: members failed, or were left out because their project's
             // ContentHash attribute was unresolved (so a model outage reads the same on a first and a later run).
             FailureCode = succeeded == 0 && (failed > 0 || staleMembers.Count < allStaleMembers.Count)
-                ? ToolErrorCode.AllItemsFailed
+                ? FailureCode.AllItemsFailed
                 : null,
         };
         ApplySampling(finalResult, skipped);

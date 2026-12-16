@@ -49,16 +49,16 @@ public sealed record MoveOffender(string Path, MoveOffenderReason Reason, string
         switch (reason)
         {
             case MoveOffenderReason.Missing:
-                return ToolErrorCode.NotFound;
+                return FailureCode.NotFound;
             case MoveOffenderReason.Binary:
             case MoveOffenderReason.NotUtf8:
-                return ToolErrorCode.TargetIneligible;
+                return FailureCode.TargetIneligible;
             case MoveOffenderReason.SamePath:
             case MoveOffenderReason.DestinationExists:
             case MoveOffenderReason.DuplicateDestination:
             case MoveOffenderReason.OutsideLoadedProject:
             case MoveOffenderReason.OverCap:
-                return ToolErrorCode.InvalidArgument;
+                return FailureCode.InvalidArgument;
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, null);
         }
@@ -113,10 +113,10 @@ public sealed class MoveSetRefusedException : ToolException
 
     public override string ErrorCode
         => Offenders.Count == 0
-            ? ToolErrorCode.InvalidArgument
+            ? FailureCode.InvalidArgument
             : Offenders.Select(o => MoveOffender.ErrorCodeOf(o.Reason)).Distinct().Count() == 1
                 ? MoveOffender.ErrorCodeOf(Offenders[0].Reason)
-                : ToolErrorCode.TargetIneligible;
+                : FailureCode.TargetIneligible;
 
     /// <summary>The refused members as objects; null when there are none.</summary>
     public override IReadOnlyList<object>? StructuredDetail => Offenders.Count == 0 ? null : Offenders.Cast<object>().ToList();

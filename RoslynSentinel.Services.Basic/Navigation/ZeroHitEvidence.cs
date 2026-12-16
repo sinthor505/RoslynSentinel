@@ -28,7 +28,7 @@ internal static class ZeroHitEvidence
             return [];
         }
 
-        if (mode == SearchMode.symbol && EditEffectEvidence.ForCurrentCall(ToolErrorCode.NotFound) is { Count: > 0 } effectNotes)
+        if (mode == SearchMode.symbol && EditEffectEvidence.ForCurrentCall(FailureCode.NotFound) is { Count: > 0 } effectNotes)
         {
             if (ToolCallContext.Current is { } effectContext)
             {

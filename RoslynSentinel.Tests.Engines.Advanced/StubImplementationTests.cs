@@ -148,7 +148,7 @@ class C {
     {
         SetSource("class C {}");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _ideStyleEngine.UseNullPropagationAsync("NoSuchFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -243,7 +243,7 @@ class C {
         // A missing method is a typed NotFound failure, not a returned result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseSpanForParsingAsync("Test.cs", "NonExistent"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Method 'NonExistent' not found."));
     }
 
@@ -324,7 +324,7 @@ class C {
     {
         SetSource("class C {}");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestToolsAdvanced.Create<SyntaxModernizationEngine>(_workspaceManager).UseThrowExpressionsAsync("Missing.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -446,7 +446,7 @@ class C {
         SetSource("class C { void M() {} }");
         // Pins the typed throw (RequireDocument), not an empty result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).RunMicroRefactoringAsync("NoFile.cs", "type-to-var", 1));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // ══════════════════════════════════════════════════════════════

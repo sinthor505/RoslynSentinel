@@ -78,7 +78,7 @@ public class ReplaceSnippetDuplicateApplyTests
             newContent: "public int Total() => 3;");
 
         Assert.That(other.IsError, Is.True);
-        Assert.That(other.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), other.ErrorData.Message);
+        Assert.That(other.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), other.ErrorData.Message);
     }
 
     [Test]

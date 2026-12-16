@@ -30,7 +30,7 @@ public sealed class MoveMemberTargetFilePathTests
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(workspace.PathOf("Targets.cs")).IsEmpty, Is.True, "No file may be created at the misspelt path.");
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 
@@ -48,7 +48,7 @@ public sealed class MoveMemberTargetFilePathTests
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
             Assert.That(workspace.Manager.CurrentSolution!.GetDocumentIdsWithFilePath(subTargetPath).IsEmpty, Is.True, "No file may be created in the other folder.");
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         }
     }
 

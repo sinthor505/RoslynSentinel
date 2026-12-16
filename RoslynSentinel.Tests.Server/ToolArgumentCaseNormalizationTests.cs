@@ -187,7 +187,7 @@ public class ToolArgumentCaseNormalizationTests
         var text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
         Assert.That(result.IsError, Is.True,
             $"A duplicate case-only variant alongside the canonical key must be rejected, not silently merged. Got: {text}");
-        Assert.That(RejectionErrorCode(text), Is.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(RejectionErrorCode(text), Is.EqualTo(FailureCode.InvalidArgument),
             $"A rejected unknown parameter must carry the InvalidArgument code. Got: {text}");
         Assert.That(RejectionMessage(text), Does.Contain("'filepath'"),
             $"The rejection must name 'filepath' as the unrecognised parameter. Got: {text}");
@@ -216,7 +216,7 @@ public class ToolArgumentCaseNormalizationTests
         var text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
         Assert.That(result.IsError, Is.True,
             $"A case-only variant of two colliding declared parameters must be rejected, never silently normalized to either one. Got: {text}");
-        Assert.That(RejectionErrorCode(text), Is.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(RejectionErrorCode(text), Is.EqualTo(FailureCode.InvalidArgument),
             $"A rejected unknown parameter must carry the InvalidArgument code. Got: {text}");
         Assert.That(RejectionMessage(text), Does.Contain("'ID'"),
             $"The rejection must name 'ID' as the unrecognised parameter. Got: {text}");
@@ -261,7 +261,7 @@ public class ToolArgumentCaseNormalizationTests
         var text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
         Assert.That(result.IsError, Is.True,
             $"An ambiguous case-insensitive match must be rejected, not silently repaired. Got: {text}");
-        Assert.That(RejectionErrorCode(text), Is.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(RejectionErrorCode(text), Is.EqualTo(FailureCode.InvalidArgument),
             $"An invalid enum value must carry the InvalidArgument code. Got: {text}");
         Assert.That(RejectionMessage(text), Does.Contain("is not a valid value for parameter"),
             $"The rejection must indicate the value is invalid. Got: {text}");
@@ -342,7 +342,7 @@ public class ToolArgumentCaseNormalizationTests
         var text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(b => b.Text));
         Assert.That(result.IsError, Is.True,
             $"An unknown enum value must be rejected. Got: {text}");
-        Assert.That(RejectionErrorCode(text), Is.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(RejectionErrorCode(text), Is.EqualTo(FailureCode.InvalidArgument),
             $"An unknown enum value must carry the InvalidArgument code. Got: {text}");
         var message = RejectionMessage(text);
         Assert.That(message, Does.Contain("is not a valid value for parameter 'action'"),
@@ -376,7 +376,7 @@ public class ToolArgumentCaseNormalizationTests
         Assert.That(result.IsError, Is.True,
             $"An unknown enum value must be rejected. Got: {text}");
         var message = RejectionMessage(text);
-        Assert.That(RejectionErrorCode(text), Is.EqualTo(ToolErrorCode.InvalidArgument),
+        Assert.That(RejectionErrorCode(text), Is.EqualTo(FailureCode.InvalidArgument),
             $"A one-edit typo rejection must carry the InvalidArgument code. Got: {text}");
         Assert.That(message, Does.Contain("Did you mean 'apply'"),
             $"A one-edit typo must produce a Did you mean suggestion. Got: {text}");

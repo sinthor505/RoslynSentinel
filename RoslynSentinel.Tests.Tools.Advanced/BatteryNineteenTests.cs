@@ -137,7 +137,7 @@ public interface IOrderRepository
         SetSource("public class C {}", "Test.cs");
         var result = await _generationTools.GenerateHttpClientTool(reason: "test message", "NonExistent.cs", "OrdersController");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a message rather than throwing for an unknown file.");
     }
 
@@ -161,7 +161,7 @@ public interface IOrderRepository
         var result = await _generationTools.GenerateDefaultConfigJsonTool(reason: "test message", "NoSuchProject");
         Assert.That(result.IsError, Is.True);
         // Tools return a structured not-found error rather than throwing for an unknown project.
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.NotFound, "'NoSuchProject'");
+        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "'NoSuchProject'");
         Assert.That(result.ErrorData.Message, Does.Contain("Loaded projects:"));
     }
 
@@ -187,7 +187,7 @@ public interface IOrderRepository
         SetSource("public class C {}", "Test.cs");
         var result = await _generationTools.InterpolateStringSafeTool(reason: "test message", "NonExistent.cs", "string.Format");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("not found in the loaded solution"), "Tools return a structured not-found error rather than throwing for an unknown file.");
     }
 }

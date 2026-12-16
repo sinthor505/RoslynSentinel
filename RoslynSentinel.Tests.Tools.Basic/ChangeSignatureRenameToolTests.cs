@@ -94,7 +94,7 @@ public sealed class ChangeSignatureRenameToolTests
             new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: newName, Type: newType), new ChangeSignatureParameterInput(OriginalIndex: 1) });
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
     }
 
@@ -110,7 +110,7 @@ public sealed class ChangeSignatureRenameToolTests
             new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int") });
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Person.cs"), Is.EqualTo(source));
     }
 
@@ -141,7 +141,7 @@ public sealed class ChangeSignatureRenameToolTests
             oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.TargetIneligible);
+        ErrorAssert.Is(result.ErrorData, FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Calc.cs"), Is.EqualTo(TwoParameterCalc));
     }
 

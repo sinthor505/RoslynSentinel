@@ -323,7 +323,7 @@ public class ToolResultMarshallerDetachedTests
     [Test]
     public async Task Detach_OnAResultWithNoSuccessData_DropsThePayloadAndDoesNotThrow()
     {
-        var failure = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(ToolErrorCode.NotFound, "nothing there") };
+        var failure = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError(FailureCode.NotFound, "nothing there") };
         failure.Detach(Name, Rows(3));
         var logger = new CapturingLogger<ToolResultMarshaller>();
 

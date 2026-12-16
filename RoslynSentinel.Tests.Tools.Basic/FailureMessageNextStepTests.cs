@@ -23,7 +23,7 @@ public class FailureMessageNextStepTests
         var result = await workspaceTools.ListSolutionItemsTool(reason: "test message", (SolutionItemsKind)999);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("Valid values:").And.Contain("projects"));
         Assert.That(result.ErrorData.Message, Does.Contain("Next: ListSolutionItems("));
     }
@@ -37,7 +37,7 @@ public class FailureMessageNextStepTests
         var result = await workspaceTools.LoadSolutionTool(reason: "test message", "ok.sln", timeoutSeconds: 0);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("Next: LoadSolution("));
     }
 
@@ -51,7 +51,7 @@ public class FailureMessageNextStepTests
         var result = await workspaceTools.LoadSolutionTool(reason: "test message", missing);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(result.ErrorData.Message, Does.Contain("failed to load"));
         Assert.That(result.ErrorData.Message, Does.Contain("Next: ListWorkspaceSolutions("));
     }

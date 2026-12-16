@@ -90,7 +90,7 @@ public class RenameSymbolMissingParameterListTests
         var result = await RenameAsync("M:T.Overloaded.Get", "Fetch");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData.Message);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("missing its parameter list"));
@@ -105,7 +105,7 @@ public class RenameSymbolMissingParameterListTests
         var result = await RenameAsync("M:T.Calc.Nope", "Whatever");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.ErrorData.Message, Does.Contain("Nope"), "the wanted name is echoed");
@@ -123,7 +123,7 @@ public class RenameSymbolMissingParameterListTests
         var result = await RenameAsync("M:T.Calc.CalcDisc``2", "Whatever");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
     }
 
     [Test]
@@ -133,7 +133,7 @@ public class RenameSymbolMissingParameterListTests
         var result = await RenameAsync("0cbca485", "Whatever");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData.Message);
         Assert.That(result.ErrorData.Message, Does.Contain("is not a documentation-comment ID"));
         Assert.That(result.ErrorData.Message, Does.Not.Contain("no longer resolves"));
     }
@@ -217,6 +217,6 @@ public class RenameSymbolMissingParameterListTests
         var result = await RenameAsync("T:System.String", "Text");
 
         Assert.That(result.IsError, Is.True, "a rename that writes nothing must not succeed");
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible), result.ErrorData.Message);
     }
 }

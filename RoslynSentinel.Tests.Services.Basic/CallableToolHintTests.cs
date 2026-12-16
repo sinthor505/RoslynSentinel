@@ -92,7 +92,7 @@ public class CallableToolHintTests
     {
         var error = NotFoundWithoutCandidates().ToResultError();
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
@@ -101,7 +101,7 @@ public class CallableToolHintTests
     {
         var error = WorkspaceReadNavigationService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FileNotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FileNotFound));
         Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 
@@ -110,7 +110,7 @@ public class CallableToolHintTests
     {
         var error = WorkspaceFileEditService.BuildFileNotFoundError(SolutionWithoutTheRequestedFile(), "C:\\x\\Missing.cs");
 
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.FileNotFound));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.FileNotFound));
         Assert.That(error.Facts, Is.EqualTo(new[] { new FileNotFoundHint(FileNotFoundHintKey.NoSimilarName) }));
     }
 

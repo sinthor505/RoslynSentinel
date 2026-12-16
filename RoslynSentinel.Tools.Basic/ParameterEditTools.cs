@@ -150,5 +150,5 @@ public class ParameterEditTools
 
     private Task<SentinelCallToolResult<object>> InvalidArgument(string message) =>
         ToolCall.RunAsync<object>("ParameterEdit", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
-            new ResultError(ToolErrorCode.InvalidArgument, $"ParameterEdit: {message}")));
+            new ResultError(FailureCode.InvalidArgument, $"ParameterEdit: {message}")));
 }

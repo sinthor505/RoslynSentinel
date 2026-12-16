@@ -100,7 +100,7 @@ public class BuildDiagnosticsAttributionFindingsTests
         var result = await TestCall.Run(() => impl.Build("build attribution check", BuildVerifyLevel.quickBuild, ToolScope.solution));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.BuildFailed));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.BuildFailed));
         Assert.That(result.ErrorData, Is.Null);
         var build = (RoslynSentinel.Common.BuildModel.BuildResult)result.SuccessData!;
         Assert.That((build.OtherData ?? []).Any(f => f.Source == "EditAttribution" && f.Message.Contains("agent-b")), Is.True);

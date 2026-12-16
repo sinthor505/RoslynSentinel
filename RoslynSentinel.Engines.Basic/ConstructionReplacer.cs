@@ -37,26 +37,26 @@ public static class ConstructionReplacer
     {
         if (string.IsNullOrWhiteSpace(symbolId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol cannot be empty. {SymbolHint}");
         }
 
         if (string.IsNullOrWhiteSpace(factoryId))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
+            return Fail(FailureCode.InvalidArgument, $"factory cannot be empty for operation replaceConstruction. {FactoryHint}");
         }
 
         var filter = ParseProjectFilter(projectFilter);
         var unknownFilter = UnknownProjectFilterMessage(solution, filter);
         if (unknownFilter is not null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, unknownFilter);
+            return Fail(FailureCode.InvalidArgument, unknownFilter);
         }
 
         // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
         var targetDecl = await ResolveDeclarationAsync(solution, symbolId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (targetDecl is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
+            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "symbol", symbolId, retryId => RetryCall(retryId, factoryId, projectFilter), ct));
         }
 
         var targetSymbol = targetDecl.Symbol;
@@ -74,24 +74,24 @@ public static class ConstructionReplacer
         }
         else
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' resolves to a {DescribeKind(targetSymbol)}, not a type or an instance constructor. {SymbolHint}");
         }
 
         if (targetType.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol: '{targetType.Name}' is a {targetType.TypeKind.ToString().ToLowerInvariant()}, which cannot be constructed with new. {SymbolHint}");
         }
 
         var targetTypeId = targetType.GetDocumentationCommentId();
         if (targetTypeId is null)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}");
+            return Fail(FailureCode.InvalidArgument, $"symbol: '{symbolId}' has no documentation comment id. {SymbolHint}");
         }
 
         var factoryDecl = await ResolveDeclarationAsync(solution, factoryId, filter, name => RetryCall(symbolId, factoryId, name), ct);
         if (factoryDecl is null)
         {
-            return Fail(ToolErrorCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
+            return Fail(FailureCode.NotFound, await UnresolvedAsync(solution, "factory", factoryId, retryId => RetryCall(symbolId, retryId, projectFilter), ct));
         }
 
         var factorySymbol = factoryDecl.Symbol;
@@ -99,30 +99,30 @@ public static class ConstructionReplacer
 
         if (factorySymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } factory)
         {
-            return Fail(ToolErrorCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}");
+            return Fail(FailureCode.InvalidArgument, $"factory: '{factoryId}' resolves to a {DescribeKind(factorySymbol)}, not a method. {FactoryHint}");
         }
 
         if (!factory.IsStatic || factory.IsGenericMethod || IsGenericContainer(factory.ContainingType))
         {
-            return Fail(ToolErrorCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}");
+            return Fail(FailureCode.TargetIneligible, $"factory: '{factory.ToDisplayString()}' must be a static, non-generic method on a non-generic type. {FactoryHint}");
         }
 
         var typeInFactoryCompilation = SymbolOf(targetDecl, targetTypeId, factoryCompilation) as INamedTypeSymbol;
         if (typeInFactoryCompilation is null)
         {
-            return Fail(ToolErrorCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it.");
+            return Fail(FailureCode.TargetIneligible, $"factory: the project that declares '{factory.ToDisplayString()}' cannot see type '{targetType.ToDisplayString()}'. Pass a factory declared in a project that references it.");
         }
 
         if (!targetType.IsGenericType)
         {
             if (!IsAssignable(factoryCompilation!, factory.ReturnType, typeInFactoryCompilation))
             {
-                return Fail(ToolErrorCode.TargetIneligible, BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation));
+                return Fail(FailureCode.TargetIneligible, BuildNotAssignableMessage(factoryCompilation!, factory, typeInFactoryCompilation));
             }
         }
         else if (!DerivesFromConstructedForm(factory.ReturnType, typeInFactoryCompilation))
         {
-            return Fail(ToolErrorCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType));
+            return Fail(FailureCode.TargetIneligible, BuildNotAssignableGenericMessage(factory, targetType));
         }
 
         var factoryTypeIds = new HashSet<string>(StringComparer.Ordinal);

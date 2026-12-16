@@ -15,7 +15,7 @@ public record DiagnosticReport(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.ValidationFailed : null;
+    public string? Code => IsError ? FailureCode.ValidationFailed : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => IsError ? $"{Diagnostics.Count(d => d.Severity == "Error")} error diagnostic(s)." : null;

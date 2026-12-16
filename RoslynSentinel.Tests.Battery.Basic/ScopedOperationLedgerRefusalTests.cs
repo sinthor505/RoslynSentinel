@@ -90,8 +90,8 @@ public class ScopedOperationLedgerRefusalTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.RefusalCode, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
-            Assert.That(result.Code, Is.EqualTo(ToolErrorCode.ScopedLedgerBlocked));
+            Assert.That(result.RefusalCode, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
+            Assert.That(result.Code, Is.EqualTo(FailureCode.ScopedLedgerBlocked));
             Assert.That(result.Summary, Does.Contain("ExternalFileDrift"));
             Assert.That(result.Summary, Does.Contain("LedgerList"));
             Assert.That(result.Summary, Does.Contain("LedgerRelease"));

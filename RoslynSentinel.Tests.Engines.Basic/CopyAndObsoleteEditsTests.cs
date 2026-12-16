@@ -389,7 +389,7 @@ public class CopyAndObsoleteEditsTests
     {
         var result = await BuildAsync("Models/Foo.cs", "namespace Demo { namespace Models { public class Foo { } } }", "Other/Foo.cs");
 
-        AssertFactsAndOptions(result, ToolErrorCode.TargetIneligible);
+        AssertFactsAndOptions(result, FailureCode.TargetIneligible);
         Assert.That(result.Refusal!.Message, Does.Contain("nested namespace blocks").And.Contain("'Demo.Models'"));
     }
 
@@ -401,7 +401,7 @@ public class CopyAndObsoleteEditsTests
 
         var result = await BuildAsync("Models/Sub/Widget.cs", source, "Other/Widget.cs", [sibling]);
 
-        AssertFactsAndOptions(result, ToolErrorCode.TargetIneligible);
+        AssertFactsAndOptions(result, FailureCode.TargetIneligible);
         Assert.That(result.Refusal!.Message, Does.Contain("'Sub'").And.Contain("partial qualification").And.Contain("'Demo.Other'"));
     }
 
@@ -412,7 +412,7 @@ public class CopyAndObsoleteEditsTests
 
         var result = await BuildAsync("Models/Foo.cs", source, "Other/Foo.cs");
 
-        AssertFactsAndOptions(result, ToolErrorCode.TargetIneligible);
+        AssertFactsAndOptions(result, FailureCode.TargetIneligible);
         Assert.That(result.Refusal!.Message, Does.Contain("'Foo'").And.Contain("namespace qualification"));
     }
 
@@ -423,7 +423,7 @@ public class CopyAndObsoleteEditsTests
 
         var result = await BuildAsync("Foo.cs", source, "Other/Foo.cs");
 
-        AssertFactsAndOptions(result, ToolErrorCode.TargetIneligible);
+        AssertFactsAndOptions(result, FailureCode.TargetIneligible);
         Assert.That(result.Refusal!.Message, Does.Contain("GlobalStatement"));
     }
 
@@ -435,7 +435,7 @@ public class CopyAndObsoleteEditsTests
 
         var result = await CopyAndObsoleteEdits.BuildAsync(solution, Abs("Models/Foo.cs"), text, "Demo.Models", string.Empty, [new TopLevelType("class", "Foo", false)]);
 
-        AssertFactsAndOptions(result, ToolErrorCode.InvalidArgument);
+        AssertFactsAndOptions(result, FailureCode.InvalidArgument);
         Assert.That(result.Refusal!.Message, Does.Contain("global namespace"));
     }
 

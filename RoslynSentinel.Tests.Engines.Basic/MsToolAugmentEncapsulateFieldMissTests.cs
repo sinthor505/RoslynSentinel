@@ -54,7 +54,7 @@ public class MsToolAugmentEncapsulateFieldMissTests
         var result = await _engine.EncapsulateFieldSafeAsync("Entity.cs", fieldName);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.UpdatedContent, Is.Null, "nothing was generated or written");
         return result;
     }

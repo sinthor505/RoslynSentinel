@@ -89,7 +89,7 @@ public class GitService
         var isReadOnlyOperation = operation is GitOperation.status or GitOperation.log or GitOperation.diff or GitOperation.show or GitOperation.hunks;
         if (!string.IsNullOrWhiteSpace(repoPath) && !isReadOnlyOperation)
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"repoPath is only supported for status/log/diff/show/hunks - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or switch to a read-only operation.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"repoPath is only supported for status/log/diff/show/hunks - operation '{operation}' always targets the loaded solution's repo. Omit repoPath, or switch to a read-only operation.", Detail: null));
         }
 
         var gitRoot = _gitOperations.TryGetGitRoot(out var rootError, out var rootFailure, isReadOnlyOperation ? repoPath : null);
@@ -105,38 +105,38 @@ public class GitService
         }
         else if (!string.IsNullOrWhiteSpace(@ref))
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"ref is only supported for log/show/diff/reset/revert - operation '{operation}' does not use it. Omit ref.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"ref is only supported for log/show/diff/reset/revert - operation '{operation}' does not use it. Omit ref.", Detail: null));
         }
 
         if (mainline is not null && operation != GitOperation.revert)
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"mainline is only supported for revert - operation '{operation}' does not use it. Omit mainline.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"mainline is only supported for revert - operation '{operation}' does not use it. Omit mainline.", Detail: null));
         }
 
         if ((!string.IsNullOrWhiteSpace(pickaxe) || pickaxeRegex || follow) && operation != GitOperation.log)
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"pickaxe, pickaxeRegex and follow are only supported for log - operation '{operation}' does not use them. Omit them.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"pickaxe, pickaxeRegex and follow are only supported for log - operation '{operation}' does not use them. Omit them.", Detail: null));
         }
 
         if (pickaxeRegex && string.IsNullOrWhiteSpace(pickaxe))
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: "pickaxeRegex only goes with pickaxe. Pass the regular expression in pickaxe, or omit pickaxeRegex.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: "pickaxeRegex only goes with pickaxe. Pass the regular expression in pickaxe, or omit pickaxeRegex.", Detail: null));
         }
 
         var hasHunkParams = !string.IsNullOrWhiteSpace(hunkIds) || !string.IsNullOrWhiteSpace(hunkFingerprint) || !string.IsNullOrWhiteSpace(lineRange);
         if (hasHunkParams && operation is not (GitOperation.stage or GitOperation.add))
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"hunkIds, hunkFingerprint and lineRange are only supported for stage - operation '{operation}' does not use them. Omit them.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"hunkIds, hunkFingerprint and lineRange are only supported for stage - operation '{operation}' does not use them. Omit them.", Detail: null));
         }
 
         if (!string.IsNullOrWhiteSpace(hunkFingerprint) && string.IsNullOrWhiteSpace(hunkIds))
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: "hunkFingerprint only goes with hunkIds. Pass hunkIds with it, or use lineRange without a fingerprint.", Detail: null) { Facts = [new GitHint(GitHintKey.HunkFingerprintWithoutIds)] });
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: "hunkFingerprint only goes with hunkIds. Pass hunkIds with it, or use lineRange without a fingerprint.", Detail: null) { Facts = [new GitHint(GitHintKey.HunkFingerprintWithoutIds)] });
         }
 
         if (hasHunkParams && scope != null && scope != GitStageScope.listed)
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"You passed hunk parameters (hunkIds/hunkFingerprint/lineRange) together with scope=\"{scope}\", which is ambiguous: hunk staging works on exactly one listed file. Drop scope, or pass scope=\"listed\" with paths.", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"You passed hunk parameters (hunkIds/hunkFingerprint/lineRange) together with scope=\"{scope}\", which is ambiguous: hunk staging works on exactly one listed file. Drop scope, or pass scope=\"listed\" with paths.", Detail: null));
         }
 
         // Gap A/B: when paths are supplied and scope is null, infer scope=listed for stage/add/commit.
@@ -152,7 +152,7 @@ public class GitService
         if ((operation == GitOperation.stage || operation == GitOperation.add || operation == GitOperation.commit) &&
             !string.IsNullOrWhiteSpace(paths) && scope != null && scope != GitStageScope.listed)
         {
-            throw new ResultErrorException(new ResultError(ErrorCode: ToolErrorCode.InvalidArgument, Message: $"You passed both a file list and scope=\"{scope}\", which is ambiguous. scope=\"{scope}\" ignores the file list and stages/commits by scope instead. Pass scope=\"listed\" to stage/commit exactly the files you named, or drop the file list to use scope=\"{scope}\".", Detail: null));
+            throw new ResultErrorException(new ResultError(ErrorCode: FailureCode.InvalidArgument, Message: $"You passed both a file list and scope=\"{scope}\", which is ambiguous. scope=\"{scope}\" ignores the file list and stages/commits by scope instead. Pass scope=\"listed\" to stage/commit exactly the files you named, or drop the file list to use scope=\"{scope}\".", Detail: null));
         }
 
         GitResult result = operation switch

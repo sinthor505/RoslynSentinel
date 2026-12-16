@@ -49,7 +49,7 @@ public class MemberReadDefaultTests
         var result = await ReadAsync(toolName, TypeAndMember, null);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     [TestCase("ReadFile")]

@@ -69,7 +69,7 @@ public sealed class MemberRemoveSetTests
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong"]);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
         Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Ping:Referenced" }));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
@@ -84,7 +84,7 @@ public sealed class MemberRemoveSetTests
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, "Helper", memberNames: ["Ping", "Pong", "Missing"]);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var blockers = result.ErrorData!.StructuredDetail!.OfType<MemberRemovalBlocker>().ToList();
         Assert.That(blockers.Select(b => $"{b.MemberName}:{b.Cause}"), Is.EqualTo(new[] { "Missing:NotFound" }));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
@@ -99,7 +99,7 @@ public sealed class MemberRemoveSetTests
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf(FileName), MemberAction.remove, memberName: "Keep", memberNames: ["Ping"]);
 
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before));
     }
 
@@ -133,7 +133,7 @@ public sealed class MemberRemoveSetTests
 
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var offer = refused.ErrorData!.StructuredDetail!.OfType<SharedMethodRemovalOffer>().ExactlyOne();
         Assert.That(offer.Symbol, Is.EqualTo("M:TestProj.Consumer.Twice(System.Int32)"));
         Assert.That(offer.Factory, Is.EqualTo("M:TestProj.Shared.Twice(System.Int32)"));
@@ -166,7 +166,7 @@ public sealed class MemberRemoveSetTests
 
         var refused = await tools.MemberTool(reason: "test message", workspace.PathOf("Consumer.cs"), MemberAction.remove, "Consumer", memberName: "Twice");
 
-        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(refused.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(refused.ErrorData!.StructuredDetail, Is.Null);
     }
 }

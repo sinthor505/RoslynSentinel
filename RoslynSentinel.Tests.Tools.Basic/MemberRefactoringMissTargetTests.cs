@@ -99,7 +99,7 @@ public sealed class MemberRefactoringMissTargetTests
         var before = workspace.ReadText(FileName);
         var result = await call(workspace);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         var message = result.ErrorData?.Message ?? string.Empty;
         if (candidate is null)
         {

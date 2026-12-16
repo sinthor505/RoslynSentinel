@@ -124,7 +124,7 @@ public sealed class RenameSymbolSnippetRouteTests
             symbolName: "containingType");
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -138,7 +138,7 @@ public sealed class RenameSymbolSnippetRouteTests
         var result = await tools.RenameSymbolTool(reason: "test message", newName: "Scope");
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -156,7 +156,7 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: "public static string Find(string? containingType = null) => containingType ?? \"\";");
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -182,7 +182,7 @@ public sealed class RenameSymbolSnippetRouteTests
             dryRun: dryRun);
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.ValidationFailed);
+        ErrorAssert.Is(result.ErrorData, FailureCode.ValidationFailed);
         Assert.That(workspace.ReadText("Pair.cs"), Is.EqualTo(Crlf(pairSource)));
     }
 
@@ -311,7 +311,7 @@ public sealed class RenameSymbolSnippetRouteTests
             symbolName: "nosuch");
 
         Assert.That(result.IsError, Is.True);
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.NotFound);
+        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
     }
 
@@ -330,7 +330,7 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: "Find(containingType: containingType)",
             symbolName: "containingType");
 
-        ErrorAssert.Is(ambiguous.ErrorData, ToolErrorCode.Ambiguous);
+        ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
         Assert.That(workspace.ReadText("Api.cs"), Is.EqualTo(ApiText));
         var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => r.Line).ToList();
         Assert.That(rows.Select(r => r.Line).ToList(), Is.EqualTo(new[] { FindDeclarationLine, RunDeclarationLine }));
@@ -383,7 +383,7 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: snippet,
             symbolName: "containingType");
 
-        ErrorAssert.Is(refused.ErrorData, ToolErrorCode.InvalidArgument);
+        ErrorAssert.Is(refused.ErrorData, FailureCode.InvalidArgument);
         var message = refused.ErrorData!.Message;
         foreach (var project in new[] { "ProjectA", "ProjectB" })
         {
@@ -447,7 +447,7 @@ public sealed class RenameSymbolSnippetRouteTests
             contextSnippet: "Api.Find(label: label)",
             symbolName: "label");
 
-        ErrorAssert.Is(ambiguous.ErrorData, ToolErrorCode.Ambiguous);
+        ErrorAssert.Is(ambiguous.ErrorData, FailureCode.Ambiguous);
         var rows = ambiguous.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().OrderBy(r => Path.GetFileName(r.FilePath)).ToList();
         Assert.That(rows.Select(r => Path.GetFileName(r.FilePath)).ToList(), Is.EqualTo(new[] { "Api.cs", "Caller.cs" }));
 

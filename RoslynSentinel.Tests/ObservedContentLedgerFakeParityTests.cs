@@ -96,6 +96,6 @@ public class ObservedContentLedgerFakeParityTests
     [Test]
     public void ToolErrorCode_StaleRead_EqualsWireString()
     {
-        Assert.That(ToolErrorCode.StaleRead, Is.EqualTo("StaleRead"));
+        Assert.That(FailureCode.StaleRead, Is.EqualTo("StaleRead"));
     }
 }

@@ -119,7 +119,7 @@ public class CallToolFailureFilterTests
         var body = BodyOf(result);
         Assert.That(body["isError"]!.GetValue<bool>(), Is.True);
         var errorData = body["errorData"]!.AsObject();
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.NotFound));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("FailureProbe").And.Contain("snippet not found"));
         var structuredDetail = errorData["structuredDetail"]!.AsArray();
         Assert.That(structuredDetail, Has.Count.EqualTo(1));
@@ -139,7 +139,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.Ambiguous));
         var structuredDetail = errorData["structuredDetail"]!.AsArray();
         Assert.That(structuredDetail, Has.Count.EqualTo(2));
         Assert.That(structuredDetail[0]!["location"]!.GetValue<string>(), Is.EqualTo("A.cs:10"));
@@ -155,7 +155,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.Exception));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("InvalidOperationException").And.Contain("boom"));
     }
 
@@ -166,7 +166,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.InvalidArgument));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Contain("FailureProbe").And.Contain("invalid arguments")
             .And.Contain("'reason' must be a descriptive string").And.Contain("Fix the argument"));
@@ -181,7 +181,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.SolutionNotLoaded));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(SolutionNotLoadedMessage.Plain));
         Assert.That(TextOf(result), Does.Contain("Call LoadSolution"));
     }
@@ -204,7 +204,7 @@ public class CallToolFailureFilterTests
         var result = await RunAsync(new OperationCanceledException("internal cancel"), CancellationToken.None);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.Cancelled));
+        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.Cancelled));
     }
 
     [Test]
@@ -213,7 +213,7 @@ public class CallToolFailureFilterTests
         var result = await RunAsync(new TimeoutException("too slow"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TimedOut));
+        Assert.That(ErrorDataOf(result)["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TimedOut));
     }
 
     [Test]
@@ -229,7 +229,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.Not.EqualTo(ToolErrorCode.Exception));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.Not.EqualTo(FailureCode.Exception));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Contain("McpToolsetControl").And.Contain("GitRemote"));
         Assert.That(message, Does.Not.Contain("McpProtocolException"));
@@ -245,7 +245,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("exists but is not enabled").And.Contain("McpServerStatus"));
     }
 
@@ -259,7 +259,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.NotFound));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("no tool named"));
     }
 
@@ -275,7 +275,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         var served = errorData["structuredDetail"]!.AsArray()[0]!["servedTools"]!.AsArray()
             .Select(n => n!.GetValue<string>()).ToList();
         Assert.That(served, Is.EqualTo(new[] { "GetFileOutline", "ReadFile", "Search" }));
@@ -296,7 +296,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(errorData["structuredDetail"], Is.Null);
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain(ToolSurfaceNames.StatusTool));
     }
@@ -313,7 +313,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.TargetIneligible));
         var message = errorData["message"]!.GetValue<string>();
         Assert.That(message, Does.Not.Contain(ToolSurfaceNames.ControlTool));
         Assert.That(message, Does.Contain(ToolSurfaceNames.StatusTool));
@@ -367,7 +367,7 @@ public class CallToolFailureFilterTests
 
         Assert.That(result.IsError, Is.True);
         var errorData = ErrorDataOf(result);
-        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(ToolErrorCode.Exception));
+        Assert.That(errorData["errorCode"]!.GetValue<string>(), Is.EqualTo(FailureCode.Exception));
         Assert.That(errorData["message"]!.GetValue<string>(), Does.Contain("InvalidOperationException").And.Contain("probe failure"));
 
         await host.StopAsync();

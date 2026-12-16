@@ -37,12 +37,12 @@ public class WriteRefusalTests
     public void StaleReadSingleFile_MapsToStaleReadErrorNamingFileToolAndReread()
     {
         var file = FileNamed(1);
-        var result = Refused(ToolErrorCode.StaleRead, true, file);
+        var result = Refused(FailureCode.StaleRead, true, file);
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(error.Message, Does.Contain(file));
         Assert.That(error.Message, Does.Contain(ToolName));
         Assert.That(error.Message, Does.Contain("ReadFile"));
@@ -54,12 +54,12 @@ public class WriteRefusalTests
     public void StaleReadManyFiles_ListsFirstTenAndCountsRestWithStructuredDetailForAll()
     {
         var files = Enumerable.Range(1, 25).Select(FileNamed).ToArray();
-        var result = Refused(ToolErrorCode.StaleRead, true, files);
+        var result = Refused(FailureCode.StaleRead, true, files);
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         for (var i = 0; i < 10; i++)
         {
             Assert.That(error.Message, Does.Contain(files[i]), $"first ten should be listed: {files[i]}");
@@ -85,12 +85,12 @@ public class WriteRefusalTests
     [Test]
     public void StaleReadWithNoFailedFiles_ReturnsTrueWithoutThrowing()
     {
-        var result = Refused(ToolErrorCode.StaleRead, true);
+        var result = Refused(FailureCode.StaleRead, true);
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(error.Message, Does.Contain("ReadFile"));
         Assert.That(error.StructuredDetail, Is.Null);
     }
@@ -102,10 +102,10 @@ public class WriteRefusalTests
         var ledger = new EditAttributionLedger();
         ledger.Append(file, new ToolCallContext("agent-a", "implementer", "ReplaceSnippet", "rename the widget factory", 0), EditAttributionOp.Write, "hash");
 
-        var mapped = WriteRefusal.TryMap(ToolName, Refused(ToolErrorCode.StaleRead, true, file), out var error, ledger);
+        var mapped = WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, file), out var error, ledger);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.StaleRead));
         Assert.That(error.Message, Does.Contain("last changed by agent 'agent-a'"));
         Assert.That(error.Message, Does.Contain("via ReplaceSnippet"));
         Assert.That(error.Message, Does.Contain("rename the widget factory"));
@@ -116,7 +116,7 @@ public class WriteRefusalTests
     public void StaleRead_NoLedgerEntry_KeepsTheTextWithoutALedger()
     {
         var file = FileNamed(1);
-        var result = Refused(ToolErrorCode.StaleRead, true, file);
+        var result = Refused(FailureCode.StaleRead, true, file);
 
         WriteRefusal.TryMap(ToolName, result, out var withoutLedger);
         WriteRefusal.TryMap(ToolName, result, out var withEmptyLedger, new EditAttributionLedger());
@@ -132,7 +132,7 @@ public class WriteRefusalTests
         var ledger = new EditAttributionLedger();
         ledger.Append(file.Replace('\\', '/'), new ToolCallContext("agent-a", "implementer", "WriteFile", "slash form write", 0), EditAttributionOp.Write, "hash");
 
-        WriteRefusal.TryMap(ToolName, Refused(ToolErrorCode.StaleRead, true, file), out var error, ledger);
+        WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, file), out var error, ledger);
 
         Assert.That(error.Message, Does.Contain("last changed by agent 'agent-a'"));
         Assert.That(error.Message, Does.Contain("slash form write"));
@@ -145,7 +145,7 @@ public class WriteRefusalTests
         var ledger = new EditAttributionLedger();
         ledger.Append(files[11], new ToolCallContext("agent-a", "implementer", "WriteFile", "late file write", 0), EditAttributionOp.Write, "hash");
 
-        WriteRefusal.TryMap(ToolName, Refused(ToolErrorCode.StaleRead, true, files), out var error, ledger);
+        WriteRefusal.TryMap(ToolName, Refused(FailureCode.StaleRead, true, files), out var error, ledger);
 
         Assert.That(error.StructuredDetail, Is.Not.Null);
         Assert.That(error.StructuredDetail!.Last().ToString(), Does.Contain("last changed by agent 'agent-a'"));
@@ -154,18 +154,18 @@ public class WriteRefusalTests
     [Test]
     public void OtherRefusalCode_KeepsItsCode()
     {
-        var result = Refused(ToolErrorCode.EolChangeRefused, true, FileNamed(1));
+        var result = Refused(FailureCode.EolChangeRefused, true, FileNamed(1));
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.EolChangeRefused));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.EolChangeRefused));
     }
 
     [Test]
     public void NotAnError_ReturnsFalseEvenWithStaleReadCode()
     {
-        var result = Refused(ToolErrorCode.StaleRead, false, FileNamed(1));
+        var result = Refused(FailureCode.StaleRead, false, FileNamed(1));
 
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
@@ -187,7 +187,7 @@ public class WriteRefusalTests
         var mapped = WriteRefusal.TryMap(ToolName, result, out var error);
 
         Assert.That(mapped, Is.True);
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
         Assert.That(error.StructuredDetail, Is.Not.Null);
         var entry = error.StructuredDetail!.Cast<WriteFailureFile>().Single();
         Assert.That(entry.FilePath, Is.EqualTo(new FilePathWrapper(file).ToString()));

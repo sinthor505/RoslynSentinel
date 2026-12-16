@@ -174,7 +174,7 @@ public class RenameSymbolRenamesFileTests
         Assert.That(result.IsError, Is.True, "a stale file must not be deleted by the rename");
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.StaleRead), result.ErrorData.Message);
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.StaleRead), result.ErrorData.Message);
             Assert.That(File.ReadAllText(h.PathOf("Calc.cs")), Is.EqualTo(external), "the externally written text survives");
             Assert.That(File.Exists(h.PathOf("StandardCalc.cs")), Is.False);
         }

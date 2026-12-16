@@ -42,7 +42,7 @@ public class SemanticReplaceEngine
     {
         if (string.IsNullOrEmpty(docCommentId))
         {
-            return (null, new ResultError(ToolErrorCode.InvalidArgument, "docCommentId cannot be empty."));
+            return (null, new ResultError(FailureCode.InvalidArgument, "docCommentId cannot be empty."));
         }
 
         var solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, ct);
@@ -50,7 +50,7 @@ public class SemanticReplaceEngine
         var unknownFilter = ConstructionReplacer.UnknownProjectFilterMessage(solution, projectFilter?.ToList());
         if (unknownFilter is not null)
         {
-            return (null, new ResultError(ToolErrorCode.InvalidArgument, unknownFilter));
+            return (null, new ResultError(FailureCode.InvalidArgument, unknownFilter));
         }
 
         // Several declarations of one id (two projects declaring the same name) throw ToolAmbiguousMatchException unless projectFilter selects one.
@@ -69,7 +69,7 @@ public class SemanticReplaceEngine
                 ? null
                 : retryId => ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", retryId), ("newName", newName), ("mode", "preview"));
             var detail = await SymbolWireResolver.DescribeUnresolvedIdAsync(solution, docCommentId, retryCall, ct);
-            return (null, new ResultError(ToolErrorCode.NotFound, $"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {detail}"));
+            return (null, new ResultError(FailureCode.NotFound, $"docCommentId '{docCommentId}' resolves to no symbol in any project of the loaded solution. {detail}"));
         }
 
         // Check if symbol is a property or field
@@ -82,7 +82,7 @@ public class SemanticReplaceEngine
                 SymbolKind.Namespace => "namespace",
                 _ => symbol.Kind.ToString().ToLowerInvariant()
             };
-            return (null, new ResultError(ToolErrorCode.InvalidArgument, $"Symbol is a {kindName}, not a property or field."));
+            return (null, new ResultError(FailureCode.InvalidArgument, $"Symbol is a {kindName}, not a property or field."));
         }
 
         // Check if it is a bool property or field
@@ -96,7 +96,7 @@ public class SemanticReplaceEngine
         if (type is null || type.SpecialType != SpecialType.System_Boolean)
         {
             var typeName = type?.Name ?? "unknown";
-            return (null, new ResultError(ToolErrorCode.InvalidArgument, $"Symbol is not a bool type; it is {typeName}."));
+            return (null, new ResultError(FailureCode.InvalidArgument, $"Symbol is not a bool type; it is {typeName}."));
         }
 
         // Check for virtual/override/abstract
@@ -104,7 +104,7 @@ public class SemanticReplaceEngine
         {
             if (propSymbol.IsVirtual || propSymbol.IsOverride || propSymbol.IsAbstract)
             {
-                return (null, new ResultError(ToolErrorCode.TargetIneligible, "Property is virtual, override, or abstract; coordinated edits would be needed."));
+                return (null, new ResultError(FailureCode.TargetIneligible, "Property is virtual, override, or abstract; coordinated edits would be needed."));
             }
 
             // A computed inverse alias (get => !X; set => X = !value) is only eligible as an alias retarget: newName must be the sibling.
@@ -118,7 +118,7 @@ public class SemanticReplaceEngine
 
                 var names = string.Join(" or ", aliasTargets.Select(n => $"'{n}'"));
                 return (null, new ResultError(
-                    ToolErrorCode.TargetIneligible,
+                    FailureCode.TargetIneligible,
                     $"Property '{propSymbol.Name}' is a computed inverse alias of an existing member; renaming it in place is not meaningful. " +
                     $"To migrate its callers instead (alias retarget), pass newName = {names}; the alias declaration itself is left untouched."));
             }
@@ -129,7 +129,7 @@ public class SemanticReplaceEngine
                 var propSyntax = await propFirstRef.GetSyntaxAsync(ct);
                 if (propSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.PropertyDeclarationSyntax propDecl && propDecl.ExpressionBody != null)
                 {
-                    return (null, new ResultError(ToolErrorCode.TargetIneligible, "Property is expression-bodied; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    return (null, new ResultError(FailureCode.TargetIneligible, "Property is expression-bodied; inverting a computed property is not meaningful. " + AliasRetargetHint));
                 }
             }
 
@@ -140,7 +140,7 @@ public class SemanticReplaceEngine
                 if (getSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
-                    return (null, new ResultError(ToolErrorCode.TargetIneligible, "Property has a custom getter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    return (null, new ResultError(FailureCode.TargetIneligible, "Property has a custom getter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
                 }
             }
 
@@ -150,7 +150,7 @@ public class SemanticReplaceEngine
                 if (setSyntax is Microsoft.CodeAnalysis.CSharp.Syntax.AccessorDeclarationSyntax accessor &&
                     (accessor.Body != null || accessor.ExpressionBody != null))
                 {
-                    return (null, new ResultError(ToolErrorCode.TargetIneligible, "Property has a custom setter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
+                    return (null, new ResultError(FailureCode.TargetIneligible, "Property has a custom setter body; inverting a computed property is not meaningful. " + AliasRetargetHint));
                 }
             }
         }
@@ -405,25 +405,25 @@ public class SemanticReplaceEngine
         // Check if newName is null, empty, or whitespace
         if (string.IsNullOrWhiteSpace(newName))
         {
-            return new ResultError(ToolErrorCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
+            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
         }
 
         // Check if it's a valid identifier
         if (!SyntaxFacts.IsValidIdentifier(newName))
         {
-            return new ResultError(ToolErrorCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
+            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
         }
 
         // Check if it's a keyword
         if (SyntaxFacts.GetKeywordKind(newName) != SyntaxKind.None)
         {
-            return new ResultError(ToolErrorCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
+            return new ResultError(FailureCode.InvalidArgument, "newName must be a valid C# identifier. Example: 'IsError'.");
         }
 
         // Check if it's identical to the current name
         if (newName == symbol.Name)
         {
-            return new ResultError(ToolErrorCode.InvalidArgument, $"newName '{newName}' is identical to the current name; nothing to do.");
+            return new ResultError(FailureCode.InvalidArgument, $"newName '{newName}' is identical to the current name; nothing to do.");
         }
 
         // Check if it collides with another member in the containing type
@@ -435,7 +435,7 @@ public class SemanticReplaceEngine
             if (collidingMembers.Length > 0 && !isAliasRetarget)
             {
                 var collidingMember = collidingMembers[0];
-                return new ResultError(ToolErrorCode.InvalidArgument, 
+                return new ResultError(FailureCode.InvalidArgument, 
                     $"newName '{newName}' collides with existing member '{collidingMember.Name}' in type '{symbol.ContainingType.Name}'.");
             }
         }
@@ -650,7 +650,7 @@ public class SemanticReplaceEngine
         if (declaration is null)
         {
             var notPlain = new ResultError(
-                ToolErrorCode.TargetIneligible,
+                FailureCode.TargetIneligible,
                 $"'{symbol.Name}' is not declared by exactly one plain property, field or record positional parameter declaration (for example a partial member); pick a different symbol.");
             return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), notPlain);
         }
@@ -668,7 +668,7 @@ public class SemanticReplaceEngine
         {
             var position = earlyRead.GetLineSpan();
             var readTooEarly = new ResultError(
-                ToolErrorCode.TargetIneligible,
+                FailureCode.TargetIneligible,
                 $"'{symbol.Name}' is static and the read at {position.Path}:{position.StartLinePosition.Line + 1} can run during static initialization of '{symbol.ContainingType.Name}' before '{symbol.Name}' is initialized. That read sees default false, and its negated form would see true; nothing was changed. Options: declare '{symbol.Name}' ahead of the initializer that reaches this read, or move that initialization into a static constructor, then retry.");
             return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), readTooEarly);
         }
@@ -712,7 +712,7 @@ public class SemanticReplaceEngine
             if (recordParameter is null)
             {
                 var noConstructor = new ResultError(
-                    ToolErrorCode.TargetIneligible,
+                    FailureCode.TargetIneligible,
                     $"'{symbol.Name}' is a record positional parameter but its primary constructor could not be resolved; nothing was changed.");
                 return (new List<SemanticReplaceSite>(), new List<ReferenceEdit>(), noConstructor);
             }
@@ -851,7 +851,7 @@ public class SemanticReplaceEngine
         {
             var lines = string.Join("\n", unsupported.Select(s => $"  {s.FilePath}:{s.Line} - {s.UnsupportedReason}"));
             var refusal = new ResultError(
-                ToolErrorCode.TargetIneligible,
+                FailureCode.TargetIneligible,
                 $"{unsupported.Count} unsupported site(s) refuse the whole operation; nothing was changed. Fix these by hand, then re-run:\n{lines}");
             return (siteRecords, new List<ReferenceEdit>(), refusal);
         }
@@ -860,7 +860,7 @@ public class SemanticReplaceEngine
         if (conflict is not null)
         {
             var overlap = new ResultError(
-                ToolErrorCode.TargetIneligible,
+                FailureCode.TargetIneligible,
                 $"Conflicting edits at {conflict.Edit.FilePath}:{conflict.Line}: a reference nested inside another reference's expression cannot be rewritten in one pass. Edit that site by hand, then re-run.");
             return (siteRecords, new List<ReferenceEdit>(), overlap);
         }
@@ -936,11 +936,11 @@ public class SemanticReplaceEngine
         var retryName = await FindRetryNameAsync(property, newName, sites, notChecked, cancellationToken);
         if (retryName is null)
         {
-            return new ResultError(ToolErrorCode.TargetIneligible, notChecked ? message : message + " No other accepted newName is accessible from every site.");
+            return new ResultError(FailureCode.TargetIneligible, notChecked ? message : message + " No other accepted newName is accessible from every site.");
         }
 
         var call = ToolCallHint.Call("SemanticFindReplace", ("operation", "invertBoolean"), ("symbol", property.GetDocumentationCommentId()!), ("newName", retryName), ("mode", "preview"));
-        return new ResultError(ToolErrorCode.TargetIneligible, $"{message} Retry: {call}");
+        return new ResultError(FailureCode.TargetIneligible, $"{message} Retry: {call}");
     }
 
     /// <summary>An edit plus the 1-based line it belongs to (used only for error messages).</summary>
@@ -1535,7 +1535,7 @@ public class SemanticReplaceEngine
             {
                 var missText = lookup.DescribeWithFacts();
                 return (sites, new DocumentChangeSet(), new ResultError(
-                    ToolErrorCode.TargetIneligible,
+                    FailureCode.TargetIneligible,
                     $"A reference to the symbol sits in '{filePath}', which is not a document of the loaded solution, so the edit cannot be planned there. {missText.Message}")
                 {
                     Facts = missText.Facts

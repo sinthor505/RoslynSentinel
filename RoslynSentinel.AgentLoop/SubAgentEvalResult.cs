@@ -63,7 +63,7 @@ public sealed record SubAgentEvalResult : IOperationResult
     /// <summary><see cref="Code"/>: BuildFailed, TestRunFailed or NotConverged (non-convergence), in that order; null when not an error. Not serialized.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => IsError
-        ? (!BuildSucceeded ? ToolErrorCode.BuildFailed : TestFailedCount > 0 ? ToolErrorCode.TestRunFailed : ToolErrorCode.NotConverged)
+        ? (!BuildSucceeded ? FailureCode.BuildFailed : TestFailedCount > 0 ? FailureCode.TestRunFailed : FailureCode.NotConverged)
         : null;
 
     /// <summary><see cref="Message"/>: <see cref="FailureExcerpt"/> when set, else the first applicable of the build, test or convergence reason; null when not an error. Not serialized.</summary>

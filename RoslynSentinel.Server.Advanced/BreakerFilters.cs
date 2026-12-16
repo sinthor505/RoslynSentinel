@@ -49,7 +49,7 @@ public static class BreakerFilters
                     if (current.Halted && !string.Equals(toolName, ServerStatusTools.ToolName, StringComparison.Ordinal))
                     {
                         return BuildErrorResult(new ResultError(
-                            ToolErrorCode.ConfigurationInvalid,
+                            FailureCode.ConfigurationInvalid,
                             $"The server's startup configuration has {current.Problems.Count} problem(s). {ServerStatusTools.ToolName} lists them.",
                             StructuredDetail: current.Problems.Cast<object>().ToList()));
                     }
@@ -100,7 +100,7 @@ public static class BreakerFilters
                     if (breaker is not null && breaker.IsTripped() &&
                         !UnrecoverableBreakerPolicy.IsAllowed(toolName))
                     {
-                        return BuildErrorResult(new ResultError(ToolErrorCode.SessionHalted, breaker.StateMessage() ?? "The server recorded an unrecoverable integrity failure. This session cannot continue."));
+                        return BuildErrorResult(new ResultError(FailureCode.SessionHalted, breaker.StateMessage() ?? "The server recorded an unrecoverable integrity failure. This session cannot continue."));
                     }
                 }
                 catch (Exception ex)

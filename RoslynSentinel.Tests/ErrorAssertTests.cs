@@ -17,7 +17,7 @@ public class ErrorAssertTests
     {
         var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
 
-        ErrorAssert.Is(error, ToolErrorCode.NotFound, "Widget");
+        ErrorAssert.Is(error, FailureCode.NotFound, "Widget");
     }
 
     [Test]
@@ -25,10 +25,10 @@ public class ErrorAssertTests
     {
         var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
 
-        var ex = Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, ToolErrorCode.Ambiguous, "Widget"));
+        var ex = Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, FailureCode.Ambiguous, "Widget"));
 
-        Assert.That(ex!.Message, Does.Contain("'" + ToolErrorCode.Ambiguous + "'"));
-        Assert.That(ex.Message, Does.Contain("'" + ToolErrorCode.NotFound + "'"));
+        Assert.That(ex!.Message, Does.Contain("'" + FailureCode.Ambiguous + "'"));
+        Assert.That(ex.Message, Does.Contain("'" + FailureCode.NotFound + "'"));
     }
 
     [Test]
@@ -36,20 +36,20 @@ public class ErrorAssertTests
     {
         var error = new ToolNotFoundException("Class 'Widget' was not found in the solution.");
 
-        Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, ToolErrorCode.NotFound, "Gadget"));
+        Assert.Throws<AssertionException>(() => ErrorAssert.Is(error, FailureCode.NotFound, "Gadget"));
     }
 
     [Test]
     public void Is_NullError_Fails()
     {
-        Assert.Throws<AssertionException>(() => ErrorAssert.Is(null, ToolErrorCode.NotFound));
+        Assert.Throws<AssertionException>(() => ErrorAssert.Is(null, FailureCode.NotFound));
     }
 
     [Test]
     public void Is_ResultErrorWithCodeAndFragment_Passes()
     {
-        var error = new ResultError(ToolErrorCode.NotFound, "Member 'Frobnicate' was not found.");
+        var error = new ResultError(FailureCode.NotFound, "Member 'Frobnicate' was not found.");
 
-        ErrorAssert.Is(error, ToolErrorCode.NotFound, "Frobnicate");
+        ErrorAssert.Is(error, FailureCode.NotFound, "Frobnicate");
     }
 }

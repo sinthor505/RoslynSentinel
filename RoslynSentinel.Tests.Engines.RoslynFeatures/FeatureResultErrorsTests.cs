@@ -11,16 +11,16 @@ public class FeatureResultErrorsTests
 
     private static readonly (FeatureOutcome Outcome, string Code)[] Refusals =
     [
-        (FeatureOutcome.SelectorNoMatch, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.OptionsRequired, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.UnsupportedChange, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.PathAlreadyExists, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.CaseOnlyRename, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.DivergentLinkedTexts, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.MemberNotFound, ToolErrorCode.TargetIneligible),
-        (FeatureOutcome.SelectorAmbiguous, ToolErrorCode.Ambiguous),
-        (FeatureOutcome.ProviderNotFound, ToolErrorCode.NotFound),
-        (FeatureOutcome.ProviderFailed, ToolErrorCode.ProviderFailed),
+        (FeatureOutcome.SelectorNoMatch, FailureCode.TargetIneligible),
+        (FeatureOutcome.OptionsRequired, FailureCode.TargetIneligible),
+        (FeatureOutcome.UnsupportedChange, FailureCode.TargetIneligible),
+        (FeatureOutcome.PathAlreadyExists, FailureCode.TargetIneligible),
+        (FeatureOutcome.CaseOnlyRename, FailureCode.TargetIneligible),
+        (FeatureOutcome.DivergentLinkedTexts, FailureCode.TargetIneligible),
+        (FeatureOutcome.MemberNotFound, FailureCode.TargetIneligible),
+        (FeatureOutcome.SelectorAmbiguous, FailureCode.Ambiguous),
+        (FeatureOutcome.ProviderNotFound, FailureCode.NotFound),
+        (FeatureOutcome.ProviderFailed, FailureCode.ProviderFailed),
     ];
 
     [Test]

@@ -125,7 +125,7 @@ public sealed class RenderSeamTests
         var failure = new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, "bad id") { Facts = [new DocHint(DocHintKey.InvalidDocId)] },
+            ErrorData = new ResultError(FailureCode.InvalidArgument, "bad id") { Facts = [new DocHint(DocHintKey.InvalidDocId)] },
         };
         using var error = await MarshalAsync(marshaller, failure);
         var message = error.RootElement.GetProperty("errorData").GetProperty("message").GetString();
@@ -148,7 +148,7 @@ public sealed class RenderSeamTests
         var failure = new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
+            ErrorData = new ResultError(FailureCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
         };
 
         var rendered = await RenderedReturnedAsync(failure);
@@ -167,7 +167,7 @@ public sealed class RenderSeamTests
         var failure = new SentinelCallToolResult<object>
         {
             IsError = true,
-            ErrorData = new ResultError(ToolErrorCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
+            ErrorData = new ResultError(FailureCode.InvalidArgument, ProbeMessage) { Facts = [MethodFact] },
         };
 
         var rendered = await RenderedReturnedAsync(failure);

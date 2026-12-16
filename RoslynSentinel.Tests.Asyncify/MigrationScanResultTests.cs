@@ -480,7 +480,7 @@ public class Svc
 
         Assert.That(!result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.Cancelled),
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.Cancelled),
             "A cancelled call reports Cancelled, not the catch-all Exception code.");
         Assert.That(result.ErrorData.Message, Is.Not.Null.And.Not.Empty,
             "Message must carry the exception text; Detail is null when it would only repeat Message.");

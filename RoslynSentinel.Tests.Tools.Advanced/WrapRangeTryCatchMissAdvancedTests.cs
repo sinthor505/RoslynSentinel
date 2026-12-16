@@ -54,7 +54,7 @@ public sealed class WrapRangeTryCatchMissAdvancedTests
         var result = await call(tools, workspace);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData.Message);
+        Assert.That(result.ErrorData!.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData.Message);
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Match(@"has \d+ line\(s\)"));
         Assert.That(message, Does.Contain("GetFileOutline(").And.Contain(WorkerFile), "the outline call carries the file path");

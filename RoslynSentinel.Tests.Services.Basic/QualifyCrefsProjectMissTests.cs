@@ -36,7 +36,7 @@ public sealed class QualifyCrefsProjectMissTests
         var result = await QualifyProjectAsync(ToolFor(workspace), "InMemoryProjct");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'? Retry with scopeName: 'InMemoryProject'."));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));
@@ -55,7 +55,7 @@ public sealed class QualifyCrefsProjectMissTests
         var result = await QualifyProjectAsync(ToolFor(workspace), "Zzz.Missing");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'."));
         Assert.That(message, Does.Contain("Loaded projects: InMemoryProject."));

@@ -25,7 +25,7 @@ public sealed class ExtractMembersOverloadRefusalTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ExtractAsType.partialClass, memberNames: ["Save"]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(int)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("Save(string)"));
         Assert.That(result.ErrorData?.Message, Does.Contain("ExtractMembers"));
@@ -106,7 +106,7 @@ public sealed class ExtractMembersOverloadRefusalTests
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.ExtractMembersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ExtractAsType.partialClass, memberNames: ["Save(long)"]);
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
         Assert.That(() => workspace.ReadText("Source.Partial.cs"), Throws.TypeOf<FileNotFoundException>(), "A refused call must not create the partial file.");
     }
@@ -153,7 +153,7 @@ public sealed class ExtractMembersOverloadRefusalTests
         var missing = workspace.PathOf("Missing.cs");
         var result = await tools.ExtractMembersTool(reason: "test message", missing, "Source", newType, newTypeName: newType == ExtractAsType.@interface ? "ISource" : null, memberNames: newType == ExtractAsType.partialClass ? ["Get"] : null, dryRun: dryRun);
         Assert.That(result.IsError, Is.True, "A missing source file must be an error, not dry_run_ok / no_changes.");
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData?.Message, Does.Contain("Missing.cs"));
         Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(original), "A refused call must not write.");
         Assert.That(() => workspace.ReadText("Source.Partial.cs"), Throws.TypeOf<FileNotFoundException>(), "A refused call must not create the partial file.");

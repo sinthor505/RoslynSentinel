@@ -152,7 +152,7 @@ public class CrossProcessWriteLockChokepointTests
                 new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
             Assert.That(refused.IsError, Is.True, refused.Summary);
-            Assert.That(refused.RefusalCode, Is.EqualTo(ToolErrorCode.WriteLockBusy));
+            Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.WriteLockBusy));
             Assert.That(refused.Summary, Does.Contain("other-agent"));
             Assert.That(refused.FailedFiles.ContainsKey(new FilePathWrapper(file)), Is.True);
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original),
@@ -182,7 +182,7 @@ public class CrossProcessWriteLockChokepointTests
             new() { [file] = Original.Replace("=> 1", "=> 2") }, retryCount: 0, validateChanges: false);
 
         Assert.That(refused.IsError, Is.True, refused.Summary);
-        Assert.That(refused.RefusalCode, Is.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(refused.RefusalCode, Is.EqualTo(FailureCode.FoldPending));
 
         var probe = await CrossProcessWriteLock.AcquireAsync(root, ProbeHolder(), TimeSpan.FromMilliseconds(200), CancellationToken.None);
         Assert.That(probe.Acquired, Is.True, "A refusal after the lock is taken must still release it.");
@@ -242,7 +242,7 @@ public class CrossProcessWriteLockChokepointTests
 
             Assert.That(result.IsError, Is.True, result.Summary);
             Assert.That(result.Summary, Does.StartWith("Validation failed"));
-            Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.WriteLockBusy),
+            Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.WriteLockBusy),
                 "Validation runs before the lock, so a held lock must not turn a validation failure into WriteLockBusy.");
             Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Original));
         }

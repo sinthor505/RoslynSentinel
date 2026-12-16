@@ -201,7 +201,7 @@ public class ToolResultMarshallerPassthroughTests
             Task.FromResult(new SentinelCallToolResult<object>
             {
                 IsError = true,
-                ErrorData = new ResultError(ToolErrorCode.NotFound, "snippet not found: " + text, "closest windows follow", ["window one", "window two"]),
+                ErrorData = new ResultError(FailureCode.NotFound, "snippet not found: " + text, "closest windows follow", ["window one", "window two"]),
             });
 
         [McpServerTool(Name = "FixtureString")]

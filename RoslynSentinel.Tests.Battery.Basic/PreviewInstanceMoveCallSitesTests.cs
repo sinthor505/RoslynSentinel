@@ -862,7 +862,7 @@ public class PreviewInstanceMoveCallSitesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(ex.Message, Does.Contain(key));
             Assert.That(ex.Message, Does.Contain("MoveNewTargetB(string name)"));
             Assert.That(ex.Message, Does.Contain("zero-argument"));

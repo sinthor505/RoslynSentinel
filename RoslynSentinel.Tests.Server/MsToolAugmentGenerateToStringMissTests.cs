@@ -36,7 +36,7 @@ public class MsToolAugmentGenerateToStringMissTests : CodeTransformMissFixtureBa
     private static string AssertFailedResult(SentinelCallToolResult<object> result)
     {
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.SuccessData, Is.Null, "nothing was generated or written");
         return result.ErrorData!.Message;
     }

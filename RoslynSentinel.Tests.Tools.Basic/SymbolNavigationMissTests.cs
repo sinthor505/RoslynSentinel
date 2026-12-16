@@ -66,7 +66,7 @@ public sealed class SymbolNavigationMissTests
         var before = workspace.ReadText(FileName);
         var result = await call(workspace);
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused lookup must not write the file.");
         return (result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));
     }
@@ -226,7 +226,7 @@ public sealed class SymbolNavigationMissTests
         using var workspace = InMemoryWorkspace.Create((OrderPricingFixture.FileName, OrderPricingFixture.Source));
         var result = await NavigationTools(workspace).InspectSymbolTool(reason: "test message", filePath: "OrderPricingCalculater.cs", contextSnippet: "ComputeTotal", aspect: InspectSymbolAspect.info);
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         Assert.That(result.ErrorData?.Message, Does.Contain(OrderPricingFixture.FileName));
     }
 
@@ -238,7 +238,7 @@ public sealed class SymbolNavigationMissTests
         var before = workspace.ReadText(OrderPricingFixture.FileName);
         var result = await NavigationTools(workspace).InspectSymbolTool(reason: "test message", filePath: OrderPricingFixture.FileName, contextSnippet: "NoSuchTextAnywhere", aspect: InspectSymbolAspect.info);
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("GetFileOutline("));
         Assert.That(message, Does.Contain(OrderPricingFixture.FileName));

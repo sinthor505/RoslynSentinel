@@ -55,7 +55,7 @@ public class WorkspaceBuildTestService
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "scopeName (filePath) is required when scope=file."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scopeName (filePath) is required when scope=file."));
             }
 
             // The engine takes an already-resolved path (see PathCaseLookupRegressionTests); resolve the
@@ -68,7 +68,7 @@ public class WorkspaceBuildTestService
         {
             if (string.IsNullOrEmpty(scopeName))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "scopeName (projectName) is required when scope=project."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scopeName (projectName) is required when scope=project."));
             }
 
             summary = await _diagnosticEngine.GetProjectDiagnosticsAsync(scopeName, cancellationToken: cancellationToken);
@@ -79,7 +79,7 @@ public class WorkspaceBuildTestService
         }
         else
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled scope '{scope}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled scope '{scope}'."));
         }
 
         BuildResult? buildVerification = null;
@@ -343,7 +343,7 @@ public class WorkspaceBuildTestService
         var listing = CallableCheck is null || CallableCheck("GitRemote")
             ? " Worktrees of this repository: " + ToolCallHint.Call("GitRemote", ("operation", "worktree"), ("action", "list")) + "."
             : string.Empty;
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, error + listing));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, error + listing));
     }
 
     public async Task<object> Build(ToolCallReason reason, BuildVerifyLevel level = BuildVerifyLevel.fullBuildThrowaway,
@@ -356,14 +356,14 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("Build", 10);
             if (rateLimitError is not null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.RateLimited, rateLimitError));
+                throw new ResultErrorException(new ResultError(FailureCode.RateLimited, rateLimitError));
             }
 
             var isFullBuild = level is BuildVerifyLevel.fullBuild or BuildVerifyLevel.fullBuildThrowaway;
 
             if (!string.IsNullOrWhiteSpace(repoPath) && !isFullBuild)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"repoPath applies to full builds only: level={level} compiles the loaded solution in memory and runs no dotnet process. Pass level=fullBuildThrowaway or level=fullBuild with repoPath, or omit repoPath."));
             }
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);
@@ -425,7 +425,7 @@ public class WorkspaceBuildTestService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Build ({Level}) failed", level);
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Build failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 
@@ -440,7 +440,7 @@ public class WorkspaceBuildTestService
             var rateLimitError = _workspaceManager.CheckRateLimit("RunTest", 10);
             if (rateLimitError is not null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.RateLimited, rateLimitError));
+                throw new ResultErrorException(new ResultError(FailureCode.RateLimited, rateLimitError));
             }
 
             var worktreeRoot = ResolveWorktreeRoot(repoPath);
@@ -516,7 +516,7 @@ public class WorkspaceBuildTestService
         catch (Exception ex)
         {
             _logger.LogError(ex, "RunTest failed");
-            throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"RunTest failed unexpectedly ({ex.GetType().Name}). Check that the solution is loaded and dotnet is on PATH. Data: {WorkspaceReloadCause.Sanitize(ex.Message)}"));
         }
     }
 }

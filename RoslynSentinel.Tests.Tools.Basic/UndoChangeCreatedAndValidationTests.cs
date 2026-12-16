@@ -91,7 +91,7 @@ public class UndoChangeCreatedAndValidationTests
         var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-breaks-dependent");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(result.ErrorData!.Message, Does.Contain("nothing was written"));
         Assert.That(result.ErrorData!.Message, Does.Match("CS0117|CS1061|CS0103"));
         Assert.That(result.ErrorData!.Message, Does.Contain("change-breaks-dependent"));
@@ -136,7 +136,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-created-edited");
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConcurrentEditRefused));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConcurrentEditRefused));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "no delete was applied");
     }
 
@@ -159,7 +159,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(undo.ErrorData!.Message, Does.Match("CS0246|CS0103"));
         Assert.That(File.Exists(created), Is.True, "a refused undo must keep the created file");
     }
@@ -207,7 +207,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-mixed-refused");
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(undo.ErrorData!.Message, Does.Contain("CS0103"));
         Assert.That(await File.ReadAllTextAsync(edited), Is.EqualTo(after));
         Assert.That(File.Exists(created), Is.True);
@@ -266,7 +266,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await workspaceTools.UndoChangeTool(reason: "test message", changeId: changeId);
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ValidationFailed));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
         Assert.That(undo.ErrorData!.Message, Does.Contain("removed"), "the edit-impact text names the deleted type as removed");
         Assert.That(undo.ErrorData!.Message, Does.Contain("CreatedByTool"));
         Assert.That(File.Exists(created), Is.True, "a refused undo must keep the created file");

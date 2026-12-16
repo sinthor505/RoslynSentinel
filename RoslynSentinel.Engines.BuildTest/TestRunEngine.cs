@@ -50,13 +50,13 @@ public record ProjectTestSummary(
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
-    /// <summary>ToolErrorCode.TestRunFailed for TestsFailed; ToolErrorCode.TestRunIncomplete for TimedOut and RunError; ToolErrorCode.BuildFailed for BuildFailed; null otherwise.</summary>
+    /// <summary>FailureCode.TestRunFailed for TestsFailed; FailureCode.TestRunIncomplete for TimedOut and RunError; FailureCode.BuildFailed for BuildFailed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => Outcome switch
     {
-        TestRunOutcome.TestsFailed => ToolErrorCode.TestRunFailed,
-        TestRunOutcome.TimedOut or TestRunOutcome.RunError => ToolErrorCode.TestRunIncomplete,
-        TestRunOutcome.BuildFailed => ToolErrorCode.BuildFailed,
+        TestRunOutcome.TestsFailed => FailureCode.TestRunFailed,
+        TestRunOutcome.TimedOut or TestRunOutcome.RunError => FailureCode.TestRunIncomplete,
+        TestRunOutcome.BuildFailed => FailureCode.BuildFailed,
         _ => null,
     };
 
@@ -134,13 +134,13 @@ public record TestRunResult(
     [System.Text.Json.Serialization.JsonIgnore]
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
-    /// <summary>ToolErrorCode.TestRunIncomplete for TimedOut and RunError; ToolErrorCode.TestRunFailed for TestsFailed; ToolErrorCode.BuildFailed for BuildFailed; null otherwise.</summary>
+    /// <summary>FailureCode.TestRunIncomplete for TimedOut and RunError; FailureCode.TestRunFailed for TestsFailed; FailureCode.BuildFailed for BuildFailed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Code => Outcome switch
     {
-        TestRunOutcome.TimedOut or TestRunOutcome.RunError => ToolErrorCode.TestRunIncomplete,
-        TestRunOutcome.TestsFailed => ToolErrorCode.TestRunFailed,
-        TestRunOutcome.BuildFailed => ToolErrorCode.BuildFailed,
+        TestRunOutcome.TimedOut or TestRunOutcome.RunError => FailureCode.TestRunIncomplete,
+        TestRunOutcome.TestsFailed => FailureCode.TestRunFailed,
+        TestRunOutcome.BuildFailed => FailureCode.BuildFailed,
         _ => null,
     };
 

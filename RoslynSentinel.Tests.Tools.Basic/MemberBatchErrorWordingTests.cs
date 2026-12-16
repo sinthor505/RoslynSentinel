@@ -180,7 +180,7 @@ public class MemberBatchErrorWordingTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
     }
 
     [Test]
@@ -199,7 +199,7 @@ public class MemberBatchErrorWordingTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous), result.ErrorData?.Message);
     }
 
     [Test]
@@ -219,7 +219,7 @@ public class MemberBatchErrorWordingTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument), result.ErrorData?.Message);
     }
 
     [Test]
@@ -238,7 +238,7 @@ public class MemberBatchErrorWordingTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
     }
 
     [Test]
@@ -257,7 +257,7 @@ public class MemberBatchErrorWordingTests
             dryRun: false, returnDiff: false, cancellationToken: default);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound), result.ErrorData?.Message);
     }
 
     [Test]

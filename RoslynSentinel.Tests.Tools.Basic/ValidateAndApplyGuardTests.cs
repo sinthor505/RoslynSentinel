@@ -36,7 +36,7 @@ public sealed class ValidateAndApplyGuardTests
         var outcome = await DryRunAsync(workspace, workspace.PathOf(Path.Combine("Other", "Widget.cs")), createsFiles: false);
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

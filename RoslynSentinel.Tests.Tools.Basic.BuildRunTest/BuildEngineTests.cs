@@ -54,7 +54,7 @@ public class BuildEngineTests
         var exception = await Assert.ThrowsAsync<BuildNotRunException>(async () =>
             await buildEngine.RunFullBuildAsync(CancellationToken.None, scope: ToolScope.project, scopeName: "PathlessProject"));
 
-        Assert.That(exception!.ErrorCode, Is.EqualTo(ToolErrorCode.BuildNotRun));
+        Assert.That(exception!.ErrorCode, Is.EqualTo(FailureCode.BuildNotRun));
     }
 
 

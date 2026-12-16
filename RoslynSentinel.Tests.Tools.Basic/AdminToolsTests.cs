@@ -61,7 +61,7 @@ public class AdminToolsTests
     {
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Status, files: "a.cs");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("only used with operation: Acknowledge"));
         Assert.That(result.ErrorData!.Message, Does.Contain("nothing changed"));
     }
@@ -71,7 +71,7 @@ public class AdminToolsTests
     {
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "nope.cs");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
         Assert.That(result.ErrorData!.Message, Does.Contain("nope.cs"));
     }
@@ -81,7 +81,7 @@ public class AdminToolsTests
     {
         var result = _tools.ExternalFileDriftTool(reason: "test message", operation: AdminTools.ExternalFileDriftOperation.Acknowledge, files: "[\"a.cs\"");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("looks like a JSON array"));
         Assert.That(result.ErrorData!.Message, Does.Not.StartWith("Cleared"));
     }
@@ -180,7 +180,7 @@ public class AdminToolsTests
         var result = AdminTools.AcknowledgeDriftResult(health, "nope.cs", AdminTools.ExternalFileDriftAcknowledgeScope.ConfirmWithListedFiles);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Message, Does.Contain("Nothing cleared"));
         Assert.That(health.ClearSessionHaltCalls, Is.EqualTo(0));
         Assert.That(health.Tracked, Has.Count.EqualTo(2));
@@ -256,7 +256,7 @@ public class AdminToolsTests
             reason: "test message", operation: AdminTools.McpServerControlOperation.StopTestInstance, pid: 99999991);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.Facts, Has.Count.EqualTo(1));
         Assert.That(result.ErrorData!.Facts[0], Is.InstanceOf<RoslynSentinel.Engines.BuildTest.TestInstanceHint>());
         Assert.That(((RoslynSentinel.Engines.BuildTest.TestInstanceHint)result.ErrorData!.Facts[0]).Key, Is.EqualTo(RoslynSentinel.Engines.BuildTest.TestInstanceHintKey.InstanceNotTracked));
@@ -341,7 +341,7 @@ public class AdminToolsTests
             reason: "test message", operation: AdminTools.McpServerControlOperation.LaunchTestInstance, toolset: "claude-lea");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         var detail = (UnknownToolsetDetail)result.ErrorData!.StructuredDetail!.Single();
         Assert.That(detail.Toolset, Is.EqualTo("claude-lea"));
         Assert.That(detail.Candidates, Does.Contain(ToolSurfaceNames.ClaudeLean));
@@ -358,7 +358,7 @@ public class AdminToolsTests
             toolset: ToolSurfaceNames.ClaudeLean, tools: "ReadFile");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(launches, Is.Empty);
     }
 
@@ -460,7 +460,7 @@ public class AdminToolsTests
             reason: "test message", operation: AdminTools.McpServerControlOperation.StopServer);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConfirmationRequired));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConfirmationRequired));
         Assert.That(result.ErrorData!.Message, Does.StartWith("Refused"));
     }
 
@@ -636,7 +636,7 @@ public class AdminToolsTests
             additionalTools: "FileTools,notASet");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("'notASet'"));
         Assert.That(result.ErrorData!.Message, Does.Not.Contain("'FileTools'"));
         Assert.That(result.ErrorData!.Message, Does.Contain("The server was not stopped"));
@@ -659,7 +659,7 @@ public class AdminToolsTests
                 additionalTools: "FileTools");
 
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.ConfirmationRequired));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ConfirmationRequired));
             Assert.That(File.Exists(Path.Combine(stateDir, TabToolsetStateStore.FileName)), Is.False);
         }
         finally

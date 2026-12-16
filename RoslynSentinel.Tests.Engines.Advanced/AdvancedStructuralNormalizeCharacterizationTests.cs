@@ -693,7 +693,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         SetSources(("Test.cs", "abstract class Animal { public abstract void Speak(); }"));
         // Pins the typed throw (RequireDocument), not an empty result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertAbstractClassToInterfaceAsync("nonexistent.cs", "Animal"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -702,7 +702,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         SetSources(("Service.cs", "class Service { private int _config = 1; }"));
         // Pins the typed throw (RequireDocument), not an empty result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.InlineFieldAsync("nonexistent.cs", "_config"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -711,7 +711,7 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         SetSources(("C.cs", "class C { int M() => 6 * 7; }"));
         // Pins the typed throw (RequireDocument), not an empty result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.IntroduceVariableAsync("nonexistent.cs", "6 * 7", "product"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -720,6 +720,6 @@ public class AdvancedStructuralNormalizeCharacterizationTests
         SetSources(("C.cs", "class C { int GetX() => 1; }"));
         // Pins the typed throw (RequireDocument), not an empty result.
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertMethodToIndexerAsync("nonexistent.cs", "GetX"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

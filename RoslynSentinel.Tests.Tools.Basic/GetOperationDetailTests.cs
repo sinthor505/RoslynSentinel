@@ -71,7 +71,7 @@ public class GetOperationDetailTests
         var result = await _tools.GetOperationDetailTool(reason: "test message", changeId: "nonexistent-change-id");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -184,6 +184,6 @@ public class GetOperationDetailTests
         var result = await _tools.GetOperationDetailTool(reason: "test message", changeId, filter: "bogus");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

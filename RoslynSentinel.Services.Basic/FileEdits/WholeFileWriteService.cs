@@ -63,7 +63,7 @@ public class WholeFileWriteService
             bool exists = File.Exists(filePathResolved);
             if (operation is WriteFileOperation.CreateFile or WriteFileOperation.Create && exists)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"WriteFile: '{filePathResolved}' already exists. Use operation=ReplaceFile to overwrite an existing file."));
             }
 
             var directory = Path.GetDirectoryName((string)filePathResolved);
@@ -145,13 +145,13 @@ public class WholeFileWriteService
             if (status == NonProjectFileStatus.Missing)
             {
                 // Without a solution the wire path is never resolved, so the cause is the missing solution, not a missing file.
-                throw new ResultErrorException(new ResultError(solution is null ? ToolErrorCode.SolutionNotLoaded : ToolErrorCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken)));
+                throw new ResultErrorException(new ResultError(solution is null ? FailureCode.SolutionNotLoaded : FailureCode.NotFound, await DeleteFileMissTextAsync(filePathResolved, filePath, cancellationToken)));
             }
 
             if (status == NonProjectFileStatus.OutsideSolutionRoot)
             {
                 var notFound = FileNotFoundMessage.Compose((string)filePathResolved, Array.Empty<FileCandidate>(), solution?.Projects.Count() ?? 0);
-                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, notFound.Message) { Facts = notFound.Facts });
+                throw new ResultErrorException(new ResultError(FailureCode.NotFound, notFound.Message) { Facts = notFound.Facts });
             }
 
             await RecordDeleteEffectsAsync(filePath, filePathResolved, cancellationToken);
@@ -272,7 +272,7 @@ public class WholeFileWriteService
         {
             if (moves is null || moves.Count == 0)
             {
-                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)} is empty. Options: pass one pair of {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath} per file or folder to move. Nothing was moved.");
+                throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: {nameof(moves)} is empty. Options: pass one pair of {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath} per file or folder to move. Nothing was moved.");
             }
 
             Solution solution;
@@ -282,7 +282,7 @@ public class WholeFileWriteService
             }
             catch (SolutionNotLoadedException)
             {
-                throw MoveFileError(ToolErrorCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.");
+                throw MoveFileError(FailureCode.SolutionNotLoaded, $"MoveFile: no solution is loaded, so the {moves.Count} move pair(s) were not resolved to paths and nothing was moved.");
             }
 
             var resolved = new List<FileMovePair>(moves.Count);
@@ -291,7 +291,7 @@ public class WholeFileWriteService
                 var pair = moves[i];
                 if (pair is null || string.IsNullOrWhiteSpace(pair.SourcePath) || string.IsNullOrWhiteSpace(pair.DestinationPath))
                 {
-                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: {nameof(moves)}[{i}] needs both {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath}. Nothing was moved.");
+                    throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: {nameof(moves)}[{i}] needs both {MoveFileParameterNames.SourcePath} and {MoveFileParameterNames.DestinationPath}. Nothing was moved.");
                 }
 
                 resolved.Add(new FileMovePair
@@ -306,33 +306,33 @@ public class WholeFileWriteService
                 // A non-.cs file (a folder pair is judged by the files it expands to, below) accepts only keep.
                 if (resolved.Select(p => p.SourcePath).FirstInOrderOrDefault(p => !Directory.Exists(p) && !IsCSharpPath(p)) is { } nonCs)
                 {
-                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
+                    throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{nonCs}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
 
                 if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete && dryRun)
                 {
                     // The copyAndObsolete engine has no dry-run mode, so a dry run would write.
-                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
+                    throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: dryRun does not apply to namespaceHandling '{namespaceHandling}', which always writes. Options: dryRun with namespaceHandling keep, or run copyAndObsolete without dryRun. Nothing was moved.");
                 }
             }
 
             var plan = await MoveSetPlanner.ExpandAndCheckAsync(new MoveSetRequest(resolved), cancellationToken);
             if (plan.Moves.Count == 0)
             {
-                throw MoveFileError(ToolErrorCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder (bin/ and obj/ are skipped), and this folder holds none. Nothing was moved.");
+                throw MoveFileError(FailureCode.InvalidArgument, "MoveFile: the move set expands to no files; a folder pair moves the files inside the folder (bin/ and obj/ are skipped), and this folder holds none. Nothing was moved.");
             }
 
             if (namespaceHandling == MoveFileNamespaceHandling.copyAndObsolete)
             {
                 if (plan.Moves.Count != 1)
                 {
-                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Options: name one .cs file, or use namespaceHandling keep. Nothing was moved.");
+                    throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' applies to a set that expands to exactly one .cs file; this set expands to {plan.Moves.Count} files. Options: name one .cs file, or use namespaceHandling keep. Nothing was moved.");
                 }
 
                 var only = plan.Moves[0];
                 if (!IsCSharpPath(only.Source.Absolute))
                 {
-                    throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{only.Source.Absolute}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
+                    throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: namespaceHandling '{namespaceHandling}' does not apply to '{only.Source.Absolute}', which is not a .cs file; non-.cs files accept only 'keep'. Nothing was moved.");
                 }
 
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
@@ -349,13 +349,13 @@ public class WholeFileWriteService
             var edges = await AnalyzeEdgesAsync(plan, solution, addProjectReferences, addInternalsVisibleTo, gateFacts, cancellationToken);
             if (addProjectReferences && gateFacts.Where(f => f.Kind == MoveFactKind.EdgeWouldCloseCycle).Select(f => f.Detail).ToList() is { Count: > 0 } cycles)
             {
-                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: moving {movesText} cannot get the references it needs: {string.Join(" ", cycles)} Nothing was moved. Options: move the files that use each other into one project, or move a different set.");
+                throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: moving {movesText} cannot get the references it needs: {string.Join(" ", cycles)} Nothing was moved. Options: move the files that use each other into one project, or move a different set.");
             }
 
             var gateEdges = edges.Where(e => e.Kind == ProjectEdgeKind.ProjectReference ? addProjectReferences : addInternalsVisibleTo).ToList();
             if (FindProjectWithoutFile(solution, gateEdges) is { } fileless)
             {
-                throw MoveFileError(ToolErrorCode.InvalidArgument, $"MoveFile: project '{fileless}' has no project file on disk, so the needed edge cannot be added to it. Nothing was moved. Options: leave {MoveFileParameterNames.AddProjectReferences} and {MoveFileParameterNames.AddInternalsVisibleTo} false and add the edge by hand.");
+                throw MoveFileError(FailureCode.InvalidArgument, $"MoveFile: project '{fileless}' has no project file on disk, so the needed edge cannot be added to it. Nothing was moved. Options: leave {MoveFileParameterNames.AddProjectReferences} and {MoveFileParameterNames.AddInternalsVisibleTo} false and add the edge by hand.");
             }
 
             // update: the namespace change is planned on the post-move candidate and merged into the plan, so everything below applies it as part of the one move change set.
@@ -383,7 +383,7 @@ public class WholeFileWriteService
             if (apply.Error is { } error)
             {
                 // The compile gate's own text says what broke; the projects are added so a cross-project move names both ends.
-                var refusal = error.ErrorCode == ToolErrorCode.ValidationFailed
+                var refusal = error.ErrorCode == FailureCode.ValidationFailed
                     ? error with
                     {
                         Message = $"MoveFile: moving {movesText} would break the build; nothing was moved. {error.Message}"
@@ -626,7 +626,7 @@ public class WholeFileWriteService
     {
         var outsideFiles = new List<FilePathWrapper>();
         var findings = new List<OtherDataItem>();
-        static ResultError Refused(string message) => new(ToolErrorCode.InvalidArgument, message);
+        static ResultError Refused(string message) => new(FailureCode.InvalidArgument, message);
 
         // The planner's kept-namespace facts say the opposite of what this mode does.
         var factsWithoutKept = plan.Facts.Where(f => f.Kind != MoveFactKind.KeptNamespace).ToList();
@@ -651,7 +651,7 @@ public class WholeFileWriteService
 
             if (FolderNamespace.Expected(document.Project, move.Destination) is not { } target)
             {
-                return (null, outsideFiles, findings, null, new ResultError(ToolErrorCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then {ToolCallHint.Call("ChangeNamespace")}. Nothing was moved."));
+                return (null, outsideFiles, findings, null, new ResultError(FailureCode.PreconditionNotMet, $"MoveFile: project '{document.Project.Name}' has no project file path, so the namespace its folders give '{move.Destination.Absolute}' cannot be derived. Options: use namespaceHandling keep, then {ToolCallHint.Call("ChangeNamespace")}. Nothing was moved."));
             }
 
             // A file whose types sit in several namespaces is passed with one that differs from the target, so the planner's own refusal for it fires.
@@ -892,7 +892,7 @@ public class WholeFileWriteService
                 }
                 catch (TimeoutException ex)
                 {
-                    return new ApplyOutcome(null, new ResultError(ToolErrorCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment."), dryRun);
+                    return new ApplyOutcome(null, new ResultError(FailureCode.WriteLockBusy, $"MoveFile: {ex.Message} Nothing was moved. Option: retry in a moment."), dryRun);
                 }
             }
 
@@ -939,7 +939,7 @@ public class WholeFileWriteService
                 }
 
                 // A refusal because the workspace moved (the helper recompiled without the edges, or the chokepoint's foreign-write re-validation fired) is a window miss; anything else stands.
-                if (last.Error.ErrorCode != ToolErrorCode.ConcurrentEditRefused && await CommittedIsAsync(committed, cancellationToken))
+                if (last.Error.ErrorCode != FailureCode.ConcurrentEditRefused && await CommittedIsAsync(committed, cancellationToken))
                 {
                     return last;
                 }
@@ -1125,7 +1125,7 @@ public class WholeFileWriteService
     /// A files-format apply where any file would lose more than this fraction of its line count
     /// (see <see cref="PercentLinesRemoved"/>), or of its active C# code lines (see
     /// <see cref="PercentActiveCodeLinesRemoved"/>), is rejected (see
-    /// <see cref="ToolErrorCode.ConfirmationRequired"/>) rather than applied -> the first check
+    /// <see cref="FailureCode.ConfirmationRequired"/>) rather than applied -> the first check
     /// catches a caller submitting only a changed fragment as if it were the entire file; the
     /// second catches the same intent expressed by commenting out the whole file instead of
     /// shortening it, which leaves the raw line count unchanged. A large increase in either
@@ -1157,7 +1157,7 @@ public class WholeFileWriteService
         {
             if (changes == null)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "changes is required when changesetFormat=files."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "changes is required when changesetFormat=files."));
             }
 
             // MCP wire type is Dictionary<string,string>: a Dictionary<FilePathWrapper,...> tool
@@ -1190,7 +1190,7 @@ public class WholeFileWriteService
 
                 if (oversizedFile != null)
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.ConfirmationRequired,
+                    throw new ResultErrorException(new ResultError(FailureCode.ConfirmationRequired,
                         oversizedIsCommentCollapse
                             ? $"File '{oversizedFile}' would have {oversizedPercent:P0} of its active code lines turned into comments, exceeding the {LargeShrinkRejectionThreshold:P0} threshold for a files-format apply. " +
                               "This usually means the intended change (or a partial rewrite) was commented out instead of actually being edited or removed, rather than a genuine intentional deletion. If this is a genuine intentional removal of this code, re-submit ApplyDiff with the complete file content included in 'changes'. For a partial edit, use changesetFormat=diff instead."
@@ -1268,7 +1268,7 @@ public class WholeFileWriteService
                     var uncheckedFindings = ValidationEngine.BuildUncheckedFindings(committed, normalizedValidateChanges.Keys).ToList();
                     if (validationResult.IsError)
                     {
-                        throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
+                        throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyDiff validate failed: {validationResult.Diagnostics}")
                         {
                             OtherData = uncheckedFindings.Count > 0 ? uncheckedFindings : null
                         });
@@ -1291,22 +1291,22 @@ public class WholeFileWriteService
         {
             if (filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState)));
+                throw new ResultErrorException(new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyDiff", _workspaceManager.LoadState)));
             }
 
             if (!filePathResolved.Validated && string.IsNullOrWhiteSpace(filePath) && string.IsNullOrEmpty(unifiedDiff))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyDiff: both 'filePath' and 'unifiedDiff' are required when changesetFormat=diff."));
             }
 
             if (!filePathResolved.Validated)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyDiff: 'filePath' is required when changesetFormat=diff (it names the single file the unifiedDiff applies to). Only changesetFormat=files takes multiple files via 'changes'." : $"ApplyDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
             }
 
             if (string.IsNullOrEmpty(unifiedDiff))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyDiff: 'unifiedDiff' is required when changesetFormat=diff."));
             }
 
             if (action == ProposedChangeAction.apply)
@@ -1373,14 +1373,14 @@ public class WholeFileWriteService
                 var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
                 if (validationResult.IsError)
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}"));
+                    throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyDiff diff validate failed: {validationResult.Diagnostics.ToInfo()}"));
                 }
 
                 return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
             }
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled changesetFormat '{changesetFormat}' / action '{action}'."));
+        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled changesetFormat '{changesetFormat}' / action '{action}'."));
     }
     // Simplified, diff-only sibling of ApplyDiffTool -> collapses ApplyDiffTool's two required-param-sets
     // (files: 'changes' dict / diff: 'filePath'+'unifiedDiff', with 'filePath' silently ignored in
@@ -1406,13 +1406,13 @@ public class WholeFileWriteService
         if (!filePathResolved.Validated)
         {
             throw new ResultErrorException(filePathResolved.FailureReason == FilePathFailureReason.NoSolutionLoaded
-                ? new ResultError(ToolErrorCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState))
-                : new ResultError(ToolErrorCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)." : $"ApplyUnifiedDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
+                ? new ResultError(FailureCode.SolutionNotLoaded, SolutionNotLoadedMessage.ForFilePath("ApplyUnifiedDiff", _workspaceManager.LoadState))
+                : new ResultError(FailureCode.InvalidArgument, string.IsNullOrWhiteSpace(filePath) ? "ApplyUnifiedDiff: 'filePath' is required (it names the single file the unifiedDiff applies to)." : $"ApplyUnifiedDiff: 'filePath' ('{filePath}') could not be resolved: the loaded solution has no root directory to resolve a relative path against. Pass an absolute path."));
         }
 
         if (string.IsNullOrEmpty(unifiedDiff))
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "ApplyUnifiedDiff: 'unifiedDiff' is required."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "ApplyUnifiedDiff: 'unifiedDiff' is required."));
         }
 
         if (action == ProposedChangeAction.apply)
@@ -1479,12 +1479,12 @@ public class WholeFileWriteService
             var validationResult = await _validationEngine.ValidateDiffAsync(filePathResolved.Absolute, unifiedDiff, cancellationToken: cancellationToken);
             if (validationResult.IsError)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.", StructuredDetail: validationResult.Diagnostics));
+                throw new ResultErrorException(new ResultError(FailureCode.ValidationFailed, $"ApplyUnifiedDiff validate failed.", StructuredDetail: validationResult.Diagnostics));
             }
 
             return validationResult with { OtherData = OtherDataItem.Merge(validationResult.OtherData, namespaceFindings) };
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.Exception, $"Unhandled action '{action}'."));
+        throw new ResultErrorException(new ResultError(FailureCode.Exception, $"Unhandled action '{action}'."));
     }
 }

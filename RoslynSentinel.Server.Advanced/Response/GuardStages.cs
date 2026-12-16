@@ -101,7 +101,7 @@ public static class GuardStages
                         // no surface registered = every tool is callable.
                         var surface = context.Server.Services?.GetService<ActiveToolSurface>();
                         Func<string, bool>? isCallable = surface is null ? null : surface.IsCallable;
-                        return BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.OrientationRequired, automaticBreaker.StateMessage(isCallable) ?? OrientationBreakerFallbackText(isCallable)));
+                        return BreakerFilters.BuildErrorResult(new ResultError(FailureCode.OrientationRequired, automaticBreaker.StateMessage(isCallable) ?? OrientationBreakerFallbackText(isCallable)));
                     }
                 }
                 catch (Exception ex)
@@ -275,7 +275,7 @@ public static class GuardStages
 
                     if (validationError is not null)
                     {
-                        var rejection = BreakerFilters.BuildErrorResult(new ResultError(ToolErrorCode.InvalidArgument, validationError));
+                        var rejection = BreakerFilters.BuildErrorResult(new ResultError(FailureCode.InvalidArgument, validationError));
                         // The notes describe corrections made to the arguments, but nothing ran: say so before them.
                         AppendAliasNotes(rejection, aliasNotes is { Count: > 0 }
                             ? ["The notes below describe corrections already made to your call. The call did not run because of the unknown parameter(s) above; resend it with the corrected names.", .. aliasNotes]

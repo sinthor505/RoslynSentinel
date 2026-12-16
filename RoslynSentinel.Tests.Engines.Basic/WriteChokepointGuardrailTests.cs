@@ -233,7 +233,7 @@ public class WriteChokepointGuardrailTests
             workspace, new() { [path] = proposed }, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource)));
 
         Assert.That(outcome.Error, Is.Not.Null);
-        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused));
+        Assert.That(outcome.Error!.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
         Assert.That(outcome.Error.Message, Does.Contain(path));
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(TripwireSource), "a refused change must not be written");
     }
@@ -262,7 +262,7 @@ public class WriteChokepointGuardrailTests
         var outcome = await ApplyAsync(
             workspace, new() { [path] = proposed }, dryRun: true, expectedEdits: ExpectedFor(path, OneToTwoEdit(TripwireSource)));
 
-        Assert.That(outcome.Error?.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused));
+        Assert.That(outcome.Error?.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
         Assert.That(workspace.ReadText("A.cs"), Is.EqualTo(TripwireSource), "a dry run must not write");
     }
 

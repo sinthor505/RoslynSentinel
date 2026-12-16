@@ -361,6 +361,6 @@ public class FirstService
     {
         SetSource("public class C { }", "C.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.OptimizeIndependentAwaitsAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

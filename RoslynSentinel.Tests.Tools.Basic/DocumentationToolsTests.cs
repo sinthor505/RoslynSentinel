@@ -121,7 +121,7 @@ public class DocumentationToolsTests
             name: "01-baseline");
 
         Assert.That(result.Found, Is.False);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(result.Error, Does.Contain("ambiguous"));
         Assert.That(result.Error, Does.Contain("a/01-baseline.md"));
         Assert.That(result.Error, Does.Contain("b/01-baseline.md"));
@@ -136,7 +136,7 @@ public class DocumentationToolsTests
             name: "does-not-exist.md");
 
         Assert.That(result.Found, Is.False);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.Error, Does.Contain("docType='plan'"));
         Assert.That(result.Error, Does.Contain("docs/"));
     }
@@ -332,7 +332,7 @@ public class DocumentationToolsTests
         Assert.That(result.SuccessData, Is.Null);
         Assert.That(result.ErrorData, Is.Not.Null);
         // DocReadResult.Code carries the NotFound code that ReadFile sets when the file is missing.
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData.Message, Does.Contain("docType='plan'"));
     }
 
@@ -344,7 +344,7 @@ public class DocumentationToolsTests
         var result = _tools.ProjectDocTool("test", DocAction.read, DocType.state);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         // The old "Document not found" prefix is now the fact that the fixed state path does not exist.
         Assert.That(result.ErrorData.Message, Does.Contain("'migration-state.yaml' (docType state) does not exist at docs/migration-state.yaml"));
         Assert.That(result.ErrorData.Message, Does.Contain("action: list"));
@@ -382,7 +382,7 @@ public class DocumentationToolsTests
 
         Assert.That(result, Is.InstanceOf<DocWriteResult>());
         Assert.That(((DocWriteResult)result).IsError, Is.True);
-        Assert.That(((DocWriteResult)result).Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(((DocWriteResult)result).Code, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -391,7 +391,7 @@ public class DocumentationToolsTests
         var result = (DocReadResult)_tools.ProjectDocCore("test", DocAction.read, DocType.plan);
 
         Assert.That(result.Found, Is.False);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -400,7 +400,7 @@ public class DocumentationToolsTests
         var result = (DocWriteResult)_tools.ProjectDocCore("test", DocAction.write, DocType.documentation, name: "no-content.md");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.Code, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.Code, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -450,7 +450,7 @@ public class DocumentationToolsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.SolutionNotLoaded));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.SolutionNotLoaded));
         Assert.That(result.ErrorData.Message, Does.Contain("relative to the loaded solution"));
         Assert.That(result.ErrorData.Message, Does.Contain("LoadSolution"));
     }
@@ -478,7 +478,7 @@ public class DocumentationToolsTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.RateLimited));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.RateLimited));
     }
 
     [Test]
@@ -489,6 +489,6 @@ public class DocumentationToolsTests
         var result = _tools.ProjectDocTool(reason: "test message", DocAction.write, DocType.plan, name: "blocked.md", content: "x");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
     }
 }

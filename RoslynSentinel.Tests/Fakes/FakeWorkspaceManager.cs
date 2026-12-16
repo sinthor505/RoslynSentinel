@@ -270,7 +270,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
                     SucceededFiles: [],
                     FailedFiles: new Dictionary<FilePathWrapper, string> { [target] = ledgerBlockReason ?? "Blocked by an open scoped operation ledger entry." },
                     Summary: $"Refused - '{Path.GetFileName(target)}' has an open scoped operation ledger entry: {ledgerBlockReason}",
-                    RefusalCode: ToolErrorCode.ScopedLedgerBlocked);
+                    RefusalCode: FailureCode.ScopedLedgerBlocked);
             }
         }
 
@@ -324,7 +324,7 @@ public sealed class FakeWorkspaceManager : IDisposable, IWorkspaceManager, ISolu
                     FailedFiles: staleFiles,
                     Summary: $"StaleRead: {staleFiles.Count} target file(s) changed after you last read them; nothing was written. Next: re-read them with ReadFile, then repeat the edit against the fresh content.",
                     WorkspaceInSync: true,
-                    RefusalCode: ToolErrorCode.StaleRead);
+                    RefusalCode: FailureCode.StaleRead);
             }
         }
 

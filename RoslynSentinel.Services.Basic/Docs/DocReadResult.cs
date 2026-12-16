@@ -9,7 +9,7 @@ public class DocReadResult : IOperationResult
     public ResultStatus Status => !Found && Error is null ? ResultStatus.NotFound : ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => !IsError ? null : (ErrorCode ?? (!Found && Error is null ? ToolErrorCode.NotFound : ToolErrorCode.Exception));
+    public string? Code => !IsError ? null : (ErrorCode ?? (!Found && Error is null ? FailureCode.NotFound : FailureCode.Exception));
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? ErrorCode

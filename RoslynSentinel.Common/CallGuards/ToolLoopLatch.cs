@@ -145,11 +145,11 @@ public sealed class ToolLoopLatch
 
     /// <summary>
     /// The first diagnostic id (such as CS0103) in <paramref name="text"/>, only for a compile-gate rejection
-    /// (<see cref="ToolErrorCode.ValidationFailed"/>); null for any other code or when the text has none.
+    /// (<see cref="FailureCode.ValidationFailed"/>); null for any other code or when the text has none.
     /// </summary>
     public static string? FirstDiagnosticId(string? errorCode, string? text)
     {
-        if (errorCode != ToolErrorCode.ValidationFailed || string.IsNullOrEmpty(text))
+        if (errorCode != FailureCode.ValidationFailed || string.IsNullOrEmpty(text))
         {
             return null;
         }
@@ -189,7 +189,7 @@ public sealed class ToolLoopLatch
 
     /// <summary>
     /// The refusal message when <paramref name="resultJson"/> is this latch's refusal of <paramref name="toolName"/>: a failure
-    /// body whose <c>errorData.errorCode</c> is <see cref="ToolErrorCode.TargetIneligible"/> and whose message starts with
+    /// body whose <c>errorData.errorCode</c> is <see cref="FailureCode.TargetIneligible"/> and whose message starts with
     /// "{toolName}" + <see cref="RefusalMarker"/>. Null for anything else, including text that is not JSON. Used by the harness.
     /// </summary>
     public static string? RefusalMessage(string toolName, string resultJson)
@@ -207,7 +207,7 @@ public sealed class ToolLoopLatch
                 && errorData.ValueKind == JsonValueKind.Object
                 && errorData.TryGetProperty(WireKeys.ErrorCode, out var code)
                 && code.ValueKind == JsonValueKind.String
-                && code.GetString() == ToolErrorCode.TargetIneligible
+                && code.GetString() == FailureCode.TargetIneligible
                 && errorData.TryGetProperty("message", out var message)
                 && message.ValueKind == JsonValueKind.String
                 && (message.GetString() ?? "").StartsWith(toolName + RefusalMarker, StringComparison.Ordinal))

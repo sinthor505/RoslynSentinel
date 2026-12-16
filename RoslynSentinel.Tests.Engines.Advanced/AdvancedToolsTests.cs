@@ -130,7 +130,7 @@ public class MyService {
     public void Do() { _repo.Save(); }
 }", "MyService.cs");
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () => await _syntaxUpgradeEngine.UpgradeToPrimaryConstructorAsync("MyService.cs", "MyService"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]

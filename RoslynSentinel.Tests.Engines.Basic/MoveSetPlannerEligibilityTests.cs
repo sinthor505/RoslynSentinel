@@ -106,7 +106,7 @@ public sealed class MoveSetPlannerEligibilityTests
         Assert.That(
             ex.Offenders.Select(offender => offender.Reason),
             Is.EquivalentTo(new[] { MoveOffenderReason.Binary, MoveOffenderReason.NotUtf8, MoveOffenderReason.DestinationExists }));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         AssertSameBytes(before, MoveSetFixture.Snapshot(_root));
     }
 

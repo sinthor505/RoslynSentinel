@@ -67,7 +67,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "two anchors must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("cannot both be set"));
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected add must not write");
@@ -94,7 +94,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an insert anchor on a non-addMember operation must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain($"'{operation}'"), "the message must name the operation");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected call must not write");
@@ -117,7 +117,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an anchor on addTopLevelType must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
             Assert.That(result.ErrorData?.Message, Does.Contain("'addTopLevelType'"), "the message must name the operation");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a rejected call must not write");
@@ -141,7 +141,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an anchor that does not exist must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("'Missing'"), "the message must name the anchor");
             Assert.That(result.ErrorData?.Message, Does.Contain("'AnchorTarget'"), "the message must name the container");
             Assert.That(result.ErrorData?.Message, Does.Contain("cannot be an anchor"), "operators, indexers, events and delegates are named as non-anchors");
@@ -168,7 +168,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a typo anchor must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("'Existng'"), "the message must name the anchor");
             Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'Existing'"), "the similar member must be suggested");
             Assert.That(result.ErrorData?.Message, Does.Contain("insertAfterMemberName"), "the suggestion must name the parameter to retry with");
@@ -194,7 +194,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an anchor with no similar member must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("has a similar name to 'Archive'"), "the message must say no similar member exists");
             Assert.That(result.ErrorData?.Message, Does.Not.Contain("Did you mean"), "no suggestion when nothing is similar");
             Assert.That(result.ErrorData?.Message, Does.Contain("'Archive' is not among those members, so it does not exist in 'AnchorTarget'."), "the message must state the anchor does not exist in the container");
@@ -222,7 +222,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a typo container must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'AnchorTarget'"), "the similar type must be suggested");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found container must not write");
@@ -245,7 +245,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an unknown container must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("No type declared in this file has a similar name"), "the message must say no similar type exists");
             Assert.That(result.ErrorData?.Message, Does.Contain("GetFileOutline"), "the message must give the listing call");
             Assert.That(result.ErrorData?.Message, Does.Contain("A type named 'ShippingLabelPrinter' that no file declares does not exist."), "the message must state the type does not exist");
@@ -272,7 +272,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "a prefixed value is a literal name and must not resolve to Existing");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("'after:Existing'"), "the message must quote the value as the literal name");
         }
         Assert.That(workspace.ReadText(FixtureRelativePath), Is.EqualTo(before), "a not-found anchor must not write");
@@ -296,7 +296,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an overloaded anchor must be an error");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
             Assert.That(result.ErrorData?.Message, Does.Contain("matches 2 members"));
             Assert.That(result.ErrorData?.Message, Does.Contain("Save(int value)"), "the first overload must be listed");
             Assert.That(result.ErrorData?.Message, Does.Contain("Save(string value)"), "the second overload must be listed");
@@ -322,7 +322,7 @@ public class MemberInsertAnchorTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.True, "an unknown enum anchor must be an error, not an append");
-            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+            Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
             Assert.That(result.ErrorData?.Message, Does.Contain("not found in enum"));
             Assert.That(result.ErrorData?.Message, Does.Contain("'OrderState'"));
         }

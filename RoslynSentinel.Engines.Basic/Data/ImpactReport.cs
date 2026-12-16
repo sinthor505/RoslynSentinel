@@ -25,7 +25,7 @@ public record ImpactReport(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => ErrorCode ?? (IsError ? ToolErrorCode.Exception : null);
+    public string? Code => ErrorCode ?? (IsError ? FailureCode.Exception : null);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;

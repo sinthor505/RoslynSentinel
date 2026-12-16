@@ -43,7 +43,7 @@ public static class CopyAndObsoleteCallerRewrite
 
         if (check.OldNamespace is null || check.NewNamespace is null)
         {
-            return Task.FromResult(CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+            return Task.FromResult(CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                 $"copyAndObsolete: the check of '{source.Absolute}' returned no namespaces, so the callers' new namespace is unknown. Options: run the check again, or use namespaceHandling keep to move the file as it is."));
         }
 
@@ -71,7 +71,7 @@ public static class CopyAndObsoleteCallerRewrite
     {
         if (newNamespace.Length == 0)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
+            return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
                 $"copyAndObsolete: the destination gives the global namespace, so callers of '{source.Absolute}' have no namespace to switch to. Options: pass a {MoveFileParameterNames.DestinationPath} in a folder that gives a named namespace, or use namespaceHandling keep to move the file as it is.");
         }
 
@@ -85,7 +85,7 @@ public static class CopyAndObsoleteCallerRewrite
         var symbols = await FindMovedTypesAsync(sourceDocument, typeNames, facts, cancellationToken);
         if (symbols.Count == 0)
         {
-            return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+            return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                 $"copyAndObsolete: '{source.Absolute}' declares none of the top-level types {string.Join(", ", typeNames.Select(name => $"'{name}'"))}, so no callers could be found. Options: run the check again on the current file, or use namespaceHandling keep to move the file as it is.");
         }
 
@@ -145,7 +145,7 @@ public static class CopyAndObsoleteCallerRewrite
         {
             if (move.NewNamespace.Length == 0)
             {
-                return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
+                return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
                     $"The new namespace of '{move.FilePath.Absolute}' is the global namespace, so its callers have no namespace to switch to. Options: name a namespace, or leave the file out of the namespace change.");
             }
 
@@ -157,7 +157,7 @@ public static class CopyAndObsoleteCallerRewrite
 
             if (!members.TryAdd(move.FilePath, move))
             {
-                return CallerRewriteResult.Refused(ToolErrorCode.InvalidArgument,
+                return CallerRewriteResult.Refused(FailureCode.InvalidArgument,
                     $"'{move.FilePath.Absolute}' is listed in more than one namespace move. Options: list each file once.");
             }
         }
@@ -184,7 +184,7 @@ public static class CopyAndObsoleteCallerRewrite
             if (symbols.Count == 0)
             {
                 var described = memberMove.OldNamespace.Length == 0 ? "the global namespace" : $"'{memberMove.OldNamespace}'";
-                return CallerRewriteResult.Refused(ToolErrorCode.PreconditionNotMet,
+                return CallerRewriteResult.Refused(FailureCode.PreconditionNotMet,
                     $"'{memberPath.Absolute}' declares no top-level type in {described}, so there is nothing to move and no callers could be found. Options: run the change again on the current file, or leave the file out of the namespace change.");
             }
 

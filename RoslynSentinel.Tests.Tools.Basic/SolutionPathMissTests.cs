@@ -22,7 +22,7 @@ public class SolutionPathMissTests
         var result = await workspaceTools.LoadSolutionTool(reason: "relative path miss", "NoSuchFolder/Missing.sln");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Could not resolve relative solution path 'NoSuchFolder/Missing.sln'."));
         Assert.That(message, Does.Contain("Tried: ").And.Contain("Missing.sln"));

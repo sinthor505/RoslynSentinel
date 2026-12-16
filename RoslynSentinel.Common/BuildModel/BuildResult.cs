@@ -46,7 +46,7 @@ public record BuildResult(
 
     /// <summary>BuildFailed when the build failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => Outcome == BuildOutcome.Failed ? ToolErrorCode.BuildFailed : null;
+    public string? Code => Outcome == BuildOutcome.Failed ? FailureCode.BuildFailed : null;
 
     /// <summary>The failure detail when the build failed; null otherwise.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -64,7 +64,7 @@ public sealed class MemberRefactoringMissMoveTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderFailure", ["Total"], "Exception");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("Base class 'Exception' is declared in an external assembly"));
         Assert.That(message, Does.Contain("GetFileOutline"));
@@ -81,7 +81,7 @@ public sealed class MemberRefactoringMissMoveTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Dup", ["Total"], "Target");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData?.Message ?? string.Empty;
         Assert.That(message, Does.Contain("'Dup' is declared in"));
         Assert.That(message, Does.Contain("as a struct and an interface, not as a class."));

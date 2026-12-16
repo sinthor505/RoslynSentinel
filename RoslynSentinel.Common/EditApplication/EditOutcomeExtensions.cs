@@ -16,16 +16,16 @@ public static class EditOutcomeExtensions
     };
 
     /// <summary>
-    /// The <see cref="ToolErrorCode"/> an outcome reports on the wire; null for the non-error statuses
+    /// The <see cref="FailureCode"/> an outcome reports on the wire; null for the non-error statuses
     /// (<see cref="ResultStatus.Success"/>, <see cref="ResultStatus.AlreadyInState"/>).
     /// </summary>
     public static string? ToErrorCode(this EditOutcome outcome) => outcome.ToResultStatus() switch
     {
         ResultStatus.Success or ResultStatus.AlreadyInState => null,
-        ResultStatus.NotFound => ToolErrorCode.NotFound,
-        ResultStatus.InvalidInput => ToolErrorCode.InvalidArgument,
-        ResultStatus.NotApplicable => ToolErrorCode.TargetIneligible,
-        ResultStatus.Failed or ResultStatus.PartialSuccess => ToolErrorCode.Exception,
-        _ => ToolErrorCode.Exception
+        ResultStatus.NotFound => FailureCode.NotFound,
+        ResultStatus.InvalidInput => FailureCode.InvalidArgument,
+        ResultStatus.NotApplicable => FailureCode.TargetIneligible,
+        ResultStatus.Failed or ResultStatus.PartialSuccess => FailureCode.Exception,
+        _ => FailureCode.Exception
     };
 }

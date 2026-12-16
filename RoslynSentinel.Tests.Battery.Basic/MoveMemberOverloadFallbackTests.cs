@@ -251,7 +251,7 @@ public class MoveMemberOverloadFallbackTests
 
         var refusal = await Assert.ThrowsAsync<ToolInvalidArgumentException>(() => MoveAsync(workspace, engine, ["Save(int)"]));
 
-        ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, "Example.Source.Save(long)");
+        ErrorAssert.Is(refusal, FailureCode.InvalidArgument, "Example.Source.Save(long)");
         AssertNothingWritten(workspace, callerText);
     }
 
@@ -445,7 +445,7 @@ public class MoveMemberOverloadFallbackTests
 
         using (Assert.EnterMultipleScope())
         {
-            ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
+            ErrorAssert.Is(refusal, FailureCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"));
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(TargetText()), "A refused move must not write.");
@@ -508,7 +508,7 @@ public class MoveMemberOverloadFallbackTests
 
         using (Assert.EnterMultipleScope())
         {
-            ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
+            ErrorAssert.Is(refusal, FailureCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(object)"), "Names the method the call would silently bind to.");
             Assert.That(refusal.Message, Does.Contain("every same-named overload"), "Names the next step.");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
@@ -526,7 +526,7 @@ public class MoveMemberOverloadFallbackTests
 
         using (Assert.EnterMultipleScope())
         {
-            ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
+            ErrorAssert.Is(refusal, FailureCode.InvalidArgument, $"Source.cs:{LineOf(sourceText, "Save(1)")}");
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
         }
     }
@@ -671,7 +671,7 @@ public class MoveMemberOverloadFallbackTests
 
         using (Assert.EnterMultipleScope())
         {
-            ErrorAssert.Is(refusal, ToolErrorCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
+            ErrorAssert.Is(refusal, FailureCode.InvalidArgument, $"Caller.cs:{LineOf(callerText, "a.Save(1)")}");
             Assert.That(refusal.Message, Does.Contain("Example.Source.Save(long)"));
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceText), "A refused move must not write.");
             Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerText), "A refused move must not write.");

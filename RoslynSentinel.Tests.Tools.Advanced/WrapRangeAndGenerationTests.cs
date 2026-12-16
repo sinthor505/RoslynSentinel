@@ -120,7 +120,7 @@ public class Writer
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Order.cs"), 11, 12, WrapRangeWrapper.@using, "resource");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
         Assert.That(workspace.ReadText("Order.cs"), Is.EqualTo(CrlfSimpleSource));
     }
@@ -147,7 +147,7 @@ public class Writer
         var tools = BatteryToolFactory.CreateAdvancedRefactoringTools(workspace.Manager);
         var result = await tools.WrapRangeTool(reason: "test message", workspace.PathOf("Writer.cs"), 16, 17, WrapRangeWrapper.@using, "n");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(result.ErrorData!.Message, Does.Contain("IDisposable"));
         Assert.That(result.ErrorData!.Message, Does.Contain("'n'"));
     }
@@ -192,7 +192,7 @@ public class Writer
         var tools = BatteryToolFactory.CreateGenerationTools(workspace.Manager);
         var result = await tools.GenerateMapping(workspace.PathOf("Order.cs"), "Order", "OrderDto");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Does.Contain("already exists"));
         Assert.That(workspace.ReadText("OrderToOrderDtoMapper.cs"), Is.EqualTo(existingMapper));
     }

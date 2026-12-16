@@ -6,11 +6,11 @@ namespace RoslynSentinel.Common.Snippets;
 /// A unified diff's hunk could not be applied -> its declared position and content didn't match
 /// the file even after <see cref="DiffEngine"/>'s re-anchoring search. The remediation (regenerate
 /// the diff against current content) is specific enough to warrant its own code rather than
-/// folding into <see cref="ToolErrorCode.NotFound"/>. Maps to <see cref="ToolErrorCode.DiffApplyFailed"/>.
+/// folding into <see cref="FailureCode.NotFound"/>. Maps to <see cref="FailureCode.DiffApplyFailed"/>.
 /// </summary>
 public sealed class DiffApplyException : ToolException
 {
-    public override string ErrorCode => ToolErrorCode.DiffApplyFailed;
+    public override string ErrorCode => FailureCode.DiffApplyFailed;
 
     public DiffApplyException(string message, IReadOnlyList<DiffHunkFailure>? failedHunks = null) : base(message)
     {

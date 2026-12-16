@@ -144,7 +144,7 @@ public class NamedArgumentsToolTests
             literalArgumentsOnly: false, SemanticReplaceMode.preview);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("scopeName"));
     }
 
@@ -161,7 +161,7 @@ public class NamedArgumentsToolTests
             literalArgumentsOnly: false, SemanticReplaceMode.preview);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData?.Message, Does.Contain("scopeName is required"));
     }
 

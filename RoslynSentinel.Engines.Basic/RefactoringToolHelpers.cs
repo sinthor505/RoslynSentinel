@@ -30,7 +30,7 @@ public static class RefactoringToolHelpers
     /// <c>Member(replace)</c> path, which builds its own message, cannot drift from
     /// <see cref="CheckUpdatedText"/> on the code.
     /// </summary>
-    public static string ErrorCodeFor(EditOutcome outcome) => outcome.ToErrorCode() ?? ToolErrorCode.Exception;
+    public static string ErrorCodeFor(EditOutcome outcome) => outcome.ToErrorCode() ?? FailureCode.Exception;
 
     /// <summary>
     /// Maps a document-edit result to the error code the agent sees, derived from its Outcome.
@@ -128,7 +128,7 @@ public static class RefactoringToolHelpers
         var reason = EngineReason(result);
         var message = reason.Length > 0 ? $"{noOp.Message} {hint} Engine detail: {reason}" : $"{noOp.Message} {hint}";
         // error-policy: records no missing-target kind on purpose. Nothing-to-do / engine-failure does not say a code target is absent (one outcome also covers "not eligible"); a real miss throws ToolNotFoundException, which ToolErrorMapper.ToResultError records.
-        throw new ResultErrorException(new ResultError(result.Code ?? ToolErrorCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        throw new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, message.TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 
     private static ResultErrorException EngineFailure(DocumentEditResult result, string operationName, string subject, string hint)
@@ -137,7 +137,7 @@ public static class RefactoringToolHelpers
         var head = $"{operationName} failed for {subject} ({result.Outcome})";
         var detail = reason.Length > 0 ? $"{head}: {EndSentence(reason)}" : $"{head}.";
         // error-policy: records no missing-target kind on purpose; see CheckNothingToDo.
-        return new ResultErrorException(new ResultError(result.Code ?? ToolErrorCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
+        return new ResultErrorException(new ResultError(result.Code ?? FailureCode.Exception, $"{detail} {hint}".TrimEnd(), StructuredDetail: ToolErrorDetail.ToStructuredDetail(result.Candidates)));
     }
 
     private static string EndSentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? text : text + ".";

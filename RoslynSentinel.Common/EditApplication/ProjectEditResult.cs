@@ -33,7 +33,7 @@ public sealed record ProjectEditResult : IOperationResult
     [JsonIgnore]
     public bool IsError => Status.IsErrorStatus();
 
-    /// <summary><see cref="Code"/>: the <see cref="ToolErrorCode"/> for <see cref="Outcome"/>; null when not an error. Not serialized.</summary>
+    /// <summary><see cref="Code"/>: the <see cref="FailureCode"/> for <see cref="Outcome"/>; null when not an error. Not serialized.</summary>
     [JsonIgnore]
     public string? Code => Outcome.ToErrorCode();
 

@@ -66,7 +66,7 @@ public sealed class UnresolvedCallSitesException : ToolException
         Sites = sites;
     }
 
-    public override string ErrorCode => ToolErrorCode.UnresolvedCallSites;
+    public override string ErrorCode => FailureCode.UnresolvedCallSites;
 
     /// <summary>The unresolved call sites, in discovery order.</summary>
     public IReadOnlyList<UnresolvedConstructorCallSite> Sites { get; }

@@ -40,7 +40,7 @@ public class AdvancedStructuralTargetSelectionTests
     {
         SetSource(TwoConstructors);
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _engine.ReplaceConstructorWithFactoryAsync("C.cs", "C"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Has.Count.EqualTo(2));
     }
 
@@ -73,7 +73,7 @@ public class AdvancedStructuralTargetSelectionTests
     {
         SetSource("public class C\n{\n    public void M()\n    {\n        var a = new { Id = 1 };\n        var b = new { Name = 2 };\n    }\n}\n");
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () => await _engine.ConvertAnonymousToNamedAsync("C.cs", "Item"));
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
     }
 
     private const string Expressions = "public class C\n{\n    public int M(int a, int b)\n    {\n        return a * 2 + b;\n    }\n}\n";
@@ -86,7 +86,7 @@ public class AdvancedStructuralTargetSelectionTests
         var variable = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceVariableAsync("C.cs", snippet, "v"));
         var parameter = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceParameterAsync("C.cs", snippet, "p"));
         var field = await Assert.ThrowsAsync<ToolInvalidArgumentException>(async () => await _engine.IntroduceFieldAsync("C.cs", snippet, "_f"));
-        Assert.That(new[] { variable!.ErrorCode, parameter!.ErrorCode, field!.ErrorCode }, Is.All.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(new[] { variable!.ErrorCode, parameter!.ErrorCode, field!.ErrorCode }, Is.All.EqualTo(FailureCode.InvalidArgument));
     }
 
     [TestCase("a * 2 + b")]

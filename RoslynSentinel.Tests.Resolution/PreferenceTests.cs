@@ -66,7 +66,7 @@ public sealed class PreferenceTests
 
         var ex = Assert.Throws<ToolAmbiguousMatchException>(() => NameTargetLookup.RequireSingle(methods, "Method", "M"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates, Is.Not.Null);
         Assert.That(ex.Candidates!.Select(c => c.ContainingType), Is.EquivalentTo(new[] { "IFoo", "Foo" }));
     }
@@ -104,7 +104,7 @@ public sealed class PreferenceTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(() =>
             _engine.SafeDeleteSymbolAsync("Test.cs", "M", null, null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var solutionAfter = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, CancellationToken.None);
         var current = solutionAfter.Projects.Single().Documents.Single();
         Assert.That((await current.GetTextAsync()).ToString(), Is.EqualTo(InterfaceAndImplementation));

@@ -79,7 +79,7 @@ public sealed class MemberAddReplaceViewTests
 
         var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Totals.cs"), MemberAction.replace, memberName: "OrderTotals", newMemberSource: "public struct OrderTotals { }");
 
-        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.FailureCode.TargetIneligible);
         var message = refusal.ErrorData!.Message;
         var firstLineText = ReadCallArgument(message, "firstLineText");
         var lastLineText = ReadCallArgument(message, "lastLineText");
@@ -114,7 +114,7 @@ public sealed class MemberAddReplaceViewTests
 
         var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first");
 
-        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
 
         var message = refusal.ErrorData!.Message;
@@ -165,7 +165,7 @@ public sealed class MemberAddReplaceViewTests
 
         var refusal = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.remove, memberName: "_first");
 
-        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(refusal.ErrorData, RoslynSentinel.Common.FailureCode.TargetIneligible);
         Assert.That(refusal.ErrorData!.Message, Does.Not.Contain("ReplaceSnippet("), "a split call would drop the comment or directive");
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(source));
     }
@@ -180,7 +180,7 @@ public sealed class MemberAddReplaceViewTests
 
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Counters.cs"), MemberAction.replace, memberName: "_first", newMemberSource: newMemberSource);
 
-        RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, RoslynSentinel.Common.ToolErrorCode.TargetIneligible);
+        RoslynSentinel.Tests.Support.ErrorAssert.Is(result.ErrorData, RoslynSentinel.Common.FailureCode.TargetIneligible);
         Assert.That(workspace.ReadText("Counters.cs"), Is.EqualTo(TwoVariableFieldSource));
     }
 
@@ -279,7 +279,7 @@ public sealed class MemberAddReplaceViewTests
         var tools = Support.Basic.TestTools.RefactoringStructuralTools(workspace.Manager);
         var result = await tools.MemberTool(reason: "test message", workspace.PathOf("Order.cs"), MemberAction.view, memberName: "NoSuchMember");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

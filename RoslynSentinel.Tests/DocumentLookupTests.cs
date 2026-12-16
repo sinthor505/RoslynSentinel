@@ -89,7 +89,7 @@ public class DocumentLookupTests
         Assert.That(result.CandidatePaths, Is.EquivalentTo(new[] { PathOf("A", "Foo.cs"), PathOf("B", "Foo.cs") }));
 
         var error = result.ToResultError();
-        Assert.That(error.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(error.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(error.Message, Does.Contain(PathOf("A", "Foo.cs")).And.Contain(PathOf("B", "Foo.cs")));
     }
 
@@ -116,7 +116,7 @@ public class DocumentLookupTests
             "a path with a directory part must not degrade to a file-name guess");
         Assert.That(result.CandidatePaths, Is.EquivalentTo(new[] { PathOf("A", "Foo.cs"), PathOf("B", "Foo.cs") }),
             "NotFound must still name the closest real paths so the caller can recover in one turn");
-        Assert.That(result.ToResultError().ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ToResultError().ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class DocumentLookupTests
 
         var ex = Assert.Throws<ToolNotFoundException>(() => DocumentLookup.RequireDocument(solution, new FilePathWrapper("Missing.cs")));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

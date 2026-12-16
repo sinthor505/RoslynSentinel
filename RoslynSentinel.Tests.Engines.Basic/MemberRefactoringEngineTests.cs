@@ -101,7 +101,7 @@ public class MathHelper
         var solution = TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("Other.cs", "public class X {}")]);
         _workspaceManager.SetTestSolution(solution);
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _signatureEditEngine.AddRemoveParamsAsync("NoFile.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     private static readonly string SimpleSource = Sources.Order;
@@ -136,7 +136,7 @@ public class MathHelper
         var snippet = source.Contains("override") ? "public override void Go" : null;
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, paramName, snippet));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -145,7 +145,7 @@ public class MathHelper
         SetSource("public class S { public void Go(int[] a) {} }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("Test.cs", "Go", true, "zzz"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [TestCase("public class S { public void Go(params int[] a) {} }", true)]
@@ -167,7 +167,7 @@ public class MathHelper
             ("C.cs", "public class C { public void Run(S s) { " + call + " } }"));
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await _signatureEditEngine.AddRemoveParamsAsync("S.cs", "Go", false));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]
@@ -231,7 +231,7 @@ public class MathHelper
         SetSources(("Test.cs", source), ("Other.cs", other));
         var ex = await Assert.ThrowsAsync<ToolTargetIneligibleException>(async () =>
             await _memberEditEngine.ConvertMethodToPropertyAsync("Test.cs", "Get"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     private void SetSources(params (string, string)[] files) =>

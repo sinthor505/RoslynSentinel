@@ -28,7 +28,7 @@ public record OutParamConversionResult(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
 }
 
 public class OutParamRefactoringEngine
@@ -49,7 +49,7 @@ public class OutParamRefactoringEngine
 
         if (document == null)
         {
-            return new OutParamConversionResult(true, $"File not found: {filePath}", null, null, 0, [], ErrorCode: ToolErrorCode.NotFound);
+            return new OutParamConversionResult(true, $"File not found: {filePath}", null, null, 0, [], ErrorCode: FailureCode.NotFound);
         }
 
         var semanticModel = await document.GetSemanticModelAsync(cancellationToken);
@@ -85,7 +85,7 @@ public class OutParamRefactoringEngine
 
         if (methodDecl == null)
         {
-            return new OutParamConversionResult(true, $"Method '{methodName}' not found in {filePath}.", null, null, 0, [], ErrorCode: ToolErrorCode.NotFound);
+            return new OutParamConversionResult(true, $"Method '{methodName}' not found in {filePath}.", null, null, 0, [], ErrorCode: FailureCode.NotFound);
         }
 
         var outParams = ParameterListOf(methodDecl).Parameters
@@ -96,7 +96,7 @@ public class OutParamRefactoringEngine
         {
             return new OutParamConversionResult(true,
                 $"Method '{methodName}' has fewer than 2 out parameters ({outParams.Count}). No conversion needed.",
-                null, null, 0, [], ErrorCode: ToolErrorCode.TargetIneligible);
+                null, null, 0, [], ErrorCode: FailureCode.TargetIneligible);
         }
 
         if (semanticModel.GetDeclaredSymbol(methodDecl, cancellationToken) is not IMethodSymbol methodSymbol)

@@ -202,7 +202,7 @@ public class RepoPathWorktreeTests
         var result = await TestCall.Run(() => impl.Build("repoPath relative check", BuildVerifyLevel.fullBuildThrowaway, repoPath: Path.Combine("sub", "dir")));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("not an absolute path"));
     }
 
@@ -214,7 +214,7 @@ public class RepoPathWorktreeTests
         var result = await TestCall.Run(() => impl.Build("repoPath plain directory check", BuildVerifyLevel.fullBuildThrowaway, repoPath: _plain));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("no .git entry"));
     }
 
@@ -226,7 +226,7 @@ public class RepoPathWorktreeTests
         var result = await TestCall.Run(() => impl.Build("repoPath with quickBuild check", BuildVerifyLevel.quickBuild, repoPath: _new));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("full builds only"));
     }
 
@@ -238,7 +238,7 @@ public class RepoPathWorktreeTests
         var result = await TestCall.Run(() => impl.RunTest("repoPath plain directory check", ToolScope.project, "App", repoPath: _plain));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     // Engine seam: the project is re-rooted onto the worktree before any dotnet process starts, so a worktree that lacks it is

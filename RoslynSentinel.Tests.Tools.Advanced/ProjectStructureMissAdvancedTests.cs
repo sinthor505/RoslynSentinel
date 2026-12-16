@@ -50,7 +50,7 @@ public sealed class ProjectStructureMissAdvancedTests
         var before = workspace.ReadText(FileName);
         var result = await call(BatteryToolFactory.CreateScanTools(workspace.Manager));
         Assert.That(result.IsError, Is.True, result.ErrorData?.Message);
-        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(ToolErrorCode.NotFound)), result.ErrorData?.Message);
+        Assert.That(result.ErrorData?.ErrorCode.ToString(), Is.EqualTo(nameof(FailureCode.NotFound)), result.ErrorData?.Message);
         Assert.That(workspace.ReadText(FileName), Is.EqualTo(before), "A refused call must not write the file.");
         return result.ErrorData?.Message ?? string.Empty;
     }

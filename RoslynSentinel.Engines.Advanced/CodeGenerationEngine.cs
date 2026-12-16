@@ -43,7 +43,7 @@ public record FluentBuilderResult(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ErrorCode ?? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? ErrorCode ?? FailureCode.Exception : null;
 
     // Cause of Error when it is not an internal fault; null means Exception.
     [System.Text.Json.Serialization.JsonIgnore]
@@ -687,7 +687,7 @@ public class CodeGenerationEngine
                        $"generate_fluent_builder is designed for POCOs and records with settable properties, not " +
                        $"DI-injected classes. Consider exposing public properties or using a record type.")
             {
-                ErrorCode = ToolErrorCode.TargetIneligible
+                ErrorCode = FailureCode.TargetIneligible
             };
         }
 

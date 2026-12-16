@@ -1190,7 +1190,7 @@ public class RegressionTests
 
         var engine = CreateAugmentEngine();
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await engine.PreviewAddMissingUsingsAsync("NonExistentFile.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     // ── ExtractConstantSafe ───────────────────────────────────────────────────

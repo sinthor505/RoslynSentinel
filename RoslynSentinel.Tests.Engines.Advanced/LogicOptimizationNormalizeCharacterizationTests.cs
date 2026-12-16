@@ -582,7 +582,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class Sample { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.SimplifyBooleanExpressionsAsync("Missing.cs"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -590,7 +590,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     {
         SetSource("public static class Ext { public static int Twice(this int x) => x * 2; }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ExtensionToStaticAsync("Missing.cs", "Twice"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -598,7 +598,7 @@ public class LogicOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class Sample { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ConvertForEachToForAsync("Missing.cs", 5));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -606,6 +606,6 @@ public class LogicOptimizationNormalizeCharacterizationTests
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.ReduceBlockDepthAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 }

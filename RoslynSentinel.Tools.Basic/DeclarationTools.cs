@@ -210,5 +210,5 @@ public class DeclarationTools
 
     private Task<SentinelCallToolResult<AppliedChangeSummary>> InvalidArgument(string message) =>
         ToolCall.RunAsync<AppliedChangeSummary>("Declaration", _logger, () => throw new RoslynSentinel.Common.ErrorVocabulary.ResultErrorException(
-            new ResultError(ToolErrorCode.InvalidArgument, $"Declaration: {message}")));
+            new ResultError(FailureCode.InvalidArgument, $"Declaration: {message}")));
 }

@@ -186,7 +186,7 @@ public sealed class MethodSignatureCallSiteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var result = await tools.MethodSignatureTool(reason: "test message", workspace.PathOf("Adder.cs"), MethodParameterAction.removeParams, "Sum");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         Assert.That(workspace.ReadText("Adder.cs"), Does.Contain("params"));
     }
 
@@ -210,6 +210,6 @@ public sealed class MethodSignatureCallSiteTests
         var tools = Support.Basic.TestTools.RefactoringSignatureTools(workspace.Manager);
         var result = await tools.MethodSignatureTool(reason: "test message", workspace.PathOf("Adder.cs"), MethodParameterAction.addParams, "Sum", paramType: "int[]");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 }

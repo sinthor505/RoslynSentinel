@@ -111,7 +111,7 @@ public class MemberExtractionRefusalTests
             await engine.ExtractAsync(new FilePathWrapper(workspace.PathOf("S.cs")), className, methodNames, "Target", errorPolicy, CancellationToken.None));
 
         Assert.That(ex!.Reason, Is.EqualTo(reason));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.TargetIneligible));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
     }
 
     [Test]

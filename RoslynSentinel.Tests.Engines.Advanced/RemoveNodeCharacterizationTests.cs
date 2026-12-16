@@ -444,7 +444,7 @@ public class RemoveNodeCharacterizationTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Helper", null, null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 4 }));
         Assert.That(ex.Candidates!.All(c => c.Selections is { Count: > 0 }), Is.True);
     }
@@ -516,7 +516,7 @@ public class RemoveNodeCharacterizationTests
         var ex = await Assert.ThrowsAsync<ToolAmbiguousMatchException>(async () =>
             await _refinementEngine.SafeDeleteSymbolAsync("Test.cs", "Value", null, null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         Assert.That(ex.Candidates!.Select(c => c.Line), Is.EqualTo(new[] { 3, 7 }));
     }
 

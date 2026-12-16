@@ -109,9 +109,9 @@ public static class SymbolWireResolver
     // error-policy: this mapping stays pure; the missing-target kind is recorded by ToResultError.
     public static string ToToolErrorCode(EngineError error) => error.Code switch
     {
-        EngineErrorCode.SymbolNotResolved => ToolErrorCode.NotFound,
-        EngineErrorCode.MissingParameterListOverloads => ToolErrorCode.InvalidArgument,
-        _ => ToolErrorCode.Exception,
+        EngineErrorCode.SymbolNotResolved => FailureCode.NotFound,
+        EngineErrorCode.MissingParameterListOverloads => FailureCode.InvalidArgument,
+        _ => FailureCode.Exception,
     };
 
     /// <summary>

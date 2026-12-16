@@ -110,7 +110,7 @@ public class GranularRefactoringEngineTests
     public async Task InlineField_MissingFile_ThrowsNotFound()
     {
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("NoSuchFile.cs", "_field"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class MyClass
 }";
         _mgr.SetTestSolution(TestSolutionBuilder.CreateSolutionWithProject("TestProj", [("MyClass.cs", source)]));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await TestEnginesAdvanced.StructuralRefactoringEngine(_mgr).InlineFieldAsync("MyClass.cs", "_nonexistent"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("Field '_nonexistent' not found"));
     }
 

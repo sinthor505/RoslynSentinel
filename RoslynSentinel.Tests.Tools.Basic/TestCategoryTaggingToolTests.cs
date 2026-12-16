@@ -198,7 +198,7 @@ namespace Fixtures
         var result = await CallAsync(reportProject: "NoSuchProject");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("reportProject"));
         Assert.That(result.ErrorData.Message, Does.Contain("NoSuchProject"));
         Assert.That(result.ErrorData.Message, Does.Contain("Fixtures"));
@@ -250,7 +250,7 @@ namespace Fixtures
         var result = await CallAsync(targets: targets);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("targets is required"));
     }
 
@@ -293,7 +293,7 @@ namespace Fixtures
         var result = await CallAsync(maxTestShare: 1.5);
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData.Message, Does.Contain("maxTestShare"));
     }
 

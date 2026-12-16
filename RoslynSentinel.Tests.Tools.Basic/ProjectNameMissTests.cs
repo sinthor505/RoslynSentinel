@@ -21,7 +21,7 @@ public sealed class ProjectNameMissTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProjct");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("Did you mean 'InMemoryProject'"));
         Assert.That(message, Does.Contain("Retry with projectName: 'InMemoryProject'"));
@@ -39,7 +39,7 @@ public sealed class ProjectNameMissTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "Zzz.Missing");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var message = result.ErrorData.Message;
         Assert.That(message, Does.Contain("No loaded project has a similar name to 'Zzz.Missing'"));
         Assert.That(message, Does.Contain("Loaded projects:"));

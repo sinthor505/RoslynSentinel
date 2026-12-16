@@ -333,7 +333,7 @@ public class FoldOnReadTests
             new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false);
 
         Assert.That(result.IsError, Is.False, result.Summary);
-        Assert.That(result.RefusalCode, Is.Not.EqualTo(ToolErrorCode.FoldPending));
+        Assert.That(result.RefusalCode, Is.Not.EqualTo(FailureCode.FoldPending));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(Variant(2)));
     }
 }

@@ -463,7 +463,7 @@ public class Math
     {
         SetSource("public class C { }", "C.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _antiPatternEngine.GenerateCallTreeAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -1058,7 +1058,7 @@ public class C
         SetSource(source, "C.cs");
         // Snippet points to class declaration -> no expression there, so the engine throws NotFound
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceFieldAsync("C.cs", "public class C", "_f"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("no expression is there"), "Should explain that no expression sits at the snippet");
         Assert.That(ex.Message, Does.Contain("ClassDeclaration"), "Should name the innermost node at the snippet");
     }
@@ -1070,7 +1070,7 @@ public class C
         const string source = "public class C { public int M(int a) { return a; } }";
         SetSource(source, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceParameterAsync("C.cs", "return a;", "_p"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("no expression is there"), "Should explain that no expression sits at the snippet");
         Assert.That(ex.Message, Does.Contain("ReturnStatement"), "Should name the innermost node at the snippet");
     }
@@ -1082,7 +1082,7 @@ public class C
         const string source = "public class C { public int M(int a) { return a; } }";
         SetSource(source, "C.cs");
         var ex = await Assert.ThrowsAsync<RoslynSentinel.Common.ErrorVocabulary.ToolNotFoundException>(async () => await RoslynSentinel.Tests.Support.Advanced.TestEnginesAdvanced.StructuralRefactoringEngine(_workspaceManager).IntroduceVariableAsync("C.cs", "return a;", "_v"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(RoslynSentinel.Common.FailureCode.NotFound));
         Assert.That(ex.Message, Does.Contain("no expression is there"), "Should explain that no expression sits at the snippet");
         Assert.That(ex.Message, Does.Contain("ReturnStatement"), "Should name the innermost node at the snippet");
     }
@@ -1204,7 +1204,7 @@ public class C
     {
         SetSource("public class C { }", "C.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _antiPatternEngine.GenerateEqualityOverridesAsync("Missing.cs", "Foo"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

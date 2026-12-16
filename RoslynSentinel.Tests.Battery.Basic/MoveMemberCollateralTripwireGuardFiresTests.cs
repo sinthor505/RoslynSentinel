@@ -140,7 +140,7 @@ public class MoveMemberCollateralTripwireGuardFiresTests
             dryRun: false, expectedEdits: result.AppliedEdits);
 
         Assert.That(refused.Error, Is.Not.Null, "The guard must refuse text that the declared edits do not explain");
-        Assert.That(refused.Error!.ErrorCode, Is.EqualTo(ToolErrorCode.CollateralChangeRefused));
+        Assert.That(refused.Error!.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused));
         Assert.That(refused.Error.Message, Does.Contain("Source.cs").And.Contain("first difference at line 2"),
             "The refusal must name the file and the first differing line");
         foreach (var (name, content) in originals)
@@ -152,7 +152,7 @@ public class MoveMemberCollateralTripwireGuardFiresTests
             validation, workspace.Manager, NullLogger.Instance, normalized, "MoveMember",
             dryRun: true, expectedEdits: null);
 
-        Assert.That(unguarded.Error?.ErrorCode, Is.Not.EqualTo(ToolErrorCode.CollateralChangeRefused),
+        Assert.That(unguarded.Error?.ErrorCode, Is.Not.EqualTo(FailureCode.CollateralChangeRefused),
             "Without expectedEdits the same altered text is not refused by the guard, so the refusal above is the guard's doing");
 
         var control = await Support.Basic.TestEngines.ValidateAndApplyService(workspace.Manager).ValidateAndApplyAsync(

@@ -192,7 +192,7 @@ public class TargetModel
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("NoOp.cs", 5, 5));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -209,7 +209,7 @@ public class TargetModel
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("NoOp.cs", "return a + b", null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -226,7 +226,7 @@ public class TargetModel
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.InvertAssignmentsAsync("SyncerMiss.cs", "no such text anywhere", null, null));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(ex.Message, Is.Not.Empty);
     }
 
@@ -235,7 +235,7 @@ public class TargetModel
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.GenerateMappingAsync("Missing.cs", "SourceDto", "DestEntity"));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -243,7 +243,7 @@ public class TargetModel
     {
         SetSource("public class C { }");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () => await _engine.InvertAssignmentsAsync("Missing.cs", 5, 6));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

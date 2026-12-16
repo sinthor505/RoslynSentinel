@@ -24,7 +24,7 @@ public record ControlFlowAnalysisResult(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? FailureCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;
@@ -47,7 +47,7 @@ public record DataFlowAnalysisResult(
     public ResultStatus Status => ResultStatusExtensions.FromFlag(IsError, Code);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string? Code => IsError ? ToolErrorCode.Exception : null;
+    public string? Code => IsError ? FailureCode.Exception : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => Error;

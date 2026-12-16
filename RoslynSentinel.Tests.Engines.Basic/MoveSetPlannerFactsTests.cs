@@ -70,7 +70,7 @@ public sealed class MoveSetPlannerFactsTests
             await PlanAsync(Request((source, Path.Combine(_root, "Outside", "A.cs")))));
 
         Assert.That(ex.Offenders.Select(offender => offender.Reason), Is.EqualTo(new[] { MoveOffenderReason.OutsideLoadedProject }));
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]

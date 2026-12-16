@@ -536,7 +536,7 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", string.Empty, ["Foo"]);
 
-        AssertFactsAndOptions(rewrite, ToolErrorCode.InvalidArgument);
+        AssertFactsAndOptions(rewrite, FailureCode.InvalidArgument);
         Assert.That(rewrite.Refusal!.Message, Does.Contain("global namespace"));
     }
 
@@ -547,7 +547,7 @@ public class CopyAndObsoleteCallerRewriteTests
 
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs(SourceRelative), "Demo.Models", "Demo.Other", ["Nope"]);
 
-        AssertFactsAndOptions(rewrite, ToolErrorCode.PreconditionNotMet);
+        AssertFactsAndOptions(rewrite, FailureCode.PreconditionNotMet);
         Assert.That(rewrite.Refusal!.Message, Does.Contain("'Nope'"));
     }
 
@@ -559,7 +559,7 @@ public class CopyAndObsoleteCallerRewriteTests
         var rewrite = await CopyAndObsoleteCallerRewrite.RewriteAsync(solution, Abs("Models/Missing.cs"), "Demo.Models", "Demo.Other", ["Foo"]);
 
         Assert.That(rewrite.IsRefusal, Is.True);
-        Assert.That(rewrite.Refusal!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(rewrite.Refusal!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

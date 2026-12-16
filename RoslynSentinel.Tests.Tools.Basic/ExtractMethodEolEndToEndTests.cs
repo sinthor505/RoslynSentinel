@@ -102,11 +102,11 @@ public class ExtractMethodEolEndToEndTests
         Assert.That(content.IndexOf("var total", StringComparison.Ordinal), Is.GreaterThan(content.IndexOf("int Step(", StringComparison.Ordinal)));
     }
 
-    [TestCase("var total = a + b;", "Sum", ToolErrorCode.InvalidArgument, TestName = "ExtractMethodTool_BothSelectors_Refused")]
-    [TestCase(null, null, ToolErrorCode.InvalidArgument, TestName = "ExtractMethodTool_NoSelector_Refused")]
-    [TestCase(null, "Log", ToolErrorCode.Ambiguous, TestName = "ExtractMethodTool_WholeBodyOfOverloadedName_Refused")]
-    [TestCase(null, "Twice", ToolErrorCode.TargetIneligible, TestName = "ExtractMethodTool_WholeBodyOfExpressionBody_Refused")]
-    [TestCase(null, "Missing", ToolErrorCode.NotFound, TestName = "ExtractMethodTool_WholeBodyOfUnknownName_Refused")]
+    [TestCase("var total = a + b;", "Sum", FailureCode.InvalidArgument, TestName = "ExtractMethodTool_BothSelectors_Refused")]
+    [TestCase(null, null, FailureCode.InvalidArgument, TestName = "ExtractMethodTool_NoSelector_Refused")]
+    [TestCase(null, "Log", FailureCode.Ambiguous, TestName = "ExtractMethodTool_WholeBodyOfOverloadedName_Refused")]
+    [TestCase(null, "Twice", FailureCode.TargetIneligible, TestName = "ExtractMethodTool_WholeBodyOfExpressionBody_Refused")]
+    [TestCase(null, "Missing", FailureCode.NotFound, TestName = "ExtractMethodTool_WholeBodyOfUnknownName_Refused")]
     public async Task ExtractMethodTool_RefusedSelection_ReturnsCodeAndLeavesFileUnchangedAsync(
         string? exactSourceBlock, string? wholeBodyOf, string expected)
     {

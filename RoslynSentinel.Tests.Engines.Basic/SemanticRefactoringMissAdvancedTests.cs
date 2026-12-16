@@ -44,7 +44,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     public async Task ConvertPropertyToMethods_MisspeltClass_OffersTheNearClassAsync()
     {
         var ex = await ConvertMissAsync("OrderPricingCalculatr", "UnitPrice");
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "'OrderPricingCalculator'");
+        ErrorAssert.Is(ex, FailureCode.NotFound, "'OrderPricingCalculator'");
         Assert.That(ex.Message, Does.Contain("Retry with className:"));
         AssertFactsAndOptionsOnly(ex.Message);
     }
@@ -67,7 +67,7 @@ public sealed class SemanticRefactoringMissAdvancedTests
     public async Task ConvertPropertyToMethods_MisspeltProperty_OffersTheNearPropertyAndStatesTheSearchedClassAsync()
     {
         var ex = await ConvertMissAsync("OrderPricingCalculator", "UnitPrce");
-        ErrorAssert.Is(ex, ToolErrorCode.NotFound, "'UnitPrice'");
+        ErrorAssert.Is(ex, FailureCode.NotFound, "'UnitPrice'");
         Assert.That(ex.Message, Does.Contain("Retry with propertyName:"));
         Assert.That(ex.Message, Does.Contain("class 'OrderPricingCalculator'"));
         AssertFactsAndOptionsOnly(ex.Message);

@@ -475,7 +475,7 @@ public class UndoChangeTests
         var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId: "change-older");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.PreconditionNotMet));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.PreconditionNotMet));
         Assert.That(result.ErrorData!.Message, Does.Contain("change-newer"));
         Assert.That(_fakeWorkspaceManager.RejectedWriteAttempts, Is.Zero);
     }
@@ -531,7 +531,7 @@ public class UndoChangeTests
             var result = await workspaceTools.UndoChangeTool(reason: "test message", changeId: "change-target");
 
             Assert.That(result.IsError, Is.True);
-            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.WriteFailed));
+            Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.WriteFailed));
             Assert.That(await File.ReadAllTextAsync(targetFile), Is.EqualTo(modifiedContent));
         }
         finally

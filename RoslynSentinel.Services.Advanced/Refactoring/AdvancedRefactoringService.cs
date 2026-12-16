@@ -60,7 +60,7 @@ public class AdvancedRefactoringService
         catch (SolutionNotLoadedException)
         {
             // TODO: names LoadSolution itself; the no-solution next step belongs in Rendering (plan_shared_text_builders_typed_facts Step 24, advice outside the builders).
-            return new ResultError(ToolErrorCode.NotFound, $"No solution is loaded, so file '{Path.GetFileName(filePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
+            return new ResultError(FailureCode.NotFound, $"No solution is loaded, so file '{Path.GetFileName(filePath)}' could not be looked up. {ToolCallHint.Call("LoadSolution")} loads one.");
         }
 
         var lookup = DocumentLookup.TryGetDocument(solution, filePath);
@@ -69,7 +69,7 @@ public class AdvancedRefactoringService
             return null;
         }
         var missText = lookup.DescribeWithFacts();
-        return new ResultError(ToolErrorCode.NotFound, missText.Message) { Facts = missText.Facts };
+        return new ResultError(FailureCode.NotFound, missText.Message) { Facts = missText.Facts };
     }
 
     // TODO: only moves and removals pass recordEffects; the adding edits (ConvertAnonymousToNamed, IntroduceParameterObject, IntroduceSymbol, SyncInterface, GenerationTools.GenerateMapping) record no Added effect
@@ -89,7 +89,7 @@ public class AdvancedRefactoringService
         FilePathWrapper resolvedFilePath = writeTarget.Path;
         var changes = await _advancedStructuralEngine.ConvertAnonymousToNamedAsync(resolvedFilePath, newClassName, cancellationToken: cancellationToken);
         if (changes.Count == 0)
-            throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, $"ConvertAnonymousToNamed: no anonymous object found in '{resolvedFilePath}'."));
+            throw new ResultErrorException(new ResultError(FailureCode.NotFound, $"ConvertAnonymousToNamed: no anonymous object found in '{resolvedFilePath}'."));
         // Not wired into MemberChangedContentResult: the generated class's text isn't caller-
         // supplied or separately exposed -> ConvertAnonymousToNamedAsync only returns the whole-file
         // Changes dict, so showing just the new class declaration here would mean duplicating its
@@ -151,7 +151,7 @@ public class AdvancedRefactoringService
         }
         else
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
         }
     }
 
@@ -227,7 +227,7 @@ public class AdvancedRefactoringService
         {
             var constResult = await _augmentEngine.ExtractConstantSafeAsync(resolvedFilePath, contextSnippet, newName, lineBefore, lineAfter, cancellationToken: cancellationToken);
             if (constResult.IsError || string.IsNullOrEmpty(constResult.UpdatedContent))
-                throw new ResultErrorException(new ResultError(constResult.ErrorCode ?? ToolErrorCode.Exception, constResult.Error ?? "ExtractConstantSafe failed."));
+                throw new ResultErrorException(new ResultError(constResult.ErrorCode ?? FailureCode.Exception, constResult.Error ?? "ExtractConstantSafe failed."));
             var constChanges = new DocumentChangeSet
             {
                 [resolvedFilePath] = constResult.UpdatedContent
@@ -239,7 +239,7 @@ public class AdvancedRefactoringService
         }
         else
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: localVariable, field, parameter, constant."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: localVariable, field, parameter, constant."));
         }
 
         // Not wired into MemberChangedContentResult: the new declaration's text isn't caller-
@@ -295,7 +295,7 @@ public class AdvancedRefactoringService
         {
             if (string.IsNullOrEmpty(newTypeName))
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "newTypeName (interface name) is required when newType=interface."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "newTypeName (interface name) is required when newType=interface."));
             }
 
             try
@@ -330,7 +330,7 @@ public class AdvancedRefactoringService
         {
             if (memberNames == null || memberNames.Length == 0)
             {
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "memberNames is required when newType=partial."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "memberNames is required when newType=partial."));
             }
 
             var partialChanges = await _advancedStructuralEngine.ExtractMembersToPartialWithSourceAsync(resolvedFilePath, className, memberNames, cancellationToken: cancellationToken);
@@ -353,7 +353,7 @@ public class AdvancedRefactoringService
             throw new ToolNotImplementedException($"ExtractMembers newType=superclass is not implemented: it would only copy public properties into a new class and not rebase the derived class. Use newType=interface or newType=partial, or create the base class with {ToolCallHint.Call("CreateFile")}/Member and use {ToolCallHint.Call("ModifyBaseType")} on the derived class.");
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: interface, partial, superclass. For newType=class, use {ToolCallHint.Call("MoveMember")} instead."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown newType '{newType}'. Valid values: interface, partial, superclass. For newType=class, use {ToolCallHint.Call("MoveMember")} instead."));
     }
 
     [Produces(DataTag.ResultOnly)]
@@ -366,7 +366,7 @@ public class AdvancedRefactoringService
         if (action == SyncInterfaceAction.implement)
         {
             if (string.IsNullOrEmpty(className))
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=implement."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "className is required when action=implement."));
             var implFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
             if (implFileErr != null)
                 throw new ResultErrorException(implFileErr);
@@ -388,7 +388,7 @@ public class AdvancedRefactoringService
         if (action == SyncInterfaceAction.sync)
         {
             if (string.IsNullOrEmpty(className))
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "className is required when action=sync."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "className is required when action=sync."));
             var syncFileErr = await GetFileNotInSolutionError(resolvedFilePath, cancellationToken);
             if (syncFileErr != null)
                 throw new ResultErrorException(syncFileErr);
@@ -415,7 +415,7 @@ public class AdvancedRefactoringService
             return result;
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown action '{action}'. Valid values: implement, sync, verify."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown action '{action}'. Valid values: implement, sync, verify."));
     }
 
     [Produces(DataTag.ChangeId)]
@@ -451,7 +451,7 @@ public class AdvancedRefactoringService
         {
             var updated = await _semanticRefactoringEngine.InlineVariableAsync(resolvedFilePath, targetName, containerName, contextSnippet, lineBefore, lineAfter, cancellationToken);
             if (string.IsNullOrEmpty(updated))
-                throw new ResultErrorException(new ResultError(ToolErrorCode.NotFound, $"Inline/variable: variable '{targetName}' not found in '{resolvedFilePath}'."));
+                throw new ResultErrorException(new ResultError(FailureCode.NotFound, $"Inline/variable: variable '{targetName}' not found in '{resolvedFilePath}'."));
             var varChanges = new DocumentChangeSet
             {
                 [resolvedFilePath] = updated
@@ -479,7 +479,7 @@ public class AdvancedRefactoringService
         if (kind == InlineKind.parameter)
         {
             if (string.IsNullOrEmpty(methodName))
-                throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "methodName is required when kind=parameter."));
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "methodName is required when kind=parameter."));
             var paramResult = await _advancedStructuralEngine.InlineParameterAsync(resolvedFilePath, methodName, targetName, cancellationToken: cancellationToken);
             var paramChanges = new DocumentChangeSet
             {
@@ -491,7 +491,7 @@ public class AdvancedRefactoringService
             return writeTarget.WithFinding(AppliedChangeSummary.From(paramApply, [resolvedFilePath], $"Inlined parameter '{targetName}' into '{methodName}' body in {Path.GetFileName(resolvedFilePath)}.", validated: true));
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: method, variable, field, parameter."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown kind '{kind}'. Valid values: method, variable, field, parameter."));
     }
 
     [Produces(DataTag.ChangeId)]
@@ -538,7 +538,7 @@ public class AdvancedRefactoringService
             {
                 if (string.IsNullOrEmpty(name))
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
                 }
 
                 var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
@@ -566,7 +566,7 @@ public class AdvancedRefactoringService
             {
                 if (string.IsNullOrEmpty(name))
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
                 }
 
                 var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, contextSnippet, lineBefore, lineAfter, name, cancellationToken);
@@ -590,7 +590,7 @@ public class AdvancedRefactoringService
                 return writeTarget.WithFinding(summary);
             }
 
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
         }
         else if (startLine > 0 && endLine > 0)
         {
@@ -623,7 +623,7 @@ public class AdvancedRefactoringService
             {
                 if (string.IsNullOrEmpty(name))
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "name (disposalName) is required when wrapper=using."));
                 }
 
                 var updated = await _semanticRefactoringEngine.WrapInUsingAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
@@ -651,7 +651,7 @@ public class AdvancedRefactoringService
             {
                 if (string.IsNullOrEmpty(name))
                 {
-                    throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
+                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "name (regionName) is required when wrapper=region."));
                 }
 
                 var updated = await _refactoringEngine.WrapInRegionAsync(resolvedFilePath, startLine, endLine, name, cancellationToken);
@@ -675,11 +675,11 @@ public class AdvancedRefactoringService
                 return writeTarget.WithFinding(summary);
             }
 
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "wrapper is required. Valid values: tryCatch, using, region."));
         }
         else
         {
-            throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "Either provide contextSnippet or both startLine and endLine (1-based)."));
         }
     }
 
@@ -741,6 +741,6 @@ public class AdvancedRefactoringService
             return writeTarget.WithFinding(AppliedChangeSummary.From(outerApply, [resolvedFilePath], $"Moved '{typeName}' to outer namespace scope in {Path.GetFileName(resolvedFilePath)}." + (outerResult.Message?.Contains("widened") == true ? " " + outerResult.Message.TrimStart('/', ' ') : string.Empty), changedContent: outerChanges));
         }
 
-        throw new ResultErrorException(new ResultError(ToolErrorCode.InvalidArgument, $"Unknown destination '{destination}'. Valid values: ownFile, outerScope."));
+        throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown destination '{destination}'. Valid values: ownFile, outerScope."));
     }
 }

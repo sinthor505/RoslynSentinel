@@ -431,7 +431,7 @@ public class Svc { public int GetCount() => 0; }", "Svc.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.FlagMigrationCandidateAsync(PathOf("Missing.cs"), "Foo", "AsyncBridge"),
             "Should throw when the file is not in the loaded solution.");
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test, CancelAfter(5000)]
@@ -442,7 +442,7 @@ public class Svc { public int GetCount() => 0; }", "Svc.cs");
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(async () =>
             await _engine.FlagMigrationCandidateAsync(PathOf("Svc.cs"), "NonExistent", "AsyncBridge"),
             "Should throw when the named method does not exist.");
-        Assert.That(ex.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
 

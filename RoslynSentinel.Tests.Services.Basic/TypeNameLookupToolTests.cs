@@ -40,7 +40,7 @@ public sealed class TypeNameLookupToolTests
         var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Zzzqqq", FindUsagesSearchKind.implementorsOf));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -68,7 +68,7 @@ public sealed class TypeNameLookupToolTests
         var ambiguous = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf));
         var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "IFoo", FindUsagesSearchKind.implementorsOf, containerName: "B"));
 
-        Assert.That(ambiguous.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.Ambiguous));
+        Assert.That(ambiguous.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.Ambiguous));
         var rows = ambiguous.ErrorData!.StructuredDetail!.OfType<AmbiguousCandidate>().ToList();
         Assert.That(rows.Select(r => r.Selections![0].ContainerName), Is.EquivalentTo(new[] { "A", "B" }));
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
@@ -83,7 +83,7 @@ public sealed class TypeNameLookupToolTests
         var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.attributeUsages, containerName: "A"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
     }
 
     [Test]
@@ -92,7 +92,7 @@ public sealed class TypeNameLookupToolTests
         var result = await TestCall.Run(() => _service.QuerySymbolRelationships(reason: "test message", "Probe", FindUsagesSearchKind.implementorsOf, containerName: "Nope"));
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

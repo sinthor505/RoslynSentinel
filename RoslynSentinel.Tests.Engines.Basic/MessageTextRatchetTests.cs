@@ -64,7 +64,7 @@ public class MessageTextRatchetTests
             BaselineRelativePath,
             files,
             headerLines,
-            "Options: assert the code or a typed field (ErrorAssert.Is(error, ToolErrorCode.X) without a fragment, result.Code, StructuredDetail); report SIGNAL-GAP when no code or field identifies the failure; [Category(\"MessageTextSubject\")] when the wording is the behaviour under test. See docs/current/references/reference_nunit5_test_conventions.md, What to assert.",
+            "Options: assert the code or a typed field (ErrorAssert.Is(error, FailureCode.X) without a fragment, result.Code, StructuredDetail); report SIGNAL-GAP when no code or field identifies the failure; [Category(\"MessageTextSubject\")] when the wording is the behaviour under test. See docs/current/references/reference_nunit5_test_conventions.md, What to assert.",
             UpdateEnvVar);
     }
 
@@ -203,7 +203,7 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_ErrorAssertWithFragmentCounts()
     {
-        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X, \"some fragment\");"));
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, FailureCode.X, \"some fragment\");"));
 
         Assert.That(count, Is.EqualTo(1));
     }
@@ -211,7 +211,7 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_ErrorAssertWithoutFragmentDoesNotCount()
     {
-        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X);"));
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, FailureCode.X);"));
 
         Assert.That(count, Is.EqualTo(0));
     }
@@ -219,7 +219,7 @@ public class MessageTextRatchetTests
     [Test]
     public void Scan_ErrorAssertWithNullFragmentDoesNotCount()
     {
-        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, ToolErrorCode.X, null);"));
+        var count = CountMessageTextChecks(MethodSource("ErrorAssert.Is(error, FailureCode.X, null);"));
 
         Assert.That(count, Is.EqualTo(0));
     }

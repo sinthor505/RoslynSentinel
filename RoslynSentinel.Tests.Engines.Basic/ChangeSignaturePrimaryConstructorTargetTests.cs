@@ -96,7 +96,7 @@ public class ChangeSignaturePrimaryConstructorTargetTests
         SetFiles(("Widgets.cs", source));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => AddBoolToWidget("Widgets.cs", containerName: "Plain"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]
@@ -121,7 +121,7 @@ public class ChangeSignaturePrimaryConstructorTargetTests
         SetFiles(("Widgets.cs", TwoWidgetsSource));
         var ex = await Assert.ThrowsAsync<ToolNotFoundException>(() => AddBoolToWidget("Widgets.cs", contextSnippet: "NoSuchSnippetAnywhere"));
 
-        Assert.That(ex!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound));
+        Assert.That(ex!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
     }
 
     [Test]

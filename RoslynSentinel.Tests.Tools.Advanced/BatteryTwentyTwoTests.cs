@@ -64,7 +64,7 @@ public class BatteryTwentyTwoTests
         var result = await _scanTools.RunScanDetectorTool(reason: "test message", detector: DetectorId.unused_references, scope: ToolScope.file, filePath: "Test.cs");
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.InvalidArgument));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(result.ErrorData!.Message, Is.EqualTo("This detector requires scope=\"project\" with a valid projectName as scopeName. Received scope=\"file\", scopeName=null."));
     }
 
@@ -135,7 +135,7 @@ public class BatteryTwentyTwoTests
         Assert.That(result, Is.Not.Null);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData, Is.Not.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound.ToString()));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
         Assert.That(result.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
     }
 
@@ -152,8 +152,8 @@ public class BatteryTwentyTwoTests
         Assert.That(resultBlastRadius.ErrorData, Is.Not.Null);
         Assert.That(resultInfo.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
         Assert.That(resultBlastRadius.ErrorData!.Message, Is.Not.Null.And.Not.Empty);
-        Assert.That(resultInfo.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound.ToString()));
-        Assert.That(resultBlastRadius.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound.ToString()));
+        Assert.That(resultInfo.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
+        Assert.That(resultBlastRadius.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
     }
 
     // Rows in a QuerySymbolRelationships payload: the plain list, or every list of a broadened-on-empty result.
@@ -377,11 +377,11 @@ public class BatteryTwentyTwoTests
         SetSource(RichSource, "Test.cs");
         var result = await _scanTools.GetPublicApiSurfaceTool(reason: "test message", projectName: "NoSuchProject");
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(ToolErrorCode.NotFound.ToString()));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound.ToString()));
         // Facts and options of ProjectNotFoundDetail (Step 5e): the miss, the loaded count, the no-similar-name fact and the project list.
         Assert.That(result.ErrorData!.Message, Does.StartWith("GetPublicApiSurface failed: Project 'NoSuchProject' was not found among the "));
         Assert.That(result.ErrorData!.Message, Does.Contain("loaded project(s)"));
-        ErrorAssert.Is(result.ErrorData, ToolErrorCode.NotFound, "NoSuchProject");
+        ErrorAssert.Is(result.ErrorData, FailureCode.NotFound, "NoSuchProject");
         Assert.That(result.ErrorData!.Message, Does.Contain("has a similar name"));
         Assert.That(result.ErrorData!.Message, Does.Contain("Loaded projects:"));
     }

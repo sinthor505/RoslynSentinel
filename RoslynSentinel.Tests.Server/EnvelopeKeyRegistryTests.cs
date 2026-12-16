@@ -76,7 +76,7 @@ public sealed class EnvelopeKeyRegistryTests
         // property, so it is excluded from the envelope key check below.
         var envelopeValues = wireValues.Where(v => v != WireKeys.LargeResult).ToList();
 
-        var error = new ResultError(ToolErrorCode.NotFound, "m") { OtherData = [new OtherDataItem("s", "m")] };
+        var error = new ResultError(FailureCode.NotFound, "m") { OtherData = [new OtherDataItem("s", "m")] };
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(error, SentinelToolFactory.WireSerializerOptions));
         var topLevelNames = document.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
 
