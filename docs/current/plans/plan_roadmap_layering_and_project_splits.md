@@ -26,7 +26,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | Phase 4.0b: Common family namespace sweep | done 2026-12-13 except the result-envelope and tool-layer families (Phase 4.1e step 7, Phase 6); hub [plan](closed/plan_common_hub_family_namespace_sweep.md) (commits 75dbe876..9ede3f6c) | L |
 | Phase 0.3: doc hygiene | open | S |
 | Phase 5: shared text builders, engine areas by tier, services | open; first plan (shared text builders, [plan](closed/plan_shared_text_builders_typed_facts.md)) done 2026-12-16 (commits 7a18f40a1..e5e5bf7a1; Closes plan_shared_text_builders_typed_facts); the remaining shared builders (`SolutionNotLoadedMessage`, `SymbolNotFoundDetail`, `BatchFailureMessage`) and the engine areas by tier stay open | L (several plans) |
-| Phase 5.0: dead-end checks | deferred; due before Phase 5 ends | M |
+| Phase 5.0: dead-end checks ([plan](plan_dead_end_checks.md)) | APPROVED 2026-12-16; runs after Phase 5.3 | M |
 | Phase 5.2b: service tests into `*Service` test projects | partial: projects created, direct-call files moved 2026-12-10 | DS |
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](plan_exception_taxonomy.md)) | approved 2026-12-15, not started; runs before the rest of Phase 5, except the passed-on errors that convert inside Phase 5 | L |
@@ -463,14 +463,16 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
 - Effort: L (was a few M plans), to be re-estimated: services and the extra Advanced references were added 2026-12-15, and the
   references are not measured.
 
-### Phase 5.0 - Dead-end checks (layering proposal, group 6, DEFERRED)
-- Doc: a design session (Q93-Q96 of the layering proposal), held before Phase 5 ends.
-- Depends on: Phase 4.1b for the first facts; R8 (runtime-enabled tools counted as not callable) for the check after toolset enablement.
-- Effect: behaviour-changing only in logs and `McpServerStatus` (a gap list); no wire text change.
-- Change (sketch, not decided; reworded 2026-12-15 because tool roles are dropped): a generated "tool can emit hint key" map; a test that
-  no exposed tool can emit a fact whose renderer names only uncallable tools (strict at the end of Phase 5); a live check at startup and on
-  every `McpToolsetControl` change that logs gaps. Guardrail already in force: fact keys are enum literals at construction (proposal Q97).
-- Done when: the strict test passes and the live check reports no gap on the shipped modes.
+### Phase 5.0 - Dead-end checks (layering proposal, group 6)
+- Doc: [plan_dead_end_checks.md](plan_dead_end_checks.md) (APPROVED 2026-12-16; settles Q93-Q96 of the layering proposal).
+- Depends on: Phase 5.3 closed (the plan uses its exception names). R8 is fixed (e622f7cb, b4661b98), not a dependency.
+- Effect: behaviour-changing: a generic not-found fallback hint (`Search` for symbols, the `ListAll`/`ListSolutionItems` ladder for
+  files) on not-found errors with no specific hint, and `McpServerStatus` `toolSurface.hintGaps`; gaps logged.
+- Change (decided 2026-12-16): no emitter map; a full-surface test over every fact key with in-code pending markers
+  (`NextSteps.Pending`) as the single list of known gaps and a generated `docs/generated/hint_gaps.md`; a shared-facts test on seven
+  primary toolsets with a shrink-only baseline; gap classification in `FactRenderDispatcher`; the shared fact `TargetNotFoundHint`
+  as the fallback; the shared-facts check at startup and on every toolset change. Fact-key enum literals (Q97) stay dropped.
+- Done when: the plan's T1, T2 and T3 pass and the remaining markers in `docs/generated/hint_gaps.md` are documented.
 - Effort: M
 
 ### Phase 5.1 - Remaining Basic tools get an `*Service` (D-Q85)

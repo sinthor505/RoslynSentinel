@@ -6,7 +6,8 @@ Rules: (1) one entry = one line (`- [OPEN|READY|IN-PROGRESS|BLOCKED|PARKED] Titl
 
 In-flight slices.
 
-- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Phases 0.1-4.3, envelope phase 4.1e and the `Services.Advanced` extraction are done; the end state is its "Target state" section (owner, 2026-12-15); open: Phase 0.3 doc hygiene, Phase 5 shared text builders, engines and services (with deferred 5.0 dead-end checks), Phase 5.2b service tests, Phase 5.3 exception taxonomy, Phase 5.4 tool boundary design and Phase 6 rest of Common; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
+- [IN-PROGRESS] Roadmap: layering fix and project splits (2026-11-27) - Phases 0.1-4.3, envelope phase 4.1e and the `Services.Advanced` extraction are done; the end state is its "Target state" section (owner, 2026-12-15); open: Phase 0.3 doc hygiene, Phase 5 shared text builders, engines and services, Phase 5.0 dead-end checks (plan below), Phase 5.2b service tests, Phase 5.3 exception taxonomy, Phase 5.4 tool boundary design and Phase 6 rest of Common; effort L - [plan](plans/plan_roadmap_layering_and_project_splits.md)
+- [READY] Phase 5.0 dead-end checks (2026-12-16) - full-surface and primary-toolset hint tests, in-code pending markers, gap list in McpServerStatus and a generic not-found fallback hint; runs after Phase 5.3; effort M - [plan](plans/plan_dead_end_checks.md)
 
 ## P2 Next
 
