@@ -244,7 +244,7 @@ public class UndoChangeCreatedAndValidationTests
         var undo = await TestTools.WorkspaceTools(seeded.Manager).UndoChangeTool(reason: "test message", changeId: "change-unmarked");
 
         Assert.That(undo.IsError, Is.True);
-        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo("NoReversibleItems"));
+        Assert.That(undo.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "an unmarked null pre-image must never lead to a delete");
     }
 

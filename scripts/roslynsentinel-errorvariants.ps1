@@ -11,6 +11,9 @@
     (the test's own archiver does it; this script copies the run if that did not happen). The result is variants.csv in that folder,
     one row per sample, plus a transcript.json per sample.
 
+    The existing variants under ErrorVariants\FileNotFound were recorded with the old code FileNotFound; a new recording has the code
+    NotFound and goes into the existing NotFound folder.
+
     Like roslynsentinel-modeleval.ps1 it uses its own --artifacts-path (<scratch>\build\ev_<host-suffix>), so it can run beside a
     ModelEval job on the same host without racing on obj/.
 

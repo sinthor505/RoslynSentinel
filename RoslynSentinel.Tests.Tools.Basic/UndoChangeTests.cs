@@ -89,7 +89,7 @@ public class UndoChangeTests
         var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", "nonexistent-change-id");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NoOperationBlobFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
     }
 
     [Test]
@@ -104,7 +104,7 @@ public class UndoChangeTests
         var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NoReversibleItems"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
     }
 
     [Test]
@@ -119,7 +119,7 @@ public class UndoChangeTests
         var result = await _fakeWorkspaceTools.UndoChangeTool(reason: "test message", changeId);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NoReversibleItems"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("TargetIneligible"));
     }
 
     [Test]

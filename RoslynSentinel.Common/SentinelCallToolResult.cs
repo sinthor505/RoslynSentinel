@@ -276,21 +276,6 @@ public static class FailureCode
     /// <summary>Every item of a batch failed; nothing succeeded.</summary>
     public const string AllItemsFailed = "AllItemsFailed";
 
-    /// <summary>The named method was not found.</summary>
-    public const string MethodNotFound = "MethodNotFound";
-
-    /// <summary>The named file was not found.</summary>
-    public const string FileNotFound = "FileNotFound";
-
-    /// <summary>No stored operation record exists to undo.</summary>
-    public const string NoOperationBlobFound = "NoOperationBlobFound";
-
-    /// <summary>The operation record has nothing reversible.</summary>
-    public const string NoReversibleItems = "NoReversibleItems";
-
-    /// <summary>The named syntax root was not found.</summary>
-    public const string SyntaxRootNotFound = "SyntaxRootNotFound";
-
     /// <summary>Toolset control is not available on this server.</summary>
     public const string ToolsetsUnavailable = "ToolsetsUnavailable";
 }

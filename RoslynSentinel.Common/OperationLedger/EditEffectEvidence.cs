@@ -29,7 +29,7 @@ public static class EditEffectEvidence
 
     /// <summary>
     /// The note for the current tool call, read from <see cref="ToolCallContext.Current"/>. Empty unless the error code is a not-found code
-    /// and the call carries the effect index plus a mapped term or (for FileNotFound) a target file path. For FileNotFound a recorded
+    /// and the call carries the effect index plus a mapped term or (for a file-kind miss) a target file path. For a file-kind miss a recorded
     /// file delete or move for the target path (<see cref="FileFactForCurrentCall"/>) is tried first, then the term fact.
     /// Identity is the context's session id, falling back to the server instance.
     /// </summary>
@@ -37,13 +37,13 @@ public static class EditEffectEvidence
     {
         var context = ToolCallContext.Current;
         if (context is not { EditEffects: { } index }
-            || errorCode is not (FailureCode.NotFound or FailureCode.MethodNotFound or FailureCode.FileNotFound))
+            || errorCode != FailureCode.NotFound)
         {
             return [];
         }
 
         string? note = null;
-        if (errorCode == FailureCode.FileNotFound && context.TargetFilePath is { } filePath)
+        if (context.MissingTargetKind is { } missingKind && RoslynSentinel.Common.NotFound.MissingTargetKinds.FileKinds.Contains(missingKind.Trim()) && context.TargetFilePath is { } filePath)
         {
             var fileFact = FileFactForCurrentCall();
             if (fileFact is not null)

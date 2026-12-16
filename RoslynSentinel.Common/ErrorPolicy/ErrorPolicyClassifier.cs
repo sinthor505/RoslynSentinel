@@ -29,16 +29,6 @@ public static class ErrorPolicyClassifier
     /// </summary>
     public static ErrorPolicyTargetKind? MapKind(string? errorCode, string? missingTargetKind)
     {
-        if (string.Equals(errorCode, FailureCode.FileNotFound, StringComparison.OrdinalIgnoreCase))
-        {
-            return ErrorPolicyTargetKind.File;
-        }
-
-        if (string.Equals(errorCode, FailureCode.MethodNotFound, StringComparison.OrdinalIgnoreCase))
-        {
-            return ErrorPolicyTargetKind.Symbol;
-        }
-
         if (string.Equals(errorCode, GitPathNotFoundCode, StringComparison.OrdinalIgnoreCase))
         {
             return ErrorPolicyTargetKind.File;

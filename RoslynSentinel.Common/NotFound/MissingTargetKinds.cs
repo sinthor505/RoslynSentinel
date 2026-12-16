@@ -113,6 +113,9 @@ public static class MissingTargetKinds
     /// <summary>Unmapped kind: a directory on disk.</summary>
     public const string Directory = "directory";
 
+    /// <summary>Unmapped kind: a recorded operation (an undo record named by changeId).</summary>
+    public const string Operation = "operation";
+
     /// <summary>Kinds that map to <see cref="ErrorPolicyTargetKind.File"/>.</summary>
     public static readonly IReadOnlySet<string> FileKinds =
         new HashSet<string>(new[] { Document, File }, StringComparer.OrdinalIgnoreCase);
@@ -131,7 +134,7 @@ public static class MissingTargetKinds
         new[]
         {
             Project, Statement, Statements, Expression, Snippet, Block, MethodBody, SwitchStatement,
-            TestInstance, BuildOutput, StoredResult, Directory,
+            TestInstance, BuildOutput, StoredResult, Directory, Operation,
         },
         StringComparer.OrdinalIgnoreCase);
 }

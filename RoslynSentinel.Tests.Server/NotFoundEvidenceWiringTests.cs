@@ -76,7 +76,7 @@ public class NotFoundEvidenceWiringTests
     {
         SetCaller();
         var marshaller = new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance);
-        var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError("MethodNotFound", "missing") };
+        var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError("NotFound", "missing") };
 
         object? marshalled = await marshaller.MarshalAsync(
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);
@@ -86,7 +86,7 @@ public class NotFoundEvidenceWiringTests
         Assert.That(item["source"]!.GetValue<string>(), Is.EqualTo("EditAttribution"));
         Assert.That(item["message"]!.GetValue<string>(), Does.Contain("`b7`"));
         Assert.That(body.ContainsKey("findings"), Is.False);
-        Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("MethodNotFound"));
+        Assert.That(body["errorData"]!["errorCode"]!.GetValue<string>(), Is.EqualTo("NotFound"));
     }
 
     [Test]
@@ -108,7 +108,7 @@ public class NotFoundEvidenceWiringTests
     {
         SetCaller(agentId: null);
         var marshaller = new ToolResultMarshaller(NullLogger<ToolResultMarshaller>.Instance);
-        var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError("MethodNotFound", "missing") };
+        var result = new SentinelCallToolResult<object> { IsError = true, ErrorData = new ResultError("NotFound", "missing") };
 
         object? marshalled = await marshaller.MarshalAsync(
             "GetMethodSource", AnyMethod, result, typeof(object), McpJsonUtilities.DefaultOptions, TestContext.CurrentContext.CancellationToken);

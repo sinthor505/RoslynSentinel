@@ -111,7 +111,7 @@ public sealed class WorkspaceLookupMissTests
         var r = await Support.Basic.TestTools.WorkspaceTools(manager).ReadFileTool(reason: "test message", missing);
 
         Assert.That(r.IsError, Is.True);
-        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo("FileNotFound"));
+        Assert.That(r.ErrorData!.ErrorCode.ToString(), Is.EqualTo("NotFound"));
         Assert.That(r.ErrorData.Message, Does.Contain($"'Missing.cs' does not exist at '{missing}'"));
         Assert.That(r.ErrorData.Message, Does.Contain("only that exact path was checked"));
         Assert.That(r.ErrorData.Message, Does.Contain("no search by file name or similar name ran"));

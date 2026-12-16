@@ -94,7 +94,7 @@ public class GetMethodSourceTests
         var result = await _tools.GetMethodSourceTool(reason: "test message", missingPath, "Bar");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
     }
 
     [Test]
@@ -103,7 +103,7 @@ public class GetMethodSourceTests
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "NoSuchMethod");
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         var message = result.ErrorData!.Message;
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MethodNotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(message, Does.Contain("Other.cs"));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => Path.GetFileName(c.FilePath)), Has.Some.EqualTo("Other.cs"));
@@ -179,7 +179,7 @@ public class GetMethodSourceTests
         var result = await _tools.GetMethodSourceTool(reason: "test message", localDocPath, "Helper");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("First"));
         Assert.That(message, Does.Contain("Second"));
@@ -236,7 +236,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MethodNotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Bar"));
     }
@@ -257,7 +257,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MethodNotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates.Select(c => c.Selections?.FirstOrDefault()?.Name), Has.Some.EqualTo("Run"));
     }
@@ -564,7 +564,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("declares no method"));
         Assert.That(message, Does.Contain("'Run'"));
@@ -655,7 +655,7 @@ public class GetMethodSourceTests
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.SuccessData, Is.Null);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("MethodNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
         var message = result.ErrorData!.Message;
         Assert.That(message, Does.Contain("Types declared here"));
         Assert.That(message, Does.Contain("Inner"));
@@ -719,7 +719,7 @@ public class GetMethodSourceTests
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Run(double)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MethodNotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var candidates = result.ErrorData!.StructuredDetail!.Cast<AmbiguousCandidate>().ToList();
         Assert.That(candidates, Has.Count.EqualTo(2));
     }
@@ -739,7 +739,7 @@ public class GetMethodSourceTests
         var result = await _tools.GetMethodSourceTool(reason: "test message", _documentPath, "Missing(int)");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.MethodNotFound));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         Assert.That(result.ErrorData!.StructuredDetail?.Cast<object>().Count() ?? 0, Is.EqualTo(0));
     }
 

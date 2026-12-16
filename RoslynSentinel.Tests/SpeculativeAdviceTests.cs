@@ -297,7 +297,8 @@ public class SpeculativeAdviceTests
     {
         AttachFileLookup(@"RoslynSentinel.Common\Foo.cs", "s1", "s1");
 
-        var notes = NotFoundEvidence.ForCurrentCall("FileNotFound");
+        ToolCallContext.Current!.RecordMissingTarget("file");
+        var notes = NotFoundEvidence.ForCurrentCall("NotFound");
 
         Assert.That(notes, Has.Count.EqualTo(1));
         Assert.That(notes[0].Source, Is.EqualTo("EditEffect"));

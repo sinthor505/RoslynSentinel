@@ -351,7 +351,7 @@ public class NotFoundEvidenceTests
             SolutionRoot = _root,
         });
 
-        var findings = NotFoundEvidence.ForCurrentCall("MethodNotFound");
+        var findings = NotFoundEvidence.ForCurrentCall("NotFound");
 
         Assert.That(findings, Has.Count.EqualTo(1));
     }

@@ -361,14 +361,14 @@ public class WorkspaceFileEditService
         var blobPath = OperationBlobWriter.FindBlobPath(changeId, solutionRoot);
         if (blobPath == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.NoOperationBlobFound,
+            throw new NotFoundException(
                 $"No operation blob found for changeId '{changeId}' under .roslynsentinel/operations/. " +
                 "This does not mean the change failed - it may well be on disk. It means no undo record " +
                 "exists for that id here. Check the id against the value the applying tool returned, and " +
                 "that this is the same server session and solution; a changeId from an earlier session or " +
                 "a different solution root will not resolve. If the applying tool reported the change as " +
                 "'not reversible', there is no undo record to find and the change must be reverted manually. " +
-                $"Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept)."));
+                $"Operation blobs older than {RuntimeStateRetention.OperationsMaxAge.TotalDays:0} days, and all but the newest {RuntimeStateRetention.OperationsMaxCount}, are deleted when a solution loads (the newest 24 hours are always kept).", MissingTargetKinds.Operation, changeId);
         }
 
         var json = await File.ReadAllTextAsync(blobPath, cancellationToken);
@@ -389,12 +389,12 @@ public class WorkspaceFileEditService
         var revertable = allItems.Where(r => r.Outcome == ItemRecordOutcome.Succeeded && (r.BeforeSource != null || r.Created)).ToList();
         if (revertable.Count == 0)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.NoReversibleItems,
+            throw new TargetIneligibleException(
                 $"The operation blob for changeId '{changeId}' was found, but none of its items carry the " +
                 "original file contents needed to revert. The change itself completed - this is a gap in " +
                 "what was recorded, not a failed apply, and it is most common for operations that renamed " +
                 "or created files rather than editing them in place. Revert manually (e.g. via version " +
-                $"control); {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))} shows exactly which files were touched."));
+                $"control); {ToolCallHint.Call("GetOperationDetail", ("changeId", changeId))} shows exactly which files were touched.");
         }
 
         var undoConflict = UndoConcurrentEditConflict(revertable);
@@ -692,12 +692,12 @@ public class WorkspaceFileEditService
     }
 
     /// <summary>FileNotFound for ReadFile: built from <see cref="FileNotFoundMessage.Compose"/>, carrying the facts it was built from.</summary>
-    internal static ResultError BuildFileNotFoundError(Microsoft.CodeAnalysis.Solution solution, string normalizedPath)
+    internal static NotFoundException BuildFileNotFoundError(Microsoft.CodeAnalysis.Solution solution, string normalizedPath)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
         var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
-        return new ResultError(FailureCode.FileNotFound, text.Message) { Facts = text.Facts };
+        return new NotFoundException(text.Message, MissingTargetKinds.File, normalizedPath) { Facts = text.Facts };
     }
 
     private async Task<object> ReadFileWithoutSolutionAsync(string absolutePath, int? startLine, int? endLine, CancellationToken cancellationToken, LineEndingDisplay showLineEndings = LineEndingDisplay.None)
@@ -705,7 +705,7 @@ public class WorkspaceFileEditService
         var diskContent = await FileIoHelper.ReadAllTextIfExistsAsync(absolutePath, cancellationToken);
         if (diskContent == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.FileNotFound, $"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}"));
+            throw new NotFoundException($"'{Path.GetFileName(absolutePath)}' does not exist at '{absolutePath}' (only that exact path was checked: no solution is loaded, so no search by file name or similar name ran). {SolutionNotLoadedMessage.Build(_workspaceManager.LoadState)}", MissingTargetKinds.File, absolutePath);
         }
 
         var sourceText = SourceText.From(diskContent);
@@ -836,7 +836,7 @@ public class WorkspaceFileEditService
                 var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
                 if (bare is null)
                 {
-                    throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
+                    throw BuildFileNotFoundError(solution, normalizedPath);
                 }
 
                 filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);

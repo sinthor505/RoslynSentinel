@@ -72,7 +72,7 @@ public class ReadFileTests
         var result = await _tools.ReadFileTool(reason: "test message", missingPath);
 
         Assert.That(!result.IsError, Is.False);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
     }
 
     [Test]

@@ -96,7 +96,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     [Test]
@@ -105,7 +105,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.ReadFileTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     // ReadFile of a missing absolute path in a folder of the solution, with the workspace current (plan_error_policy_pointer Step 11g arm I: the folder list is always on). The symbol switch is forced per async flow to prove it does not matter; the ambient context is cleared in the finally.
@@ -153,7 +153,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NearPath);
 
         Assert.That(result.IsError, Is.True);
-        AssertCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
+        AssertCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class FileNotFoundConsumerPathTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", NonePath);
 
         Assert.That(result.IsError, Is.True);
-        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.FileNotFound));
+        AssertNoCandidateText(result.ErrorData!, nameof(FailureCode.NotFound));
     }
 
     // ---- ReplaceSnippet single edit (DocumentLookup route in WorkspaceFileEditService.ReplaceSnippet) ----

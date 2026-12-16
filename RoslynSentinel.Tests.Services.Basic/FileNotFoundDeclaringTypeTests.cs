@@ -42,10 +42,12 @@ public class FileNotFoundDeclaringTypeTests
         var read = WorkspaceFileEditService.BuildFileNotFoundError(solution, Missing);
         var navigation = WorkspaceReadNavigationService.BuildFileNotFoundError(solution, Missing);
 
-        Assert.That(read.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(read.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(read.MissingTargetKind, Is.EqualTo("file"));
         Assert.That(read.Message, Does.StartWith(expected));
         Assert.That(read.Message, Does.Contain("was not found in the loaded solution"), "the usual explanation still follows");
-        Assert.That(navigation.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(navigation.ErrorCode, Is.EqualTo("NotFound"));
+        Assert.That(navigation.MissingTargetKind, Is.EqualTo("file"));
         Assert.That(navigation.Message, Is.EqualTo(read.Message), "both read paths share one text");
     }
 

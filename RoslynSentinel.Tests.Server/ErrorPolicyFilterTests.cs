@@ -105,11 +105,11 @@ public class ErrorPolicyFilterTests
 
     // ---- Part A: logic-level tests ----------------------------------------------------------------------------
 
-    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", "FileNotFound", null, null)]
+    [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", FailureCode.NotFound, "file", null)]
     [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", FailureCode.NotFound, "document", null)]
     [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundLookup, "Search", FailureCode.NotFound, "symbol", "symbol")]
     [TestCase(ErrorPolicyMode.Pointer, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", FailureCode.NotFound, "method", null)]
-    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", "FileNotFound", null, null)]
+    [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundLookup, "ReadFile", FailureCode.NotFound, "file", null)]
     [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.FileNotFoundEdit, "ReplaceSnippet", FailureCode.NotFound, "document", null)]
     [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundLookup, "Search", FailureCode.NotFound, "symbol", "symbol")]
     [TestCase(ErrorPolicyMode.Inline, ErrorPolicyKey.SymbolNotFoundEdit, "RenameSymbol", FailureCode.NotFound, "method", null)]
@@ -150,7 +150,7 @@ public class ErrorPolicyFilterTests
     [Test]
     public async Task OffMode_NotFoundError_IsUnchanged()
     {
-        var input = ErrorResult("FileNotFound");
+        var input = ErrorResult(FailureCode.NotFound);
 
         var result = await InvokeAsync(ErrorPolicyMode.Off, null, "ReadFile", Args(null), input);
 
@@ -281,7 +281,7 @@ public class ErrorPolicyFilterTests
         {
             McpServerTool.Create(
                 new Func<Task<SentinelCallToolResult<object>>>(ReadFileProbeTool.ReadFileProbe),
-                new McpServerToolCreateOptions { Name = "ReadFile", Description = "Test-only probe that always returns a FileNotFound failure." }),
+                new McpServerToolCreateOptions { Name = "ReadFile", Description = "Test-only probe that always returns a NotFound failure for a file." }),
             McpServerTool.Create(
                 new Func<string>(RenameSymbolProbeTool.RenameSymbolProbe),
                 new McpServerToolCreateOptions { Name = "RenameSymbol", Description = "Test-only probe that always throws a method not-found." }),
@@ -391,18 +391,23 @@ public class ErrorPolicyFilterTests
 }
 
 /// <summary>
-/// Test-only probe standing in for ReadFile. It returns a FileNotFound failure through the normal return path, the same
+/// Test-only probe standing in for ReadFile. It returns a NotFound failure (kind file) through the normal return path, the same
 /// return type the real ReadFile tool uses, so the error-policy filter sees a structured not-found body. It carries no
 /// MCP attributes: it is registered from a delegate, so the attribute schema scan never sees a test-only ReadFile.
 /// </summary>
 public static class ReadFileProbeTool
 {
-    public static Task<SentinelCallToolResult<object>> ReadFileProbe() => Task.FromResult(
-        new SentinelCallToolResult<object>
-        {
-            IsError = true,
-            ErrorData = new ResultError("FileNotFound", "ReadFile failed: probe file is missing"),
-        });
+    public static Task<SentinelCallToolResult<object>> ReadFileProbe()
+    {
+        // A returned (not thrown) error records its missing-target kind itself; the policy key needs the kind, not the code alone.
+        RoslynSentinel.Common.CallContext.ToolCallContext.Current?.RecordMissingTarget(RoslynSentinel.Common.NotFound.MissingTargetKinds.File);
+        return Task.FromResult(
+            new SentinelCallToolResult<object>
+            {
+                IsError = true,
+                ErrorData = new ResultError(FailureCode.NotFound, "ReadFile failed: probe file is missing"),
+            });
+    }
 }
 
 /// <summary>

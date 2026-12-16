@@ -151,7 +151,7 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void ReadFile_FileNotFound_IsFileLookup()
     {
-        var key = ErrorPolicyClassifier.Classify("ReadFile", Args(("filePath", "a.cs")), "FileNotFound", null);
+        var key = ErrorPolicyClassifier.Classify("ReadFile", Args(("filePath", "a.cs")), "NotFound", "file");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.FileNotFoundLookup));
     }
@@ -194,7 +194,7 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void RenameSymbol_MethodNotFound_IsSymbolEdit()
     {
-        var key = ErrorPolicyClassifier.Classify("RenameSymbol", Args(("symbolName", "Foo")), "MethodNotFound", null);
+        var key = ErrorPolicyClassifier.Classify("RenameSymbol", Args(("symbolName", "Foo")), "NotFound", "method");
 
         Assert.That(key, Is.EqualTo(ErrorPolicyKey.SymbolNotFoundEdit));
     }
@@ -202,7 +202,7 @@ public class ErrorPolicyClassifyTests
     [Test]
     public void UnknownTool_ReturnsNull()
     {
-        Assert.That(ErrorPolicyClassifier.Classify("NoSuchTool", null, "FileNotFound", null), Is.Null);
+        Assert.That(ErrorPolicyClassifier.Classify("NoSuchTool", null, "NotFound", "file"), Is.Null);
     }
 
     [Test]

@@ -78,7 +78,7 @@ public class FileBareNameAutoResolveTests
         var result = await _tools.ReadFileTool(reason: "test message", "Dup.cs");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
         Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
         Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
     }
@@ -89,7 +89,7 @@ public class FileBareNameAutoResolveTests
         var result = await _tools.GetFileOutlineTool(reason: "test message", "Dup.cs");
 
         Assert.That(result.IsError, Is.True);
-        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("FileNotFound"));
+        Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo("NotFound"));
         Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Helpers", "Dup.cs")));
         Assert.That(result.ErrorData!.Message, Does.Contain(Path.Combine(_root, "Other", "Dup.cs")));
     }

@@ -75,7 +75,7 @@ public class FileNotFoundHintReachesResponseTests
         var rendered = await RenderedReturnedAsync(result);
 
         Assert.That(rendered.IsError, Is.True);
-        Assert.That(rendered.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.FileNotFound));
+        Assert.That(rendered.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         var hints = rendered.Hints;
         Assert.That(hints, Is.Not.Null);
         Assert.That(hints!, Has.Count.EqualTo(1));

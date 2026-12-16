@@ -132,12 +132,12 @@ public class WorkspaceReadNavigationService
     // The message offers ranked file candidates (same or similar file name) with a prefilled ReadFile
     // call, says plainly when no loaded file has a similar name, and offers to report the file as
     // non-existent. Searching by file name turns most wrong-path retries into a one-shot redirect.
-    internal static ResultError BuildFileNotFoundError(Solution solution, string normalizedPath)
+    internal static NotFoundException BuildFileNotFoundError(Solution solution, string normalizedPath)
     {
         // A file the server itself moved (RenameSymbol, SyncTypeAndFilename) is named at its new path instead of hedged.
         var moved = DocumentLookup.FindMovedTo(solution, normalizedPath);
         var text = FileNotFoundMessage.Compose(normalizedPath, DocumentLookup.FindFileCandidates(solution, normalizedPath), solution.Projects.Count(), DeclaringTypeFile.From(DocumentLookup.FindDeclaringTypeFiles(solution, normalizedPath)), moved?.NewPath, moved?.ToolName, DocumentLookup.FindFolderFileNames(solution, normalizedPath));
-        return new ResultError(FailureCode.FileNotFound, text.Message) { Facts = text.Facts };
+        return new NotFoundException(text.Message, MissingTargetKinds.File, normalizedPath) { Facts = text.Facts };
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public class WorkspaceReadNavigationService
     /// a qualified-name hint, same-name non-method members in this file, same-name methods elsewhere in the solution,
     /// and the list of methods this file declares. Solution-wide lookup is best-effort and skipped on failure.
     /// </summary>
-    internal static async Task<ResultError> BuildMethodNotFoundErrorAsync(Solution solution, SyntaxNode root, string methodName, string requestedFilePath, string? solutionRoot, CancellationToken cancellationToken)
+    internal static async Task<NotFoundException> BuildMethodNotFoundErrorAsync(Solution solution, SyntaxNode root, string methodName, string requestedFilePath, string? solutionRoot, CancellationToken cancellationToken)
     {
         var parts = new List<string>
         {
@@ -273,7 +273,7 @@ public class WorkspaceReadNavigationService
             ? "This file declares no methods or constructors."
             : "Methods and constructors in this file: " + string.Join(", ", fileMethodNames.Take(12)) + (fileMethodNames.Count > 12 ? $" (+{fileMethodNames.Count - 12} more)" : ""));
 
-        return new ResultError(FailureCode.MethodNotFound, string.Join(" ", parts), null, ToolErrorDetail.ToStructuredDetail(rows.Take(candidateCap).ToList()));
+        return new NotFoundException(string.Join(" ", parts), MissingTargetKinds.Method, methodName, candidates: rows.Take(candidateCap).ToList());
     }
 
     /// <summary>Name of the nearest enclosing class, struct, record or interface of <paramref name="member"/>, or null when there is none.</summary>
@@ -315,7 +315,7 @@ public class WorkspaceReadNavigationService
     /// Builds the NotFound error for GetMethodSource when a name exists but no declaration has the requested parameter types.
     /// Lists the same-named declarations as candidates and the declared signatures, and names a retry with the first one.
     /// </summary>
-    internal static ResultError BuildSignatureNotFoundError(IReadOnlyList<BaseMethodDeclarationSyntax> named, string bareName, string signatureEntry, string? containerName, string requestedFilePath)
+    internal static NotFoundException BuildSignatureNotFoundError(IReadOnlyList<BaseMethodDeclarationSyntax> named, string bareName, string signatureEntry, string? containerName, string requestedFilePath)
     {
         var declared = named.Select(m => SignatureEntries.SignatureEntryOf(m)).OfType<string>().ToList();
         var narrowed = string.IsNullOrWhiteSpace(containerName) ? "" : $", narrowed to type '{containerName}'";
@@ -325,7 +325,7 @@ public class WorkspaceReadNavigationService
             message += $" Declared: {string.Join("; ", declared)}. To retry, {BuildSignatureRetry(requestedFilePath, firstDeclared, containerName)}.";
         }
 
-        return new ResultError(FailureCode.MethodNotFound, message, null, ToolErrorDetail.ToStructuredDetail(BuildCandidateRows(named, requestedFilePath)));
+        return new NotFoundException(message, MissingTargetKinds.Method, bareName, candidates: BuildCandidateRows(named, requestedFilePath));
     }
 
     /// <summary>
@@ -406,7 +406,7 @@ public class WorkspaceReadNavigationService
             var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
             if (bare is null)
             {
-                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
+                throw BuildFileNotFoundError(solution, normalizedPath);
             }
 
             filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
@@ -419,7 +419,7 @@ public class WorkspaceReadNavigationService
         var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
         if (root == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.SyntaxRootNotFound, "Syntax root not found."));
+            throw new TargetIneligibleException("Syntax root not found.");
         }
 
         // Constructors are ConstructorDeclarationSyntax, not MethodDeclarationSyntax, but callers
@@ -445,7 +445,12 @@ public class WorkspaceReadNavigationService
         var signatureMissed = signatureEntry is not null && matches.Count == 0 && named.Count > 0;
         if (signatureMissed || matches.Count > 1)
         {
-            throw new ResultErrorException(signatureMissed ? BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved) : BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved));
+            if (signatureMissed)
+            {
+                throw BuildSignatureNotFoundError(named, methodName, signatureEntry!, containerName, filePathResolved);
+            }
+
+            throw new ResultErrorException(BuildAmbiguousMethodError(matches, methodName, containerName, filePathResolved));
         }
 
         if (matches is not [var method])
@@ -490,7 +495,7 @@ public class WorkspaceReadNavigationService
                     };
                 }
 
-                throw new ResultErrorException(await BuildMethodNotFoundErrorAsync(solution, root, methodName, filePathResolved, _workspaceManager.GetSolutionRoot(), cancellationToken));
+                throw await BuildMethodNotFoundErrorAsync(solution, root, methodName, filePathResolved, _workspaceManager.GetSolutionRoot(), cancellationToken);
             }
 
             var sourceText = await document.GetTextAsync(cancellationToken);
@@ -511,7 +516,7 @@ public class WorkspaceReadNavigationService
                 };
             }).ToList();
             var candidateRows = caseRows.Concat(missCandidates).ToList();
-            throw new ResultErrorException(new ResultError(FailureCode.MethodNotFound, missMessage, null, ToolErrorDetail.ToStructuredDetail(candidateRows)));
+            throw new NotFoundException(missMessage, MissingTargetKinds.Method, methodName, candidates: candidateRows);
         }
 
         var methodSource = method.ToFullString();
@@ -583,7 +588,7 @@ public class WorkspaceReadNavigationService
             var bare = DocumentLookup.TryResolveUniqueBareName(solution, filePath);
             if (bare is null)
             {
-                throw new ResultErrorException(BuildFileNotFoundError(solution, normalizedPath));
+                throw BuildFileNotFoundError(solution, normalizedPath);
             }
 
             filePathResolved = _workspaceManager.ResolveFromWire(bare.Path);
@@ -594,7 +599,7 @@ public class WorkspaceReadNavigationService
         var root = await document.GetSyntaxRootAsync(cancellationToken: cancellationToken);
         if (root == null)
         {
-            throw new ResultErrorException(new ResultError(FailureCode.SyntaxRootNotFound, "Syntax root not found."));
+            throw new TargetIneligibleException("Syntax root not found.");
         }
 
         var declarations = OutlineWalker.ExtractDeclarations(root);
