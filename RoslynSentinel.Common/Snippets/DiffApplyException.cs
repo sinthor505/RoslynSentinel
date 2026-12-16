@@ -8,11 +8,11 @@ namespace RoslynSentinel.Common.Snippets;
 /// the diff against current content) is specific enough to warrant its own code rather than
 /// folding into <see cref="FailureCode.NotFound"/>. Maps to <see cref="FailureCode.DiffApplyFailed"/>.
 /// </summary>
-public sealed class DiffApplyException : SentinelException
+public sealed class DiffApplyException : EditRefusedException
 {
     public override string ErrorCode => FailureCode.DiffApplyFailed;
 
-    public DiffApplyException(string message, IReadOnlyList<DiffHunkFailure>? failedHunks = null) : base(message)
+    public DiffApplyException(string message, IReadOnlyList<DiffHunkFailure>? failedHunks = null) : base(FailureCode.DiffApplyFailed, message)
     {
         FailedHunks = failedHunks;
     }

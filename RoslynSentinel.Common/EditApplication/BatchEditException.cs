@@ -7,14 +7,14 @@ namespace RoslynSentinel.Common.EditApplication;
 /// <see cref="Failures"/>. Maps to the shared failure code when every failed edit has the same one, otherwise
 /// <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
-public sealed class BatchEditException : SentinelException
+public sealed class BatchEditException : EditRefusedException
 {
     public override string ErrorCode
         => Failures.Count > 0 && Failures.Select(f => f.ErrorCode).Distinct().Count() == 1
             ? Failures[0].ErrorCode
             : FailureCode.InvalidArgument;
 
-    public BatchEditException(string message, IReadOnlyList<BatchEditFailure> failures) : base(message)
+    public BatchEditException(string message, IReadOnlyList<BatchEditFailure> failures) : base(FailureCode.InvalidArgument, message)
     {
         Failures = failures;
     }

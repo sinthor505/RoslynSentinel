@@ -29,11 +29,18 @@ public abstract class SentinelException : Exception, IOperationError
     {
     }
 
+    protected SentinelException(string message, Exception? innerException) : base(message, innerException)
+    {
+    }
+
     /// <summary>The cause category for this failure; subtypes may override. Defaults to the category implied by <see cref="ErrorCode"/>.</summary>
     public virtual ResultStatus Category => ResultStatusExtensions.FromErrorCode(ErrorCode);
 
     /// <summary>Wire-safe payload objects for the tool layer; null when there is none. Subtypes override.</summary>
-    public virtual IReadOnlyList<object>? StructuredDetail => null;
+    public virtual IReadOnlyList<object>? StructuredDetail
+    {
+        get; init;
+    }
 
     /// <summary>Facts the Services layer renders into sentences; a re-throw copies it when its area converts. Empty when the throw site reports none.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -44,7 +51,7 @@ public abstract class SentinelException : Exception, IOperationError
 /// No solution is loaded (<see cref="ISolutionProvider.LoadState"/> says whether one ever was) where
 /// an operation requires one. Maps to <see cref="FailureCode.SolutionNotLoaded"/>.
 /// </summary>
-public sealed class SolutionNotLoadedException : SentinelException
+public sealed class SolutionNotLoadedException : PreconditionNotMetException
 {
     public override string ErrorCode => FailureCode.SolutionNotLoaded;
 
@@ -60,7 +67,7 @@ public sealed class SolutionNotLoadedException : SentinelException
 /// timeout limit before it completed. The load is still running on the server and may succeed;
 /// the caller should retry after a delay. Maps to <see cref="FailureCode.SolutionLoadTimeout"/>.
 /// </summary>
-public sealed class SolutionLoadTimeoutException : SentinelException
+public sealed class SolutionLoadTimeoutException : TimedOutException
 {
     public override string ErrorCode => FailureCode.SolutionLoadTimeout;
 
@@ -74,7 +81,7 @@ public sealed class SolutionLoadTimeoutException : SentinelException
 /// caller said it would. Distinct from a confirmed "zero results" answer -> the lookup never ran
 /// because its input didn't resolve. Maps to <see cref="FailureCode.NotFound"/>.
 /// </summary>
-public sealed class NotFoundException : SentinelException
+public class NotFoundException : SentinelException
 {
     public override string ErrorCode => FailureCode.NotFound;
 
@@ -86,7 +93,7 @@ public sealed class NotFoundException : SentinelException
 
     /// <summary>Builds a not-found error; <paramref name="candidates"/> carries same-named candidates for structured retry hints when the throw site has them.</summary>
     /// <param name="candidates">Candidates that made the lookup fail to pick one (for example same-named declarations); null when the throw site did not supply them.</param>
-    public NotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null) : base(message)
+    public NotFoundException(string message, string? missingTargetKind = null, string? missingTargetName = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, IReadOnlyList<AmbiguousCandidate>? candidates = null, Exception? innerException = null) : base(message, innerException)
     {
         MissingTargetKind = missingTargetKind;
         MissingTargetName = missingTargetName;
@@ -118,7 +125,7 @@ public sealed class NotFoundException : SentinelException
         get;
     }
 
-    /// <summary>Candidates (when set) followed by snippet detail (when set) as structured-detail objects; null when neither is set.</summary>
+    /// <summary>Candidates (when set) followed by snippet detail (when set) as structured-detail objects; the value set at construction when neither is set, else null.</summary>
     public override IReadOnlyList<object>? StructuredDetail
     {
         get
@@ -126,7 +133,7 @@ public sealed class NotFoundException : SentinelException
             var detail = ToolErrorDetail.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
             if (Snippet is not null)
                 detail.Add(Snippet);
-            return detail.Count == 0 ? null : detail;
+            return detail.Count == 0 ? base.StructuredDetail : detail;
         }
     }
 }
@@ -138,11 +145,11 @@ public sealed class NotFoundException : SentinelException
 /// BEFORE any change set is built - so the refusal names the real cause instead of deferring it to
 /// a less specific compile-gate rejection. Maps to <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
-public sealed class InvalidArgumentException : SentinelException
+public class InvalidArgumentException : SentinelException
 {
     public override string ErrorCode => FailureCode.InvalidArgument;
 
-    public InvalidArgumentException(string message) : base(message)
+    public InvalidArgumentException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
 }
@@ -151,11 +158,11 @@ public sealed class InvalidArgumentException : SentinelException
 /// An operation exceeded its time limit and was stopped. Distinct from <see cref="SolutionLoadTimeoutException"/>,
 /// where the load keeps running. Maps to <see cref="FailureCode.TimedOut"/>.
 /// </summary>
-public sealed class TimedOutException : SentinelException
+public class TimedOutException : SentinelException
 {
     public override string ErrorCode => FailureCode.TimedOut;
 
-    public TimedOutException(string message) : base(message)
+    public TimedOutException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
 }
@@ -164,7 +171,7 @@ public sealed class TimedOutException : SentinelException
 /// The scope holds no project to build or no test project to run. A named project or file that resolves to
 /// nothing is <see cref="NotFoundException"/>. Maps to <see cref="FailureCode.NoProjects"/>.
 /// </summary>
-public sealed class NoProjectsException : SentinelException
+public sealed class NoProjectsException : PreconditionNotMetException
 {
     public override string ErrorCode => FailureCode.NoProjects;
 
@@ -179,7 +186,7 @@ public sealed class NoProjectsException : SentinelException
 /// <see cref="NotFoundException"/> because the content DOES exist, just not uniquely. Maps to
 /// <see cref="FailureCode.Ambiguous"/>.
 /// </summary>
-public sealed class AmbiguousTargetException : SentinelException
+public class AmbiguousTargetException : SentinelException
 {
     public override string ErrorCode => FailureCode.Ambiguous;
 
@@ -189,7 +196,7 @@ public sealed class AmbiguousTargetException : SentinelException
         get; init;
     }
 
-    public AmbiguousTargetException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null) : base(message)
+    public AmbiguousTargetException(string message, IReadOnlyList<AmbiguousCandidate>? candidates = null, RoslynSentinel.Common.Snippets.SnippetFailureDetail? snippet = null, Exception? innerException = null) : base(message, innerException)
     {
         Candidates = candidates;
         Snippet = snippet;
@@ -207,7 +214,7 @@ public sealed class AmbiguousTargetException : SentinelException
         get;
     }
 
-    /// <summary>Candidates as objects with the snippet detail appended when set; null when there is neither.</summary>
+    /// <summary>Candidates as objects with the snippet detail appended when set; the value set at construction when there is neither, else null.</summary>
     public override IReadOnlyList<object>? StructuredDetail
     {
         get
@@ -215,7 +222,7 @@ public sealed class AmbiguousTargetException : SentinelException
             var detail = ToolErrorDetail.ToStructuredDetail(Candidates)?.ToList() ?? new List<object>();
             if (Snippet is not null)
                 detail.Add(Snippet);
-            return detail.Count == 0 ? null : detail;
+            return detail.Count == 0 ? base.StructuredDetail : detail;
         }
     }
 }
@@ -226,11 +233,11 @@ public sealed class AmbiguousTargetException : SentinelException
 /// from <see cref="NotFoundException"/> (fix the name) -> pick a different target. Maps to
 /// <see cref="FailureCode.TargetIneligible"/>.
 /// </summary>
-public sealed class TargetIneligibleException : SentinelException
+public class TargetIneligibleException : SentinelException
 {
     public override string ErrorCode => FailureCode.TargetIneligible;
 
-    public TargetIneligibleException(string message) : base(message)
+    public TargetIneligibleException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
 }
@@ -242,11 +249,11 @@ public sealed class TargetIneligibleException : SentinelException
 /// <see cref="TargetIneligibleException"/> (this target is the wrong kind). Carries no missing-target kind, so
 /// <see cref="ErrorPolicyClassifier.MapKind"/> returns null for it. Maps to <see cref="FailureCode.PreconditionNotMet"/>.
 /// </summary>
-public sealed class PreconditionNotMetException : SentinelException
+public class PreconditionNotMetException : SentinelException
 {
     public override string ErrorCode => FailureCode.PreconditionNotMet;
 
-    public PreconditionNotMetException(string message) : base(message)
+    public PreconditionNotMetException(string message, Exception? innerException = null) : base(message, innerException)
     {
     }
 }
@@ -258,12 +265,42 @@ public sealed class PreconditionNotMetException : SentinelException
 /// perfectly valid, but the tool cannot act on them at all yet. Maps to
 /// <see cref="FailureCode.NotImplemented"/>.
 /// </summary>
-public sealed class OperationNotImplementedException : SentinelException
+public class OperationNotImplementedException : SentinelException
 {
     public override string ErrorCode => FailureCode.NotImplemented;
 
-    public OperationNotImplementedException(string message) : base(message)
+    public OperationNotImplementedException(string message, Exception? innerException = null) : base(message, innerException)
     {
+    }
+}
+
+/// <summary>
+/// The request was checked and refused; nothing was written. The throw site names the failure code.
+/// </summary>
+public class EditRefusedException : SentinelException
+{
+    private readonly string _errorCode;
+
+    public override string ErrorCode => _errorCode;
+
+    public EditRefusedException(string errorCode, string message, Exception? innerException = null) : base(message, innerException)
+    {
+        _errorCode = errorCode;
+    }
+}
+
+/// <summary>
+/// The operation may not run now (session halted, breaker open, gate busy). The throw site names the failure code.
+/// </summary>
+public class OperationBlockedException : SentinelException
+{
+    private readonly string _errorCode;
+
+    public override string ErrorCode => _errorCode;
+
+    public OperationBlockedException(string errorCode, string message, Exception? innerException = null) : base(message, innerException)
+    {
+        _errorCode = errorCode;
     }
 }
 
@@ -273,11 +310,11 @@ public sealed class OperationNotImplementedException : SentinelException
 /// protection replaced that latch, and the drift-latch path in PersistentWorkspaceManager is dead (see the TODO there).
 /// Maps to <see cref="FailureCode.SessionHalted"/>.
 /// </summary>
-public sealed class SessionHaltedException : SentinelException
+public sealed class SessionHaltedException : OperationBlockedException
 {
     public override string ErrorCode => FailureCode.SessionHalted;
 
-    public SessionHaltedException(string message) : base(message)
+    public SessionHaltedException(string message) : base(FailureCode.SessionHalted, message)
     {
     }
 }
@@ -289,10 +326,8 @@ public sealed class SessionHaltedException : SentinelException
 /// before it's ever matched against any file, rather than silently compiling to a pattern that matches nothing. Maps to
 /// <see cref="FailureCode.InvalidArgument"/>.
 /// </summary>
-public sealed class GlobSyntaxException : SentinelException
+public sealed class GlobSyntaxException : InvalidArgumentException
 {
-    public override string ErrorCode => FailureCode.InvalidArgument;
-
     public GlobSyntaxException(string message) : base(message)
     {
     }
@@ -302,11 +337,11 @@ public sealed class GlobSyntaxException : SentinelException
 /// A batch tool was refused at its start because the mutation breaker is open; the message is the breaker's directive.
 /// Maps to <see cref="FailureCode.MutationBreakerOpen"/>.
 /// </summary>
-public sealed class MutationBreakerOpenException : SentinelException
+public sealed class MutationBreakerOpenException : OperationBlockedException
 {
     public override string ErrorCode => FailureCode.MutationBreakerOpen;
 
-    public MutationBreakerOpenException(string message) : base(message)
+    public MutationBreakerOpenException(string message) : base(FailureCode.MutationBreakerOpen, message)
     {
     }
 }
