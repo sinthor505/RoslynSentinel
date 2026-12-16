@@ -513,31 +513,21 @@ public class ScanService
     public async Task<object> GetPublicApiSurfaceTool(ToolCallReason reason, [Consumes(DataTag.ProjectName, required: true)] string? projectName = null, [ToolOption(ToolOptionTag.PersistBaseline)] bool persistBaseline = false, [Consumes(DataTag.SourceFilepath, required: false)] string? filePath = null, [ToolOption(ToolOptionTag.IncludeMethods)] bool includeMethods = true, [ToolOption(ToolOptionTag.IncludeProperties)] bool includeProperties = true, [ToolOption(ToolOptionTag.IncludeTypes)] bool includeTypes = true, // RequestContext<CallToolRequestParams> requestParams = null,
  CancellationToken cancellationToken = default)
     {
-        try
+        FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
+        if (persistBaseline)
         {
-            FilePathWrapper resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
-            if (persistBaseline)
-            {
-                var apiResult = await _solutionStructureEngine.GetPublicApiSurfaceAsync(projectName, resolvedFilePath, cancellationToken: cancellationToken);
-                return apiResult;
-            }
-            else
-            {
-                if (string.IsNullOrEmpty(projectName))
-                {
-                    throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "projectName is required when persistBaseline=false."));
-                }
-
-                var apiResult = await _discoveryEngine.GetPublicApiSurfaceAsync(projectName, includeMethods, includeProperties, includeTypes, cancellationToken: cancellationToken);
-                return apiResult;
-            }
+            var apiResult = await _solutionStructureEngine.GetPublicApiSurfaceAsync(projectName, resolvedFilePath, cancellationToken: cancellationToken);
+            return apiResult;
         }
-        // Match the exception type, not its message text: only the persistBaseline=false path (DiscoveryEngine) produced this text; the persistBaseline=true path keeps going to the runner's general mapping.
-        catch (NotFoundException ex) when (!persistBaseline)
+        else
         {
-            // The engine's message already states the project miss with ranked candidates (ProjectNotFoundDetail); keep it.
-            // TODO: Step 8 of plan_exception_taxonomy deletes this translating catch (the original NotFoundException passes through)
-            throw new ResultErrorException(new ResultError(FailureCode.NotFound, ex.Message));
+            if (string.IsNullOrEmpty(projectName))
+            {
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "projectName is required when persistBaseline=false."));
+            }
+
+            var apiResult = await _discoveryEngine.GetPublicApiSurfaceAsync(projectName, includeMethods, includeProperties, includeTypes, cancellationToken: cancellationToken);
+            return apiResult;
         }
     }
 } // v2 -> async domain extracted from concurrency; blocking_calls_in and unawaited_dispose relocated

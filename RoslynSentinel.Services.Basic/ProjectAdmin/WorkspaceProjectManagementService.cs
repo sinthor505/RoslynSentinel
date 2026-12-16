@@ -802,22 +802,15 @@ public class WorkspaceProjectManagementService
                 throw new ResultErrorException(new ResultError(FailureCode.Exception, $"LoadSolution failed: Workspace root is null after loading '{solutionPath}'."));
             }
         }
-        catch (ResultErrorException)
+        catch (NotFoundException ex)
         {
-            throw;
+            throw new NotFoundException($"LoadSolution '{solutionPath}' {ex.Message} " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path."), ex.MissingTargetKind, ex.MissingTargetName, ex.Snippet, ex.Candidates, innerException: ex) { Facts = ex.Facts };
         }
-        catch (SolutionLoadTimeoutException ex)
-        {
-            _logger.LogError(ex, "LoadSolution timed out for '{SolutionPath}'", solutionPath);
-            throw new ResultErrorException(new ResultError(ex.ErrorCode, $"LoadSolution '{solutionPath}' timed out: {ex.Message}"));
-        }
-        catch (Exception ex)
+        // TODO: Phase 5 of plan_exception_taxonomy turns the ListWorkspaceSolutions advice above into facts
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "LoadSolution failed for '{SolutionPath}'", solutionPath);
-            var codeAndMessage = ex is SentinelException toolEx
-                ? (toolEx.ErrorCode, toolEx.Message)
-                : (FailureCode.Exception, $"failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}");
-            throw new ResultErrorException(new ResultError(codeAndMessage.Item1, $"LoadSolution '{solutionPath}' {codeAndMessage.Item2}" + (codeAndMessage.Item1 == FailureCode.NotFound ? " " + ToolCallHint.Next("ListWorkspaceSolutions", "to find the solution file path.") : " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath)))));
+            throw new ResultErrorException(new ResultError(FailureCode.Exception, $"LoadSolution '{solutionPath}' failed unexpectedly ({ex.GetType().Name}): {WorkspaceReloadCause.Sanitize(ex.Message)}" + " Check the server log for MSBuild errors first. " + ToolCallHint.Next("LoadSolution", "with forceReload: true if a solution is already loaded.", ("solutionPath", solutionPath))));
         }
     }
 
