@@ -70,6 +70,68 @@ public sealed class GitHintRenderer : FactRenderer<GitHint>
     private const string FinaliseRevertPurpose = "to finalise the revert";
     private const string ReadConfigValuePurpose = "to read the key's current value";
 
+    /// <summary>One sample fact per GitHintKey (every key except None), so the renderer's coverage is checked by a test. Listed explicitly: a new key must add its sample here.</summary>
+    protected override IReadOnlyList<GitHint> SampleFacts =>
+    [
+        Sample(GitHintKey.ActionMissing),
+        Sample(GitHintKey.ConfigActionMissing),
+        Sample(GitHintKey.ConfigValueMissing),
+        Sample(GitHintKey.TagNameMissing),
+        Sample(GitHintKey.TagAlreadyExists),
+        Sample(GitHintKey.AlreadyExists),
+        Sample(GitHintKey.TargetNotFound),
+        Sample(GitHintKey.TagDeleted),
+        Sample(GitHintKey.StashIndexMissing),
+        Sample(GitHintKey.WorkingTreeDirty),
+        Sample(GitHintKey.StashConflict),
+        Sample(GitHintKey.StashRollbackUnverified),
+        Sample(GitHintKey.StashRestoreUnverified),
+        Sample(GitHintKey.NothingToStash),
+        Sample(GitHintKey.StashChangedDisk),
+        Sample(GitHintKey.StashCountMismatch),
+        Sample(GitHintKey.WorktreeBranchMissing),
+        Sample(GitHintKey.WorktreeStateUnknown),
+        Sample(GitHintKey.WorktreeAdded),
+        Sample(GitHintKey.WorktreeRemoveMain),
+        Sample(GitHintKey.WorktreeRemoveCurrent),
+        Sample(GitHintKey.WorktreeRemoveDirty),
+        Sample(GitHintKey.WorktreeBranchKept),
+        Sample(GitHintKey.PathNotFound),
+        Sample(GitHintKey.NothingToCommit),
+        Sample(GitHintKey.CommitLeftStaged),
+        Sample(GitHintKey.OperationInProgress),
+        Sample(GitHintKey.HunkUnsupported),
+        Sample(GitHintKey.HunkSelectionInvalid),
+        Sample(GitHintKey.HunkCutUnsupported),
+        Sample(GitHintKey.HunkStale),
+        Sample(GitHintKey.HunkIndexChanged),
+        Sample(GitHintKey.HunkApplyRejected),
+        Sample(GitHintKey.HunksListed),
+        Sample(GitHintKey.StagedCountMismatch),
+        Sample(GitHintKey.NoUnstagedChanges),
+        Sample(GitHintKey.DiffFailed),
+        Sample(GitHintKey.ResetRefMissing),
+        Sample(GitHintKey.RevertRefMissing),
+        Sample(GitHintKey.CheckoutBranchMissing),
+        Sample(GitHintKey.RepositoryNotFound),
+        Sample(GitHintKey.HunkFingerprintWithoutIds),
+        Sample(GitHintKey.CommitHashUnknown),
+        Sample(GitHintKey.AmendPublished),
+        Sample(GitHintKey.NothingToAbort),
+        Sample(GitHintKey.RevertStaged),
+        Sample(GitHintKey.ConfigValueReadable),
+    ];
+
+    /// <summary>Builds a sample fact for a key, with placeholder Name, Hash, Path and Operation values.</summary>
+    /// <param name="key">The key to sample.</param>
+    private static GitHint Sample(GitHintKey key) => new(key)
+    {
+        Name = "Sample",
+        Hash = "0000000",
+        Path = "Sample.cs",
+        Operation = GitRemoteOperation.branch,
+    };
+
     /// <summary>Renders the calls for the fact's key, in order, omitting calls to tools that are not callable.</summary>
     /// <param name="fact">The Git fact to render.</param>
     /// <param name="context">Per-call render inputs.</param>
