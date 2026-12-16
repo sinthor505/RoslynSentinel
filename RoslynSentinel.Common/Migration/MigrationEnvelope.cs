@@ -3,14 +3,6 @@ using RoslynSentinel.Common.Paths;
 
 namespace RoslynSentinel.Common.Migration;
 
-// ── ErrorData codes ───────────────────────────────────────────────────────────────
-public static class MigrationErrorCode
-{
-    public const string SolutionNotLoaded = "SolutionNotLoaded";
-    public const string InvalidArgument = FailureCode.InvalidArgument;
-    public const string Exception = "Exception";
-}
-
 // ── Scan summary ─────────────────────────────────────────────────────────────
 
 /// <summary>

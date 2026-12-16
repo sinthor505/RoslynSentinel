@@ -93,11 +93,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ScanAsyncMigrationCandidates"));
@@ -107,7 +102,7 @@ public class AsyncifyService
         var scopedProjectName = scope == ToolScope.project ? projectName : null;
         if (scope == ToolScope.file && string.IsNullOrEmpty(filePath))
         {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "scope=\"file\" requires a filePath."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "scope=\"file\" requires a filePath."));
         }
         FilePathWrapper scopedFilePath = resolvedFilePath;
         BatchResultSummary? flagPhaseResult = null;
@@ -129,14 +124,9 @@ public class AsyncifyService
         if (summarize)
         {
             List<MigrationCandidateFinding> summaryFindings;
-            try
             {
                 summaryFindings = await _asyncOptimizationEngine
                     .FindMigrationCandidatesAsync(filePath, scopedProjectName, pattern?.ToString(), cancellationToken: cancellationToken);
-            }
-            catch (InvalidArgumentException ex)
-            {
-                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
 
             // B7: apply minScore before aggregation -> TotalCandidates reflects post-filter count
@@ -217,14 +207,9 @@ public class AsyncifyService
         {
             // ── candidates path: threshold logic follows ──────────────────────
             List<MigrationCandidateFinding> allFindings;
-            try
             {
                 allFindings = await _asyncOptimizationEngine
                     .FindMigrationCandidatesAsync(filePath, scopedProjectName, pattern?.ToString(), cancellationToken: cancellationToken);
-            }
-            catch (InvalidArgumentException ex)
-            {
-                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, ex.Message));
             }
 
             // ── paginate ──────────────────────────────────────────────────────
@@ -254,11 +239,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -294,11 +274,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -349,11 +324,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ClearAsyncMigrationCandidateFlags"));
@@ -363,7 +333,7 @@ public class AsyncifyService
         if (scope == ToolScope.file)
         {
             if (string.IsNullOrEmpty(filePath))
-                throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument,
+                throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument,
                               "scope=\"file\" requires a filePath."));
             resolvedFilePath = _workspaceManager.ResolveFromWire(filePath);
         }
@@ -449,11 +419,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "BridgeAsyncMethods"));
@@ -498,11 +463,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -554,11 +514,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "PropagateCancellationToken"));
@@ -595,11 +550,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "AddCancellationToken"));
@@ -634,11 +584,6 @@ public class AsyncifyService
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
         }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
-        }
         catch (OperationCanceledException ex)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "ExtractEventHandlers"));
@@ -671,11 +616,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -714,11 +654,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -767,11 +702,6 @@ public class AsyncifyService
         try
         {
             solution = await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken).ConfigureAwait(false);
-        }
-        catch (RoslynSentinel.Common.ErrorVocabulary.SolutionNotLoadedException)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                          SolutionNotLoadedMessage.Plain));
         }
         catch (OperationCanceledException ex)
         {
@@ -859,7 +789,7 @@ public class AsyncifyService
                 }
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"AsyncifyLoop iteration {iterations.Count + 1}"));
         }

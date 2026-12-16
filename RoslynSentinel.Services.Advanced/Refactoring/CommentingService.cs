@@ -49,19 +49,11 @@ public class CommentingService
         RequestContext<CallToolRequestParams>? requestParams = null,
         CancellationToken cancellationToken = default)
     {
-        try
-        {
-            await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
-        }
-        catch (SolutionNotLoadedException ex)
-        {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.SolutionNotLoaded,
-                ex.Message));
-        }
+        await _workspaceManager.GetSolutionAsync(ReadSource.Committed, cancellationToken);
 
         if (scope == ToolScope.project && string.IsNullOrEmpty(projectName))
         {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "projectName is required when scope=project."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "projectName is required when scope=project."));
         }
 
         var writeTarget = await WriteTargetResolver.ResolveAsync(_workspaceManager, filePath, cancellationToken);
@@ -69,7 +61,7 @@ public class CommentingService
 
         if (scope == ToolScope.file && string.IsNullOrEmpty(resolvedFilePath))
         {
-            throw new ResultErrorException(new ResultError(MigrationErrorCode.InvalidArgument, "filePath is required when scope=file."));
+            throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, "filePath is required when scope=file."));
         }
 
         _workspaceManager.ThrowIfOpen();
