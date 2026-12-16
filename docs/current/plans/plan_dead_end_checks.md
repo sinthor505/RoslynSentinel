@@ -1,6 +1,6 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** APPROVED 2026-12-16. Dead-end checks for rendered hints plus a generic not-found fallback hint; Phase 5.3 closed, run starting (Batched, owner away).
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6); Batched, owner away.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
@@ -272,6 +272,7 @@ against a number.
 ## Steps
 
 ### Step 1 - Listing ladder and pending marker
+- Done: 5f462dc39
 - Files: `RoslynSentinel.Rendering/NextSteps.cs` (new), `RoslynSentinel.Rendering/RenderContext.cs`, `RoslynSentinel.Rendering/BuildHintRenderer.cs`
 - Depends on: none
 - Effect: text-neutral.
@@ -289,6 +290,7 @@ against a number.
 - Effort: S. Lane: implementer.
 
 ### Step 2 - Contract skeleton
+- Done: 2cfdebe7b
 - Files: `RoslynSentinel.Common/ToolSurface/HintGaps.cs` (new), `RoslynSentinel.Common/EngineHints/IFallbackHint.cs` (new),
   `RoslynSentinel.Common/NotFound/TargetNotFoundHint.cs` (new), `RoslynSentinel.Rendering/FactRenderer.cs`,
   `RoslynSentinel.Rendering/FactKeys.cs` (new), `RoslynSentinel.Rendering/HintGapRecorder.cs` (new),
@@ -322,6 +324,7 @@ against a number.
 - Effort: M. Lane: implementer-senior.
 
 ### Step 3 - Sample facts per renderer (slices 3a-3d; 3a with 3b, then 3c with 3d)
+- Done: 3a 89f609949, 3b be38ffc8e, 3c 892345e17, 3d fbc5788e6 (`GitHintKey` has 47 keys besides `None`, not 46)
 - Files: 3a `GitHintRenderer.cs`; 3b `FileNotFoundHintRenderer.cs`, `DeclarationNotFoundHintRenderer.cs`, `SnippetHintRenderer.cs`;
   3c `ThreadSafetyHintRenderer.cs`, `DocHintRenderer.cs`, `BuildHintRenderer.cs`; 3d `TestInstanceHintRenderer.cs`,
   `TestRunHintRenderer.cs` (all in `RoslynSentinel.Rendering/`)
