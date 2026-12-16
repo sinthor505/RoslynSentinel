@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Shared text builders report typed facts - resolved (2026-12-15)
+
+Shared text builders report typed facts, roadmap Phase 5 first plan (2026-12-14) - the file-not-found, declaration-not-found and snippet builders stop naming tools; `Rendering` writes their next steps into `hints`; 42 steps; coordinate with any run editing engine files; effort L - [plan](plans/closed/plan_shared_text_builders_typed_facts.md)
+
+Evidence: plan_shared_text_builders_typed_facts: commits 7a18f40a1..e5e5bf7a1 (Steps 1-42); fast suites green on 9 test projects at e5e5bf7a1
+
 ## Search failures give verified one-call retries; fileGlob in symbol and declaration-kind modes - resolved (2026-12-15)
 
 Search tool errors were one-try-unrecoverable (canned example, text-only fileGlob) - [plan](plans/closed/plan_search_failure_probe_and_fileglob_all_modes.md)

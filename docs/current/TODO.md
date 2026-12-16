@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Shared text builders report typed facts, roadmap Phase 5 first plan (2026-12-14) - the file-not-found, declaration-not-found and snippet builders stop naming tools; `Rendering` writes their next steps into `hints`; 42 steps; coordinate with any run editing engine files; effort L - [plan](plans/plan_shared_text_builders_typed_facts.md)
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
 
