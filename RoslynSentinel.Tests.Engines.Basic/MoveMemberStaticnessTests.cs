@@ -227,6 +227,49 @@ public class MoveMemberStaticnessTests
     }
 
     [Test]
+    public async Task StatelessInstanceMethod_NewClassUnresolved_ButAnExistingStaticClassConvertsItAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public int Twice(int v) => v * 2;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Run(Source s) => s.Twice(2);", "}")),
+            ("Helpers.cs", Lines("namespace Example;", "", "public static class Helpers", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var refused = await MoveAsync(engine, workspace, ["Twice"], "Fresh");
+        Assert.That(refused.PendingLedgerEntries!.Single().Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet));
+
+        // The fact the row states: the same members move into an EXISTING static class by the conversion route.
+        var converted = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+        Assert.That(converted.PendingLedgerEntries, Is.Null.Or.Empty, "No unresolved call site");
+        Assert.That(converted.MovedMembers!.Single().Route, Is.EqualTo(MoveMemberRoute.StaticTargetConversion));
+        await AssertAppliesCleanlyAsync(workspace, validation, files, converted);
+    }
+
+    [Test]
+    public async Task InstanceMethodUsingThis_NewClassUnresolved_AndAnExistingStaticClassRefusesItAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public Source Self() => this;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static Source Run(Source s) => s.Self();", "}")),
+            ("Helpers.cs", Lines("namespace Example;", "", "public static class Helpers", "{", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, _) = CreateEngine(workspace);
+
+        var refused = await MoveAsync(engine, workspace, ["Self"], "Fresh");
+        Assert.That(refused.PendingLedgerEntries!.Single().Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet));
+
+        // Not convertible: the static-class route refuses it, so the row offers it no static conversion.
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["Self"], "Helpers"));
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        AssertNothingWritten(workspace, files);
+    }
+
+    [Test]
     public async Task InstanceMethod_ToNewClass_ReportsInstanceAndDestinationNotCreatedYetAsync()
     {
         var files = new (string Name, string Content)[]

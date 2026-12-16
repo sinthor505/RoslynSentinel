@@ -63,4 +63,29 @@ public class ToolErrorDetailTests
         Assert.That(ToolErrorDetail.ToResultError(exception, "ctx"), Is.SameAs(error));
         Assert.That(ToolErrorDetail.ToErrorMessage(exception, "ctx"), Is.EqualTo(error.Message));
     }
+
+    [Test]
+    public void AttachedDetail_FollowsTheExceptionsOwnRows_InBothMappers()
+    {
+        var exception = new TargetIneligibleException("refused") { StructuredDetail = new object[] { "own-1", "own-2" } };
+        exception.AttachDetail("attached-1");
+        exception.AttachDetail("attached-2");
+
+        var expected = new object[] { "own-1", "own-2", "attached-1", "attached-2" };
+        Assert.That(ToolErrorDetail.ToResultError(exception, "ctx").StructuredDetail, Is.EqualTo(expected));
+        Assert.That(RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(exception, "ctx").StructuredDetail, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void AttachedDetail_OnACarriedError_IsKeptAfterItsOwnRows_InBothMappers()
+    {
+        var error = new ResultError(FailureCode.NotFound, "carried", StructuredDetail: new object[] { "own" });
+        var exception = new ResultErrorException(error);
+        exception.AttachDetail("attached");
+
+        var expected = new object[] { "own", "attached" };
+        Assert.That(ToolErrorDetail.ToResultError(exception, "ctx").StructuredDetail, Is.EqualTo(expected));
+        Assert.That(RoslynSentinel.Services.Core.ToolErrorMapper.ToResultError(exception, "ctx").StructuredDetail, Is.EqualTo(expected));
+        Assert.That(error.StructuredDetail, Is.EqualTo(new object[] { "own" }), "The carried error itself is not modified");
+    }
 }

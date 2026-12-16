@@ -2388,6 +2388,18 @@ public class MemberMoveEngine
             }
         }
 
+        // Whether the batch's instance members could move into an EXISTING static class (the conversion route, entered only for an existing static
+        // target): the same check that route runs, used here as a yes/no fact for the destination-not-created rows below.
+        var convertibleToStatic = true;
+        try
+        {
+            RequireInstanceMembersConvertibleToStatic(semanticModel, membersToMove, targetClassName, cancellationToken);
+        }
+        catch (TargetIneligibleException)
+        {
+            convertibleToStatic = false;
+        }
+
         var results = new List<PreviewCallSite>();
         var movingMemberDeclarationSpans = new HashSet<TextSpan>(membersToMove.Select(m => m.Span));
         foreach (var symbol in memberSymbols)
@@ -2504,9 +2516,10 @@ public class MemberMoveEngine
                     // receiver of `x.Member` only ("new" emits `new Target()`, valid for a synthesized class), so a bare reference or
                     // nameof site is routed to the other two ways forward.
                     var siteLine = lineSpan.StartLinePosition.Line + 1;
+                    var staticTargetFact = convertibleToStatic ? $" The moved member(s) use no instance state, so they could move into an EXISTING static class instead: MoveMember with the same memberNames and targetClassName set to that class converts them to static members and rewrites every caller (the conversion route is entered only for an existing static target class)." : string.Empty;
                     var newDestinationFix = memberAccess != null
-                        ? $"Retry MoveMember with callSiteFixups {{\"{refDoc.FilePath}:{siteLine}\": \"new\"}} (a new '{targetClassName}' instance at this site; pass a receiver expression of type '{targetClassName}' instead to use another), or add the static modifier to '{symbol.Name}' first and retry this call unchanged, or set targetClassName to a class that already exists."
-                        : $"This is a bare reference, not 'receiver.{symbol.Name}', so callSiteFixups cannot rewrite it. Add the static modifier to '{symbol.Name}' first and retry this call unchanged, or set targetClassName to a class that already exists.";
+                        ? $"Retry MoveMember with callSiteFixups {{\"{refDoc.FilePath}:{siteLine}\": \"new\"}} (a new '{targetClassName}' instance at this site; pass a receiver expression of type '{targetClassName}' instead to use another), or MoveMember with targetClassName set to a class that already exists (its type then resolves a receiver for each site).{staticTargetFact}"
+                        : $"This is a bare reference, not 'receiver.{symbol.Name}', so callSiteFixups cannot rewrite it. With an existing non-static targetClassName it is rewritten only when exactly one field or property of the source class has that type.{staticTargetFact}";
                     results.Add(new PreviewCallSite(refDoc.FilePath!, siteLine, callExpression, CallSiteStatus.DestinationNotCreatedYet, $"Destination class '{targetClassName}' does not exist yet (this call creates it), so an instance member's call site cannot be bound to a receiver of that type.{fallbackNote}", newDestinationFix, []));
                     continue;
                 }

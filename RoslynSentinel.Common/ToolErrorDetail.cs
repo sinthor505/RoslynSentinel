@@ -36,7 +36,7 @@ public static class ToolErrorDetail
     {
         // A finished error carried by ResultErrorException goes to the wire unchanged: no prefix, no detail rebuild.
         if (ex is ResultErrorException carried)
-            return carried.Error;
+            return WithAttachedDetail(carried.Error, carried);
         // Error-policy side channel, text-neutral: records the missing-target kind on the ambient call context.
         if (ex is NotFoundException notFound)
             ToolCallContext.Current?.RecordMissingTarget(notFound.MissingTargetKind);
@@ -53,6 +53,15 @@ public static class ToolErrorDetail
             return new ResultError(code, message, StructuredDetail: detail);
         return new ResultError(code, message);
     }
+
+    /// <summary>
+    /// The carried <paramref name="error"/> with the rows attached to <paramref name="ex"/> appended after its own structured detail. Returns
+    /// <paramref name="error"/> itself when nothing was attached. Shared by every mapper that returns a carried error.
+    /// </summary>
+    public static ResultError WithAttachedDetail(ResultError error, Exception ex) =>
+        ex is SentinelException { AttachedDetail.Count: > 0 } attached
+            ? error with { StructuredDetail = [.. (error.StructuredDetail ?? Array.Empty<object>()), .. attached.AttachedDetail] }
+            : error;
 
     /// <summary>
     /// Message-only form of <see cref="ToResultError"/>, for callers that return a bare string.

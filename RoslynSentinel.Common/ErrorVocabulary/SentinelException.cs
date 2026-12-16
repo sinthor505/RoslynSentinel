@@ -45,12 +45,12 @@ public abstract class SentinelException : Exception, IOperationError
     private List<object>? _attachedDetail;
 
     /// <summary>
-    /// Items a layer above the throw site attached to this same exception on its way out (for example MoveMember's per-member
-    /// classification); <see cref="ToolErrorDetail.ToResultError"/> appends them to the wire structuredDetail. Empty when nothing was attached.
+    /// Typed rows a layer that knows more attaches to the same exception without translating it; rendered after the exception's own
+    /// <see cref="StructuredDetail"/> by <see cref="ToolErrorDetail.ToResultError"/>. Empty when nothing was attached.
     /// </summary>
     public IReadOnlyList<object> AttachedDetail => _attachedDetail ?? (IReadOnlyList<object>)Array.Empty<object>();
 
-    /// <summary>Adds one item to <see cref="AttachedDetail"/>; the exception is rethrown unchanged by the caller (no translation, nothing dropped).</summary>
+    /// <summary>Adds one row to <see cref="AttachedDetail"/>; the caller rethrows the same exception.</summary>
     public void AttachDetail(object item) => (_attachedDetail ??= new List<object>()).Add(item);
 
     /// <summary>Facts the Services layer renders into sentences; a re-throw copies it when its area converts. Empty when the throw site reports none.</summary>
