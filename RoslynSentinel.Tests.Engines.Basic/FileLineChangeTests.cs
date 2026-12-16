@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Text.Json;
 
+using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
@@ -59,6 +61,112 @@ public class FileLineChangeTests
 
         Assert.That(change.LinesAdded, Is.EqualTo(1));
         Assert.That(change.LinesRemoved, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Compute_NewFile_IsCreatedWithNoRanges()
+    {
+        var change = FileLineChange.Compute("A.cs", null, Text(7));
+
+        Assert.That(change.Created, Is.True);
+        Assert.That(change.ChangedRanges, Is.Null);
+    }
+
+    [Test]
+    public void Compute_ModifiedFile_IsNotCreated()
+    {
+        var change = FileLineChange.Compute("A.cs", Text(10), Text(10, overrides: new Dictionary<int, string> { [3] = "x" }));
+
+        Assert.That(change.Created, Is.False);
+    }
+
+    [Test]
+    public void Compute_OneChangedLineInTheMiddleOf50Lines_ReportsItsOneBasedLineNumber()
+    {
+        var change = FileLineChange.Compute("A.cs", Text(50), Text(50, overrides: new Dictionary<int, string> { [25] = "changed" }));
+
+        Assert.That(change.ChangedRanges, Is.EqualTo(new[] { "26" }));
+    }
+
+    [Test]
+    public void Compute_TwoDistantEdits_ReportTwoRanges()
+    {
+        var after = Text(60, overrides: new Dictionary<int, string> { [10] = "a", [40] = "b" });
+        var change = FileLineChange.Compute("A.cs", Text(60), after);
+
+        Assert.That(change.ChangedRanges, Is.EqualTo(new[] { "11", "41" }));
+    }
+
+    [Test]
+    public void Compute_ThreeAdjacentAddedLines_MergeIntoOneRange()
+    {
+        var after = Text(60, overrides: new Dictionary<int, string> { [20] = "a", [21] = "b", [22] = "c" });
+        var change = FileLineChange.Compute("A.cs", Text(60), after);
+
+        Assert.That(change.ChangedRanges, Is.EqualTo(new[] { "21-23" }));
+    }
+
+    [Test]
+    public void Compute_PureRemoval_HasNoRanges()
+    {
+        var after = string.Concat(Enumerable.Range(0, 40).Where(i => i != 20).Select(i => "line " + i + "\r\n"));
+        var change = FileLineChange.Compute("A.cs", Text(40), after);
+
+        Assert.That(change.LinesRemoved, Is.EqualTo(1));
+        Assert.That(change.ChangedRanges, Is.Null);
+    }
+
+    [Test]
+    public void Compute_DeletedFile_HasNoRanges()
+    {
+        var change = FileLineChange.Compute("A.cs", Text(7), string.Empty);
+
+        Assert.That(change.Created, Is.False);
+        Assert.That(change.ChangedRanges, Is.Null);
+    }
+
+    [Test]
+    public void Compute_PureInsertionAtTheEnd_ReportsTheInsertedLines()
+    {
+        var change = FileLineChange.Compute("A.cs", Text(10), Text(13));
+
+        Assert.That(change.ChangedRanges, Is.EqualTo(new[] { "11-13" }));
+    }
+
+    [Test]
+    public void Compute_TwelveSeparateEdits_KeepsTenRangesAndCountsTheRest()
+    {
+        var overrides = Enumerable.Range(0, 12).ToDictionary(i => (i * 30) + 5, i => "edit " + i);
+        var change = FileLineChange.Compute("A.cs", Text(400), Text(400, overrides: overrides));
+
+        Assert.That(change.ChangedRanges, Has.Count.EqualTo(11));
+        Assert.That(change.ChangedRanges!.Take(3), Is.EqualTo(new[] { "6", "36", "66" }));
+        Assert.That(change.ChangedRanges!.Last(), Is.EqualTo("+2 more"));
+    }
+
+    [Test]
+    public void Compute_EditDistanceOverTheExactBound_ReportsTheWholeTrimmedMiddleAsOneRange()
+    {
+        // 1500 lines replaced by 1500 different ones in a 3000-line file: distance 3000 > 2000, so no exact ranges; the middle is lines 501-2000.
+        var overrides = Enumerable.Range(500, 1500).ToDictionary(i => i, i => "different " + i);
+        var change = FileLineChange.Compute("A.cs", Text(3000), Text(3000, overrides: overrides));
+
+        Assert.That(change.LinesAdded, Is.EqualTo(1500));
+        Assert.That(change.ChangedRanges, Is.EqualTo(new[] { "501-2000" }));
+    }
+
+    [Test]
+    public void Serialize_OmitsCreatedAndChangedRangesWhenFalseOrNull_AndWritesThemWhenSet()
+    {
+        var plain = JsonSerializer.Serialize(new FileLineChange("A.cs", 1, 0), SentinelToolFactory.WireSerializerOptions);
+        var set = JsonSerializer.Serialize(new FileLineChange("A.cs", 1, 0, true, new[] { "3" }), SentinelToolFactory.WireSerializerOptions);
+
+        using var plainDoc = JsonDocument.Parse(plain);
+        using var setDoc = JsonDocument.Parse(set);
+        Assert.That(plainDoc.RootElement.TryGetProperty("created", out _), Is.False);
+        Assert.That(plainDoc.RootElement.TryGetProperty("changedRanges", out _), Is.False);
+        Assert.That(setDoc.RootElement.GetProperty("created").GetBoolean(), Is.True);
+        Assert.That(setDoc.RootElement.GetProperty("changedRanges")[0].GetString(), Is.EqualTo("3"));
     }
 
     [Test]

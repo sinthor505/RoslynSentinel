@@ -352,6 +352,54 @@ public class MoveMemberStaticnessTests
         });
     }
 
+    private static int CountOf(string text, string part) => (text.Length - text.Replace(part, string.Empty).Length) / part.Length;
+
+    [Test]
+    public void Describe_ThreeStaticRowsOnOneRoute_NamesEachMemberOnceAndTheRouteOnce()
+    {
+        var text = MoveMemberStaticness.Describe(
+        [
+            new MovedMemberClassification("Alpha", true, MoveMemberRoute.StaticDirectRewrite),
+            new MovedMemberClassification("Beta", true, MoveMemberRoute.StaticDirectRewrite),
+            new MovedMemberClassification("Gamma", true, MoveMemberRoute.StaticDirectRewrite),
+        ]);
+
+        Assert.That(CountOf(text, "Alpha"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "Beta"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "Gamma"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "(StaticDirectRewrite)"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Describe_StaticAndInstanceRows_GiveOneClauseEach()
+    {
+        var text = MoveMemberStaticness.Describe(
+        [
+            new MovedMemberClassification("Helper", true, MoveMemberRoute.StaticDirectRewrite),
+            new MovedMemberClassification("Worker", false, MoveMemberRoute.InstanceCallSiteRewrite),
+        ]);
+
+        Assert.That(CountOf(text, "static (StaticDirectRewrite)"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "instance (InstanceCallSiteRewrite)"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "Helper"), Is.EqualTo(1));
+        Assert.That(CountOf(text, "Worker"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Describe_TwoRowsWidenedPrivateToInternal_GiveOneWideningClauseListingBoth()
+    {
+        var text = MoveMemberStaticness.Describe(
+        [
+            new MovedMemberClassification("First", true, MoveMemberRoute.StaticDirectRewrite, "private", "internal"),
+            new MovedMemberClassification("Second", true, MoveMemberRoute.StaticDirectRewrite, "private", "internal"),
+        ]);
+
+        Assert.That(CountOf(text, "accessibility widened private -> internal"), Is.EqualTo(1));
+        var clause = text[text.IndexOf("accessibility widened", StringComparison.Ordinal)..];
+        Assert.That(clause, Does.Contain("First"));
+        Assert.That(clause, Does.Contain("Second"));
+    }
+
     [Test]
     public async Task PrivateStaticHelpersUsedByStayingCode_ToNewClass_AreWidenedToInternalAndReportedAsync()
     {

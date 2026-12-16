@@ -10,6 +10,7 @@ close it with a reason in [CLOSED.md](./CLOSED.md), then delete the line here. C
 [todo_markers.md](../generated/todo_markers.md) (regenerate with `pwsh -NoProfile -File scripts/Get-TodoMarkers.ps1`).
 
 ## Untriaged
+- 2026-12-16 11:45 ToolHintRatchetTests.Scan_MatchesBaseline is red at HEAD: 4 new hint sites from the 2026-12-16 MoveMember commits (a828315f8, 53df66cee) - RoslynSentinel.Engines.Basic/MemberMoveEngine.cs (PreviewInstanceMoveCallSitesAsync x2, RefuseUnselectableMemberKindsAsync x2) and MoveMemberAttributeNameof.cs RequireNoRefusals - build them with ToolCallHint.Call/Next or add `// hint-ok: reason`; not caused by the changedRanges work
 - 2026-12-15 19:40 FileNotFoundMessage.Build overloads are superseded by Compose and stay [Obsolete] (~111 CS0618 warnings) until plan Step 41 removes them - RoslynSentinel.Common/NotFound/FileNotFoundMessage.cs Compose - TODO at Compose (covered by plan_shared_text_builders_typed_facts Step 41)
 - 2026-12-15 20:15 MigrationScanSummary.FlagPhase drops the inner BatchResultSummary Facts (record is not an IHasFacts) - RoslynSentinel.Common/Migration/MigrationEnvelope.cs FlagPhase parameter - TODO at FlagPhase (plan_shared_text_builders_typed_facts Step 15)
 - 2026-12-15 20:40 ExtractLocalVariableAsync lead names GetFileOutline outside the shared builders - RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs ExtractLocalVariableAsync - TODO at the ToolCallHint.Call line (plan_shared_text_builders_typed_facts Step 13)

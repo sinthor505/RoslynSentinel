@@ -109,6 +109,54 @@ public class AppliedChangeSummaryTests
         Assert.That(summary.Note, Does.Not.Contain("GetLargeResult"));
     }
 
+    private static AppliedChangeSummary AppliedWith(params FileLineChange[] lineChanges) => new(
+        ChangeId: "abc12345",
+        AffectedFiles: new List<FilePathWrapper> { new("test.cs") },
+        Description: "test",
+        DryRun: false,
+        ChangedContent: null,
+        Validated: true,
+        LineChanges: lineChanges.ToList());
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void RealApply_LineChangesCarryRanges_NoteNamesTheChangedRangesAndAReadFileCall()
+    {
+        var summary = AppliedWith(new FileLineChange("test.cs", 1, 1, false, new[] { "12" }));
+
+        Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
+        Assert.That(summary.Note, Does.Contain("ReadFile("));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void RealApply_DetachedChangedFilesAndRanges_NoteAlsoNamesTheChangedRanges()
+    {
+        DetachChangedFilesOnTheCall();
+        var summary = AppliedWith(new FileLineChange("test.cs", 1, 1, false, new[] { "12-14" }));
+
+        Assert.That(summary.Note, Does.Contain("GetLargeResult"));
+        Assert.That(summary.Note, Does.Contain("lineChanges[].changedRanges"));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void RealApply_LineChangesWithoutRanges_NoteHasNoChangedRangesSentence()
+    {
+        var summary = AppliedWith(new FileLineChange("test.cs", 0, 1));
+
+        Assert.That(summary.Note, Does.Not.Contain("changedRanges"));
+    }
+
+    [Test]
+    [Category("MessageTextSubject")]
+    public void RealApply_OnlyCreatedRows_NoteHasNoChangedRangesSentence()
+    {
+        var summary = AppliedWith(new FileLineChange("new.cs", 5, 0, true));
+
+        Assert.That(summary.Note, Does.Not.Contain("changedRanges"));
+    }
+
     [Test]
     public void RealApply_SerializedJsonOmitsChangedContent()
     {

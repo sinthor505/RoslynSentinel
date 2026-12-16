@@ -86,8 +86,19 @@ internal static class MoveMemberStaticness
     }
 
     /// <summary>The one-line text form of <see cref="Classify"/> for the result Notes.</summary>
-    public static string Describe(IReadOnlyList<MovedMemberClassification> rows) =>
-        "Moved member classification: " + string.Join("; ", rows.Select(r => $"{r.MemberName} = {(r.IsStatic ? "static" : "instance")} ({r.Route}){(r.WidenedTo == null ? string.Empty : $", accessibility widened {r.WidenedFrom} -> {r.WidenedTo} because code outside the moved members still uses it")}"));
+    public static string Describe(IReadOnlyList<MovedMemberClassification> rows)
+    {
+        // One clause per (static or instance, route) group and per widening, each listing its member names, so a batch move
+        // does not repeat the same phrase for every member.
+        var routes = rows
+            .GroupBy(r => (r.IsStatic, r.Route))
+            .Select(g => $"{(g.Key.IsStatic ? "static" : "instance")} ({g.Key.Route}): {string.Join(", ", g.Select(r => r.MemberName))}");
+        var widenings = rows
+            .Where(r => r.WidenedTo != null)
+            .GroupBy(r => (r.WidenedFrom, r.WidenedTo))
+            .Select(g => $"accessibility widened {g.Key.WidenedFrom} -> {g.Key.WidenedTo} because code outside the moved members still uses it: {string.Join(", ", g.Select(r => r.MemberName))}");
+        return "Moved member classification: " + string.Join("; ", routes.Concat(widenings));
+    }
 }
 /// <summary>
 /// Remove-mode widening for the static routes. A moved member that was private (or protected / private protected, which the target class
