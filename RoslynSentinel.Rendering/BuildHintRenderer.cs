@@ -18,12 +18,12 @@ public sealed class BuildHintRenderer : FactRenderer<BuildHint>
         {
             BuildHintKey.ScopeResolvedNothing =>
             [
-                Listing(context, "to see valid project/file names."),
+                NextSteps.ListSolution(context, "to see valid project/file names."),
             ],
             BuildHintKey.SolutionHasNoProjects =>
             [
                 CallBuilder.Call<LoadSolutionCallArgs>(context, "with a populated .slnx/.sln."),
-                Listing(context, "to inspect the current workspace."),
+                NextSteps.ListSolution(context, "to inspect the current workspace."),
             ],
             BuildHintKey.FixBuildErrors =>
             [
@@ -34,9 +34,4 @@ public sealed class BuildHintRenderer : FactRenderer<BuildHint>
 
         return calls.OfType<ResponseHint>().ToList();
     }
-
-    /// <summary>Suggests listing the workspace: ListAll when callable, otherwise ListSolutionItems.</summary>
-    private static ResponseHint? Listing(RenderContext context, string purpose) =>
-        CallBuilder.Call(context, purpose, ListAllCallArgs.Kind("all"))
-        ?? CallBuilder.Call(context, purpose, ListSolutionItemsCallArgs.Kind(SolutionItemsKind.all));
 }
