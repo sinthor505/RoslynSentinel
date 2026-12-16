@@ -277,6 +277,7 @@ public class ResultUnwrapEngine
             }
 
             var valueText = Reindent(value, statement, text);
+            // TODO: the converted code still throws ResultErrorException; switch it to a typed SentinelException subtype when Phase 5 removes ResultErrorException (plan_exception_taxonomy, "Out of scope").
             var replacement = isError ? $"throw new {nameof(ResultErrorException)}({valueText});" : $"return {valueText};";
             candidate.Edits.Add(new Edit(path, statement.Span, HoistedComments(statement, value, text) + replacement));
         }

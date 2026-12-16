@@ -1,0 +1,38 @@
+# ResultErrorException object creations per source file in the product projects (not the Tests projects).
+# Counted by ResultErrorExceptionRatchetTests: explicit new ResultErrorException(...) only; target-typed new(...) is not counted.
+# Growth fails: convert the new throw to a typed family exception, not new ResultErrorException. A decrease passes with a warning.
+# Refresh after lowering counts: set ROSLYNSENTINEL_UPDATE_CODE_RATCHET_BASELINES=1 and run
+# ResultErrorExceptionRatchetTests.Uses_DoNotGrow.
+# Remaining after plan_exception_taxonomy (Phase 5.3): converts inside Phase 5 with each engine area
+# Line format: <File.cs> | <count> (file name, not path; equal names are summed)
+# Total: 187
+AdminTools.cs | 4
+AdvancedRefactoringService.cs | 29
+AsyncifyService.cs | 14
+CodeTransformTools.cs | 1
+CoreRefactoringService.cs | 14
+DocumentationService.cs | 1
+GenerationService.cs | 2
+GenerationTools.cs | 1
+GitRemoteService.cs | 2
+GitService.cs | 2
+IntelligenceService.cs | 4
+LargeResultReader.cs | 1
+MoveFileCopyAndObsolete.cs | 3
+NamedArgumentsService.cs | 5
+QualifyCrefsService.cs | 2
+RefactoringExtractionDocsService.cs | 5
+RefactoringSignatureService.cs | 6
+RefactoringStructuralService.cs | 24
+RefactoringToolHelpers.cs | 3
+ScanService.cs | 1
+SemanticFindReplaceService.cs | 2
+SubAgentEvalService.cs | 3
+SubAgentService.cs | 3
+SymbolNavigationService.cs | 5
+TestCategoryTaggingService.cs | 2
+WholeFileWriteService.cs | 21
+WorkspaceFileEditService.cs | 21
+WorkspaceHealthMiscService.cs | 2
+WorkspaceProjectManagementService.cs | 3
+WorkspaceReadNavigationService.cs | 1
