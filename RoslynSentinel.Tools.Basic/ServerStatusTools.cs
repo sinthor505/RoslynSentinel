@@ -42,6 +42,7 @@ public class ServerStatusTools
     private readonly IWorkspaceReloadFailureProvider? _reloadFailureProvider;
     private readonly ToolRegistry? _registry;
     private readonly ILogger _logger;
+    private readonly IHintGapRecorder? _hintGapRecorder;
 
     /// <param name="toolsets">Present only in claude-lean, where McpToolsetControlTool can switch tools on at runtime.</param>
     /// <param name="toolTelemetry">Per-tool call counters; null (tests, hosts without the telemetry filter) omits the toolTelemetry field.</param>
@@ -51,6 +52,7 @@ public class ServerStatusTools
     /// <param name="warmup">Background compilation warm-up; its Status feeds the compilationWarmup field. Null (tests, hosts without it) omits the field.</param>
     /// <param name="reloadFailureProvider">Source of the workspace reload failure; null (fake-based tests) omits the field.</param>
     /// <param name="registry">Registry of every tool; with the surface's enabled-name filter it tells a registered-but-disabled tool from an unregistered one. Null (tests, modes without it) skips that hint.</param>
+    /// <param name="hintGapRecorder">Source of the toolSurface.hintGaps list; null (tests, hosts without it) omits the field.</param>
     public ServerStatusTools(
         IWorkspaceManager workspaceManager,
         ActiveToolSurface activeToolSurface,
@@ -64,10 +66,12 @@ public class ServerStatusTools
         IWorkspaceWarmup? warmup = null,
         IWorkspaceReloadFailureProvider? reloadFailureProvider = null,
         ToolRegistry? registry = null,
-        ILogger<ServerStatusTools>? logger = null)
+        ILogger<ServerStatusTools>? logger = null,
+        IHintGapRecorder? hintGapRecorder = null)
     {
         _logger = (ILogger?)logger ?? NullLogger.Instance;
         _registry = registry;
+        _hintGapRecorder = hintGapRecorder;
         _loopLatch = loopLatch;
         _surface = surface;
         _warmup = warmup;
@@ -211,7 +215,8 @@ public class ServerStatusTools
                 UnmatchedHideRules: useSnapshot && toolListing != McpServerStatusToolListing.none
                     && surfaceSnapshot!.UnmatchedHideRules is { Count: > 0 } unmatchedRules ? unmatchedRules : null,
                 Toolset: _activeToolSurface.ToolsetName,
-                Source: _activeToolSurface.Source
+                Source: _activeToolSurface.Source,
+                HintGaps: _hintGapRecorder?.Snapshot() is { Count: > 0 } gaps ? gaps : null
             ),
             StoppedByScript: new McpServerStatusStoppedByScript(
                 WasFound: _stoppedByScriptMarker.WasFound,
@@ -407,7 +412,9 @@ public sealed record McpServerStatusToolSurface(
     IReadOnlyList<ParameterVisibilityRule>? UnmatchedHideRules = null,
     // Toolset name and origin of the resolved surface: null when unknown.
     string? Toolset = null,
-    ToolSurfaceSource? Source = null);
+    ToolSurfaceSource? Source = null,
+    // Hint gaps recorded at run time plus those predicted for the active surface: null when there are none (no toolListing gate).
+    IReadOnlyList<HintGap>? HintGaps = null);
 // Added by AddTopLevelType (expected - used for diagnostics)
 /// <summary>Whether this instance's predecessor was deliberately stopped by
 /// roslynsentinel-vscode-control.ps1's stopallstdio/stopallhttp/stopalltypes actions, as reported by
