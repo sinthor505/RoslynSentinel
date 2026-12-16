@@ -1,6 +1,6 @@
 # Plan: Exception taxonomy for the engine, service and tool layers
 
-**Status:** APPROVED 2026-12-15. One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-3 done (1e0ae8267, 8285ac50e, 19ff88a0d, 557523e84). One neutral exception family by kind of failure, 14 steps; errors passed on from another result wait for Phase 5.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.3
 (scope review, then design; it replaces Phase 7).
@@ -266,6 +266,7 @@ baseline is measured in Step 14.
 - Defaults: at most 115 lines of plain comment text keep the old name after the rename (doc `cref`s follow it). Fix those in product
   code; a comment in a test file is fixed when that file is next edited. Closed and archived docs keep the old name.
 - Lane: `implementer-senior`. Effort: S
+- Done: 1e0ae8267
 
 ### Step 2 - Rename the exception family
 - Files: the declaring files (`ToolException.cs`, `ToolBatchEditException.cs`, `ToolMatchedLooserTierException.cs`) and every
@@ -281,6 +282,7 @@ baseline is measured in Step 14.
 - Defaults: comments as in Step 1 (at most 119 lines). The eval scenario `NotFoundToTypedThrowScenario` keeps its own stub named
   `ToolNotFoundException` (fixture text). If a rename reports a conflict, stop and report it; do not edit by hand.
 - Lane: `implementer-senior`. Effort: M
+- Done: 8285ac50e
 
 ### Step 3 - Give the family its kinds (`Common`)
 - Files: `RoslynSentinel.Common/ErrorVocabulary/SentinelException.cs` (the base and 13 types, renamed in Step 2),
@@ -300,6 +302,7 @@ baseline is measured in Step 14.
   `SymbolRelationshipService` (1); `TimedOut` in `TestRunEngine` (1). If one should not take the subtype, add the subtype's clause above. No existing catch
   names `PreconditionNotMet`.
 - Lane: `implementer-senior`. Effort: S
+- Done: 19ff88a0d (T1 tests 557523e84). `BatchEditException` passes `FailureCode.InvalidArgument` to its base as a placeholder and keeps its computed `ErrorCode` (its code depends on `Failures`, set after the base constructor).
 
 ### Step 4 - Put the engine types under their kinds
 - Files: slice a: `RoslynSentinel.Engines.Basic/ConstructorCallSiteFinder.cs`, `MemberExtractionTypes.cs`, `MoveSetPlanResult.cs`;
