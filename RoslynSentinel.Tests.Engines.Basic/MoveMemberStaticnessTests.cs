@@ -107,21 +107,123 @@ public class MoveMemberStaticnessTests
     }
 
     [Test]
-    public async Task NameofInAttributeArgument_IsRefusedWithTheSiteAndNothingWrittenAsync()
+    public async Task NameofInNonNUnitAttribute_IsRefusedWithCorrectedTextClassificationAndAVerifiedRetryAsync()
     {
         const string attributeLine = "    [CaseSource(nameof(Twice))]";
         var sourceLines = new[] { "namespace Example;", "", "public sealed class CaseSourceAttribute : System.Attribute", "{", "    public CaseSourceAttribute(string name) { }", "}", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", attributeLine, "    public void Check() { }", "}" };
         var files = new (string Name, string Content)[] { ("Source.cs", Lines(sourceLines)) };
         using var workspace = InMemoryWorkspace.Create(files);
-        var (engine, _) = CreateEngine(workspace);
+        var (engine, validation) = CreateEngine(workspace);
 
         var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["Twice"], "Helpers"));
 
         Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
-        var site = error.StructuredDetail!.Cast<SkippedCallSite>().Single();
-        Assert.That(site.LineNumber, Is.EqualTo(Array.IndexOf(sourceLines, attributeLine) + 1), "The refusal names the attribute line");
+        var site = error.StructuredDetail!.Cast<MoveMemberBlockedSite>().Single();
+        Assert.That(site.Line, Is.EqualTo(Array.IndexOf(sourceLines, attributeLine) + 1), "The refusal names the attribute line");
         Assert.That(FileName(site.FilePath), Is.EqualTo("Source.cs"));
+        Assert.That(site.CorrectedText, Is.Not.Null, "The refusal carries the corrected attribute text");
+        Assert.That(site.RetryMemberName, Is.EqualTo("Check"), "The attributed member is the one to move along");
+        Assert.That(error.AttachedDetail.OfType<MovedMemberClassification>().Select(m => (m.MemberName, m.IsStatic, m.Route)), Is.EquivalentTo(new[] { ("Twice", true, MoveMemberRoute.StaticDirectRewrite) }), "The refusal carries the per-member classification");
         AssertNothingWritten(workspace, files);
+
+        // The named option: the same call with the attributed member added moves the attribute along, so the bare nameof still resolves.
+        var retry = await MoveAsync(engine, workspace, ["Twice", site.RetryMemberName!], "Helpers");
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), retry);
+    }
+
+    [Test]
+    public async Task TestCaseSourceNameof_OnStayingTest_IsRewrittenToTypeFirstFormAndCompilesAsync()
+    {
+        // Stand-in for NUnit's attribute: the same name and the (string) and (Type, string) constructors.
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public sealed class TestCaseSourceAttribute : System.Attribute", "{", "    public TestCaseSourceAttribute(string name) { }", "    public TestCaseSourceAttribute(System.Type type, string name) { }", "}", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", "    [TestCaseSource(nameof(Twice))]", "    public void Check() { }", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("[TestCaseSource(typeof(Example.Helpers), nameof(Example.Helpers.Twice))]"));
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), result);
+    }
+
+    [Test]
+    public async Task MixedBatch_StaticAndInstance_ToNewClass_RewritesStaticSitesAndLeavesOnlyInstanceSitesUnresolvedAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    internal static int Twice(int v) => v * 2;", "    public int Thrice(int v) => v * 3;", "    public int Run() => Twice(1) + nameof(Twice).Length;", "}")),
+            ("Caller.cs", Lines("namespace Example;", "", "public static class Caller", "{", "    public static int Go(Source s)", "    {", "        var a = Source.Twice(2);", "        return a + s.Thrice(2);", "    }", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var result = await MoveAsync(engine, workspace, ["Twice", "Thrice"], "Helpers");
+
+        var entry = result.PendingLedgerEntries!.Single();
+        Assert.That(entry.Status, Is.EqualTo(CallSiteStatus.DestinationNotCreatedYet), "Only the instance site is unresolved");
+        Assert.That(entry.Line, Is.EqualTo(8), "It is the s.Thrice(2) line");
+        Assert.That(result.MovedMembers!.Select(m => (m.MemberName, m.Route)), Is.EquivalentTo(new[] { ("Twice", MoveMemberRoute.StaticDirectRewrite), ("Thrice", MoveMemberRoute.InstanceCallSiteRewrite) }));
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("Helpers.Twice(1)"), "A bare same-class reference is qualified");
+        Assert.That(TextOf(result, "Source.cs"), Does.Contain("nameof(Helpers.Twice)"));
+        Assert.That(TextOf(result, "Caller.cs"), Does.Contain("Helpers.Twice(2)"));
+
+        // The suggested retry for the instance site resolves it.
+        var retry = await MoveAsync(engine, workspace, ["Twice", "Thrice"], "Helpers", new Dictionary<string, string> { [$"{workspace.PathOf("Caller.cs")}:8"] = "new" });
+        Assert.That(retry.PendingLedgerEntries, Is.Null.Or.Empty);
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), retry);
+    }
+
+    [Test]
+    public async Task OperatorInMemberNames_IsRefusedByKindWithARowAndTheOtherMembersStillMoveAsync()
+    {
+        var sourceLines = new[] { "namespace Example;", "", "public class Source", "{", "    public static Source operator +(Source a, Source b) => a;", "    internal static int Twice(int v) => v * 2;", "}" };
+        var files = new (string Name, string Content)[] { ("Source.cs", Lines(sourceLines)) };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var (engine, validation) = CreateEngine(workspace);
+
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["operator +", "Twice"], "Helpers"));
+
+        Assert.That(error!.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
+        var row = error.StructuredDetail!.Cast<MoveMemberBlockedSite>().Single();
+        Assert.That(row.Line, Is.EqualTo(5), "The row names the operator's declaration line");
+        AssertNothingWritten(workspace, files);
+
+        // The named option: the same list without the operator moves the other member.
+        var retry = await MoveAsync(engine, workspace, ["Twice"], "Helpers");
+        await AssertAppliesCleanlyAsync(workspace, validation, files.Append(("Helpers.cs", string.Empty)).ToArray(), retry);
+    }
+
+    [Test]
+    public async Task MoveType_NestedDelegate_IsNotSelectableSoTheDelegateRefusalDoesNotOfferItAsync()
+    {
+        var files = new (string Name, string Content)[]
+        {
+            ("Source.cs", Lines("namespace Example;", "", "public class Source", "{", "    public delegate int Op(int x);", "    internal static int Twice(int v) => v * 2;", "}")),
+        };
+        using var workspace = InMemoryWorkspace.Create(files);
+        var provider = Support.Basic.TestTools.ToolContainer(workspace.Manager);
+        var refactoring = provider.GetRequiredService<BasicRefactoringEngine>();
+
+        DocumentChangeSet? changes = null;
+        NotFoundException? notFound = null;
+        try
+        {
+            changes = await refactoring.MoveTypeToFileAsync(workspace.PathOf("Source.cs"), "Op");
+        }
+        catch (NotFoundException ex)
+        {
+            notFound = ex;
+        }
+
+        Assert.That(notFound != null || changes!.Count == 0, Is.True, "MoveType neither selects nor moves a delegate declaration");
+        AssertNothingWritten(workspace, files);
+
+        // The refusal for a delegate entry in MoveMember names no MoveType call; it is a TargetIneligible row naming the declaration line.
+        var (engine, _) = CreateEngine(workspace);
+        var error = await Assert.ThrowsAsync<TargetIneligibleException>(async () => await MoveAsync(engine, workspace, ["Op", "Twice"], "Helpers"));
+        Assert.That(error!.StructuredDetail!.Cast<MoveMemberBlockedSite>().Single().Line, Is.EqualTo(5));
     }
 
     [Test]

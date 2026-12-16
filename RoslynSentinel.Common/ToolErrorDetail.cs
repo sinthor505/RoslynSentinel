@@ -45,6 +45,8 @@ public static class ToolErrorDetail
         // small and capped by the engine, far under the offload threshold, and ToResultError is
         // synchronous, so it is inlined rather than offloaded.
         var detail = (ex as IOperationError)?.StructuredDetail;
+        if (ex is SentinelException { AttachedDetail.Count: > 0 } attached)
+            detail = [.. (detail ?? Array.Empty<object>()), .. attached.AttachedDetail];
         // Detail stays unset: a SentinelException's text is already in Message, and for any other exception
         // Detail would put the unsanitised text back on the wire.
         if (detail is { Count: > 0 })

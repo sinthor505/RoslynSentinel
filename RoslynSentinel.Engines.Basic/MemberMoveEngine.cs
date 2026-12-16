@@ -314,6 +314,8 @@ public class MemberMoveEngine
             var part = await FindSourcePartAsync(solution, document, classNode, className, memberNames, cancellationToken);
             if (part == null)
             {
+                // An entry naming an operator, conversion, delegate or event is not selectable; say which kind it is instead of a bare not-found.
+                await RefuseUnselectableMemberKindsAsync(solution, filePath, classNode, await document.GetSemanticModelAsync(cancellationToken), className, targetClassName, memberNames, cancellationToken);
                 throw;
             }
 
@@ -396,11 +398,19 @@ public class MemberMoveEngine
 
         // Every route below ends in this check on its planned changes, before anything is written (the tool writes only what
         // MoveMemberAsync returns, and a dry run takes the same path): a call that would silently bind to a different method is refused.
-        async Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null, Func<bool, MoveMemberRoute>? routeFor = null)
+        // Static-ness is decided by symbol in one place (MoveMemberStaticness): a const field is static, a nested type has no receiver.
+        var nonStaticMembers = membersToMove.Where(m => !MoveMemberStaticness.IsStatic(m, semanticModel, cancellationToken)).ToList();
+        // Per moved member: detected static or instance, and the route that will handle it. Computed once, before routing: it is typed on the
+        // result (one Notes line carries it to the wire, dry run and apply alike) and attached to any refusal that leaves this method.
+        var classification = MoveMemberStaticness.Classify(membersToMove, semanticModel, (_, isStatic) =>
+            targetIsBaseType ? MoveMemberRoute.BaseTypePullUp
+            : nonStaticMembers.Count == 0 ? MoveMemberRoute.StaticDirectRewrite
+            : targetClassSymbol is { IsStatic: true } ? (isStatic ? MoveMemberRoute.StaticDirectRewrite : MoveMemberRoute.StaticTargetConversion)
+            : isStatic && oldMember == MoveMemberOldMember.remove ? MoveMemberRoute.StaticDirectRewrite
+            : MoveMemberRoute.InstanceCallSiteRewrite, cancellationToken);
+        async Task<MoveMemberResult> CheckedAsync(MoveMemberResult planned, string? targetTypeId = null)
         {
             var checkedResult = await RequireMoveKeepsCallBindingsAsync(solution, planned, semanticModel, membersToMove, className, targetClassName, memberNames, oldMember, cancellationToken, targetTypeId ?? (targetFilePath.HasValue ? targetClassSymbol?.OriginalDefinition.GetDocumentationCommentId() : null));
-            // Per moved member: detected static or instance, and the route taken. Typed on the result; one Notes line carries it to the wire (dry run and apply alike).
-            var classification = MoveMemberStaticness.Classify(membersToMove, semanticModel, (_, isStatic) => (routeFor ?? (s => s ? MoveMemberRoute.StaticDirectRewrite : MoveMemberRoute.InstanceCallSiteRewrite))(isStatic), cancellationToken);
             var notes = new List<string>(checkedResult.Notes ?? Array.Empty<string>());
             if (classification.Count > 0)
             {
@@ -415,81 +425,186 @@ public class MemberMoveEngine
             return checkedResult with { Notes = notes, MovedMembers = classification };
         }
 
-        if (targetIsBaseType)
+        try
         {
-            // The staying-overload pull-up check below stays: it gives that case its own refusal text; CheckedAsync covers the rest.
-            if (classSymbol != null && semanticModel != null)
+            if (targetIsBaseType)
             {
-                await RequireBaseTypePullUpKeepsCallBindingsAsync(filePath, className, memberNames, targetClassName, classSymbol, semanticModel, membersToMove, cancellationToken);
-            }
-
-            // The real base is pinned by its documentation id (namespace and arity), so a same-named type in the changed files is not mistaken for it.
-            return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken, targetFilePath), baseType!.OriginalDefinition.GetDocumentationCommentId(), _ => MoveMemberRoute.BaseTypePullUp);
-        }
-
-        // Moving an INSTANCE member to anywhere other than an existing base class requires rewriting
-        // every call site's receiver expression. autoResolveCallSites (default true) drives that
-        // rewrite through MoveInstanceMembersAsync: unambiguous sites are fixed automatically, and
-        // anything left over must be named in callSiteFixups or the whole call is rejected -> see
-        // Decision 4 of docs/current/plans/closed/plan_scoped_operation_ledger.md. STATIC members have no
-        // such ambiguity (ClassA.Foo() -> ClassB.Foo() is unambiguous everywhere) and always use the
-        // direct rewrite path below.
-        // Static-ness is decided by symbol in one place (MoveMemberStaticness): a const field is static, a nested type has no receiver.
-        var nonStaticMembers = membersToMove.Where(m => !MoveMemberStaticness.IsStatic(m, semanticModel, cancellationToken)).ToList();
-        // Look for an existing (non-base) class named targetClassName, optionally narrowed by targetFilePath.
-        var candidateDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
-        var candidateClassMatches = new List<TypeDeclarationSyntax>();
-        foreach (var doc in candidateDocs)
-        {
-            if (doc?.FilePath == null)
-            {
-                continue;
-            }
-
-            var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
-            candidateClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
-        }
-
-        TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidateClassMatches, "Class", targetClassName), "Class", targetClassName);
-        Document? targetDoc = targetClassNode == null ? null : solution.GetDocument(targetClassNode.SyntaxTree);
-
-        if (nonStaticMembers.Count > 0 && targetClassSymbol is { IsStatic: true } && targetDoc?.FilePath != null && targetClassNode != null)
-        {
-            // Static target class: the instance methods/properties were verified stateless above, so they move as STATIC
-            // members (a static modifier is added to each) and every instance-qualified caller is rewritten to the target type.
-            // Keep modes: the source keeps an instance forwarder to the static target and callers are left untouched
-            // (MoveMembersToExistingClassAsync keeps only the conversion edits inside the moved text).
-            var staticTargetMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
-            var conversionNotes = new List<string>();
-            var moved = await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, staticTargetMemberSymbols, instanceMembersToConvert, conversionNotes, oldMember, _workspaceManager, cancellationToken);
-            return await CheckedAsync(moved with { Notes = conversionNotes }, routeFor: isStatic => isStatic ? MoveMemberRoute.StaticDirectRewrite : MoveMemberRoute.StaticTargetConversion);
-        }
-
-        if (nonStaticMembers.Count > 0)
-        {
-            if (!autoResolveCallSites && oldMember == MoveMemberOldMember.remove)
-            {
-                var names = string.Join(", ", nonStaticMembers.Select(m => m switch
+                // The staying-overload pull-up check below stays: it gives that case its own refusal text; CheckedAsync covers the rest.
+                if (classSymbol != null && semanticModel != null)
                 {
-                    MethodDeclarationSyntax meth => meth.Identifier.Text,
-                    PropertyDeclarationSyntax prop => prop.Identifier.Text,
-                    FieldDeclarationSyntax field => string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.Text)),
-                    _ => "?"
-                }));
-                throw new TargetIneligibleException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.");
+                    await RequireBaseTypePullUpKeepsCallBindingsAsync(filePath, className, memberNames, targetClassName, classSymbol, semanticModel, membersToMove, cancellationToken);
+                }
+
+                // The real base is pinned by its documentation id (namespace and arity), so a same-named type in the changed files is not mistaken for it.
+                return await CheckedAsync(await MoveMembersToBaseTypeAsync(solution, filePath, root, classNode, membersToMove, baseType!, _workspaceManager, cancellationToken, targetFilePath), baseType!.OriginalDefinition.GetDocumentationCommentId());
             }
 
-            return await CheckedAsync(await MoveInstanceMembersAsync(solution, filePath, className, membersToMove, targetClassName, memberNames, targetFilePath, targetDoc, targetClassNode, callSiteFixups, fieldMap, oldMember, forwarderReceiver, cancellationToken), routeFor: _ => MoveMemberRoute.InstanceCallSiteRewrite);
-        }
+            // Moving an INSTANCE member to anywhere other than an existing base class requires rewriting
+            // every call site's receiver expression. autoResolveCallSites (default true) drives that
+            // rewrite through MoveInstanceMembersAsync: unambiguous sites are fixed automatically, and
+            // anything left over must be named in callSiteFixups or the whole call is rejected -> see
+            // Decision 4 of docs/current/plans/closed/plan_scoped_operation_ledger.md. STATIC members have no
+            // such ambiguity (ClassA.Foo() -> ClassB.Foo() is unambiguous everywhere) and always use the
+            // direct rewrite path below.
+            // Look for an existing (non-base) class named targetClassName, optionally narrowed by targetFilePath.
+            var candidateDocs = targetFilePath.HasValue ? solution.GetDocumentIdsWithFilePath(targetFilePath.Value).Select(solution.GetDocument).Where(d => d != null) : solution.Projects.SelectMany(p => p.Documents);
+            var candidateClassMatches = new List<TypeDeclarationSyntax>();
+            foreach (var doc in candidateDocs)
+            {
+                if (doc?.FilePath == null)
+                {
+                    continue;
+                }
 
-        if (targetDoc?.FilePath != null && targetClassNode != null)
+                var docRoot = await doc.GetSyntaxRootAsync(cancellationToken);
+                candidateClassMatches.AddRange(docRoot == null ? Enumerable.Empty<TypeDeclarationSyntax>() : FindClassOrRecords(docRoot, targetClassName));
+            }
+
+            TypeDeclarationSyntax? targetClassNode = RoslynSentinel.Engines.Core.Resolution.PartialPartsGuard.RequireOneFile(RoslynSentinel.Engines.Core.Resolution.NameTargetLookup.RequireSingleWithParts(candidateClassMatches, "Class", targetClassName), "Class", targetClassName);
+            Document? targetDoc = targetClassNode == null ? null : solution.GetDocument(targetClassNode.SyntaxTree);
+
+            if (nonStaticMembers.Count > 0 && targetClassSymbol is { IsStatic: true } && targetDoc?.FilePath != null && targetClassNode != null)
+            {
+                // Static target class: the instance methods/properties were verified stateless above, so they move as STATIC
+                // members (a static modifier is added to each) and every instance-qualified caller is rewritten to the target type.
+                // Keep modes: the source keeps an instance forwarder to the static target and callers are left untouched
+                // (MoveMembersToExistingClassAsync keeps only the conversion edits inside the moved text).
+                var staticTargetMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
+                var conversionNotes = new List<string>();
+                var moved = await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, staticTargetMemberSymbols, instanceMembersToConvert, conversionNotes, oldMember, _workspaceManager, cancellationToken);
+                return await CheckedAsync(moved with { Notes = conversionNotes });
+            }
+
+            if (nonStaticMembers.Count > 0)
+            {
+                if (!autoResolveCallSites && oldMember == MoveMemberOldMember.remove)
+                {
+                    var names = string.Join(", ", nonStaticMembers.Select(m => m switch
+                    {
+                        MethodDeclarationSyntax meth => meth.Identifier.Text,
+                        PropertyDeclarationSyntax prop => prop.Identifier.Text,
+                        FieldDeclarationSyntax field => string.Join(", ", field.Declaration.Variables.Select(v => v.Identifier.Text)),
+                        _ => "?"
+                    }));
+                    throw new TargetIneligibleException($"Cannot move instance member(s) [{names}] to '{targetClassName}': it is not an existing base class of '{className}'. " + "Moving an instance member elsewhere requires rewriting every call site's receiver expression. Pass " + "autoResolveCallSites:true (the default) to have this resolved automatically where unambiguous, or " + "make the member(s) static first, or move to an existing base class of the source type.");
+                }
+
+                return await CheckedAsync(await MoveInstanceMembersAsync(solution, filePath, className, membersToMove, targetClassName, memberNames, targetFilePath, targetDoc, targetClassNode, callSiteFixups, fieldMap, oldMember, forwarderReceiver, cancellationToken));
+            }
+
+            if (targetDoc?.FilePath != null && targetClassNode != null)
+            {
+                var existingClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
+                return await CheckedAsync(await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, existingClassMemberSymbols, null, null, oldMember, _workspaceManager, cancellationToken));
+            }
+
+            var newClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
+            return await CheckedAsync(await MoveMembersToNewClassAsync(solution, filePath, root, classNode, membersToMove, targetClassName, newClassMemberSymbols, oldMember, _workspaceManager, cancellationToken));
+        }
+        catch (SentinelException refusal)
         {
-            var existingClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
-            return await CheckedAsync(await MoveMembersToExistingClassAsync(solution, filePath, root, classNode, membersToMove, targetDoc.FilePath, targetClassNode, targetClassName, existingClassMemberSymbols, null, null, oldMember, _workspaceManager, cancellationToken));
+            // The single enrichment point: any refusal from the routes above carries the per-member classification as a typed structuredDetail
+            // row. The same exception is rethrown unchanged (not translated, nothing dropped); ToolErrorDetail appends AttachedDetail to the wire detail.
+            foreach (var row in classification)
+            {
+                refusal.AttachDetail(row);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Refuses, by symbol kind and before any write, a memberNames entry that names a member kind MoveMember cannot move and that
+    /// <see cref="MemberSelection"/> therefore never selects: a user-defined operator or conversion (it must stay in one of its operand types),
+    /// a delegate (a type, not a member) and an event (a hand move gives CS0070 where the source class raises it). Called when the selection
+    /// found nothing for an entry, so the refusal states the kind instead of a bare not-found. Rows are <see cref="MoveMemberBlockedSite"/>s;
+    /// the retry names the other requested members. Does nothing when no entry names such a member.
+    /// </summary>
+    // TODO: only the operator refusal is covered by a test; add tests for conversions, delegates and raised events when a caller hits one.
+    private static async Task RefuseUnselectableMemberKindsAsync(Solution solution, FilePathWrapper filePath, TypeDeclarationSyntax classNode, SemanticModel? semanticModel, string className, string targetClassName, string[] memberNames, CancellationToken cancellationToken)
+    {
+        static string Squash(string text) => string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
+        var requested = classNode.Members
+            .Where(m => m is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax or DelegateDeclarationSyntax or EventFieldDeclarationSyntax or EventDeclarationSyntax
+                && MoveMemberStaticness.Names(m).Any(n => memberNames.Any(e => Squash(e) == Squash(n))))
+            .ToList();
+        if (requested.Count == 0)
+        {
+            return;
         }
 
-        var newClassMemberSymbols = membersToMove.Select(m => semanticModel?.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
-        return await CheckedAsync(await MoveMembersToNewClassAsync(solution, filePath, root, classNode, membersToMove, targetClassName, newClassMemberSymbols, oldMember, _workspaceManager, cancellationToken));
+        var sourcePath = filePath.ToString();
+        var sites = new List<MoveMemberBlockedSite>();
+        var facts = new List<string>();
+        foreach (var member in requested)
+        {
+            var name = MoveMemberStaticness.Names(member)[0];
+            var declarationLine = member.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+            var header = member.ToString().Split('\n')[0].Trim();
+            sites.Add(new MoveMemberBlockedSite(sourcePath, declarationLine, header, null, null));
+            if (member is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax)
+            {
+                facts.Add($"'{name}' is a user-defined operator or conversion: it must be declared in one of its operand types (CS0563, CS0556), so it cannot live in '{targetClassName}' and stays in '{className}'.");
+            }
+            else if (member is DelegateDeclarationSyntax)
+            {
+                facts.Add($"'{name}' is a delegate declaration: MoveMember moves methods, properties, fields and nested types, and MoveType selects class, struct, record, interface and enum declarations only, so no tool moves a delegate. By hand: declare '{name}' at namespace level or in '{targetClassName}', delete it from '{className}' and change references written '{className}.{name}'.");
+            }
+            else
+            {
+                var raiseSites = semanticModel == null ? new List<MoveMemberBlockedSite>() : await FindEventRaiseSitesAsync(solution, member, semanticModel, cancellationToken);
+                sites.AddRange(raiseSites);
+                var raisers = raiseSites.Select(s => s.RetryMemberName).OfType<string>().Distinct().ToList();
+                facts.Add($"'{name}' is an event, and MoveMember moves methods, properties, fields and nested types. An event can be raised only inside its declaring type, so a hand move leaves CS0070 at " + (raiseSites.Count == 0 ? "any site that raises it (none found now)." : $"{string.Join(", ", raiseSites.Select(s => $"{s.FilePath}:{s.Line}"))}; those sites are in member(s) {string.Join(", ", raisers.Select(r => $"'{r}'"))}, which have to move with it.") + $" '{name}' stays in '{className}'.");
+            }
+        }
+
+        var remaining = memberNames.Where(e => !requested.Any(m => MoveMemberStaticness.Names(m).Any(n => Squash(n) == Squash(e)))).ToList();
+        var retry = remaining.Count > 0 ? $" Option: MoveMember with memberNames [{string.Join(", ", remaining)}] (the same list without the entry above) moves the others." : " No other member was requested.";
+        throw new TargetIneligibleException($"Cannot move from '{className}' to '{targetClassName}': {string.Join(" ", facts)}{retry} Nothing was written.")
+        {
+            StructuredDetail = sites.Cast<object>().ToList(),
+        };
+    }
+
+    /// <summary>The references to an event's symbol outside += and -= (raising, reading, comparing): each is CS0070 once the event is declared in another type.</summary>
+    private static async Task<List<MoveMemberBlockedSite>> FindEventRaiseSitesAsync(Solution solution, MemberDeclarationSyntax eventMember, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
+        var eventSymbols = eventMember is BaseFieldDeclarationSyntax field
+            ? field.Declaration.Variables.Select(v => semanticModel.GetDeclaredSymbol(v, cancellationToken)).OfType<ISymbol>().ToList()
+            : semanticModel.GetDeclaredSymbol(eventMember, cancellationToken) is { } single ? [single] : new List<ISymbol>();
+        var raiseSites = new List<MoveMemberBlockedSite>();
+        foreach (var eventSymbol in eventSymbols)
+        {
+            foreach (var location in (await SymbolFinder.FindReferencesAsync(eventSymbol, solution, cancellationToken)).SelectMany(r => r.Locations))
+            {
+                var span = location.Location.SourceSpan;
+                var root = await location.Document.GetSyntaxRootAsync(cancellationToken);
+                if (root == null || location.Document.FilePath == null || MoveMemberAttributeNameof.FindEnclosingNameof(root, span) != null)
+                {
+                    continue;
+                }
+
+                var identifier = root.FindNode(span, findInsideTrivia: false, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<SimpleNameSyntax>().FirstInOrderOrDefault(n => n.Identifier.Span == span);
+                if (identifier == null)
+                {
+                    continue;
+                }
+
+                ExpressionSyntax use = identifier.Parent is MemberAccessExpressionSyntax access && access.Name == identifier ? access : identifier;
+                if (use.Parent is AssignmentExpressionSyntax assignment && assignment.Left == use && (assignment.IsKind(SyntaxKind.AddAssignmentExpression) || assignment.IsKind(SyntaxKind.SubtractAssignmentExpression)))
+                {
+                    continue;
+                }
+
+                var enclosing = use.Ancestors().OfType<MemberDeclarationSyntax>().FirstInOrderOrDefault();
+                var retryName = enclosing is BaseTypeDeclarationSyntax or null ? null : MoveMemberStaticness.Names(enclosing)[0];
+                raiseSites.Add(new MoveMemberBlockedSite(location.Document.FilePath, location.Location.GetLineSpan().StartLinePosition.Line + 1, use.Parent?.ToString() ?? use.ToString(), null, retryName));
+            }
+        }
+
+        return raiseSites;
     }
 
     /// <summary>
@@ -1118,12 +1233,24 @@ public class MemberMoveEngine
         var movedSpans = membersToMove.Select(m => m.FullSpan).ToList();
         var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
         var needUsing = new HashSet<DocumentId>();
-        var attributeNameofSites = new List<SkippedCallSite>();
+        // nameof in an attribute argument: [TestCaseSource]/[ValueSource] are rewritten to the (typeof(Dest), nameof(Dest.X)) form, any other attribute refuses (shared with the static-class conversion route).
+        var attributeScan = await MoveMemberAttributeNameof.ScanAsync(solution, sourceDocumentId, membersToMove, memberSymbols, targetQualifiedName, cancellationToken);
+        MoveMemberAttributeNameof.RequireNoRefusals(attributeScan, targetQualifiedName);
+        foreach (var (attributeDocumentId, attributeEdits) in attributeScan.Edits)
+        {
+            editsByDocument[attributeDocumentId] = attributeEdits.ToList();
+        }
+
         await foreach (var (location, documentRoot) in InstanceMoveCrefEdits.EnumerateReferenceLocationsAsync(solution, memberSymbols, cancellationToken))
         {
             var document = location.Document;
             var span = location.Location.SourceSpan;
-            var nameofInvocation = FindEnclosingNameof(documentRoot, span);
+            if (attributeScan.IsHandled(document.Id, span))
+            {
+                continue;
+            }
+
+            var nameofInvocation = MoveMemberAttributeNameof.FindEnclosingNameof(documentRoot, span);
             // A candidate-only binding is skipped, except a nameof(Member) argument: it is qualified below so it still compiles.
             if (location.IsCandidateLocation && nameofInvocation == null)
             {
@@ -1137,14 +1264,6 @@ public class MemberMoveEngine
             }
 
             var insideMovedMember = document.Id == sourceDocumentId && movedSpans.Any(s => s.Contains(span));
-            if (!insideMovedMember && nameofInvocation != null && nameofInvocation.Ancestors().OfType<AttributeArgumentSyntax>().Any())
-            {
-                // nameof in an attribute argument (e.g. [TestCaseSource(nameof(X))]): a Dest-qualified rewrite compiles but the attribute also
-                // needs typeof(Dest) as its first argument, so it would fail at runtime. Collected and refused after the scan.
-                attributeNameofSites.Add(new SkippedCallSite(document.FilePath!, location.Location.GetLineSpan().StartLinePosition.Line + 1, "nameof in an attribute argument"));
-                continue;
-            }
-
             if (insideMovedMember && edit.Value.Span.Length == 0)
             {
                 continue;
@@ -1178,12 +1297,6 @@ public class MemberMoveEngine
             documentEdits.Add(siteEdit);
         }
 
-        if (attributeNameofSites.Count > 0)
-        {
-            var sites = string.Join("; ", attributeNameofSites.Select(s => $"{s.FilePath}:{s.LineNumber}"));
-            throw new TargetIneligibleException($"Cannot move the static member(s) to '{qualifierName}': {attributeNameofSites.Count} attribute argument(s) use nameof on a moved member ({sites}). A '{qualifierName}'-qualified nameof compiles but fails at runtime unless the attribute also names the type. Nothing was written. Fix: add typeof({qualifierName}) as the first attribute argument at each site (for example [TestCaseSource(typeof({qualifierName}), nameof(Member))]) after the move, or move the attributed test members together with these members so the bare name still resolves.") { StructuredDetail = attributeNameofSites.Cast<object>().ToList() };
-        }
-
         foreach (var documentId in needUsing)
         {
             var document = solution.GetDocument(documentId)!;
@@ -1199,11 +1312,6 @@ public class MemberMoveEngine
 
         return editsByDocument;
     }
-
-    /// <summary>The innermost <c>nameof(...)</c> invocation whose argument list contains <paramref name="span"/>, or null when the span is not inside a nameof.</summary>
-    private static InvocationExpressionSyntax? FindEnclosingNameof(SyntaxNode root, TextSpan span) =>
-        root.FindNode(span, findInsideTrivia: false, getInnermostNodeForTie: true).AncestorsAndSelf().OfType<InvocationExpressionSyntax>()
-            .FirstInOrderOrDefault(i => i.Expression is IdentifierNameSyntax { Identifier.Text: "nameof" } && i.ArgumentList.Span.Contains(span));
 
     /// <summary>
     /// Qualifies the crefs in the moved members' doc comments that name members staying in the source class, so they still
@@ -1260,6 +1368,18 @@ public class MemberMoveEngine
         if (collector.Problems.Count > 0)
         {
             throw new TargetIneligibleException($"Cannot rewrite every caller of the member(s) being moved into static class '{targetSymbol.Name}' - {string.Join("; ", collector.Problems)}.");
+        }
+
+        // nameof in an attribute argument: same rewrite/refusal as the static route. Its replacement of the whole argument wins over the collector's smaller edit at that reference (FinalizeAsync drops nested edits).
+        var targetQualifiedName = targetSymbol.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
+        var attributeScan = await MoveMemberAttributeNameof.ScanAsync(solution, sourceDocument.Id, membersToMove, memberSymbols, targetQualifiedName, cancellationToken);
+        MoveMemberAttributeNameof.RequireNoRefusals(attributeScan, targetQualifiedName);
+        foreach (var (attributeDocumentId, attributeEdits) in attributeScan.Edits)
+        {
+            foreach (var attributeEdit in attributeEdits)
+            {
+                collector.AddEdit(attributeDocumentId, attributeEdit);
+            }
         }
 
         await collector.FinalizeAsync(cancellationToken);
@@ -1574,7 +1694,7 @@ public class MemberMoveEngine
     private async Task<MoveMemberResult> MoveInstanceMembersAsync(Solution solution, FilePathWrapper filePath, string className, List<MemberDeclarationSyntax> membersToMove, string targetClassName, string[] memberNames, FilePathWrapper? targetFilePath, Document? existingTargetDoc, TypeDeclarationSyntax? existingTargetClassNode, Dictionary<string, string>? callSiteFixups, IReadOnlyDictionary<string, string>? fieldMap, MoveMemberOldMember oldMember, string? forwarderReceiver, CancellationToken cancellationToken)
     {
         var silentFallbacks = new Dictionary<(string FilePath, int Line), string>();
-        var rows = await PreviewInstanceMoveCallSitesAsync(filePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, silentFallbacks);
+        var rows = await PreviewInstanceMoveCallSitesAsync(filePath, className, memberNames, targetClassName, targetFilePath, cancellationToken, silentFallbacks, excludeStaticMembers: true);
         if (oldMember != MoveMemberOldMember.remove)
         {
             // Keep modes leave every caller untouched: no receiver rewrites and no pending ledger entries for caller sites.
@@ -1732,6 +1852,26 @@ public class MemberMoveEngine
         // expression's own span is replaced, against each document's ORIGINAL text, so the rest of every caller file
         // (and the source/target files) stays byte-identical.
         var editsByDocument = new Dictionary<DocumentId, List<TextChange>>();
+        // Static members of a mixed batch: their receiver is just the destination class name, so every site (qualified, bare, nameof, attribute) takes
+        // the static route's rewrite, added first so later receiver edits that overlap it are skipped. Remove mode only; keep modes leave callers untouched.
+        var staticMembersOfBatch = membersToMove.Where(m => MoveMemberStaticness.IsStatic(m, callSiteSourceModel, cancellationToken)).ToList();
+        if (staticMembersOfBatch.Count > 0 && oldMember == MoveMemberOldMember.remove && callSiteSourceModel != null)
+        {
+            var staticSymbols = staticMembersOfBatch.Select(m => callSiteSourceModel.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m, cancellationToken)).OfType<ISymbol>().ToList();
+            var existingTargetType = existingTargetDoc is null || existingTargetClassNode is null
+                ? null
+                : (await existingTargetDoc.GetSemanticModelAsync(cancellationToken))?.GetDeclaredSymbol(existingTargetClassNode, cancellationToken) as INamedTypeSymbol;
+            var declaredNamespace = string.Join(".", classNode.Ancestors().OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString()));
+            var staticTargetNamespace = existingTargetType != null
+                ? (existingTargetType.ContainingNamespace.IsGlobalNamespace ? null : existingTargetType.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat))
+                : (declaredNamespace.Length == 0 ? null : declaredNamespace);
+            var staticTargetQualifiedName = existingTargetType?.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat) ?? (staticTargetNamespace == null ? targetClassName : $"{staticTargetNamespace}.{targetClassName}");
+            foreach (var (staticDocumentId, staticEdits) in await CollectStaticMoveSiteEditsAsync(solution, document.Id, membersToMove, staticSymbols, targetClassName, staticTargetNamespace, staticTargetQualifiedName, existingTargetDoc?.Id, _workspaceManager, cancellationToken))
+            {
+                editsByDocument[staticDocumentId] = staticEdits;
+            }
+        }
+
         foreach (var (rewriteDocumentId, rewriteChange) in sameClassRewriteEdits)
         {
             if (!editsByDocument.TryGetValue(rewriteDocumentId, out var rewriteDocEdits))
@@ -2139,7 +2279,7 @@ public class MemberMoveEngine
     /// recorded in <paramref name="silentFallbacks"/> (file, line) -> the method it would bind to, so the caller can refuse the move
     /// when the site cannot be rewritten.
     /// </summary>
-    public async Task<List<PreviewCallSite>> PreviewInstanceMoveCallSitesAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath = null, CancellationToken cancellationToken = default, Dictionary<(string FilePath, int Line), string>? silentFallbacks = null)
+    public async Task<List<PreviewCallSite>> PreviewInstanceMoveCallSitesAsync(FilePathWrapper filePath, string className, string[] memberNames, string targetClassName, FilePathWrapper? targetFilePath = null, CancellationToken cancellationToken = default, Dictionary<(string FilePath, int Line), string>? silentFallbacks = null, bool excludeStaticMembers = false)
     {
         if (_validationEngine == null)
         {
@@ -2170,7 +2310,8 @@ public class MemberMoveEngine
             throw MemberRefactoringNotFound.Unavailable("semantic model", filePath.ToString());
         }
 
-        var memberSymbols = membersToMove.Select(m => semanticModel.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
+        // excludeStaticMembers: a static member of a mixed batch needs only the destination class name as receiver, so it has no call-site row here (MoveInstanceMembersAsync rewrites its sites directly).
+        var memberSymbols = membersToMove.Where(m => !excludeStaticMembers || !MoveMemberStaticness.IsStatic(m, semanticModel)).Select(m => semanticModel.GetDeclaredSymbol(m is FieldDeclarationSyntax f ? f.Declaration.Variables.First() : m)).Where(s => s != null).Cast<ISymbol>().ToList();
         INamedTypeSymbol? destinationType = null;
         Document? destinationDoc = null;
         TypeDeclarationSyntax? destinationClassNode = null;
@@ -2362,7 +2503,6 @@ public class MemberMoveEngine
                     // suggested fix is human-facing prose (not a receiver) and names only retries that work: callSiteFixups rewrites the
                     // receiver of `x.Member` only ("new" emits `new Target()`, valid for a synthesized class), so a bare reference or
                     // nameof site is routed to the other two ways forward.
-                    // TODO: a static member batched with an instance member takes this instance route too; its sites get a receiver-oriented hint although a static call needs none. Move the static members in a separate call until MoveMember splits a mixed batch.
                     var siteLine = lineSpan.StartLinePosition.Line + 1;
                     var newDestinationFix = memberAccess != null
                         ? $"Retry MoveMember with callSiteFixups {{\"{refDoc.FilePath}:{siteLine}\": \"new\"}} (a new '{targetClassName}' instance at this site; pass a receiver expression of type '{targetClassName}' instead to use another), or add the static modifier to '{symbol.Name}' first and retry this call unchanged, or set targetClassName to a class that already exists."
