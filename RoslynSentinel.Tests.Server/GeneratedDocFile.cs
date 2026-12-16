@@ -11,7 +11,7 @@ public class GeneratedDocFile
         "Regenerate with: $env:ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1; dotnet test RoslynSentinel.Tests.Server --filter ArchitectureDocFreshness\n" +
         "Or run: scripts/Generate-ArchitectureMap.ps1";
 
-    private static string GetRepoRoot()
+    internal static string GetRepoRoot()
     {
         return RepoRootLocator.TryFind(AppContext.BaseDirectory) ?? throw new InvalidOperationException("Could not find RoslynSentinel.slnx - unable to locate repo root");
     }

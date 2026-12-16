@@ -1,0 +1,24 @@
+# Shrink-only baseline for SharedFactSurfaceTests (plan dead_end_checks, Q9, Q13).
+# One line per primary-toolset surface gap: toolset|factType|key.
+# A shared fact whose key renders no hint on that toolset because the tool the renderer names is not callable there.
+# Remove a line when the gap is fixed; the test fails for a line that is no longer a gap. Never add a line without review.
+# The toolset name is the shipped toolset; the tool that is not callable is shown in the test failure.
+claude-lean|FileNotFoundHint|IsDirectory
+claude-lean|FileNotFoundHint|NoSimilarName
+claude-lean|TargetNotFoundHint|File
+eval-lean|FileNotFoundHint|OutsideSolution
+eval-full|FileNotFoundHint|OutsideSolution
+subagent|DeclarationNotFoundHint|NoSimilarName
+subagent|DeclarationNotFoundHint|NoneDeclared
+subagent|FileNotFoundHint|Candidate
+subagent|FileNotFoundHint|IsDirectory
+subagent|FileNotFoundHint|MovedByServer
+subagent|FileNotFoundHint|NoSimilarName
+subagent|FileNotFoundHint|OutsideSolution
+subagent|SnippetHint|CandidateTruncated
+subagent|SnippetHint|EditContentNoMatch
+subagent|TargetNotFoundHint|File
+subagent|TargetNotFoundHint|Symbol
+subagent-child|FileNotFoundHint|IsDirectory
+subagent-child|FileNotFoundHint|NoSimilarName
+subagent-child|TargetNotFoundHint|File

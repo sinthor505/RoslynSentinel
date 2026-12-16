@@ -6,7 +6,8 @@
   Sets ROSLYNSENTINEL_UPDATE_GENERATED_DOCS=1 and runs the architecture doc freshness tests,
   which regenerate docs/generated/architecture_tools.md and docs/generated/architecture_projects.md,
   the model-eval scenario catalog freshness tests, which regenerate docs/generated/modeleval_scenarios.md,
-  and the configuration reference freshness test, which regenerates docs/generated/configuration.md.
+  the configuration reference freshness test, which regenerates docs/generated/configuration.md,
+  and the full-surface hint test, which regenerates docs/generated/hint_gaps.md.
   Then displays git status --short to show what changed.
 
 .EXAMPLE
@@ -23,6 +24,13 @@ $env:ROSLYNSENTINEL_UPDATE_GENERATED_DOCS = '1'
 # Run the freshness tests in update mode
 Write-Host "Regenerating architecture documentation..." -ForegroundColor Green
 dotnet test "$repoRoot\RoslynSentinel.Tests.Server" --filter ArchitectureDocFreshness -v minimal
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Test failed during regeneration" -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+
+dotnet test "$repoRoot\RoslynSentinel.Tests.Server" --filter FullSurfaceHintTests -v minimal
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Test failed during regeneration" -ForegroundColor Red
