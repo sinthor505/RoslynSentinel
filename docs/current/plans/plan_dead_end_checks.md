@@ -1,6 +1,6 @@
 # Plan: Dead-end checks for rendered hints (roadmap Phase 5.0)
 
-**Status:** IN PROGRESS 2026-12-16. Steps 1-6 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626, 31c464e2c); Batched, owner away.
+**Status:** IN PROGRESS 2026-12-16. Steps 1-7 done (5f462dc39, 2cfdebe7b, 89f609949, be38ffc8e, 892345e17, fbc5788e6, 8828950bd, ed4c87e40, fa573c626, 31c464e2c, e7d61be46, 8209d40e6); Batched, owner away.
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.0 (dead-end checks).
 
@@ -453,6 +453,7 @@ against a number.
 - Effort: S. Lane: dispatcher.
 
 ### Step 7a - Emit the fallback fact and register the recorder
+- Done: e7d61be46 (committed with 7b)
 - Files: `RoslynSentinel.Services.Core/ToolErrorMapper.cs`, `RoslynSentinel.Rendering/RenderingServiceCollectionExtensions.cs`
 - Depends on: Steps 4b, 5, 6d; Phase 5.3 closed
 - Effect: behaviour-changing: a not-found error with a kind and no specific hint now carries one fallback hint (symbol kinds:
@@ -470,6 +471,7 @@ against a number.
 - Effort: S. Lane: implementer.
 
 ### Step 7b - Wire tests for the fallback
+- Done: e7d61be46. Nine goldens gained the fallback hint (the five candidates plus `Shape.A.ReadFile.miss`, `Stale.GetMethodSourceMiss`, `Stale.latch1`, `Stale.latch2`); `CodeTransformMissFileClassTests.AssertFileCandidate` asserted the facts of a kinded `NotFoundException` and now expects the appended `TargetNotFoundHint`. Follow-up 8209d40e6 marked two `FactRenderDispatcherGapTests` methods `MessageTextSubject` and shrank `docs/known-long-message-pins.txt`.
 - Files: tests `RoslynSentinel.Tests.Server/TargetNotFoundFallbackWireTests.cs` (new),
   `RoslynSentinel.Tests.Server/ToolErrorMapperTargetNotFoundTests.cs` (new), `RoslynSentinel.Tests.Server/ThreadSafetyEngineMissTests.cs`;
   wire goldens under `RoslynSentinel.Tests.Server/Resources/Golden/wire/` that change
