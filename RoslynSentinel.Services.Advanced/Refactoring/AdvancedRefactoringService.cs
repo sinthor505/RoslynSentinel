@@ -315,11 +315,7 @@ public class AdvancedRefactoringService
                 var warningItems = warnings.Select(warning => new OtherDataItem(OtherDataItem.Sources.ExtractMembers, warning, FindingSeverity.Caution)).ToList();
                 return writeTarget.WithFinding(summary with { OtherData = OtherDataItem.Merge(summary.OtherData, warningItems) });
             }
-            catch (ResultErrorException)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not SentinelException)
             {
                 _logger.LogError(ex, "ExtractMembers/interface unexpected exception for '{NewTypeName}'", newTypeName);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"ExtractMembers newType=interface for '{newTypeName}'"));
@@ -436,11 +432,7 @@ public class AdvancedRefactoringService
                     throw new ResultErrorException(methodApply.Error);
                 return writeTarget.WithFinding(AppliedChangeSummary.From(methodApply, methodChanges.Keys.ToList(), $"Inlined '{targetName}' at all call sites across {methodChanges.Count} file(s).", validated: true));
             }
-            catch (ResultErrorException)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not SentinelException)
             {
                 _logger.LogError(ex, "Inline/method unexpected exception for '{TargetName}' in '{FilePathWrapper}'", targetName, resolvedFilePath);
                 throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"Inline method '{targetName}' in '{resolvedFilePath}'"));

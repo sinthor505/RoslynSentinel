@@ -138,20 +138,16 @@ public class IntelligenceService
             }
             return result;
         }
-        catch (ResultErrorException)
+        catch (NotFoundException ex) when (ex.MissingTargetKind == MissingTargetKinds.Variable)
         {
-            throw;
+            var error = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime");
+            error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
+            throw new ResultErrorException(error);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "TraceVariableLifetime failed for '{VariableName}' in '{FilePathWrapper}'", variableName, resolvedFilePath);
-            var error = ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime");
-            if (ex is NotFoundException { MissingTargetKind: MissingTargetKinds.Variable })
-            {
-                error = error with { Message = $"{error.Message} {ToolCallHint.Call("GetFileOutline", ("filePath", filePath))} on the file shows each member's line range; lineNumber is the line that declares the name." };
-            }
-
-            throw new ResultErrorException(error);
+            throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, "TraceVariableLifetime"));
         }
     }
 }

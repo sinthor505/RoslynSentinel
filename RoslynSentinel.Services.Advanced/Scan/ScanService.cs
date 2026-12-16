@@ -411,15 +411,11 @@ public class ScanService
                     throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, $"Unknown detector '{detector}'. Call {ToolCallHint.Call("DescribeScanDetectors")} for the full list."));
             }
         }
-        catch (ResultErrorException)
-        {
-            throw;
-        }
         catch (ArgumentException aex)
         {
             throw new ResultErrorException(new ResultError(FailureCode.InvalidArgument, aex.Message));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not SentinelException)
         {
             _logger.LogError(ex, "Scan ({Detector}) failed", detector);
             throw new ResultErrorException(ToolErrorMapper.ToResultError(ex, _workspaceManager, $"Scan ({detector})"));
