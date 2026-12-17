@@ -10,7 +10,7 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Engines.Basic namespace grouping (2026-12-16) - group 22 capability folders of `Engines.Basic` into matching namespaces (final `Engines.Core.*`, `Engines.Analysis`, `Engines.Modernization` namespaces for known destinations), no project moves; effort L - [plan](plans/plan_engines_basic_namespace_grouping.md), [proposal](proposals/proposal_engines_basic_regrouping.md)
+- [OPEN] Engines.Basic using-matrix review (2026-12-17) - build the namespace-to-namespace `using` matrix after the namespace grouping, label outliers and riders, settle the tentative calls; effort S - [proposal](proposals/proposal_engines_basic_regrouping.md) decision 3, step 2
 
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)

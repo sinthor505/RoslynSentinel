@@ -1,13 +1,13 @@
 # Regroup Engines.Basic and Tests.Engines.Basic by capability
 
-**Status:** PROPOSED 2026-12-16. Namespace slice (decision 3, step 1): APPROVED, see [plans/plan_engines_basic_namespace_grouping.md](../plans/plan_engines_basic_namespace_grouping.md). Decisions below are owner-made (2026-12-16); the tentative type calls, the 356 unlabelled types and the noisy test-to-subject mapping are open and not yet reviewed against code.
+**Status:** PROPOSED 2026-12-16. Namespace slice (decision 3, step 1): IMPLEMENTED 2026-12-17, see [plans/closed/plan_engines_basic_namespace_grouping.md](../plans/closed/plan_engines_basic_namespace_grouping.md). Decisions below are owner-made (2026-12-16); the tentative type calls, the 356 unlabelled types and the noisy test-to-subject mapping are open and not yet reviewed against code.
 
 ## Progress
 
 | Item | State | Effort |
 | --- | --- | --- |
-| Engines.Basic regrouping, namespace slice (decision 3, step 1): [plan](../plans/plan_engines_basic_namespace_grouping.md) | approved, **next** | L |
-| Engines.Basic regrouping, using-matrix review (decision 3, step 2) | open, after the namespace slice | S |
+| Engines.Basic regrouping, namespace slice (decision 3, step 1): [plan](../plans/closed/plan_engines_basic_namespace_grouping.md) | done 2026-12-17 | L |
+| Engines.Basic regrouping, using-matrix review (decision 3, step 2) | open, **next** | S |
 | Engines.Basic regrouping, lift Core.Navigation and Core.Support to `Engines.Core` (decision 3, step 3) | open, after the using-matrix review | M |
 | Engines.Basic regrouping, Analysis project (decision 3, step 4) | open, after the Core lift | L |
 | Engines.Basic regrouping, Modernization project (decision 3, step 4) | open, after the Analysis project | M |
@@ -278,9 +278,8 @@ Not decided; none of these should be treated as settled by this doc.
    `SnippetResolverCrossAssemblyTests` test `Engines.Core` types like `LocalFunctionCandidateTests`. Whether
    Engines.Core tests get their own project, and whether these two stay with that one file, is open (the owner
    only named `LocalFunctionCandidateTests`).
-9. **Type-to-file name mismatch:** `ProjectStructureEngine.cs` declares `SolutionStructureEngine`. Rename the
-   file or the type (a type rename touches every consumer; a file rename touches none) - not decided. A file
-   rename is the cheap default if the split leaves the type in place.
+9. **Type-to-file name mismatch:** settled 2026-12-17. The file is now
+   `ProjectStructure/SolutionStructureEngine.cs`; the type name is unchanged.
 10. **Namespace collision in Engines.Core.** `Engines.Core` already has `Resolution` (13 files, e.g.
     `Resolution/SyntaxTargetResolver.cs`), `NotFound`, `SnippetMatching` and `CompilationWarmup`
     namespaces. The decided `Navigation` namespace holds `UsageTargetResolver` and `SnippetSymbolLocator`

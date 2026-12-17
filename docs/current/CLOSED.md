@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Engines.Basic namespace grouping - resolved (2026-12-17)
+
+Engines.Basic namespace grouping (2026-12-16) - group 22 capability folders of `Engines.Basic` into matching namespaces (final `Engines.Core.*`, `Engines.Analysis`, `Engines.Modernization` namespaces for known destinations), no project moves; effort L - [plan](plans/plan_engines_basic_namespace_grouping.md), [proposal](proposals/proposal_engines_basic_regrouping.md)
+
+Evidence: 45765843, 23470a63, 15b64d9b, f0444c3c, 33be54c7, aac55341, 013fbf43; 22 folders, fast-suite counts equal the baseline
+
 ## Dead-end checks for rendered hints (parked entry) - resolved (2026-12-16)
 
 Dead-end checks for rendered hints (2026-11-28) - test and live check that no exposed tool can emit a hint naming a tool that is not callable; deferred by the owner until the first facts exist, must be designed before roadmap Phase 5 ends (needs R8); effort M - [proposal](proposals/proposal_engines_report_facts_tool_layer_writes_text.md), [roadmap](plans/plan_roadmap_layering_and_project_splits.md)

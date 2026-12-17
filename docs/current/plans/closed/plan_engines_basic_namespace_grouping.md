@@ -1,8 +1,8 @@
 # Plan: Group Engines.Basic types into capability namespaces (no project moves)
 
-**Status:** APPROVED 2026-12-16. Group 22 capability folders of `Engines.Basic` into matching namespaces in 7 sequential steps, no project moves.
+**Status:** IMPLEMENTED 2026-12-17. `457658432`, `23470a635`, `15b64d9b0`, `f0444c3c7`, `33be54c71`, `aac553415`, `013fbf430` (Steps 1-7); 22 capability folders, solution builds with 0 errors, fast-suite counts equal the baseline (plus 1 for `Tests.Engines.Basic`), 0 failures.
 
-**Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3, step 1 (the namespace slice). Later slices (using-matrix review, Core lift, Analysis, Modernization, test projects) are separate plans.
+**Part of:** [proposal_engines_basic_regrouping.md](../../proposals/proposal_engines_basic_regrouping.md), decision 3, step 1 (the namespace slice). Later slices (using-matrix review, Core lift, Analysis, Modernization, test projects) are separate plans.
 
 ## Problem
 `RoslynSentinel.Engines.Basic` holds 366 top-level types (plus 40 nested) in 176 files: all but 17 (`...Basic.Data`) and
