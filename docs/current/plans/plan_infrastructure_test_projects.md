@@ -1,6 +1,6 @@
 # Plan: Move the infrastructure tests out of Tests.Engines.Basic to Tests.Common and Tests.Ratchets
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c).
+**Status:** IN PROGRESS 2026-12-17. Steps 1-2 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6).
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 4.
 
@@ -105,6 +105,7 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
   `Tests.Engines.Basic` filtered to `TestCategory=Ratchet`, 0 failures.
 - Defaults: an unused reference is kept; unspecified behaviour is a RESCOPE.
 - Effort: S
+- Done: 3f882c7722be32c4c3008904c944aaa36625dce6
 
 ### Step 3 - Ratchets to Tests.Ratchets
 - Files: from `RoslynSentinel.Tests.Engines.Basic/` to `RoslynSentinel.Tests.Ratchets/`: every file with
