@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Advanced.Scan;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

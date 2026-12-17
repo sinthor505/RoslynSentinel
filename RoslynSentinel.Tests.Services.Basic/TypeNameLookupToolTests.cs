@@ -1,5 +1,5 @@
 using RoslynSentinel.Common.Lookup;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Fakes;
 

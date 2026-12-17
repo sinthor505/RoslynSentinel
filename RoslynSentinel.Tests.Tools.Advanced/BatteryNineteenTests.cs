@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;
 

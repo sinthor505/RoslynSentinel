@@ -2,8 +2,8 @@ using System.Text.Json.Serialization;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 

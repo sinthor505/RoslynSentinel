@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.NamespaceEdit;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.FileEdits;

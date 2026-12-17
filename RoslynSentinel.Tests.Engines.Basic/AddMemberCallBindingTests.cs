@@ -11,6 +11,7 @@ using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

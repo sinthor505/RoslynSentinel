@@ -16,13 +16,14 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Resolution;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record CallerInfo(
     string CallerMethod,

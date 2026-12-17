@@ -1,3 +1,5 @@
+using RoslynSentinel.Engines.Core.Navigation;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>

@@ -45,10 +45,10 @@
 1	RoslynSentinel.Engines.Basic/SmallRefactors/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs::FindNamespacePathMismatchesAsync
 1	RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs::CollectSitesAsync
-1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::SeveralDeclarations
+1	RoslynSentinel.Engines.Basic/Core.Navigation/SnippetSymbolLocator.cs::SeveralDeclarations
 1	RoslynSentinel.Engines.Basic/StaticConversionEngine.cs::MakeMethodStaticAsync
-1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::DescribeReadSelection
-1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::GetMemberSourceAsync
+1	RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs::DescribeReadSelection
+1	RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs::GetMemberSourceAsync
 1	RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs::ConvertSwitchToExpressionAsync
 1	RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs::UseExceptionExpressionsAsync
 1	RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync

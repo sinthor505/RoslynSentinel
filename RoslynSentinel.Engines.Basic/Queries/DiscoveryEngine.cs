@@ -13,6 +13,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
 namespace RoslynSentinel.Engines.Basic.Queries;

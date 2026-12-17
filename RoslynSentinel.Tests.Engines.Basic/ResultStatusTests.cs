@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

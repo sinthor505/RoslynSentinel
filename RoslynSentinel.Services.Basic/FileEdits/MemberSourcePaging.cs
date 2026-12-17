@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paging;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;

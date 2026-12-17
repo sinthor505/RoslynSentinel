@@ -56,7 +56,7 @@ RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
 RoslynSentinel.Engines.Basic/DeclarationEdit/StructuralRefinementEngine.cs
-RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs
+RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs
 RoslynSentinel.Engines.Basic/SyntaxTargetMessages.cs
 RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs
 RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs

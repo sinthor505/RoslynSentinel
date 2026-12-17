@@ -12,15 +12,16 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-using static RoslynSentinel.Engines.Basic.SymbolNavigationEngine;
+using static RoslynSentinel.Engines.Core.Navigation.SymbolNavigationEngine;
 using RoslynSentinel.Common.Resolution;
 using Microsoft.CodeAnalysis.FindSymbols;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 internal enum UsageTargetPurpose
 {

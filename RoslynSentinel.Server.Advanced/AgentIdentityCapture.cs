@@ -9,7 +9,7 @@ using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Resolution;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Server.Advanced;
 

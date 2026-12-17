@@ -18,6 +18,7 @@ using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.Data;
 using RoslynSentinel.Services.Basic.FileEdits;

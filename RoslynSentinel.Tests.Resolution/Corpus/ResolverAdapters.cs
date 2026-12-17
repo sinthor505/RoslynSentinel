@@ -148,7 +148,7 @@ public static class ResolverAdapters
         Solution solution, AmbiguityCase testCase, CancellationToken cancellationToken)
     {
         using var workspace = RoslynSentinel.Tests.Fakes.FakeWorkspaceManager.ReadWrite();
-        var engine = RoslynSentinel.Tests.Support.Basic.TestTools.Create<RoslynSentinel.Engines.Basic.SymbolNavigationEngine>(workspace);
+        var engine = RoslynSentinel.Tests.Support.Basic.TestTools.Create<RoslynSentinel.Engines.Core.Navigation.SymbolNavigationEngine>(workspace);
         workspace.SetTestSolution(solution);
         try
         {

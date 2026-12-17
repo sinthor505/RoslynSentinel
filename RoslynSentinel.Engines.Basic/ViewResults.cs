@@ -1,4 +1,5 @@
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Engines.Basic;
 

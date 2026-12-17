@@ -6,7 +6,7 @@ using System.Text.Json;
 using ModelContextProtocol;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Services.Basic.Navigation;
 
 namespace RoslynSentinel.Tests.Services.Basic;

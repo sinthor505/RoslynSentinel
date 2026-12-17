@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Resolution;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Services.Basic.Navigation;
 

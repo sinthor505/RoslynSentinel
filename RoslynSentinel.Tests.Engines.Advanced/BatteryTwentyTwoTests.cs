@@ -7,9 +7,9 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.Queries;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 

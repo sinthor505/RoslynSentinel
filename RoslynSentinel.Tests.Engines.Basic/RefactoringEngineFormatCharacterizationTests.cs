@@ -8,6 +8,7 @@ using static RoslynSentinel.Tests.Support.FormatKit;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

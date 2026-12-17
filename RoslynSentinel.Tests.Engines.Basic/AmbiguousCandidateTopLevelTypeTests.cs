@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Navigation;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

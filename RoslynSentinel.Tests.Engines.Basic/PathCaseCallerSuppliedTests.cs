@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

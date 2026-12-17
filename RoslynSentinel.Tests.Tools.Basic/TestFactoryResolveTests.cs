@@ -24,6 +24,7 @@ using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.BuildTest;
+using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.Navigation;

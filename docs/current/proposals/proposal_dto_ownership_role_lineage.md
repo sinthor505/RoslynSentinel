@@ -52,7 +52,7 @@ How the main suffixes map to those roles:
 and about 20 near-duplicate pairs (property-name overlap of 0.75 or more). Every cross-layer copy is a pair
 where the consuming layer can already see the original. None is forced by the sibling-visibility rule.
 
-- `Engines.Basic.SymbolLocation` = `Tools.Basic.LocatedSymbolInfo`, 12 properties.
+- `Engines.Core.Navigation.SymbolLocation` = `Tools.Basic.LocatedSymbolInfo`, 12 properties.
 - `MemberRefactoringEngine.MethodParameterInfo` = `Tools.Basic.MethodSignatureParameterInfo`.
 - `Common.RunUpliftInput` / `UpliftTarget` = `Engines.Advanced.UpliftBatchMultiInput` / `UpliftBatchMultiTarget`.
 - Same layer: `MigrationEnvelope` = `SentinelCallToolResult`, 16 properties.
