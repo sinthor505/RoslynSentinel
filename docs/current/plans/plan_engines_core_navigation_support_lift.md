@@ -1,6 +1,6 @@
 # Plan: Lift navigation, resolution and shared support from Engines.Basic to Engines.Core
 
-**Status:** APPROVED 2026-12-17. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
+**Status:** IN PROGRESS 2026-12-17. Step 1 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3,
 steps 2 (using-matrix review) and 3 (Core lift).
@@ -122,6 +122,8 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
 - Done when: both recorded with 0 failures.
 - Defaults: any failure is a RESCOPE.
 - Effort: S
+- Done: 2026-12-17 at `b47714f75`, `suite: full`. `Tests.Engines.Basic` 2785 total, 2784 passed, 1 skipped.
+  `RoslynSentinel.Tests` 1501 total, 1499 passed, 2 skipped. 0 failures.
 
 ### Step 2 - Empty Tests.Engines.Core project
 - Files: `RoslynSentinel.Tests.Engines.Core/{RoslynSentinel.Tests.Engines.Core.csproj, AssemblyInfo.cs,
