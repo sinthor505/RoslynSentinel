@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record VariableLifetimeReport : IOperationResult
 {

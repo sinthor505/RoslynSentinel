@@ -164,7 +164,7 @@ public static class SymbolWireResolver
         return (body, kind);
     }
 
-    // TODO: unify with RoslynSentinel.Engines.Basic.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy
+    // TODO: unify with RoslynSentinel.Engines.Core.Support.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy
     private static bool IsTestProject(Project project)
     {
         var path = project.FilePath;

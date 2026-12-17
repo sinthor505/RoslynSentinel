@@ -14,9 +14,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Tests.Fakes;
 

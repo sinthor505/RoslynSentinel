@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 public record VariableAccess(
     FilePathWrapper FilePath,

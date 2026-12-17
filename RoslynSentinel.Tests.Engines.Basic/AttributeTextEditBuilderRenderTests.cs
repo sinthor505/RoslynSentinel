@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

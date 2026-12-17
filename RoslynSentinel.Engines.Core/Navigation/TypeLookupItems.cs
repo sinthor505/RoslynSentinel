@@ -1,6 +1,6 @@
 using RoslynSentinel.Common.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>
 /// What a lookup of a type by name found for that type, with the automatic type pick behind it (null when there was none).

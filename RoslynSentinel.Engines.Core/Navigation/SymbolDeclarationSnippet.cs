@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 /// <summary>
 /// Where a symbol is declared, as a snippet that <see cref="SnippetSymbolLocator"/> can be given back: text around the

@@ -4,7 +4,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
-using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.NotFound;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

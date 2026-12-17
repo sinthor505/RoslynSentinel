@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Navigation;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Core.Support;

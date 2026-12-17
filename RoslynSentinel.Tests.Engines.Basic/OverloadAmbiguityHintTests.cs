@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

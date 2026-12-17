@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>Detects whether a project is a test project. Results are cached per project file, keyed by
 /// path and the file's last-write time, so an edited .csproj is re-read on the next check.</summary>

@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
+using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Engines.Basic.Data;
+namespace RoslynSentinel.Engines.Core.Navigation;
 
 // Not an IOperationResult: GetTypeHierarchyAsync throws on a missing type, so a report is always a success.
 public record TypeHierarchyReport : IOtherDataResult, RoslynSentinel.Common.Resolution.ISelectionResult

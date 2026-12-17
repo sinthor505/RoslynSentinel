@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// Builds the miss and ambiguity messages for <see cref="SyntaxTargetResolver"/> lookups (container not found,

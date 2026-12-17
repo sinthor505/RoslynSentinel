@@ -6,7 +6,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.NotFound;
 
 /// <summary>
 /// Builds the text of a member-not-found error for the shared member read (<c>SymbolNavigationEngine.GetMemberSourceAsync</c>,

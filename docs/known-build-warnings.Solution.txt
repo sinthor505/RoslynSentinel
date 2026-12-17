@@ -70,4 +70,4 @@ WARNING CS0618 RoslynSentinel.Tests.Server\WireGoldens\WireGoldenRig.cs:107
 WARNING CS0618 RoslynSentinel.Tests.Server\WirePathRelativizeFilterTests.cs:76
 WARNING CS0618 RoslynSentinel.Tests.Server\WorkspaceStaleStampFilterTests.cs:51
 WARNING CS8602 RoslynSentinel.Engines.Advanced\AdvancedStructuralEngine.cs:2567
-WARNING CS8620 RoslynSentinel.Engines.Basic\Core.Support\CompilerErrorLookupHelper.cs:1201
+WARNING CS8620 RoslynSentinel.Engines.Core\Support\CompilerErrorLookupHelper.cs:1201

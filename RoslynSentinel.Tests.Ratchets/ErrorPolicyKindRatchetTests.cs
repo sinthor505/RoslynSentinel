@@ -26,7 +26,7 @@ public class ErrorPolicyKindRatchetTests
     private const int MinimumKindSites = 189;
     private const string FactoryType = "MemberRefactoringNotFound";
     private const string DeclarationFactoryType = "DeclarationNotFound";
-    private const string FactoryFile = "RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs";
+    private const string FactoryFile = "RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs";
 
     private static readonly string[] ScannedProjects = { "RoslynSentinel.Common", "RoslynSentinel.Git", "RoslynSentinel.Engines.Basic", "RoslynSentinel.Engines.Advanced", "RoslynSentinel.Engines.Core", "RoslynSentinel.Engines.BuildTest", "RoslynSentinel.Engines.Core.Workspace", "RoslynSentinel.Tools.Basic", "RoslynSentinel.Services.Core", "RoslynSentinel.Rendering", "RoslynSentinel.Services.Basic", "RoslynSentinel.Services.Advanced" };
 

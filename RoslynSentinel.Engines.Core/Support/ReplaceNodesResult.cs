@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Result of <see cref="RoslynFormattingHelper.ReplaceNodesAndFormatReplacementsAsync"/>. A replacement whose old node could not

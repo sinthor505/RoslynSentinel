@@ -23,8 +23,8 @@ public class WhitespaceRatchetTests
     private static readonly Dictionary<string, int> RawFormatterAllowlist = new(StringComparer.Ordinal)
     {
         // The helper's own internals.
-        ["RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs::FormatAnnotatedSpansAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs::FormatWholeDocumentAsync"] = 1,
+        ["RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs::FormatAnnotatedSpansAsync"] = 1,
+        ["RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs::FormatWholeDocumentAsync"] = 1,
         // Semantic hash only; the normalized text is compared in memory and never written to disk.
         ["RoslynSentinel.Common/ContentHash/ContentHasher.cs::ComputeHash"] = 1,
         // One sync Formatter.Format in the debug-only divergence diagnostic (its result is only logged, never written).
@@ -38,7 +38,7 @@ public class WhitespaceRatchetTests
         // Slice C9 (owner-approved): renders caller-supplied attribute text into a TextEdit string, not a document node,
         // so there is no Document for the annotation formatter; every trivia is checked (comments rejected) and stripped
         // first, so NormalizeWhitespace discards no user formatting. Replaced a deleted whole-subtree whitespace helper site there.
-        ["RoslynSentinel.Engines.Basic/DeclarationEdit/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
+        ["RoslynSentinel.Engines.Core/Support/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
     };
 
     // Test 2 names: the NormalizeWhitespace-family helpers deleted in slice D1 (plus a planned variant that was never

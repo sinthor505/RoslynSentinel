@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 using RoslynSentinel.Common.Snippets;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Pure text logic behind the CS0117 / CS0103 "corrected line" hint: picks the existing name closest to a misspelled one

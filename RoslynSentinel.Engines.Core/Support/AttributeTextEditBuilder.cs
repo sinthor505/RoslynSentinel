@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 
-namespace RoslynSentinel.Engines.Basic.DeclarationEdit;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Builds minimal text-span edits for attribute add/remove/replace so that an attribute change touches only
