@@ -1,6 +1,6 @@
 # Plan: Lift navigation, resolution and shared support from Engines.Basic to Engines.Core
 
-**Status:** IN PROGRESS 2026-12-17. Step 1 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
+**Status:** IN PROGRESS 2026-12-17. Steps 1 to 3 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3,
 steps 2 (using-matrix review) and 3 (Core lift).
@@ -141,6 +141,7 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on `Tests.Ratchets`, 0 failures.
 - Defaults: an unused reference is kept.
 - Effort: S
+- Done: 29993fa5745989f71a21b8f2a6c5d0e2bdef599b
 
 ### Step 3 - Make three members public
 - Files: `Engines.Basic/Core.Support/CompilerErrorLookupHelper.cs` (`WrongNameOf`, `HideName`),
@@ -151,6 +152,7 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
 - Done when: `Build` 0 errors.
 - Defaults: nothing else changes.
 - Effort: S
+- Done: 79b0be05667aa763e55aa2fc754384447f273e91
 
 ### Step 4 - Give the 16 dependency types their namespaces and move 21 files into Engines.Core
 - Files to re-namespace (in `RoslynSentinel.Engines.Basic/`):
