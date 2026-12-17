@@ -1,3 +1,5 @@
+using RoslynSentinel.Engines.Basic.TypeFiles;
+
 namespace RoslynSentinel.Engines.Basic;
 
 /// <summary>

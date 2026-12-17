@@ -6,9 +6,9 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

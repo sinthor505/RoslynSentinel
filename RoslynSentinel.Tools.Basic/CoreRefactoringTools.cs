@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TestRefactor;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Core;
 

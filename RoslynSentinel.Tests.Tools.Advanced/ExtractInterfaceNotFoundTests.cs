@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Advanced;

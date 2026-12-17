@@ -8,12 +8,12 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tools.Basic;
 using Microsoft.Extensions.DependencyInjection;
-using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 

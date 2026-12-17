@@ -10,7 +10,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 
 namespace RoslynSentinel.Engines.Advanced;
 

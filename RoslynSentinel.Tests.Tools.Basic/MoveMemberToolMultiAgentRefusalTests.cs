@@ -8,6 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tools.Basic;
 
 #pragma warning disable CS8618

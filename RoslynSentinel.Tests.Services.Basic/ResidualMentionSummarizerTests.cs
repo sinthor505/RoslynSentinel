@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Services.Basic;

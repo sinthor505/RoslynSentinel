@@ -10,6 +10,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

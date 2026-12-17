@@ -15,6 +15,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 

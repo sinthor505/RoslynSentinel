@@ -6,6 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;

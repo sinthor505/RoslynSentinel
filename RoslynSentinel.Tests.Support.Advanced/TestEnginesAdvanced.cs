@@ -19,7 +19,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
 
 namespace RoslynSentinel.Tests.Support.Advanced;
 

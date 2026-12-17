@@ -6,7 +6,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tools.Advanced;
 
 #pragma warning disable CS8618

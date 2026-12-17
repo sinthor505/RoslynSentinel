@@ -16,6 +16,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Advanced.Refactoring;
 using RoslynSentinel.Services.Core;

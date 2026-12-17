@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Core.NotFound;
 
 #pragma warning disable CS8618

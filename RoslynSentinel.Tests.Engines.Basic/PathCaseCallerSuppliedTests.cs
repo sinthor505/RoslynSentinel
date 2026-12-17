@@ -7,6 +7,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Engines.Basic.NamedArguments;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Tests.Fakes;
 

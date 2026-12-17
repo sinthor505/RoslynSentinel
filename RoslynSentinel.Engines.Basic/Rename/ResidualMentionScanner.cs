@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Engines.Basic.Rename;

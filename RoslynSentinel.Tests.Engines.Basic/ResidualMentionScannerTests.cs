@@ -1,8 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 

@@ -18,9 +18,13 @@ using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.NamedArguments;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Basic.Queries;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TestCategorization;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Git;
 

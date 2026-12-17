@@ -8,6 +8,8 @@ using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
 
 using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 

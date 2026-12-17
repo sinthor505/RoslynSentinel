@@ -4,6 +4,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Services.Core;
 
 namespace RoslynSentinel.Services.Advanced.Analysis;

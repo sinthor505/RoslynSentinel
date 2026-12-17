@@ -1,7 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Support;
 using RoslynSentinel.Tests.Fakes;
 using static RoslynSentinel.Tests.Support.NotFoundTextAssert;

@@ -202,7 +202,7 @@ public class PathComparisonRatchetTests
     {
         // Kind a: ==/!= on a .FilePath/.Absolute string (pre-existing; phase 5b removes these).
         ["RoslynSentinel.Engines.Advanced/DeadCodeEngine.cs::a"] = 1,
-        ["RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::a"] = 3,
+        ["RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs::a"] = 3,
         ["RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs::a"] = 3,
 
         // Kind b: comparer-less string.Equals / x.Equals(y) on a path string (pre-existing; phase 5b removes these).
@@ -210,7 +210,7 @@ public class PathComparisonRatchetTests
         // Kind c: hand-rolled .Documents scans on .FilePath outside DocumentLookup (pre-existing; phase 5b removes these).
         ["RoslynSentinel.Engines.Advanced/AsyncOptimizationEngine.cs::c"] = 4,
         ["RoslynSentinel.Engines.Advanced/ControlFlowEngine.cs::c"] = 1,
-        ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::c"] = 2,
+        ["RoslynSentinel.Engines.Basic/TypeFiles/BasicRefactoringEngine.cs::c"] = 2,
         ["RoslynSentinel.Engines.Basic/DiagnosticEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs::c"] = 1,
         ["RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs::c"] = 1,

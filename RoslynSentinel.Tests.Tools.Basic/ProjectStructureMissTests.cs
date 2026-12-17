@@ -2,7 +2,7 @@ using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
-// Not-found text of the SolutionStructureEngine (ProjectStructureEngine.cs) project lookups that moved onto ProjectNotFoundDetail through
+// Not-found text of the SolutionStructureEngine (SolutionStructureEngine.cs) project lookups that moved onto ProjectNotFoundDetail through
 // SolutionStructureEngine.ProjectNotFound (plan_not_found_error_orientation, Step 5e slice 1). Each producer is driven through the tool that
 // hosts it. The in-memory workspace names its only project "InMemoryProject", so the candidate case misspells that name.
 // Producers covered: GetProjectDependenciesAsync (ListSolutionItems kind: dependencies), SplitProjectByFolderAsync (source project, retry names

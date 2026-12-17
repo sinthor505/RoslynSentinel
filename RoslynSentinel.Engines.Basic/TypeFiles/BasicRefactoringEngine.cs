@@ -28,7 +28,7 @@ using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.TypeFiles;
 
 public record UsingDirectiveInfo(string Name, bool IsStatic, string? Alias);
 /// <summary>Where a residual mention of a renamed symbol sits; precedence is PathLike, then NonSource, then (for .cs) Comment/String/Code.</summary>
@@ -118,6 +118,7 @@ public record FormatPreviewResult(bool Changed, int TotalHunks, List<FormatHunk>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Message => null;
 }
+// TODO: grab-bag, rename and extraction members belong in Rename/Extraction (proposal_engines_basic_regrouping.md)
 public class BasicRefactoringEngine
 {
     private readonly ILogger<BasicRefactoringEngine> _logger;

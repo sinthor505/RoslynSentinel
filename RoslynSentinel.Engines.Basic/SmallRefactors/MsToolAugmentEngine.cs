@@ -18,7 +18,7 @@ using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.SmallRefactors;
 
 // ── Result Types ──────────────────────────────────────────────────────────────
 
@@ -108,6 +108,7 @@ public record AddUsingsPreview(
 /// Augments / fixes known bugs in the standard Microsoft roslyn-mcp server tools.
 /// Each method documents which MS tool it replaces and why.
 /// </summary>
+// TODO: grab-bag, SwitchToPattern/StringFormatToInterpolated/ForeachToLinq belong in Modernization
 public class MsToolAugmentEngine
 {
     private readonly IWorkspaceManager _workspaceManager;

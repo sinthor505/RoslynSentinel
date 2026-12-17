@@ -12,9 +12,10 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Basic.ProjectStructure;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.Queries;
 public record AttributeUsageSite(string AttributeName, string[] Attributes, string? SymbolId, string TargetKind, string TargetName, string ContainingType, string? ContainingNamespace, string? ProjectName, FilePathWrapper FilePath, int Line);
 public record TodoCommentFinding(FilePathWrapper FilePath, int Line, string Kind, string Text);
 public record RenameImpactPreview(string SymbolName, int TotalReferences, int FilesAffected, bool HasTestReferences, List<string> AffectedFiles,
@@ -26,6 +27,7 @@ public record ThrowSiteInfo(FilePathWrapper FilePath, int Line, int Column, stri
 public record ObjectCreationSite(FilePathWrapper FilePath, int Line, int Column, string TypeName, string ContainingMethod, int ArgumentCount);
 public record ApiSurfaceEntry(string TypeName, string MemberName, string Signature, string Kind, bool IsVirtual, bool IsAbstract, bool IsSealed, string? XmlDocSummary);
 public record SearchResult(string FilePath, string MemberName, string Detail, int Line, string? ContextSnippet);
+// TODO: grab-bag, Find*Sites belong in Analysis, FindBestInsertionPoint in Core
 public class DiscoveryEngine
 {
     private readonly SymbolNavigationEngine _symbolNavigationEngine;

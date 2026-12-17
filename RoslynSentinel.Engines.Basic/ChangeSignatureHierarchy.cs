@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -7,6 +7,8 @@ using RoslynSentinel.Engines.Basic;
 #pragma warning disable CS8618
 
 using RoslynSentinel.Engines.Basic.MemberMove;
+using RoslynSentinel.Engines.Basic.SmallRefactors;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

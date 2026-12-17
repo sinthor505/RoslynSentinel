@@ -16,7 +16,8 @@ using RoslynSentinel.Engines.Basic.Data;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.ProjectStructure;
+// TODO: grab-bag, analysis members belong in Analysis, ConvertToBackgroundService in Modernization
 public class SolutionStructureEngine
 {
     private readonly IWorkspaceManager _workspaceManager;

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TypeFiles;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 
