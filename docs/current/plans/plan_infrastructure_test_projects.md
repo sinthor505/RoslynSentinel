@@ -184,6 +184,14 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Defaults: a count difference is a RESCOPE.
 - Effort: S
 
+## Baseline
+2026-12-17, HEAD `4418bfd92`, `RunTest(scope: project, suite: full)`:
+
+| Project | Total | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| `RoslynSentinel.Tests.Engines.Basic` | 3781 | 3779 | 0 | 2 |
+| `RoslynSentinel.Tests.Tools.Basic.BuildRunTest` | 181 | 178 | 0 | 3 |
+
 ## Test table (checklist items 8-11)
 | Test | Layer | Behaviour | Fixture | Asserts | Pass criterion |
 | --- | --- | --- | --- | --- | --- |
