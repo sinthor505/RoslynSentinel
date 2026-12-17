@@ -1,6 +1,6 @@
 # Plan: Move the infrastructure tests out of Tests.Engines.Basic to Tests.Common and Tests.Ratchets
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1-2 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6).
+**Status:** IN PROGRESS 2026-12-17. Steps 1-4 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6, 117388b5e8369344c022291fe99770f46d5c94e9, a19d1536deb6527db6b86b991882feff16297c16).
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 4.
 
@@ -119,6 +119,8 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on `Tests.Ratchets`, 0 failures.
 - Defaults: a failing ratchet whose fix is more than a path key is a RESCOPE. The dry run of this move happens at run time.
 - Effort: M
+- Done: 117388b5e8369344c022291fe99770f46d5c94e9 (no project file change; `Tests.Ratchets` 125 total, 124 passed,
+  1 skipped).
 
 ### Step 4 - `-WithRatchets` includes Tests.Ratchets
 - Files: `scripts/Invoke-WorktreeTests.ps1` (including the `-WithRatchets` help at :61-65),
@@ -131,6 +133,9 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
   `-WithRatchets` also runs `Tests.Ratchets`.
 - Defaults: no new parameter.
 - Effort: S
+- Done: 2c4e809e5f0e06154c84989293d7611eb80aebb1 (script), a19d1536deb6527db6b86b991882feff16297c16 (skill).
+- Note: the project is added whenever `-WithRatchets` is passed, also without `-Filter`. `Tests.Tools.Basic` has no
+  `Ratchet` test (the skill's counts were stale); the skill now also names `Tests.Git`, `Tests.Harness`, `Tests.ModelEval`.
 
 ### Step 5 - Write pipeline, EOL, config and error tests to Tests.Common
 - Files (all `RoslynSentinel.Tests.Engines.Basic/`, `Tests.cs` suffix omitted), 71:
