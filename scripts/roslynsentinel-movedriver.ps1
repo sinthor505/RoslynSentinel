@@ -95,8 +95,27 @@ function Invoke-McpTool($Server, [string]$Tool, [System.Collections.IDictionary]
         Code     = $code
         Message  = if ($data.errorData.message) { $data.errorData.message } elseif ($message.result.isError) { $text } else { $null }
         Warnings = @($success.warnings | Where-Object { $_ })
+        Mentions = $applied.residualMentions   # stale names a namespace change left in comments, strings and non-source files
         Raw      = $text
     }
+}
+
+# Prints the stale-name report of a namespace change and copies its full rows into the run directory. The inline
+# report holds a few examples per bucket; the rest is a stored large result under the solution, which outlives the
+# private server.
+function Write-ResidualMentions($Mentions, [string]$RepoRoot, [string]$RowsFile) {
+    $counts = @($Mentions.byBucket.PSObject.Properties | ForEach-Object { "$($_.Name) $($_.Value)" }) -join ', '
+    Write-Host "       stale names left: $($Mentions.total) ($counts)"
+    foreach ($bucket in $Mentions.examples.PSObject.Properties) {
+        foreach ($example in $bucket.Value) { Write-Host "         $($example.path):$($example.line)  $($example.excerpt.Trim())" }
+    }
+    $id = [regex]::Match([string]@($Mentions.details.PSObject.Properties.Value)[0], '[0-9a-f]{32}').Value
+    $stored = if ($id) { Get-Item -Path (Join-Path $RepoRoot ".roslynsentinel\largeresults\*_$id.json") -ErrorAction SilentlyContinue }
+    if ($stored) {
+        Copy-Item -LiteralPath $stored.FullName -Destination $RowsFile
+        Write-Host "       all rows: $RowsFile"
+    }
+    else { Write-Host '       all rows: not stored; only the examples above and in the response file' }
 }
 
 function Start-MoveServer([string]$ServerDir, [string]$SolutionPath, [string]$RunDir) {
@@ -205,6 +224,7 @@ function Invoke-MoveRun {
                 $rows.Add([pscustomobject]@{ Step = $step.id; Tool = $step.tool; Phase = $phase; Ok = $result.Ok; Status = $result.Status; ChangeId = $result.ChangeId; Code = $result.Code; Message = $result.Message })
                 Write-Host ('{0,-4} {1} [{2}] {3} {4}' -f $(if ($result.Ok) { 'ok' } else { 'FAIL' }), $step.id, $phase, $step.tool, $result.Status)
                 foreach ($warning in $result.Warnings) { Write-Host "       warning $($warning.kind) $($warning.memberName)" }
+                if ($result.Mentions) { Write-ResidualMentions $result.Mentions $repoRoot ($responseFile -replace '\.json$', '.mentions.json') }
                 if (-not $result.Ok) {
                     Write-Host "       $($result.Code): $($result.Message)"
                     Write-Host "       full response: $responseFile"

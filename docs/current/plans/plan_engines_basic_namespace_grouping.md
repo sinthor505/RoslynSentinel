@@ -114,10 +114,12 @@ tests; the dispatcher runs and commits). For each target folder of the step:
    after that entry is added; `Tests.Integration.csproj:30`
    is stale, not in `RoslynSentinel.slnx`, and is left alone). Any other compile error the tools left is fixed by hand with
    `Member`/`ReplaceSnippet` and noted in the step report; more than 5 such errors is a RESCOPE.
-4. Strings and paths. `Search(mode: text)` finds C# only: use it over the repo for `RoslynSentinel\.Engines\.Basic\.(<TypeNames>)`
-   and for quoted type names `"<TypeName>"`; the known sites are the FQN lists in
-   `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs:40-63`; update to the new namespace. For non-C# files
-   (`docs/known-*.txt`, `docs/current`) use `Grep`. Search each moved file's bare name (case-insensitive, `/` and `\` forms)
+4. Strings and paths. Stale names: `MoveFile(update)` and `ChangeNamespace` report the comments, strings and non-source
+   files that still spell an old qualified name (`residualMentions`, on dry runs too; nothing is rewritten), so no name
+   search is needed. Update each entry the report shows as stale; the known sites are the FQN lists in
+   `RoslynSentinel.Tests.Server/OperationResultCodeSweepTests.cs:40-63`. A partially qualified name that still reads
+   correctly is left. Bare type names do not change with a namespace. Paths are not covered by the report: search each
+   moved file's bare name (case-insensitive, `/` and `\` forms)
    in `docs/known-*.txt`, the `.cs` ratchets under `RoslynSentinel.Tests*` and `docs/current`, and fix path-keyed entries to
    the new path (the baselines that matter are
    `docs/known-services-namespace-users.txt` and `docs/known-symbol-picks.txt`, which the named ratchets check).
@@ -317,8 +319,8 @@ ratchet; Q8-Q11 are covered by `Build` and the existing ratchets.
 ## Risks and open decisions
 - None open for the owner. Implementer-level risks, each a RESCOPE trigger: a dry run over 500 files; more than 5 hand-fixed
   compile errors after a tool call; a namespace or folder name colliding with a type found at run time; a test-count difference.
-- Known tool defects accepted: `ChangeNamespace` has no compile rounds and reports no stale string-literal type names
-  (`TODO.md:63`, `:97`), so Recipe step 4 is a manual search; `MoveType` is not used.
+- Known tool defects accepted: `ChangeNamespace` has no compile rounds; `MoveType` is not used. Stale qualified names are
+  reported since `2f60b8c2e` (Recipe step 4).
 - `RoslynFormattingHelper` has 16 `Engines.Advanced` consumers; noted, not fixed here.
 - Low-likelihood edge: a moved file in `RoslynSentinel.Engines.Core.*` silently rebinds a simple name to a same-named type in
   the enclosing `RoslynSentinel.Engines.Core` namespace (only `LinkedDocuments` is declared there). The `Build` gate catches
