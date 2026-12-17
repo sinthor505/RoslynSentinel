@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Lift navigation and support code to Engines.Core - resolved (2026-12-17)
+
+Lift navigation and support code to Engines.Core (2026-12-17) - 21 files and their tests, after the test-project plan; effort M - [plan](plans/closed/plan_engines_core_navigation_support_lift.md)
+
+Evidence: bfcdd649f, d20b7b56b, cf42aeec5, 46b1cdc3b; 4286 tests as before, 0 failures
+
 ## Infrastructure tests to their own projects - resolved (2026-12-17)
 
 Infrastructure tests to their own projects (2026-12-17) - move ratchet, write-pipeline and BuildTest tests out of `Tests.Engines.Basic`; runs first; effort M - [plan](plans/closed/plan_infrastructure_test_projects.md)

@@ -20,7 +20,7 @@ About 100 test files in `RoslynSentinel.Tests.Engines.Basic` test `Common`, `Eng
 
 ## Decision
 - 2026-12-17, scope: a separate plan from
-  [plan_engines_core_navigation_support_lift.md](../plan_engines_core_navigation_support_lift.md).
+  [plan_engines_core_navigation_support_lift.md](plan_engines_core_navigation_support_lift.md).
 - 2026-12-17, Q9: every `[Category("Ratchet")]` file of `Tests.Engines.Basic` (24) plus
   `DocumentEditResultInitializerScanTests` and the four scan helpers goes to `Tests.Ratchets`.
 - 2026-12-17, Q10: `Invoke-WorktreeTests.ps1 -WithRatchets` always includes `Tests.Ratchets`, so the same ratchets run.

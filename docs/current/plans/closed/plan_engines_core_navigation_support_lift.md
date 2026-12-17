@@ -1,13 +1,13 @@
 # Plan: Lift navigation, resolution and shared support from Engines.Basic to Engines.Core
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1 to 6 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
+**Status:** IMPLEMENTED 2026-12-17. 29993fa57, 79b0be056, bfcdd649f, d20b7b56b, cf42aeec5, 46b1cdc3b. Navigation, not-found and support code now lives in Engines.Core.
 
-**Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3,
+**Part of:** [proposal_engines_basic_regrouping.md](../../proposals/proposal_engines_basic_regrouping.md), decision 3,
 steps 2 (using-matrix review) and 3 (Core lift).
 
 ## Problem
 `Engines.Basic` holds navigation, resolution and support code that several areas build on. Advanced and Services
-reach into Basic for it. The namespace slice ([closed plan](closed/plan_engines_basic_namespace_grouping.md)) put it
+reach into Basic for it. The namespace slice ([closed plan](plan_engines_basic_namespace_grouping.md)) put it
 into `Core.*` folders; it still lives in `Engines.Basic`, with 16 types it depends on outside those folders.
 
 ## Original intent
@@ -26,7 +26,7 @@ into `Core.*` folders; it still lives in `Engines.Basic`, with 16 types it depen
 
 ## Decision
 - 2026-12-17, scope: two plans; the test-project moves are
-  [plan_infrastructure_test_projects.md](closed/plan_infrastructure_test_projects.md).
+  [plan_infrastructure_test_projects.md](plan_infrastructure_test_projects.md).
 - 2026-12-17, Q2: tests of `Engines.Core` types go to a new `RoslynSentinel.Tests.Engines.Core`.
 - 2026-12-17, Q18 (supersedes Q1 = leaf helpers only): `*.Core` is the foundation, sliced vertically: the
   capabilities for workspace management and simple navigation, with their engines, services and tools. Why: owner's
@@ -85,7 +85,7 @@ MemberEdit/Core.Navigation, SemanticReplace/Modernization, TypeFiles/SignatureEd
 
 ## Execution rules
 Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane).
-- Order: after [plan_infrastructure_test_projects.md](closed/plan_infrastructure_test_projects.md) (ratchets are then in
+- Order: after [plan_infrastructure_test_projects.md](plan_infrastructure_test_projects.md) (ratchets are then in
   `Tests.Ratchets`).
 - Namespaces change only with `ChangeNamespace`, files move only with `MoveFile`, both run as a playbook. No text
   replace, no shell moves.
@@ -243,6 +243,8 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
   `Tests.Engines.Core`, then `Tests.Ratchets` and `Tests.Server`.
 - Done when: the three totals sum to Step 1's two totals (same skipped count); 0 failures.
 - Defaults: a count difference is a RESCOPE.
+- Done: `46b1cdc3b`, 2026-12-17. 2471 + 1445 + 370 = 4286 tests, 3 skipped, as in Step 1; `Tests.Ratchets` and
+  `Tests.Server` 0 failures.
 - Effort: S
 
 ## Test table (checklist items 8-11)

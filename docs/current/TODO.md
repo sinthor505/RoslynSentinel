@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Lift navigation and support code to Engines.Core (2026-12-17) - 21 files and their tests, after the test-project plan; effort M - [plan](plans/plan_engines_core_navigation_support_lift.md)
 
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)
 - [PARKED] Rehome the contents of `RoslynSentinel.Engines.RoslynFeatures` (2026-12-11) - parked 2026-12-12 (owner) until a detailed evaluation of Roslyn Features has been performed; the trial passed (50f806fc), the plan D13 layering exception stays until then; effort M - [plan](plans/closed/plan_roslyn_features_host_adapter.md)
