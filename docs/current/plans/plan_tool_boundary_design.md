@@ -4,6 +4,17 @@
 
 **Part of:** [plan_roadmap_layering_and_project_splits.md](plan_roadmap_layering_and_project_splits.md), Phase 5.4 (tool boundary design).
 
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Phase 5.4 design (this plan) | done 2026-12-17 | DS |
+| Plan 1: [response route](plan_tool_response_route.md) | **next**, APPROVED | M |
+| Plan 2: [tool migration](plan_tool_migration.md) | open, after plan 1: response route | L |
+| Plan 3: server-control tools into `Server.Advanced` | open, after plan 1: response route; designed when plan 1 closes | L |
+| Plan 4: tests to services (merges Phase 5.2b) | open, after plan 2: tool migration | L |
+| Plan 5: layout flip and deletion of `default` | open, after plan 2: tool migration | L |
+
 ## Problem
 
 Phase 5.4 of the roadmap: now that a tool body is one service call, settle what a tool is, where the response is built, how
