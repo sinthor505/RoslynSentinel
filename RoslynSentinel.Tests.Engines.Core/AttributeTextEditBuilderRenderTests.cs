@@ -7,7 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// Slice C9 characterization tests (docs/current/proposals/closed/proposal_enforce_normalize_whole_subtree_whitespace_rule.md):

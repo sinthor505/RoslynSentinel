@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Engines.Core.Support;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 [TestFixture]
 public class TestProjectDetectorTests

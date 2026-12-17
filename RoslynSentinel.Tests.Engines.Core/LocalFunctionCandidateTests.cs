@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 [TestFixture]
 [Category("SyntaxTargetResolver")]

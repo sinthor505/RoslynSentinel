@@ -6,7 +6,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>A contextSnippet plus symbolName resolves the one symbol that name stands for inside the snippet.</summary>
 [TestFixture]

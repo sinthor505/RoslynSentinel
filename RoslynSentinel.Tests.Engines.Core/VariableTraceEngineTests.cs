@@ -4,7 +4,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 // plan_resolver_reads_and_ratchet Step 18 (Q5): the trace takes the declaration on the exact line, narrowed by contextSnippet.
 // Asserts exception types, missing-target kinds and candidate rows, never message wording.

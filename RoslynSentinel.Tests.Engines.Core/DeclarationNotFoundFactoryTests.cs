@@ -2,7 +2,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Core.NotFound;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 // Direct tests of the shared DeclarationNotFound factories (Engines.Core). Each case asserts the exception type, the missing target and the
 // typed facts only: the fact says which situation was reported, so no message wording is pinned here.

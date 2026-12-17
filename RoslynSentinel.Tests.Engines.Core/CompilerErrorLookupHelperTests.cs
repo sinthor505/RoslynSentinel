@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// Regression coverage for <see cref="CompilerErrorLookupHelper"/>'s CS0122 branch.

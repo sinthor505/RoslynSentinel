@@ -7,7 +7,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Navigation;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 // A top-level type has no containing type: its AmbiguousCandidate carries IsTopLevel and ContainingNamespace and
 // no ContainingType (also on the wire); a member keeps its containing type and neither top-level field.

@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 // plan_resolver_reads_and_ratchet Step 16: the engine's type-name lookups go through TypeNameLookup. Asserts exception types,
 // missing-target kinds and result contents, never message wording.

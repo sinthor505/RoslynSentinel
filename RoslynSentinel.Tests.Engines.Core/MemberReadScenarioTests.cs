@@ -5,7 +5,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// The member-read scenario map (Q31/Q34): what <c>GetMemberSourceAsync</c> returns for the name <c>Widget</c> with

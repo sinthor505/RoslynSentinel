@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Engines.Core.NotFound;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 // Direct tests of MemberRefactoringNotFound (the shared not-found factories for MemberRefactoringEngine). The factories have no engine
 // callers yet except through later sweep slices, so each one is driven here: a near-miss name gets the ranked "Did you mean ... Retry

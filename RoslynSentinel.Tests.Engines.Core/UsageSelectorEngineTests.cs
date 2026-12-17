@@ -8,7 +8,7 @@ using RoslynSentinel.Engines.Core.Navigation;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>A signature entry and symbolKind narrow a usage search; a filter that empties the matches is NotFound with rows.</summary>
 [TestFixture]

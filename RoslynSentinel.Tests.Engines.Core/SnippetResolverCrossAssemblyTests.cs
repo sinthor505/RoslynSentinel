@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>
 /// Smoke test that the public snippet-matching surface is usable from an assembly that has no

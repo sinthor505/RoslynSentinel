@@ -9,7 +9,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Tests.Fakes;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Engines.Core;
 
 /// <summary>Which symbol a usage search is about: family rule, ambiguity, test-project filter, hidden family hits and not-found.</summary>
 [TestFixture]
