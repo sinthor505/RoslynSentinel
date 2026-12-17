@@ -2,6 +2,17 @@
 
 **Status:** PROPOSED 2026-12-16. Namespace slice (decision 3, step 1): APPROVED, see [plans/plan_engines_basic_namespace_grouping.md](../plans/plan_engines_basic_namespace_grouping.md). Decisions below are owner-made (2026-12-16); the tentative type calls, the 356 unlabelled types and the noisy test-to-subject mapping are open and not yet reviewed against code.
 
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| Engines.Basic regrouping, namespace slice (decision 3, step 1): [plan](../plans/plan_engines_basic_namespace_grouping.md) | approved, **next** | L |
+| Engines.Basic regrouping, using-matrix review (decision 3, step 2) | open, after the namespace slice | S |
+| Engines.Basic regrouping, lift Core.Navigation and Core.Support to `Engines.Core` (decision 3, step 3) | open, after the using-matrix review | M |
+| Engines.Basic regrouping, Analysis project (decision 3, step 4) | open, after the Core lift | L |
+| Engines.Basic regrouping, Modernization project (decision 3, step 4) | open, after the Analysis project | M |
+| Engines.Basic regrouping, infrastructure tests to `Tests.Common` and `Tests.Ratchets` (decision 4) | open, not designed | DS |
+
 ## Motivation
 
 `RoslynSentinel.Engines.Basic` is the original monolith's engine layer plus coarse splits. It holds unrelated
