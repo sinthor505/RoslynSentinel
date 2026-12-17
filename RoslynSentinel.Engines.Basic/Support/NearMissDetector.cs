@@ -13,7 +13,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Support;
 
 
-namespace RoslynSentinel.Engines.Core.Support;
+namespace RoslynSentinel.Engines.Basic.Support;
 
 /// <summary>
 /// Finds unresolved member names in a rejected edit that sit one close spelling away from a declared name on their receiver type,

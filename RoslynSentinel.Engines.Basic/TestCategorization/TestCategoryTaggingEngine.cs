@@ -820,6 +820,7 @@ public sealed class TestCategoryTaggingEngine
         _ => "NUnit.Framework.CategoryAttribute",
     };
 
+    // TODO: IsGeneratedPath is a generic path utility used outside test categorization (TypeConsumersEngine, NamedArgumentsEngine); move it to Engines.Core Support.
     internal static bool IsGeneratedPath(string path)
     {
         var name = Path.GetFileName(path);

@@ -11,7 +11,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Modernization;
+namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
 /// <summary>
 /// Plans the <c>removeNullForgiving</c> operation of SemanticFindReplace: deletes the postfix null-forgiving operator

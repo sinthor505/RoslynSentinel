@@ -4,7 +4,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Core.Support;
+using RoslynSentinel.Engines.Basic.Support;
 
 namespace RoslynSentinel.Engines.Basic;
 

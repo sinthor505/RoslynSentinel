@@ -46,7 +46,7 @@ RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/MemberEdit/MemberSelection.cs
 RoslynSentinel.Engines.Basic/MemberEdit/MemberSnippetParser.cs
 RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
-RoslynSentinel.Engines.Basic/Modernization/NullForgivingRemover.cs
+RoslynSentinel.Engines.Basic/SemanticReplace/NullForgivingRemover.cs
 RoslynSentinel.Engines.Basic/ProjectStructure/SolutionStructureEngine.cs
 RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs
 RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs

@@ -10,6 +10,7 @@ namespace RoslynSentinel.Tests.Ratchets;
 // Growth rule: a new root-namespace file fails RootNamespaceFiles_AreExactlyTheBaseline until it moves to its family folder.
 // Shrink rule: a listed file that no longer declares the root namespace fails the same test; remove its line.
 // Excluded from the family check: the folders in ExemptFamilyFolders.
+// CoreFamilyFolders_FilesMatchTheirFolderNamespace applies the same folder-equals-namespace rule to RoslynSentinel.Engines.Core, with no exempt folders and no baseline.
 [TestFixture]
 [Category("Ratchet")]
 public class CommonFamilyNamespaceRatchetTests
@@ -17,6 +18,8 @@ public class CommonFamilyNamespaceRatchetTests
     private const string CommonFolder = "RoslynSentinel.Common";
     private const string RootNamespace = "RoslynSentinel.Common";
     private const string BaselineRelativePath = "docs/known-common-root-namespace-files.txt";
+    private const string CoreFolder = "RoslynSentinel.Engines.Core";
+    private const string CoreNamespace = "RoslynSentinel.Engines.Core";
 
     // ToolSurface and AgentLoop hold mixed or hub content.
     private static readonly string[] ExemptFamilyFolders = { "ToolSurface", "AgentLoop" };
@@ -71,6 +74,31 @@ public class CommonFamilyNamespaceRatchetTests
         offenders.Sort(StringComparer.Ordinal);
         Assert.That(offenders, Is.Empty,
             "Files in a family folder must declare the folder's namespace:\n" + string.Join("\n", offenders));
+    }
+
+    [Test]
+    public void CoreFamilyFolders_FilesMatchTheirFolderNamespace()
+    {
+        var offenders = new List<string>();
+        foreach (var (path, declared) in NamespaceDeclarationScan.ByFile(RepoRoot(), CoreFolder))
+        {
+            var segments = path.Split('/');
+            if (segments.Length < 3)
+            {
+                continue; // a file directly in RoslynSentinel.Engines.Core is not in a family folder
+            }
+
+            var folder = segments[1];
+            var expected = CoreNamespace + "." + folder;
+            if (declared != expected)
+            {
+                offenders.Add(path + " declares " + declared + ", expected " + expected);
+            }
+        }
+
+        offenders.Sort(StringComparer.Ordinal);
+        Assert.That(offenders, Is.Empty,
+            "Files in a RoslynSentinel.Engines.Core folder must declare the folder's namespace:\n" + string.Join("\n", offenders));
     }
 
     // Non-comment lines of the baseline file: one repo-relative path each. A missing file throws (no default baseline).

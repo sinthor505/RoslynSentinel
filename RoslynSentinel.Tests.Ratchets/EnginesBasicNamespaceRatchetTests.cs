@@ -15,7 +15,7 @@ public class EnginesBasicNamespaceRatchetTests
     private const string LiftedNamespacePrefix = "RoslynSentinel.Engines";
 
     // Folders whose namespace lifts out of Basic to RoslynSentinel.Engines.<folder>.
-    private static readonly string[] LiftFolders = { "Core.Navigation", "Core.Support", "Analysis", "Modernization" };
+    private static readonly string[] LiftFolders = { "Analysis", "Modernization" };
 
     [Test]
     public void CapabilityFolders_FilesMatchTheirFolderNamespace()
