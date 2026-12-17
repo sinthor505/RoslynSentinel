@@ -1,6 +1,6 @@
 using RoslynSentinel.Engines.BuildTest;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Tools.Basic.BuildRunTest;
 
 // TestRunEngine.BlameHangArguments and ParseHungTestName wire `dotnet test --blame-hang` into RunOneProjectAsync.
 // dotnet test prints the hung test's name after the "The test running when the crash occurred:" marker, either on the
