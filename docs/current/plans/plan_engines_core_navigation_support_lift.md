@@ -1,6 +1,6 @@
 # Plan: Lift navigation, resolution and shared support from Engines.Basic to Engines.Core
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1 to 4 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
+**Status:** IN PROGRESS 2026-12-17. Steps 1 to 6 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3,
 steps 2 (using-matrix review) and 3 (Core lift).
@@ -205,6 +205,9 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
   `RoslynSentinel.Tests`, `Tests.Ratchets`, 0 failures.
 - Defaults: a listed file whose main subject turns out to be a Basic engine stays and is reported.
 - Effort: S
+- Done: d20b7b56bc75681bbd5459eba606a4ccbe5df572. `suite: full` totals: `Tests.Engines.Core` 370,
+  `Tests.Engines.Basic` 2471 (1 skipped), `RoslynSentinel.Tests` 1445 (2 skipped); sum 4286 = Step 1. 0 failures.
+  All 25 listed files moved.
 
 ### Step 6 - Leftover Core.* folders, outliers, ratchets
 - Files: `Engines.Basic/Core.Support/NearMissDetector.cs` to `Engines.Basic/Support/`;
@@ -223,6 +226,8 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
 - Defaults: if existing `Engines.Core` folders already violate the family rule, leave the new test out and add an
   `INBOX.md` line.
 - Effort: S
+- Done: cf42aeec5c376b8835818841475726046be753a3. `Tests.Ratchets` 126 total (1 skipped), 0 failures; the new
+  `Engines.Core` family ratchet passes.
 
 ### Step 7 - Documents and verification
 - Files: `docs/generated/architecture_projects.md`, `todo_markers.md` (regenerate),
