@@ -6,7 +6,7 @@ using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.Docs;
 
 /// <summary>One doc row of a trailer scan or ID lookup. Commit lists are 8-char hashes, newest first.</summary>
 public sealed record DocTrailerDoc

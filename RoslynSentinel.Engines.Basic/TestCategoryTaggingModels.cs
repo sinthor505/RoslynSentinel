@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using RoslynSentinel.Engines.Basic.TestCategorization;
 
 namespace RoslynSentinel.Engines.Basic;
 

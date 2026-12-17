@@ -3,7 +3,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Engines.Core.Resolution;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;

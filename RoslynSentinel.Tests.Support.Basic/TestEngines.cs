@@ -18,6 +18,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Engines.Workspace;
 

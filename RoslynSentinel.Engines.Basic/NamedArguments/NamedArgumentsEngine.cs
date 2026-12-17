@@ -6,9 +6,10 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.NamedArguments;
 
 /// <summary>Options for <see cref="NamedArgumentsEngine"/>.</summary>
 /// <param name="MinParameters">Only calls to methods declaring at least this many parameters are rewritten.</param>

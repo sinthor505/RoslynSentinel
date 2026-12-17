@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.NamedArguments;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -13,6 +13,8 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoslynSentinel.Engines.Basic.NamedArguments;
+using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Git;
 

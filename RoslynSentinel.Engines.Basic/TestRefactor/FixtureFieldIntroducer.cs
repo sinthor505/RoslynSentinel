@@ -14,7 +14,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.TestRefactor;
 
 public sealed record IntroductionResult(IReadOnlyList<IntroductionPlan> Plans, IReadOnlyDictionary<DocumentId, IReadOnlyList<TextChange>> Edits, IReadOnlyList<IntroducedField> Introduced, IReadOnlyList<UnresolvedSite> Refused);
 

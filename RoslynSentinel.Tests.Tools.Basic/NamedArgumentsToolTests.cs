@@ -6,7 +6,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.NamedArguments;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests;
 using RoslynSentinel.Tests.Fakes;

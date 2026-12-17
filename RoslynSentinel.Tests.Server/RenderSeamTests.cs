@@ -17,6 +17,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Telemetry;
 using RoslynSentinel.Common.ToolSurface;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Rendering;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Services.Core;

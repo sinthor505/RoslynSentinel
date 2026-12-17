@@ -48,7 +48,7 @@ RoslynSentinel.Engines.Basic/MemberNotFoundDetail.cs
 RoslynSentinel.Engines.Basic/MemberRefactoringNotFound.cs
 RoslynSentinel.Engines.Basic/MemberSelection.cs
 RoslynSentinel.Engines.Basic/MemberSnippetParser.cs
-RoslynSentinel.Engines.Basic/NamedArgumentsEngine.cs
+RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Basic/NullForgivingRemover.cs
 RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs
 RoslynSentinel.Engines.Basic/SemanticRefactoringEngine.cs

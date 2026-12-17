@@ -212,7 +212,7 @@ public class PathComparisonRatchetTests
         ["RoslynSentinel.Engines.Advanced/ControlFlowEngine.cs::c"] = 1,
         ["RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::c"] = 2,
         ["RoslynSentinel.Engines.Basic/DiagnosticEngine.cs::c"] = 1,
-        ["RoslynSentinel.Engines.Basic/NamedArgumentsEngine.cs::c"] = 1,
+        ["RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs::c"] = 1,
         ["RoslynSentinel.Services.Basic/FileEdits/WorkspaceFileEditService.cs::c"] = 1,
         ["RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs::c"] = 2,
     };

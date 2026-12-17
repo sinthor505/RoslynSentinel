@@ -12,7 +12,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using Microsoft.CodeAnalysis.Text;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.NamespaceEdit;
 
 /// <summary>
 /// Plans a namespace change across a committed solution: composes the set overload of <see cref="CopyAndObsoleteCallerRewrite"/> (moved, not copied) into one

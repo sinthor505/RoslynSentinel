@@ -1,5 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Docs;
 using RoslynSentinel.Services.Basic.Docs;
 
 namespace RoslynSentinel.Tests.Services.Basic;

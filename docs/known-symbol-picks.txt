@@ -37,7 +37,7 @@
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::AnalyzeDataFlowAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ResolveSummaryTargetAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::UpdateXmlDocsFromSignatureAsync
-1	RoslynSentinel.Engines.Basic/DocTrailerEngine.cs::CloseDocCore
+1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::IsDeclarationStillPresentAsync
 1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveReplaceTargetAsync

@@ -57,7 +57,7 @@ public class OperationResultCodeSweepTests
         "RoslynSentinel.Engines.Basic.CopyAndObsoleteCheckResult.Refusal",
         "RoslynSentinel.Engines.Basic.CopyAndObsoleteEditResult.Refusal",
         "RoslynSentinel.Engines.Basic.CopyAndObsoleteMigrationResult.Refusal",
-        "RoslynSentinel.Engines.Basic.NamedArgumentsOutcome.Error",
+        "RoslynSentinel.Engines.Basic.NamedArguments.NamedArgumentsOutcome.Error",
         "RoslynSentinel.Engines.Basic.SemanticReplaceOutcome.Error",
         "RoslynSentinel.Engines.Basic.TestCategoryPlan.Error",
         "RoslynSentinel.Engines.Basic.TestCategoryProjectApplyResult.Error",

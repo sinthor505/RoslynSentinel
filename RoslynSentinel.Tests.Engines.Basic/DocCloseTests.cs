@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Docs;
 
 using static RoslynSentinel.Tests.Support.Basic.GitTestRepo;
 

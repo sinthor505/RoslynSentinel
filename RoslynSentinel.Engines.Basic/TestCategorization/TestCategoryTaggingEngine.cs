@@ -5,7 +5,7 @@ using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.TestCategorization;
 
 /// <summary>
 /// Plans framework-appropriate category attributes (NUnit <c>[Category]</c>, xUnit <c>[Trait("Category", ...)]</c>,
