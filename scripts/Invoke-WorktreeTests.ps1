@@ -59,10 +59,13 @@
     Test-Parallel.ps1 -Filter apply the same category filter to every project.
 
 .PARAMETER WithRatchets
-    With -Filter, also runs every test marked [Category("Ratchet")] in each selected project (the
-    effective filter becomes "(<suite-composed filter>)|TestCategory=Ratchet", keyed on -Filter).
+    Always adds RoslynSentinel.Tests.Ratchets (most source ratchets live there) to the selected
+    projects, whatever -Projects names. With -Filter, also runs every test marked [Category("Ratchet")]
+    in each selected project (the effective filter becomes
+    "(<suite-composed filter>)|TestCategory=Ratchet", keyed on -Filter).
     Ratchets scan the source tree and have caught regressions that class-filtered runs missed.
-    Ignored when -Filter is empty, since an unfiltered run already runs everything.
+    Without -Filter the filter is unchanged, since an unfiltered run already runs everything in a
+    selected project.
 
 .PARAMETER NoFailFast
     An unfiltered -Suite full run first runs every [Category("Ratchet")] test, concurrently per project.
@@ -275,6 +278,16 @@ if ($Projects) {
         $leaf = Split-Path $_ -LeafBase
         (-not ($excludedByDefault | Where-Object { $leaf -like "*.$_" })) -and
             $slnxText.Contains("$leaf.csproj")
+    }
+}
+
+# -WithRatchets: the ratchet project runs even when -Projects does not name it (added once).
+if ($WithRatchets) {
+    $ratchetProject = $all | Where-Object { (Split-Path $_ -LeafBase) -ieq 'RoslynSentinel.Tests.Ratchets' }
+    if (-not $ratchetProject) {
+        Write-Host 'WARNING: -WithRatchets: this commit has no RoslynSentinel.Tests.Ratchets project.'
+    } elseif (@($selected) -notcontains $ratchetProject) {
+        $selected = @($selected) + $ratchetProject
     }
 }
 
