@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for message-text checks. A message-text check is one assertion that reads wording: an Assert.That whose actual
 // value is a message-like member (Message, Hint, Detail, Summary, ...) or a local initialised from one and whose constraint

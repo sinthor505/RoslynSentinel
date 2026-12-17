@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Folder-equals-namespace ratchet for RoslynSentinel.Engines.Basic (plan_engines_basic_namespace_grouping.md, Step 1).
 // A .cs file under a subfolder of RoslynSentinel.Engines.Basic/ declares RoslynSentinel.Engines.<folder> when <folder> is in LiftFolders,

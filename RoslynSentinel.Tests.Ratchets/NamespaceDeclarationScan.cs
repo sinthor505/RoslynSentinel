@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Shared scan for the namespace ratchets (plan_engines_basic_namespace_grouping.md, Step 1).
 internal static class NamespaceDeclarationScan

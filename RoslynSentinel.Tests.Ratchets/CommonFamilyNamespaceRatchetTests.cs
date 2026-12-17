@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Family namespace ratchet for RoslynSentinel.Common (plan_common_family_namespace_sweep.md, Step 1).
 // The root namespace RoslynSentinel.Common is shrink-only: a file listed in docs/known-common-root-namespace-files.txt moves to its

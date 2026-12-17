@@ -7,7 +7,7 @@ using RoslynSentinel.Common.ErrorPolicy;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for error-policy kinds (plan_error_codes_follow_cause.md): every missing-target kind that a Common, Engines.Basic, Engines.Advanced or Tools.Basic
 // throw site passes to NotFoundException or MemberRefactoringNotFound must be a MissingTargetKinds.<Name> constant, not a string literal,

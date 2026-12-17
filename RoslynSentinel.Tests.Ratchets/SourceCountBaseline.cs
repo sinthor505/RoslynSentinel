@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Shared read, compare and write for the source-count ratchets. Each ratchet counts something per source file, keyed by file
 // name (equal names are summed), and keeps the counts in a baseline file under docs/. Growth fails; a decrease passes with a

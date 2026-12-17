@@ -7,7 +7,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Layering ratchet for the Services layer (plan_namespace_first_pilot_hint_machinery.md, Step 9). The Services layer has its own projects
 // (RoslynSentinel.Services.Core and Services.Basic, since Phase 4.1), but most RoslynSentinel.Services.* types still live in Common until

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for new ResultErrorException(...) in the product projects (RoslynSentinel.* except the test projects). The remaining
 // uses carry errors passed on from another call's result; they only shrink until plan_exception_taxonomy Phase 5 removes them.

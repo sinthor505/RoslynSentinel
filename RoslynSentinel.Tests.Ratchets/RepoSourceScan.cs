@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // The walk-and-parse step shared by the source ratchets. Each ratchet keeps its own project predicate: they differ on purpose.
 internal static class RepoSourceScan

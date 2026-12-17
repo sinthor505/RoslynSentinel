@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for hand-built line endings (plan_eol_policy_and_write_chokepoint.md Step 8z). Fails when a production .cs file in
 // RoslynSentinel.Common or RoslynSentinel.Engines.* builds a line ending by hand: SyntaxFactory.LineFeed,

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for the AppliedChangeSummary factory: fails when a production .cs file other than RoslynSentinel.Common/EditApplication/AppliedChangeSummary.cs
 // writes "new AppliedChangeSummary(" directly. Only the factory-free constructor is flagged; AppliedChangeSummary.From(...) fills LineChanges

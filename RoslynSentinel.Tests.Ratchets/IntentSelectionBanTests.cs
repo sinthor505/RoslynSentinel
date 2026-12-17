@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 /// <summary>
 /// Guards the RS0030 ban plumbing of plan_explicit_intent_selection_migration. BannedSymbols.txt must resolve and

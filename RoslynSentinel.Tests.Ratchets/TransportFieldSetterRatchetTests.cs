@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for assignments to the delivery fields Paging, NextOffset and HasMoreData in the Services, Engines and Tools
 // projects. Only the delivery layer and GetLargeResult set them on the response envelope. The scan is name based, so the

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for the stale-read policy: every production call to ApplyProposedChangesAsync must pass a named staleReadPolicy: argument,
 // so the write chokepoint runs the observed-content check on purpose rather than by default.

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for the test projects (plan_live_model_test_project.md, Step 9):
 // 1. a declared namespace is the project folder name or starts with it plus '.';

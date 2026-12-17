@@ -8,9 +8,9 @@ using NUnit.Framework;
 
 using RoslynSentinel.Common.Paths;
 
-using static RoslynSentinel.Tests.Engines.Basic.TestSourceScan;
+using static RoslynSentinel.Tests.Ratchets.TestSourceScan;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // One source file of a test assembly. Text is carried so the self-tests need no files.
 internal sealed record ScanSource(string Path, string Text);

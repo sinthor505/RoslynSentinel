@@ -3,9 +3,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
-using static RoslynSentinel.Tests.Engines.Basic.TestSourceScan;
+using static RoslynSentinel.Tests.Ratchets.TestSourceScan;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for test placement. A test class whose identifier tokens name no type declared in the Advanced subject projects is a
 // core-subject class and belongs in Tests.Engines.Basic (engine subject) or Tests.Tools.Basic (tool subject). The Advanced test projects

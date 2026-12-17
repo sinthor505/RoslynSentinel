@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for error-code checks written against a string literal in the test projects (RoslynSentinel.Tests*). A literal such
 // as "NotFound" is not tied to FailureCode, so a renamed or mistyped code passes silently. Counts two forms, once per call:

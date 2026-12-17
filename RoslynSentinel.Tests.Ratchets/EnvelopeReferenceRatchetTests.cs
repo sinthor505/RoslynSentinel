@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for references to SentinelCallToolResult in the Services and Engines projects. Services and engines return DTOs
 // and throw; the tool class builds the envelope. Counts identifier tokens only, so comments, doc crefs and string literals

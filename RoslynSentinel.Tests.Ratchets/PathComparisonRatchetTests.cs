@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for case-insensitive path comparison (docs/current/issues/issue_path_comparison_case_sensitivity.md). FilePathWrapper's ==/Equals are
 // OrdinalIgnoreCase, but Document.FilePath, FilePathWrapper.Absolute and string-converted wrappers are plain strings, so ==, string.Equals(a, b) and

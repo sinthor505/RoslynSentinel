@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for the broad-catch rule of plan_exception_taxonomy (Step 7, Q2). In the Services.* and Tools.* projects a
 // `catch (Exception)` whose block throws a new exception must skip the family: its `when` filter mentions SentinelException,

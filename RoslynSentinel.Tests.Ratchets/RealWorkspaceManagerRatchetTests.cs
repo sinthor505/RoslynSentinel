@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for test use of the real PersistentWorkspaceManager (plan_test_workspace_fake_migration_remainder). Tests use
 // FakeWorkspaceManager; a file that needs the real manager is listed below with a reason, and the list only shrinks.

@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for FailureCode.Exception uses in the product projects (RoslynSentinel.* except the test projects). The generic
 // code hides the cause of a failure, so a new use needs a specific code instead. Counts member-access expressions only, so

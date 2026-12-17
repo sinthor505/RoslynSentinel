@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 /// <summary>
 /// Architecture ratchet for positional picks over syntax or symbol sets (see FindSymbolPicks): ElementAt(0), [0],

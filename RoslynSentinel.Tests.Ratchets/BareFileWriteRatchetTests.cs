@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Tests.Engines.Basic;
+namespace RoslynSentinel.Tests.Ratchets;
 
 // Ratchet for the write chokepoint (plan_eol_policy_and_write_chokepoint.md Step 6): fails when a production .cs file calls
 // System.IO File.WriteAll*/AppendAll*/Create/CreateText/Copy outside RoslynSentinel.Common/Paths/FileIoHelper.cs.
