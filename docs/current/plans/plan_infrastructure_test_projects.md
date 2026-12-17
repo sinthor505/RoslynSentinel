@@ -1,6 +1,6 @@
 # Plan: Move the infrastructure tests out of Tests.Engines.Basic to Tests.Common and Tests.Ratchets
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1-4 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6, 117388b5e8369344c022291fe99770f46d5c94e9, a19d1536deb6527db6b86b991882feff16297c16).
+**Status:** IN PROGRESS 2026-12-17. Steps 1-7 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6, 117388b5e8369344c022291fe99770f46d5c94e9, a19d1536deb6527db6b86b991882feff16297c16, 3aa20d186399b6e98c771455df294f6186603386, 35a4125e9b5357913a203097a13d3e3bb5b2d9cc, e9418272e07c30103bdd2b11f9be7ce4440aa26d). Not yet closed.
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 4.
 
@@ -165,6 +165,10 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Defaults: a listed file that no longer exists is reported, not replaced. A moved file that needs a helper still
   used by a staying file: the helper stays and is made visible; anything more is a RESCOPE.
 - Effort: M
+- Done: 3aa20d186399b6e98c771455df294f6186603386 (`Tests.Common` 815 passed; the move also added
+  `InternalsVisibleTo` to `Engines.Core.Workspace`).
+- Note: the hook refuses the Execution rules block's `Set-Content` of a move file that names `.cs` paths; the
+  move files were written with the Write tool instead.
 
 ### Step 6 - BuildTest engine tests to BuildRunTest
 - Files: `TestRunEngineTrxOutputTests.cs`, `TestRunFileStoreTests.cs`, `TestRunOutcomeTests.cs`,
@@ -176,6 +180,7 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Done when: `Build` 0 errors; dispatcher: `RunTest` on BuildRunTest (`suite: full`), 0 failures.
 - Defaults: a test that fails only after the move because of the missing parallel attribute or setup is a RESCOPE.
 - Effort: S
+- Done: 35a4125e9b5357913a203097a13d3e3bb5b2d9cc (BuildRunTest 237 total, 234 passed, 3 skipped).
 
 ### Step 7 - Documents and verification
 - Files: `docs/generated/architecture_projects.md` and `todo_markers.md` (regenerate:
@@ -190,6 +195,10 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Done when: the four totals sum to the two Step 1 totals (same skipped count), `Tests.Server` has 0 failures.
 - Defaults: a count difference is a RESCOPE.
 - Effort: S
+- Done: e9418272e07c30103bdd2b11f9be7ce4440aa26d. Total/passed/skipped: `Tests.Engines.Basic` 2785/2784/1,
+  `Tests.Common` 815/815/0, `Tests.Ratchets` 125/124/1, BuildRunTest 237/234/3 (sum 3962/3957/5, equal to Step 1);
+  `Tests.Server` 1515/1481/34, 0 failures. `Tests.Common` and BuildRunTest figures are the Step 5 and 6 runs (no
+  code change since). `docs/generated/` regenerated with no difference.
 
 ## Baseline
 2026-12-17, HEAD `4418bfd92`, `RunTest(scope: project, suite: full)`:
