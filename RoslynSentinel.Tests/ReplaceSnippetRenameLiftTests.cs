@@ -6,7 +6,7 @@
 using RoslynSentinel.Common.Configuration;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tests.Support.Basic;
 

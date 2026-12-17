@@ -2,6 +2,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 using RoslynSentinel.Tests.Support.Basic;
 using RoslynSentinel.Tests.Fakes;
 using System.Threading;

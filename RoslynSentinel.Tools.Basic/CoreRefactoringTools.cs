@@ -6,6 +6,7 @@ using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.TestRefactor;

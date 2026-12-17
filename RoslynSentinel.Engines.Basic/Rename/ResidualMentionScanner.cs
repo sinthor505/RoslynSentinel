@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Git;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.Rename;
 
 /// <summary>
 /// Post-rename scan for leftover mentions of a renamed symbol that Roslyn's renamer did not (and, with

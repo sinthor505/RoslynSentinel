@@ -6,6 +6,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;

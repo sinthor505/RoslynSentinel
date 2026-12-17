@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 /// <summary>
 /// The text edits MoveFile's copyAndObsolete handling applies after <see cref="CopyAndObsoleteChecks"/> accepted a move: the copy (the source with the

@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.Extraction;
 
 internal static class ExtractionSolutionOps
 {

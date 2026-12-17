@@ -8,6 +8,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

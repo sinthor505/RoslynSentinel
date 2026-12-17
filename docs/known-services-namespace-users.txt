@@ -35,13 +35,13 @@ RoslynSentinel.Engines.Advanced/MappingEngine.cs
 RoslynSentinel.Engines.Advanced/ModernizationEngine.cs
 RoslynSentinel.Engines.Advanced/TestingEngine.cs
 RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/CallBindingCheck.cs
+RoslynSentinel.Engines.Basic/EditValidation/CallBindingCheck.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/ChangeSignatureWrapper.cs
 RoslynSentinel.Engines.Basic/CompilerErrorLookupHelper.cs
-RoslynSentinel.Engines.Basic/ConstructionReplacer.cs
-RoslynSentinel.Engines.Basic/EditImpactAnalyzer.cs
+RoslynSentinel.Engines.Basic/SemanticReplace/ConstructionReplacer.cs
+RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs
 RoslynSentinel.Engines.Basic/ImpactAnalyzer.cs
-RoslynSentinel.Engines.Basic/InvocationReplacer.cs
+RoslynSentinel.Engines.Basic/SemanticReplace/InvocationReplacer.cs
 RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs
 RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs
 RoslynSentinel.Engines.Basic/MemberNotFoundDetail.cs
@@ -52,7 +52,7 @@ RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs
 RoslynSentinel.Engines.Basic/NullForgivingRemover.cs
 RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs
 RoslynSentinel.Engines.Basic/SemanticRefactoringEngine.cs
-RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs
+RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs
 RoslynSentinel.Engines.Basic/SignatureEdit/SignatureEditEngine.cs
 RoslynSentinel.Engines.Basic/StaticConversionEngine.cs
 RoslynSentinel.Engines.Basic/DeclarationEdit/StructuralRefinementEngine.cs

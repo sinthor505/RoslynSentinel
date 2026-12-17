@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic;

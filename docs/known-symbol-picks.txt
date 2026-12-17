@@ -41,10 +41,10 @@
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::BuildRemovalCandidates
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::IsDeclarationStillPresentAsync
 1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::ResolveReplaceTargetAsync
-2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
+2	RoslynSentinel.Engines.Basic/Extraction/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync
-1	RoslynSentinel.Engines.Basic/SemanticReplaceEngine.cs::CollectSitesAsync
+1	RoslynSentinel.Engines.Basic/SemanticReplace/SemanticReplaceEngine.cs::CollectSitesAsync
 1	RoslynSentinel.Engines.Basic/SnippetSymbolLocator.cs::SeveralDeclarations
 1	RoslynSentinel.Engines.Basic/StaticConversionEngine.cs::MakeMethodStaticAsync
 1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::DescribeReadSelection

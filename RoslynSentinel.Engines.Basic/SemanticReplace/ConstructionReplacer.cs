@@ -8,7 +8,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
 /// <summary>
 /// Plans the <c>replaceConstruction</c> operation of SemanticFindReplace: rewrites every object-creation expression

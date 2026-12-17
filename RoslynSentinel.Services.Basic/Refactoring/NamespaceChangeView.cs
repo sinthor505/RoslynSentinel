@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Rename;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;
 

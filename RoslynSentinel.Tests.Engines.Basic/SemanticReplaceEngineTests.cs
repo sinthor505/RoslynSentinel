@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

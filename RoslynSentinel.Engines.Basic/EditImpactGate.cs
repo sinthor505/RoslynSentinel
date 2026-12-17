@@ -5,6 +5,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Engines.Basic;
 

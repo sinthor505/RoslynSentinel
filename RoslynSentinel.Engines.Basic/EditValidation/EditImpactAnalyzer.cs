@@ -9,7 +9,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.EditValidation;
 
 /// <summary>
 /// Explains a rejected edit by what it did to the symbols it touched: diffs the declarations of the edited documents

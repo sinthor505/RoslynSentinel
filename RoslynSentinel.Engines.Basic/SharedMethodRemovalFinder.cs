@@ -8,6 +8,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Utilities;
+using RoslynSentinel.Engines.Basic.SemanticReplace;
 
 namespace RoslynSentinel.Engines.Basic;
 

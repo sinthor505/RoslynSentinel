@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.EditValidation;
 
 /// <summary>Verdict of <see cref="CallBindingCheck"/>.</summary>
 public enum CallBindingCheckStatus

@@ -9,7 +9,7 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.SemanticReplace;
 
 /// <summary>
 /// Plans the <c>replaceInvocation</c> operation of SemanticFindReplace: rewrites every call of one static method into a

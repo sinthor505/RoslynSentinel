@@ -20,6 +20,7 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;

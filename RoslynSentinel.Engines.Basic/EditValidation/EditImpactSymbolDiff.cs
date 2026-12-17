@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.EditValidation;
 
 /// <summary>
 /// Syntax-only diff of the declarations in the edited files, baseline text against candidate text. No compilation is built:

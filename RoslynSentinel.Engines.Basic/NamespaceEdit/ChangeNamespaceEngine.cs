@@ -11,6 +11,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using Microsoft.CodeAnalysis.Text;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 namespace RoslynSentinel.Engines.Basic.NamespaceEdit;
 

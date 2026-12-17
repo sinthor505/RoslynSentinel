@@ -7,8 +7,9 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.Rename;
 
 /// <summary>
 /// A rejected edit re-expressed as the rename it was: the model's candidate text for every edited document, plus the

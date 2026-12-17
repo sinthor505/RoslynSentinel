@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 namespace RoslynSentinel.Engines.Basic;
 

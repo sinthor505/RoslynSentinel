@@ -4,6 +4,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

@@ -9,9 +9,9 @@ using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 
-using static RoslynSentinel.Engines.Basic.CopyAndObsoleteEdits;
+using static RoslynSentinel.Engines.Basic.CopyAndObsolete.CopyAndObsoleteEdits;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 /// <summary>
 /// One rewrite pass over the callers of the types MoveFile's copyAndObsolete handling copied to a new namespace: every file that references one of the

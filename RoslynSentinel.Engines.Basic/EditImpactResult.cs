@@ -1,4 +1,5 @@
 using RoslynSentinel.Common.BuildModel;
+using RoslynSentinel.Engines.Basic.EditValidation;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -12,9 +12,10 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 public sealed record CleanupResult(Solution Solution, IReadOnlyList<ForwarderDisposition> Forwarders, IReadOnlyList<RemovedHolderField> RemovedHolderFields);
 

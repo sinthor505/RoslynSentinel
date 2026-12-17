@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.Rename;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

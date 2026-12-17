@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.BuildModel;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.EditValidation;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tools.Basic;
 

@@ -6,7 +6,7 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 
 /// <summary>
 /// The best-effort caller migration of MoveFile's copyAndObsolete handling, in memory: it builds the copy and the marked original
