@@ -1,6 +1,6 @@
 # Plan: Move the infrastructure tests out of Tests.Engines.Basic to Tests.Common and Tests.Ratchets
 
-**Status:** APPROVED 2026-12-17. Moves the infrastructure tests to projects named for their subject; runs before the Core lift plan.
+**Status:** IN PROGRESS 2026-12-17. Steps 1 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c).
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 4.
 
@@ -87,6 +87,7 @@ $move | ConvertTo-Json -Depth 10 | Set-Content <move file>
 - Done when: both numbers recorded with 0 failures.
 - Defaults: any failure is a RESCOPE.
 - Effort: S
+- Done: cbb5de584f4b4b0d0d6af19eaab07671a1746e6c
 
 ### Step 2 - Two empty test projects
 - Files: `RoslynSentinel.Tests.Common/{RoslynSentinel.Tests.Common.csproj, AssemblyInfo.cs, LeakDetectorSetUp.cs}` (new),
