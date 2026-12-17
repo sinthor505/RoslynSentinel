@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberEdit;
 
 /// <summary>
 /// Parse guards for member snippets: parsing, splitting and describing the declarations a caller supplies.

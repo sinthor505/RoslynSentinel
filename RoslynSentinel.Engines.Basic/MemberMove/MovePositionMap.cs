@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberMove;
 
 /// <summary>Why a position or line has no destination in the trial text.</summary>
 public enum PositionUnmappedReason

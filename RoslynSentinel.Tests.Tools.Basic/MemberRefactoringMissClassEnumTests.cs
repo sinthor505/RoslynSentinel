@@ -2,8 +2,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EngineHints;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Engines.Core.NotFound;
-using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

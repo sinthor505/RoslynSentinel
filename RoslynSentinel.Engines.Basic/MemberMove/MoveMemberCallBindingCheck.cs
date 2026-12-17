@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberMove;
 
 /// <summary>
 /// MoveMember's use of <see cref="CallBindingCheck"/>: builds the scope and the expectations from the moved symbols and the trial

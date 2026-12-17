@@ -18,6 +18,8 @@ using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.ToolVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

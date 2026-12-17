@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

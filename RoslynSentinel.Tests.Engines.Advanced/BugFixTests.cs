@@ -9,6 +9,8 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
+using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.SnippetMatching;
 using RoslynSentinel.Tools.Advanced;
 using RoslynSentinel.Tests.Support;

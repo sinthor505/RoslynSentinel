@@ -38,9 +38,9 @@
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::ResolveSummaryTargetAsync
 1	RoslynSentinel.Engines.Basic/BasicRefactoringEngine.cs::UpdateXmlDocsFromSignatureAsync
 1	RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs::CloseDocCore
-1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::BuildRemovalCandidates
-1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::IsDeclarationStillPresentAsync
-1	RoslynSentinel.Engines.Basic/MemberEditEngine.cs::ResolveReplaceTargetAsync
+1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::BuildRemovalCandidates
+1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::IsDeclarationStillPresentAsync
+1	RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs::ResolveReplaceTargetAsync
 2	RoslynSentinel.Engines.Basic/MemberExtractionEngine.cs::ResolveRoots
 1	RoslynSentinel.Engines.Basic/MsToolAugmentEngine.cs::ExtractMethodSafeAsync
 1	RoslynSentinel.Engines.Basic/ProjectStructureEngine.cs::FindNamespacePathMismatchesAsync

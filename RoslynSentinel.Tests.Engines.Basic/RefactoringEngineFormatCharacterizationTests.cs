@@ -5,6 +5,8 @@ using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Engines.Basic;
 
 using static RoslynSentinel.Tests.Support.FormatKit;
+using RoslynSentinel.Engines.Basic.MemberEdit;
+using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Tests.Fakes;
 
 #pragma warning disable CS8618

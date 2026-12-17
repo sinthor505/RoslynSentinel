@@ -38,7 +38,7 @@ public class WhitespaceRatchetTests
         // Slice C9 (owner-approved): renders caller-supplied attribute text into a TextEdit string, not a document node,
         // so there is no Document for the annotation formatter; every trivia is checked (comments rejected) and stripped
         // first, so NormalizeWhitespace discards no user formatting. Replaced a deleted whole-subtree whitespace helper site there.
-        ["RoslynSentinel.Engines.Basic/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
+        ["RoslynSentinel.Engines.Basic/DeclarationEdit/AttributeTextEditBuilder.cs::NormalizeAttributeText"] = 1,
     };
 
     // Test 2 names: the NormalizeWhitespace-family helpers deleted in slice D1 (plus a planned variant that was never

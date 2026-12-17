@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618
 
+using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Advanced;

@@ -5,9 +5,10 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.Paths;
+using RoslynSentinel.Engines.Basic.MemberMove;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.SignatureEdit;
 
 /// <summary>
 /// Support for ChangeSignatureAsync with oldSignature keepAsDeprecatedWrapper: refusals decided before any edit, the wrapper text

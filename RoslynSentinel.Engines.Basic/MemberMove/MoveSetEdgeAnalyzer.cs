@@ -12,7 +12,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Engines.Core.Resolution;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberMove;
 
 /// <summary>Works out which project references and InternalsVisibleTo edges a multi-file move set needs.</summary>
 public static class MoveSetEdgeAnalyzer

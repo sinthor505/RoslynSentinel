@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.EditApplication;
+using RoslynSentinel.Engines.Basic.MemberEdit;
 
 namespace RoslynSentinel.Engines.Basic;
 

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.Text;
 using NUnit.Framework;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Basic.MemberMove;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

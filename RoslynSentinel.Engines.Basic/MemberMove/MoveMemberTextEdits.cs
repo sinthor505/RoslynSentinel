@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberMove;
 
 /// <summary>
 /// Text-edit building blocks for MoveMember. Every helper computes edits against a document's ORIGINAL

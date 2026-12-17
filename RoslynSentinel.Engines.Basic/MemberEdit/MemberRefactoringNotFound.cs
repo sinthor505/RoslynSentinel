@@ -6,11 +6,12 @@ using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Snippets;
+using RoslynSentinel.Engines.Basic.DeclarationEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core.Hints;
 using RoslynSentinel.Engines.Core.NotFound;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Basic.MemberEdit;
 
 /// <summary>
 /// The not-found errors of <c>MemberRefactoringEngine</c> in one place (plan_not_found_error_orientation, Step 5c). A call site hands
