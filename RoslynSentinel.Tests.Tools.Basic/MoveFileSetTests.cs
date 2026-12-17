@@ -6,6 +6,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -42,7 +43,7 @@ public sealed class MoveFileSetTests
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager, Support.Basic.TestTools.WorkspaceTools(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
         return tools.MoveFileTool(reason: "test message", moves, handling, dryRun);
@@ -51,7 +52,7 @@ public sealed class MoveFileSetTests
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
 
-    private static void AssertRefused(SentinelCallToolResult<AppliedChangeSummary> result, string expectedCode, params string[] expectedFragments)
+    private static void AssertRefused(SentinelCallToolResult<NamespaceChangeView> result, string expectedCode, params string[] expectedFragments)
     {
         Assert.That(result.IsError, Is.True, "The move should have been refused.");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expectedCode));
@@ -459,6 +460,34 @@ public sealed class MoveFileSetTests
         Assert.That(result.SuccessData!.DryRun, Is.True);
         Assert.That(result.SuccessData.Description, Does.Contain("ContosoOrders.Core.MovedDry"));
         Assert.That(seeded.Manager.WorkspaceVersion, Is.Zero, "A dry run applies nothing.");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task NamespaceHandling_Update_ReportsStaleMentions(bool dryRun)
+    {
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/UpdateNamed.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class UpdateNamed\r\n{\r\n    public const string Key = \"ContosoOrders.Core.UpdateNamed\";\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/UpdateNamed.cs");
+        var destination = seeded.PathOf("ContosoOrders.Core/MovedNamed/UpdateNamed.cs");
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.update, dryRun: dryRun);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.ResidualMentions?.ByBucket, Does.ContainKey("string"));
+        Assert.That(result.SuccessData.ResidualMentions!.Examples["string"].Select(example => example.Path), Has.Some.EndsWith("MovedNamed/UpdateNamed.cs"));
+    }
+
+    [Test]
+    public async Task NamespaceHandling_Keep_ReportsNoMentions()
+    {
+        using var seeded = SeededContosoOrders.Create(("ContosoOrders.Core/KeptNamed.cs", "namespace ContosoOrders.Core;\r\n\r\npublic class KeptNamed\r\n{\r\n    public const string Key = \"ContosoOrders.Core.KeptNamed\";\r\n}\r\n"));
+        var source = seeded.PathOf("ContosoOrders.Core/KeptNamed.cs");
+        var destination = seeded.PathOf("ContosoOrders.Core/MovedKept/KeptNamed.cs");
+
+        var result = await MoveSetAsync(BuildTools(seeded.Manager), [(source, destination)], MoveFileNamespaceHandling.keep, dryRun: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.ResidualMentions, Is.Null);
     }
 
     // Reflection pin: the constants that name the parameters in findings must match the tool's real parameter and the wire (camelCase) names.

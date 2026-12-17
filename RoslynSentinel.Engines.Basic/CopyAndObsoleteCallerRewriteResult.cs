@@ -33,6 +33,12 @@ public sealed record CallerRewriteResult(IReadOnlyList<CallerFileRewrite> Files,
     /// <summary>True when the pass did not run.</summary>
     public bool IsRefusal => Refusal is not null;
 
+    /// <summary>
+    /// <see cref="ChangeNamespaceEngine"/> only: the spellings that are no longer valid after the change (dotted suffixes of a moved type's old qualified
+    /// name that keep a namespace segment, and each vacated old namespace), ordered by old name. Empty on every other path.
+    /// </summary>
+    public IReadOnlyList<QualifiedNameChange> StaleNames { get; init; } = [];
+
     /// <summary>A refusal with a freshly built error.</summary>
     public static CallerRewriteResult Refused(string errorCode, string message) => Refused(new ResultError(errorCode, message));
 

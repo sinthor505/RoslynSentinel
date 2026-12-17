@@ -516,7 +516,7 @@ public class CoreRefactoringService
     }
 
     // CONDITIONAL-PARAM-REVIEW-REQUIRED: exactly one of newNamespace and matchFolder=true must be supplied (newNamespace names one namespace for every file; matchFolder derives it from the folder path). Enforced at runtime, not by the schema.
-    public async Task<AppliedChangeSummary> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
+    public async Task<NamespaceChangeView> ChangeNamespaceTool(ToolCallReason reason, string filePath, string? newNamespace = null, bool matchFolder = false, bool dryRun = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -550,7 +550,7 @@ public class CoreRefactoringService
         var facts = plan.Facts.Select(fact => new OtherDataItem("ChangeNamespace", fact, FindingSeverity.Info)).ToList();
         if (plan.Files.Count == 0)
         {
-            return AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false);
+            return new NamespaceChangeView(AppliedChangeSummary.From(lineChanges: null, findings: facts, affectedFiles: [], description: "No file changed: every file already declares the target namespace, and no other file referenced its types.", dryRun: dryRun, returnDiffDeclared: false));
         }
 
         var proposed = new DocumentChangeSet();
@@ -582,7 +582,8 @@ public class CoreRefactoringService
 
         var description = DescribeNamespaceChange(plan, newNamespace, matchFolder, apply.DryRun, solutionRoot);
         var namespaceSummary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
-        return namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) };
+        var reported = namespaceSummary with { OtherData = OtherDataItem.Merge(namespaceSummary.OtherData, facts) };
+        return await NamespaceChangeView.CreateAsync(reported, ChangeNamespaceEngine.WithRewrites(committed, plan.Files), plan.StaleNames, solutionRoot, cancellationToken);
     }
 
     // Facts only: how many files and references the change touched, and the old-namespace using directives the move left unresolved with how each was handled.

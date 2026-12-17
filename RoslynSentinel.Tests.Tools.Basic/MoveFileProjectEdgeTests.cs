@@ -9,6 +9,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -69,7 +70,7 @@ public sealed class MoveFileProjectEdgeTests
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveAsync(WholeFileWriteTools tools, string source, string destination, bool addProjectReferences)
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteTools tools, string source, string destination, bool addProjectReferences)
     {
         var moves = new List<FileMovePair> { new() { SourcePath = source, DestinationPath = destination } };
         return tools.MoveFileTool(reason: "test message", moves, MoveFileNamespaceHandling.keep, dryRun: false, addProjectReferences: addProjectReferences, addInternalsVisibleTo: false);
@@ -152,7 +153,7 @@ public sealed class MoveFileProjectEdgeTests
     }
 
     // Every text the caller can read from a result: the error message and the findings on either the error or the success payload.
-    private static string AllText(SentinelCallToolResult<AppliedChangeSummary> result)
+    private static string AllText(SentinelCallToolResult<NamespaceChangeView> result)
     {
         var parts = new List<string>();
         if (result.ErrorData is { } error)
@@ -166,10 +167,10 @@ public sealed class MoveFileProjectEdgeTests
     }
 
     // The compile gate's refusal message names only the files its errors bind to; the diagnostics (with their CS ids) ride on StructuredDetail.
-    private static string DetailText(SentinelCallToolResult<AppliedChangeSummary> result) =>
+    private static string DetailText(SentinelCallToolResult<NamespaceChangeView> result) =>
         string.Join("\n", (result.ErrorData?.StructuredDetail ?? []).Select(item => System.Text.Json.JsonSerializer.Serialize(item, item.GetType())));
 
-    private static IEnumerable<string> FindingTexts(SentinelCallToolResult<AppliedChangeSummary> result) =>
+    private static IEnumerable<string> FindingTexts(SentinelCallToolResult<NamespaceChangeView> result) =>
         (result.SuccessData?.OtherData ?? []).Concat(result.ErrorData?.OtherData ?? []).Select(finding => finding.Message);
 
     // The same three-project shape on the fake, for rows that refuse before any write: Tests -> Core, Extras with no reference. MoveFile reads the sources and the

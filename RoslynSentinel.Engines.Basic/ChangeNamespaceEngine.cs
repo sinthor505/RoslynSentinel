@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.Paths;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RoslynSentinel.Engines.Basic;
 
@@ -173,7 +174,106 @@ public static class ChangeNamespaceEngine
         }
 
         var shadowing = await ShadowingFactsAsync(active, cancellationToken);
-        return result with { Facts = [.. leadFacts, .. result.Facts, .. shadowing] };
+        var staleNames = await StaleNamesAsync(active, WithRewrites(committed, result.Files), cancellationToken);
+        return result with { Facts = [.. leadFacts, .. result.Facts, .. shadowing], StaleNames = staleNames };
+    }
+
+    /// <summary><paramref name="solution"/> with the new text of every rewritten file, in memory only: what the sources look like once the plan is applied.</summary>
+    public static Solution WithRewrites(Solution solution, IReadOnlyList<CallerFileRewrite> files)
+    {
+        foreach (var file in files)
+        {
+            foreach (var documentId in solution.GetDocumentIdsWithFilePath(file.FilePath.Absolute))
+            {
+                solution = solution.WithDocumentText(documentId, SourceText.From(file.NewText));
+            }
+        }
+
+        return solution;
+    }
+
+    // The spellings the change made stale. Per moved top-level type: every dotted suffix of OldNamespace.Type that keeps a namespace segment, minus the suffixes of
+    // the new name and minus anything that is still the full name of a type. Per vacated old namespace: the full namespace only.
+    private static async Task<IReadOnlyList<QualifiedNameChange>> StaleNamesAsync(IReadOnlyList<(NamespaceMove Move, Document Document)> active, Solution changed, CancellationToken cancellationToken)
+    {
+        // TODO: types moved out of the global namespace are not reported: their old name is the bare type name, which would match every unrelated use of the word.
+        var named = active.Where(entry => entry.Move.OldNamespace.Length > 0).ToList();
+        if (named.Count == 0)
+        {
+            return [];
+        }
+
+        var remainingTypes = new HashSet<string>(StringComparer.Ordinal);
+        var remainingNamespaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var document in changed.Projects.SelectMany(project => project.Documents))
+        {
+            foreach (var (ns, name) in await TopLevelTypesAsync(document, cancellationToken))
+            {
+                remainingNamespaces.Add(ns);
+                remainingTypes.Add(ns.Length == 0 ? name : $"{ns}.{name}");
+            }
+        }
+
+        var stale = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (move, document) in named)
+        {
+            foreach (var (ns, name) in await TopLevelTypesAsync(document, cancellationToken))
+            {
+                var oldName = $"{ns}.{name}";
+                if (!string.Equals(ns, move.OldNamespace, StringComparison.Ordinal) || remainingTypes.Contains(oldName))
+                {
+                    continue;
+                }
+
+                var newName = $"{move.NewNamespace}.{name}";
+                var segments = oldName.Split('.');
+                for (var i = 0; i < segments.Length - 1; i++)
+                {
+                    var suffix = string.Join('.', segments.Skip(i));
+                    var stillValid = remainingTypes.Contains(suffix)
+                        || string.Equals(newName, suffix, StringComparison.Ordinal)
+                        || newName.EndsWith("." + suffix, StringComparison.Ordinal);
+                    if (!stillValid)
+                    {
+                        stale.TryAdd(suffix, newName);
+                    }
+                }
+            }
+
+            var below = move.OldNamespace + ".";
+            if (!remainingNamespaces.Any(ns => string.Equals(ns, move.OldNamespace, StringComparison.Ordinal) || ns.StartsWith(below, StringComparison.Ordinal)))
+            {
+                stale.TryAdd(move.OldNamespace, move.NewNamespace);
+            }
+        }
+
+        return stale.Select(entry => new QualifiedNameChange(entry.Key, entry.Value)).ToList();
+    }
+
+    // The namespace and name of every top-level type and delegate the document declares.
+    private static async Task<List<(string Namespace, string Name)>> TopLevelTypesAsync(Document document, CancellationToken cancellationToken)
+    {
+        if (await document.GetSyntaxRootAsync(cancellationToken) is not { } root)
+        {
+            return [];
+        }
+
+        var types = new List<(string Namespace, string Name)>();
+        foreach (var node in root.DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax))
+        {
+            var name = node switch
+            {
+                BaseTypeDeclarationSyntax type => type.Identifier.ValueText,
+                DelegateDeclarationSyntax callback => callback.Identifier.ValueText,
+                _ => null,
+            };
+            if (name is not null)
+            {
+                types.Add((CopyAndObsoleteEdits.DeclaredNamespace(node), name));
+            }
+        }
+
+        return types;
     }
 
     // The documents the path names: one document, or every document under the folder (null with the refusal when it names neither).

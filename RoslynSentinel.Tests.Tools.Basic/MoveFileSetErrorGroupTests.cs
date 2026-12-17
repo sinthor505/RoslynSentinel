@@ -7,6 +7,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -27,7 +28,7 @@ public sealed class MoveFileSetErrorGroupTests
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
     // Calls MoveFile with one list of pairs (a set of one is a single move).
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveSetAsync(WholeFileWriteTools tools, IEnumerable<(string Source, string Destination)> pairs, MoveFileNamespaceHandling handling, bool dryRun = false)
     {
         var moves = pairs.Select(pair => new FileMovePair { SourcePath = pair.Source, DestinationPath = pair.Destination }).ToList();
         return tools.MoveFileTool(reason: "test message", moves, handling, dryRun);
@@ -41,14 +42,14 @@ public sealed class MoveFileSetErrorGroupTests
         ToolCallContext.Set(context);
     }
 
-    private static void AssertValidationFailed(SentinelCallToolResult<AppliedChangeSummary> result)
+    private static void AssertValidationFailed(SentinelCallToolResult<NamespaceChangeView> result)
     {
         Assert.That(result.IsError, Is.True, "The move should have been refused.");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(FailureCode.ValidationFailed));
     }
 
     // The error groups ride on StructuredDetail as one extra item after any EditImpactDetail items, so the list is found by type, not by index.
-    private static IReadOnlyList<MoveSetErrorGroup> GroupsOf(SentinelCallToolResult<AppliedChangeSummary> result)
+    private static IReadOnlyList<MoveSetErrorGroup> GroupsOf(SentinelCallToolResult<NamespaceChangeView> result)
     {
         Assert.That(result.ErrorData!.StructuredDetail, Is.Not.Null, "The refusal carries structured detail.");
         var lists = result.ErrorData.StructuredDetail!.OfType<IReadOnlyList<MoveSetErrorGroup>>().ToList();

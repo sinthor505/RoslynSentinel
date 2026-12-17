@@ -6,6 +6,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Tools.Basic;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -41,13 +42,13 @@ public sealed class MoveFileTests
 
     private static WholeFileWriteTools BuildTools(IWorkspaceManager manager) => BuildTools(manager,Support.Basic.TestTools.WorkspaceTools(manager));
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> MoveAsync(WholeFileWriteTools tools, string source, string destination, MoveFileNamespaceHandling handling) =>
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> MoveAsync(WholeFileWriteTools tools, string source, string destination, MoveFileNamespaceHandling handling) =>
         tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], handling);
 
     private static string PathIn(TestSolutionFixture fixture, params string[] segments) =>
         Path.Combine(new[] { fixture.SolutionDirectory }.Concat(segments).ToArray());
 
-    private static void AssertRefused(SentinelCallToolResult<AppliedChangeSummary> result, string expectedCode, params string[] expectedFragments)
+    private static void AssertRefused(SentinelCallToolResult<NamespaceChangeView> result, string expectedCode, params string[] expectedFragments)
     {
         Assert.That(result.IsError, Is.True, "The move should have been refused.");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expectedCode));

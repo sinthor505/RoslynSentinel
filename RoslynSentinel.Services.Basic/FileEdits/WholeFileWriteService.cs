@@ -17,6 +17,7 @@ using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Services.Basic.FileEdits;
 
@@ -237,7 +238,7 @@ public class WholeFileWriteService
         return string.Join(" ", parts);
     }
 
-    public async Task<AppliedChangeSummary> MoveFileTool(
+    public async Task<NamespaceChangeView> MoveFileTool(
         ToolCallReason reason,
         // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).
@@ -317,7 +318,7 @@ public class WholeFileWriteService
                 }
 
                 // The copyAndObsolete engine keeps its own checks and operation name (copy_and_obsolete_file): the original stays, so the blob must not read as a move.
-                return await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _activeToolSurface, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], cancellationToken, _validateAndApply);
+                return new NamespaceChangeView(await MoveFileCopyAndObsolete.RunAsync(_workspaceManager, _validationEngine, _symbolNavigationEngine, _activeToolSurface, _logger, solution, only.Source, only.Destination, plan.Changes[only.Destination], cancellationToken, _validateAndApply));
             }
 
             plan = await MoveSetPlanner.CheckProjectsAndCollectFactsAsync(plan, solution, cancellationToken);
@@ -343,9 +344,12 @@ public class WholeFileWriteService
             var updateOutsideFiles = new List<FilePathWrapper>();
             var updateFindings = new List<OtherDataItem>();
             string? updateSummary = null;
+            // The sources as the namespace update leaves them and the spellings it made stale, for the residual-mention report.
+            Solution? renamed = null;
+            IReadOnlyList<QualifiedNameChange> staleNames = [];
             if (namespaceHandling == MoveFileNamespaceHandling.update)
             {
-                var composed = await ComposeNamespaceUpdateAsync(plan, solution, gateEdges, addProjectReferences, addInternalsVisibleTo, cancellationToken);
+                var composed = await ComposeNamespaceUpdateAsync(plan, solution, gateEdges, addProjectReferences, addInternalsVisibleTo, (changed, names) => (renamed, staleNames) = (changed, names), cancellationToken);
                 if (composed.Plan is not { } updatedPlan)
                 {
                     throw new ResultErrorException(composed.Error!);
@@ -440,7 +444,8 @@ public class WholeFileWriteService
 
             var extraItems = LiftMoveFacts(planFacts.Concat(gateFacts).ToList()).Concat(folderFindings).Concat(updateFindings).ToList();
             var summary = AppliedChangeSummary.From(apply, affectedFiles, description, returnDiffDeclared: false);
-            return summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) };
+            var reported = summary with { OtherData = OtherDataItem.Merge(summary.OtherData, extraItems) };
+            return await NamespaceChangeView.CreateAsync(reported, renamed, staleNames, solutionRoot, cancellationToken);
         }
         catch (MoveSetRefusedException refused)
         {
@@ -598,7 +603,7 @@ public class WholeFileWriteService
     // into the plan's changes. The returned plan then goes through the one apply every MoveFile path shares: one compile check, one change set, one UndoChange. Nothing is written here.
     // A result with a null Plan carries the refusal in Error.
     private async Task<(MoveSetPlanResult? Plan, List<FilePathWrapper> OutsideFiles, List<OtherDataItem> Findings, string? Summary, ResultError? Error)> ComposeNamespaceUpdateAsync(
-        MoveSetPlanResult plan, Solution committed, IReadOnlyList<NeededProjectEdge> gateEdges, bool addProjectReferences, bool addInternalsVisibleTo, CancellationToken cancellationToken)
+        MoveSetPlanResult plan, Solution committed, IReadOnlyList<NeededProjectEdge> gateEdges, bool addProjectReferences, bool addInternalsVisibleTo, Action<Solution, IReadOnlyList<QualifiedNameChange>> reportStaleNames, CancellationToken cancellationToken)
     {
         var outsideFiles = new List<FilePathWrapper>();
         var findings = new List<OtherDataItem>();
@@ -651,6 +656,8 @@ public class WholeFileWriteService
         {
             return (null, outsideFiles, findings, null, refusal with { Message = $"MoveFile: namespaceHandling update could not plan the namespace change: {refusal.Message} Nothing was moved." });
         }
+
+        reportStaleNames(ChangeNamespaceEngine.WithRewrites(candidate, rewrite.Files), rewrite.StaleNames);
 
         var merged = new DocumentChangeSet();
         merged.Merge(plan.Changes);

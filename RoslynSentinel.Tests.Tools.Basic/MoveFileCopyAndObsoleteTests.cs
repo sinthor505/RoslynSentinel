@@ -10,6 +10,7 @@ using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Services.Basic.GitOps;
 using RoslynSentinel.Tools.Basic;
 using RoslynSentinel.Tests.Fakes;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -91,7 +92,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     private static bool HasBomAt(byte[] bytes, int offset) =>
         bytes.Length >= offset + 3 && bytes[offset] == 0xEF && bytes[offset + 1] == 0xBB && bytes[offset + 2] == 0xBF;
 
-    private static void AssertRefused(SentinelCallToolResult<AppliedChangeSummary> result, string expectedCode, params string[] expectedFragments)
+    private static void AssertRefused(SentinelCallToolResult<NamespaceChangeView> result, string expectedCode, params string[] expectedFragments)
     {
         Assert.That(result.IsError, Is.True, "The call should have been refused.");
         Assert.That(result.ErrorData!.ErrorCode, Is.EqualTo(expectedCode));
@@ -111,7 +112,7 @@ public sealed class MoveFileCopyAndObsoleteTests
     private static int OperationBlobCount(TestSolutionFixture fixture) =>
         Directory.Exists(OperationsFolder(fixture)) ? Directory.GetFiles(OperationsFolder(fixture), "*.json").Length : 0;
 
-    private static Task<SentinelCallToolResult<AppliedChangeSummary>> CopyAsync(WholeFileWriteTools tools, string source, string destination) =>
+    private static Task<SentinelCallToolResult<NamespaceChangeView>> CopyAsync(WholeFileWriteTools tools, string source, string destination) =>
         tools.MoveFileTool(reason: "test message", [new FileMovePair { SourcePath = source, DestinationPath = destination }], MoveFileNamespaceHandling.copyAndObsolete);
 
     [Test]

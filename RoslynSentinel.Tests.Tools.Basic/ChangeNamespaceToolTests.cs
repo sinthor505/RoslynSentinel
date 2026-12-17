@@ -6,6 +6,7 @@ using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Tools.Basic;
+using System.Text.Json;
 
 namespace RoslynSentinel.Tests.Tools.Basic;
 
@@ -95,5 +96,37 @@ public sealed class ChangeNamespaceToolTests
         Assert.That(neither.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
         Assert.That(both.IsError, Is.True);
         Assert.That(both.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
+    }
+
+    [Test]
+    public async Task DryRun_ReportsStaleStringAndCommentMentionsOnTheWire()
+    {
+        const string notes = "namespace ContosoOrders.Core.Consumers;\r\n\r\npublic class NamespaceToolNotes\r\n{\r\n    // see Legacy.NamespaceToolWidget.Size\r\n    public string Name = \"ContosoOrders.Core.Legacy.\" + \"NamespaceToolWidget\";\r\n    // NamespaceToolWidget and Other.Legacy.NamespaceToolWidget stay\r\n}\r\n";
+        const string notesRelative = "ContosoOrders.Core/Consumers/NamespaceToolNotes.cs";
+        using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText), (notesRelative, notes));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        var view = result.SuccessData!;
+        Assert.That(view.ResidualMentions?.Total, Is.EqualTo(2));
+        Assert.That(view.ResidualMentions!.ByBucket, Is.EquivalentTo(new Dictionary<string, int> { ["comment"] = 1, ["string"] = 1 }));
+        var wire = JsonSerializer.SerializeToNode(result, SentinelToolFactory.NullOmittingSdkOptions)!["successData"]!;
+        Assert.That(wire["residualMentions"]?["total"]?.GetValue<int>(), Is.EqualTo(2), "The declared result type carries the view's properties to the wire.");
+        Assert.That(wire["residualMentionsNote"], Is.Not.Null);
+    }
+
+    [Test]
+    public async Task DryRun_WithoutStaleMentions_OmitsTheReport()
+    {
+        using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
+        var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
+
+        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
+
+        Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
+        Assert.That(result.SuccessData!.ResidualMentions, Is.Null);
+        Assert.That(result.SuccessData!.ResidualMentionsNote, Is.Null);
     }
 }

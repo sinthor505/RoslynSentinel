@@ -626,4 +626,46 @@ public class ChangeNamespaceEngineTests
         AssertOnlyFiles(result, "Setup/Helper.cs");
         Assert.That(NewTextOf(result, "Setup/Helper.cs"), Does.Contain("namespace Demo.Other;"));
     }
+
+    [Test]
+    public async Task StaleNames_AreTheSuffixesThatKeepANamespaceSegmentAndTheVacatedNamespace()
+    {
+        var parser = ("Util/Parser.cs", Lf("namespace Acme.Core.Util;", "", "public class Parser { }"));
+        var solution = CreateSolution(parser);
+
+        var result = await PlanAsync(solution, Move("Util/Parser.cs", "Acme.Core.Util", "Acme.Text"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(result.StaleNames, Is.EquivalentTo(new[]
+        {
+            new QualifiedNameChange("Acme.Core.Util", "Acme.Text"),
+            new QualifiedNameChange("Acme.Core.Util.Parser", "Acme.Text.Parser"),
+            new QualifiedNameChange("Core.Util.Parser", "Acme.Text.Parser"),
+            new QualifiedNameChange("Util.Parser", "Acme.Text.Parser"),
+        }));
+    }
+
+    [Test]
+    public async Task StaleNames_LeaveOutSuffixesStillValidAndANamespaceThatKeepsATypeBelowIt()
+    {
+        var parser = ("Util/Parser.cs", Lf("namespace Acme.Lib.Util;", "", "public class Parser { }"));
+        var nested = ("Util/Deep/Other.cs", Lf("namespace Acme.Lib.Util.Deep;", "", "public class Other { }"));
+        var solution = CreateSolution(parser, nested);
+
+        var result = await PlanAsync(solution, Move("Util/Parser.cs", "Acme.Lib.Util", "Zeta.Lib.Util"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(result.StaleNames.Select(change => change.OldName), Is.EqualTo(new[] { "Acme.Lib.Util.Parser" }));
+    }
+
+    [Test]
+    public async Task StaleNames_AreEmptyWhenNoNamespaceChanges()
+    {
+        var solution = CreateSolution((FooRelative, FooSource));
+
+        var result = await PlanAsync(solution, Move(FooRelative, "Demo.Models", "Demo.Models"));
+
+        Assert.That(result.IsRefusal, Is.False, result.Refusal?.Message);
+        Assert.That(result.StaleNames, Is.Empty);
+    }
 }

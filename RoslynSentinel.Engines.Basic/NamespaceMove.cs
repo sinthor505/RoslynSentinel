@@ -13,7 +13,12 @@ public sealed record ChangeNamespaceRequest(IReadOnlyList<NamespaceMove> Moves);
 public sealed record EditOverlap(string FilePath, int FirstStart, int FirstLength, int SecondStart, int SecondLength);
 
 /// <summary>How a dangling using directive was handled.</summary>
-public enum DanglingUsingResolution { Removed, RefusedGlobal }
+public enum DanglingUsingResolution
+{
+    Removed, RefusedGlobal
+}
 
 /// <summary>A using directive left dangling by a namespace move.</summary>
 public sealed record DanglingUsing(string FilePath, string Namespace, DanglingUsingResolution Resolution);
+/// <summary>A spelled qualified name that a namespace change made stale, and the qualified name that replaces it.</summary>
+public sealed record QualifiedNameChange(string OldName, string NewName);

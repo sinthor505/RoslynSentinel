@@ -10,6 +10,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Tools.Core;
+using RoslynSentinel.Services.Basic.Refactoring;
 
 namespace RoslynSentinel.Tools.Basic;
 
@@ -50,7 +51,7 @@ public class WholeFileWriteTools
     [McpServerTool(Name = "MoveFile")]
     [Produces(DataTag.ResultOnly)]
     [Description("Moves or renames text files in one step that is checked against the build (destinations may be in other projects) and undoable via UndoChange. A pair may name a folder (its contents land at the destination path, subfolders kept, a same-name file refuses, source folders it empties are removed); a single move is a list of one, up to 200 files, one build check, one undo. Fails if a source is missing or binary, or a destination exists.")]
-    public Task<SentinelCallToolResult<AppliedChangeSummary>> MoveFileTool(
+    public Task<SentinelCallToolResult<NamespaceChangeView>> MoveFileTool(
         [Description(ToolParams.Reason)] ToolCallReason reason,
         // Deliberate deviation from the single-path pattern (plan P9): a list parameter cannot carry the [Consumes]/[ExternalInputRequired] tags (they tag top-level
         // parameters only), so each pair's two paths are validated here and the item schema text rides on the FileMovePair properties ([BatchItemField]).

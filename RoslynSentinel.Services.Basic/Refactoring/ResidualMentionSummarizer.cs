@@ -105,6 +105,13 @@ public static class ResidualMentionSummarizer
             ? $"'{oldName}' still appears in {total} place(s) Rename couldn't reach; residualMentions summarises them by bucket and the full rows per bucket are behind the residualMentions.details calls."
             : $"'{oldName}' still appears in {total} place(s) Rename couldn't reach; residualMentions summarises them by bucket and the full rows could not be stored.";
 
+    /// <summary>The note of a namespace change: <paramref name="example"/> is one stale name that appears in the mentions.</summary>
+    public static string NamespaceNote(QualifiedNameChange example, int total, bool detailsStored) =>
+        $"{total} place(s) in comments, string literals or non-source files still spell a name that the namespace change made stale (for example '{example.OldName}', now '{example.NewName}'); only code references were rewritten. "
+        + (detailsStored
+            ? "residualMentions summarises them by bucket and the full rows per bucket are behind the residualMentions.details calls."
+            : "residualMentions summarises them by bucket and the full rows could not be stored.");
+
     /// <summary>
     /// About <paramref name="maxChars"/> characters of the mention's line centred on the match (ASCII "..." marks a cut
     /// side). A mention without a column (0) whose line does not start with <paramref name="oldName"/> is located by
