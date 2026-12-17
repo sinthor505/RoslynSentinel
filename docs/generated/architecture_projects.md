@@ -8,11 +8,11 @@
 | RoslynSentinel.AgentLoop | RoslynSentinel.Common |
 | RoslynSentinel.Common |  |
 | RoslynSentinel.Engines.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.Core |
-| RoslynSentinel.Engines.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Core, RoslynSentinel.Engines.Workspace, RoslynSentinel.Git |
+| RoslynSentinel.Engines.Basic | RoslynSentinel.Common, RoslynSentinel.Engines.Core, RoslynSentinel.Engines.Core.Workspace, RoslynSentinel.Git |
 | RoslynSentinel.Engines.BuildTest | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.Core, RoslynSentinel.Git |
 | RoslynSentinel.Engines.Core | RoslynSentinel.Common |
+| RoslynSentinel.Engines.Core.Workspace | RoslynSentinel.Common |
 | RoslynSentinel.Engines.RoslynFeatures | RoslynSentinel.Common |
-| RoslynSentinel.Engines.Workspace | RoslynSentinel.Common |
 | RoslynSentinel.Git | RoslynSentinel.Common |
 | RoslynSentinel.Rendering | RoslynSentinel.Engines.BuildTest, RoslynSentinel.Tools.Basic |
 | RoslynSentinel.Server.Advanced | RoslynSentinel.Common, RoslynSentinel.Engines.Basic, RoslynSentinel.Engines.BuildTest, RoslynSentinel.Git, RoslynSentinel.Rendering, RoslynSentinel.Services.Core, RoslynSentinel.Tools.Advanced, RoslynSentinel.Tools.Basic, RoslynSentinel.Tools.Core, RoslynSentinel.Tools.Experimental |
