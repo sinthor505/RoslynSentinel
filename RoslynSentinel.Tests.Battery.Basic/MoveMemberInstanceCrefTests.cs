@@ -30,6 +30,9 @@ public class MoveMemberInstanceCrefTests
     private const string BareInheritedNote =
         "Bare doc-comment crefs in the moved member(s) could not be verified against inherited members of the source class; check any that name one.";
 
+    private static string ClassificationNote(string memberNames) =>
+        "Moved member classification: instance (InstanceCallSiteRewrite): " + memberNames;
+
     [Test]
     public async Task QualifiedCrefInSourceAndCallerDocs_IsRetargetedToTargetClass()
     {
@@ -108,6 +111,7 @@ public class MoveMemberInstanceCrefTests
         {
             "Retargeted 2 doc-comment cref(s) from 'A' to 'B'.",
             DifferentFileNote,
+            ClassificationNote("Count"),
         }));
     }
 
@@ -152,6 +156,7 @@ public class MoveMemberInstanceCrefTests
         {
             "Retargeted 1 doc-comment cref(s) from 'A' to 'B'.",
             DifferentFileNote,
+            ClassificationNote("Count"),
         }));
         Assert.That(NewText(result, "Source.cs"), Is.EqualTo(Lines(eol,
             "namespace Example;",
@@ -219,7 +224,7 @@ public class MoveMemberInstanceCrefTests
         // Neither a retarget nor an ambiguous-candidate note: only the informational notes for this move.
         // BareInheritedNote pins the documented over-approximation in HasBareCrefInMovedDocs: the note fires for any
         // bare name-style cref in a moved doc. A future refinement is not a regression.
-        Assert.That(result.Notes, Is.EqualTo(new[] { DifferentFileNote, BareInheritedNote }),
+        Assert.That(result.Notes, Is.EqualTo(new[] { DifferentFileNote, BareInheritedNote, ClassificationNote("Count") }),
             "A bare cref inside the moved member is neither retargeted nor counted");
     }
 
@@ -278,6 +283,7 @@ public class MoveMemberInstanceCrefTests
             "Retargeted 1 doc-comment cref(s) from 'A' to 'B'.",
             "1 ambiguous (candidate) cref(s) were not retargeted.",
             DifferentFileNote,
+            ClassificationNote("Count, Count"),
         }));
     }
 
@@ -382,6 +388,7 @@ public class MoveMemberInstanceCrefTests
         {
             ambiguousNote,
             DifferentFileNote,
+            ClassificationNote("Count, Count"),
         }));
     }
 
@@ -442,6 +449,7 @@ public class MoveMemberInstanceCrefTests
         {
             "Retargeted 2 doc-comment cref(s) from 'A' to 'B'.",
             DifferentFileNote,
+            ClassificationNote("x, y"),
         }));
     }
 
@@ -485,7 +493,7 @@ public class MoveMemberInstanceCrefTests
         var result = await MoveInstanceAsync(workspace, engine, new[] { "Count" });
 
         // Only the cross-file informational note: no retarget note and no ambiguous note.
-        Assert.That(result.Notes, Is.EqualTo(new[] { DifferentFileNote }));
+        Assert.That(result.Notes, Is.EqualTo(new[] { DifferentFileNote, ClassificationNote("Count") }));
         Assert.That(NewText(result, "Source.cs"), Is.EqualTo(Lines(eol,
             "namespace Example;",
             "",
@@ -577,6 +585,7 @@ public class MoveMemberInstanceCrefTests
         {
             "Retargeted 2 doc-comment cref(s) from 'A' to 'B'.",
             DifferentFileNote,
+            ClassificationNote("Count"),
         }));
     }
 
