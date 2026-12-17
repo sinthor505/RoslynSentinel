@@ -11,7 +11,7 @@
 | Engines.Basic regrouping, lift Core.Navigation and Core.Support to `Engines.Core` (decision 3, step 3): [plan](../plans/plan_engines_core_navigation_support_lift.md) | approved, after the test-project plan | M |
 | Engines.Basic regrouping, Analysis project (decision 3, step 4) | open, after the Core lift | L |
 | Engines.Basic regrouping, Modernization project (decision 3, step 4) | open, after the Analysis project | M |
-| Engines.Basic regrouping, infrastructure tests to `Tests.Common` and `Tests.Ratchets` (decision 4): [plan](../plans/plan_infrastructure_test_projects.md) | approved, **next** | M |
+| Engines.Basic regrouping, infrastructure tests to `Tests.Common` and `Tests.Ratchets` (decision 4): [plan](../plans/plan_infrastructure_test_projects.md) | done 2026-12-17 | M |
 
 ## Motivation
 

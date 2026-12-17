@@ -103,7 +103,7 @@ Decided in plan_exception_taxonomy (Q2). The family is `SentinelException` and i
 2. **Catch only to recover, or to throw a more specific type** with the original as the inner exception (`SentinelException` has a
    constructor that takes an inner exception).
 3. **A broad `catch (Exception)` that converts errors skips the family:** `catch (Exception ex) when (ex is not SentinelException)`.
-   `BroadCatchFamilyFilterTests` (`RoslynSentinel.Tests.Engines.Basic`) enforces it for `catch (Exception)` blocks in the `Services.*`
+   `BroadCatchFamilyFilterTests` (`RoslynSentinel.Tests.Ratchets`) enforces it for `catch (Exception)` blocks in the `Services.*`
    and `Tools.*` projects that throw a new exception.
 
 A layer that knows more than the thrower **attaches, never wraps**: `SentinelException.AttachDetail(object)` adds a typed row to

@@ -98,7 +98,7 @@ until a `Services.Advanced` project exists.
 Test assemblies with `[assembly: Parallelizable]` run fixtures side by side, so prefer passing a setting in (DI or a
 parameter) over writing a static or an environment variable. A fixture that must write one carries
 `[NonParallelizable]` with a `// writes <member>` comment: on the class (or an outer or base class), or on the method
-only when the write sits inside that test method. `ProcessStateWriteRatchetTests` (Tests.Engines.Basic) fails on an
+only when the write sits inside that test method. `ProcessStateWriteRatchetTests` (Tests.Ratchets) fails on an
 unguarded write; its file defines the tracked APIs and the allowlist. A new process-wide setting that tests write is
 added to its lists. It does not see writes through shared helpers or by production code during a test.
 

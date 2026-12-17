@@ -37,7 +37,8 @@ Sibling projects cannot see each other (`Tools.Advanced` cannot reach `Tools.Bas
 cannot reach `Engines.Advanced`): shared helpers go one layer down. Advanced is additive, not a fork.
 `Engines.Advanced`, `Services.Advanced`, `Tools.Advanced` and `Tools.Experimental` still reference `Engines.Basic`; that ends
 with roadmap Phase 5, so add no new use. End state of every layer: "Target state" in
-[plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md). Tests: `Tests`, `Tests.Engines.Basic/Advanced`, `Tests.Tools.Basic/Advanced`, `Tests.Server`,
+[plan_roadmap_layering_and_project_splits.md](../plans/plan_roadmap_layering_and_project_splits.md). Tests: `Tests`, `Tests.Engines.Basic/Advanced`, `Tests.Common` (write pipeline, EOL, config, error types),
+`Tests.Ratchets` (source scanners), `Tests.Tools.Basic/Advanced`, `Tests.Tools.Basic.BuildRunTest` (Build/RunTest, BuildTest engine), `Tests.Server`,
 `Tests.Battery.Basic/Advanced`, `Tests.ModelEval` (scenarios, graders, offline tests), `Tests.ModelEval.ErrorVariants`
 (error-variant replay pipeline), `Tests.ModelEval.Live` (every live-model fixture; excluded from the default
 `Invoke-WorktreeTests.ps1` run), `Tests.Harness` (model-free harness tests: SubAgent tool, PlanStepRunner), `Tests.Asyncify`, `Tests.Git` (the Git OutOfProcess fixtures and Git tool-level tests; flat folder,
@@ -241,16 +242,16 @@ retry, optional rollback, in-memory resync) is in `docs/current/references/refer
 file to that EOL (`EolWritePolicy`, `ComputeEolPrePass`) and refuses only if the final bytes are not uniform. Engines get the same value
 from `IEolResolver.ResolveEol` / `ResolveEolAsync` (implemented by the workspace manager; `IWorkspaceMutator` and `IWorkspaceReader` extend
 it) and pass it as `eol`; they never detect it from the source file. `EolFileWriter` covers the two workspace writes outside the chokepoint.
-Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatchetTests` (all `Tests.Engines.Basic`).
+Guards: `BareFileWriteRatchetTests`, `NewlineLiteralRatchetTests`, `EolAuditRatchetTests` (all `Tests.Ratchets`).
 
 Most tools reach it through the injected `Common/EditApplication/ValidateAndApplyService.ValidateAndApplyAsync` (compile validation via
 `ValidationEngine`, collateral-change check, dry-run) rather than calling it raw. Direct callers as of 2026-10-04:
 `WholeFileWriteService`, `WorkspaceFileEditService`, `WorkspaceProjectManagementService`, `MsToolAugmentEngine`,
 `AsyncBatchEngine`, `AsyncifyTools`, `CommentingTools`. Find the current set with
 `FindReferences(symbolName: ApplyProposedChangesAsync, kind: callers)`.
-Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Engines.Basic/BareFileWriteRatchetTests.cs` fails one in production code
-outside `FileIoHelper` (allowlist of non-workspace writes); `WriteChokepointGuardrailTests.cs` and `EolChokepointConversionTests.cs`
-cover EOL/line-count behaviour of the shared path.
+Nothing compiler-enforced stops a new `File.WriteAllText`, but `Tests.Ratchets/BareFileWriteRatchetTests.cs` fails one in production code
+outside `FileIoHelper` (allowlist of non-workspace writes); `Tests.Engines.Basic/WriteChokepointGuardrailTests.cs` and
+`Tests.Common/EolChokepointConversionTests.cs` cover EOL/line-count behaviour of the shared path.
 
 **Agent attribution and operating mode.** A `PreToolUse` hook (`.claude/settings.json`, matcher on the RoslynSentinel MCP tools)
 runs `.claude/hooks/bin/agent-identity-hook.exe`, which adds `_agentId` (`main` outside a subagent), `_agentType` and

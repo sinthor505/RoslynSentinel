@@ -167,7 +167,7 @@ has no `outputSchema`, so a new hint needs a server restart, not a `/mcp` reconn
 ### Paging and count fields (who writes what)
 
 - Only the delivery layer (the marshaller) and `GetLargeResult` set the envelope's `Paging`, `NextOffset` and
-  `HasMoreData`. `TransportFieldSetterRatchetTests` (`Tests.Engines.Basic`, baseline
+  `HasMoreData`. `TransportFieldSetterRatchetTests` (`Tests.Ratchets`, baseline
   `docs/known-transport-field-setters.txt`) holds this for `Services.*`, `Engines.*` and `Tools.*`; it counts by member
   name, so the baseline also holds payload members of the same name.
 - Top-level `hasMoreData` is omitted when false, and `nextOffset` when null. A ranged `ReadFile` or a capped list does not
