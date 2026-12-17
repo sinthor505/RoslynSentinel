@@ -1,17 +1,17 @@
 # Regroup Engines.Basic and Tests.Engines.Basic by capability
 
-**Status:** PROPOSED 2026-12-16. Namespace slice (decision 3, step 1): IMPLEMENTED 2026-12-17, see [plans/closed/plan_engines_basic_namespace_grouping.md](../plans/closed/plan_engines_basic_namespace_grouping.md). Decisions below are owner-made (2026-12-16); the tentative type calls, the 356 unlabelled types and the noisy test-to-subject mapping are open and not yet reviewed against code.
+**Status:** APPROVED 2026-12-17 for decision 3 steps 2 and 3 and decision 4. Plans: [test projects](../plans/plan_infrastructure_test_projects.md), then [Core lift](../plans/plan_engines_core_navigation_support_lift.md). The rest stays PROPOSED 2026-12-16. Namespace slice (decision 3, step 1): IMPLEMENTED 2026-12-17, see [plans/closed/plan_engines_basic_namespace_grouping.md](../plans/closed/plan_engines_basic_namespace_grouping.md). Decisions below are owner-made (2026-12-16); the tentative type calls, the 356 unlabelled types and the noisy test-to-subject mapping are open and not yet reviewed against code.
 
 ## Progress
 
 | Item | State | Effort |
 | --- | --- | --- |
 | Engines.Basic regrouping, namespace slice (decision 3, step 1): [plan](../plans/closed/plan_engines_basic_namespace_grouping.md) | done 2026-12-17 | L |
-| Engines.Basic regrouping, using-matrix review (decision 3, step 2) | open, **next** | S |
-| Engines.Basic regrouping, lift Core.Navigation and Core.Support to `Engines.Core` (decision 3, step 3) | open, after the using-matrix review | M |
+| Engines.Basic regrouping, using-matrix review (decision 3, step 2): table in the [Core lift plan](../plans/plan_engines_core_navigation_support_lift.md) | done 2026-12-17 | S |
+| Engines.Basic regrouping, lift Core.Navigation and Core.Support to `Engines.Core` (decision 3, step 3): [plan](../plans/plan_engines_core_navigation_support_lift.md) | approved, after the test-project plan | M |
 | Engines.Basic regrouping, Analysis project (decision 3, step 4) | open, after the Core lift | L |
 | Engines.Basic regrouping, Modernization project (decision 3, step 4) | open, after the Analysis project | M |
-| Engines.Basic regrouping, infrastructure tests to `Tests.Common` and `Tests.Ratchets` (decision 4) | open, not designed | DS |
+| Engines.Basic regrouping, infrastructure tests to `Tests.Common` and `Tests.Ratchets` (decision 4): [plan](../plans/plan_infrastructure_test_projects.md) | approved, **next** | M |
 
 ## Motivation
 
@@ -65,6 +65,8 @@ A cheap names-and-metrics overview, deliberately not an exhaustive caller analys
 2. **Target homes.**
    - (a) **Navigation, resolution and shared support** go into their own namespaces inside `Engines.Core`:
      `Navigation` and `Support`. Namespaces only for now; a separate project is possible later.
+     Amended 2026-12-17 (owner): `*.Core` is the foundation, sliced vertically (workspace management and simple
+     navigation), so the code moves into the `Engines.Core` project, with a `NotFound` namespace beside the two.
    - (b) **Analysis** = diagnostic and smell-finding code used to investigate specific concerns. New project,
      later.
    - (c) **Modernization** = syntax-upgrade style transforms (`SyntaxUpgradeEngine`, `ConvertToBackgroundService`,
