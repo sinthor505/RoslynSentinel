@@ -8,6 +8,12 @@ Only the newest month (2026-12) is kept here. Older entries are archived unchang
 [archive/closed_2026-11.md](archive/closed_2026-11.md), [archive/closed_2026-10.md](archive/closed_2026-10.md), [archive/closed_2026-09.md](archive/closed_2026-09.md) and [archive/closed_2026-08.md](archive/closed_2026-08.md).
 Entries moved here from TODO.md on 2026-10-17 carry their original text plus an "Evidence" line.
 
+## Infrastructure tests to their own projects - resolved (2026-12-17)
+
+Infrastructure tests to their own projects (2026-12-17) - move ratchet, write-pipeline and BuildTest tests out of `Tests.Engines.Basic`; runs first; effort M - [plan](plans/closed/plan_infrastructure_test_projects.md)
+
+Evidence: 3aa20d186, 35a4125e9, e9418272e; per-project totals sum to the baseline (3962/3957/5)
+
 ## Engines.Basic namespace grouping - resolved (2026-12-17)
 
 Engines.Basic namespace grouping (2026-12-16) - group 22 capability folders of `Engines.Basic` into matching namespaces (final `Engines.Core.*`, `Engines.Analysis`, `Engines.Modernization` namespaces for known destinations), no project moves; effort L - [plan](plans/plan_engines_basic_namespace_grouping.md), [proposal](proposals/proposal_engines_basic_regrouping.md)

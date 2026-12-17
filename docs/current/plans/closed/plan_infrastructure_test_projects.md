@@ -1,8 +1,8 @@
 # Plan: Move the infrastructure tests out of Tests.Engines.Basic to Tests.Common and Tests.Ratchets
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1-7 done (cbb5de584f4b4b0d0d6af19eaab07671a1746e6c, 3f882c7722be32c4c3008904c944aaa36625dce6, 117388b5e8369344c022291fe99770f46d5c94e9, a19d1536deb6527db6b86b991882feff16297c16, 3aa20d186399b6e98c771455df294f6186603386, 35a4125e9b5357913a203097a13d3e3bb5b2d9cc, e9418272e07c30103bdd2b11f9be7ce4440aa26d). Not yet closed.
+**Status:** IMPLEMENTED 2026-12-17. cbb5de584, 3f882c772, 117388b5e, 2c4e809e5, a19d1536d, 3aa20d186, 35a4125e9, e9418272e.
 
-**Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 4.
+**Part of:** [proposal_engines_basic_regrouping.md](../../proposals/proposal_engines_basic_regrouping.md), decision 4.
 
 ## Problem
 About 100 test files in `RoslynSentinel.Tests.Engines.Basic` test `Common`, `Engines.Core.Workspace`,
@@ -20,7 +20,7 @@ About 100 test files in `RoslynSentinel.Tests.Engines.Basic` test `Common`, `Eng
 
 ## Decision
 - 2026-12-17, scope: a separate plan from
-  [plan_engines_core_navigation_support_lift.md](plan_engines_core_navigation_support_lift.md).
+  [plan_engines_core_navigation_support_lift.md](../plan_engines_core_navigation_support_lift.md).
 - 2026-12-17, Q9: every `[Category("Ratchet")]` file of `Tests.Engines.Basic` (24) plus
   `DocumentEditResultInitializerScanTests` and the four scan helpers goes to `Tests.Ratchets`.
 - 2026-12-17, Q10: `Invoke-WorktreeTests.ps1 -WithRatchets` always includes `Tests.Ratchets`, so the same ratchets run.

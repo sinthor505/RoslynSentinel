@@ -10,7 +10,6 @@ In-flight slices.
 
 ## P2 Next
 
-- [READY] Infrastructure tests to their own projects (2026-12-17) - move ratchet, write-pipeline and BuildTest tests out of `Tests.Engines.Basic`; runs first; effort M - [plan](plans/plan_infrastructure_test_projects.md)
 - [READY] Lift navigation and support code to Engines.Core (2026-12-17) - 21 files and their tests, after the test-project plan; effort M - [plan](plans/plan_engines_core_navigation_support_lift.md)
 
 - [OPEN] Session test-run policy, Step 7 measurement, due 2026-12-26 (2026-12-12) - Steps 1-6 are done (policy, script defaults, hygiene check, `enforce-test-scope` hook); count unapproved solution-wide runs against the baseline in the plan; effort S - [plan](plans/plan_session_test_run_policy.md)

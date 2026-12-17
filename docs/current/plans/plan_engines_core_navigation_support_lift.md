@@ -26,7 +26,7 @@ into `Core.*` folders; it still lives in `Engines.Basic`, with 16 types it depen
 
 ## Decision
 - 2026-12-17, scope: two plans; the test-project moves are
-  [plan_infrastructure_test_projects.md](plan_infrastructure_test_projects.md).
+  [plan_infrastructure_test_projects.md](closed/plan_infrastructure_test_projects.md).
 - 2026-12-17, Q2: tests of `Engines.Core` types go to a new `RoslynSentinel.Tests.Engines.Core`.
 - 2026-12-17, Q18 (supersedes Q1 = leaf helpers only): `*.Core` is the foundation, sliced vertically: the
   capabilities for workspace management and simple navigation, with their engines, services and tools. Why: owner's
@@ -85,7 +85,7 @@ MemberEdit/Core.Navigation, SemanticReplace/Modernization, TypeFiles/SignatureEd
 
 ## Execution rules
 Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane).
-- Order: after [plan_infrastructure_test_projects.md](plan_infrastructure_test_projects.md) (ratchets are then in
+- Order: after [plan_infrastructure_test_projects.md](closed/plan_infrastructure_test_projects.md) (ratchets are then in
   `Tests.Ratchets`).
 - Namespaces change only with `ChangeNamespace`, files move only with `MoveFile`, both run as a playbook. No text
   replace, no shell moves.
