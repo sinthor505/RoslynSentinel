@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618

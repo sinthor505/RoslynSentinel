@@ -5,6 +5,7 @@ using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

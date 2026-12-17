@@ -15,6 +15,7 @@ using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Advanced;

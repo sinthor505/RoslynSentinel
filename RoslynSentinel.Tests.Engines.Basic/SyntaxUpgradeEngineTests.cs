@@ -8,8 +8,8 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
 
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

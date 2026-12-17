@@ -17,7 +17,7 @@ using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Analysis;
 
 using RoslynSentinel.Tests.Fakes;
 

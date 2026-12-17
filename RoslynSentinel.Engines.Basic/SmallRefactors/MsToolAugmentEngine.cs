@@ -17,6 +17,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.SmallRefactors;
 

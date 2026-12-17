@@ -9,6 +9,7 @@ using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.RepoQuery;
 using RoslynSentinel.Common.Snippets;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Common;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Basic.SmallRefactors;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 using RoslynSentinel.Engines.Basic.TypeFiles;
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Engines.Workspace;
 using RoslynSentinel.Git;
 

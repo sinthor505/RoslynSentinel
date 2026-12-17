@@ -14,6 +14,7 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.Extraction;
 using RoslynSentinel.Engines.Core.Resolution;
+using RoslynSentinel.Engines.Core.Support;
 
 namespace RoslynSentinel.Engines.Basic.CopyAndObsolete;
 

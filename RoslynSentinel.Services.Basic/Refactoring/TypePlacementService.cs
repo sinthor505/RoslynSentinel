@@ -1,6 +1,7 @@
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Services.Basic.Refactoring;

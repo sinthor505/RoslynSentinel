@@ -13,9 +13,10 @@ using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic.MemberEdit;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Modernization;
 
 public class SyntaxUpgradeEngine
 {
@@ -442,7 +443,7 @@ public class SyntaxUpgradeEngine
         }
 
         var newRoot = root.ReplaceNodes(replaceMap.Keys, (orig, _) => replaceMap[orig]);
-        var formattedDoc = await RoslynSentinel.Engines.Basic.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
+        var formattedDoc = await RoslynSentinel.Engines.Core.Support.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, await _workspaceManager.ResolveEolAsync(document, cancellationToken), cancellationToken);
         return new DocumentEditResult
         {
             Outcome = EditOutcome.Modified,

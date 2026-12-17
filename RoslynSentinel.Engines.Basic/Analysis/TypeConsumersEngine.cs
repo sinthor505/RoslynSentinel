@@ -10,9 +10,10 @@ using RoslynSentinel.Common.Data;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.WorkspaceManagement;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.TestCategorization;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Analysis;
 
 /// <summary>Finds the consumers of a project's types and suggests where types should be placed.</summary>
 public sealed class TypeConsumersEngine

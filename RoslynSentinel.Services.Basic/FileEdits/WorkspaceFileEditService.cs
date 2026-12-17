@@ -22,6 +22,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.Rename;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Basic.Navigation;
 using RoslynSentinel.Services.Core;
 using RoslynSentinel.Services.Core.Hints;

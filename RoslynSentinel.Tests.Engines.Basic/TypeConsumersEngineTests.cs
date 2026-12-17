@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis;
 using NUnit.Framework;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Tests;
 

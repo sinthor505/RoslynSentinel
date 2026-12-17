@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using RoslynSentinel.Common;
 using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

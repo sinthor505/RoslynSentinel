@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests;

@@ -2,11 +2,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.LineEndings;
-using RoslynSentinel.Engines.Basic;
 
 using static RoslynSentinel.Tests.Support.FormatKit;
 
 #pragma warning disable CS8618
+using RoslynSentinel.Engines.Modernization;
 using RoslynSentinel.Tests.Fakes;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

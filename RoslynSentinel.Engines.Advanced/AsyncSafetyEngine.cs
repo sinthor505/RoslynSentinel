@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using RoslynSentinel.Common.Paths;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced.Data;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
 namespace RoslynSentinel.Engines.Advanced;

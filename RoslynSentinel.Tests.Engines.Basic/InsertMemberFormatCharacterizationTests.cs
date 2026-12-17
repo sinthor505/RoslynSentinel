@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 using RoslynSentinel.Common.LineEndings;
-using RoslynSentinel.Engines.Basic;
+using RoslynSentinel.Engines.Core.Support;
 using static RoslynSentinel.Tests.Support.Sources;
 
 namespace RoslynSentinel.Tests.Engines.Basic;

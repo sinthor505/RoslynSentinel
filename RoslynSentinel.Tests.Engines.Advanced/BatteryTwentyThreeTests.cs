@@ -8,6 +8,7 @@ using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Advanced;
 using RoslynSentinel.Engines.Advanced.Migration;
+using RoslynSentinel.Engines.Analysis;
 using RoslynSentinel.Engines.Basic;
 
 #pragma warning disable CS8618

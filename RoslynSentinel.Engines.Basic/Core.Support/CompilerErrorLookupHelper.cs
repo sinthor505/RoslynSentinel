@@ -2,9 +2,10 @@ using System.Text.RegularExpressions;
 using RoslynSentinel.Common.BuildModel;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.ErrorVocabulary;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Core.Support;
 
 /// <summary>
 /// Turns a post-write <see cref="DiagnosticReport"/> into guidance a model can act on directly,

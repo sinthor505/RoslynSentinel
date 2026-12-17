@@ -7,10 +7,11 @@ using Microsoft.CodeAnalysis.Text;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.EditApplication;
 using RoslynSentinel.Common.Lookup;
+using RoslynSentinel.Engines.Basic;
 using RoslynSentinel.Engines.Basic.SemanticReplace;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Basic;
+namespace RoslynSentinel.Engines.Modernization;
 
 /// <summary>
 /// Plans the <c>removeNullForgiving</c> operation of SemanticFindReplace: deletes the postfix null-forgiving operator

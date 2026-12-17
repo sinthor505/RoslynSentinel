@@ -18,7 +18,7 @@ public class NewlineLiteralRatchetTests
     // Exempt from the scan: RoslynFormattingHelper.cs is where the resolved eol is applied, EolUtilities.cs defines detection. ContentHasher.cs normalizes line endings only to compute a hash input, never output.
     private static readonly HashSet<string> ExemptFiles = new(StringComparer.Ordinal)
     {
-        "RoslynSentinel.Engines.Basic/RoslynFormattingHelper.cs",
+        "RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs",
         "RoslynSentinel.Common/LineEndings/EolUtilities.cs",
         "RoslynSentinel.Common/ContentHash/ContentHasher.cs",
     };

@@ -26,6 +26,7 @@ using RoslynSentinel.Engines.Basic.SignatureEdit;
 using RoslynSentinel.Engines.Core.NotFound;
 using RoslynSentinel.Engines.Core.Resolution;
 using RoslynSentinel.Engines.Core.SnippetMatching;
+using RoslynSentinel.Engines.Core.Support;
 using RoslynSentinel.Services.Core.Hints;
 
 namespace RoslynSentinel.Engines.Basic.TypeFiles;
@@ -1264,7 +1265,7 @@ public class BasicRefactoringEngine
         }
 
         var newRoot = root.AddUsings(newUsing.WithAdditionalAnnotations(Formatter.Annotation));
-        var formattedDoc = await RoslynSentinel.Engines.Basic.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
+        var formattedDoc = await RoslynSentinel.Engines.Core.Support.RoslynFormattingHelper.FormatAnnotatedSpansAsync(document, newRoot, eol, cancellationToken);
         if (simplifyExisting)
         {
             // Semantic-safe shortening of now-redundant fully-qualified names. Names resolving into the added

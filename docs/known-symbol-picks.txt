@@ -49,10 +49,10 @@
 1	RoslynSentinel.Engines.Basic/StaticConversionEngine.cs::MakeMethodStaticAsync
 1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::DescribeReadSelection
 1	RoslynSentinel.Engines.Basic/SymbolNavigationEngine.cs::GetMemberSourceAsync
-1	RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::ConvertSwitchToExpressionAsync
-1	RoslynSentinel.Engines.Basic/SyntaxUpgradeEngine.cs::UseExceptionExpressionsAsync
-1	RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
-1	RoslynSentinel.Engines.Basic/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync
+1	RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs::ConvertSwitchToExpressionAsync
+1	RoslynSentinel.Engines.Basic/Modernization/SyntaxUpgradeEngine.cs::UseExceptionExpressionsAsync
+1	RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs::ConvertLockToSemaphoreSlimAsync
+1	RoslynSentinel.Engines.Basic/Analysis/ThreadSafetyEngine.cs::MakeMethodThreadSafeAsync
 3	RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs::RequireSingleCore
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::PreferKind
 1	RoslynSentinel.Engines.Core/Resolution/SyntaxTargetResolver.cs::SelectForRead

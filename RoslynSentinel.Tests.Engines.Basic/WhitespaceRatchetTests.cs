@@ -23,8 +23,8 @@ public class WhitespaceRatchetTests
     private static readonly Dictionary<string, int> RawFormatterAllowlist = new(StringComparer.Ordinal)
     {
         // The helper's own internals.
-        ["RoslynSentinel.Engines.Basic/RoslynFormattingHelper.cs::FormatAnnotatedSpansAsync"] = 1,
-        ["RoslynSentinel.Engines.Basic/RoslynFormattingHelper.cs::FormatWholeDocumentAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs::FormatAnnotatedSpansAsync"] = 1,
+        ["RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs::FormatWholeDocumentAsync"] = 1,
         // Semantic hash only; the normalized text is compared in memory and never written to disk.
         ["RoslynSentinel.Common/ContentHash/ContentHasher.cs::ComputeHash"] = 1,
         // One sync Formatter.Format in the debug-only divergence diagnostic (its result is only logged, never written).
