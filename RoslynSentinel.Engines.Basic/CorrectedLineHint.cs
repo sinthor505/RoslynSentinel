@@ -41,7 +41,7 @@ public static class CorrectedLineHint
     /// ones within the same distance limit and the same strict similarity rule. 1 means the correction is unambiguous; 2 or more means several names
     /// are in range and <see cref="FindClosest"/> only breaks the tie by distance and ordinal order. 0 for a blank <paramref name="wanted"/>.
     /// </summary>
-    internal static int CountWithinLimit(string wanted, IEnumerable<string> names)
+    public static int CountWithinLimit(string wanted, IEnumerable<string> names)
     {
         if (string.IsNullOrWhiteSpace(wanted))
         {

@@ -46,7 +46,7 @@ public static class CompilerErrorLookupHelper
     /// Returns the misspelled name a CS0117, CS1061 or CS0103 diagnostic reports, or null when the ID
     /// is not one of these or the message does not match its pattern.
     /// </summary>
-    internal static string? WrongNameOf(DiagnosticInfo diagnostic)
+    public static string? WrongNameOf(DiagnosticInfo diagnostic)
     {
         if (diagnostic.Id is "CS0117" or "CS1061")
         {
@@ -68,7 +68,7 @@ public static class CompilerErrorLookupHelper
     /// <paramref name="text"/> with <see cref="HiddenName"/>. Returns <paramref name="text"/> unchanged
     /// when <paramref name="wrongName"/> is empty.
     /// </summary>
-    internal static string HideName(string text, string wrongName)
+    public static string HideName(string text, string wrongName)
     {
         if (wrongName.Length == 0)
         {
