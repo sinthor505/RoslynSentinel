@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+
 using Microsoft.Extensions.Logging;
+
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.LineEndings;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
 /// Behaviour helper for the write chokepoint: resolves the EOL style for a file and computes the bytes to write

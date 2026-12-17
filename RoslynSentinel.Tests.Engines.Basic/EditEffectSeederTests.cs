@@ -4,7 +4,7 @@ using System.Text.Json;
 using NUnit.Framework;
 
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 
 namespace RoslynSentinel.Tests.Engines.Basic;
 

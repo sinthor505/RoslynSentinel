@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RoslynSentinel.Common;
 using RoslynSentinel.Common.Lookup;
 using RoslynSentinel.Common.NotFound;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
 

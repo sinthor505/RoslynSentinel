@@ -2,7 +2,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using RoslynSentinel.Tools.Experimental;
 
+#pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Microsoft.Extensions.DependencyInjection;
+#pragma warning restore IDE0130 // Namespace does not match folder structure
 
 /// <summary>
 /// Tool-layer DI registration for the Experimental tool classes (see <c>ToolServiceCollectionExtensionsBasic</c>

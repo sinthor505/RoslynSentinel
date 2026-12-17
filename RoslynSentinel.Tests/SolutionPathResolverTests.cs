@@ -3,7 +3,7 @@ using System.IO;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.NotFound;
 using RoslynSentinel.Common.Paths;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 
 namespace RoslynSentinel.Tests;
 

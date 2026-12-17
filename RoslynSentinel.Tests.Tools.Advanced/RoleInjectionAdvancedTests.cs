@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using RoslynSentinel.Common.Llm;
 using RoslynSentinel.Common.OperationLedger;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Services.Advanced.SubAgent;
 using RoslynSentinel.Tools.Advanced;
 

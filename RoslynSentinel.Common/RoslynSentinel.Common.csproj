@@ -46,6 +46,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="RoslynSentinel.Engines.Workspace" />
+		<InternalsVisibleTo Include="RoslynSentinel.Engines.Core.Workspace" />
 	</ItemGroup>
 </Project>

@@ -4,9 +4,10 @@ using System.IO;
 using System.Linq;
 
 using Microsoft.CodeAnalysis;
+
 using RoslynSentinel.Common.Data;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
 /// Reads the solution-folder file entries from a classic .sln file on disk.

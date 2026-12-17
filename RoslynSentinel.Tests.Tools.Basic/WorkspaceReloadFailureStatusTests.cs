@@ -9,7 +9,7 @@ using RoslynSentinel.Common;
 using RoslynSentinel.Common.ErrorVocabulary;
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tests.Fakes;
 using RoslynSentinel.Tools.Basic;
 

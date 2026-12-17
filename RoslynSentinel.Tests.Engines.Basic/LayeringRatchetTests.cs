@@ -198,7 +198,7 @@ public class LayeringRatchetTests
     [Test]
     public void CommonProject_ReferencesNoMsBuildPackages()
     {
-        // The MSBuild packages belong to RoslynSentinel.Engines.Workspace, which holds the workspace manager.
+        // The MSBuild packages belong to RoslynSentinel.Engines.Core.Workspace, which holds the workspace manager.
         var msBuildPackages = new[]
         {
             "Microsoft.Build.Framework",
@@ -215,7 +215,7 @@ public class LayeringRatchetTests
 
         var violations = references.Intersect(msBuildPackages, StringComparer.OrdinalIgnoreCase).ToList();
         Assert.That(violations, Is.Empty,
-            "RoslynSentinel.Common must not reference the MSBuild packages; they belong to RoslynSentinel.Engines.Workspace: "
+            "RoslynSentinel.Common must not reference the MSBuild packages; they belong to RoslynSentinel.Engines.Core.Workspace: "
             + string.Join(", ", violations));
     }
 

@@ -1,6 +1,6 @@
 using RoslynSentinel.Common;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
 /// Output of <see cref="EolPrePass.ComputeEolPrePass"/>: the bytes to write per file, the attribution findings,

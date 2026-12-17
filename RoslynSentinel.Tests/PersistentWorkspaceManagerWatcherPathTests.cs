@@ -1,4 +1,4 @@
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 
 namespace RoslynSentinel.Tests;
 

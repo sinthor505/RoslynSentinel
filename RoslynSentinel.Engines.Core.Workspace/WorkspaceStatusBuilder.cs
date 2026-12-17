@@ -3,9 +3,10 @@ using System.Linq;
 
 using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
+
 using RoslynSentinel.Common.WorkspaceManagement;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
 /// Builds the environment health snapshot (Roslyn, MSBuild and .NET SDK versions) for workspace status reporting.

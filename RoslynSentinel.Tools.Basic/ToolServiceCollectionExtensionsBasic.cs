@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.EditApplication;
-using RoslynSentinel.Engines.BuildTest;
 using RoslynSentinel.Services.Basic.BuildTest;
 using RoslynSentinel.Services.Basic.FileEdits;
 using RoslynSentinel.Services.Basic.Navigation;
@@ -10,7 +9,9 @@ using RoslynSentinel.Services.Basic.ProjectAdmin;
 using RoslynSentinel.Services.Basic.Refactoring;
 using RoslynSentinel.Tools.Basic;
 
+#pragma warning disable IDE0130 // Namespace does not match folder structure
 namespace Microsoft.Extensions.DependencyInjection;
+#pragma warning restore IDE0130 // Namespace does not match folder structure
 
 /// <summary>
 /// Tool-layer DI registration for the Basic flavor. Lives in Tools.Basic (namespace
@@ -71,7 +72,7 @@ public static class ToolServiceCollectionExtensionsBasic
         services.TryAddSingleton<AdminTools>();
         services.TryAddSingleton<CoreRefactoringTools>();
         services.TryAddSingleton<DeclarationTools>();
-services.TryAddSingleton<EditSnippetsTools>();
+        services.TryAddSingleton<EditSnippetsTools>();
         services.TryAddSingleton<DocumentationTools>();
         services.TryAddSingleton<GitRemoteTools>();
         services.TryAddSingleton<GitTools>();

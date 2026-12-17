@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 using RoslynSentinel.Common.Lifecycle;
 using RoslynSentinel.Common.WorkspaceManagement;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Git;
 
 namespace RoslynSentinel.Server.Advanced;

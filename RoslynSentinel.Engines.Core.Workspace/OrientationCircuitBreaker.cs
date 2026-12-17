@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
+
 using RoslynSentinel.Common.CallGuards;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 public class OrientationCircuitBreaker : IAutomaticCircuitBreaker
 {

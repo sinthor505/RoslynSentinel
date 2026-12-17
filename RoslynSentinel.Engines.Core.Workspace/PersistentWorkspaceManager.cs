@@ -33,7 +33,7 @@ using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Core;
 using RoslynSentinel.Services.Core.Hints;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 /// <summary>
 /// Production <see cref="IWorkspaceManager"/>: loads and mutates a real MSBuild-backed

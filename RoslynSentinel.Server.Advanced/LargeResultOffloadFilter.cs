@@ -11,7 +11,7 @@ using RoslynSentinel.Common.Envelope;
 using RoslynSentinel.Common.AgentLoop;
 using RoslynSentinel.Common.WorkspaceManagement;
 using RoslynSentinel.Engines.Basic;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Tools.Basic;
 using System.Text.Json.Nodes;
 using RoslynSentinel.Common.Telemetry;

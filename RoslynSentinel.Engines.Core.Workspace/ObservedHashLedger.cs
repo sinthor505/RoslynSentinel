@@ -1,9 +1,10 @@
 using System.Collections.Concurrent;
+
 using RoslynSentinel.Common.CallContext;
 using RoslynSentinel.Common.ContentHash;
 using RoslynSentinel.Common.Paths;
 
-namespace RoslynSentinel.Engines.Workspace;
+namespace RoslynSentinel.Engines.Core.Workspace;
 
 internal sealed class ObservedHashLedger
 {

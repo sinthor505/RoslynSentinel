@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using RoslynSentinel.Common.OperationLedger;
-using RoslynSentinel.Engines.Workspace;
+using RoslynSentinel.Engines.Core.Workspace;
 using RoslynSentinel.Server.Advanced;
 using RoslynSentinel.Tests.Fakes;
 
