@@ -1,6 +1,6 @@
 # Plan: Lift navigation, resolution and shared support from Engines.Basic to Engines.Core
 
-**Status:** IN PROGRESS 2026-12-17. Steps 1 to 3 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
+**Status:** IN PROGRESS 2026-12-17. Steps 1 to 4 done. Lifts navigation, not-found and support code to Engines.Core; runs after the test-project plan.
 
 **Part of:** [proposal_engines_basic_regrouping.md](../proposals/proposal_engines_basic_regrouping.md), decision 3,
 steps 2 (using-matrix review) and 3 (Core lift).
@@ -183,6 +183,7 @@ Run mode: Batched (`implement-plan` default; more than 4 steps and a senior lane
 - Defaults: a file declaring more than one type moves whole. A compile error beyond missing `using` lines is a
   RESCOPE. A stale full name the tool reports in code or a test string is fixed; in closed docs it is left.
 - Effort: M
+- Done: bfcdd649fbf4a0855374a2db037b3857f65bdcd4
 
 ### Step 5 - Tests follow their subject
 - Files, from `Tests.Engines.Basic/` to `Tests.Engines.Core/` (`Tests.cs` omitted), 23:
