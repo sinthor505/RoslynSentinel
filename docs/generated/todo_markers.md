@@ -2,7 +2,7 @@
 
 # Code TODO markers
 
-221 markers in 137 files. Links are relative to this file.
+222 markers in 138 files. Links are relative to this file.
 
 ## .claude/hooks/enforce-dogfood.ps1 (1)
 
@@ -44,7 +44,7 @@
 ## RoslynSentinel.Common/Lookup/SymbolWireResolver.cs (2)
 
 - [110](../../RoslynSentinel.Common/Lookup/SymbolWireResolver.cs#L110) `// TODO: isCallable: no ActiveToolSurface is in scope here either, so hints name tools unconditionally`
-- [167](../../RoslynSentinel.Common/Lookup/SymbolWireResolver.cs#L167) `// TODO: unify with RoslynSentinel.Engines.Basic.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy`
+- [167](../../RoslynSentinel.Common/Lookup/SymbolWireResolver.cs#L167) `// TODO: unify with RoslynSentinel.Engines.Core.Support.TestProjectDetector (same Microsoft.NET.Test.Sdk check, cached); it lives a layer up, so move it to Common and delete this copy`
 
 ## RoslynSentinel.Common/McpToolSchemaPatcher.cs (1)
 
@@ -76,9 +76,9 @@
 
 ## RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs (3)
 
-- [629](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L629) `// TODO: implement parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument); until then refuse`
-- [1523](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L1523) `// TODO: introduce a parameter object across several interfaces implemented by one method (each interface and its other implementers would need the same record)`
-- [2521](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L2521) `// TODO: add a selector so one of several anonymous objects can be converted (the tool has none).`
+- [628](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L628) `// TODO: implement parameter inlining (bind the constant argument into the body and drop the parameter plus every call-site argument); until then refuse`
+- [1522](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L1522) `// TODO: introduce a parameter object across several interfaces implemented by one method (each interface and its other implementers would need the same record)`
+- [2520](../../RoslynSentinel.Engines.Advanced/AdvancedStructuralEngine.cs#L2520) `// TODO: add a selector so one of several anonymous objects can be converted (the tool has none).`
 
 ## RoslynSentinel.Engines.Advanced/AsyncBatchEngine.cs (5)
 
@@ -111,32 +111,13 @@
 
 - [72](../../RoslynSentinel.Engines.Basic/ChangeSignatureRenameStage.cs#L72) `// TODO: a removed record positional parameter under a placeholder renames its property too; a surviving use of that property would show the placeholder in compile errors.`
 
-## RoslynSentinel.Engines.Basic/Core.Navigation/SnippetSymbolLocator.cs (1)
-
-- [154](../../RoslynSentinel.Engines.Basic/Core.Navigation/SnippetSymbolLocator.cs#L154) `// TODO: only spans bounded by the line ends or the declared name, up to MaxSnippetContextLines away, are tried. When`
-
-## RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs (3)
-
-- [1512](../../RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs#L1512) `// TODO: repoint the BugFixTests cases to the WithTarget members, then remove FindCallersAsync and FindImplementationsForMemberAsync`
-- [2544](../../RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs#L2544) `// TODO: the Search call in this lead belongs in a rendered hint (plan_shared_text_builders_typed_facts, advice outside the builders)`
-- [2613](../../RoslynSentinel.Engines.Basic/Core.Navigation/SymbolNavigationEngine.cs#L2613) `// TODO: Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)`
-
-## RoslynSentinel.Engines.Basic/Core.Navigation/UsageTargetResolver.cs (1)
-
-- [1029](../../RoslynSentinel.Engines.Basic/Core.Navigation/UsageTargetResolver.cs#L1029) `// TODO: the primary-constructor cause is message text only; add a typed field to the not-found detail when a caller needs it.`
-
-## RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs (2)
-
-- [68](../../RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs#L68) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
-- [223](../../RoslynSentinel.Engines.Basic/Core.Support/RoslynFormattingHelper.cs#L223) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
-
 ## RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs (1)
 
 - [730](../../RoslynSentinel.Engines.Basic/Docs/DocTrailerEngine.cs#L730) `// TODO: reference-style link definitions ("[label]: target") and angle-bracket targets are not rewritten.`
 
 ## RoslynSentinel.Engines.Basic/EditImpactGate.cs (1)
 
-- [68](../../RoslynSentinel.Engines.Basic/EditImpactGate.cs#L68) `// TODO: the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name`
+- [69](../../RoslynSentinel.Engines.Basic/EditImpactGate.cs#L69) `// TODO: the diagnostics inside verdicts[].BrokenUses and the analyzer text (EditImpactAnalyzer.SourceLineOf) are not redacted under Hide; they describe errors in unedited files, not the slipped name`
 
 ## RoslynSentinel.Engines.Basic/EditValidation/EditImpactAnalyzer.cs (2)
 
@@ -154,18 +135,10 @@
 
 ## RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs (4)
 
-- [165](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L165) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [867](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L867) `// TODO: not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)`
-- [1075](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1075) `// TODO: memberNames cannot select one overload; a set holding an overloaded name is refused.`
-- [1084](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1084) `// TODO: types, enum members and local functions are not removable as part of a set.`
-
-## RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs (5)
-
-- [165](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs#L165) `// TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [190](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs#L190) `// TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [198](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs#L198) `// TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [277](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs#L277) `// TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
-- [347](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberRefactoringNotFound.cs#L347) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [166](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L166) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [868](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L868) `// TODO: not a lookup miss: several namespaces and no namespaceName is an ambiguous target but is coded NotFound; code it Ambiguous or InvalidArgument (a tool-level branch on the code may depend on it)`
+- [1076](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1076) `// TODO: memberNames cannot select one overload; a set holding an overloaded name is refused.`
+- [1085](../../RoslynSentinel.Engines.Basic/MemberEdit/MemberEditEngine.cs#L1085) `// TODO: types, enum members and local functions are not removable as part of a set.`
 
 ## RoslynSentinel.Engines.Basic/MemberEditEffectFacts.cs (1)
 
@@ -173,10 +146,10 @@
 
 ## RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs (4)
 
-- [566](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L566) `// TODO: only the operator refusal is covered by a test; add tests for conversions, delegates and raised events when a caller hits one.`
-- [1072](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1072) `// TODO: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.`
-- [1222](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1222) `// TODO: MoveMember could pick a split base part itself (e.g. the one declaring the members the moved code uses) instead of refusing.`
-- [1725](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1725) `// TODO: Q8: carried tuple return; consider a result record`
+- [567](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L567) `// TODO: only the operator refusal is covered by a test; add tests for conversions, delegates and raised events when a caller hits one.`
+- [1073](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1073) `// TODO: first-match on a companion's declaration takes the first reference; a partial companion may need the matching file.`
+- [1223](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1223) `// TODO: MoveMember could pick a split base part itself (e.g. the one declaring the members the moved code uses) instead of refusing.`
+- [1726](../../RoslynSentinel.Engines.Basic/MemberMove/MemberMoveEngine.cs#L1726) `// TODO: Q8: carried tuple return; consider a result record`
 
 ## RoslynSentinel.Engines.Basic/NamedArguments/NamedArgumentsEngine.cs (1)
 
@@ -200,7 +173,7 @@
 
 ## RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs (1)
 
-- [31](../../RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs#L31) `// TODO: grab-bag, Find*Sites belong in Analysis, FindBestInsertionPoint in Core`
+- [32](../../RoslynSentinel.Engines.Basic/Queries/DiscoveryEngine.cs#L32) `// TODO: grab-bag, Find*Sites belong in Analysis, FindBestInsertionPoint in Core`
 
 ## RoslynSentinel.Engines.Basic/Rename/RenameLifter.cs (1)
 
@@ -237,6 +210,10 @@
 ## RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs (1)
 
 - [318](../../RoslynSentinel.Engines.Basic/SmallRefactors/SemanticRefactoringEngine.cs#L318) `// TODO: this snippet form selects only the statement(s) containing the snippet, so it cannot cover a multi-statement range (the using block would be empty); WrapRange using is meant for startLine/endLine`
+
+## RoslynSentinel.Engines.Basic/TestCategorization/TestCategoryTaggingEngine.cs (1)
+
+- [823](../../RoslynSentinel.Engines.Basic/TestCategorization/TestCategoryTaggingEngine.cs#L823) `// TODO: IsGeneratedPath is a generic path utility used outside test categorization (TypeConsumersEngine, NamedArgumentsEngine); move it to Engines.Core Support.`
 
 ## RoslynSentinel.Engines.Basic/TestRefactor/FixtureFieldIntroducer.cs (2)
 
@@ -281,6 +258,28 @@
 - [2467](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L2467) `// TODO: cancellation: rethrowing mid-loop would skip rollbackOnPartialFailure and workspace sync and leave written files on disk; decide cancel-vs-rollback semantics; see docs/current/proposals/proposal_throw_typed_exceptions_not_failure_results.md S1a`
 - [3062](../../RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs#L3062) `// TODO: a new file in a multi-targeted project is folded into the first target only; the others miss it until reload.`
 
+## RoslynSentinel.Engines.Core/Navigation/SnippetSymbolLocator.cs (1)
+
+- [154](../../RoslynSentinel.Engines.Core/Navigation/SnippetSymbolLocator.cs#L154) `// TODO: only spans bounded by the line ends or the declared name, up to MaxSnippetContextLines away, are tried. When`
+
+## RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs (3)
+
+- [1512](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L1512) `// TODO: repoint the BugFixTests cases to the WithTarget members, then remove FindCallersAsync and FindImplementationsForMemberAsync`
+- [2544](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2544) `// TODO: the Search call in this lead belongs in a rendered hint (plan_shared_text_builders_typed_facts, advice outside the builders)`
+- [2613](../../RoslynSentinel.Engines.Core/Navigation/SymbolNavigationEngine.cs#L2613) `// TODO: Member(replace/remove) and other memberName consumers still take the bare enum member name only (qualified form accepted for view/ReadFile only)`
+
+## RoslynSentinel.Engines.Core/Navigation/UsageTargetResolver.cs (1)
+
+- [1029](../../RoslynSentinel.Engines.Core/Navigation/UsageTargetResolver.cs#L1029) `// TODO: the primary-constructor cause is message text only; add a typed field to the not-found detail when a caller needs it.`
+
+## RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs (5)
+
+- [165](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L165) `// TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [190](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L190) `// TODO: names ReadFile outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [198](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L198) `// TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [277](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L277) `// TODO: names GetFileOutline outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+- [347](../../RoslynSentinel.Engines.Core/NotFound/MemberRefactoringNotFound.cs#L347) `// TODO: names Member outside the shared builders; move the next step to a Rendering hint (plan_shared_text_builders_typed_facts)`
+
 ## RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs (1)
 
 - [13](../../RoslynSentinel.Engines.Core/Resolution/NameTargetLookup.cs#L13) `// TODO: other Basic callers keep "first part" (plan_resolver_write_residue design review item 5)`
@@ -291,6 +290,11 @@
 - [342](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L342) `// TODO: parameter-name advice belongs in Rendering`
 - [496](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L496) `// TODO: C6f: an invalid selector is an InvalidArgument condition (a malformed matchLine/lineBefore/lineAfter), not a lookup miss;`
 - [649](../../RoslynSentinel.Engines.Core/SnippetMatching/SnippetErrorFormatter.cs#L649) `// TODO: The model reads this text and the file JSON-encoded, so "plain quotes (\")" arrives as (\") and the file's line as .\"; - the example shows the escaped form as the plain one (thinking smoke 192447 T8-T13: reasoning "has \"; instead of \";", oldContent kept .\"; on the line); name the characters instead of showing them, or give the corrected line in a form that survives JSON encoding`
+
+## RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs (2)
+
+- [68](../../RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs#L68) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
+- [223](../../RoslynSentinel.Engines.Core/Support/RoslynFormattingHelper.cs#L223) `// TODO(Phase 3): wire these into the real Finding channel once it exists instead of ILogger.`
 
 ## RoslynSentinel.Git/GitEngine.cs (2)
 
@@ -376,7 +380,7 @@
 
 ## RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs (1)
 
-- [185](../../RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs#L185) `// TODO: case-only local function suggestions are text only, not rows`
+- [187](../../RoslynSentinel.Services.Basic/Navigation/WorkspaceReadNavigationService.cs#L187) `// TODO: case-only local function suggestions are text only, not rows`
 
 ## RoslynSentinel.Services.Basic/ProjectAdmin/LoadSolutionResult.cs (1)
 
@@ -560,7 +564,7 @@
 
 ## RoslynSentinel.Tests/NearMissAutoCorrectTests.cs (1)
 
-- [209](../../RoslynSentinel.Tests/NearMissAutoCorrectTests.cs#L209) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Basic/Core.Support/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
+- [209](../../RoslynSentinel.Tests/NearMissAutoCorrectTests.cs#L209) `// TODO: SIGNAL-GAP: RoslynSentinel.Engines.Basic/Support/NearMissDetector.cs:148 the NearMiss item has no typed name or corrected-line field; suggest typed WrongName/CorrectedName/CorrectedLine on the item so Hide mode can be checked without text`
 
 ## RoslynSentinel.Tests/ReplaceSnippetNoTypeLeftGuardTests.cs (1)
 

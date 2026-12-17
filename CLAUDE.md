@@ -175,9 +175,9 @@ source and fix the map.
 - **`Engines.*` and `Services.*` are a library any .NET app could use:** typed facts, never a tool name (old uses are being removed).
 - **Basic and Advanced never reference each other** (Advanced still sees `Engines.Basic`: add no new use).
   Verify with `scripts/build.ps1 -Flavor Solution`.
-- **New code goes to its area's project, to `Engines.Core` only if several areas use it.** Until the layering roadmap is done, logic or types that
-  must sit in `Common` take a sub-namespace named for their target home, never top-level
-  `RoslynSentinel.Common`, so they can be found and rehomed.
+- **`*.Core` is the foundation (workspace, simple navigation), sliced by area.** Other new code goes to its area's project, to `Engines.Core` if
+  several areas use it. Until the roadmap ends, code kept in `Common` takes a sub-namespace for its target home, not
+  plain `RoslynSentinel.Common`.
 - **A new MCP tool needs its `[McpServerToolType]` class in a `Tools.*` project**; tool classes are
   discovered by reflection and every tool is registered, filtered by the active toolset (JSON files in
   `Common/ToolSurface/Shipped/`). A new `Tools.*` project also needs a `<ProjectReference>` from `Server.Advanced` and an anchor type in `DeclaredToolCatalog`.

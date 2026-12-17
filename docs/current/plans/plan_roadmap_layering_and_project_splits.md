@@ -8,7 +8,11 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 - Order (owner, 2026-12-07, amended 2026-12-08): Phase 4.1e step 6, then Phase 4.2, 4.2b, the 4.3 move, then
   Phase 4.1e step 7. Phase 5 does not gate the 4.3 move.
 - Todo review (2026-12-14): the ordered sequence above and all of Phase 4.1e are done. Open: 0.3, 5 (with 5.0), 5.2b,
-  6 and 7 (Progress table). Phase 6 slice marked ready: `RoslynFormattingHelper` to `Engines.Basic`.
+  6 and 7 (Progress table). The `RoslynFormattingHelper` slice has since moved past `Engines.Basic`: it is in
+  `Engines.Core` (`Support/`, bfcdd649f, 2026-12-17).
+- Engine-layer Core lift (Q18, 2026-12-17): navigation, not-found and support code moved from `Engines.Basic` to
+  `Engines.Core` (bfcdd649f, d20b7b56b, cf42aeec5; [plan](plan_engines_core_navigation_support_lift.md)). The `Services`
+  and `Tools` Core slices are Phase 5.5.
 - Phase 4.3 done 2026-12-13 (last code c410751b): the hub sweep and Phase 4.1e step 7 are no longer gated by it.
 - Phase 4.0b hub sweep done 2026-12-13 (last code 9ede3f6c): 61 files stay in the root namespace (result-envelope and
   tool-layer files) for Phase 4.1e step 7 and Phase 6.
@@ -33,6 +37,7 @@ commits are in each phase under "Steps". Read "Target state" before designing an
 | `Services.Advanced` extraction (outside the phase order): [part 1](closed/plan_extract_advanced_services.md), [rewrite tool](closed/plan_envelope_unwrap_tool.md), [part 2](closed/plan_move_advanced_services_into_services_advanced.md) | done 2026-12-13: part 1 (5788357a), tool (6f11374b), part 2 (32858838) | L |
 | Phase 5.3: exception taxonomy ([plan](closed/plan_exception_taxonomy.md)) | done 2026-12-16 (commits 1e0ae8267..5ea22c018; Closes plan_exception_taxonomy); 187 passed-on `ResultErrorException` sites in 30 files convert inside Phase 5 | L |
 | Phase 5.4: tool boundary design ([design](plan_tool_boundary_design.md)) | design APPROVED 2026-12-17: [plan 1 response route](plan_tool_response_route.md) and [plan 2 tool migration](plan_tool_migration.md) ready; plans 3 (server-control tools into `Server.Advanced`), 4 (tests to services, merges 5.2b) and 5 (layout flip) are outlines in the design | L (five plans) |
+| Phase 5.5: `Services.Core` and `Tools.Core` slices of the foundation (Q18) | open; engine layer done 2026-12-17 ([plan](plan_engines_core_navigation_support_lift.md)) | not estimated |
 | Phase 6: rest of Common | open, after Phase 5; the workspace manager was pulled ahead and no longer belongs to this phase: [plan](closed/plan_move_persistent_workspace_manager_into_own_project.md) moved it into `Engines.Workspace` 2026-12-13 (968fb0b0, closed) | L (several plans) |
 | Phase 7: `ToolException` family rename | replaced by Phase 5.3 | - |
 | Phase 0.2: agent-loop support files leave Common | dropped | - |
@@ -167,6 +172,13 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   with no MCP type, no tool name and no tool-surface check. One folder and one namespace per area. A class with one flavor as its only user stays in
   that flavor. Data types with users below the engines stay in Common." Q47 (owner) puts the matching wording into CLAUDE.md; both are carried out by
   the Phase 2 plan. Q45 (owner) drops Phase 0.2.
+- **2026-12-17, Q18 `*.Core` is the foundation (owner; [Core lift plan](plan_engines_core_navigation_support_lift.md)).**
+  `*.Core` is the foundation, sliced vertically: the capabilities for workspace management and simple navigation, with their
+  engines, services and tools. Widens Q46's admission rule. Why: the owner's definition; D-Q50's interface would pull the
+  result types into `Core` anyway, so D-Q50 clause 2 (hubs stay put) is dropped and clause 1 stays. The engine layer is done
+  first (Q18a); the `Services` and `Tools` slices are Phase 5.5. Tool-name strings move into `Engines.Core` unchanged, a
+  temporary exception to Q46's "no tool name" (Q18b); the engine-text work of Phase 5 removes them. `Engines.Workspace` is
+  renamed `Engines.Core.Workspace`, its own project (Q19).
 - **2026-11-27, Q41 start now (owner):** Phases 0 to 2 need no design and run while Phase 3 is designed. The Git namespace rename is dispatched first.
 - **2026-12-03, architecture rule (owner; Git plan D17).** Inputs flow down, results and typed facts flow up; no layer reads state
   from above at run time; call identity for logging, telemetry and attribution is the one ambient exception. The repo began as one
@@ -561,6 +573,15 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
   (measured for [plan_result_envelope_step8.md](closed/plan_result_envelope_step8.md)).
 - Done when: the design is APPROVED and Phase 6 names the project for each envelope and delivery type.
 - Effort: DS
+
+### Phase 5.5 - `Services.Core` and `Tools.Core` slices of the foundation (owner, 2026-12-17, Q18a)
+- Doc: to be written.
+- Depends on: the engine-layer Core lift (done 2026-12-17).
+- Effect: text-neutral.
+- Change: the services and tools for workspace management and simple navigation move into `Services.Core` and `Tools.Core`,
+  so each of the two capabilities is a vertical `*.Core` slice (Q18).
+- Done when: to be set by the plan.
+- Effort: not estimated
 
 ### Phase 6 - Rest of Common
 - Doc: several plans, written after Phase 5 shows which inbound uses are gone.

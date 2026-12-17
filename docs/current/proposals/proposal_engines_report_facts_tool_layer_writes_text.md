@@ -661,6 +661,12 @@ Dated entries; later entries do not override earlier ones unless they say so. Q-
     code, diagnosis facts and next steps; wording and field free; new text pinned verbatim; old versus new compared once in a table).
     D-Q112's slot-map move is replaced by removing the inline tokens and the slot map. Other phases choose per plan.
 
+- **2026-12-17, addendum to D-Q50 (owner, roadmap Q18): clause 2 is dropped.** `*.Core` is the foundation, sliced vertically
+  (workspace management and simple navigation), so a hub that is foundation code moves into `Engines.Core` instead of being
+  reached through an interface: `SymbolNavigationEngine` moved there (bfcdd649f). Why: the interface would pull the result
+  types into `Core` anyway. Clause 1 (lowest common home) stays. Wherever this doc says hubs stay put or are reached through
+  interfaces (D-Q43, Current design), this entry wins.
+
 ## Current design
 
 **Partly superseded.** The end state is "Target state" in

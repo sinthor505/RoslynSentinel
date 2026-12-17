@@ -76,7 +76,7 @@ radius of every surface change.
 
 | Layer | Owns | Test project | The test calls |
 | --- | --- | --- | --- |
-| Engine | resolution rules, edge cases, exhaustive matrices, typed exceptions and their candidate rows | `Tests.Engines.Basic` / `.Advanced` | the engine |
+| Engine | resolution rules, edge cases, exhaustive matrices, typed exceptions and their candidate rows | `Tests.Engines.Core` / `.Basic` / `.Advanced` (the engine's own project) | the engine |
 | Service | composition across engines, notes and `otherData`, payload DTOs, error mapping | `Tests.Services.Basic` / `.Advanced` | the service, not the tool method |
 | Tool | parameter binding and defaults, schema and descriptions, envelope, rendered retry calls | `Tests.Tools.*` | the tool method |
 | Server / harness | call pipeline, marshaller, toolset filtering | `Tests.Server`, `Tests.Harness` | the pipeline |
