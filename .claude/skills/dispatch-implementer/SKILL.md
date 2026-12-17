@@ -120,9 +120,11 @@ Implementers never run tests; dispatchers run them in the background so no slice
   slice, then starts a filtered run of the touched classes detached and dispatches the next slice at once:
   `Start-Process pwsh -ArgumentList '-NoProfile','-File','<repo>\scripts\Invoke-WorktreeTests.ps1','-WorktreeRoot','c:\tmp\rs-testtrees','-Ref','<commit>','-Filter','FullyQualifiedName~<ClassA>|FullyQualifiedName~<ClassB>','-WithRatchets' -WindowStyle Hidden`.
   Pass no `-Suite`: with `-Filter` the script runs full, so OutOfProcess tests named by the filter are kept.
-  `-WithRatchets` appends `|TestCategory=Ratchet`: the ratchet tests (marked `[Category("Ratchet")]` in Tests.Engines.Basic,
-  Tests.Server and Tests.Tools.Basic) scan the source tree and caught regressions that class-filtered runs missed;
-  they add about 38 quick tests (18 Tests.Engines.Basic, 18 Tests.Server, 2 Tests.Tools.Basic; counted 2026-11-22), so leave `-Projects` off to run them in every project (a measured run took 96 s including the build).
+  `-WithRatchets` appends `|TestCategory=Ratchet` and always adds `Tests.Ratchets` to the selected projects. The ratchet
+  tests (marked `[Category("Ratchet")]`, mostly in Tests.Ratchets, the rest in Tests.Server, Tests.Git, Tests.Harness and
+  Tests.ModelEval) scan the source tree and caught regressions that class-filtered runs missed. They add quick tests
+  (124 in Tests.Ratchets, 54 in Tests.Server; counted 2026-12-17), so leave `-Projects` off to run them in every project
+  (a measured run with one other project took about 140 s including the build).
   Each run gets a fresh worktree (own bin/obj, removed afterwards); at most 2 run at once machine-wide,
   the rest queue. Results: `c:\tmp\rs-testtrees\_results\<commit8>-<timestamp>-<pid>\summary.json`.
   Keep the filter to the touched classes (a namespace-wide filter like `~.Git` ran 800 tests).
