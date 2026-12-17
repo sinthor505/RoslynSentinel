@@ -87,6 +87,10 @@ are unlabelled).
   `CompilerErrorLookupHelper`, `NearMissDetector`) go where the proposal table puts them and are revisited in the
   later matrix review, not here.
 
+- 2026-12-17 Run (owner): Steps 2-7 are run from the main session with `scripts/New-MoveScript.ps1` instead of one
+  `implementer-senior` per step; one commit per step stays. Owner away: decisions are deferred. Baseline re-pinned to
+  `5a0568072`.
+
 ## Execution rules
 Run mode: Batched - 22 folder moves in 7 sequential steps that need supervision for commits and baseline fixes.
 
@@ -295,8 +299,8 @@ sites, 3 projects).** Every namespace step rewrites far more files and projects 
 - Effort: S
 
 ### Progress note: baseline test counts (the dispatcher fills these in Step 1, before any edit)
-`Tests.Engines.Basic` = ?, `Tests.Tools.Basic` = ?, `Tests.Services.Basic` = ?, `Tests.Server` = ?,
-`Tests.Tools.Basic.BuildRunTest` = ?, `Tests` = ? (fast suite, `totalCount`).
+`Tests.Engines.Basic` = 3715, `Tests.Tools.Basic` = 1846, `Tests.Services.Basic` = 404, `Tests.Server` = 1514,
+`Tests.Tools.Basic.BuildRunTest` = 18, `Tests` = 1429 (fast suite, `totalCount`; taken 2026-12-17 at `5a0568072`, 0 failures).
 
 ## Test table (checklist items 8-11)
 | Test | Layer | Behaviour | Fixture | Asserts | Pass criterion |

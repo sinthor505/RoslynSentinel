@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RoslynSentinel.Common.Paths;
 
@@ -22,12 +21,10 @@ public class CommonFamilyNamespaceRatchetTests
     // ToolSurface and AgentLoop hold mixed or hub content.
     private static readonly string[] ExemptFamilyFolders = { "ToolSurface", "AgentLoop" };
 
-    private static readonly Regex NamespaceDeclaration = new(@"^\s*namespace\s+([A-Za-z_][\w.]*)\s*[;{]", RegexOptions.Multiline);
-
     [Test]
     public void RootNamespaceFiles_AreExactlyTheBaseline()
     {
-        var rootFiles = NamespaceByFile()
+        var rootFiles = NamespaceDeclarationScan.ByFile(RepoRoot(), CommonFolder)
             .Where(entry => entry.Value == RootNamespace)
             .Select(entry => entry.Key)
             .ToHashSet(StringComparer.Ordinal);
@@ -50,7 +47,7 @@ public class CommonFamilyNamespaceRatchetTests
     public void FamilyFolders_FilesMatchTheirFolderNamespace()
     {
         var offenders = new List<string>();
-        foreach (var (path, declared) in NamespaceByFile())
+        foreach (var (path, declared) in NamespaceDeclarationScan.ByFile(RepoRoot(), CommonFolder))
         {
             var segments = path.Split('/');
             if (segments.Length < 3)
@@ -76,29 +73,6 @@ public class CommonFamilyNamespaceRatchetTests
             "Files in a family folder must declare the folder's namespace:\n" + string.Join("\n", offenders));
     }
 
-    // Repo-relative forward-slash path of every RoslynSentinel.Common .cs file that declares a namespace, mapped to its first declaration.
-    private static Dictionary<string, string> NamespaceByFile()
-    {
-        var root = RepoRoot();
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, CommonFolder), "*.cs", SearchOption.AllDirectories))
-        {
-            var relativePath = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (IsExcludedPath(relativePath))
-            {
-                continue;
-            }
-
-            var match = NamespaceDeclaration.Match(File.ReadAllText(file));
-            if (match.Success)
-            {
-                result[relativePath] = match.Groups[1].Value;
-            }
-        }
-
-        return result;
-    }
-
     // Non-comment lines of the baseline file: one repo-relative path each. A missing file throws (no default baseline).
     private static HashSet<string> LoadBaseline()
     {
@@ -110,7 +84,4 @@ public class CommonFamilyNamespaceRatchetTests
     }
 
     private static string RepoRoot() => RepoRootLocator.Find(AppContext.BaseDirectory);
-
-    private static bool IsExcludedPath(string relativePath) =>
-        relativePath.Replace('\\', '/').Split('/').Any(segment => segment is "bin" or "obj" or "Worktree");
 }
