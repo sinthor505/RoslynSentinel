@@ -1,6 +1,6 @@
 # Plan: move the ChangeSignature cluster to ChangeSignatureEngine and extract the phases of ChangeSignatureAsync
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-7 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903, Step 4 cc8b1fb8f, Step 5 3d79cd3d2, Step 6 48cd00ef5, Step 7 113fa7b19). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-10 done (Step 1 baseline at b904ce47b, Step 2 86d1cb210, Step 3 694aa5903, Step 4 cc8b1fb8f, Step 5 3d79cd3d2, Step 6 48cd00ef5, Step 7 113fa7b19, Step 8 6d91aa6d3, Step 9 59a09e077, Step 10 b760cb387). Move the ChangeSignature cluster into `ChangeSignatureEngine` (one `MoveMember`) and extract the phases of `ChangeSignatureAsync`; 15 steps, Batched.
 
 **Part of:** [finding_class_split_candidates_from_code_metrics.md](../findings/finding_class_split_candidates_from_code_metrics.md), item 6 (SignatureEditEngine). This plan does the "ChangeSignature operation class" half of the split and decomposes the method; the constructor-parameter and params editors stay a later plan.
 
@@ -315,6 +315,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; `Search(mode: text, query: "int SrcIndex, ExpressionSyntax? Literal")` finds only the record; safety net green.
 - Defaults: keep tuple element names as record property names; `ClassifySlots` and `FindMethodOrPrimaryConstructorAsync` tuples stay (out of scope).
 - Effort: M. Lane: implementer-senior.
+- Done: 6d91aa6d3. `Refuse` is a private static (captured nothing); `PlanArgument` in `SignatureEdit/PlanArgument.cs` replaces all tuple spellings including three `plan.Add`/`AddRange` literals in `PlanCallSiteArguments` and `ChangeSignatureWrapper.DescribeMigratedCall`; `ArgumentPlan`, `CallSitePlan` and `PlannedSite` are nested in the engine; `MaxListedSkippedSites` replaces the three literals and the characterization test uses it. `ChangeSignatureCallBindingCheck.CheckAsync` (outside the named files) still takes `(string FilePath, int Line)` tuples: the engine converts at the call (`plannedSites.Select(s => (s.FilePath, s.Line))`), same as the existing `skippedSites` conversion; retyping `CheckAsync` is a possible later cleanup. Build 0 errors, 75 warnings (= baseline); Engines.Basic 307, Engines.Advanced 11, Tools.Basic 54 green.
 
 ### Step 9 - Pure extractions
 - Files: `ChangeSignatureEngine.cs`.
@@ -327,6 +328,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors; safety net green; characterization tests 1 and 2 still green.
 - Defaults: refusal and message text is moved verbatim; write (a) by hand (`ExtractMethod` makes it non-static and drops `string?`, Q3), `ExtractMethod` only if it saves work on (b) or (c).
 - Effort: S-M. Lane: implementer-senior.
+- Done: 59a09e077. New private static methods at the end of the class: `BuildSkippedSitesRefusal(IReadOnlyList<SkippedCallSite>, string?)`, `RequireRemovedParametersUnused(...)` (void, the throw stays a throw) and `RefuseNewParameterWithoutDefault(IReadOnlyList<SignatureParameterSpec>, bool)`. Hand edits, no `ExtractMethod`. Build 0 errors, 75 warnings (= baseline); Engines.Basic 307, Engines.Advanced 11, Tools.Basic 54 green.
 
 ### Step 10 - Phases A-F
 - Files: `ChangeSignatureEngine.cs`.
@@ -339,6 +341,7 @@ Steps 9-14 edit one file and are serial, so no skeleton step is needed (Q12). Ea
 - Done when: `Build` 0 errors with no new nullable warnings (hazard 13); safety net green; no new method over 120 lines (`GetFileOutline`).
 - Defaults: keep the redundant `if (declaredSymbol != null)` guard (always true after the earlier refusal) for text identity or remove it and say so in the report; throws stay throws (hazard 9); the exact members of each record come from what the later phases read.
 - Effort: M. Lane: implementer-senior.
+- Done: b760cb387. Methods: `LoadTargetAsync` (A+B, 53 lines), `PreValidateParameters` (C, 28), `ResolveHierarchyAsync` (D, 35), `GateWrapper` (E, 48), `AnalyzeDefaults` (F, 9); records are private nested (`Phase<T>`, `TargetResolution`, `ParameterCheck`, `HierarchyContext` holding the three raw dictionaries as the same instances, `WrapperGate`, `DefaultsAnalysis`, `ChangeContext`). Deviations, all decided by the implementer: F returns `DefaultsAnalysis` directly, not `Phase<DefaultsAnalysis>`, because it has no refusal; `DefaultsAnalysis.ScopeCheckedDefaults` keeps the 7-element tuple list type `AnalyzeNewDefaults` already returns (marked `DTO-EXEMPT`, an existing tuple not touched by this plan); `ChangeContext` is built after F but nothing reads it yet (phases G-K still read re-declared plain locals; Steps 11-14 move them onto it); the redundant `if (declaredSymbol != null)` guard is kept. `ChangeSignatureAsync` 606 -> 506 lines (253-758), still over 120 until Step 14; no new method over 120. `ChangeSignatureEngine.cs` is 1536 lines. Build 0 errors, 75 warnings (= baseline, no new nullable warning); Engines.Basic 307, Engines.Advanced 11, Tools.Basic 54, Services.Basic 16, `LayeringRatchetTests` 6 green.
 
 ### Step 11 - Phase G, stage one: the reference loop as methods
 - Files: `ChangeSignatureEngine.cs`.
