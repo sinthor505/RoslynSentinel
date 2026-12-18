@@ -57,7 +57,47 @@ Pairs (disjoint files): 4b with 4c; Step 3.1 with any step. Step 3's skeleton ma
 (both edit `WorkspaceTools.cs` and `Tools.Basic/ToolServiceCollectionExtensionsBasic.cs`), and every sweep slice after the stragglers it names
 (S-A after 4b and 4c, S-B after 4a and 4d, S-D after S-B because `AnalyzerRulesTool` is on `WorkspaceTools`). One `Build` at a time.
 Slice count: S-A to S-D are groupings; the Step 1 inventory splits each greedily by class so a slice stays within the sweep tier of the day
-(`.claude/implementer-tiers.json`, S2 = 25 files, 100 call sites, 3 projects; S3 same with 60 tool calls); planning estimate 10 to 20 slices.
+(`.claude/implementer-tiers.json`, read 2026-12-18: S2 = 25 files, 100 call sites, 3 projects, 60 tool calls; S3 = 200 files, 500 call sites,
+14 projects, 30 tool calls; the earlier "S3 = S2 with 60 tool calls" text was wrong); planning estimate 10 to 20 slices.
+
+Slice list (Step 1 inventory run 2026-12-18, `scripts/Get-ToolMigrationInventory.ps1`, CSVs under `<scratch root>\tool-migration-inventory`).
+Totals: 128 tool methods (73 Tools.Basic, 50 Tools.Advanced, 5 Tools.Experimental); 126 return the envelope, 2 are plain (`GetMethodSource`,
+`GetFileOutline`); 81 `object` and 2 `string` payloads; body kinds: 98 expression-body `ToolCall` forwarders, 16 block bodies using `ToolCall`
+(8 Asyncify, `Declaration`, `ParameterEdit`, `TypeConsumers`, `DescribeAdvancedToolOptions`, 3 server-control, `EditSnippets`), 1 block lambda
+(`UnwrapResultEnvelope`), 7 other expression bodies (3 Asyncify state tools, the 2 plain tools, `Search`, `GetLargeResult`), 6 other block bodies
+(`GenerateClassesFromJson`, `ExternalFileDrift`, the 4 `CodeTransform` tools). Delegators: 6, all in `WorkspaceTools` forwarding to
+`WorkspaceReadNavigationTools` (`GetMethodSource`, `GetFileOutline`, `ListAll`, `SearchSolution`, `GetOperationDetail`, `GetLargeResult`).
+Not converted here: the 4 server-control tools (`ServerStatusTools`, `ToolsetControlTools`, `McpServerControl` in `AdminTools`, `GetLargeResult`),
+`CodeTransformTools` (4), `MigrationMetaTools` (1), `EditSnippetsTools` (1). Groups: S-A 30 tools, 91 test files, 704 test lines (5 test projects);
+S-B 38 to convert (of 40), 113 files, 1,096 lines (7 test projects); S-C 34, 28 files, 148 lines (2); S-D 16, 5 files, 73 lines (2). Test call sites
+are a text approximation (overloads not told apart; a test through a `WorkspaceTools` delegator counts for both classes). Every test project with
+call sites references `Tests.Support.Basic` directly or transitively; `Tests.Integration`, `Tests.ModelEval`, `Tests.ModelEval.Live` and
+`Tests.Services.Advanced` only transitively (no csproj change needed). No test project in these groups lacks the reference.
+Slices (files = tool class files + distinct test files; call sites = test lines + tools converted; projects = production + test):
+
+| Slice | Classes (tools) | Files | Call sites | Projects | Tier | After |
+| --- | --- | --- | --- | --- | --- | --- |
+| S-A1 | `RefactoringStructuralTools` (6) | 40 | 291 | 4 | S3 | - |
+| S-A2 | `CoreRefactoringTools` (6) | 26 | 208 | 3 | S3 | - |
+| S-A3 | `RefactoringSignatureTools` (4) | 18 | 94 | 4 | S3 (projects) | - |
+| S-A4 | `RefactoringExtractionDocsTools`, `DeclarationTools`, `ParameterEditTools`, `SemanticFindReplaceTools`, `TypedMemberTools`, `QualifyCrefsTools` (16) | 20 | 100 | 3 | S2 | 4b, 4c |
+| S-A5 | `DocumentationTools`, `NamedArgumentsTools`, `TypePlacementTools`, `TestCategoryTaggingTools` (5) | 15 | 41 | 2 | S1 | - |
+| S-B1a | `WorkspaceTools`: `ReplaceSnippetTool`, `ReadFileTool`, `UndoChangeTool`, `CreateFileTool`, `ReplaceRangeTool`, `RetryFailedChangesTool`, `DeleteUnusedSymbolTool` | about 55 | about 360 | 5 | S3 | 4a |
+| S-B1b | `WorkspaceTools`: the other 11 tools incl. the 6 delegators and `AnalyzerRulesTool` (not `GetLargeResultTool`) | about 40 | about 290 | 5 | S3 | 4a |
+| S-B2 | `GitTools` (1) | 15 | 166 | 2 | S3 | - |
+| S-B3 | `GitRemoteTools` (1) | 12 | 123 | 3 | S3 | - |
+| S-B4 | `WholeFileWriteTools` (5) | 25 | 107 | 4 | S3 | - |
+| S-B5 | `WorkspaceReadNavigationTools` (5, not `GetLargeResult`), `SymbolRelationshipTools` (4) | 11 | 88 | 3 | S2 | 4a |
+| S-B6 | `AdminTools` (`ExternalFileDrift` only), `SymbolNavigationTools` (3) | 10 | 37 | 3 | S2 | 4d |
+| S-C1 | `AdvancedRefactoringTools`, `QualityTools`, `SubAgentTools`, `SubAgentEvalTools` (17) | 22 | 95 | 3 | S2 | - |
+| S-C2 | `IntelligenceTools`, `ScanTools`, `GenerationTools` (17) | 15 | 87 | 2 | S2 | - |
+| S-D1 | `AsyncifyTools`, `CommentingTools` (16) | 7 | 89 | 3 | S2 | S-B |
+
+S-B1a/S-B1b split `WorkspaceTools` by tool-method subset (`methodNames`), because the class alone is 78 test files and 653 call sites (> S3's 500);
+the per-method counts (test lines): `ReplaceSnippetTool` 178, `SearchSolutionTool` 99, `ReadFileTool` 87, `GetMethodSourceTool` 47, `UndoChangeTool` 34,
+`CreateFileTool` 27, `RunTestTool` 24, `DeleteUnusedSymbolTool` 20, `BuildTool` 19, `ListSolutionItemsTool` 19, `GetLargeResultTool` 17, `AnalyzerRulesTool` 12, rest under 10.
+S-A1 and S-A2 are both under S3 but together would reach 499 of 500 call sites, so they stay separate. Where a slice's classes already run
+under a smaller tier by calls, the brief may use the smaller tier; the lane stays `implementer-sweep` unless a refusal list needs hand fixes beyond the tool-call budget (then `implementer-senior`).
 
 | Step | Files | Edits | Call sites | Projects | Lane | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
