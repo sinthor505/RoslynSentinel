@@ -1,6 +1,6 @@
 # Plan: Remove five role interfaces from PersistentWorkspaceManager and IWorkspaceManager (P2)
 
-**Status:** APPROVED 2026-12-17. Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-5 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
 
@@ -179,6 +179,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `Build` 0 errors.
 - Defaults: the record is `public sealed` with positional parameters in the order Manual, Orientation, Unrecoverable; any other member is a RESCOPE.
 - Effort: S
+- Done: 2acbcc4d
 
 ### Step 2 - Accessors on PWM and the fake, snapshot surface rows
 - Files: `RoslynSentinel.Engines.Core.Workspace/PersistentWorkspaceManager.cs`; `RoslynSentinel.Tests/Fakes/FakeWorkspaceManager.cs`;
@@ -192,6 +193,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: if the fake's breaker fields are not assigned before use (the orientation breaker is built in its constructor, line 53), assign `Breakers` at the end of the constructor.
 - Effort: S
+- Done: 2c552f3f
 
 ### Step 3 - Accessors on `IWorkspaceManager`, snapshot interface-map rows
 - Files: `RoslynSentinel.Common/WorkspaceManagement/IWorkspaceManager.cs`; `RoslynSentinel.Tests/PersistentWorkspaceManagerApiSnapshotTests.cs`.
@@ -203,6 +205,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceManagerApiSnapshotTests` passes.
 - Defaults: row text copies the format of the existing rows; run the test and take the diff it prints.
 - Effort: S
+- Done: 50e76c54
 
 ### Step 4 - DI resolves the five roles from the accessors
 - Files: `RoslynSentinel.Engines.Basic/EngineServiceCollectionExtensionsBasic.cs`; `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`.
@@ -215,6 +218,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `Build` 0 errors; `RunTest` `PersistentWorkspaceRegistrationTests`, `PersistentWorkspaceManagerApiSnapshotTests` pass.
 - Defaults: keep the two public `AddWorkspaceRoles` signatures; one selector list (single definition, checklist item 2).
 - Effort: S
+- Done: 11242909 (`AccessorRoleTypes` tuple list in `EngineServiceCollectionExtensionsBasic`; the five role types added to the test's `ExcludedFromRoleForwarding`; Step 11 drops them again)
 
 ### Step 5 - Registration test T1
 - Files: `RoslynSentinel.Tests.Server/PersistentWorkspaceRegistrationTests.cs`
@@ -225,6 +229,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `RunTest` `PersistentWorkspaceRegistrationTests` passes.
 - Defaults: if the class's fixtures cannot resolve the five roles, use the helper the class's existing tests use for the same purpose; do not widen `InternalsVisibleTo`.
 - Effort: S
+- Done: 8e7e7cdd
 
 ### Step 6 - Rate limiter: callers, interface, forwarder
 - Files: `RoslynSentinel.Services.Basic/BuildTest/WorkspaceBuildTestService.cs` (355, 420); `RoslynSentinel.Services.Basic/Docs/DocumentationService.cs` (351);
