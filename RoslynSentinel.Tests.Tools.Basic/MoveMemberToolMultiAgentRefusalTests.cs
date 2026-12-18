@@ -105,7 +105,7 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.True, "MultiAgent mode must refuse a real move that leaves call sites unresolved");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
@@ -123,7 +123,7 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "A dry run must not be refused by the MultiAgent check");
     }
@@ -136,7 +136,7 @@ public class MoveMemberToolMultiAgentRefusalTests
         SetRefactorSource();
         var tools = CreateSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.ErrorData?.Message ?? string.Empty, Does.Not.Contain(MultiAgentMarker), "SingleAgent mode must not be refused by the MultiAgent check");
     }
@@ -165,7 +165,7 @@ public class MoveMemberToolMultiAgentRefusalTests
         var validation = Support.Basic.TestTools.Create<ValidationEngine>(_workspaceManager);
         var tools = CreateTools(new MemberMoveEngine(_workspaceManager, validation), Support.Basic.TestTools.Create<SymbolNavigationEngine>(_workspaceManager), validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData!.OtherData.Any(item => item.Source == OtherDataItem.Sources.MoveMemberRetarget), Is.True, "The retarget phase reports through the MoveMemberRetarget source.");

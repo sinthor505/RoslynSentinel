@@ -43,7 +43,7 @@ public sealed class ChangeNamespaceToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var widgetPath = workspace.PathOf(WidgetRelative);
 
-        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true);
+        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace, dryRun: true));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData?.Status, Is.EqualTo("dry_run_ok"));
@@ -67,7 +67,7 @@ public sealed class ChangeNamespaceToolTests
         var widgetBefore = await File.ReadAllTextAsync(widgetPath);
         var consumerBefore = await File.ReadAllTextAsync(consumerPath);
 
-        var applied = await tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace);
+        var applied = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: widgetPath, newNamespace: NewNamespace));
 
         Assert.That(applied.IsError, Is.False);
         Assert.That(applied.SuccessData?.Status, Is.EqualTo("applied"));
@@ -88,8 +88,8 @@ public sealed class ChangeNamespaceToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var path = workspace.PathOf("Refactor.cs");
 
-        var neither = await tools.ChangeNamespaceTool(reason: "test message", filePath: path);
-        var both = await tools.ChangeNamespaceTool(reason: "test message", filePath: path, newNamespace: NewNamespace, matchFolder: true);
+        var neither = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path));
+        var both = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: path, newNamespace: NewNamespace, matchFolder: true));
 
         Assert.That(neither.IsError, Is.True);
         Assert.That(neither.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -105,7 +105,7 @@ public sealed class ChangeNamespaceToolTests
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText), (notesRelative, notes));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
+        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         var view = result.SuccessData!;
@@ -122,7 +122,7 @@ public sealed class ChangeNamespaceToolTests
         using var workspace = InMemoryWorkspace.Create((WidgetRelative, WidgetText), (ConsumerRelative, ConsumerText));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true);
+        var result = await TestCall.Run(() => tools.ChangeNamespaceTool(reason: "test message", filePath: workspace.PathOf(WidgetRelative), newNamespace: NewNamespace, dryRun: true));
 
         Assert.That(result.IsError, Is.False, result.ErrorData?.Message);
         Assert.That(result.SuccessData!.ResidualMentions, Is.Null);

@@ -19,7 +19,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.file, workspace.PathOf("Order.cs"));
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.file, workspace.PathOf("Order.cs")));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
         Assert.That(workspace.ReadText("IService.cs"), Does.Contain("interface IService"));
@@ -33,7 +33,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProject");
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.project, "InMemoryProject"));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }
@@ -45,7 +45,7 @@ public sealed class MoveAllTypesToFilesTests
     {
         using var workspace = InMemoryWorkspace.Create(("Order.cs", CrlfSimpleSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.solution);
+        var result = await TestCall.Run(() => tools.MoveAllTypesToFilesTool(reason: "test message", ToolScope.solution));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Status.cs"), Does.Contain("enum Status"));
     }

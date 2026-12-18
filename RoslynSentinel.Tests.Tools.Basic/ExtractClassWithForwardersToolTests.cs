@@ -37,14 +37,14 @@ public sealed class ExtractClassWithForwardersToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Tool.cs");
 
-        var dry = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", dryRun: true, returnDiff: true);
+        var dry = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", dryRun: true, returnDiff: true));
         Assert.That(dry.IsError, Is.False, $"error: {dry.ErrorData?.Message}");
         Assert.That(dry.SuccessData!.Applied.DryRun, Is.True);
         Assert.That(dry.SuccessData.Applied.Diff, Is.Not.Null.And.Not.Empty, "returnDiff must return the diff of the dry run.");
         Assert.That(workspace.ReadText("Tool.cs"), Is.EqualTo(original), "A dry run must not write the source.");
         Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.False, "A dry run must not create the Impl file.");
 
-        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl");
+        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl"));
         Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
         Assert.That(run.SuccessData!.Applied.DryRun, Is.False);
         Assert.That(DocumentExists(workspace, "ToolImpl.cs"), Is.True, "The run must create the Impl file.");
@@ -73,7 +73,7 @@ public sealed class ExtractClassWithForwardersToolTests
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Marker.cs", attribute));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", stripAttributes: "Marker");
+        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl", stripAttributes: "Marker"));
 
         Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Tool.cs"), Does.Contain("[Marker(\"x\")]"), "The source forwarder keeps its attributes.");
@@ -95,7 +95,7 @@ public sealed class ExtractClassWithForwardersToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Helpers.cs");
 
-        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Helpers.cs"), "Helpers", ["Get"], "HelpersImpl");
+        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Helpers.cs"), "Helpers", ["Get"], "HelpersImpl"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
         var details = result.ErrorData?.StructuredDetail?.OfType<ExtractionRefusalDetail>().ToList();
@@ -132,7 +132,7 @@ public sealed class ExtractClassWithForwardersToolTests
         var sourcePath = workspace.PathOf("Tool.cs");
         var implPath = workspace.PathOf("ToolImpl.cs");
 
-        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", sourcePath, "Tool", ["Valid", "Items"], "ToolImpl", ExtractionErrorPolicy.keepValid);
+        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", sourcePath, "Tool", ["Valid", "Items"], "ToolImpl", ExtractionErrorPolicy.keepValid));
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
 
         var warnings = result.SuccessData!.Warnings;
@@ -167,7 +167,7 @@ public sealed class ExtractClassWithForwardersToolTests
         var original = workspace.ReadText("Source.cs");
 
         // The copy in SourceImpl passes SourceImpl where Sink.Use takes Source, so the compile gate rejects the whole change.
-        var result = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Run"], "SourceImpl");
+        var result = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Run"], "SourceImpl"));
         Assert.That(result.IsError, Is.True, "A change whose Impl copy does not compile must be an error.");
         Assert.That(result.ErrorData?.ErrorCode, Is.Not.EqualTo(FailureCode.TargetIneligible), "A compile-gate failure is not a refusal.");
         Assert.That(DocumentExists(workspace, "SourceImpl.cs"), Is.False, "A gate failure must not create the Impl file.");
@@ -229,7 +229,7 @@ public sealed class ExtractClassWithForwardersToolTests
         using var workspace = InMemoryWorkspace.Create(("Tool.cs", source), ("Support.cs", support));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var run = await tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl");
+        var run = await TestCall.Run(() => tools.ExtractClassWithForwardersTool(reason: "test message", workspace.PathOf("Tool.cs"), "Tool", ["Valid"], "ToolImpl"));
 
         Assert.That(run.IsError, Is.False, $"error: {run.ErrorData?.Message}");
         var impl = workspace.ReadText("ToolImpl.cs");

@@ -279,7 +279,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target");
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "OrderPricingCalculater", ["Total"], "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertCandidate(result.ErrorData?.Message ?? string.Empty, "OrderPricingCalculator", "className");
@@ -293,7 +293,7 @@ public sealed class MemberRefactoringMissClassEnumTests
         using var workspace = InMemoryWorkspace.Create((FileName, Fixture));
         var before = workspace.ReadText(FileName);
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target");
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), AlienName, ["Total"], "Target"));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
         AssertNoCandidate(result.ErrorData?.Message ?? string.Empty, result.Facts, workspace.PathOf(FileName));

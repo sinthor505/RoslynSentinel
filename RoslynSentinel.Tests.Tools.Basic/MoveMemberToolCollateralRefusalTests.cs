@@ -132,7 +132,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = new NormalizingMemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.True, "The guard must refuse the normalized source text");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.CollateralChangeRefused), $"{result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
@@ -150,7 +150,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = provider.GetRequiredService<MemberMoveEngine>();
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
     }
@@ -165,7 +165,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = provider.GetRequiredService<MemberMoveEngine>();
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -198,7 +198,7 @@ public class MoveMemberToolCollateralRefusalTests
 
         // The dry run no longer carries the proposed content, so the replayed spans are checked against what the same move
         // really writes: applying the spans to the original text must reproduce the committed text after a real apply.
-        var applied = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: false, oldMember: MoveMemberOldMember.keepDelegator);
+        var applied = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: false, oldMember: MoveMemberOldMember.keepDelegator));
         Assert.That(applied.IsError, Is.False, $"{applied.ErrorData?.ErrorCode}: {applied.ErrorData?.Message}");
         Assert.That(replayed, Is.EqualTo(await ReadCommittedRefactorText()), "Applying the spans to the original text must reproduce the content a real apply writes");
     }
@@ -213,7 +213,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = provider.GetRequiredService<MemberMoveEngine>();
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, returnDiff: true, oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -234,7 +234,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = provider.GetRequiredService<MemberMoveEngine>();
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -254,7 +254,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = provider.GetRequiredService<MemberMoveEngine>();
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove));
 
         Assert.That(result.IsError, Is.True, "A local-receiver call site with no callSiteFixups must be refused");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.UnresolvedCallSites),
@@ -278,7 +278,7 @@ public class MoveMemberToolCollateralRefusalTests
         var tools = CreateTools(engine, symbolNav, validation);
         var fixups = new Dictionary<string, string> { ["*"] = "new" };
 
-        var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", callSiteFixups: fixups, oldMember: MoveMemberOldMember.remove);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", callSiteFixups: fixups, oldMember: MoveMemberOldMember.remove));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var callerText = await ReadCommittedText(CallerFileName);
@@ -296,7 +296,7 @@ public class MoveMemberToolCollateralRefusalTests
         var engine = new NormalizingMemberMoveEngine(_workspaceManager, validation);
         var tools = CreateTools(engine, symbolNav, validation);
 
-        var result = await tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", System.IO.Path.Combine(_projectDir, FileName), "A", ["Count"], "Counter", oldMember: MoveMemberOldMember.remove));
 
         Assert.That(engine.LastResult?.SkippedCallSites.Count, Is.GreaterThan(0), "The engine must record the local-receiver call site as skipped for this test to pin the exemption");
         Assert.That(result.IsError, Is.True, "The guard must refuse the normalized source text");
@@ -313,7 +313,7 @@ public class MoveMemberToolCollateralRefusalTests
         SetRefactorSource();
         var tools = CreateLedgerSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -332,7 +332,7 @@ public class MoveMemberToolCollateralRefusalTests
         SetRefactorSource();
         var tools = CreateLedgerSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", dryRun: true, oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;
@@ -348,7 +348,7 @@ public class MoveMemberToolCollateralRefusalTests
         Assert.That(ledger.TryOpen("Preexisting", [SeamEntry(FileName)], out _), Is.True, "Precondition: a ledger is already open");
         var tools = CreateLedgerSeamTools();
 
-        var result = await tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", FileName, "Src", ["Foo"], "Target", oldMember: MoveMemberOldMember.keepDelegator));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message} | Detail: {result.ErrorData?.Detail}");
         var summary = (AppliedChangeSummary)result.SuccessData!;

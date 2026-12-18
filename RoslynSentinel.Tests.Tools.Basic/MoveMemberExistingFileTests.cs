@@ -24,7 +24,7 @@ public sealed class MoveMemberExistingFileTests
         var helperBefore = workspace.ReadText("Helper.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Helper");
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Helper"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");
@@ -42,7 +42,7 @@ public sealed class MoveMemberExistingFileTests
         var helperBefore = workspace.ReadText("Helper.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Double"], "Helper");
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Double"], "Helper"));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Helper.cs"), Is.EqualTo(helperBefore), "Helper.cs must be unchanged after a refused move.");

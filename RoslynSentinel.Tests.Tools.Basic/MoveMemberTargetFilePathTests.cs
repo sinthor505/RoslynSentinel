@@ -23,7 +23,7 @@ public sealed class MoveMemberTargetFilePathTests
         var targetBefore = workspace.ReadText("Target.cs");
         var sourceBefore = workspace.ReadText("Source.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Targets.cs"));
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Targets.cs")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Target.cs"), Is.EqualTo(targetBefore), "Target.cs must be unchanged after a refused move.");
@@ -42,7 +42,7 @@ public sealed class MoveMemberTargetFilePathTests
         var sourceBefore = workspace.ReadText("Source.cs");
         var subTargetPath = workspace.PathOf(Path.Combine("Sub", "Target.cs"));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", subTargetPath);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", subTargetPath));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(workspace.ReadText("Source.cs"), Is.EqualTo(sourceBefore), "Source.cs must be unchanged after a refused move.");
@@ -58,7 +58,7 @@ public sealed class MoveMemberTargetFilePathTests
     {
         using var workspace = InMemoryWorkspace.Create(("Source.cs", SourceStatic));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Target.cs"));
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf("Source.cs"), "Source", ["Price"], "Target", workspace.PathOf("Target.cs")));
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.IsError, Is.False);

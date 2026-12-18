@@ -88,7 +88,7 @@ public sealed class RetargetForwarderCallersToolTests
         using var workspace = InMemoryWorkspace.Create((ShapesFileName, ShapesSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing");
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Missing"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.NotFound));
@@ -101,7 +101,7 @@ public sealed class RetargetForwarderCallersToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText("Plain.cs");
 
-        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain");
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf("Plain.cs"), className: "Plain"));
 
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
@@ -115,7 +115,7 @@ public sealed class RetargetForwarderCallersToolTests
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
         var original = workspace.ReadText(ShapesFileName);
 
-        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true);
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", dryRun: true, returnDiff: true));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData!.Applied.DryRun, Is.True);
@@ -131,7 +131,7 @@ public sealed class RetargetForwarderCallersToolTests
         var original = workspace.ReadText(ShapesFileName);
         var sourcePath = workspace.PathOf(ShapesFileName);
 
-        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old");
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: sourcePath, className: "Old"));
 
         Assert.That(result.IsError, Is.False, $"error: {result.ErrorData?.Message}");
         Assert.That(result.SuccessData!.Applied.DryRun, Is.False);
@@ -150,7 +150,7 @@ public sealed class RetargetForwarderCallersToolTests
 
         // The introduced Target field gets an initializer that does not compile, so the compile gate rejects the whole change.
         var templates = new Dictionary<string, string> { ["Target"] = "new DoesNotExist({arg1})" };
-        var result = await tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", introduceInitializers: templates);
+        var result = await TestCall.Run(() => tools.RetargetForwarderCallersTool(reason: "test message", filePath: workspace.PathOf(ShapesFileName), className: "Old", introduceInitializers: templates));
 
         Assert.That(result.IsError, Is.True, "A change whose introduced initializer does not compile must be an error.");
         Assert.That(workspace.ReadText(ShapesFileName), Is.EqualTo(original), "A gate failure must not write the source.");

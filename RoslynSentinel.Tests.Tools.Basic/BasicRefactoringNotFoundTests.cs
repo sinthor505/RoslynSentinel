@@ -18,7 +18,7 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "CalcDsc", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         Assert.That(result.IsError, Is.True);
         Assert.That(result.ErrorData?.Message, Does.Contain("Did you mean 'CalcDisc'"));
         Assert.That(workspace.ReadText("Calculator.cs"), Is.EqualTo(CalculatorSource), "A refused call must not write.");
@@ -30,7 +30,7 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools =Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         Assert.That(result.IsError, Is.True);
         DeclarationNotFoundAssert.HasHint(result.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Calculator.cs"));
         Assert.That(result.ErrorData?.Message, Does.Not.Contain("tell the user"));
@@ -44,7 +44,7 @@ public sealed class BasicRefactoringNotFoundTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calculator.cs", CalculatorSource));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test facts on the error", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test facts on the error", workspace.PathOf("Calculator.cs"), "ApplyLoyaltyBonus", new[] { new ChangeSignatureParameterInput(OriginalIndex: 0) }));
         Assert.That(result.IsError, Is.True);
         DeclarationNotFoundAssert.HasHint(result.ErrorData!.Facts, DeclarationNotFoundHintKey.NoSimilarName, workspace.PathOf("Calculator.cs"));
     }

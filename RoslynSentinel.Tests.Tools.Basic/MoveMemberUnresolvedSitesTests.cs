@@ -84,7 +84,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBBefore = workspace.ReadText("CallerB.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var summary = result.SuccessData!;
@@ -112,7 +112,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var summary = result.SuccessData!;
@@ -144,7 +144,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "A local holder is not rewritten; its call site stays on the forwarder.");
@@ -179,7 +179,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "Fresh", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "Fresh", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "The new target's forwarder is not recognised by the retarget, so the caller stays on it.");
@@ -194,7 +194,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", oldMember: MoveMemberOldMember.keepDelegator, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", oldMember: MoveMemberOldMember.keepDelegator, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.True, "A forwarding mode with a keep oldMember must be refused.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -209,7 +209,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", autoResolveCallSites: false, unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", autoResolveCallSites: false, unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.True, "A forwarding mode with autoResolveCallSites false must be refused.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.InvalidArgument));
@@ -255,7 +255,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var before = workspace.ReadText(FileName);
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["Value"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["Value"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.True, "A property cannot keep a forwarder, so the forwarding mode must refuse it.");
         Assert.That(result.ErrorData?.ErrorCode, Is.EqualTo(FailureCode.TargetIneligible));
@@ -313,7 +313,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var summary = result.SuccessData!;
@@ -343,7 +343,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", dryRun: true, unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", dryRun: true, unresolvedSites: UnresolvedSitesMode.introduceThenForward));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         var summary = result.SuccessData!;
@@ -371,7 +371,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         using var workspace = InMemoryWorkspace.Create((FileName, RefactorSource), ("Caller.cs", caller));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.introduceThenForward));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Caller.cs"), Does.Contain("Make.Create<New>(new Ws())"), "The derived generic-helper receiver swaps the type argument.");
@@ -399,7 +399,7 @@ public sealed class MoveMemberUnresolvedSitesTests
         var callerBefore = workspace.ReadText("Caller.cs");
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
 
-        var result = await tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved);
+        var result = await TestCall.Run(() => tools.MoveMemberTool(reason: "test message", workspace.PathOf(FileName), "Old", ["M"], "New", unresolvedSites: UnresolvedSitesMode.forwardUnresolved));
 
         Assert.That(result.IsError, Is.False, $"{result.ErrorData?.ErrorCode}: {result.ErrorData?.Message}");
         Assert.That(workspace.ReadText("Caller.cs"), Is.EqualTo(callerBefore), "Without a New receiver the holder is not rewritten and no initializer is derived.");

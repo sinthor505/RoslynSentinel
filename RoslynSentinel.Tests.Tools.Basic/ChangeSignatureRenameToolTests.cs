@@ -30,8 +30,8 @@ public sealed class ChangeSignatureRenameToolTests
             ("Runner.cs", Lines("public class Runner : IRunner", "{", "    public void Run(int a, int b) { }", "}")),
             ("Caller.cs", callerSource));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("IRunner.cs"), "Run",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first"), new ChangeSignatureParameterInput(OriginalIndex: 1, Name: "second") });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("IRunner.cs"), "Run",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "first"), new ChangeSignatureParameterInput(OriginalIndex: 1, Name: "second") }));
 
         Assert.That(result.IsError, Is.False);
         var view = result.SuccessData!;
@@ -57,8 +57,8 @@ public sealed class ChangeSignatureRenameToolTests
                 "    public string Describe() => \"a\";",
                 "}")));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "x"), new ChangeSignatureParameterInput(OriginalIndex: 2) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "x"), new ChangeSignatureParameterInput(OriginalIndex: 2) }));
 
         Assert.That(result.IsError, Is.False);
         var residual = result.SuccessData!.ResidualMentions;
@@ -74,8 +74,8 @@ public sealed class ChangeSignatureRenameToolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 1), new ChangeSignatureParameterInput(OriginalIndex: 0) }));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.SuccessData!.Counterparts, Is.Null);
@@ -90,8 +90,8 @@ public sealed class ChangeSignatureRenameToolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: newName, Type: newType), new ChangeSignatureParameterInput(OriginalIndex: 1) });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: newName, Type: newType), new ChangeSignatureParameterInput(OriginalIndex: 1) }));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -106,8 +106,8 @@ public sealed class ChangeSignatureRenameToolTests
         var source = Lines("public record Person(string Name)", "{", "}");
         using var workspace = InMemoryWorkspace.Create(("Person.cs", source));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int") });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "int") }));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.InvalidArgument);
@@ -121,8 +121,8 @@ public sealed class ChangeSignatureRenameToolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Person.cs", Lines("public record Person(string Name, int Age)", "{", "}")));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string") });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 1, Type: "int"), new ChangeSignatureParameterInput(OriginalIndex: 0, Type: "string") }));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(await CompilationErrorIdsAsync(workspace), Is.Empty);
@@ -136,9 +136,9 @@ public sealed class ChangeSignatureRenameToolTests
     {
         using var workspace = InMemoryWorkspace.Create(("Calc.cs", TwoParameterCalc));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Calc.cs"), "Add",
             new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "x"), new ChangeSignatureParameterInput(OriginalIndex: 1) },
-            oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper);
+            oldSignature: ChangeSignatureOldSignature.keepAsDeprecatedWrapper));
 
         Assert.That(result.IsError, Is.True);
         ErrorAssert.Is(result.ErrorData, FailureCode.TargetIneligible);
@@ -154,8 +154,8 @@ public sealed class ChangeSignatureRenameToolTests
             ("Person.cs", Lines("public record Person(string Name)", "{", "    public string Greet() => Name;", "}")),
             ("Caller.cs", Lines("public class Caller", "{", "    public Person Make() => new Person(Name: \"x\");", "}")));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "FullName") });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Person.cs"), "Person",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "FullName") }));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(await CompilationErrorIdsAsync(workspace), Is.Empty);
@@ -173,8 +173,8 @@ public sealed class ChangeSignatureRenameToolTests
         using var workspace = InMemoryWorkspace.Create(
             ("Worker.cs", Lines("public class Worker", "{", "    public void Run(string text) { }", "    public void Run(int count) { }", "}")));
         var tools = Support.Basic.TestTools.CoreRefactoringTools(workspace.Manager);
-        var result = await tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Worker.cs"), "Run(string)",
-            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "message") });
+        var result = await TestCall.Run(() => tools.ChangeSignatureTool(reason: "test message", workspace.PathOf("Worker.cs"), "Run(string)",
+            new[] { new ChangeSignatureParameterInput(OriginalIndex: 0, Name: "message") }));
 
         Assert.That(result.IsError, Is.False);
         Assert.That(result.ErrorData, Is.Null);
