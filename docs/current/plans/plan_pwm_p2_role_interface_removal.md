@@ -1,6 +1,6 @@
 # Plan: Remove five role interfaces from PersistentWorkspaceManager and IWorkspaceManager (P2)
 
-**Status:** IN PROGRESS 2026-12-18. Steps 1-5 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
+**Status:** IN PROGRESS 2026-12-18. Steps 1-7 done (2acbcc4d, 2c552f3f, 50e76c54, 11242909, 8e7e7cdd, 17a92cc9, 314e4aad). Five role interfaces leave PWM and `IWorkspaceManager`; callers move to `Breakers`, `RateLimiter` and `ObservedContent` accessors in 14 steps; 17 questions settled.
 
 **Part of:** [proposal_pwm_composition_facade.md](../proposals/proposal_pwm_composition_facade.md), phase P2 (cut to its small-to-medium moves; the scoped ledger and the symbol resolver are a follow-up plan).
 
@@ -247,6 +247,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
   `Search(mode: text, query: "_workspaceManager\.CheckRateLimit|workspaceManager\.CheckRateLimit")` has no hit.
 - Defaults: if `RetargetForwarderCallers` refuses a site for a reason the map cannot fix, edit that site with `ReplaceSnippet` and say so; if it refuses the whole route, report `TOOL-GAP:` and use `ReplaceSnippet` batches (RESCOPE).
 - Effort: M
+- Done: 17a92cc9 (first live apply of `RetargetForwarderCallers` with `callSiteFixups`: 5 sites retargeted, 3 production and 2 test; the dry run matched the apply; the tool also listed a no-op `FakeWorkspaceManager.cs:398`; both test receivers are `FakeWorkspaceManager`, retargeted to `.RateLimiter` anyway so the Done-when search is clean; the apply marked the forwarder `[Obsolete]`, then `Member(remove)` deleted it)
 
 ### Step 7 - Rate limiter accessor test T3
 - Files: `RoslynSentinel.Tests/FakeWorkspaceManagerRateLimitTests.cs`
@@ -257,6 +258,7 @@ Sizing (implementer-tiers.json: depth lane `implementer` cap tier 1 = 3 files / 
 - Done when: `RunTest` `FakeWorkspaceManagerRateLimitTests` passes.
 - Defaults: the existing fixture of that class.
 - Effort: S
+- Done: 314e4aad
 
 ### Step 8 - Automatic and unrecoverable breakers: callers, interfaces, forwarders
 - Files (production): `WorkspaceReadNavigationService.cs` (1414, 1434); `OperationBlobHelper.cs` (48, and the comment at 46 that says the call compiles only while `IWorkspaceManager` carries the role);
