@@ -24,14 +24,12 @@ namespace RoslynSentinel.Tools.Basic;
 [McpServerToolType]
 public class DeclarationTools
 {
-    private readonly RefactoringStructuralService _structural;
-    private readonly RefactoringSignatureService _signature;
+    private readonly DeclarationService _declaration;
     private readonly ILogger<DeclarationTools> _logger;
 
-    public DeclarationTools(RefactoringStructuralService structural, RefactoringSignatureService signature, ILogger<DeclarationTools>? logger = null)
+    public DeclarationTools(DeclarationService declaration, ILogger<DeclarationTools>? logger = null)
     {
-        _structural = structural;
-        _signature = signature;
+        _declaration = declaration;
         _logger = logger ?? NullLogger<DeclarationTools>.Instance;
     }
 
@@ -71,147 +69,14 @@ public class DeclarationTools
         [Description("modifier. " + ToolParams.ModifierEdits)] List<ModifierEdit>? modifierBatchEdits = null,
         [Description("attribute. " + ToolParams.AttributeEdits)] List<AttributeEdit>? attributeBatchEdits = null,
         [Description("baseType. " + ToolParams.BaseTypeEdits)] List<BaseTypeEdit>? baseTypeBatchEdits = null,
-        // autoStage removed from the schema: stage-then-apply is retired, the value is hardcoded to true below.
+        // autoStage removed from the schema: stage-then-apply is retired, the service hardcodes it to true.
         // [Description(ToolParams.AutoStage)][ToolOption(ToolOptionTag.AutoStage, required: false)] bool autoStage = true,
         [Description(ToolParams.DryRun)][ToolOption(ToolOptionTag.DryRun)] bool dryRun = false,
         [Description(ToolParams.ReturnDiff)][ToolOption(ToolOptionTag.ReturnDiff)] bool returnDiff = false,
         CancellationToken cancellationToken = default)
     {
-        // Hardcoded: autoStage is hidden from the schema until the server has a real staging mode.
-        bool autoStage = true;
-        switch (operation)
-        {
-            case DeclarationOperation.modifier:
-                {
-                    var rejected = RejectForeignParams("modifier", ("accessibility", accessibility.HasValue), ("existingAttribute", existingAttribute is not null),
-                        ("newAttribute", newAttribute is not null), ("typeName", typeName is not null), ("baseTypeName", baseTypeName is not null),
-                        ("attributeBatchEdits", attributeBatchEdits is not null), ("baseTypeBatchEdits", baseTypeBatchEdits is not null));
-                    if (rejected is not null)
-                    {
-                        return rejected;
-                    }
-
-                    if (!TryToAddRemove(action, out var addRemove))
-                    {
-                        return InvalidArgument("action 'replace' is only valid for operation 'attribute'; operation 'modifier' takes add or remove.");
-                    }
-
-                    return ToolCall.RunAsync("ModifyModifier", _logger, () => _structural.ModifyModifier(reason, filePath, targetName, modifier, addRemove, contextSnippet, lineBefore, lineAfter, modifierBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
-                }
-
-            case DeclarationOperation.accessibility:
-                {
-                    var rejected = RejectForeignParams("accessibility", ("modifier", modifier.HasValue), ("action", action.HasValue), ("modifierBatchEdits", modifierBatchEdits is not null),
-                        ("existingAttribute", existingAttribute is not null), ("newAttribute", newAttribute is not null), ("typeName", typeName is not null),
-                        ("baseTypeName", baseTypeName is not null), ("attributeBatchEdits", attributeBatchEdits is not null), ("baseTypeBatchEdits", baseTypeBatchEdits is not null));
-                    if (rejected is not null)
-                    {
-                        return rejected;
-                    }
-
-                    if (filePath is null || string.IsNullOrEmpty(targetName) || !accessibility.HasValue)
-                    {
-                        return InvalidArgument("operation 'accessibility' requires 'filePath', 'targetName' and 'accessibility'.");
-                    }
-
-                    return ToolCall.RunAsync("ChangeAccessibility", _logger, () => _signature.ChangeAccessibility(reason, filePath, targetName, accessibility.Value, contextSnippet, lineBefore, lineAfter, autoStage, dryRun, returnDiff, cancellationToken));
-                }
-
-            case DeclarationOperation.attribute:
-                {
-                    var rejected = RejectForeignParams("attribute", ("modifier", modifier.HasValue), ("accessibility", accessibility.HasValue), ("modifierBatchEdits", modifierBatchEdits is not null),
-                        ("typeName", typeName is not null), ("baseTypeName", baseTypeName is not null), ("baseTypeBatchEdits", baseTypeBatchEdits is not null));
-                    if (rejected is not null)
-                    {
-                        return rejected;
-                    }
-
-                    bool hasSingular = filePath is not null || !string.IsNullOrEmpty(targetName) || !string.IsNullOrEmpty(existingAttribute) || action.HasValue;
-                    if (hasSingular && attributeBatchEdits is not null)
-                    {
-                        return InvalidArgument("operation 'attribute' takes either filePath/targetName/existingAttribute/action or 'attributeBatchEdits', not both.");
-                    }
-
-                    if (attributeBatchEdits is { Count: 0 })
-                    {
-                        return InvalidArgument("operation 'attribute': 'attributeBatchEdits' was supplied but is empty.");
-                    }
-
-                    if (attributeBatchEdits is null && (filePath is null || string.IsNullOrEmpty(targetName) || string.IsNullOrEmpty(existingAttribute) || !action.HasValue))
-                    {
-                        return InvalidArgument("operation 'attribute' requires 'filePath', 'targetName', 'existingAttribute' and 'action' (plus 'newAttribute' for replace), unless 'attributeBatchEdits' is supplied instead.");
-                    }
-
-                    return ToolCall.RunAsync("ModifyAttribute", _logger, () => _structural.ModifyAttribute(reason, filePath, targetName, existingAttribute, ToAttributeAction(action), newAttribute, null, contextSnippet, lineBefore, lineAfter, attributeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
-                }
-
-            case DeclarationOperation.baseType:
-                {
-                    var rejected = RejectForeignParams("baseType", ("modifier", modifier.HasValue), ("accessibility", accessibility.HasValue), ("targetName", targetName is not null),
-                        ("existingAttribute", existingAttribute is not null), ("newAttribute", newAttribute is not null), ("modifierBatchEdits", modifierBatchEdits is not null), ("attributeBatchEdits", attributeBatchEdits is not null));
-                    if (rejected is not null)
-                    {
-                        return rejected;
-                    }
-
-                    if (!TryToAddRemove(action, out var addRemove))
-                    {
-                        return InvalidArgument("action 'replace' is only valid for operation 'attribute'; operation 'baseType' takes add or remove.");
-                    }
-
-                    bool hasSingular = filePath is not null || !string.IsNullOrEmpty(typeName) || !string.IsNullOrEmpty(baseTypeName) || action.HasValue;
-                    if (hasSingular && baseTypeBatchEdits is not null)
-                    {
-                        return InvalidArgument("operation 'baseType' takes either filePath/typeName/baseTypeName/action or 'baseTypeBatchEdits', not both.");
-                    }
-
-                    if (baseTypeBatchEdits is { Count: 0 })
-                    {
-                        return InvalidArgument("operation 'baseType': 'baseTypeBatchEdits' was supplied but is empty.");
-                    }
-
-                    if (baseTypeBatchEdits is null && (filePath is null || string.IsNullOrEmpty(typeName) || string.IsNullOrEmpty(baseTypeName) || !addRemove.HasValue))
-                    {
-                        return InvalidArgument("operation 'baseType' requires 'filePath', 'typeName', 'baseTypeName' and 'action', unless 'baseTypeBatchEdits' is supplied instead.");
-                    }
-
-                    return ToolCall.RunAsync("ModifyBaseType", _logger, () => _structural.ModifyBaseType(reason, filePath, typeName, baseTypeName, addRemove, contextSnippet, lineBefore, lineAfter, baseTypeBatchEdits, autoStage, dryRun, returnDiff, cancellationToken));
-                }
-
-            default:
-                return InvalidArgument($"Unhandled operation '{operation}'. Valid values: {string.Join(", ", Enum.GetNames<DeclarationOperation>())}.");
-        }
+        return ToolCall.RunAsync("Declaration", _logger, () => _declaration.Declaration(reason, operation, filePath, targetName, modifier, action, accessibility,
+            existingAttribute, newAttribute, typeName, baseTypeName, contextSnippet, lineBefore, lineAfter,
+            modifierBatchEdits, attributeBatchEdits, baseTypeBatchEdits, dryRun, returnDiff, cancellationToken));
     }
-
-    // add/remove map one-to-one onto AddRemoveAction; replace has no equivalent there (attribute only).
-    private static bool TryToAddRemove(DeclarationAction? action, out AddRemoveAction? addRemove)
-    {
-        addRemove = action switch
-        {
-            DeclarationAction.add => AddRemoveAction.add,
-            DeclarationAction.remove => AddRemoveAction.remove,
-            _ => null,
-        };
-        return action != DeclarationAction.replace;
-    }
-
-    private static AttributeModifyAction? ToAttributeAction(DeclarationAction? action) => action switch
-    {
-        DeclarationAction.add => AttributeModifyAction.add,
-        DeclarationAction.remove => AttributeModifyAction.remove,
-        DeclarationAction.replace => AttributeModifyAction.replace,
-        _ => null,
-    };
-
-    // Names every supplied param that belongs to another operation, so a wrong subset fails before delegation.
-    private Task<SentinelCallToolResult<AppliedChangeSummary>>? RejectForeignParams(string operationName, params (string Name, bool Present)[] foreign)
-    {
-        var present = foreign.Where(p => p.Present).Select(p => $"'{p.Name}'").ToList();
-        return present.Count == 0
-            ? null
-            : InvalidArgument($"operation '{operationName}' does not take {string.Join(", ", present)}; see the 'operation' description for the params each operation takes.");
-    }
-
-    private Task<SentinelCallToolResult<AppliedChangeSummary>> InvalidArgument(string message) =>
-        ToolCall.RunAsync<AppliedChangeSummary>("Declaration", _logger, () => throw new InvalidArgumentException($"Declaration: {message}"));
 }

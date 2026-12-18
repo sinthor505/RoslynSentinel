@@ -59,7 +59,7 @@ public class DeclarationToolTests
     {
         var structuralImpl = TestTools.RefactoringStructuralService(workspaceManager);
         var signatureImpl = TestTools.RefactoringSignatureService(workspaceManager);
-        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationTools(structuralImpl, signatureImpl));
+        return new Tools(TestTools.RefactoringStructuralTools(structuralImpl), new RefactoringSignatureTools(signatureImpl), new DeclarationTools(new RoslynSentinel.Services.Basic.Refactoring.DeclarationService(structuralImpl, signatureImpl)));
     }
 
     [TestCase(AddRemoveAction.add, NonAccessibilityModifier.@static, "static void MethodOne")]
