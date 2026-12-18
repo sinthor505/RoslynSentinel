@@ -264,8 +264,6 @@ public class ChangeSignatureEngine
         }
 
         var target = targetPhase.Value!;
-        var committed = target.Committed;
-        var solution = target.Solution;
         var methodDecl = target.MethodDecl;
         var declaredParameterList = target.DeclaredParameterList;
         var declaredSymbol = target.DeclaredSymbol;
@@ -287,7 +285,6 @@ public class ChangeSignatureEngine
 
         var hierarchyContext = hierarchyPhase.Value!;
         var declPath = hierarchyContext.DeclPath;
-        var declarations = hierarchyContext.Declarations;
         var changedDeclarations = hierarchyContext.ChangedDeclarations;
         var rootByPath = hierarchyContext.RootByPath;
         var documentByPath = hierarchyContext.DocumentByPath;
@@ -300,13 +297,10 @@ public class ChangeSignatureEngine
         }
 
         var wrapperGate = gatePhase.Value!;
-        var oldSignatureText = wrapperGate.OldSignatureText;
         var newSignatureText = wrapperGate.NewSignatureText;
-        var wrapperRefusal = wrapperGate.WrapperRefusal;
 
         var defaults = AnalyzeDefaults(target, parameters);
         var scopeCheckedDefaults = defaults.ScopeCheckedDefaults;
-        var nonConstantDefaultSlots = defaults.NonConstantDefaultSlots;
 
         // The request and the results of phases A-F, for the later phases.
         var context = new ChangeContext(filePath, methodName, parameters, oldSignature, autoRequested, keepRequested, renamedBase, cancellationToken, target, parameterCheck, hierarchyContext, wrapperGate, defaults);
@@ -319,53 +313,15 @@ public class ChangeSignatureEngine
         var findings = new Findings();
         await PlanReferencesAsync(context, files, findings);
 
-        // Refuse if any call sites could not be rewritten: report them and do not apply a partial
-        // change that would leave the code not compiling. The caller must fix or remove the skipped
-        // call sites first, or split the change into smaller steps. Wrapper mode keeps them on the deprecated wrapper instead.
-        // The old-signature decision, made here from the planned call sites and before any write (so a dry run decides identically): keepAsDeprecatedWrapper always
-        // keeps the wrapper; auto keeps it only when some call site cannot be migrated AND a wrapper is possible; otherwise the old signature is removed.
-        var wrapperMode = keepRequested || (autoRequested && findings.Skipped.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
-        if (autoRequested && findings.Skipped is [var unmigrated, ..] && wrapperRefusal is null && declarations.Count > 1)
+        var decisionPhase = DecideOldSignature(context, findings);
+        if (decisionPhase.Refusal is { } decisionRefusal)
         {
-            return new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})"));
+            return decisionRefusal;
         }
 
-        if (findings.Skipped.Count > 0 && !wrapperMode)
-        {
-            return new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, BuildSkippedSitesRefusal(findings.Skipped, wrapperRefusal));
-        }
+        var wrapperMode = decisionPhase.Value;
 
-        // The declaration side. A kept wrapper declares every new parameter REQUIRED (defaultValue only fills call sites and the wrapper body): an optional one
-        // would make the new signature compete with the wrapper for old-shaped calls. Without a wrapper a new parameter stays optional unless a later parameter has
-        // no default (an optional parameter before a required one is CS1737, and every call site receives the value anyway). Existing defaults in front of a
-        // required parameter are dropped on the new member in every mode (call sites that omitted them pass them explicitly; the wrapper keeps the old list and its defaults).
-        // Keyed by the original parameter-list node; each declaration's list is built from its own parameters.
-        var newLists = declarations.ToDictionary(
-            declaration => declaration.ParameterList,
-            declaration => ChangeSignatureHierarchy.BuildParameterList(declaration, parameters, nonConstantDefaultSlots, wrapperMode));
-
-        static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<PlanArgument> plan)
-        {
-            // A carried argument keeps its ref/out/in keyword (dropping it would not compile) and is written under its parameter name when the plan names it (the colon carries its
-            // own space, so a list that is not formatted needs no formatter pass). A multi-line call keeps its layout (RebuildListKeepingLayout).
-            return RebuildListKeepingLayout(current, plan.Select(p =>
-            {
-                var nameColon = p.Name == null ? null : SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(p.Name), SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space));
-                return p.Literal != null
-                    ? (SyntaxFactory.Argument(nameColon, default, p.Literal), -1)
-                    : (SyntaxFactory.Argument(nameColon, current[p.SrcIndex].RefKindKeyword, current[p.SrcIndex].Expression), p.SrcIndex);
-            }).ToList());
-        }
-
-        // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
-        // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
-        // own line. A single-line list still takes the formatter (its separators need it).
-        static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<PlanArgument> plan)
-        {
-            var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
-            var rebuilt = initializer.WithArgumentList(initializer.ArgumentList.WithArguments(RebuildArguments(initializer.ArgumentList.Arguments, plan)));
-            return keepsLayout ? rebuilt : rebuilt.WithAdditionalAnnotations(Formatter.Annotation);
-        }
+        var newLists = BuildNewParameterLists(context, wrapperMode);
 
         // Apply every planned edit per document in one ReplaceNodes pass, then format.
         var result = new DocumentChangeSet();
@@ -442,18 +398,88 @@ public class ChangeSignatureEngine
             trialChanges[path] = formattedText;
         }
 
+        return await RunFinalGateAsync(context, findings, result, newLists, wrapperMode, trialChanges);
+    }
+
+    /// <summary>Phase H of ChangeSignatureAsync: the old-signature decision (wrapperMode, computed once here), made from the planned call sites and before any write; a method-group site in a hierarchy or skipped sites without a wrapper end the call.</summary>
+    private static Phase<bool> DecideOldSignature(ChangeContext context, Findings findings)
+    {
+        var wrapperRefusal = context.Gate.WrapperRefusal;
+        var declarations = context.Hierarchy.Declarations;
+        // Refuse if any call sites could not be rewritten: report them and do not apply a partial
+        // change that would leave the code not compiling. The caller must fix or remove the skipped
+        // call sites first, or split the change into smaller steps. Wrapper mode keeps them on the deprecated wrapper instead.
+        // The old-signature decision, made here from the planned call sites and before any write (so a dry run decides identically): keepAsDeprecatedWrapper always
+        // keeps the wrapper; auto keeps it only when some call site cannot be migrated AND a wrapper is possible; otherwise the old signature is removed.
+        var wrapperMode = context.KeepRequested || (context.AutoRequested && findings.Skipped.Count > 0 && wrapperRefusal is null && declarations.Count == 1);
+        if (context.AutoRequested && findings.Skipped is [var unmigrated, ..] && wrapperRefusal is null && declarations.Count > 1)
+        {
+            return Phase<bool>.Refused(new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, ChangeSignatureMessages.MethodGroupInHierarchy($"{Path.GetFileName(unmigrated.FilePath)}:{unmigrated.LineNumber} ({unmigrated.Reason})")));
+        }
+
+        if (findings.Skipped.Count > 0 && !wrapperMode)
+        {
+            return Phase<bool>.Refused(new ChangeSignatureResult(new DocumentChangeSet(), findings.Skipped, BuildSkippedSitesRefusal(findings.Skipped, wrapperRefusal)));
+        }
+
+        return Phase<bool>.Ok(wrapperMode);
+    }
+
+    /// <summary>Phase I of ChangeSignatureAsync: the new parameter list of every declaration, keyed by the original parameter-list node.</summary>
+    private static Dictionary<ParameterListSyntax, ParameterListSyntax> BuildNewParameterLists(ChangeContext context, bool wrapperMode)
+    {
+        // The declaration side. A kept wrapper declares every new parameter REQUIRED (defaultValue only fills call sites and the wrapper body): an optional one
+        // would make the new signature compete with the wrapper for old-shaped calls. Without a wrapper a new parameter stays optional unless a later parameter has
+        // no default (an optional parameter before a required one is CS1737, and every call site receives the value anyway). Existing defaults in front of a
+        // required parameter are dropped on the new member in every mode (call sites that omitted them pass them explicitly; the wrapper keeps the old list and its defaults).
+        // Keyed by the original parameter-list node; each declaration's list is built from its own parameters.
+        return context.Hierarchy.Declarations.ToDictionary(
+            declaration => declaration.ParameterList,
+            declaration => ChangeSignatureHierarchy.BuildParameterList(declaration, context.Parameters, context.Defaults.NonConstantDefaultSlots, wrapperMode));
+    }
+
+    private static SeparatedSyntaxList<ArgumentSyntax> RebuildArguments(SeparatedSyntaxList<ArgumentSyntax> current, List<PlanArgument> plan)
+    {
+        // A carried argument keeps its ref/out/in keyword (dropping it would not compile) and is written under its parameter name when the plan names it (the colon carries its
+        // own space, so a list that is not formatted needs no formatter pass). A multi-line call keeps its layout (RebuildListKeepingLayout).
+        return RebuildListKeepingLayout(current, plan.Select(p =>
+        {
+            var nameColon = p.Name == null ? null : SyntaxFactory.NameColon(SyntaxFactory.IdentifierName(p.Name), SyntaxFactory.Token(SyntaxKind.ColonToken).WithTrailingTrivia(SyntaxFactory.Space));
+            return p.Literal != null
+                ? (SyntaxFactory.Argument(nameColon, default, p.Literal), -1)
+                : (SyntaxFactory.Argument(nameColon, current[p.SrcIndex].RefKindKeyword, current[p.SrcIndex].Expression), p.SrcIndex);
+        }).ToList());
+    }
+
+    // A multi-line list (the declaration's parameter list, a `: this(...)` / `: base(...)` argument list) keeps its layout from RebuildListKeepingLayout and every token it
+    // adds carries its own whitespace, so it is not annotated for formatting: formatting a list that spans lines would also move a body brace on its closing line onto its
+    // own line. A single-line list still takes the formatter (its separators need it).
+    private static ConstructorInitializerSyntax RebuildInitializer(ConstructorInitializerSyntax initializer, List<PlanArgument> plan)
+    {
+        var keepsLayout = ListKeepsLayout(initializer.ArgumentList.Arguments);
+        var rebuilt = initializer.WithArgumentList(initializer.ArgumentList.WithArguments(RebuildArguments(initializer.ArgumentList.Arguments, plan)));
+        return keepsLayout ? rebuilt : rebuilt.WithAdditionalAnnotations(Formatter.Annotation);
+    }
+
+    /// <summary>Phase K of ChangeSignatureAsync: the final gate (placeholder check, call-binding check) and the result. Replaces findings.Migrated (the list instance is not stable).</summary>
+    private async Task<ChangeSignatureResult> RunFinalGateAsync(ChangeContext context, Findings findings, DocumentChangeSet result, Dictionary<ParameterListSyntax, ParameterListSyntax> newLists, bool wrapperMode, DocumentChangeSet trialChanges)
+    {
+        var cancellationToken = context.CancellationToken;
+        var renamedBase = context.RenamedBase;
+        var declaredSymbol = context.Target.DeclaredSymbol;
+        var solution = context.Target.Solution;
         // The final gate, before anything leaves the engine (so a dry run and the real apply refuse identically): no call may silently bind to a different method than the plan accounts for.
-        var changedForCheck = declarations
+        var changedForCheck = context.Hierarchy.Declarations
             .Select(declaration => new ChangedDeclaration(declaration.Symbol, newLists[declaration.ParameterList], declaration.Document.FilePath!))
             .ToList();
         if (renamedBase is not null)
         {
-            await ChangeSignatureRenamedBase.RefuseWhenPlaceholderRemainsAsync(committed, renamedBase, trialChanges, cancellationToken);
+            await ChangeSignatureRenamedBase.RefuseWhenPlaceholderRemainsAsync(context.Target.Committed, renamedBase, trialChanges, cancellationToken);
         }
 
         try
         {
-            await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, methodName, trialChanges, wrapperMode, findings.PlannedLines, findings.Skipped, cancellationToken);
+            await RequireSignatureChangeKeepsCallBindingsAsync(solution, changedForCheck, context.MethodName, trialChanges, wrapperMode, findings.PlannedLines, findings.Skipped, cancellationToken);
         }
         catch (InvalidArgumentException ex) when (renamedBase is not null)
         {
@@ -471,7 +497,7 @@ public class ChangeSignatureEngine
             : null;
 
         return wrapperMode
-            ? new ChangeSignatureResult(result, findings.Skipped, null, findings.Migrated, oldSignatureText, newSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
+            ? new ChangeSignatureResult(result, findings.Skipped, null, findings.Migrated, context.Gate.OldSignatureText, context.Gate.NewSignatureText, ChangeSignatureOldSignature.keepAsDeprecatedWrapper, reflectiveSites)
             : new ChangeSignatureResult(result, findings.Skipped, OldSignatureOutcome: ChangeSignatureOldSignature.remove, ReflectiveConstructionSites: reflectiveSites);
     }
 
