@@ -295,7 +295,7 @@ public class FoldPendingGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Variant(4)));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
             var result = await manager.ApplyProposedChangesAsync(

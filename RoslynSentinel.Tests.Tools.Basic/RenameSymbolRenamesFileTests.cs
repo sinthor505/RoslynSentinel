@@ -166,7 +166,7 @@ public class RenameSymbolRenamesFileTests
         const string external = "namespace T;\r\npublic class Calc\r\n{\r\n    public int X() => 3;\r\n}\r\n";
         using var h = Harness.OnDisk(("Calc.cs", original));
         ToolCallContext.Set(new ToolCallContext("agentA", null, "RenameSymbol", null, long.MaxValue));
-        h.RealManager.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
+        h.RealManager.ObservedContent.RecordObserved(new FilePathWrapper(h.PathOf("Calc.cs")), original);
         File.WriteAllText(h.PathOf("Calc.cs"), external);
 
         var result = await h.RenameAsync("T:T.Calc", "StandardCalc");

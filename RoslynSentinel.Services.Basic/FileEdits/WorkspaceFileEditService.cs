@@ -736,7 +736,7 @@ public class WorkspaceFileEditService
             }
 
             // instance ResolveFromWire yields an empty path while no solution is loaded
-            _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
+            _workspaceManager.ObservedContent.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
             var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(diskContent);
             List<OtherDataItem> rangeFindings = [new OtherDataItem("ReadFile", statusMessage)];
             var range = PageLines(absolutePath, sourceText, from, to, showLineEndings == LineEndingDisplay.All, rangeLineEndings, rangeFindings);
@@ -748,7 +748,7 @@ public class WorkspaceFileEditService
         List<OtherDataItem> wholeFindings = [new OtherDataItem("ReadFile", statusMessage)];
         var whole = PageLines(absolutePath, sourceText, 1, totalLines, showLineEndings == LineEndingDisplay.All, wholeLineEndings, wholeFindings);
 
-        _workspaceManager.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
+        _workspaceManager.ObservedContent.RecordObserved(FilePathWrapper.ResolveFromWire(absolutePath, null), diskContent);
         return new FileSourceResult(absolutePath, 1, whole.EndLine, totalLines, whole.NextStartLine, whole.Notice, wholeLineEndings, whole.Source, wholeFindings);
     }
 
@@ -869,7 +869,7 @@ public class WorkspaceFileEditService
                 throw new InvalidArgumentException($"ReadFile: requested range {from}-{to} is out of bounds for a {totalLines}-line file.");
             }
 
-            _workspaceManager.RecordObserved(filePathResolved, sourceText.ToString());
+            _workspaceManager.ObservedContent.RecordObserved(filePathResolved, sourceText.ToString());
             var sliceMixedEol = EolUtilities.DescribeMixedLineEndings(sourceText.ToString());
             var rangeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(sourceText.ToString());
             if (sliceMixedEol is not null)
@@ -885,7 +885,7 @@ public class WorkspaceFileEditService
         }
 
         var fullText = sourceText.ToString();
-        _workspaceManager.RecordObserved(filePathResolved, fullText);
+        _workspaceManager.ObservedContent.RecordObserved(filePathResolved, fullText);
         var mixedEol = EolUtilities.DescribeMixedLineEndings(fullText);
         var wholeLineEndings = showLineEndings == LineEndingDisplay.None ? null : EolUtilities.DescribeLineEndings(fullText);
         var statusNote = showLineEndings == LineEndingDisplay.All ? "source is annotated with line-ending markers and is not verbatim." : null;

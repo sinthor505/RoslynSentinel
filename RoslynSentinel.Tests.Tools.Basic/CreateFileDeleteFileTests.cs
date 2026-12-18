@@ -415,7 +415,7 @@ public class CreateFileDeleteFileTests
         {
             // The agent reads the file (recorded in the observed-content ledger), then the file changes on disk and is flagged.
             var observedText = await File.ReadAllTextAsync(targetFile);
-            workspaceManager.RecordObserved(new FilePathWrapper(targetFile), observedText);
+            workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(targetFile), observedText);
             await fixture.ModifyFileInSolution(workspaceManager, Path.GetRelativePath(fixture.SolutionDirectory, targetFile), observedText + "\n// drift\n", reloadSolution: false);
             workspaceManager.AddExternalChangeForTest(targetFile);
 

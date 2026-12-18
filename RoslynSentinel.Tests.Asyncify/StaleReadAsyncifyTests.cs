@@ -151,7 +151,7 @@ public class StaleReadAsyncifyTests
         var path = PathOf(fileName);
         var observed = File.ReadAllText(path);
         AsAgent("agentA");
-        ((IObservedContentLedger)_workspaceManager).RecordObserved(new FilePathWrapper(path), observed);
+        _workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(path), observed);
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
         return external;

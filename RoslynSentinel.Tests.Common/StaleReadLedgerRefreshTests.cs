@@ -80,7 +80,7 @@ public class StaleReadLedgerRefreshTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var first = await WriteAsync(manager, file, Variant(2));
             Assert.That(first.IsError, Is.False, first.Summary);
@@ -107,9 +107,9 @@ public class StaleReadLedgerRefreshTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             AsAgent("agentB");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var writeB1 = await WriteAsync(manager, file, Variant(5));
             Assert.That(writeB1.IsError, Is.False, writeB1.Summary);
@@ -173,7 +173,7 @@ public class StaleReadLedgerRefreshTests
             File.WriteAllText(file, MixedOriginal);
             using var manager = NewManager((file, MixedOriginal));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), MixedOriginal);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), MixedOriginal);
 
             var first = await WriteAsync(manager, file, MixedEdit);
             Assert.That(first.IsError, Is.False, first.Summary);
@@ -204,9 +204,9 @@ public class StaleReadLedgerRefreshTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             AsAgent("agentB");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             AsAgent("agentA");
             var delete = await manager.ApplyProposedChangesAsync(
@@ -242,7 +242,7 @@ public class StaleReadLedgerRefreshTests
             File.WriteAllText(fileB, Original);
             using var manager = NewManager((fileA, Original), (fileB, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(fileA), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(fileA), Original);
 
             // Dictionary order writes A first; B is read-only so its write is refused and A is rolled back.
             File.SetAttributes(fileB, FileAttributes.ReadOnly);

@@ -10,7 +10,7 @@ namespace RoslynSentinel.Tests;
 [Category("PersistentWorkspaceManagerApiSnapshot")]
 public class PersistentWorkspaceManagerApiSnapshotTests
 {
-    private const int ExpectedInterfaceCount = 15;
+    private const int ExpectedInterfaceCount = 14;
 
     private const BindingFlags DeclaredPublic =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
@@ -51,7 +51,6 @@ public class PersistentWorkspaceManagerApiSnapshotTests
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.String, System.TimeSpan, System.Threading.CancellationToken"),
         new("Method", "LoadSolutionAsync", "System.Threading.Tasks.Task", "System.String, System.Threading.CancellationToken"),
         new("Method", "RecordFix", "System.Void", "System.Collections.Generic.IReadOnlyList<System.String>, System.String"),
-        new("Method", "RecordObserved", "System.Void", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String"),
         new("Method", "RecordUndo", "System.Void", "System.String"),
         new("Method", "RegisterOwnWrites", "System.Void", "System.Collections.Generic.IReadOnlyCollection<System.String>"),
         new("Method", "RemoveDocumentByPathAsync", "System.Threading.Tasks.Task", "RoslynSentinel.Common.Paths.FilePathWrapper, System.Threading.CancellationToken"),
@@ -96,7 +95,6 @@ new("Property", "EditEffects", "RoslynSentinel.Common.OperationLedger.EditEffect
 new("RoslynSentinel.Common.OperationLedger.IEditAttributionLedgerProvider", "get_EditAttributions", "", "get_EditAttributions"),
 new("RoslynSentinel.Common.OperationLedger.IEditEffectIndexProvider", "get_EditEffects", "", "get_EditEffects"),
         new("RoslynSentinel.Common.LineEndings.IEolResolver", "ResolveEol", "System.String, System.String", "ResolveEol"),
-        new("RoslynSentinel.Common.OperationLedger.IObservedContentLedger", "RecordObserved", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String", "RecordObserved"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "ForceRelease", "", "ForceRelease"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "GetOpenEntries", "", "GetOpenEntries"),
 new("RoslynSentinel.Common.OperationLedger.IScopedOperationLedger", "IsBlocked", "RoslynSentinel.Common.Paths.FilePathWrapper, System.String&", "IsBlocked"),

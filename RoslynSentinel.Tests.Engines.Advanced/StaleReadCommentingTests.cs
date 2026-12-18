@@ -87,7 +87,7 @@ public class StaleReadCommentingTests
         // The agent READ the file (RecordObserved, as the read tools do), then another session rewrote it on disk.
         var observed = File.ReadAllText(path);
         AsAgent("agentA");
-        ((IObservedContentLedger)_workspaceManager).RecordObserved(new FilePathWrapper(path), observed);
+        _workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(path), observed);
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 
@@ -132,7 +132,7 @@ public class StaleReadCommentingTests
         // The agent READ the file (RecordObserved, as the read tools do), then another session rewrote it on disk.
         var observed = File.ReadAllText(path);
         AsAgent("agentA");
-        ((IObservedContentLedger)_workspaceManager).RecordObserved(new FilePathWrapper(path), observed);
+        _workspaceManager.ObservedContent.RecordObserved(new FilePathWrapper(path), observed);
         var external = observed + "// changed on disk by another session\n";
         File.WriteAllText(path, external);
 

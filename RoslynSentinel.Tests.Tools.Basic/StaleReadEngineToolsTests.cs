@@ -120,7 +120,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
@@ -147,7 +147,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
@@ -177,7 +177,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(fileB, usesA);
             using var manager = NewManagerWithDocuments((fileA, Original), (fileB, usesA));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(fileA), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(fileA), Original);
             File.WriteAllText(fileA, External);
             var tools = new RefactoringSignatureTools(TestTools.RefactoringSignatureService(manager));
 
@@ -235,7 +235,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
@@ -264,7 +264,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildStructuralTools(manager);
 
@@ -275,7 +275,7 @@ public class StaleReadEngineToolsTests
             AssertStaleRead(refused, Path.GetFileName(file));
             Assert.That(manager.IsSessionHalted(), Is.False, "a StaleRead refusal must not latch the session");
 
-            manager.RecordObserved(new FilePathWrapper(file), External);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), External);
             SyncWorkspaceText(manager, file, External);
             var retry = await tools.MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
@@ -301,7 +301,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildStructuralTools(manager);
 
             var first = await tools.MemberTool(
@@ -334,7 +334,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var workspaceTools = TestTools.WorkspaceTools(manager);
 
             var snippet = await workspaceTools.ReplaceSnippetTool(
@@ -367,7 +367,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var member = await BuildStructuralTools(manager).MemberTool(
                 reason: "test message", operation: MemberAction.replace, filePath: file,
@@ -400,7 +400,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, withUnused);
             using var manager = NewManager(file, withUnused);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), withUnused);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), withUnused);
             File.WriteAllText(file, externalWithUnused);
             using var provider = TestTools.ToolContainer(manager);
             var impl = new WorkspaceProjectManagementService(
@@ -429,7 +429,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, withDuplicateUsing);
             using var manager = NewManager(file, withDuplicateUsing);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), withDuplicateUsing);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), withDuplicateUsing);
             File.WriteAllText(file, externalText);
             var engine = TestEngines.MsToolAugmentEngine(manager);
 
@@ -459,7 +459,7 @@ public class StaleReadEngineToolsTests
             File.WriteAllText(file, withText);
             using var manager = NewManager(file, withText);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), withText);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), withText);
             File.WriteAllText(file, externalText);
             var engine = TestEngines.MsToolAugmentEngine(manager);
 

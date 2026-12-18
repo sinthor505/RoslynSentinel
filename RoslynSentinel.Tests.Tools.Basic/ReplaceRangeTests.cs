@@ -479,7 +479,7 @@ public class ReplaceRangeTests
             manager.EolModeOverride = EolMode.Crlf;
             manager.SetTestSolution(solution);
             ToolCallContext.Set(new ToolCallContext("agentA", null, "ReplaceRange", null, StartSeqAfterEveryWrite));
-            manager.RecordObserved(new FilePathWrapper(file), StaleOriginal);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), StaleOriginal);
             File.WriteAllText(file, external);
 
             var result = await TestTools.WorkspaceTools(manager).ReplaceRangeTool(

@@ -93,7 +93,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
@@ -148,7 +148,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
@@ -174,7 +174,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
@@ -203,7 +203,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
@@ -231,7 +231,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = BuildWholeFileWriteTools(manager);
 
@@ -288,7 +288,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildWholeFileWriteTools(manager);
 
             var result = await tools.WriteFileTool(
@@ -372,7 +372,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = TestTools.WorkspaceTools(manager);
 
@@ -400,7 +400,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, External);
             var tools = TestTools.WorkspaceTools(manager);
 
@@ -461,7 +461,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = TestTools.WorkspaceTools(manager);
 
             var first = await tools.ReplaceSnippetTool(
@@ -494,7 +494,7 @@ public class StaleReadWriteToolsTests
             File.WriteAllText(file, Original);
             using var manager = NewManager(file, Original);
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             var tools = BuildWholeFileWriteTools(manager);
 
             var firstDiff = "--- a/A.cs\n+++ b/A.cs\n@@ -2,4 +2,4 @@\n public class A\n {\n-    public int X() => 1;\n+    public int X() => 2;\n }\n";

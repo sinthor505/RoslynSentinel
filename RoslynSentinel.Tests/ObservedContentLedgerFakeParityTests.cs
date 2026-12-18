@@ -1,5 +1,5 @@
 // Observed-content ledger (read-ledger plan step 2): the FakeWorkspaceManager store must behave like the
-// PersistentWorkspaceManager store, both must compose IObservedContentLedger through IWorkspaceManager, and
+// PersistentWorkspaceManager store, both reach their ledger through the IWorkspaceManager.ObservedContent accessor, and
 // the StaleRead error code is pinned to its wire string.
 
 #pragma warning disable CS8618
@@ -40,8 +40,8 @@ public class ObservedContentLedgerFakeParityTests
         using var fake = FakeWorkspaceManager.ReadWrite();
         using var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
 
-        fake.RecordObserved(_file, text);
-        persistent.RecordObserved(_file, text);
+        fake.ObservedContent.RecordObserved(_file, text);
+        persistent.ObservedContent.RecordObserved(_file, text);
 
         Assert.That(fake.TryGetObservedHash(_file, out var fakeHash), Is.True);
         Assert.That(persistent.TryGetObservedHash(_file, out var persistentHash), Is.True);
@@ -78,20 +78,6 @@ public class ObservedContentLedgerFakeParityTests
         fake.RecordObserved(_file, text3);
         Assert.That(fake.TryGetObservedHash(_file, out var hashNull), Is.True);
         Assert.That(hashNull, Is.EqualTo(ContentFingerprint.Compute(text3)));
-    }
-
-    [Test]
-    public void IWorkspaceManager_FakeAndPersistent_ComposeIObservedContentLedger()
-    {
-        using var fake = FakeWorkspaceManager.ReadWrite();
-        using var persistent = Support.Basic.TestEngines.PersistentWorkspaceManager(NullLogger<IWorkspaceManager>.Instance);
-        IWorkspaceManager fakeManager = fake;
-        IWorkspaceManager persistentManager = persistent;
-
-        Assert.That(fakeManager, Is.InstanceOf<IObservedContentLedger>());
-        Assert.That(persistentManager, Is.InstanceOf<IObservedContentLedger>());
-        Assert.That(() => ((IObservedContentLedger)fakeManager).RecordObserved(_file, "fake cast"), Throws.Nothing);
-        Assert.That(() => ((IObservedContentLedger)persistentManager).RecordObserved(_file, "persistent cast"), Throws.Nothing);
     }
 
     [Test]

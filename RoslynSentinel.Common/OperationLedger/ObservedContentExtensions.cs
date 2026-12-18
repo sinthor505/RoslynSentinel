@@ -29,7 +29,7 @@ public static class ObservedContentExtensions
         }
         if (wholeText != null)
         {
-            workspaceManager.RecordObserved(path, wholeText);
+            workspaceManager.ObservedContent.RecordObserved(path, wholeText);
         }
     }
 }

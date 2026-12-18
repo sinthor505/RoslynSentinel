@@ -469,7 +469,7 @@ public class WorkspaceReadNavigationService
                     var localSource = localFunction.ToFullString();
                     var localChars = localSource.Length;
                     var localFileText = await document.GetTextAsync(cancellationToken);
-                    _workspaceManager.RecordObserved(filePathResolved, localFileText.ToString());
+                    _workspaceManager.ObservedContent.RecordObserved(filePathResolved, localFileText.ToString());
                     var localSpan = localFunction.GetLocation().GetLineSpan();
                     var localSourceStartLine = localFileText.Lines.GetLineFromPosition(localFunction.FullSpan.Start).LineNumber + 1;
                     var localEnvelope = ReadEnvelopeBuilder.BuildForMember(
@@ -530,7 +530,7 @@ public class WorkspaceReadNavigationService
         var signature = BuildSignature(method);
         _logger.LogInformation("GetMethodSource: {SizeChars} chars for '{MethodName}'", methodChars, methodName);
         var fileText = await document.GetTextAsync(cancellationToken);
-        _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
+        _workspaceManager.ObservedContent.RecordObserved(filePathResolved, fileText.ToString());
         var fileLineCount = fileText.Lines.Count;
         var methodSpan = method.GetLocation().GetLineSpan();
         // Source is ToFullString() (leading comments and attributes' trivia included), so the reported range starts where that text
@@ -617,7 +617,7 @@ public class WorkspaceReadNavigationService
 
         var fileText = await document.GetTextAsync(cancellationToken);
         // records the whole-file hash so a later write is checked for staleness; success path only
-        _workspaceManager.RecordObserved(filePathResolved, fileText.ToString());
+        _workspaceManager.ObservedContent.RecordObserved(filePathResolved, fileText.ToString());
         var fileLineCount = fileText.Lines.Count;
         var fileByteCount = System.Text.Encoding.UTF8.GetByteCount(fileText.ToString());
         var envelope = ReadEnvelopeBuilder.Build(fileLineCount, fileByteCount, returnedFromLine: 1, returnedToLine: fileLineCount);
@@ -1319,7 +1319,7 @@ public class WorkspaceReadNavigationService
                 var wholeText = documentText.ToString();
                 if (recordSideEffects)
                 {
-                    _workspaceManager.RecordObserved(hit.FilePath, wholeText);
+                    _workspaceManager.ObservedContent.RecordObserved(hit.FilePath, wholeText);
                 }
 
                 renderedLines = wholeText.Split('\n');

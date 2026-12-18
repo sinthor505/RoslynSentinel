@@ -74,7 +74,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -106,7 +106,7 @@ public class StaleReadGuardTests
             // Disk still matches the ledger; only the in-memory document differs from it.
             using var manager = NewManager((file, Variant(4)));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var result = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(2) }, retryCount: 0, validateChanges: false,
@@ -133,7 +133,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
             // Fold the external change into memory so disk and the in-memory document agree; otherwise FoldPending refuses.
             await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
@@ -188,7 +188,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -217,7 +217,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
             manager.Breakers.Unrecoverable.Trip("WriteFile", "change-1", "diagnostic");
 
@@ -243,7 +243,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
             manager.AddExternalChangeForTest(file);
 
@@ -306,7 +306,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
             manager.AddExternalChangeForTest(file);
 
@@ -322,7 +322,7 @@ public class StaleReadGuardTests
 
             // The agent re-reads: fold the disk change into memory, then record the current disk text as observed.
             await manager.ApplyInMemoryDocumentUpdatesAsync(new List<string> { file }, CancellationToken.None);
-            manager.RecordObserved(new FilePathWrapper(file), Variant(3));
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Variant(3));
 
             var retried = await manager.ApplyProposedChangesAsync(
                 new()
@@ -398,9 +398,9 @@ public class StaleReadGuardTests
             using var manager = NewManager((file, Original));
 
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             AsAgent("agentB");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var writeB = await manager.ApplyProposedChangesAsync(
                 new() { [file] = Variant(5) }, retryCount: 0, validateChanges: false,
@@ -436,8 +436,8 @@ public class StaleReadGuardTests
             File.WriteAllText(fresh, Original);
             using var manager = NewManager((stale, Original), (fresh, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(stale), Original);
-            manager.RecordObserved(new FilePathWrapper(fresh), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(stale), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(fresh), Original);
             File.WriteAllText(stale, Variant(3));
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -500,7 +500,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
             var result = await manager.ApplyProposedChangesAsync(
                 new()
@@ -615,7 +615,7 @@ public class StaleReadGuardTests
             File.WriteAllText(file, Original);
             using var manager = NewManager((file, Original));
             AsAgent("agentA");
-            manager.RecordObserved(new FilePathWrapper(file), Original);
+            manager.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
             File.WriteAllText(file, Variant(3));
 
             var result = await manager.ApplyProposedChangesAsync(
@@ -707,7 +707,7 @@ public class StaleReadGuardTests
         var fake = FakeWorkspaceManager.ReadWrite();
         fake.SetTestSolution(SolutionWithDocuments((file, Variant(4))));
         AsAgent("agentA");
-        fake.RecordObserved(new FilePathWrapper(file), Original);
+        fake.ObservedContent.RecordObserved(new FilePathWrapper(file), Original);
 
         var result = await fake.ApplyProposedChangesAsync(
             new()
