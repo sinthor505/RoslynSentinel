@@ -2,6 +2,20 @@
 
 **Status:** PROPOSED 2026-11-30. P2: cut to the breakers, `IRateLimiter` and `IObservedContentLedger`; plan APPROVED 2026-12-17 (plans/plan_pwm_p2_role_interface_removal.md); scoped ledger and symbol resolver are a follow-up. P0: defects fixed 2026-12-07 (commit 68648939e); regression tests added 2026-12-17 by plans/closed/plan_pwm_p0_regression_tests.md (IMPLEMENTED). Owner adopted the composition model and lock-free reads; each phase below needs its own plan-design pass. P1: DONE 2026-11-30, implemented by plans/closed/plan_pwm_di_role_registration.md (commits 03a7f24f, 0b644cd8, 1dbee1ac, 66039949, 2f7847d1, c0feebcc, 58a53a1b, b96800ce, c4ecf846, 0e525dec, 0c244775, 9d3c96f7, d601aa50, ed034dbf, 353b20aa, aa41b309, fd9a9b6a, c697da1e, 7b1e58db, d573f95d, bde6cd51).
 
+## Progress
+
+| Item | State | Effort |
+| --- | --- | --- |
+| P0 defect fixes and their regression tests | done | S-M |
+| P1 DI step zero (`AddPersistentWorkspace`, cast sites to injection) | done | M |
+| P2 breakers, `IRateLimiter`, `IObservedContentLedger` off PWM and `IWorkspaceManager` ([plan](../plans/plan_pwm_p2_role_interface_removal.md)) | **next**, plan APPROVED 2026-12-17 | L |
+| P2 follow-up: `IScopedOperationLedger` and `ISymbolResolver` | open, after PWM composition facade P2 (design needed first) | DS |
+| P3 kernel with lock API and lock-free reads | open, after PWM composition facade P2 | DS |
+| P4 state helpers | open, after P3 | DS |
+| P5 kernel-dependent role interfaces | open, after P4 | M |
+| P6 role helpers (reader, loader, watcher, folder, reload) | open, after P5 | DS |
+| P7 write chokepoint as a pipeline | open, after P6 | DS |
+
 ## Motivation
 
 `RoslynSentinel.Common/PersistentWorkspaceManager.cs` (PWM) is 3,984 lines, 128 methods, and implements `IDisposable`
