@@ -414,6 +414,7 @@ public class ToolForwarderUnwrapEngine
             var text = await document.GetTextAsync(cancellationToken);
             var testCall = model.Compilation.GetTypeByMetadataName($"{TestCallNamespace}.{TestCallTypeName}");
             var edits = new List<TextChange>();
+            var wrapSpans = new List<TextSpan>();
             var firstWrap = -1;
             var wrappedHere = new List<TestCallSite>();
             foreach (var (method, use) in group.DistinctBy(x => x.Use.Span).OrderBy(x => x.Use.Span.Start))
@@ -439,15 +440,22 @@ public class ToolForwarderUnwrapEngine
                 }
                 else
                 {
-                    edits.Add(new TextChange(span, $"{TestCallTypeName}.Run(() => {text.ToString(span)})"));
-                    wrappedHere.Add(new TestCallSite(path, line, MethodLabel(method), "await invocation"));
+                    wrapSpans.Add(span);
+                    wrappedHere.Add(new TestCallSite(path, line, MethodLabel(method), shape ?? "other task use"));
                     firstWrap = firstWrap < 0 ? span.Start : Math.Min(firstWrap, span.Start);
                 }
             }
 
-            if (edits.Count == 0)
+            if (wrapSpans.Count == 0)
             {
                 continue;
+            }
+
+            // A wrapped call nested in the arguments of another wrapped call is rendered inside the outer replacement, so the edits never overlap.
+            var distinctSpans = wrapSpans.Distinct().ToList();
+            foreach (var outerSpan in distinctSpans.Where(s => !distinctSpans.Any(o => o != s && o.Contains(s))))
+            {
+                edits.Add(new TextChange(outerSpan, RenderWrapped(text, outerSpan, distinctSpans)));
             }
 
             // A using is needed unless the name already resolves at the first wrapped site (a using, a global using or the same namespace).
@@ -466,6 +474,23 @@ public class ToolForwarderUnwrapEngine
         }
 
         return (wrapped, manual, texts);
+    }
+
+    private static string RenderWrapped(SourceText text, TextSpan span, List<TextSpan> all)
+    {
+        var inner = all.Where(s => s != span && span.Contains(s)).ToList();
+        var direct = inner.Where(s => !inner.Any(o => o != s && o.Contains(s))).OrderBy(s => s.Start).ToList();
+        var builder = new System.Text.StringBuilder();
+        var position = span.Start;
+        foreach (var child in direct)
+        {
+            builder.Append(text.ToString(TextSpan.FromBounds(position, child.Start)));
+            builder.Append(RenderWrapped(text, child, inner));
+            position = child.End;
+        }
+
+        builder.Append(text.ToString(TextSpan.FromBounds(position, span.End)));
+        return $"{TestCallTypeName}.Run(() => {builder})";
     }
 
     private static string MethodLabel(IMethodSymbol method) => $"{method.ContainingType.Name}.{method.Name}";
@@ -536,22 +561,40 @@ public class ToolForwarderUnwrapEngine
             if (parent is AwaitExpressionSyntax
                 || (parent is MemberAccessExpressionSyntax { Name.Identifier.Text: "ConfigureAwait", Parent: InvocationExpressionSyntax { Parent: AwaitExpressionSyntax } }))
             {
-                return (false, invocation.Span, null);
+                return (false, invocation.Span, "await invocation");
+            }
+
+            // Every other task use is wrapped too (the destination now expects Task<SentinelCallToolResult<T>>), except where the
+            // wrapped call would be the receiver of a member or conditional access: the result type there changes meaning.
+            switch (parent)
+            {
+                case MemberAccessExpressionSyntax { Name.Identifier.Text: "Result" or "GetAwaiter" or "GetResult" or "Wait" }:
+                    return (false, null, ".Result/.GetAwaiter()");
+                case MemberAccessExpressionSyntax:
+                    return (false, null, "Member access on task");
+                case ConditionalAccessExpressionSyntax:
+                    return (false, null, "Conditional access");
+                case ArgumentSyntax:
+                    return (false, invocation.Span, "argument");
+                case LambdaExpressionSyntax lambdaParent when lambdaParent.ExpressionBody == outer:
+                    return (false, invocation.Span, "lambda body");
+                default:
+                    return (false, invocation.Span, "other task use");
             }
         }
-        else if (parent is EqualsValueClauseSyntax or ExpressionStatementSyntax
+
+        if (parent is EqualsValueClauseSyntax or ExpressionStatementSyntax
             || (parent is AssignmentExpressionSyntax assignment && assignment.Right == outer))
         {
-            return (false, invocation.Span, null);
+            return (false, invocation.Span, "sync invocation");
         }
 
         var shape = parent switch
         {
-            MemberAccessExpressionSyntax { Name.Identifier.Text: "Result" or "GetAwaiter" or "GetResult" or "Wait" } => ".Result/.GetAwaiter()",
             ArgumentSyntax => "Argument",
             LambdaExpressionSyntax or ArrowExpressionClauseSyntax => "Expression body",
             ReturnStatementSyntax => "Return",
-            _ => isAsync ? "Task not awaited" : "Not wrapped",
+            _ => "Not wrapped",
         };
         return (false, null, shape);
     }

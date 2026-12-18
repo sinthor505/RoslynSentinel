@@ -574,6 +574,90 @@ public class ToolsTests
     }
 
     [Test]
+    public async Task Wraps_NonAwaitedLambdaBodyCallSite()
+    {
+        var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    private static Task Miss(Func<Tools, Task<SentinelCallToolResult<int>>> call) => Task.CompletedTask;
+
+    public Task Run() => Miss(t => t.CountTool("a"));
+
+    public Task Block() => Miss(t =>
+    {
+        return t.CountTool("b");
+    });
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Converted, Is.EqualTo(new[] { "CountTool" }));
+            Assert.That(plan.Wrapped, Has.Count.EqualTo(2));
+            Assert.That(plan.Wrapped.Select(w => w.Shape), Is.EquivalentTo(new[] { "lambda body", "other task use" }));
+            Assert.That(plan.Manual, Is.Empty);
+            Assert.That(Norm(plan.Changes[TestsFile]), Does.Contain("Miss(t => TestCall.Run(() => t.CountTool(\"a\")))"));
+            Assert.That(Norm(plan.Changes[TestsFile]), Does.Contain("return TestCall.Run(() => t.CountTool(\"b\"));"));
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Wraps_ExpressionLambdaReturningTask()
+    {
+        var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public Func<Tools, Task<SentinelCallToolResult<int>>> Factory = (t) => t.CountTool("a");
+
+    public Task<SentinelCallToolResult<int>> Direct() => _tools.CountTool("b");
+
+    public Task Arg() => Task.WhenAll(_tools.CountTool("c"));
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Wrapped, Has.Count.EqualTo(3));
+            Assert.That(plan.Wrapped.Select(w => w.Shape), Is.EquivalentTo(new[] { "lambda body", "other task use", "argument" }));
+            Assert.That(plan.Manual, Is.Empty);
+            Assert.That(Norm(plan.Changes[TestsFile]), Does.Contain("(t) => TestCall.Run(() => t.CountTool(\"a\"))"));
+            Assert.That(CompileErrors(plan), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task ResultAccess_IsManual_AndNeverWrapped()
+    {
+        var testSource = TestUsings + """
+
+public class ToolsTests
+{
+    private readonly Tools _tools = new();
+
+    public object Blocking() => _tools.CountTool("a").Result;
+}
+""";
+        var plan = await PlanWithTestsAsync([("Tools.cs", ToolsSource)], testSource);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(plan.Wrapped, Is.Empty);
+            Assert.That(plan.Manual, Has.Count.EqualTo(1));
+            Assert.That(plan.Manual[0].Shape, Is.EqualTo(".Result/.GetAwaiter()"));
+            Assert.That(plan.Changes.ContainsKey(TestsFile), Is.False);
+        }
+    }
+
+    [Test]
     public async Task AlreadyWrapped_IsLeftAlone()
     {
         var testSource = TestUsings + "using RoslynSentinel.Tests.Support.Basic;\n" + """
